@@ -80,6 +80,20 @@ public:
     float chestFollow = 1.0f; // 0..1: how much of the chest's bob and sway the piece goes with (1: all, the arms keep still)
     float maxSpeed = 9.0f; // m/s the pull may reach
     float followMax = 5.0f; // m/s its place may carry it along (walking, turning); a faster move of the place is a jump (a grip change), not a speed for the piece
+    // G876 (were constexpr in CarryModule.cpp; carry.tune, B.carry in data/balance.json): the pick-up's clocks and reach.
+    float pickTurnFor = 0.3f;      // s a quarter turn takes where it lies before it comes up (G240 r5)
+    float pickHandsOn = 0.06f;     // m: up only while both palms are this near their slots (G240 r6) ...
+    float pickHandsWait = 0.8f;    // s ... held low at most this long
+    float pickStandOff = 0.6f;     // m beside a low piece's middle the player steps to (G240 r7)
+    float pickSpotNear = 0.15f;    // m from that spot is there
+    float pickApproachFor = 2.5f;  // s the step in takes at most (before the quick pick-up)
+    float quickApproach = 0.1f;    // s: the quick pick-up's step in (Kees 15-16 Dec: about 0.45 s in all) ...
+    float quickBend = 0.12f;       // s ... its bend
+    float quickTurn = 0.08f;       // s ... its turn
+    float quickRise = 0.15f;       // s ... and its rise
+    float pickFaceWeigh = 1.0f;    // per radian of extra turn: the face the palms go under turns toward the player (G240 r8)
+    float heldFaceCos = 0.6f;      // a drawn face within about 53 degrees of the held face counts as it
+    float oneHandClear = 0.2f;     // m between the ground and a piece held in one hand, crouched (about knee high)
     float teleportJump = 1.0f; // m the carrier moves in one frame that is a teleport, not a walk
     float letGoAt = 2.5f;  // m: stuck further than this behind a wall -> dropped
     // G163 (Kees 2026-11-28: "the hands should always touch the object"): the piece is put where the palms are, its grip

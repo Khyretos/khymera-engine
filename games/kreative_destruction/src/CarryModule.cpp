@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <string>
 #include <limits>
 #include <map>
 #include <typeindex>
@@ -42,9 +43,8 @@ bool pickTurnOn() {
 }
 // G240 r5 (9f0c6592f: palms 42-44 mm in for 9 frames): a plank picked up 1.4 m off, lying tilted 64 deg, came in to the
 // hands still tilted (its turn eased with its middle) and its face swept through the palms waiting at full reach. Now it
-// turns square where it lies first (kPickTurnFor s for a quarter turn, out of reach or on the hands alike), then comes
+// turns square where it lies first (pickTurnFor s for a quarter turn, out of reach or on the hands alike), then comes
 // up level. KHY_CARRY_TURN_FIRST=0: r4 (turn and rise together).
-constexpr float kPickTurnFor = 0.3f;
 bool turnFirstOn() {
     static const bool on = [] {
         const char* v = std::getenv("KHY_CARRY_TURN_FIRST");
@@ -55,9 +55,8 @@ bool turnFirstOn() {
 // G240 r6 (1b71ea8cb: fingers 35 mm in for 9 frames with turn-first on and off alike): the plank, picked up 1.4 m off,
 // came up on a clock while the palms were still 0.3-0.6 m from their slots (out of reach: they caught up as it rose), so
 // they met it at its edge and swung in under it through it. Now it comes in level (along the ground) on the clock, and up
-// only while both palms are within kPickHandsOn of their slots (at most kPickHandsWait s held low).
+// only while both palms are within pickHandsOn of their slots (at most pickHandsWait s held low).
 // KHY_CARRY_HANDS_FIRST=0: r5 (up on the clock).
-constexpr float kPickHandsOn = 0.06f, kPickHandsWait = 0.8f;
 bool handsFirstOn() {
     static const bool on = [] {
         const char* v = std::getenv("KHY_CARRY_HANDS_FIRST");
@@ -66,15 +65,13 @@ bool handsFirstOn() {
     return on;
 }
 // G240 r7 (coordinator 14 Dec: a plank sliding 1.4 m along the ground to the player is magic to the eye): a low piece
-// out of reach is walked to first (PlayerModule::autoWalk, at most kPickApproachFor s): to kPickStandOff beside its middle,
+// out of reach is walked to first (PlayerModule::autoWalk, at most pickApproachFor s): to pickStandOff beside its middle,
 // facing it, then bent down to; it never travels to the player. KHY_CARRY_STEP_IN=0: r6.
-constexpr float kPickStandOff = 0.6f, kPickSpotNear = 0.15f, kPickApproachFor = 2.5f;
 // Kees 2026-12-15/16 ("it shouldn't take more than half a second to pick up a piece ... the animation of picking up and
 // placing it in front should be almost instant, the hands resolve in between"; OK'd on his card 16 Dec 00:23): the whole
-// pick-up within about 0.45 s: a step in of at most kQuickApproach s, bend, turn and rise on short clocks, up on the
+// pick-up within about 0.45 s: a step in of at most quickApproach s, bend, turn and rise on short clocks, up on the
 // clock (no waiting for the palms; they settle while it is carried). KHY_OPTION_QUICK_PICK=0: the pick-up before
 // (up to 2.5 s walk-to + 0.45 bend + 0.3 turn + 0.5 rise + 0.8 palm wait).
-constexpr float kQuickApproach = 0.1f, kQuickBend = 0.12f, kQuickTurn = 0.08f, kQuickRise = 0.15f;
 // Kees 16 Dec 00:22: "carrying with two hands the arms don't swing at all, walking or running; they stay locked to the
 // piece": a piece in both hands turns with the body at once and sits on the chest's place each frame (no easing after
 // it), so the arms, on its faces, keep still against the chest. One hand keeps the walk's own swing.
@@ -113,9 +110,8 @@ bool stepInOn() {
 // the ground: the palms stopped 15-65 cm short ("up anyway") and the plank then turned flat through the fingers. Now
 // (1) the slots are chosen on the piece turned as it will be held and ride it as it lies (PlayerBody::carryHoldTurn), and
 // (2) of the two ways round its length to lie flat, it turns the one that brings the face the palms go under toward the
-// player first (a person tips a standing plank toward them onto their palms): kPickFaceWeigh per radian of extra turn.
+// player first (a person tips a standing plank toward them onto their palms): pickFaceWeigh per radian of extra turn.
 // KHY_CARRY_PICK_FACE=0: r7.
-constexpr float kPickFaceWeigh = 1.0f;
 bool pickFaceOn() {
     static const bool on = [] {
         const char* v = std::getenv("KHY_CARRY_PICK_FACE");
@@ -321,8 +317,6 @@ void CarryModule::push(lua_State* L, const Piece& p) {
     lua_setfield(L, -2, "pos");
 }
 
-constexpr float kHeldFaceCos = 0.6f; // a drawn face within about 53 degrees of the held face counts as it
-constexpr float kOneHandClear = 0.2f; // m between the ground and a piece held in one hand, crouched (about knee high)
 
 // Split by a hard hit (or a script): the hands keep the heaviest part that is still a loose piece. Run each frame and
 // by carry.held, so Lua never sees the hands empty for the frame of the split.
@@ -570,7 +564,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
                 glm::quat q = glm::quat_cast(w) * glm::inverse(m_pickRot);
                 if (q.w < 0.0f) q = -q;
                 const float turnAng = 2.0f * std::acos(std::clamp(q.w, -1.0f, 1.0f));
-                return glm::dot(bottomNow, toward) * kPickFaceWeigh - turnAng;
+                return glm::dot(bottomNow, toward) * pickFaceWeigh - turnAng;
             };
             glm::mat3 other = want;
             other[middle] = -other[middle];
@@ -607,7 +601,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
             midAt.y -= std::max(0.0f, m_chestStand - rel.y);
             // In one hand at the side it stays off the ground: the hand lifts it (BUILD 2026-12-01 Round 6c: crouched, a
             // board in one hand hung down to the ground)
-            if (m_hands == 1) midAt.y = std::max(midAt.y, player->position().y + h[middle] + kOneHandClear);
+            if (m_hands == 1) midAt.y = std::max(midAt.y, player->position().y + h[middle] + oneHandClear);
         }
         const glm::vec3 inBody(glm::dot(rel, right), rel.y, glm::dot(rel, f));
         if (!m_chestSet) m_chestMean = inBody;
@@ -630,7 +624,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         glm::vec3 d = m_pickSpot - player->position();
         d.y = 0.0f;
         const float dist = glm::length(d);
-        if (dist > kPickSpotNear && m_pickApproach < (quickPick() ? kQuickApproach : kPickApproachFor)) {
+        if (dist > pickSpotNear && m_pickApproach < (quickPick() ? quickApproach : pickApproachFor)) {
             m_pickApproach += ctx.dt;
             player->autoWalk(d / dist * std::clamp(dist / 0.4f + 0.25f, 0.25f, 0.6f), m_pickFace);
         } else {
@@ -653,13 +647,13 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         picking = pickTurnOn();
     } else if (m_pickT >= 0.0f) {
         m_pickT += ctx.dt;
-        const float bend = quickPick() ? std::min(m_pickBend, kQuickBend) : m_pickBend;
-        const float rise = quickPick() ? kQuickRise : std::max(0.05f, pickRise);
+        const float bend = quickPick() ? std::min(m_pickBend, quickBend) : m_pickBend;
+        const float rise = quickPick() ? quickRise : std::max(0.05f, pickRise);
         const glm::quat squareRot = glm::normalize(glm::quat_cast(want));
         const glm::quat lay = glm::dot(m_pickRot, squareRot) < 0.0f ? -m_pickRot : m_pickRot;
         if (m_pickT >= bend && m_pickTurn < 0.0f) { // how long it turns before it comes up: set once, as the bend ends
             const float ang = 2.0f * std::acos(std::clamp(std::abs(glm::dot(lay, squareRot)), 0.0f, 1.0f));
-            m_pickTurn = turnFirstOn() && pickTurnOn() ? (quickPick() ? kQuickTurn : kPickTurnFor) * std::min(1.0f, ang / glm::half_pi<float>()) : 0.0f;
+            m_pickTurn = turnFirstOn() && pickTurnOn() ? (quickPick() ? quickTurn : pickTurnFor) * std::min(1.0f, ang / glm::half_pi<float>()) : 0.0f;
         }
         const float turn = std::max(0.0f, m_pickTurn);
         if (m_pickT < bend) {
@@ -675,17 +669,17 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         } else if (m_pickT < bend + turn + rise || (handsFirstOn() && m_pickUp < 1.0f)) {
             const float t = std::min(1.0f, (m_pickT - bend - turn) / rise), s = t * t * (3.0f - 2.0f * t);
             if (handsFirstOn()) {
-                // G240 r6: up only with the palms on their slots (or after kPickHandsWait s held low).
+                // G240 r6: up only with the palms on their slots (or after pickHandsWait s held low).
                 glm::mat4 posedNow;
                 glm::vec3 slotNow[2], palmNow[2];
                 float palmsOff = 1e9f;
                 if (m_armsOn && player->carryContact(posedNow, slotNow, palmNow))
                     palmsOff = std::max(glm::length(glm::vec3(posedNow * glm::vec4(slotNow[0], 1.0f)) - palmNow[0]),
                                         glm::length(glm::vec3(posedNow * glm::vec4(slotNow[1], 1.0f)) - palmNow[1]));
-                const bool on = palmsOff < kPickHandsOn;
+                const bool on = palmsOff < pickHandsOn;
                 if (!on && m_pickUp < 1.0f) m_pickHeld += ctx.dt;
-                if (on || quickPick() || m_pickHeld > kPickHandsWait) m_pickUp = std::min(1.0f, m_pickUp + ctx.dt / rise);
-                if (m_pickHeld > kPickHandsWait && !m_pickWaitLogged) {
+                if (on || quickPick() || m_pickHeld > pickHandsWait) m_pickUp = std::min(1.0f, m_pickUp + ctx.dt / rise);
+                if (m_pickHeld > pickHandsWait && !m_pickWaitLogged) {
                     m_pickWaitLogged = true;
                     khy::log::get("Carry")->info("carry pick-up: palms {:.0f} mm off their slots after {:.1f} s low: up anyway", palmsOff * 1000.0f, double(m_pickHeld));
                 }
@@ -789,7 +783,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
                 for (size_t t = 0; t + 2 < m_tris.size(); t += 3) {
                     if (heldSet) {
                         const glm::vec3 fn = glm::cross(m_tris[t + 1] - m_tris[t], m_tris[t + 2] - m_tris[t]);
-                        if (glm::dot(fn, fn) < 1e-12f || glm::dot(glm::normalize(fn), held) < kHeldFaceCos) continue;
+                        if (glm::dot(fn, fn) < 1e-12f || glm::dot(glm::normalize(fn), held) < heldFaceCos) continue;
                     }
                     const glm::vec3 n = nearestOnTriangle(palm[i], m_tris[t], m_tris[t + 1], m_tris[t + 2]);
                     const float d = glm::length(n - palm[i]);
@@ -944,7 +938,7 @@ void CarryModule::registerLua() {
             if (PlayerModule* player = m_app->getModule<PlayerModule>(); player && p.mid.y - player->position().y < pickLow) {
                 glm::vec3 d = p.mid - player->position();
                 d.y = 0.0f;
-                // G240 r7: where to stand: kPickStandOff beside its middle, across its long side on the player's side (a
+                // G240 r7: where to stand: pickStandOff beside its middle, across its long side on the player's side (a
                 // long piece is taken at its middle, the hands either side of it); a short one, straight toward it.
                 glm::vec3 away = glm::length(d) > 1e-3f ? -d / glm::length(d) : glm::vec3(0.0f, 0.0f, 1.0f);
                 const glm::vec3 hl = p.localHalf;
@@ -957,11 +951,11 @@ void CarryModule::registerLua() {
                     if (glm::dot(across, away) < 0.0f) across = -across;
                     away = across;
                 }
-                m_pickSpot = glm::vec3(p.mid.x, player->position().y, p.mid.z) + away * kPickStandOff;
+                m_pickSpot = glm::vec3(p.mid.x, player->position().y, p.mid.z) + away * pickStandOff;
                 m_pickFace = -away;
                 glm::vec3 toSpot = m_pickSpot - player->position();
                 toSpot.y = 0.0f;
-                if (stepInOn() && glm::length(toSpot) > kPickSpotNear && glm::length(d) > kPickStandOff - 0.05f) {
+                if (stepInOn() && glm::length(toSpot) > pickSpotNear && glm::length(d) > pickStandOff - 0.05f) {
                     m_pickApproach = 0.0f; // G240 r7: walked to first, then bent down to (update)
                     m_pickLow = true;
                 } else {
@@ -1011,10 +1005,31 @@ void CarryModule::registerLua() {
             rd("turnRate", turnRate, 0.5f, 30.0f);
             rd("caughtAt", caughtAt, 0.05f, 2.0f);
             rd("followMax", followMax, 0.5f, 20.0f);
+            // G876: the pick-up's clocks and reach (were constexpr here). KHY_OPTION_KD_CARRY_TUNE=off: as built (before).
+            const char* fixed = std::getenv("KHY_OPTION_KD_CARRY_TUNE");
+            if (!(fixed && std::string(fixed) == "off")) {
+                rd("pickTurnFor", pickTurnFor, 0.0f, 3.0f);
+                rd("pickHandsOn", pickHandsOn, 0.01f, 0.5f);
+                rd("pickHandsWait", pickHandsWait, 0.0f, 5.0f);
+                rd("pickStandOff", pickStandOff, 0.2f, 2.0f);
+                rd("pickSpotNear", pickSpotNear, 0.02f, 1.0f);
+                rd("pickApproachFor", pickApproachFor, 0.0f, 10.0f);
+                rd("quickApproach", quickApproach, 0.0f, 2.0f);
+                rd("quickBend", quickBend, 0.01f, 2.0f);
+                rd("quickTurn", quickTurn, 0.0f, 2.0f);
+                rd("quickRise", quickRise, 0.01f, 2.0f);
+                rd("pickFaceWeigh", pickFaceWeigh, 0.0f, 10.0f);
+                rd("heldFaceCos", heldFaceCos, 0.0f, 1.0f);
+                rd("oneHandClear", oneHandClear, 0.0f, 1.0f);
+            }
         }
         lua_newtable(L);
         auto put = [L](const char* n, float v) { lua_pushnumber(L, v); lua_setfield(L, -2, n); };
         put("ahead", ahead); put("chestUp", chestUp); put("chestFollow", chestFollow); put("guard", guard); put("underUp", underUp); put("gripTopY", gripTopY); put("gripTopAhead", gripTopAhead); put("gripBackY", gripBackY); put("gripBackBehind", gripBackBehind); put("gripArmY", gripArmY); put("gripArmOut", gripArmOut); put("gripArmAhead", gripArmAhead); put("gripSide", gripSide); put("oneSide", oneSide); put("oneHandY", oneHandY); put("oneAhead", oneAhead); put("holdStiff", holdStiff); put("turnRate", turnRate); put("caughtAt", caughtAt); put("followMax", followMax);
+        put("pickTurnFor", pickTurnFor); put("pickHandsOn", pickHandsOn); put("pickHandsWait", pickHandsWait); put("pickStandOff", pickStandOff);
+        put("pickSpotNear", pickSpotNear); put("pickApproachFor", pickApproachFor); put("quickApproach", quickApproach); put("quickBend", quickBend);
+        put("quickTurn", quickTurn); put("quickRise", quickRise); put("pickFaceWeigh", pickFaceWeigh); put("heldFaceCos", heldFaceCos);
+        put("oneHandClear", oneHandClear);
         return 1;
     });
     // carry.turn([along]) -> along: the carried piece end first along the facing (true) or across the body (false);
