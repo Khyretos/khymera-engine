@@ -54,6 +54,8 @@ public:
     void init(khy::Application& app) override;
     void afterInit(khy::Application& app) override;
     void update(const khy::UpdateContext& ctx) override;
+    // A click (or a tap) in the town picks the person or animal under it for the profile card (row 31b).
+    void onInput(const khy::InputEvent& event) override;
     // Task 217: the town builds a little each frame (the title menu runs meanwhile, paused or not).
     void frameStart(const khy::UpdateContext& ctx) override;
     void shutdown() override;
@@ -214,6 +216,24 @@ private:
     khy::IRagdollPhysics* m_ragdolls = nullptr;
     bool m_limpAll = false;    // panel: every kill goes limp (the hunt-and-drag film), not only those with no death clip
     int m_followAnimal = -1;   // >= 0: the Follow camera follows this animal (its khy::ai id)
+    // Row 31b: the profile card of whoever was clicked, from the live sim (khy/LifeProfile.h), in the panel's "Who is this?".
+    struct Picked {
+        enum class Kind : uint8_t { None, Person, Animal } kind = Kind::None;
+        size_t person = 0;   // a resident (LifeSim and CrowdTown index)
+        uint32_t animal = 0; // an animal's khy::ai id
+    };
+    Picked m_picked;
+    std::vector<std::string> m_cardLines; // the card as the panel shows it, twice a second
+    float m_cardClock = 0.0f;
+    bool m_clickProfiles = true;  // KHY_OPTION_CROWD_CLICK_PROFILE=off: clicks pick nobody (as before row 31b)
+    bool m_pressOk = false;       // the left button went down on the town, not on a panel
+    glm::vec2 m_pressAt{ 0.0f };
+    bool m_clickPending = false;
+    glm::vec2 m_clickAt{ 0.0f };
+    std::string m_profileAtStart; // KHY_CROWD_PROFILE=<n> (the n-th resident) or a<n> (the n-th animal): a card open from the start (films)
+    void pickAt(const glm::vec2& at);  // whoever is under that window point, nearest first
+    void refreshCard();                // the card's lines from the sim now (gone: closed)
+    void followPicked();               // the Follow camera onto them
     std::vector<glm::vec3> m_poles; // x, z, radius: lamp posts, trees, hydrants the follow camera keeps clear of
     std::vector<glm::vec3> m_nearEdge; // walkers out at the edge, the wild's "people"
     std::vector<uint32_t> m_cottageDoors; // walkway nodes at the cottages' doors

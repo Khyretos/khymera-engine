@@ -26,6 +26,8 @@
 #include "khy/modules/DroneCameraModule.h"
 #include "khy/modules/LoadingBarModule.h"
 #include "khy/modules/InputModule.h"
+#include "khy/InputEvent.h"
+#include "khy/Picking.h"
 #include "khy/modules/OrbitCameraModule.h"
 #include "khy/modules/ScriptModule.h"
 #include "khy/ScriptTerrain.h"
@@ -1479,6 +1481,10 @@ void CrowdDemoModule::init(khy::Application& app) {
     // KHY_TOWN_LAMP_FADE=0: street lamps light their whole reach evenly, the pools before task 133f (to compare).
     if (const char* v = std::getenv("KHY_TOWN_LAMP_FADE"); v && *v) m_lampFade = khy::toInt(v) != 0;
     if (const char* v = std::getenv("KHY_WILD_DENSITY"); v && *v) m_wildDensity = std::clamp(khy::toInt(v), 0, 400);
+    // KHY_OPTION_CROWD_CLICK_PROFILE=off: a click picks nobody (no profile cards, as before row 31b).
+    if (const char* v = std::getenv("KHY_OPTION_CROWD_CLICK_PROFILE"); v && (std::string(v) == "off" || std::string(v) == "0")) m_clickProfiles = false;
+    // KHY_CROWD_PROFILE=<n>: the n-th resident's card open from the start; a<n>: the n-th animal's (a film of the card).
+    if (const char* v = std::getenv("KHY_CROWD_PROFILE"); v && *v) m_profileAtStart = v;
     // KHY_OPTION_WILD_WEATHER=off: the animals don't notice rain or storms (as before row 32).
     if (const char* v = std::getenv("KHY_OPTION_WILD_WEATHER"); v && (std::string(v) == "off" || std::string(v) == "0")) m_wild.settings().weather = false;
     // Off the town's square (the trails to the cottages and the farm) the walkers keep to the island's ground.
@@ -1732,6 +1738,26 @@ void CrowdDemoModule::update(const khy::UpdateContext& ctx) {
     applyClock();
     applyIsland();
     stepTown(ctx.dt);
+    // Row 31b: a click picks someone; their card follows the sim twice a second.
+    if (m_clickPending) pickAt(m_clickAt);
+    if (!m_profileAtStart.empty() && m_scene == Scene::Town) {
+        const bool animal = m_profileAtStart[0] == 'a';
+        const int n = khy::toInt(m_profileAtStart.c_str() + (animal ? 1 : 0));
+        if (!animal && m_lifeOn && m_life.size() > 0) {
+            m_picked = { Picked::Kind::Person, static_cast<size_t>(std::clamp(n, 0, static_cast<int>(m_life.size()) - 1)), 0 };
+            m_profileAtStart.clear();
+            refreshCard();
+        } else if (animal && m_edgePlaced && m_wild.size() > 0) {
+            m_picked = { Picked::Kind::Animal, 0, m_wild.animals()[static_cast<size_t>(std::clamp(n, 0, static_cast<int>(m_wild.size()) - 1))].id };
+            m_profileAtStart.clear();
+            refreshCard();
+        }
+    }
+    m_cardClock -= ctx.dt;
+    if (m_picked.kind != Picked::Kind::None && m_cardClock <= 0.0f) {
+        m_cardClock = 0.5f;
+        refreshCard();
+    }
     updateLifts(ctx.dt);
     lifeStats();
     updateSignals();
@@ -2736,6 +2762,93 @@ std::string CrowdDemoModule::wildLine(size_t k) const {
     return {};
 }
 
+// ---------------------------------------------------------------- who is this? (row 31b)
+
+void CrowdDemoModule::onInput(const khy::InputEvent& e) {
+    if (!m_clickProfiles || !m_app || e.window != 0 || e.button != khy::MouseButton::Left) return;
+    if (e.type == khy::EventType::MouseDown) {
+        // Not a click on a panel or a menu, and not while the mouse turns the camera.
+        m_pressOk = !m_app->uiCapturesMouse() && !m_app->toolsCaptureMouse() && !m_app->window().mouseCaptured();
+        m_pressAt = { e.x, e.y };
+    } else if (e.type == khy::EventType::MouseUp && m_pressOk) {
+        m_pressOk = false;
+        if (glm::length(glm::vec2(e.x, e.y) - m_pressAt) < 6.0f) { // a click, not a drag of the camera
+            m_clickAt = { e.x, e.y };
+            m_clickPending = true;
+        }
+    }
+}
+
+void CrowdDemoModule::pickAt(const glm::vec2& at) {
+    m_clickPending = false;
+    if (m_scene != Scene::Town) return;
+    const khy::Camera& cam = m_app->camera();
+    int w = 1, h = 1;
+    m_app->window().size(w, h); // points, the mouse's space
+    const glm::mat4 view = glm::lookAt(cam.position, cam.target, cam.up);
+    const glm::mat4 proj = khy::engineProjection(cam.fovDegrees, static_cast<float>(w) / static_cast<float>(std::max(h, 1)), cam.nearPlane, cam.farPlane);
+    const khy::Ray ray = khy::screenToRay(at, { static_cast<float>(w), static_cast<float>(h) }, view, proj);
+    float best = 1e30f;
+    Picked got;
+    // People: a box round each one drawn (indoors and out of sight: not there to click).
+    if (m_lifeOn && m_life.size() > 0) {
+        const size_t people = std::min({ m_town.size(), m_agents.size(), m_life.size() });
+        for (size_t i = 0; i < people; ++i) {
+            if (m_town.hidden(i)) continue;
+            const glm::vec3 p(m_agents[i].posYaw);
+            const float d = khy::rayAabb(ray, p - glm::vec3(0.35f, 0.0f, 0.35f), p + glm::vec3(0.35f, 1.85f, 0.35f));
+            if (d >= 0.0f && d < best) {
+                best = d;
+                got = { Picked::Kind::Person, i, 0 };
+            }
+        }
+    }
+    // Animals: a box their height (a young one smaller), as wide as tall for the long ones.
+    if (m_edgePlaced)
+        for (const Wildlife::Animal& a : m_wild.animals()) {
+            if (a.hidden || static_cast<size_t>(a.kind) >= m_wildManifest.species.size()) continue;
+            const float tall = m_wildManifest.species[static_cast<size_t>(a.kind)].height * a.scale();
+            const float r = std::max(0.3f, 0.6f * tall);
+            const float d = khy::rayAabb(ray, a.drawn - glm::vec3(r, 0.0f, r), a.drawn + glm::vec3(r, tall, r));
+            if (d >= 0.0f && d < best) {
+                best = d;
+                got = { Picked::Kind::Animal, 0, a.id };
+            }
+        }
+    if (got.kind == Picked::Kind::None) return; // a click on nothing keeps the card (Close closes it)
+    m_picked = got;
+    refreshCard();
+}
+
+void CrowdDemoModule::refreshCard() {
+    m_cardLines.clear();
+    if (m_picked.kind == Picked::Kind::Person) {
+        if (!m_lifeOn || m_picked.person >= m_life.size()) {
+            m_picked = {};
+            return;
+        }
+        m_cardLines = khy::lifeProfileLines(m_life.profile(m_picked.person));
+    } else if (m_picked.kind == Picked::Kind::Animal) {
+        const std::vector<Wildlife::Animal>& all = m_wild.animals();
+        for (size_t i = 0; i < all.size(); ++i)
+            if (all[i].id == m_picked.animal) m_cardLines = khy::lifeProfileLines(m_wild.profile(i));
+        if (m_cardLines.empty()) m_picked = {}; // gone (eaten and cleared away)
+    }
+}
+
+void CrowdDemoModule::followPicked() {
+    if (m_picked.kind == Picked::Kind::Person) {
+        m_followAnimal = -1;
+        m_follow = static_cast<int>(m_picked.person);
+        m_followEyeSet = false;
+        setView(View::Follow);
+    } else if (m_picked.kind == Picked::Kind::Animal) {
+        m_followAnimal = static_cast<int>(m_picked.animal);
+        m_followEyeSet = false;
+        setView(View::Follow);
+    }
+}
+
 glm::vec3 CrowdDemoModule::clearEye(const glm::vec3& focus, const glm::vec3& eye) const {
     const glm::vec2 f(focus.x, focus.z);
     const glm::vec2 off(eye.x - focus.x, eye.z - focus.z);
@@ -2789,6 +2902,24 @@ void CrowdDemoModule::buildPanel() {
     top.text([this] { return frameLine(); });
     top.text([this] { return peopleLine(); });
     top.note("The big number top left is frames a second: green holds 60, amber 30, red under. The lines above are the last four seconds; 16.7 ms is a whole 60 fps frame.");
+
+    auto& who = panel->section("Who is this?");
+    who.sectionIf([this] { return m_scene == Scene::Town && m_clickProfiles; });
+    who.text([this] { return m_picked.kind == Picked::Kind::None ? std::string("Click anyone in town, or an animal at the edge") : std::string(); });
+    who.showIf([this] { return m_picked.kind == Picked::Kind::None; });
+    for (size_t k = 0; k < 24; ++k) {
+        who.text([this, k] { return k < m_cardLines.size() ? m_cardLines[k] : std::string(); });
+        who.showIf([this, k] { return k < m_cardLines.size(); });
+    }
+    who.button("Follow them", [this] { followPicked(); });
+    who.showIf([this] { return m_picked.kind != Picked::Kind::None; });
+    who.button("Close", [this] {
+        m_picked = {};
+        m_cardLines.clear();
+    });
+    who.showIf([this] { return m_picked.kind != Picked::Kind::None; });
+    who.note("A card from the living town as it is now: a person's age, home, job, what they're doing, their day and how they are; an animal's "
+             "species, age, den, what it's doing, its day, its needs and mood. Portraits and talking to them come later.");
 
     auto& life = panel->section("Life");
     life.sectionIf([this] { return m_scene == Scene::Town; });

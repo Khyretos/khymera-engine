@@ -96,6 +96,9 @@ x60, x120), whether the sky follows the clock, jumps to 07:30, 12:15, 17:15
 and 22:30, who is doing what, **Follow someone** (the camera follows a person
 on their way somewhere, waits at the door when they go in, and the panel
 shows who they are and their day), and **Save the town** / **Load it back**.
+Click (or tap) anyone in town, or an animal at the edge, and the panel's
+**Who is this?** shows their card (`LifeSim::profile`, `Wildlife::profile`),
+kept up to date twice a second, with **Follow them** and **Close**.
 
 At high speeds the walks take more town time (a 2-minute walk is an hour at
 x30 and four at x120), so people set off earlier and more are on the streets.
