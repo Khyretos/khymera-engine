@@ -2,6 +2,7 @@
 
 #include "khy/AssetCatalog.h"
 #include "khy/CookedFile.h"
+#include "khy/DevTools.h"
 #include "khy/Isolation.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/UiPages.h"
@@ -330,4 +331,20 @@ TEST(Isolation, TheEnginesOwnPagesAreReadFromTheRuntimeFolderNotTheSourceCheckou
     const std::vector<std::string> bad = isolation::offenders();
     isolation::reset();
     EXPECT_TRUE(bad.empty()) << "first offender: " << (bad.empty() ? "" : bad.front());
+}
+
+// Phone proof runs need KHY_SCENARIO, which the developer console runs; an export had no console at all. Now a proof export
+// (runtime/proof-build, written by build_apk.py for a "proof-..." version name) gets it when the run asks with
+// KHY_DEV_CONSOLE=1. A public export never, whatever it is started with; a development build always.
+TEST(Isolation, TheDeveloperConsoleRunsInAnExportOnlyWhenAProofBuildAsks) {
+    EXPECT_TRUE(devConsoleAllowedFor(false, false, false)) << "a development build always has it";
+    EXPECT_TRUE(devConsoleAllowedFor(false, false, true));
+    EXPECT_FALSE(devConsoleAllowedFor(true, false, false)) << "a public export never";
+    EXPECT_FALSE(devConsoleAllowedFor(true, false, true)) << "KHY_DEV_CONSOLE=1 does nothing in a public export";
+    EXPECT_FALSE(devConsoleAllowedFor(true, true, false)) << "a proof export keeps it off unless the run asks";
+    EXPECT_TRUE(devConsoleAllowedFor(true, true, true)) << "a proof export that asks gets it";
+    // This test program is no export: it has the console, and it is no proof export.
+    EXPECT_FALSE(isExportedGame());
+    EXPECT_FALSE(isProofExport());
+    EXPECT_EQ(devConsoleAllowed(), dev::kEnabled);
 }

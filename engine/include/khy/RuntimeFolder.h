@@ -82,6 +82,16 @@ std::string exportedCacheName();
 // viewer) may open. Always in a development build; in an exported game only when the game opted in (game.json
 // "debugTools": true makes the export write runtime/debug-tools). Default off. The editor never opens in an export.
 bool debugToolsAllowed();
+// True for an exported game whose export marked it a proof build: runtime/proof-build is there (build-setup/android/
+// build_apk.py writes it into a private --cooked app whose --version-name starts with "proof", never into a --store one).
+bool isProofExport();
+// Whether the developer console (~, khy/modules/DevConsoleModule.h) runs, and with it KHY_SCENARIO: always in a development
+// build that is not an export; in an export only when it is a proof build (isProofExport) AND this run sets KHY_DEV_CONSOLE=1
+// (on a phone: adb shell am start ... --esa env KHY_DEV_CONSOLE=1). Never in a shipping build (dev::env reads nothing there)
+// and never in a public or store export (no marker).
+bool devConsoleAllowed();
+// The rule behind devConsoleAllowed: `exported` (isExportedGame), `proofBuild` (isProofExport), `asked` (KHY_DEV_CONSOLE=1).
+bool devConsoleAllowedFor(bool exported, bool proofBuild, bool asked);
 
 // Sets an environment variable so that every reader sees it: std::getenv
 // (the C runtime's copy, which SDL_setenv_unsafe does not change on

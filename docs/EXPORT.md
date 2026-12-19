@@ -179,6 +179,14 @@ Even then, the editor stays out. A private Android app with art (`build_apk.py
 --cooked`) counts as an export too: it keeps the panels only when every game
 in it says `"debugTools": true` (the showcase does: its panel is one of them).
 
+The **developer console** (~) and with it `KHY_SCENARIO` are off in every export
+too. A proof app is the one exception: `build_apk.py --cooked --version-name
+proof-<commit>` writes the runtime marker `proof-build`, and a run of it started
+with `KHY_DEV_CONSOLE=1` (`adb shell am start ... --esa env KHY_DEV_CONSOLE=1,KHY_SCENARIO=<name>`)
+gets the console, so phone proof runs can play a scenario. The log says which:
+"developer console on in this proof build". A store build (`--store`) never
+carries the marker, and a shipping build (`-DKHY_SHIPPING=ON`) has no console at all.
+
 ## Private! Do not publish
 
 With the art box ticked the art is scrambled ("cooked") so only that one

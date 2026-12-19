@@ -1,6 +1,8 @@
 // The shared-files folder (khy/RuntimeFolder.h).
 #include "khy/RuntimeFolder.h"
 
+#include "khy/DevTools.h"
+
 #include <SDL3/SDL.h>
 
 #include <cstdio>
@@ -183,6 +185,23 @@ bool debugToolsAllowed() {
         return base && fs::exists(fromUtf8(base) / "debug-tools", ec); // the export wrote it for a game that opted in
     }();
     return allowed;
+}
+
+bool isProofExport() {
+    static const bool proof = [] {
+        if (!isExportedGame()) return false;
+        const char* base = runtimeBasePath();
+        std::error_code ec;
+        return base && fs::exists(fromUtf8(base) / "proof-build", ec); // build_apk.py wrote it for a "proof-..." version name
+    }();
+    return proof;
+}
+
+bool devConsoleAllowedFor(bool exported, bool proofBuild, bool asked) { return !exported || (proofBuild && asked); }
+
+bool devConsoleAllowed() {
+    if constexpr (!dev::kEnabled) return false; // a shipping build has no console at all
+    return devConsoleAllowedFor(isExportedGame(), isProofExport(), dev::flag("KHY_DEV_CONSOLE"));
 }
 
 std::string exportedCacheName() {

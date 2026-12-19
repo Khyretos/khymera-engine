@@ -1117,7 +1117,14 @@ void Application::run() {
         // The developer console (Kees 6 Dec): ~ over every game, commands from the engine and the game's scripts.
         bool console = false;
         for (const auto& m : m_modules) console = console || dynamic_cast<DevConsoleModule*>(m.get()) != nullptr;
-        if (!console && !isExportedGame()) addModule<DevConsoleModule>();
+        // In an export only for a proof build that asks (KHY_DEV_CONSOLE=1, khy/RuntimeFolder.h devConsoleAllowed): phone proof
+        // runs need KHY_SCENARIO, which the console runs. Never in a public or store export.
+        if (!console && devConsoleAllowed()) addModule<DevConsoleModule>();
+        if (isExportedGame()) {
+            if (devConsoleAllowed()) log::get("Application")->info("developer console on in this proof build (KHY_DEV_CONSOLE=1): KHY_SCENARIO runs");
+            else if (isProofExport()) log::get("Application")->info("developer console off in this proof build: KHY_DEV_CONSOLE=1 turns it on (KHY_SCENARIO needs it)");
+            else log::get("Application")->info("the developer console is not available in an exported game (KHY_SCENARIO does nothing)");
+        }
         // The live link (task 227): KHY_LIVE=1 lets ./khy live and AI agents talk to this run.
         if (dev::flag("KHY_LIVE") && !isExportedGame()) addModule<LiveLinkModule>();
     }

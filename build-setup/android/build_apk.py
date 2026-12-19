@@ -111,6 +111,13 @@ def all_opted_in_debug_tools(games):
     return bool(real) and all(export_game.opted_in_debug_tools(g) for g in real)
 
 
+def is_proof_build(version_name, store):
+    """A proof (test) app: its --version-name starts with "proof" (BUILD's proof-<commit> names) and it is not for a store. A private
+    (--cooked) one then carries the runtime marker proof-build, so a run started with KHY_DEV_CONSOLE=1 gets the developer console
+    and with it KHY_SCENARIO (khy/RuntimeFolder.h devConsoleAllowed). A store or public app never carries it."""
+    return version_name.lower().startswith("proof") and not store
+
+
 def is_impostor_card(rel):
     """games/<game>/impostors/<name>.impostor.json, .impostor.png, .impostor_normal.png (khy_impostor, ./khy bake)."""
     parts = rel.lower().split("/")
@@ -534,6 +541,8 @@ def main():
         texts.append(("isolated", "This game reads only the files it carries: nothing from the PC it was made on.\n"))
         if all_opted_in_debug_tools(games):  # game.json "debugTools": true, as runtime/debug-tools in a desktop export
             texts.append(("debug-tools", "This game kept its developer panels (game.json \"debugTools\": true).\n"))
+        if is_proof_build(version_name, args.store):  # KHY_DEV_CONSOLE=1 may turn the console on (scenarios in phone proof runs)
+            texts.append(("proof-build", "A proof build: KHY_DEV_CONSOLE=1 turns the developer console on (KHY_SCENARIO). Never in a store build.\n"))
     if args.benchmark:
         # Unpacked with the rest, for khy_benchmark --collect --suite.
         texts.append(("benchmark/benchmark_suite.yaml", SUITE.read_text(encoding="utf-8")))
