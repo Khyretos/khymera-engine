@@ -7619,7 +7619,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 133
+       "line": 146
       }
      ]
     },
@@ -8594,7 +8594,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 409
+       "line": 422
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
@@ -9357,7 +9357,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 73
+       "line": 86
       },
       {
        "path": "games/kreative_destruction/tests/pickup_ramp.lua",
@@ -9392,7 +9392,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 135
+       "line": 148
       },
       {
        "path": "games/kreative_destruction/scripts/yard_intro.lua",
@@ -9441,7 +9441,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 27
+       "line": 40
       },
       {
        "path": "games/kreative_destruction/scripts/yard_intro.lua",
@@ -9490,7 +9490,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 47
+       "line": 60
       },
       {
        "path": "games/kreative_destruction/tests/barrow_hands.lua",
@@ -9542,7 +9542,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 71
+       "line": 84
       },
       {
        "path": "games/kreative_destruction/tests/pickup_ramp.lua",
@@ -9573,7 +9573,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 16
+       "line": 24
       }
      ]
     }
@@ -32611,7 +32611,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 234
+       "line": 247
       }
      ]
     }
@@ -34252,7 +34252,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 423
+       "line": 436
       }
      ]
     },
@@ -35349,7 +35349,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 84
+       "line": 97
       }
      ]
     },
@@ -36132,7 +36132,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 75
+       "line": 88
       }
      ]
     },
@@ -36408,7 +36408,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 76
+       "line": 89
       }
      ]
     },
@@ -36451,7 +36451,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/wheelbarrow.lua",
-       "line": 76
+       "line": 89
       },
       {
        "path": "games/kreative_destruction/tests/barrow_hands.lua",
@@ -36790,7 +36790,13 @@
       "games/template/animation/PlayerModule.cpp:3639"
      ],
      "stability": "experimental",
-     "example": "player.tune({ locomotion = { runSpeed = 5, sprintSpeed = 8, wallClimbMaxHeight = 0 }, autoPosture = false })\n"
+     "example": "player.tune({ locomotion = { runSpeed = 5, sprintSpeed = 8, wallClimbMaxHeight = 0 }, autoPosture = false })\n",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/00_player.lua",
+       "line": 29
+      }
+     ]
     },
     {
      "id": "lua:player.tuning",
