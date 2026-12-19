@@ -14,12 +14,15 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <mutex>
 #include <set>
 #include <sstream>
 #include <tuple>
+#include <unordered_map>
 
 namespace khy {
 
@@ -1181,7 +1184,38 @@ size_t ScriptVM::releaseFunctions(const std::string& table) {
     return n;
 }
 
+namespace {
+std::atomic<uint64_t> g_vectorsMade{ 0 };
+std::atomic<bool> g_countVectorSources{ false };
+std::mutex g_vectorSourcesLock;
+std::unordered_map<std::string, uint64_t> g_vectorSources; // "file:line" -> vectors (KHY_LUA_VECTOR_STATS=where only)
+} // namespace
+
+uint64_t ScriptVM::vectorsMade() { return g_vectorsMade.load(std::memory_order_relaxed); }
+
+void ScriptVM::countVectorSources(bool on) { g_countVectorSources.store(on, std::memory_order_relaxed); }
+
+std::vector<std::pair<std::string, uint64_t>> ScriptVM::vectorSources(size_t top) {
+    std::vector<std::pair<std::string, uint64_t>> out;
+    {
+        const std::lock_guard<std::mutex> hold(g_vectorSourcesLock);
+        out.assign(g_vectorSources.begin(), g_vectorSources.end());
+    }
+    std::sort(out.begin(), out.end(), [](const auto& a, const auto& b) { return a.second != b.second ? a.second > b.second : a.first < b.first; });
+    if (out.size() > top) out.resize(top);
+    return out;
+}
+
 void ScriptVM::pushVec3(lua_State* L, const glm::vec3& v) {
+    g_vectorsMade.fetch_add(1, std::memory_order_relaxed);
+    if (g_countVectorSources.load(std::memory_order_relaxed)) {
+        // Level 0 is the engine function that pushes the vector, level 1 the Lua line that called it.
+        lua_Debug ar{};
+        std::string where = "(engine)";
+        if (lua_getstack(L, 1, &ar) && lua_getinfo(L, "Sl", &ar)) where = std::string(ar.short_src) + ":" + std::to_string(ar.currentline);
+        const std::lock_guard<std::mutex> hold(g_vectorSourcesLock);
+        ++g_vectorSources[where];
+    }
     lua_createtable(L, 0, 3);
     lua_pushnumber(L, static_cast<lua_Number>(v.x));
     lua_setfield(L, -2, "x");

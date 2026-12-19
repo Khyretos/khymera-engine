@@ -2595,6 +2595,35 @@ void ScriptModule::updateFlashes(float dt) {
 
 namespace {
 
+// KHY_LUA_VECTOR_STATS=1 (row 114, dev builds): every 120 updates, how many Vec tables the engine handed Lua a frame and the
+// Lua heap; =where adds the five Lua lines that were handed the most since the start. The 7 Dec measure (KD 104 a frame,
+// <= 0.045 ms) parked the row until a game passes about 1000 a frame in steady play: this line says when.
+void logVectorStats(const ScriptVM* vm) {
+    static const int mode = [] {
+        const char* e = dev::env("KHY_LUA_VECTOR_STATS");
+        if (!e || !*e || std::string(e) == "0") return 0;
+        if (std::string(e) == "where") {
+            ScriptVM::countVectorSources(true);
+            return 2;
+        }
+        return 1;
+    }();
+    if (mode == 0 || !vm) return;
+    static int frames = 0;
+    static uint64_t from = ScriptVM::vectorsMade();
+    if (++frames < 120) return;
+    const uint64_t now = ScriptVM::vectorsMade();
+    std::string line = "lua vectors: " + std::to_string((now - from) / 120) + " a frame over the last 120 updates (" + std::to_string(now) +
+                       " since the start), Lua heap " + std::to_string(vm->memoryUsed() / 1024) + " KB";
+    if (mode == 2) {
+        line += "; most from:";
+        for (const auto& [where, n] : ScriptVM::vectorSources(5)) line += " " + where + " " + std::to_string(n) + ";";
+    }
+    log::get("Scripts")->info("{}", line);
+    frames = 0;
+    from = now;
+}
+
 // KHY_LUA_SLOW_MS=2 (dev builds): every update whose scripts took longer than that logs which scripts the time went to,
 // so a one-frame Lua spike in a profile (Scripts.update) can be traced to its script (CB fps on heavy rubble).
 struct SlowScriptFrame {
@@ -2933,6 +2962,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         reloadAll();
     }
     const SlowScriptFrame slowFrame(m_vm.get());
+    logVectorStats(m_vm.get());
     updateFlashes(ctx.dt);
     updateImpact(ctx.dt);
     updateVehicles(ctx.dt);

@@ -301,6 +301,24 @@ TEST(ScriptVM, ReleasedFunctionsAnswerAnErrorAndComeBackInTheSameSlot) {
     EXPECT_EQ(globalNumber(vm, "fresh"), 4.0);
 }
 
+// Row 114 (parked until a game hands Lua about 1000 vectors a frame): the engine counts every Vec it makes, and with
+// KHY_LUA_VECTOR_STATS=where the Lua line that asked, so one PC run says whether the row should come back.
+TEST(ScriptVM, TheEngineCountsTheVectorsItHandsLuaAndWhichLineAsked) {
+    ScriptVM vm;
+    vm.registerFunction("test", "give", [](lua_State* L) { ScriptVM::pushVec3(L, glm::vec3(1, 2, 3)); return 1; });
+    const uint64_t before = ScriptVM::vectorsMade();
+    ScriptVM::countVectorSources(true);
+    ASSERT_TRUE(vm.runString("for i = 1, 7 do local v = test.give() end\nlocal w = Vec(1, 2, 3)", "vectors_test"));
+    ScriptVM::countVectorSources(false);
+    EXPECT_EQ(ScriptVM::vectorsMade() - before, 7u) << "seven from the engine; Vec() made in Lua is not the engine's";
+    bool found = false;
+    for (const auto& [where, n] : ScriptVM::vectorSources(5))
+        if (where == "vectors_test:1" && n >= 7) found = true;
+    EXPECT_TRUE(found) << "line 1 of the chunk asked for all seven";
+    ASSERT_TRUE(vm.runString("local v = test.give()", "vectors_test_off"));
+    for (const auto& [where, n] : ScriptVM::vectorSources(50)) EXPECT_EQ(where.find("vectors_test_off"), std::string::npos) << "not counted while off";
+}
+
 // G517: players 2-4 get the player.* API in their own tables from the same code (TableRedirect while registering).
 TEST(ScriptVM, ATableRedirectSendsRegistrationsToAnotherTable) {
     ScriptVM vm;

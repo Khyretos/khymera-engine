@@ -269,6 +269,14 @@ public:
     // Vec(x, y, z) tables with + - * and :length() etc. (defined by the
     // bootstrap); these read/write them from C++. toVec3 also accepts {x,y,z}.
     static void pushVec3(lua_State* L, const glm::vec3& v);
+    // Row 114 (Lua vectors without tables, parked 7 Dec until a game hands Lua about 1000 a frame): every Vec table pushVec3
+    // made since the start, all VMs together. KHY_LUA_VECTOR_STATS=1 logs it per frame (ScriptModule); =where also counts
+    // the Lua line that asked (countVectorSources), which costs a lua_getinfo per vector, so only for that measuring run.
+    static uint64_t vectorsMade();
+    // Turns the per-line count on or off (off by default: a lua_getinfo per vector while on).
+    static void countVectorSources(bool on);
+    // The `top` Lua lines that were handed the most vectors since countVectorSources(true), most first ("file:line", count).
+    static std::vector<std::pair<std::string, uint64_t>> vectorSources(size_t top);
     // The Vec (or {x, y, z}) at `index`: `fallback` when it isn't a table, and fallback's part for any missing x, y or z.
     static glm::vec3 toVec3(lua_State* L, int index, const glm::vec3& fallback = glm::vec3(0.0f));
     // Field helpers for option tables: spawn{pos=..., size=...}.
