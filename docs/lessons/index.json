@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 137
+   "count": 139
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 636,
+ "count": 638,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1404,6 +1404,8 @@
   ],
   "G899": [
    "assets/baked-scenes-dropped-the-editors-fields",
+   "editor/a-paused-edit-is-drawn-at-once",
+   "editor/a-road-is-its-box-and-the-tiles-on-it",
    "editor/a-scripts-level-moves-into-the-scene-by-place",
    "editor/a-towns-houses-are-edited-by-lot-not-copied",
    "editor/move-into-scene-takes-lights-colours-and-friction"
@@ -8545,6 +8547,34 @@
    "words": 31
   },
   {
+   "id": "editor/a-paused-edit-is-drawn-at-once",
+   "title": "A body or breakable deleted while paused kept showing until the game ran again",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "physics",
+    "breakables",
+    "kreative-destruction"
+   ],
+   "what": "In the paused editor a deleted road box and a deleted breakable sign stayed on screen (BUILD's real KD check on 404fd35ac: 0.15% of pixels changed). The script bodies' batched mesh and the breakables' piece buckets are made in ScriptModule::update, and Application skips every module's update while paused; only rendering runs.",
+   "why": "Coordinator 19 Dec 14:19Z: delete must look like delete on the real KD level, the user's original blocker.",
+   "how": "The draw-list part of update moved into ScriptModule::buildDrawLists. Every edit that changes what is drawn (takeOutRemovedBodies, moveBody) sets m_drawListsStale; ScriptModule::frameStart, which runs paused too, builds the lists again once when the game is paused and they are stale.",
+   "purpose": "Anything that changes the drawn world from the editor must be drawn on the next frame whether the game runs or not; check which module call makes the picture before trusting update().",
+   "source": "EDITOR, BUILD findings on the real KD level, 19 Dec",
+   "proof": [
+    "engine/src/modules/ScriptModule.cpp",
+    "engine/include/khy/modules/ScriptModule.h"
+   ],
+   "path": "editor/a-paused-edit-is-drawn-at-once.md",
+   "words": 49
+  },
+  {
    "id": "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach",
    "title": "A tool's change shows on a paused game; joints move by IK and stop where they can't go",
    "area": "editor",
@@ -8639,6 +8669,38 @@
    "how": "In the Assets view a click on a model that is in the scene picks that copy: the Asset panel shows it with its axes and grips at once. A model not in the scene shows its picture and Put one in the scene to set it up (placed in the middle of the view and picked; Ctrl+Z takes it away, the settings stay with the model).",
    "path": "editor/a-picked-asset-shows-its-model-and-grips.md",
    "words": 36
+  },
+  {
+   "id": "editor/a-road-is-its-box-and-the-tiles-on-it",
+   "title": "A road is its box and the tiles on it: delete and move take both",
+   "area": "editor",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "scene",
+    "physics",
+    "kreative-destruction"
+   ],
+   "what": "KD lays Synty road tiles 3 cm over a grey static road box. Deleting the box left the tiles, so the road stayed; a tile could only be hidden. Script models are now deleted for real (baked away, as Move into Scene keeps its originals), a static body's look (script models lying flat on its top covering at least half of it) is deleted and moved with it, and deleting one tile deletes its whole road.",
+   "why": "User 19 Dec 11:47 NL: couldn't rebuild the KD street; BUILD's real-window check 19 Dec found the look and the body were two rows.",
+   "how": "ScriptModule::liesFlatOn / bodyDressing / dressedBody find the look by geometry, no game code; EditorModule::deleteOne bakes the dressing with setModelsBaked in the same undo step; the body's gizmo set carries each tile by the body's change, saved with applyPlacement. Locks on static bodies and breakables are saved (body:<place>, break:...). editor.move(nil, ...) moves any picked thing with handles; scene.* live steps go through.",
+   "purpose": "What the player sees as one thing is one thing in the editor, found from what is on screen, not from how a script happened to build it.",
+   "source": "EDITOR, BUILD findings on the real KD level, 19 Dec",
+   "proof": [
+    "engine/src/modules/ScriptEditorScenes.cpp",
+    "engine/src/modules/EditorBuilderUi.cpp",
+    "engine/src/modules/EditorViewport.cpp",
+    "engine/src/modules/EditorModule.cpp",
+    "engine/src/modules/LiveLinkModule.cpp",
+    "tests/test_ids.cpp"
+   ],
+   "path": "editor/a-road-is-its-box-and-the-tiles-on-it.md",
+   "words": 74
   },
   {
    "id": "editor/a-scripts-level-moves-into-the-scene-by-place",

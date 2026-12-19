@@ -657,7 +657,9 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
             editor->setOpen(false);
             return json{ { "ok", true } }.dump();
         }
-        const bool step = arg.find('=') != std::string::npos || arg.rfind("asset.", 0) == 0 || arg.rfind("code.", 0) == 0;
+        // Steps runCommand knows that are not in the command list: scene.hide/show/lock/unlock answered "no command" (the
+        // real KD check, 19 Dec), so they go through too.
+        const bool step = arg.find('=') != std::string::npos || arg.rfind("asset.", 0) == 0 || arg.rfind("code.", 0) == 0 || arg.rfind("scene.", 0) == 0;
         if (!step && !editor->commands().find(arg)) return fail("no command '" + arg + "' (command list shows them; open the editor first)");
         if (!editor->runCommand(arg))
             return fail(arg.rfind("asset.", 0) == 0 ? "'" + arg + "' did not run: select a model first (select NAME)" : "'" + arg + "' did not run (is it enabled?)");

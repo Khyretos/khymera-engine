@@ -18,6 +18,7 @@
 #include "khy/modules/RigidBodyModule.h"
 #endif
 
+#include <glm/gtc/quaternion.hpp>
 #include <lua.h>
 
 #include <algorithm>
@@ -295,6 +296,60 @@ void ScriptModule::setModelsBaked(const std::set<std::string>& keys, bool on) {
     }
     m_assetBodiesCopies = SIZE_MAX; // its asset colliders (interactions.json "body" shapes) go or come back at once
     syncAssetBodies();
+}
+
+bool ScriptModule::liesFlatOn(const glm::vec3& centre, const glm::quat& turn, const glm::vec3& half, const glm::vec3& lo, const glm::vec3& hi) {
+    if ((turn * glm::vec3(0.0f, 1.0f, 0.0f)).y < 0.999f) return false; // tilted: no flat top to lie on
+    if (hi.y - lo.y > kDressingTall) return false;
+    const float top = centre.y + half.y;
+    if (lo.y < top - 0.1f || lo.y > top + 0.1f) return false; // a road tile sits a few cm over its box (KD TILE_LIFT 0.03)
+    const glm::vec3 middle = glm::inverse(turn) * ((lo + hi) * 0.5f - centre);
+    return std::abs(middle.x) <= half.x + 0.05f && std::abs(middle.z) <= half.z + 0.05f;
+}
+
+std::vector<ModelModule::InstanceId> ScriptModule::bodyDressing(uint32_t body) const {
+    std::vector<ModelModule::InstanceId> out;
+#if KHY_ENABLE_JOLT
+    auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!rbm || !models || body == 0) return out;
+    std::vector<RigidWorld::BodyBox> boxes;
+    rbm->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+    const auto box = std::find_if(boxes.begin(), boxes.end(), [body](const RigidWorld::BodyBox& b) { return b.id == body; });
+    if (box == boxes.end() || box->motion != RigidWorld::Motion::Static) return out;
+    float covered = 0.0f;
+    for (const ModelInstance& m : m_models) {
+        if (m.source == "editor" || m_bakedAway.count(m.id)) continue; // the editor's own copies are things of their own
+        glm::vec3 lo, hi;
+        if (!models->instanceBounds(m.id, lo, hi) || !liesFlatOn(box->center, box->rotation, box->halfExtents, lo, hi)) continue;
+        out.push_back(m.id);
+        covered += (hi.x - lo.x) * (hi.z - lo.z);
+    }
+    const float topArea = 4.0f * box->halfExtents.x * box->halfExtents.z;
+    if (topArea <= 0.0f || covered < 0.5f * topArea) out.clear(); // a few things on a big box: not its look
+#else
+    (void)body;
+#endif
+    return out;
+}
+
+uint32_t ScriptModule::dressedBody(ModelModule::InstanceId instance) const {
+#if KHY_ENABLE_JOLT
+    auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    glm::vec3 lo, hi;
+    if (!rbm || !models || m_bakedAway.count(instance) || !models->instanceBounds(instance, lo, hi)) return 0;
+    std::vector<RigidWorld::BodyBox> near;
+    rbm->world().bodiesInBox(lo - glm::vec3(0.2f), hi + glm::vec3(0.2f), near);
+    for (const RigidWorld::BodyBox& b : near) {
+        if (b.motion != RigidWorld::Motion::Static || !liesFlatOn(b.center, b.rotation, b.halfExtents, lo, hi)) continue;
+        const std::vector<ModelModule::InstanceId> dressing = bodyDressing(b.id);
+        if (std::find(dressing.begin(), dressing.end(), instance) != dressing.end()) return b.id;
+    }
+#else
+    (void)instance;
+#endif
+    return 0;
 }
 
 std::string ScriptModule::bakedLightKey(const std::string& script, const glm::vec3& placedAt) {

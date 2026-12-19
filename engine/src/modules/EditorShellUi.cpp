@@ -599,7 +599,7 @@ bool EditorModule::runCommand(const std::string& id) {
     if (id.rfind("select=", 0) == 0) return select(id.substr(7));
     // "scene.lock" / "scene.unlock": the Scene tree's padlock on the picked thing.
     if (id == "scene.lock" || id == "scene.unlock") {
-        if (!m_hasSelection || lockKey(m_selected).empty()) return false;
+        if (!m_hasSelection || (lockKey(m_selected).empty() && !kindHasLock(m_selected.kind))) return false; // as the tree's padlock
         setItemLocked(m_selected, id == "scene.lock");
         return true;
     }

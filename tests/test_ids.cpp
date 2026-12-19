@@ -11,6 +11,7 @@
 #include "khy/Uuid.h"
 #include "khy/modules/ScriptModule.h"
 
+#include <glm/gtc/quaternion.hpp>
 #include <nlohmann/json.hpp>
 
 #include <gtest/gtest.h>
@@ -610,4 +611,31 @@ TEST(EditorScenes, AMovedScriptModelIsKnownByWhereItsScriptPutIt) {
     EXPECT_TRUE(scripts.bakeKeyOf(1).empty());
     EXPECT_FALSE(scripts.modelBakedAway(1));
     EXPECT_TRUE(scripts.scriptContent("town1.lua").models.empty());
+}
+
+// The real KD check (19 Dec): a road's Synty tiles lie on its grey road box; the editor deletes and moves them with it.
+TEST(EditorScenes, ARoadTileLiesFlatOnItsRoadBoxAndAHouseDoesNot) {
+    // KD's road box: 6 m wide, 40 m long, 0.5 m thick, its top at 0.02 m (town1.lua road()), turned 90 degrees.
+    const glm::vec3 centre(100.0f, -0.23f, 20.0f), half(3.0f, 0.25f, 20.0f);
+    const glm::quat turn = glm::angleAxis(glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+    // A 5 m tile 3 cm over the top, along the turned road (its length runs along world x now).
+    EXPECT_TRUE(ScriptModule::liesFlatOn(centre, turn, half, glm::vec3(110.0f, 0.05f, 17.5f), glm::vec3(115.0f, 0.12f, 22.5f)));
+    // Past the road's end (world x 120 is its end; 125 is beyond).
+    EXPECT_FALSE(ScriptModule::liesFlatOn(centre, turn, half, glm::vec3(122.5f, 0.05f, 17.5f), glm::vec3(127.5f, 0.12f, 22.5f)));
+    // Off to the side: along the box's short way (world z), 6 m out.
+    EXPECT_FALSE(ScriptModule::liesFlatOn(centre, turn, half, glm::vec3(110.0f, 0.05f, 24.5f), glm::vec3(115.0f, 0.12f, 29.5f)));
+    // Too tall to be a surface: a house or a lamp post standing on it.
+    EXPECT_FALSE(ScriptModule::liesFlatOn(centre, turn, half, glm::vec3(110.0f, 0.02f, 18.0f), glm::vec3(115.0f, ScriptModule::kDressingTall + 0.1f, 22.0f)));
+    // Floating half a metre over it, or sunk under its top.
+    EXPECT_FALSE(ScriptModule::liesFlatOn(centre, turn, half, glm::vec3(110.0f, 0.52f, 17.5f), glm::vec3(115.0f, 0.6f, 22.5f)));
+    EXPECT_FALSE(ScriptModule::liesFlatOn(centre, turn, half, glm::vec3(110.0f, -0.3f, 17.5f), glm::vec3(115.0f, -0.2f, 22.5f)));
+    // A tilted box (a ramp) has no flat top here.
+    const glm::quat tilt = glm::angleAxis(glm::radians(10.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+    EXPECT_FALSE(ScriptModule::liesFlatOn(centre, tilt, half, glm::vec3(98.0f, 0.05f, 18.0f), glm::vec3(102.0f, 0.12f, 22.0f)));
+    // With no game running no body has a look.
+    TempProject p("dressing_project");
+    put(p.dir / "scripts/game.lua", "");
+    ScriptModule scripts((p.dir / "scripts").string());
+    EXPECT_TRUE(scripts.bodyDressing(1).empty());
+    EXPECT_EQ(scripts.dressedBody(1), 0u);
 }

@@ -734,13 +734,37 @@ bool EditorModule::gizmoTarget(const Item& item, GizmoTarget& out) {
                 const RigidWorld::BodyId id = b.id;
                 auto* scripts = m_app->getModule<ScriptModule>();
                 const std::string key = scripts ? scripts->bodyKey(id) : std::string();
-                out.set = [this, rb, id, key](const glm::mat4& m) {
+                // Its look rides with it (ScriptModule::bodyDressing: a road's tiles on its road box): each where it was
+                // against the body, saved as that model's own placement.
+                struct Worn {
+                    std::string key;
+                    glm::mat4 at;
+                    PlacedOverride look;
+                };
+                std::vector<Worn> worn;
+                if (auto* models = m_app->getModule<ModelModule>(); models && scripts && !key.empty())
+                    for (const ModelModule::InstanceId inst : scripts->bodyDressing(id))
+                        if (std::string k = scripts->placedKey(inst); !k.empty()) {
+                            PlacedOverride look;
+                            look.tint = models->instanceTint(inst);
+                            look.visible = models->instanceVisible(inst);
+                            worn.push_back({ std::move(k), models->transform(inst), look });
+                        }
+                const glm::mat4 start = out.matrix;
+                out.set = [this, rb, id, key, worn, start](const glm::mat4& m) {
                     glm::mat3 r(m);
                     for (int i = 0; i < 3; ++i) r[i] = glm::normalize(r[i]);
                     const glm::quat turn = glm::normalize(glm::quat_cast(r));
                     auto* s = m_app->getModule<ScriptModule>();
                     if (s && !key.empty()) s->moveBody(key, id, glm::vec3(m[3]), turn); // static: saved
                     else rb->world().setTransform(id, glm::vec3(m[3]), turn);
+                    const glm::mat4 by = (glm::translate(glm::mat4(1.0f), glm::vec3(m[3])) * glm::mat4_cast(turn)) * glm::inverse(start);
+                    for (const Worn& w : worn) {
+                        PlacedOverride p = decomposePlacement(by * w.at);
+                        p.tint = w.look.tint;
+                        p.visible = w.look.visible;
+                        applyPlacement(w.key, p);
+                    }
                     m_frameItemsValid = false;
                 };
                 return true;

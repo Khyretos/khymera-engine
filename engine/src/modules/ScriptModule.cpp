@@ -2660,6 +2660,7 @@ std::string ScriptModule::removedBodyKey(const glm::vec3& centre, const glm::vec
 }
 
 void ScriptModule::takeOutRemovedBodies() {
+    m_drawListsStale = true; // paused, frameStart draws the change (update() doesn't run)
 #if KHY_ENABLE_JOLT
     if (m_rigidBreakables) m_rigidBreakables->setEdits(m_placed.removedBodies, m_placed.hiddenBodies, m_placed.movedBodies);
     auto* rbm = m_app->getModule<RigidBodyModule>();
@@ -2727,6 +2728,7 @@ void ScriptModule::moveBody(const std::string& key, uint32_t body, const glm::ve
 #if KHY_ENABLE_JOLT
     m_placed.movedBodies[key] = { position.x, position.y, position.z, rotation.w, rotation.x, rotation.y, rotation.z };
     m_bodyHome[body] = key;
+    m_drawListsStale = true;
     if (auto* rbm = m_app->getModule<RigidBodyModule>()) rbm->world().setTransform(body, position, rotation);
 #endif
 }
@@ -2760,6 +2762,168 @@ void ScriptModule::setBodyRemoved(const std::string& key, bool on) {
 #endif
     m_takenOut.erase(key);
     takeOutRemovedBodies();
+}
+
+// What the script bodies and the breakables' pieces look like now, to the GPU: one mesh for the bodies, one bucket per
+// changed group of pieces. update() runs it every frame; frameStart() runs it while the game is paused and an editor edit
+// changed something (a body deleted, hidden or moved, a breakable deleted or moved): update() doesn't run then, and the
+// old picture stayed (the real KD check, 19 Dec: a deleted road and a deleted sign kept showing). `mark` names the
+// parts for the slow-frame log.
+void ScriptModule::buildDrawLists(float dt, const std::function<void(const char*)>& mark) {
+    // One mesh for every script body, rebuilt each frame (same approach as
+    // khy_demo's crates: one draw instead of hundreds).
+    static std::vector<Vertex> v, gv, sv, shv;
+    static std::vector<uint32_t> idx, gidx, sidx, shidx;
+    v.clear();
+    idx.clear();
+    gv.clear();
+    gidx.clear();
+    sv.clear();
+    sidx.clear();
+    shv.clear();
+    shidx.clear();
+    const bool fadedCast = m_app->lighting().seeThroughShadows;
+    const uint32_t seeLayers = m_app->lighting().seeThroughLayers; // the camera's see-through: which layers it may hide
+    // and, when the game asks for it, only what its camera's rays met (Lighting::seeThroughMetOnly), eased (Body::fade)
+    easeSeeThrough(dt);
+#if KHY_ENABLE_JOLT
+    if (auto* rbm = m_app->getModule<RigidBodyModule>()) {
+        for (const Body& b : m_bodies) {
+            if (b.look == script_net::BodySpawn::Hidden && !m_showHidden) continue;
+            if (!rbm->world().exists(b.id) || m_hiddenBodyIds.count(b.id)) continue; // deleted or hidden in the editor
+            const glm::mat4 t = rbm->world().transform(b.id);
+            const bool glass = b.look != script_net::BodySpawn::Solid;
+            // Shown hidden bodies: faint cyan glass, so they read as "not really there".
+            const glm::vec3 color = b.look == script_net::BodySpawn::Hidden ? glm::vec3(0.3f, 0.9f, 1.0f) : b.color;
+            const bool mayHide = !glass && seeLayers != 0u && (rbm->world().surface(b.id).layers & seeLayers) != 0u && (b.fade > 0.0f || b.fadeWhole > 0.0f);
+            std::vector<Vertex>& vv = glass ? gv : mayHide ? sv : v;
+            std::vector<uint32_t>& ii = glass ? gidx : mayHide ? sidx : idx;
+            const size_t first = vv.size(), firstIndex = ii.size();
+            switch (script_net::BodySpawn::Shape(b.shape)) {
+            case script_net::BodySpawn::Shape::Sphere: appendSphere(t, b.half.x, color, vv, ii); break;
+            case script_net::BodySpawn::Shape::Capsule: appendCapsule(t, b.half.x, b.halfHeight, color, vv, ii); break;
+            case script_net::BodySpawn::Shape::Hull: appendTriangles(t, b.tris, color, vv, ii); break;
+            case script_net::BodySpawn::Shape::Box: appendBox(t, b.half, color, vv, ii); break;
+            }
+            // The camera fade's shares of this body (camera_cutout.glsl cameraFadeShare, cameraFadeWhole; camera_fade::shareUv).
+            if (mayHide)
+                for (size_t i = first; i < vv.size(); ++i) vv[i].uv = camera_fade::shareUv(b.fade, b.fadeWhole);
+            // Faded bodies stop casting once more than half faded, when the game says so (Lighting::seeThroughShadows).
+            if (mayHide && !fadedCast && std::max(b.fade, b.fadeWhole) < 0.5f) {
+                const uint32_t base = uint32_t(shv.size()), from = uint32_t(first);
+                shv.insert(shv.end(), vv.begin() + std::ptrdiff_t(first), vv.end());
+                for (size_t i = firstIndex; i < ii.size(); ++i) shidx.push_back(ii[i] - from + base);
+            }
+            // drawTranslucent: uv.x = how strongly the colour filters, uv.y = milkiness.
+            if (glass)
+                for (size_t i = first; i < vv.size(); ++i)
+                    vv[i].uv = b.look == script_net::BodySpawn::Hidden ? glm::vec2(0.6f, 0.25f) : glm::vec2(0.4f, b.cloudy);
+        }
+        // Load bed sides a vehicle's art doesn't have (vehicle.spawn bedColor), riding with its body.
+        for (const ScriptVehicle& sv0 : m_scriptVehicles) {
+            if (sv0.shownWalls.empty() && sv0.ramp.length <= 0.0f) continue;
+            const glm::mat4 t = vehicleDrawn(sv0); // (drawn with the body, between its ticks)
+            const glm::mat4 gate = sv0.ramp.length > 0.0f ? t * sv0.ramp.gate(sv0.ramp.t) : t; // the tailgate folds onto the ramp
+            const glm::mat4 tray = sv0.tray.tilt > 0.0f ? t * vehicleTrayTurn(sv0.tray.parts, sv0.tray.angle) : t; // turned up (vehicle.tip)
+            for (const ScriptVehicle::ShownBox& w : sv0.shownWalls)
+                appendBox((w.gate ? gate : w.tray ? tray : t) * glm::translate(glm::mat4(1.0f), w.center), w.halfExtents, w.color, v, idx);
+            if (sv0.ramp.length > 0.0f) // its ramp (G490): under the deck, on its way, or down
+                appendBox(t * sv0.ramp.board(sv0.ramp.t), glm::vec3(0.5f * sv0.ramp.width, 0.5f * sv0.ramp.thick, 0.5f * sv0.ramp.length), sv0.ramp.color, v, idx);
+        }
+    }
+    if (m_rigidBreakables) {
+        // Each bucket only when it changed (see m_pieces): the triangles are a soup, the indices just count up.
+        mark("body mesh");
+        static std::vector<ScriptBreakables::BucketChange> changed;
+        // A bucket's renderer may still be drawn by a frame in flight: its buffers go once no frame reads them
+        // (Application::retire). Freed here, under the GPU, they were b66's 10 vkDestroyBuffer "in use" errors
+        // (dungeon spar, ScriptModule::update -> ~DynamicMeshRenderer).
+        auto retirePiece = [this](PieceBucket& b) {
+            if (b.mesh) m_app->retire(std::move(b.mesh));
+        };
+        if (m_rigidBreakables->meshBuckets(changed)) {
+            for (auto& [key, b] : m_pieces) retirePiece(b);
+            m_pieces.clear();
+        }
+        mark("breakable pieces moved into place");
+        static std::vector<uint32_t> count, idxs;
+        struct { uint32_t buckets = 0; uint64_t vertices = 0; } pieceStats; // this frame's uploads (KHY_PIECE_STATS)
+        for (const ScriptBreakables::BucketChange& c : changed) {
+            if (!c.verts || c.verts->empty()) {
+                if (auto it = m_pieces.find(c.key); it != m_pieces.end()) {
+                    retirePiece(it->second);
+                    m_pieces.erase(it);
+                }
+                continue;
+            }
+            const std::vector<Vertex>& list = *c.verts;
+            if (count.size() < list.size()) {
+                const size_t was = count.size();
+                count.resize(list.size());
+                std::iota(count.begin() + std::ptrdiff_t(was), count.end(), uint32_t(was));
+            }
+            idxs.assign(count.begin(), count.begin() + std::ptrdiff_t(list.size()));
+            PieceBucket& b = m_pieces[c.key];
+            if (!b.mesh) b.mesh = std::make_unique<DynamicMeshRenderer>(*m_app);
+            b.list = c.list;
+            b.texture = c.texture;
+            rhi::BindGroup picture{};
+            if (c.texture)
+                if (auto it = m_pieceTextures.find(m_rigidBreakables->texturePath(c.texture)); it != m_pieceTextures.end()) picture = it->second;
+            b.mesh->setTexture(picture);
+            b.indices = idxs.size();
+            b.local = c.pieces != nullptr;
+            if (b.local) {
+                b.ranges.clear();
+                for (const ScriptBreakables::PieceRange& r : *c.pieces) b.ranges.push_back({ r.item, r.chunk, r.first, r.count, r.centre, r.radius });
+                b.box = MeshBox{}; // not in place: each piece is tested on its own (pieceDrawsOf)
+            } else {
+                b.ranges.clear();
+                b.box = boxOf(list);
+            }
+            b.mesh->upload(list, idxs);
+            ++pieceStats.buckets;
+            pieceStats.vertices += list.size();
+        }
+        mark("breakable lists to the GPU");
+        // G472 capture: KHY_PIECE_STATS=1 logs, every 60 frames, how many piece buckets were re-uploaded and how many vertices (bytes = x 48) went to
+        // them a frame, and what is held in buckets now (the cost the instancing idea is about).
+        static const bool wantStats = [] { const char* e = std::getenv("KHY_PIECE_STATS"); return e && e[0] == '1'; }();
+        if (wantStats) {
+            static uint32_t frames = 0;
+            static uint64_t sumBuckets = 0, sumVertices = 0, maxVertices = 0;
+            ++frames;
+            sumBuckets += pieceStats.buckets;
+            sumVertices += pieceStats.vertices;
+            maxVertices = std::max<uint64_t>(maxVertices, pieceStats.vertices);
+            if (frames % 60 == 0) {
+                size_t held = 0, loose = 0, rest = 0, glass = 0, verts = 0;
+                for (const auto& [key, pb] : m_pieces) {
+                    (pb.list == 0 ? held : pb.list == 1 ? loose : pb.list == 2 ? glass : rest) += 1;
+                    verts += pb.indices;
+                }
+                log::get("scripts")->info("piece stats: last 60 frames: {:.1f} buckets and {:.0f} vertices re-uploaded a frame (max {}); now {} buckets (held {}, loose {}, rest {}, glass {}), {} indices",
+                                          double(sumBuckets) / 60.0, double(sumVertices) / 60.0, maxVertices, m_pieces.size(), held, loose, rest, glass, verts);
+                sumBuckets = sumVertices = maxVertices = 0;
+            }
+        }
+    }
+#endif
+    m_batchIndices = idx.size();
+    if (!idx.empty()) { m_batchBox = boxOf(v); m_batch->upload(v, idx); }
+    m_batchSeeIndices = sidx.size();
+    if (!sidx.empty()) { m_batchSeeBox = boxOf(sv); m_batchSee->upload(sv, sidx); }
+    m_batchSeeShadowIndices = fadedCast ? 0 : shidx.size();
+    if (m_batchSeeShadowIndices) { m_batchSeeShadowBox = boxOf(shv); m_batchSeeShadow->upload(shv, shidx); }
+    m_glassIndices = gidx.size();
+    if (!gidx.empty()) m_glass->upload(gv, gidx);
+}
+
+// While paused (the editor's pause) update() doesn't run: an edit's change is drawn here (buildDrawLists).
+void ScriptModule::frameStart(const UpdateContext&) {
+    if (!m_drawListsStale || !m_app || !m_app->isPaused()) return;
+    m_drawListsStale = false;
+    buildDrawLists(0.0f, [](const char*) {});
 }
 
 void ScriptModule::update(const UpdateContext& ctx) {
@@ -3068,153 +3232,8 @@ void ScriptModule::update(const UpdateContext& ctx) {
         shown += (ms - shown) * 0.1;
     }
 
-    // One mesh for every script body, rebuilt each frame (same approach as
-    // khy_demo's crates: one draw instead of hundreds).
-    static std::vector<Vertex> v, gv, sv, shv;
-    static std::vector<uint32_t> idx, gidx, sidx, shidx;
-    v.clear();
-    idx.clear();
-    gv.clear();
-    gidx.clear();
-    sv.clear();
-    sidx.clear();
-    shv.clear();
-    shidx.clear();
-    const bool fadedCast = m_app->lighting().seeThroughShadows;
-    const uint32_t seeLayers = m_app->lighting().seeThroughLayers; // the camera's see-through: which layers it may hide
-    // and, when the game asks for it, only what its camera's rays met (Lighting::seeThroughMetOnly), eased (Body::fade)
-    easeSeeThrough(ctx.dt);
-#if KHY_ENABLE_JOLT
-    if (auto* rbm = m_app->getModule<RigidBodyModule>()) {
-        for (const Body& b : m_bodies) {
-            if (b.look == script_net::BodySpawn::Hidden && !m_showHidden) continue;
-            if (!rbm->world().exists(b.id) || m_hiddenBodyIds.count(b.id)) continue; // deleted or hidden in the editor
-            const glm::mat4 t = rbm->world().transform(b.id);
-            const bool glass = b.look != script_net::BodySpawn::Solid;
-            // Shown hidden bodies: faint cyan glass, so they read as "not really there".
-            const glm::vec3 color = b.look == script_net::BodySpawn::Hidden ? glm::vec3(0.3f, 0.9f, 1.0f) : b.color;
-            const bool mayHide = !glass && seeLayers != 0u && (rbm->world().surface(b.id).layers & seeLayers) != 0u && (b.fade > 0.0f || b.fadeWhole > 0.0f);
-            std::vector<Vertex>& vv = glass ? gv : mayHide ? sv : v;
-            std::vector<uint32_t>& ii = glass ? gidx : mayHide ? sidx : idx;
-            const size_t first = vv.size(), firstIndex = ii.size();
-            switch (script_net::BodySpawn::Shape(b.shape)) {
-            case script_net::BodySpawn::Shape::Sphere: appendSphere(t, b.half.x, color, vv, ii); break;
-            case script_net::BodySpawn::Shape::Capsule: appendCapsule(t, b.half.x, b.halfHeight, color, vv, ii); break;
-            case script_net::BodySpawn::Shape::Hull: appendTriangles(t, b.tris, color, vv, ii); break;
-            case script_net::BodySpawn::Shape::Box: appendBox(t, b.half, color, vv, ii); break;
-            }
-            // The camera fade's shares of this body (camera_cutout.glsl cameraFadeShare, cameraFadeWhole; camera_fade::shareUv).
-            if (mayHide)
-                for (size_t i = first; i < vv.size(); ++i) vv[i].uv = camera_fade::shareUv(b.fade, b.fadeWhole);
-            // Faded bodies stop casting once more than half faded, when the game says so (Lighting::seeThroughShadows).
-            if (mayHide && !fadedCast && std::max(b.fade, b.fadeWhole) < 0.5f) {
-                const uint32_t base = uint32_t(shv.size()), from = uint32_t(first);
-                shv.insert(shv.end(), vv.begin() + std::ptrdiff_t(first), vv.end());
-                for (size_t i = firstIndex; i < ii.size(); ++i) shidx.push_back(ii[i] - from + base);
-            }
-            // drawTranslucent: uv.x = how strongly the colour filters, uv.y = milkiness.
-            if (glass)
-                for (size_t i = first; i < vv.size(); ++i)
-                    vv[i].uv = b.look == script_net::BodySpawn::Hidden ? glm::vec2(0.6f, 0.25f) : glm::vec2(0.4f, b.cloudy);
-        }
-        // Load bed sides a vehicle's art doesn't have (vehicle.spawn bedColor), riding with its body.
-        for (const ScriptVehicle& sv0 : m_scriptVehicles) {
-            if (sv0.shownWalls.empty() && sv0.ramp.length <= 0.0f) continue;
-            const glm::mat4 t = vehicleDrawn(sv0); // (drawn with the body, between its ticks)
-            const glm::mat4 gate = sv0.ramp.length > 0.0f ? t * sv0.ramp.gate(sv0.ramp.t) : t; // the tailgate folds onto the ramp
-            const glm::mat4 tray = sv0.tray.tilt > 0.0f ? t * vehicleTrayTurn(sv0.tray.parts, sv0.tray.angle) : t; // turned up (vehicle.tip)
-            for (const ScriptVehicle::ShownBox& w : sv0.shownWalls)
-                appendBox((w.gate ? gate : w.tray ? tray : t) * glm::translate(glm::mat4(1.0f), w.center), w.halfExtents, w.color, v, idx);
-            if (sv0.ramp.length > 0.0f) // its ramp (G490): under the deck, on its way, or down
-                appendBox(t * sv0.ramp.board(sv0.ramp.t), glm::vec3(0.5f * sv0.ramp.width, 0.5f * sv0.ramp.thick, 0.5f * sv0.ramp.length), sv0.ramp.color, v, idx);
-        }
-    }
-    if (m_rigidBreakables) {
-        // Each bucket only when it changed (see m_pieces): the triangles are a soup, the indices just count up.
-        slowFrame.mark("body mesh");
-        static std::vector<ScriptBreakables::BucketChange> changed;
-        // A bucket's renderer may still be drawn by a frame in flight: its buffers go once no frame reads them
-        // (Application::retire). Freed here, under the GPU, they were b66's 10 vkDestroyBuffer "in use" errors
-        // (dungeon spar, ScriptModule::update -> ~DynamicMeshRenderer).
-        auto retirePiece = [this](PieceBucket& b) {
-            if (b.mesh) m_app->retire(std::move(b.mesh));
-        };
-        if (m_rigidBreakables->meshBuckets(changed)) {
-            for (auto& [key, b] : m_pieces) retirePiece(b);
-            m_pieces.clear();
-        }
-        slowFrame.mark("breakable pieces moved into place");
-        static std::vector<uint32_t> count, idxs;
-        struct { uint32_t buckets = 0; uint64_t vertices = 0; } pieceStats; // this frame's uploads (KHY_PIECE_STATS)
-        for (const ScriptBreakables::BucketChange& c : changed) {
-            if (!c.verts || c.verts->empty()) {
-                if (auto it = m_pieces.find(c.key); it != m_pieces.end()) {
-                    retirePiece(it->second);
-                    m_pieces.erase(it);
-                }
-                continue;
-            }
-            const std::vector<Vertex>& list = *c.verts;
-            if (count.size() < list.size()) {
-                const size_t was = count.size();
-                count.resize(list.size());
-                std::iota(count.begin() + std::ptrdiff_t(was), count.end(), uint32_t(was));
-            }
-            idxs.assign(count.begin(), count.begin() + std::ptrdiff_t(list.size()));
-            PieceBucket& b = m_pieces[c.key];
-            if (!b.mesh) b.mesh = std::make_unique<DynamicMeshRenderer>(*m_app);
-            b.list = c.list;
-            b.texture = c.texture;
-            rhi::BindGroup picture{};
-            if (c.texture)
-                if (auto it = m_pieceTextures.find(m_rigidBreakables->texturePath(c.texture)); it != m_pieceTextures.end()) picture = it->second;
-            b.mesh->setTexture(picture);
-            b.indices = idxs.size();
-            b.local = c.pieces != nullptr;
-            if (b.local) {
-                b.ranges.clear();
-                for (const ScriptBreakables::PieceRange& r : *c.pieces) b.ranges.push_back({ r.item, r.chunk, r.first, r.count, r.centre, r.radius });
-                b.box = MeshBox{}; // not in place: each piece is tested on its own (pieceDrawsOf)
-            } else {
-                b.ranges.clear();
-                b.box = boxOf(list);
-            }
-            b.mesh->upload(list, idxs);
-            ++pieceStats.buckets;
-            pieceStats.vertices += list.size();
-        }
-        slowFrame.mark("breakable lists to the GPU");
-        // G472 capture: KHY_PIECE_STATS=1 logs, every 60 frames, how many piece buckets were re-uploaded and how many vertices (bytes = x 48) went to
-        // them a frame, and what is held in buckets now (the cost the instancing idea is about).
-        static const bool wantStats = [] { const char* e = std::getenv("KHY_PIECE_STATS"); return e && e[0] == '1'; }();
-        if (wantStats) {
-            static uint32_t frames = 0;
-            static uint64_t sumBuckets = 0, sumVertices = 0, maxVertices = 0;
-            ++frames;
-            sumBuckets += pieceStats.buckets;
-            sumVertices += pieceStats.vertices;
-            maxVertices = std::max<uint64_t>(maxVertices, pieceStats.vertices);
-            if (frames % 60 == 0) {
-                size_t held = 0, loose = 0, rest = 0, glass = 0, verts = 0;
-                for (const auto& [key, pb] : m_pieces) {
-                    (pb.list == 0 ? held : pb.list == 1 ? loose : pb.list == 2 ? glass : rest) += 1;
-                    verts += pb.indices;
-                }
-                log::get("scripts")->info("piece stats: last 60 frames: {:.1f} buckets and {:.0f} vertices re-uploaded a frame (max {}); now {} buckets (held {}, loose {}, rest {}, glass {}), {} indices",
-                                          double(sumBuckets) / 60.0, double(sumVertices) / 60.0, maxVertices, m_pieces.size(), held, loose, rest, glass, verts);
-                sumBuckets = sumVertices = maxVertices = 0;
-            }
-        }
-    }
-#endif
-    m_batchIndices = idx.size();
-    if (!idx.empty()) { m_batchBox = boxOf(v); m_batch->upload(v, idx); }
-    m_batchSeeIndices = sidx.size();
-    if (!sidx.empty()) { m_batchSeeBox = boxOf(sv); m_batchSee->upload(sv, sidx); }
-    m_batchSeeShadowIndices = fadedCast ? 0 : shidx.size();
-    if (m_batchSeeShadowIndices) { m_batchSeeShadowBox = boxOf(shv); m_batchSeeShadow->upload(shv, shidx); }
-    m_glassIndices = gidx.size();
-    if (!gidx.empty()) m_glass->upload(gv, gidx);
+    buildDrawLists(ctx.dt, [&slowFrame](const char* what) { slowFrame.mark(what); });
+    m_drawListsStale = false;
     // fx.*: emit for what scripts started this frame, then move every particle.
     if (m_fxLibrary) m_fxLibrary->update(ctx.dt, m_fxWind);
 }

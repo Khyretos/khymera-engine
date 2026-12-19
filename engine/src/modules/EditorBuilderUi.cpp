@@ -144,8 +144,32 @@ uint32_t EditorModule::placeAtViewCentre(const std::string& asset) {
 bool EditorModule::nudgeSelection(const glm::vec3& move, float yawDegrees) {
     m_builderNote.clear();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
-    if (!m_hasSelection || m_selected.kind != Kind::Model || !models) {
-        m_builderNote = "Pick a model first.";
+    if (m_hasSelection && m_selected.kind != Kind::Model) {
+        // Anything else with handles (a static body with its look, a breakable, a light): as a drag of its handles, one
+        // undo step (the real KD check, 19 Dec: editor.move worked on models only).
+        if (itemLocked(m_selected)) {
+            m_builderNote = "It is locked: click its padlock in the Scene tree to move it again.";
+            return false;
+        }
+        GizmoTarget target;
+        if (!gizmoTarget(m_selected, target) || !target.set || !(target.allowed & kTranslate)) {
+            m_builderNote = m_selected.label + " can't be moved here.";
+            return false;
+        }
+        if (yawDegrees != 0.0f && !(target.allowed & gui::gizmo::RotateY)) {
+            m_builderNote = m_selected.label + " moves but doesn't turn.";
+            return false;
+        }
+        const glm::mat4 before = target.matrix;
+        glm::mat4 after = glm::translate(glm::mat4(1.0f), move) * before;
+        if (yawDegrees != 0.0f) after = after * glm::rotate(glm::mat4(1.0f), glm::radians(yawDegrees), glm::vec3(0.0f, 1.0f, 0.0f));
+        auto set = target.set;
+        set(after);
+        m_undo.push({ target.label + ": move", [set, before] { set(before); }, [set, after] { set(after); } });
+        return true;
+    }
+    if (!m_hasSelection || !models) {
+        m_builderNote = "Pick something first.";
         return false;
     }
     const uint32_t id = m_selected.id;
@@ -609,15 +633,25 @@ bool EditorModule::deleteOne() {
                 return false;
             }
             const std::string key = scripts->bodyKey(b.id);
-            auto set = [this, key](bool on) {
-                if (auto* s = m_app->getModule<ScriptModule>()) s->setBodyRemoved(key, on);
+            // Its look goes with it (the real KD check, 19 Dec): the script models lying flat on it, a road's tiles on its
+            // road box (ScriptModule::bodyDressing). They are kept away as Move into Scene keeps its originals.
+            std::set<std::string> dressing;
+            for (const ModelModule::InstanceId m : scripts->bodyDressing(b.id))
+                if (std::string k = scripts->bakeKeyOf(m); !k.empty()) dressing.insert(std::move(k));
+            auto set = [this, key, dressing](bool on) {
+                if (auto* s = m_app->getModule<ScriptModule>()) {
+                    s->setBodyRemoved(key, on);
+                    s->setModelsBaked(dressing, on);
+                }
                 m_hasSelection = false;
                 m_frameItemsValid = false;
             };
             const std::string label = m_selected.label;
             set(true);
             m_undo.push({ "Delete " + label, [set] { set(false); }, [set] { set(true); } });
-            m_builderNote = "Deleted " + label + ". Ctrl+Z brings it back; Save keeps it deleted.";
+            const std::string with = dressing.empty() ? std::string()
+                                     : " and the " + std::to_string(dressing.size()) + " model" + (dressing.size() == 1 ? "" : "s") + " lying on it (its look)";
+            m_builderNote = "Deleted " + label + with + ". Ctrl+Z brings it back; Save keeps it deleted.";
             return true;
         }
     }
@@ -653,8 +687,40 @@ bool EditorModule::deleteOne() {
         m_builderNote = "Deleted " + label + ". Ctrl+Z brings it back.";
         return true;
     }
-    if (!key.empty()) {
-        // A script makes it every run: hidden (kept by Save), so the script still has it.
+    if (scripts && scripts->modelBakedAway(id)) return true; // gone already (a road deleted with an earlier tile of it)
+    if (scripts && !key.empty()) {
+        // A road tile, the look of the road box under it: the box and all its tiles go together, as one thing.
+        if (const uint32_t body = scripts->dressedBody(id)) {
+            Item under{ Kind::Body, body, m_selected.label };
+            for (const Item& it : outline())
+                if (it.kind == Kind::Body && it.id == body) under.label = it.label;
+            const std::string tile = m_selected.label;
+            m_selected = m_alsoFor = under;
+            if (!deleteOne()) return false;
+            m_builderNote = tile + " is part of the look of " + under.label + ": " + m_builderNote;
+            return true;
+        }
+        // A script makes it every run: away for good (Save keeps it away), as Move into Scene keeps its originals: not
+        // drawn, no collider, out of the list, while its script still has its id (ScriptModule::setModelsBaked).
+        if (const std::string bake = scripts->bakeKeyOf(id); !bake.empty()) {
+            const Item picked = m_selected;
+            auto set = [this, bake](bool on) {
+                if (auto* s = m_app->getModule<ScriptModule>()) s->setModelsBaked({ bake }, on);
+                m_hasSelection = false;
+                m_frameItemsValid = false;
+            };
+            set(true);
+            m_undo.push({ "Delete " + picked.label,
+                          [this, set, picked] {
+                              set(false);
+                              restorePick(true, picked);
+                          },
+                          [set] { set(true); } });
+            m_builderNote = "Deleted " + picked.label + ". Its script still makes it each run, but it stays away (Save keeps it deleted; "
+                            "Ctrl+Z brings it back).";
+            return true;
+        }
+        // Not spawned with models.spawn (no bake key): hidden (kept by Save), so the script still has it.
         PlacedOverride before = decomposePlacement(models->transform(id));
         before.tint = models->instanceTint(id);
         before.visible = models->instanceVisible(id);

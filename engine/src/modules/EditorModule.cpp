@@ -613,8 +613,9 @@ void EditorModule::bindLua() {
     };
     // Task 79: what the controller does, from Lua too.
     // editor.move(inst, {x, y, z} [, turnDegrees]) -> ok [, why]: moves a model by that much and turns it, one undo step (the D-pad).
+    // inst nil: whatever is picked (select NAME on the live link): a static body with its look, a breakable, a light too.
     vm.registerFunction("editor", "move", [this, pickModel](lua_State* L) {
-        pickModel(L, "editor.move");
+        if (!lua_isnoneornil(L, 1)) pickModel(L, "editor.move");
         const bool ok = nudgeSelection(ScriptVM::toVec3(L, 2, glm::vec3(0.0f)), float(luaL_optnumber(L, 3, 0.0)));
         lua_pushboolean(L, ok);
         if (ok) return 1;
@@ -1091,6 +1092,13 @@ std::string EditorModule::lockKey(const Item& item) const {
     if (!scripts) return {};
     if (item.kind == Item::Kind::Model) return scripts->placedKey(item.id);
     if (item.kind == Item::Kind::Light) return scripts->lightKey(int(item.id));
+    // A static body by where the script put it, a breakable by its home (the real KD check, 19 Dec: their padlock was
+    // lost on reload). A moving body, a module's mesh, an effect: locked for this run only.
+    if (item.kind == Item::Kind::Body) {
+        const std::string place = scripts->bodyKey(item.id);
+        return place.empty() ? std::string() : "body:" + place;
+    }
+    if (item.kind == Item::Kind::Soft) return breakableKey(item.id); // "break:<script>@<cm>:<pieces>"
     return {};
 }
 

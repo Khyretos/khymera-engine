@@ -197,6 +197,8 @@ public:
     uint64_t stateHash() const override; // the 2D toolkit's bodies and rigid bodies (0 without them)
     // Calls Init on the first frame, adds the editor's placed models, then the scripts' per-frame work.
     void update(const UpdateContext& ctx) override;
+    // While the game is paused (the editor's pause), draws again what an editor edit changed (buildDrawLists).
+    void frameStart(const UpdateContext& ctx) override;
     // Draws the scripts' batched shapes, terrain, voxels and water.
     void render(const RenderContext& ctx) override;
     // Draws the scripts' glass and effects (fx.*).
@@ -390,6 +392,18 @@ public:
     static std::string bakedModelKey(const std::string& script, const std::string& modelFile, const glm::vec3& spawnedAt);
     std::string bakeKeyOf(ModelModule::InstanceId instance) const; // "" for a model no script spawned with models.spawn
     void setModelsBaked(const std::set<std::string>& keys, bool on); // every script model with one of these keys: away (on) or back
+    // A static body's look (the real KD check, 19 Dec): KD lays Synty road tiles on a grey road box, so deleting the box
+    // left the tiles, and the road, standing. A body's dressing is the script models lying flat on its top (no more than
+    // kDressingTall high, their middle over its top, their bottom within a few cm of it) when together they cover at least
+    // half of it: the editor deletes and moves them with the body, as one thing. Little things on a big ground box cover
+    // too little of it to count. Only for a body turned about the up axis alone.
+    static constexpr float kDressingTall = 0.3f; // m
+    // Whether a model's world box lo..hi lies flat on the top of a box (middle, turn, half sizes).
+    static bool liesFlatOn(const glm::vec3& centre, const glm::quat& turn, const glm::vec3& half, const glm::vec3& lo, const glm::vec3& hi);
+    // The script models dressing static body `body` (see above); empty when there are none or they cover too little.
+    std::vector<ModelModule::InstanceId> bodyDressing(uint32_t body) const;
+    // The static body script model `instance` dresses (bodyDressing), 0 when none.
+    uint32_t dressedBody(ModelModule::InstanceId instance) const;
     bool modelBakedAway(ModelModule::InstanceId instance) const { return m_bakedAway.count(instance) != 0; } // its copy is in the scene now
     // A script model its script moved, showed, hid, animated, held or nested after spawning it (models.move, aim, visible,
     // play, hold, setParent): its script drives it, so a copy in the scene would not follow. Move into Scene leaves it.
@@ -1526,6 +1540,9 @@ private:
     net::NetPlayerState m_netState; // what net.setState last set (fields left out keep their value)
     bool m_authority = true;
     int m_netRole = 0; // NetModule::Role as last seen (0 = offline)
+    // The script bodies' meshes and the breakables' piece buckets, to the GPU (update(), and frameStart() while paused).
+    void buildDrawLists(float dt, const std::function<void(const char*)>& mark);
+    bool m_drawListsStale = false; // an editor edit changed what is drawn: frameStart draws it again while paused
     std::unique_ptr<DynamicMeshRenderer> m_batch, m_glass; // solid bodies; glass ones (and hidden ones while shown)
     size_t m_batchIndices = 0, m_glassIndices = 0;
     // Solid bodies on a layer the camera's see-through may hide (Lighting::seeThroughLayers): drawn apart, marked.
