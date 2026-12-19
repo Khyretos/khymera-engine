@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 154
+   "count": 155
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 657,
+ "count": 658,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1434,6 +1434,7 @@
    "editor/a-towns-houses-are-edited-by-lot-not-copied",
    "editor/every-border-one-pixel-every-tree-its-lines",
    "editor/move-into-scene-takes-lights-colours-and-friction",
+   "editor/the-games-levels-are-listed-by-name-with-play-from-here",
    "editor/the-open-scene-shows-on-its-tab"
   ],
   "G901": [
@@ -12098,6 +12099,35 @@
    "purpose": "A UI drawn by one module in a rect another module sets the same frame is placed after the rect is set.",
    "path": "editor/the-game-ui-follows-a-moved-view-the-same-frame.md",
    "words": 21
+  },
+  {
+   "id": "editor/the-games-levels-are-listed-by-name-with-play-from-here",
+   "title": "The game's levels are listed by name, with Play from here and the scripts that build them",
+   "area": "editor",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "scenes",
+    "levels",
+    "play"
+   ],
+   "what": "KD's levels (site, yard, town 1) are built by scripts from level files, so Open Scene listed none of them and the user couldn't find or start them. File > Open Scene and the Scene tree's Levels button now list game.json \"levels\" by label, each with Open, Play from here (sets the level's KHY_OPTION, reloads, plays) and Built by.",
+   "why": "User 19 Dec 16:21 NL: 'I have no idea how you get to those scenes or how you actually open them'.",
+   "how": "KD's GameManifest::levels (game.json \"levels\": name, label, file, builtBy, option). EditorScenesUi gameLevelsItems reads it (every 2 s at most), playFromLevel sets KHY_OPTION_<NAME> (clears the others'), ScriptModule::reloadAll, startPlaying.",
+   "purpose": "Every level of a game, also one a script builds, is named where scenes are opened, one click from playing it.",
+   "source": "EDITOR, user message 19 Dec 16:21 NL; coordinator 15:34Z (on KD's kd-manifest-levels.patch)",
+   "proof": [
+    "engine/src/modules/EditorScenesUi.cpp",
+    "engine/src/modules/EditorShellUi.cpp",
+    "docs/EDITOR.md"
+   ],
+   "path": "editor/the-games-levels-are-listed-by-name-with-play-from-here.md",
+   "words": 23
   },
   {
    "id": "editor/the-open-scene-shows-on-its-tab",
