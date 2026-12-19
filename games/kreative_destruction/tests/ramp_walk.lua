@@ -1,80 +1,91 @@
 -- ramp_walk.lua: walking up and down the skip's ramp with nothing in your hands (Kees 16 Dec 00:22: "on the ramp there
--- is no foot IK, it's floating, the legs are flailing"). BUILD 8041047ae filmed pickup_ramp.lua (the barrow pushed up
--- the old pickup ramp) for this, which the barrow's pose decides, so KHY_OPTION_KD_CLIPS=1 and =0 came out the same.
--- --frames 760 (the down line prints at f740: a shorter run ends before it), with KHY_OPTION_KD_CLIPS=1 and =0. A side camera on the ramp (KHY_OPTION_RAMPCAM=chase: the game's).
--- Each frame: each foot's sole over the surface right under it (a ray down), the body's feet point over the surface.
--- The foot bone is the ankle, so the numbers are read against a flat walk first (BUILD 16 Dec: 0.12 / 0.17 m with no
--- flat number beside them): the start is 5 m before the ramp's foot (there the spawn guard also has its 2 m free).
--- TEST lines per leg of the walk (flat, up, down): frames, the lower foot's height over the surface (mean, worst: a floating
--- body), the frames the lower foot is over 6 cm up while the body is on the ground, and the worst frame-to-frame jump
--- of a foot (flailing).
-local f, R, phase, st = 0, nil, nil, nil
+-- is no foot IK, it's floating, the legs are flailing").
+-- --frames 1500 (the last line is 'TEST ramp done'), with KHY_OPTION_KD_CLIPS=1 and =0. A camera from the ramp's side
+-- that follows you (KHY_OPTION_RAMPCAM=chase: the game's).
+-- The ramp is a plank walkway (B.ramp at "end", landings 1): a flight, a square landing, a 90 degree turn, a flight,
+-- the deck. BUILD r8 walked a straight line from its foot at the deck: that cuts the corner and stays on the ground
+-- beside it (y 0.00 all the way). Now the walk follows R.path (the foot, the landing, the foot of the flight above it,
+-- the deck's side, the deck: wheelbarrow.lua builds it), the way ramp_panel.lua walks it.
+-- Each frame: each foot's sole over the surface right under it (a ray down). The foot bone is the ankle, so up and down
+-- are read against a flat walk first: from the foot 2.5 m away from the ramp on the ground (it stops early at a wall).
+-- TEST lines per leg (flat, up, down): from/to, frames, highest you got (up must reach the deck's top), the lower foot
+-- over the surface (mean, worst), frames that foot is over 6 cm up while the body is on the ground, worst foot jump.
+local f, R, phase, st, leg, legAt = 0, nil, nil, nil, 1, 0
+local function flat(v) return Vec(v.x, 0, v.z) end
 local function surface(p)
   local hit = physics.raycast(Vec(p.x, p.y + 0.6, p.z), Vec(0, -1, 0), 2.5)
   return hit and hit.pos.y or nil
 end
 local function begin(name)
-  st = { name = name, n = 0, low = 0, worst = 0, floating = 0, jump = 0, lastL = nil, lastR = nil, from = player.position() }
+  st = { name = name, n = 0, low = 0, worst = 0, floating = 0, jump = 0, lastL = nil, lastR = nil, from = player.position(), high = -99, at = f }
+  legAt = f
 end
 local function report()
   if not st then return end
   local me = player.position()
-  print(("TEST ramp %s: from %.2f %.2f %.2f to %.2f %.2f %.2f"):format(st.name, st.from.x, st.from.y, st.from.z, me.x, me.y, me.z))
+  print(("TEST ramp %s: from %.2f %.2f %.2f to %.2f %.2f %.2f, highest %.2f (deck top %.2f)"):format(st.name, st.from.x, st.from.y,
+    st.from.z, me.x, me.y, me.z, st.high, R.top or -1))
   print(("TEST ramp %s: %d frames, lower foot over the surface mean %.3f worst %.3f m, floating %d frames, foot jump worst %.3f m (clips %s)"):format(
     st.name, st.n, st.n > 0 and st.low / st.n or 0, st.worst, st.floating, st.jump, khy.option("kd_clips") == "0" and "off" or "on"))
 end
+-- steer at way point `way[leg]`; true once the last one is reached (or this leg ran out of time)
+local function follow(way, limit)
+  local to = way[leg]
+  if not to then return true end
+  local me = player.position()
+  local d = flat(to - me)
+  if d:length() < 0.35 then
+    leg = leg + 1
+    print(("TEST ramp %s: way point %d reached at f%d, y %.2f"):format(st.name, leg - 1, f, me.y))
+    return way[leg] == nil
+  end
+  if f - st.at > limit then
+    print(("TEST ramp %s: out of time at way point %d (%.2f m from it, y %.2f)"):format(st.name, leg, d:length(), me.y))
+    return true
+  end
+  player.steer(d:normalized(), { toWall = true })
+  return false
+end
+local downWay
 hook.Add("Think", "zz_rampwalk", function()
   f = f + 1
   if f == 10 then shared.look.setHour(13) end
   if f == 20 then
     R = shared.cartRamp and shared.cartRamp()
-    if not (R and R.foot and R.deck) then print("TEST FAIL: no skip ramp"); return end
+    if not (R and R.foot and R.deck and R.path and #R.path >= 2) then print("TEST FAIL: no skip ramp or no R.path"); return end
     player.stow(true)
-    -- (BUILD r6: walking along R.run from 5 m back met a wall 2.45 m ahead and he stood beside the ramp: now from the
-    -- ramp's foot straight at its deck, the flat stretch the 3 m behind the foot on that line)
-    local d = Vec(R.deck.x - R.foot.x, 0, R.deck.z - R.foot.z)
-    R.up = d * (1 / math.max(0.01, d:length()))
-    R.start = R.foot - R.up * 3
-    local wallHit = physics.raycast(R.start + Vec(0, 0.4, 0), R.up, 3)
-    if wallHit and wallHit.normal.y < 0.5 then R.start = R.foot end
-    print(("TEST start %.2f %.2f, up the line %.2f %.2f"):format(R.start.x, R.start.z, R.up.x, R.up.z))
-    player.teleport(R.start, R.up)
-    -- (BUILD r5: up 260 frames with the feet not moving at all: what is ahead on the way up, at shin and chest height,
-    -- and its normal: a slope reads normal.y about 0.92, a wall about 0)
-    print(("TEST ramp at foot %.2f %.2f %.2f, deck %.2f %.2f %.2f, run %.2f %.2f, top %.2f"):format(R.foot.x, R.foot.y, R.foot.z,
-      R.deck.x, R.deck.y, R.deck.z, R.run.x, R.run.z, R.top or -1))
-    for _, h in ipairs({ 0.15, 0.4, 1.2 }) do
-      local hit = physics.raycast(R.start + Vec(0, h, 0), R.up, 12)
-      print(("TEST ahead at %.2f m up: %s"):format(h, hit and ("%.2f m, normal y %.2f, body %s"):format(hit.distance, hit.normal.y, tostring(hit.body)) or "nothing in 12 m"))
-    end
+    local foot = flat(R.path[1])
+    R.up1 = flat(R.path[2] - R.path[1]):normalized()
+    downWay = {}
+    for k = #R.path - 1, 1, -1 do downWay[#downWay + 1] = R.path[k] end
+    player.teleport(foot, R.up1 * -1)
+    print(("TEST ramp at foot %.2f %.2f, deck %.2f %.2f %.2f, top %.2f, %d way points, first flight %.2f %.2f"):format(foot.x, foot.z,
+      R.deck.x, R.deck.y, R.deck.z, R.top or -1, #R.path, R.up1.x, R.up1.z))
+    for i, p in ipairs(R.path) do print(("TEST way point %d: %.2f %.2f %.2f"):format(i, p.x, p.y, p.z)) end
   end
-  if not (R and R.foot) then return end
+  if not (R and R.path and R.up1) then return end
+  local me = player.position()
   if khy.option("rampcam") ~= "chase" and f > 20 then
-    local mid = (R.foot + R.deck) * 0.5
-    camera.hold(mid - R.out * 6 + Vec(0, 1.4, 0), mid + Vec(0, 0.8, 0), { blend = 0 })
+    local mid = (R.path[1] + R.deck) * 0.5
+    camera.hold(flat(mid) - R.out * 7 + Vec(0, 2.6, 0), me + Vec(0, 0.6, 0), { blend = 0 })
   end
   if f == 40 then phase = "flat"; begin("flat") end
-  local me = player.position()
   if phase == "flat" then
-    local left = (Vec(R.foot.x, 0, R.foot.z) - Vec(me.x, 0, me.z)):length()
-    if left > 0.6 and f < 200 then player.steer(R.up, { toWall = true }) else report(); phase = "up"; begin("up") end
-  end
-  if phase == "up" then
-    local left = (Vec(R.deck.x, 0, R.deck.z) - Vec(me.x, 0, me.z)):length()
-    -- (toWall: no guard look ahead, going up the slope is the point; BUILD r4 "faces a wall 0.0 m". r3/r4's "up: 0
-    -- frames" was a comment here that swallowed the else: the walk ended the frame it began)
-    if left > 0.4 and f < 460 then player.steer(R.up, { toWall = true }) else
-      player.steer(nil); report(); phase = "turn"
+    -- away from the ramp on the ground, then back to its foot
+    if (flat(me) - flat(R.path[1])):length() < 2.5 and f - st.at < 150 then player.steer(R.up1 * -1, { toWall = true }) else
+      player.steer(nil); report(); phase = "back"; leg = 1; st.at = f
     end
-  elseif phase == "turn" and f >= 490 then
-    phase = "down"; begin("down")
+  elseif phase == "back" then
+    if follow({ R.path[1] }, 200) then player.steer(nil); phase = "up"; leg = 2; begin("up") end
+  elseif phase == "up" then
+    if follow(R.path, 650) then player.steer(nil); report(); phase = "turn"; legAt = f end
+  elseif phase == "turn" and f - legAt >= 30 then
+    leg = 1; phase = "down"; begin("down")
   elseif phase == "down" then
-    local left = (Vec(R.foot.x, 0, R.foot.z) - Vec(me.x, 0, me.z)):length()
-    if left > 0.4 and f < 740 then player.steer(R.up * -1, { toWall = true }) else
-      player.steer(nil); report(); phase = "done"
-    end
+    if follow(downWay, 650) then player.steer(nil); report(); phase = "done"; print("TEST ramp done") end
   end
   if phase == "flat" or phase == "up" or phase == "down" then
+    st.high = math.max(st.high, me.y)
     local l, r = player.bone("foot_l"), player.bone("foot_r")
     local sl, sr, sm = l and surface(l), r and surface(r), surface(me)
     if l and r and sl and sr and sm then
