@@ -63,9 +63,19 @@ void ScriptWater::shape(Lake& l) {
             static constexpr float kLonger[4] = { 1.0f, 1.27f, 1.13f, 1.41f };
             static constexpr float kTurn[4] = { 0.0f, 1.05f, -1.25f, 2.2f }; // radians from the wind's own direction
             const glm::vec2 wind = l.waves.waves().empty() ? glm::vec2(1.0f, 0.0f) : l.waves.waves()[0].direction;
+            // No higher than before (G945 fix 1, phone 521b9f99a: with every wave drawn the crests added up, so a lake
+            // 3 cm over the grass showed its bed in the troughs and lay on the grass at the crests): the heights are
+            // scaled so they add up to what the grid drew before (ocean.vert's fade: whole from 4 cells, gone at 2).
+            float drawnBefore = 0.0f, all = 0.0f;
+            for (const GerstnerWave& w : l.waves.waves()) {
+                all += w.amplitude;
+                drawnBefore += w.amplitude * std::clamp((w.wavelength / cell - 2.0f) * 0.5f, 0.0f, 1.0f);
+            }
+            const float keep = all > 0.0f ? std::min(1.0f, drawnBefore / all) : 1.0f;
             for (size_t i = 0; i < l.waves.waves().size() && i < 4; ++i) {
                 GerstnerWave& w = l.waves.waves()[i];
                 w.wavelength = std::max(w.wavelength, 4.5f * cell * kLonger[i]);
+                w.amplitude *= keep;
                 const float c = std::cos(kTurn[i]), s = std::sin(kTurn[i]);
                 w.direction = glm::vec2(wind.x * c - wind.y * s, wind.x * s + wind.y * c);
             }

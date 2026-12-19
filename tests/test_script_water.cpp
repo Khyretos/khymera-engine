@@ -89,6 +89,13 @@ TEST(ScriptWater, ALightWindLakeHasCrossingWavesItsGridCanDraw) {
         for (size_t j = 0; j < i; ++j) widest = std::max(widest, std::acos(std::clamp(glm::dot(waves[i].direction, waves[j].direction), -1.0f, 1.0f)));
     }
     EXPECT_GT(widest, 1.5f) << "the waves cross instead of all running one way";
+    // Fix 1 (phone 521b9f99a): no higher than the grid drew before. Wind 1 is a quarter of OceanWaves' heights: the 2 m
+    // wave whole (2/30 m) and a fifth of the 1.22 m one (2.44 cells: 1.22/30 x 0.8 x 0.22), about 1.85 cm in all,
+    // under the 3 cm KD's lake stands over its grass. All four drawn at full height were 3.2 cm.
+    float sum = 0.0f;
+    for (const auto& w : waves) sum += w.amplitude;
+    EXPECT_LE(sum, 0.25f * (2.0f / 30.0f + 1.22f / 30.0f * 0.8f * 0.22f) + 1e-4f) << "a lake 3 cm over the grass must not show its bed or spill";
+    EXPECT_GT(sum, 0.015f) << "still moves";
     EXPECT_NEAR(lake.ripples, 0.6f, 1e-6f);
 }
 
