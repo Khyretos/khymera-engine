@@ -155,18 +155,24 @@ local function refresh()
 end
 -- The board's sign: what you carry, and why the last take was refused (Kees: tools are physical, belt and back).
 local boardSign, lastWhy = nil, nil
+-- the interact button by name for this device ("E", else "Interact"; Kees 16 Dec 00:22: no keyboard letters on a pad)
+local function useKey() return shared.interact and shared.interact.key and shared.interact.key() or "E" end
 local function signText()
   local LO = shared.loadout
   local belt, back = 0, 0
   if LO then belt, back = LO.counts() end
   local Lb = B.loadout or {}
   return ("On you: belt %d/%d, back %d/%d"):format(belt, Lb.belt or 4, back, Lb.back or 2),
-         lastWhy or "E on a tool: take it. E on the wall with a tool in your hands: hang it back."
+         lastWhy or ("%s on a tool: take it. %s on the wall with a tool in your hands: hang it back."):format(useKey(), useKey())
 end
 local function sayBoard()
   local title, text = signText()
   if not boardSign and sign and sign.add then
-    boardSign = sign.add { pos = toWorld(bc + Vec(0, (Bd.y1 - Bd.y0) / 2 + 0.25, 0.1)), title = title, text = text, reach = 4 }
+    -- (BUILD r2 16 Dec: over the board's top it sat high on the screen, under the mission card at the top right: now at
+    -- the board's lower third and read from 3 m; KHY_OPTION_BOARD_SIGN=old: over the top, 4 m)
+    local old = khy.option("board_sign") == "old"
+    local at = old and bc + Vec(0, (Bd.y1 - Bd.y0) / 2 + 0.25, 0.1) or bc + Vec(0, -(Bd.y1 - Bd.y0) / 6, 0.15)
+    boardSign = sign.add { pos = toWorld(at), title = title, text = text, reach = old and 4 or 3 }
   elseif boardSign then
     sign.text(boardSign, title, text)
   end
@@ -188,6 +194,7 @@ local function putBack(toolId)
   return ok, why
 end
 hook.Add("Init", "site_base.tools", function() refresh(); sayBoard() end)
+hook.Add("InputStyle", "site_base.tools", function() if boardSign then sayBoard() end end)
 hook.Add("ToolCarried", "site_base", function() refresh(); sayBoard() end)
 hook.Add("ToolBought", "site_base", function() refresh() end)
 hook.Add("ToolChanged", "site_base", function() refresh() end)
@@ -230,6 +237,7 @@ hook.Add("Think", "site_base", function(dt)
   end
 end)
 
-shared.base = { id = id, pos = spot.pos, yaw = spot.yaw or 0, inside = inside, toWorld = toWorld, pegs = pegs, take = take, putBack = putBack, steps = steps }
+shared.base = { id = id, pos = spot.pos, yaw = spot.yaw or 0, inside = inside, toWorld = toWorld, pegs = pegs, take = take, putBack = putBack, steps = steps,
+                board = toWorld(bc) } -- (board: the tool board's middle, world; tests/board_sign.lua)
 hook.Run("BaseBuilt", shared.base)
 print(("site_base.lua: the base office stands open (%d parts, %d steps, %d pegs on the tool wall)"):format(#parts, #steps, #pegs))

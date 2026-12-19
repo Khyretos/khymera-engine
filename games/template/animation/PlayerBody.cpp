@@ -2914,6 +2914,24 @@ bool PlayerBody::carryPose1215() {
     static const bool on = !(std::getenv("KHY_CARRY_POSE_1215") && std::getenv("KHY_CARRY_POSE_1215")[0] == '0');
     return on;
 }
+// Kreative Destruction, Kees 2026-12-16 00:22: while a piece in both hands is picked up, the hands go side by side round
+// the middle of its upper face (where it lies, found on its own box), the left one always left of the right one, instead of
+// the carry's slots mapped back onto it as it lies (they could land at its far ends or crossed). Once it is up the slots
+// are chosen as before. KHY_OPTION_GRIP_CENTRE=0: the slots from the start (before).
+namespace {
+bool gripCentreOn() {
+    static const bool on = !(std::getenv("KHY_OPTION_GRIP_CENTRE") && std::getenv("KHY_OPTION_GRIP_CENTRE")[0] == '0');
+    return on;
+}
+bool gripCentreKeepOn() {
+    static const bool on = gripCentreOn() && !(std::getenv("KHY_OPTION_GRIP_CENTRE_KEEP") && std::getenv("KHY_OPTION_GRIP_CENTRE_KEEP")[0] == '0');
+    return on;
+}
+bool gripUncrossOn() {
+    static const bool on = !(std::getenv("KHY_OPTION_GRIP_UNCROSS") && std::getenv("KHY_OPTION_GRIP_UNCROSS")[0] == '0');
+    return on;
+}
+} // namespace
 float PlayerBody::backLeanDegrees() { return carryPose1215() ? kBackpackLeanDegrees : kBackLeanDegrees; }
 
 // G240: the way out of the carried piece at a hand (world), as the palm is turned onto it in poseCarry.
@@ -3676,6 +3694,14 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
     const bool under = m_carryHands == 2 && (flat ? hA > kFlatSide : hA > kSideMax);
     const int faceK = !under ? acrossK : upK;
     std::optional<khy::GripSurface> surfaceWorld; // G240 r2: the piece where it is this frame, world (made when needed)
+    // Never crossed (Kees 2026-12-16 00:22, KD): the slots are chosen once, and with the quick pick (CarryModule) there is
+    // no bend for the centre grip above to set them, so a piece taken up turned had the left hand on its right end and
+    // the arms crossed. Once both are set, a left slot that lies to the right of the right one (along the body's right)
+    // trades places with it. KHY_OPTION_GRIP_UNCROSS=0: as before.
+    if (m_carryHands == 2 && m_carrySlotSet[0] && m_carrySlotSet[1] && gripUncrossOn()) {
+        const glm::vec3 l(realBox * glm::vec4(m_carrySlotEased[0], 1.0f)), r(realBox * glm::vec4(m_carrySlotEased[1], 1.0f));
+        if (glm::dot(l - r, right) > 0.02f) std::swap(m_carrySlotEased[0], m_carrySlotEased[1]);
+    }
     for (int i = carryHandFrom(); i < carryHandTo(); ++i) {
         const auto side = static_cast<khy::CharacterIk::Side>(i);
         const float s = side == khy::CharacterIk::Left ? -1.0f : 1.0f;
@@ -3715,11 +3741,38 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
                 }
             }
         }
+        // (picked up: side by side round the middle of its upper face, gripCentreOn above)
+        const bool centreGrip = m_carryHoldTurn && m_carryHands == 2 && m_carryGrip == CarryGrip::Front && gripCentreOn();
+        if (centreGrip) {
+            glm::vec3 ax[3];
+            for (int k = 0; k < 3; ++k) ax[k] = glm::normalize(glm::vec3(realBox[k]));
+            int topK = 0;
+            for (int k = 1; k < 3; ++k)
+                if (std::abs(ax[k].y) > std::abs(ax[topK].y)) topK = k;
+            const glm::vec3 n = ax[topK] * (ax[topK].y >= 0.0f ? 1.0f : -1.0f);
+            glm::vec3 across = right - n * glm::dot(right, n); // the body's right, on that face
+            across = glm::length(across) > 1e-4f ? glm::normalize(across) : right;
+            float reach = 1e3f; // how far along `across` the face goes from its middle
+            for (int k = 0; k < 3; ++k)
+                if (k != topK) reach = std::min(reach, m_carryHalf[k] / std::max(std::abs(glm::dot(ax[k], across)), 1e-3f));
+            constexpr float kCentreApart = 0.18f; // m either side of the middle
+            hand = c + n * m_carryHalf[topK] + across * (s * std::min(kCentreApart, 0.85f * reach));
+            face = n;
+            ownPole = false;
+            // Kept once it is up (KD, 16 Dec: the quick pick bends for a moment only, and then the slots were chosen
+            // afresh at the piece's ends, so the centre grip never showed): the slot is taken from here, on the piece.
+            // KHY_OPTION_GRIP_CENTRE_KEEP=0: chosen afresh once up (chunk B).
+            if (gripCentreKeepOn()) {
+                m_carrySlotEased[i] = glm::vec3(glm::inverse(realBox) * glm::vec4(hand, 1.0f));
+                m_carrySlotSet[i] = true;
+                m_carryRegripFrames = 0; // (a regrip still counting would choose them afresh the frame it is up)
+            }
+        }
         // Where it holds the piece is chosen once, when it is picked up, and kept on the piece from then on (Kees
         // 2026-11-30: "determine it once and then grab it, not every frame"; re-chosen every frame the hands crawled
         // over the piece into impossible poses). The box is the piece's place in front of the body (CarryModule), so
         // the slot stays where the hands can hold it as the body walks and turns.
-        {
+        if (!centreGrip) {
             if (!m_carrySlotSet[i] || m_carryRegripFrames > 0) m_carrySlotEased[i] = glm::vec3(glm::inverse(box) * glm::vec4(hand, 1.0f));
             m_carrySlotSet[i] = true;
             if (i == 1 && m_carryRegripFrames > 0) --m_carryRegripFrames;
@@ -3730,12 +3783,12 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
         // Where the piece's drawn face really is (CarryModule, G163). Its game measures the faces of its own front hold:
         // under the arm, over the head or on the back it read 0.14-0.5 m and threw the hand off the piece (KD, carry_poses),
         // so there only a fix of a few cm counts.
-        if (m_carryGrip == CarryGrip::Front || glm::length(m_surfaceFix[i]) < 0.03f) hand += m_surfaceFix[i];
+        if (!centreGrip && (m_carryGrip == CarryGrip::Front || glm::length(m_surfaceFix[i]) < 0.03f)) hand += m_surfaceFix[i];
         // (the carry's first frame: no palm drawn on the piece yet to measure, so the hand comes in from a palm's thickness
         // off the face and settles onto it: g38's first frame had the palms 42-44 mm in)
-        const bool fixedHands = carryPose1215() && (m_carryGrip == CarryGrip::Back || m_carryGrip == CarryGrip::Under); // backpack, hook: no chasing the faces
+        const bool fixedHands = centreGrip || (carryPose1215() && (m_carryGrip == CarryGrip::Back || m_carryGrip == CarryGrip::Under)); // backpack, hook, picking: no chasing the faces
         if (!m_clearStarted[i] && !carryClearOff() && !fixedHands) m_clearOut[i] = std::max(m_clearOut[i], starter::kCarryClearFirst);
-        m_clearStarted[i] = true;
+        if (!centreGrip) m_clearStarted[i] = true; // (the first carried frame after a centre grip still comes in off the face)
         if (!fixedHands) hand += carryClearOut(i) * m_clearOut[i]; // G240: out of the piece by what the drawn hand was in it
         // G240 r2 (BUILD g38 on 15ad44dee: 352 lines over 20 mm down to 6, all in the first frames of the carry, the
         // plank pinned up onto the hands): the measure above is a frame late. So the palm as last drawn, moved with its
@@ -3767,7 +3820,7 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
             const glm::mat3 local = frame(rig.palmNormal, rig.fingers);
             // The palm flat on the face it is really on (CarryModule measures it on the drawn faces), else the box's face.
             glm::vec3 out = face;
-            if (m_faceOutSet[i]) {
+            if (m_faceOutSet[i] && !centreGrip) {
                 const glm::vec3 o = glm::mat3(realBox) * m_faceOut[i];
                 if (glm::dot(o, o) > 1e-6f) out = glm::normalize(o);
             }
@@ -3781,7 +3834,7 @@ void PlayerBody::poseCarry(const khy::Locomotion& loco) {
                                        : m_carryGrip == CarryGrip::Back ? (carryPose1215() ? -up : -fwd) // backpack: fingers down
                                        : m_carryHands == 1 ? toSide // over the top edge, away from the body
                                        : m_carryUnder ? glm::normalize(fwd - toSide * m_carryUnderInward) : fwd;
-            const glm::vec3 fingersWay = toReal * fingersHeld; // the fingers ride the piece's turn too (G240 r8)
+            const glm::vec3 fingersWay = centreGrip ? fwd : toReal * fingersHeld; // the fingers ride the piece's turn too (G240 r8)
             const glm::mat3 world = frame(-out, fingersWay);
             turn = glm::normalize(glm::quat_cast(world * glm::transpose(local)));
         }

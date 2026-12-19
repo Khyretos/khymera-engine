@@ -69,6 +69,7 @@ ui.show(doc, step ~= "done")
 mission(nil)
 
 local room = {} -- world spots: bed, pillow, wardrobe, door, stand
+local KHY_HOME_STAND = khy.option("home_stand") == "old" and 1.35 or 1.65 -- m from the bed's middle; KHY_OPTION_HOME_STAND=old: 1.35
 local function W(l) return (H.at or Vec(-300, 40, -300)) + l end
 local function place(name, at, yaw, box, colour)
   local path = name and A and A.path(name, H.pack or "POLYGON_Town")
@@ -109,7 +110,7 @@ local function build()
   local bed = W(Vec(-sz.x / 2 + 0.95, 0, -sz.z / 2 + 1.45))
   place(H.bed or "SM_Prop_Bed_Single_01", bed, 0, Vec(1.7, 0.6, 2.7), Vec(0.35, 0.45, 0.7))
   room.pillow = bed + Vec(0, 0.95, -1.0)
-  room.stand = bed + Vec(1.35, 0, 0.6)
+  room.stand = bed + Vec(KHY_HOME_STAND, 0, 0.6) -- (BUILD r3: 83 spawn guard lines by the bed at 1.35)
   local ward = W(Vec(sz.x / 2 - 0.45, 0, -sz.z / 2 + 0.9))
   place(H.wardrobe or "SM_Prop_Wardrobe_01", ward, -90, Vec(0.6, 2.0, 1.2), Vec(0.5, 0.36, 0.22))
   room.wardrobe = ward + Vec(-0.6, 1.1, 0)
@@ -136,13 +137,31 @@ local function start()
   local L = H.lines or {}
   local tw = Vec(room.wardrobe.x - room.stand.x, 0, room.wardrobe.z - room.stand.z)
   room.toWardrobe = tw:length() > 0.01 and tw * (1 / tw:length()) or Vec(1, 0, 0)
-  player.teleport(room.stand, room.toWardrobe)
+  -- placed facing the door, the room's long way (BUILD r2 16 Dec: facing the wardrobe 0.9 m off was "bad spawn ... faces a
+  -- wall"); the camera holds on the wardrobe all the same. KHY_OPTION_HOME_FACE=wardrobe: as before.
+  -- (chunk E faced the door: 1.9 m off, still under the guard's 2 m. Now the way with the most room, of 16, by a ray
+  -- at chest height: the room's long diagonal)
+  local face = room.toWardrobe
+  if khy.option("home_face") ~= "wardrobe" and physics and physics.raycast then
+    local best = -1
+    for k = 0, 15 do
+      local a = k * math.pi / 8
+      local d = Vec(math.sin(a), 0, math.cos(a))
+      local hit = physics.raycast(room.stand + Vec(0, 1.2, 0) + d * 0.35, d, 8)
+      local free = hit and hit.distance or 8
+      if free > best then best, face = free, d end
+    end
+  end
+  player.teleport(room.stand, face)
   if player.view then player.view("first", -8) end
   if player.viewCycle then player.viewCycle({ { view = "first" } }) end -- V and the wheel stay in first person at home
   showBody(false)
   if player.still then player.still(true) end
   if camera and camera.hold then
-    camera.hold(room.pillow, room.pillow + Vec(0, 2, 0.2), { blend = 0 })
+    -- waking: looking up and across the room, the wardrobe in sight (BUILD r4 f60: straight up, a bare wall and ceiling);
+    -- KHY_OPTION_WAKE_LOOK=up: as before
+    local look = khy.option("wake_look") == "up" and room.pillow + Vec(0, 2, 0.2) or room.pillow + Vec(2.2, 0.9, 1.6)
+    camera.hold(room.pillow, look, { blend = 0 })
   end
   line(L.wake or "07:00. Your first day on the new job.")
   go("wake")

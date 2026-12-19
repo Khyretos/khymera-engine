@@ -19,6 +19,11 @@ local A = shared.assets
 local Y = B.yard or {}
 local P = Y.pickup or {}
 local pk = {}
+-- Kees 16 Dec 00:22 (the pickup like CB's truck): RT / W throttle, LT / S brake then reverse, the stick steers, jump the
+-- handbrake; get in from anywhere close to it while you look at it (no door); with the barrow in your hands, E at the
+-- pickup puts it in the bed, E at the bed gives it back in your hands (no ramp planks); turned over, it is set back on
+-- its wheels. KHY_OPTION_TRUCK_CB=0: the door, the ramp, the engine's own driving and no turning back (before).
+local TRUCK_CB = khy.option("truck_cb") ~= "0"
 shared.pickup = { id = function() return pk.id end, -- tests
   riding = function() return pk.id ~= nil and player.riding and player.riding() == pk.id end }
 if not (vehicle and vehicle.spawn) then return end
@@ -199,7 +204,10 @@ local function spawn()
   local name = A and A.path(P.model or "SK_Veh_Pickup_01") or P.model
   local at, yaw = home()
   if not inTown1() then buildRoad() end
-  local id, why = vehicle.spawn(name, at + Vec(0, 0.4, 0), { yaw = yaw, bed = P.bed, bedFloor = P.bedFloor, bedWall = P.bedWall, mass = P.mass })
+  -- Kees 16 Dec 00:22: CB's truck handling: arcadeGrip (the CB final patch's engine option: no sideways slide, no spin;
+  -- a build without it ignores the field). KHY_OPTION_TRUCK_CB=0: the tyres alone (before).
+  local id, why = vehicle.spawn(name, at + Vec(0, 0.4, 0), { yaw = yaw, bed = P.bed, bedFloor = P.bedFloor, bedWall = P.bedWall, mass = P.mass,
+    arcadeGrip = TRUCK_CB and (P.arcadeGrip or 12) or nil })
   if not id then
     pk.failed = true
     print("pickup.lua: no pickup to drive (" .. tostring(why) .. "): the stand-in and its cut to the yard instead")
@@ -211,10 +219,13 @@ local function spawn()
   if care.on and vehicle.damage then vehicle.damage(id, { on = true, toughness = care.toughness or 1, wade = care.wade or 0.6 }) end
   vehicle.drive(id, { throttle = 0, brake = 0, steer = 0, handBrake = 1 }) -- parked: it crept 1 m in 5 s on the flat
   pk.sign = sign and sign.add and sign.add { pos = at + Vec(0, 2.8, 0), title = "Your pickup", text = "", reach = 25 }
-  print(("pickup.lua: your pickup stands at (%.0f, %.0f), the bed %.1f m long"):format(at.x, at.z, P.bed or 0))
+  print(("pickup.lua: your pickup stands at (%.0f, %.0f), the bed %.1f m long, arcadeGrip %s (spawn option; an engine without the CB patch ignores it)"):format(
+    at.x, at.z, P.bed or 0, tostring(TRUCK_CB and (P.arcadeGrip or 12) or "off")))
   hook.Run("PickupReady", id)
 end
 shared.pickup.spawn = spawn
+shared.pickup.stowNear = function() return pk.stowNear == true end -- the barrow in your hands goes in the bed on E
+shared.pickup.barrowStowed = function() return pk.barrow ~= nil end -- tests
 hook.Add("TownBuilt", "pickup", spawn)
 hook.Add("TownEntered", "pickup", spawn)
 hook.Add("ForemanBye", "pickup", function(step) if step == "gone" and shared.town and #shared.town > 0 then spawn() end end)
@@ -285,6 +296,7 @@ shared.pickup.getIn = function(opts)
   local o = {}
   for k, v in pairs(opts or {}) do o[k] = v end
   o.camera = o.camera or P.camera
+  if TRUCK_CB and o.drive == nil then o.drive = false; pk.cbDrive = true else pk.cbDrive = false end -- (this script drives: below)
   local ok, why = player.ride(pk.id, o)
   if ok then
     since = khy.time()
@@ -319,7 +331,79 @@ shared.pickup.getOut = function()
   return true
 end
 
-hook.Add("Think", "pickup", function()
+-- The point of the pickup's box (halfWidth either side, rear to front along it, the ground to its roof) nearest to you,
+-- and how far you are from it (flat).
+local function nearestOn(st, fwd, left)
+  local me = player.position()
+  local d = me - st.pos
+  local x = math.max(-(P.halfWidth or 1.05), math.min(P.halfWidth or 1.05, d:dot(left)))
+  local z = math.max(P.rear or -3.3, math.min(P.front or 2.2, d:dot(fwd)))
+  local at = st.pos + left * x + fwd * z + Vec(0, 1.0, 0)
+  return at, Vec(me.x - at.x, 0, me.z - at.z):length()
+end
+-- the camera looks its way (within B.yard.pickup.lookDeg degrees, 60)
+local function lookedAt(at)
+  local eye, look = camera.position(), camera.forward()
+  local to = at - eye
+  local len = to:length()
+  if len < 0.5 then return true end
+  return look:dot(to * (1 / len)) >= math.cos(math.rad(P.lookDeg or 60))
+end
+-- the barrow lying in the bed while it is stowed (drawn only: it is no body there)
+local function stowedDraw(st, fwd)
+  if not st then
+    if pk.barrowInst then models.remove(pk.barrowInst); pk.barrowInst = nil end
+    return
+  end
+  if not pk.barrow then return end
+  if not pk.barrowInst then
+    local path = pk.barrow.model and A and A.path(pk.barrow.model)
+    local m = path and models.load(path)
+    if m then pk.barrowInst = models.spawn(m, { pos = st.pos, yaw = st.yaw or 0, group = "site" }) end
+  end
+  if pk.barrowInst then
+    local at = st.pos + fwd * ((P.rear or -3.3) + (P.bed or 2.2) * 0.5) + Vec(0, (P.bedFloor or 0.95), 0)
+    models.move(pk.barrowInst, at, (st.yaw or 0) + 180)
+  end
+end
+-- CB's truck controls (vehicles.lua there): the triggers read on their own, so a trigger let go lets go
+local function pedal(a)
+  local ok, v = pcall(input.value, a, "pad")
+  v = ok and tonumber(v) or 0
+  return v >= 0.06 and v or 0
+end
+local function cbDrive(st)
+  local mx, my = input.axis("move")
+  local gas = math.max(pedal("fire"), math.max(0, my or 0))
+  local back = math.max(pedal("aim"), math.max(0, -(my or 0)))
+  local speed = st.speed or 0
+  local throttle, brake = gas, 0
+  if back > 0.05 then
+    if speed > 0.8 then throttle, brake = 0, back else throttle = -back end -- moving on: brake; stopped: reverse
+  end
+  vehicle.drive(pk.id, { throttle = throttle, brake = brake, steer = mx or 0, handBrake = input.held("jump") and 1 or 0 })
+end
+-- Turned over (on its side or roof, B.yard.pickup.flipS s, slow): back on its wheels where it is, facing the same way
+local function flipped(st, dt)
+  local up = st.up
+  if not up or up.y > 0.35 or math.abs(st.speed or 0) > 1.5 then pk.flipT = 0 return end
+  pk.flipT = (pk.flipT or 0) + (dt or 0.016)
+  if pk.flipT >= (P.flipS or 2.0) then
+    pk.flipT = 0
+    -- the ground under it: the last spot it stood on its wheels when near (a ray down from over it hits its own body
+    -- first), else the terrain's height there
+    local safe = pk.safe and (Vec(pk.safe.pos.x - st.pos.x, 0, pk.safe.pos.z - st.pos.z)):length() < 8 and pk.safe
+    if safe then
+      vehicle.reset(pk.id, safe.pos + Vec(0, 0.4, 0), st.yaw)
+    else
+      local ok, h = pcall(function() return terrain and terrain.height and terrain.height(st.pos.x, st.pos.z) end)
+      vehicle.reset(pk.id, Vec(st.pos.x, (ok and h or st.pos.y) + 0.8, st.pos.z), st.yaw)
+    end
+    print("pickup.lua: the pickup was on its side: set back on its wheels")
+  end
+end
+
+hook.Add("Think", "pickup", function(dt)
   if not pk.id then return end
   local st = vehicle.state(pk.id)
   if not (st and st.pos) then return end
@@ -340,12 +424,51 @@ hook.Add("Think", "pickup", function()
     kg = kg + (st.load or 0) -- G449: what rides as one load is not lying loose in the bed
     sign.move(pk.sign, st.pos + Vec(0, 2.8, 0))
     sign.text(pk.sign, "Your pickup", ("load %.0f / %d kg%s%s"):format(kg, P.capacity or 500,
-      extra > 0 and (": too heavy, take %.0f kg off"):format(extra) or shared.pickup.riding() and "" or ": " .. useKey() .. " at the door to drive",
+      extra > 0 and (": too heavy, take %.0f kg off"):format(extra) or shared.pickup.riding() and "" or ": " .. useKey() .. (TRUCK_CB and " by it to drive" or " at the door to drive"),
       shared.care and shared.care.line and shared.care.line(pk.id) or ""))
   end
   shared.parkWhenStill(pk.id, shared.pickup.riding(), pk)
+  if TRUCK_CB then flipped(st, dt) end
   if shared.pickup.riding() then
+    if pk.cbDrive then cbDrive(st) end
     if khy.time() - since > 0.3 and input.pressed("interact") then shared.pickup.getOut() end
+    return
+  end
+  if shared.interact and TRUCK_CB then
+    stowedDraw(st, fwd)
+    local near, d = nearestOn(st, fwd, left)
+    local looking = near and lookedAt(near)
+    pk.stowNear = false
+    if shared.pushingCart and shared.pushingCart() then
+      -- the barrow in your hands: into the bed
+      if pk.barrow == nil and looking and d <= (P.reach or 1.5) then
+        pk.stowNear = true
+        shared.interact.offer("pickup.stow", near, (P.reach or 1.5) + 0.5, "Put the barrow in the bed")
+        if shared.interact.pressed("pickup.stow") and shared.barrowStow then
+          pk.barrow = shared.barrowStow()
+          print("pickup.lua: the barrow goes in the bed")
+        end
+      end
+      return
+    end
+    local extra = over()
+    if near and looking and d <= (P.reach or 1.5) then
+      shared.interact.offer("pickup.drive", near, (P.reach or 1.5) + 0.5, extra > 0 and ("Too heavy to drive: take %.0f kg off"):format(extra) or "Drive the pickup")
+      if shared.interact.pressed("pickup.drive") then shared.pickup.getIn() end
+    end
+    if pk.barrow and not (shared.carrying and shared.carrying()) then
+      local bedMid = st.pos + fwd * ((P.rear or -3.3) + (P.bed or 2.2) * 0.5) + Vec(0, (P.bedFloor or 0.95) + 0.4, 0)
+      shared.interact.offer("pickup.unstow", bedMid, 2.6, "Take the barrow")
+      if shared.interact.pressed("pickup.unstow") and shared.barrowUnstow then
+        local me, f = player.position(), player.facing()
+        f = Vec(f.x, 0, f.z):normalized()
+        if shared.barrowUnstow(pk.barrow, me + f * 1.25, math.deg(math.atan(f.x, f.z))) then
+          pk.barrow = nil
+          stowedDraw(nil)
+          print("pickup.lua: the barrow comes out of the bed into your hands")
+        end
+      end
+    end
     return
   end
   if shared.interact then

@@ -48,7 +48,9 @@ local function crumple(i)
   local style = look:format((rnd() - 0.5) * 7, math.floor(rnd() * 100), math.floor(rnd() * 100))
   local folds = {}
   for _ = 1, 3 + math.floor(rnd() * 2) do
-    local x, y, w, a = 2 + rnd() * 30, 4 + rnd() * 46, 24 + rnd() * 30, (rnd() - 0.5) * 140
+    -- inside the 58 dp scrap at any turn (Kees 16 Dec 00:22: "the scratch marks outside of the papers ... should be
+    -- inside"): starts 8..28 dp in, at most 22 dp long, within 40 degrees of level, 14..44 dp down (and the slot clips)
+    local x, y, w, a = 8 + rnd() * 20, 14 + rnd() * 30, 12 + rnd() * 10, (rnd() - 0.5) * 80
     folds[#folds + 1] = ('<div class="fold" style="left: %.0fdp; top: %.0fdp; width: %.0fdp; transform: rotate(%.0fdeg);"></div>'):format(x, y, w, a)
     folds[#folds + 1] = ('<div class="fold lit" style="left: %.0fdp; top: %.0fdp; width: %.0fdp; transform: rotate(%.0fdeg);"></div>'):format(x, y + 1, w, a)
   end
@@ -68,6 +70,7 @@ local doc = ui.open((([[
      pencil number, the tool in hand ringed in red pencil */
   .slot { display: inline-block; width: 58dp; height: 58dp; margin: 0 2dp; position: relative;
           decorator: image(../ui/paper_note.png cover); border-width: 2dp; border-color: #3b3a3a40; box-shadow: #00000060 1dp 3dp 6dp 0dp; }
+  .slot { overflow: hidden; }
   .fold { position: absolute; height: 1dp; background-color: #3b3a3a26; transform-origin: 0% 50%; }
   .fold.lit { background-color: #ffffff4d; }
   .slot.empty { opacity: 0.55; }

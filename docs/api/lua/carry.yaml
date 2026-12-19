@@ -25,6 +25,9 @@ functions:
     type: table
     doc: 'A piece: {body, object, mass (kg, as the physics has it: at least 0.1), solid (kg its stuff weighs), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when nothing
       pickable is hit'
+  - name: point
+    type: Vec
+    doc: Where the ray met the piece (world, m)
   source: games/kreative_destruction/src/CarryModule.cpp:121
   stability: experimental
 - name: drop

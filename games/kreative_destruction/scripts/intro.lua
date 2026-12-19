@@ -55,15 +55,19 @@ B.intro = B.intro or {
     -- Kees 15 Dec: "your first mission is to open the box and get the items, and then the foreman will talk to you"
     box = "Open the welcome box and take the hammer and the magnet.",
     boxWho = "Job",
+    -- Kees 16 Dec 00:22: the box's label read "JOB"; it says what to do, and the mission is on a card top right
+    boxLabel = "Open the welcome box",
+    missionBox = "Open the welcome box and take the hammer and the magnet.",
+    missionTalk = "Talk to the foreman.",
     call = "Hey, new guy! Come over here!",
-    callTag = "Foreman", -- over him while the card says the call: where he is, the line only once
+    callTag = "Foreman", -- (KHY_OPTION_FOREMAN_CALL=old) over him while the card says the call: where he is, the line only once
     talk = { -- Kees 2026-12-06: the foreman in the base shows the menus, gives you the notebook, sends you to the shed
       { who = "Foreman", line = "So what did the contractor tell you?" },
       { who = "you", line = "He didn't say anything." },
       { who = "Foreman", line = "Course he didn't. Some meteorite hit that house last night. Not our job to ask. Nobody got hurt, but it's a wreck. Only the shed made it." },
       { who = "Foreman", line = "You signed the waiver too? Then the yard is yours: bins, garages, the lot. Any job, any risk." },
       { who = "Foreman", line = "This is the base. That computer is the shop, and what you buy hangs on that wall." },
-      { who = "Foreman", line = "And here, your notebook: your skills and what you've learned. Open it with K, or Select on a pad." },
+      { who = "Foreman", line = "And here, your notebook: your skills and what you've learned. Open it with {skills.open}." },
       { who = "Foreman", line = "We're taking the lot down. Start on the shed: knock a plank off with the hammer and bring it to the skip." },
       -- Kees 15 Dec: "the foreman should tell you: start with picking apart the shed, and if you want quick work, pick up the debris"
       { who = "Foreman", line = "Want quick money? Pick up the debris lying round the house and bring it to the skip. Ten dollars buys you a claw hammer for the nails." },
@@ -116,6 +120,11 @@ local doc = ui.open([[
           color: #f4f2ee; background-color: #b5651d; border-radius: 6dp; }
   #sign:hover { background-color: #d07a2a; }
   #hint { font-size: 18dp; color: #8a8478; text-align: center; margin-top: 8dp; }
+  /* the mission on a sticky note top right (Kees 16 Dec 00:22), where the foreman's work order goes after the morning */
+  #mission { display: none; position: absolute; top: 20dp; right: 24dp; width: 320dp; padding: 12dp 16dp 14dp 16dp; font-size: 26dp;
+             decorator: image(../ui/sticky_yellow.png fill); transform: rotate(1.5deg); box-shadow: #00000060 2dp 4dp 8dp 0dp; pointer-events: none; }
+  #mission .tag { display: block; font-size: 20dp; color: #b02a1e; font-weight: bold; }
+  .khy-portrait #mission { top: 200dp; }
   /* phone, portrait: the speech card is a flat note centred a little below the middle (Kees 7 Dec 18:49:
      "not in the center ... a little bit down at the center"), just under the player's feet so it never covers him
      (LIST n107: at 34% it hid his legs; on a 720x1600 phone the feet end near 67% down). The tap hint sits on the
@@ -143,6 +152,7 @@ local doc = ui.open([[
 </style></head>
 <body id="body">
   <div id="say"><div id="who"></div><div id="line"></div><div id="next"></div></div>
+  <div id="mission"></div>
   <div id="paper">
     <h1>Demolition Crew</h1>
     <p>Employment contract. The undersigned starts today as a labourer on the job at the end of this street, takes
@@ -150,7 +160,7 @@ local doc = ui.open([[
     <p>Tools: one hammer and one magnet, supplied. Safety boots: your own.</p>
     <p>Waiver: the undersigned takes any job at any risk, and in return has free run of the recycling yard: its bins,
        garages, computers and tool shed.</p>
-    <div id="namerow">Name: <input type="text" id="name" class="text" maxlength="20" value=""/></div>
+    <div id="namerow">Name: <input type="text" id="name" class="text" maxlength="20" value="" data-submit="sign"/></div>
     <div id="sign">Sign</div>
     <div id="hint"></div>
     <div id="stamp">HIRED</div>
@@ -165,11 +175,21 @@ if input.style then touchLayout(input.style()) end
 ui.show(doc, shared.hudShown())
 hook.Add("HudShown", "intro", function(on) ui.show(doc, on or (step == "contract")) end)
 
+-- Kees 16 Dec 00:22: the box mission and the foreman's call as a mission card top right, the box labelled by what to do,
+-- the foreman calling only over his head and talking only on the card once you are by him (KHY_OPTION_FOREMAN_CALL=old:
+-- before: "JOB" over the box, the call on the speech card, his talk lines in a cloud over him too)
+local function newCall() return not (khy and khy.option and khy.option("foreman_call") == "old") end
+local function mission(text)
+  ui.property(doc, "mission", "display", text and "block" or "none")
+  if text then ui.rml(doc, "mission", ('<span class="tag">MISSION</span>%s'):format(text)) end
+end
+
 local function say(who, line, next)
   ui.property(doc, "say", "display", line and "block" or "none")
   if not line then return end
   ui.text(doc, "who", who or "")
-  ui.text(doc, "line", line)
+  -- (Kees 16 Dec 00:22: "K" on a pad: {action} in a line is drawn as this device's button)
+  ui.rml(doc, "line", input.promptText(line))
   ui.rml(doc, "next", next or "")
 end
 
@@ -248,11 +268,27 @@ local function interact()
 end
 local clock, talkAt = 0, 1
 local held = false -- the talk's camera is on the foreman (G767)
+local STILL_TALK = khy.option("talk_still") ~= "0"
+local TALK_FIRST = khy.option("talk_view") ~= "third"
+local talkView = nil -- the view you had before the talk (back after it)
+local bodyHid = false -- your body hidden for the talk
+local restoreAfter = false -- the talk is over: the view and your body come back RESTORE_M from the foreman
+local RESTORE_M = 3.5
+hook.Add("Think", "intro.talkRestore", function()
+  if not restoreAfter then return end
+  local f = shared.foreman and shared.foreman.spot
+  local me = player.position and player.position()
+  if f and me and (Vec(me.x - f.x, 0, me.z - f.z)):length() < RESTORE_M then return end
+  restoreAfter = false
+  if talkView and player.view then player.view(talkView); talkView = nil end
+  if bodyHid and player.setBodyVisible then pcall(player.setBodyVisible, true); bodyHid = false end
+end)
 local function talkCamera(on)
   local C = I.talkCamera
   if not (C and camera and camera.hold) then return end
   if not on then
     if held and camera.release then camera.release(C.blend or 0.6) end
+    if held and STILL_TALK and player.still then player.still(false) end
     held = false
     return
   end
@@ -275,6 +311,9 @@ local function talkCamera(on)
     if hit then eye = head + n * math.max(0.6, 0.4 + hit.distance - 0.15) end
   end
   camera.hold(eye, head, { blend = C.blend or 0.6 })
+  -- you stand still for the talk: walking on, you came past the camera, between him and you, and your body filled half
+  -- the picture (BUILD r2 16 Dec, f1100-1700). KHY_OPTION_TALK_STILL=0: you may walk during the talk (before).
+  if STILL_TALK and player.still then player.still(true) end
   held = true
   print(("intro.lua: the camera is on the foreman for the talk (from %s at his head %s)"):format(tostring(eye), tostring(head)))
 end
@@ -287,8 +326,12 @@ end
 
 local function finish(skipped)
   talkCamera(false)
+  -- (the view and your body come back once you are out of the office, not here: back in the third person in the
+  -- office the camera sat up against you again, BUILD r4 f1700; hook below)
+  if talkView or bodyHid then restoreAfter = true end
   cloud(nil)
   say(nil)
+  mission(nil)
   ui.property(doc, "paper", "display", "none")
   if step == "contract" then shared.setPanel(false); if player.captureMouse then player.captureMouse(true) end end
   if skipped then gone(contractor); if car.inst then models.remove(car.inst) end; if car.box then physics.remove(car.box) end end
@@ -304,7 +347,9 @@ local function openContract()
   ui.value(doc, "name", S.playerName or "")
   ui.property(doc, "paper", "display", "block")
   ui.property(doc, "stamp", "display", "none")
-  ui.rml(doc, "hint", input.promptText("Type your name, then Sign (or {interact})"))
+  -- Enter (a pad: Start on the on-screen keyboard) signs straight from the name field (UiModule: data-submit="sign");
+  -- with the keyboard closed, Interact (E / Y) signs
+  ui.rml(doc, "hint", input.promptText("Type your name, then Enter to sign (or {interact})"))
   shared.setPanel(true)
   ui.show(doc, true)
   if player.captureMouse then player.captureMouse(false) end
@@ -397,7 +442,7 @@ hook.Add("Think", "intro", function(dt)
         shared.setPanel(false)
         if player.captureMouse then player.captureMouse(true) end
         go("handover")
-        local line = I.lines.handover:format(S.playerName or I.defaultName)
+        local line = I.lines.handover:format(((S.playerName or I.defaultName):gsub("{", "{{")))
         say("Contractor", line)
         cloud(contractor.pos, "Good luck!")
         -- the welcome box goes down in front of you, the hammer and the magnet in it (welcome_box.lua, on IntroStep)
@@ -462,15 +507,26 @@ hook.Add("Think", "intro", function(dt)
     if W and (not W.open or (W.items or 0) > 0) then
       if not boxShown then
         boxShown = true
-        say(I.lines.boxWho or "Job", I.lines.box, input.promptText("{interact} at the box"))
-        cloud(W.pos, I.lines.boxWho or "Job")
+        if newCall() then
+          mission(I.lines.missionBox or I.lines.box)
+          cloud(W.pos, I.lines.boxLabel or "Open the welcome box")
+        else
+          say(I.lines.boxWho or "Job", I.lines.box, input.promptText("{interact} at the box"))
+          cloud(W.pos, I.lines.boxWho or "Job")
+        end
       end
     else
       boxShown = false
       local f = shared.foreman and shared.foreman.spot
       -- the card says his line; over him only his name marks where he is (phone n108: the line showed twice)
-      cloud(f, I.lines.callTag)
-      say("Foreman", I.lines.call)
+      if newCall() then
+        say(nil)
+        cloud(f, I.lines.call)
+        mission(I.lines.missionTalk or "Talk to the foreman.")
+      else
+        cloud(f, I.lines.callTag)
+        say("Foreman", I.lines.call)
+      end
       go("call")
     end
   elseif step == "call" then
@@ -479,7 +535,18 @@ hook.Add("Think", "intro", function(dt)
       talkAt = 1
       go("talk")
       cloud(nil)
-      if I.holdCamera then talkCamera(true) end
+      mission(nil)
+      if I.holdCamera then talkCamera(true)
+      elseif TALK_FIRST and player.view then
+        -- the camera stays yours (Kees 15 Dec 20:43) but in first person for the talk: in the base's office the third
+        -- person camera was pushed up against you and your body filled half the picture (BUILD 16 Dec f1100/f1700).
+        -- KHY_OPTION_TALK_VIEW=third: as before.
+        talkView = player.view()
+        player.view("first")
+        -- and your own body out of the picture while he talks (BUILD r3: in first person your shoulders still filled the
+        -- bottom left looking down at him in his chair); player.setBodyVisible is BUILD's personal-1215 call
+        if player.setBodyVisible then bodyHid = pcall(player.setBodyVisible, false) end
+      end
     end
   elseif step == "talk" then
     local t = I.lines.talk[talkAt]
@@ -487,7 +554,7 @@ hook.Add("Think", "intro", function(dt)
     local who = t.who == "you" and (S.playerName or I.defaultName) or t.who
     say(who, t.line, input.promptText("{interact} next"))
     -- his line in a cloud over him too, while you look round (Kees 15 Dec); yours: none
-    if shownLine ~= talkAt then
+    if shownLine ~= talkAt and not newCall() then
       shownLine = talkAt
       cloud(t.who ~= "you" and shared.foreman and shared.foreman.spot or nil, t.who ~= "you" and t.line or nil)
     end

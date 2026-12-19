@@ -61,6 +61,16 @@ bool wheelClimbOn() {
     }();
     return on;
 }
+// Kees 16 Dec 00:22: "the wheelbarrow acts as a vehicle": once taken it holds its spot in front of him and turns with
+// him (no lag behind his facing, no catching up), so the hands stay on the handles. KHY_OPTION_BARROW_VEHICLE=0: the
+// heading swung after his facing and the barrow chased its spot at kMaxSpeed / kMaxSpin (before).
+bool vehicleOn() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_OPTION_BARROW_VEHICLE");
+        return !(v && v[0] == '0');
+    }();
+    return on;
+}
 } // namespace
 
 glm::vec3 CartModule::axleLocal(const Shape& s) { return { 0.0f, s.wheelR - s.floorY, s.wheelAhead - s.trayAhead }; }
@@ -103,7 +113,9 @@ void CartModule::placePushed(Cart& c, float dt) {
     // not whipped round with the body.
     glm::vec3 f = player->facing();
     f.y = 0.0f;
-    if (glm::length(f) > 1e-4f) {
+    if (glm::length(f) > 1e-4f && vehicleOn()) {
+        c.heading = glm::normalize(f); // (his turn is already held to m_turn x kBodyTurn: limitTurn)
+    } else if (glm::length(f) > 1e-4f) {
         f = glm::normalize(f);
         const float cross = c.heading.x * f.z - c.heading.z * f.x;
         const float ang = std::acos(std::clamp(glm::dot(c.heading, f), -1.0f, 1.0f));
@@ -253,9 +265,11 @@ void CartModule::placePushed(Cart& c, float dt) {
     const float step = std::max(dt, 1e-4f);
     glm::vec3 pos = wantPos;
     const glm::vec3 move = wantPos - nowPos;
-    if (glm::length(move) > kMaxSpeed * step) pos = nowPos + glm::normalize(move) * (kMaxSpeed * step);
+    // (held in place once lifted: only the lift itself eases in)
+    const bool locked = vehicleOn() && c.lift >= 1.0f;
+    if (!locked && glm::length(move) > kMaxSpeed * step) pos = nowPos + glm::normalize(move) * (kMaxSpeed * step);
     const float angle = 2.0f * std::acos(std::clamp(glm::dot(nowRot, want), -1.0f, 1.0f));
-    const glm::quat rot = angle > kMaxSpin * step ? glm::slerp(nowRot, want, kMaxSpin * step / angle) : want;
+    const glm::quat rot = !locked && angle > kMaxSpin * step ? glm::slerp(nowRot, want, kMaxSpin * step / angle) : want;
     m_world->moveKinematic(c.body, pos, rot, step);
     // the wheel's turn, from how far its axle went along the heading
     const glm::vec3 axle = pos + rot * axleLocal(s);

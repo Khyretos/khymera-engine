@@ -491,7 +491,7 @@ local function buildRepairBay()
   if shared.place then
     shared.place("SM_Prop_ToolCabinet_01", p + Vec(-3.0, 0, -2.2), 0, { pack = "POLYGON_Town", stand = Vec(0.9, 1.2, 0.6), color = Vec(0.75, 0.2, 0.15) })
   end
-  if sign and sign.add then sign.add { pos = p + Vec(-3.0, 2.2, -2.2), title = name, text = "E: repair your pickup", reach = 25 } end
+  if sign and sign.add then sign.add { pos = p + Vec(-3.0, 2.2, -2.2), title = name, text = useKey() .. ": repair your pickup", reach = 25 } end
   yard.repairAt = function() return p, repairBay.yaw or 90 end
   useSpot { pos = p + Vec(-3.0, 1.0, -1.5), size = Vec(1.0, 1.2, 0.6), name = name, reach = 2.5,
             actions = { { id = "repair", label = "Repair your pickup" } },

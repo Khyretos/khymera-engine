@@ -31,11 +31,16 @@ local function pic(file)
 end
 
 local T = L.terrain
+-- Kees 16 Dec 00:22: CB's mountain backdrop round KD: the land past the town's plain rises in ridged mountains
+-- (B.look.terrain.mountains: as CB's scenery.lua, ridged, higher), and the camera draws out to them on a PC.
+-- KHY_OPTION_KD_MOUNTAINS=0: the low rolling rim and the old range (before).
+local MTN = T and T.mountains and khy.option("kd_mountains") ~= "0" and T.mountains or nil
 -- how far the camera draws (G492): to the hills round the land, less on a phone
 if camera and camera.range and L.viewRange then
   local phone = input and input.style and input.style() == "touch"
+  local range = phone and (L.viewRangePhone or L.viewRange) or ((MTN and MTN.viewRange) or L.viewRange)
   -- KHY_OPTION_VIEWRANGE=<m>: another range, for a before picture (G492: 100 = the old cut)
-  camera.range(tonumber(khy.option and khy.option("viewrange")) or (phone and (L.viewRangePhone or L.viewRange) or L.viewRange))
+  camera.range(tonumber(khy.option and khy.option("viewrange")) or range)
 end
 if T and terrain and terrain.create then
   local layers = {}
@@ -50,8 +55,9 @@ if T and terrain and terrain.create then
   local U = T.town1
   local round1 = U and khy.option("town_layout") ~= "old" and khy.option("town1_land") ~= "0"
   local ok, why = terrain.create { size = round1 and U.size or T.size, resolution = round1 and U.resolution or T.resolution,
-    pos = round1 and U.pos or Vec(0, 0, 0), height = T.height, seed = T.seed, plain = round1 and U.plain or T.plain, plainHeight = 0,
-    rim = T.rim, layers = layers }
+    pos = round1 and U.pos or Vec(0, 0, 0), height = MTN and MTN.height or T.height, seed = T.seed, plain = round1 and U.plain or T.plain, plainHeight = 0,
+    rim = MTN and MTN.rim or T.rim, ridged = MTN and true or nil, feature = MTN and MTN.feature or nil,
+    roughness = MTN and MTN.roughness or nil, layers = layers }
   look.town1Land = (ok and round1) and true or false
   if ok then
     -- A hole in the land (town1.lua's pond): the land is this script's, so others ask with hook "HoleLand"

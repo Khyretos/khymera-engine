@@ -2857,7 +2857,12 @@ void PlayerModule::updatePosture(khy::Locomotion::Input& li, float dt) {
     // The duck: how high over the floor the head bone may be, metres (the head's top is about 0.2 m over
     // the bone). Down at once with the room, back up eased.
     constexpr float kHeadTop = 0.2f, kOpen = 3.0f;
-    const float headRoom = m_posture == 2 ? kOpen : std::min(kOpen, ceiling - gap.margin - kHeadTop);
+    // (CB, Kees 16 Dec 00:33: "being close to the vehicle makes him do some weird animation where he bends down"): with
+    // the automatic posture off nothing ducks by itself either. A parked 1800 kg truck weighs over kHeavy, so its body
+    // edge counted as a low roof and bent the back and neck [theory from code; KHY_POSTURE_LOG shows the ceiling].
+    static const bool envDuck = std::getenv("KHY_AUTO_DUCK") != nullptr;
+    const bool autoDuck = autoPostureNow() || envDuck;
+    const float headRoom = (m_posture == 2 || !autoDuck) ? kOpen : std::min(kOpen, ceiling - gap.margin - kHeadTop);
     m_headShare = headRoom < m_headShare ? headRoom : m_headShare + (headRoom - m_headShare) * k;
     if (m_mannequin) {
         m_mannequin->setPosture(m_posture == 1 ? 1.0f : m_crouchW, m_posture == 2 ? 1.0f : 0.0f);

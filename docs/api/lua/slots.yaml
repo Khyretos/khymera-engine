@@ -34,6 +34,7 @@ functions:
   - {name: inst, type: InstanceId, doc: "The character"}
   - {name: name, type: string, doc: "The slot's name"}
   - {name: item, type: InstanceId, doc: "The model to put there"}
+  - {name: scale, type: Vec|number, optional: true, doc: "Its size in the slot, one number or per axis (default 1: the slot replaces its spawn scale)"}
   returns:
   - {name: ok, type: boolean, doc: "It is in the slot"}
   - {name: why, type: string, doc: "Why not, when it isn't"}

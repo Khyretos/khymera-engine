@@ -111,7 +111,9 @@ void ScriptModule::bindSlots() {
         ScriptVM::pushVec3(L, unitOr(glm::vec3(w[1]), { 0.0f, 1.0f, 0.0f }));
         return 3;
     });
-    // slots.attach(inst, name, item) -> ok [, why]: the item rides in that slot (ModelModule::attach) until slots.detach.
+    // slots.attach(inst, name, item [, scale]) -> ok [, why]: the item rides in that slot (ModelModule::attach) until
+    // slots.detach. The slot's place replaces the item's own transform, so its spawn scale is lost: `scale` (a number or
+    // a Vec, per axis) sizes it in the slot (Chaos Buddies' helmets fitted to the mannequin's head).
     vm.registerFunction("slots", "attach", [this, models, body, slotOf, rigOf](lua_State* L) {
         const auto inst = body(L, 1, "slots.attach");
         const std::string name = luaL_checkstring(L, 2);
@@ -132,7 +134,14 @@ void ScriptModule::bindSlots() {
             lua_pushstring(L, why.c_str());
             return 2;
         }
-        models->attach(item, inst, b, s->local());
+        glm::vec3 k(1.0f);
+        if (lua_isnumber(L, 4)) k = glm::vec3(static_cast<float>(lua_tonumber(L, 4)));
+        else if (!lua_isnoneornil(L, 4)) k = ScriptVM::toVec3(L, 4, glm::vec3(1.0f));
+        glm::mat4 local = s->local();
+        local[0] *= k.x;
+        local[1] *= k.y;
+        local[2] *= k.z;
+        models->attach(item, inst, b, local);
         lua_pushboolean(L, 1);
         return 1;
     });

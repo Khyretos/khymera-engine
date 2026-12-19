@@ -34,7 +34,9 @@ B.shedFurniture = B.shedFurniture or {
   items = {
     { "4e432f5a-bc90-4e1f-8455-e51e725adc9a", "POLYGON_Town/SM_Prop_Workbench_01", 0.0, -1.3, "shed_wood", true, Vec(1.3, 0.9, 0.6) },
     { "04c0b974-546c-4fb2-b1ae-59e1de18b7a5", "POLYGON_Town/SM_Prop_ToolCabinet_01", -1.9, -0.6, "shed_steel", true, Vec(0.6, 1.1, 0.45) },
-    { "71282cd8-0a0e-41f3-ab85-3c7e5e34b519", "POLYGON_Town/SM_Prop_WorkShelf_01", 1.9, -0.4, "shed_wood", true, Vec(0.9, 1.5, 0.4) },
+    -- (Kees 16 Dec 00:22: "the rack inside is shed wood: make it metal"; KHY_OPTION_RACK_WOOD=1: shed wood, before)
+    { "71282cd8-0a0e-41f3-ab85-3c7e5e34b519", "POLYGON_Town/SM_Prop_WorkShelf_01", 1.9, -0.4,
+      khy.option("rack_wood") == "1" and "shed_wood" or "shed_steel", true, Vec(0.9, 1.5, 0.4) },
     { "89758868-25bf-47d8-91f8-27c5536741e8", "POLYGON_Town/SM_Prop_HoseReel_01", 1.7, 0.9, "shed_plastic", false, Vec(0.45, 0.55, 0.35) },
     { "052d4ea3-e25c-4bb1-8ec6-aa0f94308fbf", "POLYGON_Town/SM_Prop_Bucket_01", -1.6, 0.9, "shed_plastic", false, Vec(0.3, 0.32, 0.3) },
     { "6fbf7f3a-53a0-4184-908b-93d074a243c1", "POLYGON_Construction/SM_Prop_Paint_Can_Closed_White_01", 1.0, -1.2, "shed_steel", false, Vec(0.2, 0.24, 0.2) },

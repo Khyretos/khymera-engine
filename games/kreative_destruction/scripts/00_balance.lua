@@ -107,6 +107,12 @@ B.carry = {
             upFull = 0.35 },
   -- Place (Aim, then X to switch to place): no further than reach m from the body (a green box shows where)
   place = { reach = 2.2 },
+  -- Kees 16 Dec 00:22, like CB's crate throw (carry.lua; KHY_OPTION_CB_THROW=0: the throw above): lands startM m ahead just
+  -- past the tap, fullM m at a full charge after charge_s s, leaving at `angle` degrees
+  cbThrow = { startM = 2, fullM = 5, charge_s = 0.6, angle = 42 },
+  -- the pick-up ray from the camera through the crosshair: aimRay m long; a piece counts when the point it hit is within
+  -- aimReach m of your body's middle (KHY_OPTION_AIM_RAY=old: 6 m, the piece's middle within 2.2 m of the chest)
+  aimRay = 12, aimReach = 1.5,
   -- A dunk: a throw that comes down in the skip from at least `from` m (watched `watch` s); the words take turns
   dunk = { from = 2.0, watch = 4, show = 1.6, words = { "DUNK!", "SWISH!", "NOTHING BUT SKIP!", "FROM DOWNTOWN!" }, sound = "ui.toggle_on" },
 }
@@ -282,7 +288,9 @@ B.props = {
     SM_Prop_Pallet_01 = { like = "wood" },
     SM_Prop_Sawhorse_01 = { like = "wood" },
     SM_Item_Clipboard_01 = { like = "plastic" },
-    SM_Prop_TrashBag_01 = { like = "cardboard", density = 150 },
+    -- Kees 16 Dec 00:22: "the trash bag must not break like wood": it stays a fixed prop (not a breakable box) unless
+    -- KHY_OPTION_BAG_LOOSE=1 (before)
+    SM_Prop_TrashBag_01 = (khy and khy.option and khy.option("bag_loose") == "1") and { like = "cardboard", density = 150 } or nil,
     SM_Prop_Rubble_Concrete_02 = { like = "concrete" },
     SM_Prop_Rubble_Concrete_03 = { like = "concrete" },
     SM_Prop_Rubble_Concrete_01 = { like = "concrete" },
@@ -498,6 +506,10 @@ B.yard = { offset = Vec(300, 0, 180), townPickup = { pos = Vec(184, 0, 9), bed =
            pickup = { model = "SK_Veh_Pickup_01", pos = Vec(184, 0, 7.8), yaw = 90, -- on the town road at the kerb (Kees 13 Dec)
                       bed = 2.2, rear = -3.3, bedFloor = 0.95,
                       bedWall = 0.4, halfWidth = 1.05, door = 0.3, capacity = 500, mass = 1800,
+                      -- Kees 16 Dec 00:22 (pickup.lua, KHY_OPTION_TRUCK_CB): get in within `reach` m of its box (front m
+                      -- ahead of its middle) looking within lookDeg of it; set back on its wheels after flipS s on its side;
+                      -- arcadeGrip (1/s): CB's no-slide, no-spin handling (the engine option from the CB final patch)
+                      front = 2.2, reach = 1.5, lookDeg = 60, flipS = 2.0, arcadeGrip = 12,
                       ramp = { slope = 0.42, width = 1.2, plank = 0.32, gap = 0.05, over = 0.02 },
                       -- the chase camera while driving (Kees via coordinator 9 Dec: the cab took a third of the view,
                       -- driving games show about a fifth): m behind, m over the seat
@@ -729,6 +741,9 @@ B.look = {
     -- (its ground x -190..790, z -650..190), so its grass is this textured grass layer, not town1.lua's flat green box (that
     -- box stays, unseen, to walk and drive on). KHY_OPTION_TOWN1_LAND=0: the green box as before (the before picture).
     town1 = { pos = Vec(300, 0, -230), size = 2200, resolution = 513, plain = 0.64 },
+    -- Kees 16 Dec 00:22 (look.lua, KHY_OPTION_KD_MOUNTAINS=0: off): CB's ridged mountains past the plain (CB scenery.lua:
+    -- ridged, feature 70, roughness 0.55, rim 0.12), higher for KD's bigger land, and the PC's camera range out to them
+    mountains = { height = 140, feature = 70, roughness = 0.55, rim = 0.12, viewRange = 900 },
     -- Grass blades on the grass layer (engine terrain.blades; colours linear 0..1, tuned to the grass picture's
     -- toon tint above). false: the bare painted ground.
     blades = { layer = "grass", density = 90, height = 0.28, heightSpread = 0.4, width = 0.05, bend = 0.55, tilt = 0.45,
@@ -986,7 +1001,8 @@ B.skillNumbers = { quickHands = 0.67, wideSweet = 0.06, packMule = 1.5, careful 
 -- M10 (scripts/save.lua): your progress is kept in a save slot, written when something changes (a pay-out, a level, a
 -- tool, a skill) and every `every` s; the main menu's "New game" starts over. `keys`: what of shared.state is kept.
 -- skipTo: where "New game, tutorial skipped" starts (G322; a Play mode: "town").
-B.save = { slot = "progress", every = 60, freshStart = true, skipTo = "town", -- freshStart: every launch a new game (testing; false for a release)
+-- (Kees 16 Dec 00:22: "spawn in the junkyard": "yard" = the yard's arrive spot; KHY_OPTION_START_YARD=0: the town, before)
+B.save = { slot = "progress", every = 60, freshStart = true, skipTo = (khy and khy.option and khy.option("start_yard") == "0") and "town" or "yard", -- freshStart: every launch a new game (testing; false for a release)
            keys = { "money", "xp", "level", "strength", "speed", "stamina", "points", "tools", "tool", "skills",
                     "skillPoints", "tutorial", "tutorialV", "delivered", "hotbar", "introDone", "playerName", "magnet", "foremanGone", "owned", "yardAccess", "vehicles", "yardLevel", "company", "certificates", "medals", "hauls", "cargoNet", "homeDone", "yardIntroDone", "helmet" },
            -- G323 (Kees 2026-12-06 17:10, decided): a fresh start per character. Each character n has its own slot

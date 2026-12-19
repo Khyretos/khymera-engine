@@ -59,7 +59,7 @@ local FOREMAN = {
   -- what you can ask him (E by him opens the list; 1-4 or a click picks one)
   questions = {
     { q = "How does the skip work?", a = "Anything you break, carry it to the skip and drop it in, or throw it. It pays by weight and by what it's made of: steel pays best, dust pays nothing. Nails go on your magnet; empty it standing by the skip." },
-    { q = "How does the wheelbarrow work?", a = "Put pieces in it, grab the handles and push. Up the ramp to the skip, then hold left mouse to tip it. Easy on the turns or the load falls out." },
+    { q = "How does the wheelbarrow work?", a = "Put pieces in it, grab the handles and push. Up the ramp to the skip, then hold {fire} to tip it. Easy on the turns or the load falls out." },
     { q = "How does the computer work?", a = "That's the shop. Click a tool to read what it does, Buy, then Confirm. What you buy hangs on the wall here." },
     { q = "What should I do next?", a = nil }, -- (his line for the step you are on)
   },
@@ -96,11 +96,11 @@ FOREMAN.steps = {
   { task = ("Buy a claw hammer ($%d)"):format(clawPrice()), flag = "claw",
     line = ("See the computer in the base? That's the shop. A claw hammer is $%d: it pulls the nails your hammer can't."):format(clawPrice()) },
   { task = "Pull a nail, recycle it in the skip", flag = "nailPaid",
-    line = "Take the claw off the tool wall here (E), then pull a nail with it (right mouse on a nail). The magnet on your belt catches it; empty it at the skip. Scrap metal pays." },
+    line = "Take the claw off the tool wall here ({interact}), then pull a nail with it ({aim} on a nail). The magnet on your belt catches it; empty it at the skip. Scrap metal pays." },
   { task = ("Buy a sledgehammer ($%d)"):format(sledgePrice()), flag = "bought",
     line = ("When you have $%d, buy a sledgehammer on the computer at the base. It hangs on the tool wall: take it, it rides on your back."):format(sledgePrice()) },
   { task = ("Barrow %d pieces into the skip"):format(FOREMAN.barrowFirst), flag = "barrowFirst",
-    line = ("Smash something to bits, put %d pieces in the wheelbarrow, push it up the ramp and tip them in (hold left mouse). Easy on the turns.")
+    line = ("Smash something to bits, put %d pieces in the wheelbarrow, push it up the ramp and tip them in (hold {fire}). Easy on the turns.")
       :format(FOREMAN.barrowFirst) },
   { task = ("Barrow %d pieces in one load"):format(FOREMAN.barrowFull), flag = "barrowFull",
     line = ("Good. Now %d in one load."):format(FOREMAN.barrowFull) },
@@ -329,7 +329,8 @@ local function show()
   cardShown = line ~= nil
   ui.property(doc, "card", "display", line and "block" or "none")
   if not line then return end
-  ui.text(doc, "line", FOREMAN.name .. ': "' .. line .. '"')
+  -- Kees 16 Dec 00:22 ("K" on a pad): the lines name actions as {action}, drawn as this device's button
+  ui.rml(doc, "line", input.promptText(FOREMAN.name .. ': "' .. line .. '"'))
   local rows = {}
   for i, st in ipairs(FOREMAN.steps) do
     local done = i < step
@@ -402,6 +403,7 @@ end)
 hook.Add("JobDone", "foreman", function() did.done = true; advance() end)
 -- The first morning (intro.lua, loaded after this) holds the card back: shown again when it ends.
 local introWas
+hook.Add("InputStyle", "foreman.card", function() if cardShown then show() end end) -- the buttons in his line follow the device
 hook.Add("Think", "foreman.intro", function()
   local on = shared.intro and shared.intro.running() or false
   if on ~= introWas then introWas = on; show() end
@@ -473,7 +475,7 @@ local function drawAsk()
   rows[#rows + 1] = ('<div class="q%s" id="q%d">%s</div>'):format(sel == n + 1 and " on" or "", n + 1, FOREMAN.byeLine or "That's all, thanks.")
   local keys = '<div class="keys"><prompt action="ui.up" label=""/><prompt action="ui.down" label="Choose"/> &nbsp; ' ..
     '<prompt action="ui.accept" label="Ask"/> &nbsp; <prompt action="ui.back" label="End the talk"/></div>'
-  ui.rml(qDoc, "ask", ('<div class="who">Foreman</div>%s%s%s'):format(answer and ('<div class="a">' .. answer .. '</div>') or "", table.concat(rows), keys))
+  ui.rml(qDoc, "ask", ('<div class="who">Foreman</div>%s%s%s'):format(answer and ('<div class="a">' .. input.promptText(answer) .. '</div>') or "", table.concat(rows), keys))
   for i in ipairs(FOREMAN.questions) do ui.onClick(qDoc, "q" .. i, function() sel = i; answer = FOREMAN.questions[i].a or lineNow(); drawAsk() end) end
   ui.onClick(qDoc, "q" .. (n + 1), function() pokedAsk = "close" end)
 end

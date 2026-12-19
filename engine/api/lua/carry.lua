@@ -11,6 +11,7 @@ carry = {}
 ---@param dir Vec Direction; need not be normalised
 ---@param max? number Metres (default 3)
 ---@return table piece A piece: {body, object, mass (kg, as the physics has it: at least 0.1), solid (kg its stuff weighs), material, size (Vec, m, the world box round it), sides (Vec, m, its own sides however it lies), pos (Vec, centre of mass)}; nil when nothing pickable is hit
+---@return Vec point Where the ray met the piece (world, m)
 function carry.aim(from, dir, max) end
 
 --- The held piece stays dynamic and falls. Does nothing when nothing is held.

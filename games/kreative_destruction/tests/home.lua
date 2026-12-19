@@ -10,7 +10,7 @@ local function flat(v) return Vec(v.x, 0, v.z) end
 local function walkTo(to, near)
   local d = flat(to - player.position())
   if d:length() < near then player.steer(nil); return true end
-  player.steer(d:normalized())
+  player.steer(d:normalized(), { upTo = math.max(0, d:length() - near) }) -- (the wardrobe or the door is the end: BUILD r4 "faces a wall 2.3 m ahead")
   return false
 end
 hook.Add("HomeStep", "zz_home", function(s) log("home step %s at f%d, you at %s, view %s", s, f, tostring(player.position()), tostring(player.view and player.view())) end)

@@ -21,9 +21,10 @@ function slots.add(inst, slot) end
 ---@param inst InstanceId The character
 ---@param name string The slot's name
 ---@param item InstanceId The model to put there
+---@param scale? Vec|number Its size in the slot, one number or per axis (default 1: the slot replaces its spawn scale)
 ---@return boolean ok It is in the slot
 ---@return string why Why not, when it isn't
-function slots.attach(inst, name, item) end
+function slots.attach(inst, name, item, scale) end
 
 --- Does nothing to a model that is not attached.
 ---@param item InstanceId The item in a slot

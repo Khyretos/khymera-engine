@@ -38,6 +38,8 @@ local P = (tune and tune.table) and tune.table("town1props", {
   SHED_CHUNK = 0.6,
   GARDEN_EXACT = 1,    -- 1: gardens cut exactly along the pieces' planes (fast; wood splits along its grain). 0: in voxels (the before; KHY_OPTION_GARDENEXACT=0)
   TOUCH_REACH = 0.6,   -- m: a tool hit wakes the props within this of where it landed
+  KNOCK_MPS = 3, KNOCK_AHEAD_S = 0.35, KNOCK_REACH = 3, KNOCK_SIDE = 1.6, -- the pickup wakes a tree on its way (m/s, s, m, m)
+  KNOCK_FRONT = 2.9, KNOCK_HIT_SIDE = 1.1, KNOCK_IMPULSE = 1.2e5, -- the blow when its nose gets there: m from its middle, m aside, impulse per m/s
   WAKE_PER_FRAME = 1,  -- woken props made breakable a frame (the nearest first): coming into town woke a street of trees
                        -- and gardens in one frame (BUILD 13 Dec: worst frame 947 ms). A count, not ms: khy.time() is the
                        -- frame's time and stands still inside a frame, so the old 4 ms budget never ran out and built the
@@ -196,9 +198,14 @@ local function build(did)
 end
 
 -- Dormancy wakes every prop a player comes near in the same frame; each is built in the Think hook below, spread over frames.
+-- Kees 16 Dec 00:22 ("the trees swap near the camera: a wood-textured trunk and a dark triangle, and they float"): a
+-- tree is no longer swapped for its breakable form when you come near; only a hit on it does that (ToolHit below), so
+-- what you see walking past is always the tree's own model. KHY_OPTION_TREE_WAKE=near: woken by nearness (before).
+local TREE_NEAR = khy.option and khy.option("tree_wake") == "near"
 local function wake(did)
   local p = props[did]
   if not p or p.id or queued[did] then return end
+  if p.kind == "tree" and not TREE_NEAR then return end
   queued[did] = true
   queue[#queue + 1] = did
 end
@@ -320,6 +327,13 @@ end)
 hook.Add("ToolHit", "town1_props.touch", function(_, hit)
   if not (hit and hit.pos) then return end
   dormancy.touchAt(hit.pos, P.TOUCH_REACH or 0.6)
+  if not TREE_NEAR then -- the tree hit: its breakable form now (it never woke by nearness)
+    for did, p in pairs(props) do
+      if p.kind == "tree" and not p.id and p.base and (Vec(p.base.x - hit.pos.x, 0, p.base.z - hit.pos.z)):length() <= 0.6 + (P.TOUCH_REACH or 0.6) then
+        build(did)
+      end
+    end
+  end
   for i = #queue, 1, -1 do
     local did = queue[i]
     local p = props[did]
@@ -331,3 +345,60 @@ hook.Add("ToolHit", "town1_props.touch", function(_, hit)
     end
   end
 end)
+
+-- A tree the pickup drives into (Kees 16 Dec 00:33: "hit trees ... topple over the tree", as Chaos Buddies' _knock.lua):
+-- CB turns a tree model over by script; here the tree is woken into its breakable form just before the truck reaches it,
+-- so the truck's own body hits the real trunk and it breaks or topples, and the truck takes the dent (vehicle damage).
+-- Checked 10 times a second, only while the truck moves faster than P.KNOCK_MPS. KHY_OPTION_KD_KNOCK=0: trees stay
+-- solid static boxes to a vehicle (before).
+local KNOCK = not TREE_NEAR and khy.option("kd_knock") ~= "0"
+local knockClock = 0
+-- BUILD r2 16 Dec: woken, the tree only stopped the truck at 5 m/s (its trunk on the ground holds a truck). So when the
+-- truck's nose reaches a tree it woke, the blow is dealt as a tool's is: breakable.hit up the trunk along the way it
+-- drove (more the faster it came; the cracks add up to a break, and the crown falls on its own weight), and the truck
+-- takes the hit (vehicle.hit: a dent where it struck). Each tree once.
+local function knockHit(did, p, id, st, fx, fz, speed)
+  p.knocked = true
+  local dirV = Vec(fx, 0, fz)
+  local impulse = (P.KNOCK_IMPULSE or 1.2e5) * speed
+  local got = {}
+  for _, h in ipairs(P.KNOCK_HEIGHTS or { 0.35, 0.7, 1.05 }) do
+    local r = breakable.hit(p.base + Vec(0, h, 0) - dirV * 0.3, dirV, impulse, 0.5)
+    got[#got + 1] = r and ("%s%s"):format(tostring(r.hits or 0), r.through and " through" or "") or "miss"
+  end
+  local lost = vehicle.hit and vehicle.hit(id, speed, p.base + Vec(0, 0.7, 0)) or 0
+  print(("town1_props.lua: the pickup hit tree %d at %.1f m/s: trunk hits %s; pieces now %d; the truck lost %.2f health"):format(
+    did, speed, table.concat(got, ", "), p.id and breakable.pieces(p.id) or 0, lost or 0))
+end
+if KNOCK then
+  hook.Add("Think", "town1_props.knock", function(dt)
+    local id = shared.pickup and shared.pickup.id and shared.pickup.id()
+    local st = id and vehicle.state(id)
+    if not (st and st.pos and st.speed and st.forward) then return end
+    local fl = math.sqrt(st.forward.x ^ 2 + st.forward.z ^ 2)
+    if fl < 1e-3 then return end
+    local dir = st.speed >= 0 and 1 or -1
+    local fx, fz = st.forward.x / fl * dir, st.forward.z / fl * dir -- (the way it moves)
+    local speed = math.abs(st.speed)
+    knockClock = knockClock + (dt or 0.016)
+    local wakeNow = knockClock >= 0.1 and speed >= (P.KNOCK_MPS or 3)
+    if knockClock >= 0.1 then knockClock = 0 end
+    local ahead = (P.KNOCK_AHEAD_S or 0.35) * speed + (P.KNOCK_REACH or 3)
+    for did, p in pairs(props) do
+      if p.kind == "tree" and p.base and not p.knocked then
+        local dx, dz = p.base.x - st.pos.x, p.base.z - st.pos.z
+        local along = dx * fx + dz * fz -- (ahead along the way it moves, and how far to the side)
+        local side = math.abs(dx * fz - dz * fx)
+        if not p.id then
+          if wakeNow and along >= -1.5 and along <= ahead and side <= (P.KNOCK_SIDE or 1.6) then
+            build(did)
+            p.knockBy = speed
+          end
+        elseif p.knockBy then
+          p.knockBy = math.max(p.knockBy, speed) -- (the speed it came at: the trunk slows it before the nose is there)
+          if along <= (P.KNOCK_FRONT or 2.9) and side <= (P.KNOCK_HIT_SIDE or 1.1) then knockHit(did, p, id, st, fx, fz, p.knockBy) end
+        end
+      end
+    end
+  end)
+end

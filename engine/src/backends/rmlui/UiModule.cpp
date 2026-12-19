@@ -62,6 +62,11 @@
 namespace khy {
 
 namespace {
+// Seconds left in which ui.accept is ignored after Enter ended typing in a text field (UiModule::update).
+float g_submitQuiet = 0.0f;
+} // namespace
+
+namespace {
 // Plays an earcon for what just happened in a menu, so it can be used by
 // ear: moving focus blips, pressing rises, toggles go up or down, a
 // slider ticks. Listens in the capture phase at the context root, so it
@@ -486,7 +491,10 @@ void UiModule::frameStart(const UpdateContext& ctx) {
             }
         }
     }
-    if (map.pressed("ui.accept")) tap(Rml::Input::KI_RETURN);
+    // (just after Enter ended a text field's typing, the same held key comes through as ui.accept once the keys are back:
+    // it would focus the first control, the field again)
+    g_submitQuiet = std::max(0.0f, g_submitQuiet - ctx.dt);
+    if (map.pressed("ui.accept") && g_submitQuiet <= 0.0f) tap(Rml::Input::KI_RETURN);
     // ui.back / ui.prev / ui.next are the game's to interpret (close a
     // menu, switch tabs); UiModule only moves focus and clicks.
 }
@@ -1341,7 +1349,23 @@ void UiModule::onInput(const InputEvent& event) {
                 break;
             }
             Rml::Input::KeyIdentifier key = rmlKey(event.key);
+            // Enter in a one-line text field ends the typing (Kees 2026-12-16, KD's contract: "you cannot press enter so
+            // that you confirm and sign"): the field lets go of the keys (and a pad's on-screen keyboard closes, its Start
+            // types Return), and when the field names a `data-submit` element, that element is clicked (KD: Sign).
+            Rml::Element* typingIn = nullptr;
+            if (key == Rml::Input::KI_RETURN || key == Rml::Input::KI_NUMPADENTER) {
+                Rml::Element* f = m_state->context->GetFocusElement();
+                if (f && f->GetTagName() == "input" && f->GetAttribute<Rml::String>("type", "text") == "text") typingIn = f;
+            }
             if (key != Rml::Input::KI_UNKNOWN) m_state->context->ProcessKeyDown(key, modifiers);
+            if (typingIn) {
+                const Rml::String submit = typingIn->GetAttribute<Rml::String>("data-submit", "");
+                Rml::ElementDocument* doc = typingIn->GetOwnerDocument();
+                typingIn->Blur();
+                g_submitQuiet = 0.5f;
+                if (!submit.empty() && doc)
+                    if (Rml::Element* target = doc->GetElementById(submit)) target->Click();
+            }
             break;
         }
         case EventType::KeyUp: {

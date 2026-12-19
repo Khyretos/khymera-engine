@@ -68,6 +68,38 @@ bool handsFirstOn() {
 // out of reach is walked to first (PlayerModule::autoWalk, at most kPickApproachFor s): to kPickStandOff beside its middle,
 // facing it, then bent down to; it never travels to the player. KHY_CARRY_STEP_IN=0: r6.
 constexpr float kPickStandOff = 0.6f, kPickSpotNear = 0.15f, kPickApproachFor = 2.5f;
+// Kees 2026-12-15/16 ("it shouldn't take more than half a second to pick up a piece ... the animation of picking up and
+// placing it in front should be almost instant, the hands resolve in between"; OK'd on his card 16 Dec 00:23): the whole
+// pick-up within about 0.45 s: a step in of at most kQuickApproach s, bend, turn and rise on short clocks, up on the
+// clock (no waiting for the palms; they settle while it is carried). KHY_OPTION_QUICK_PICK=0: the pick-up before
+// (up to 2.5 s walk-to + 0.45 bend + 0.3 turn + 0.5 rise + 0.8 palm wait).
+constexpr float kQuickApproach = 0.1f, kQuickBend = 0.12f, kQuickTurn = 0.08f, kQuickRise = 0.15f;
+// Kees 16 Dec 00:22: "carrying with two hands the arms don't swing at all, walking or running; they stay locked to the
+// piece": a piece in both hands turns with the body at once and sits on the chest's place each frame (no easing after
+// it), so the arms, on its faces, keep still against the chest. One hand keeps the walk's own swing.
+// KHY_OPTION_CARRY_LOCK=0: eased onto its place (holdStiff) and swung round at turnRate (before).
+// KHY_OPTION_THROW_PASS=0: a thrown piece bumps its thrower again as soon as it leaves the hands (before).
+bool throwPassOn() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_OPTION_THROW_PASS");
+        return !(v && v[0] == '0');
+    }();
+    return on;
+}
+bool carryLock() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_OPTION_CARRY_LOCK");
+        return !(v && v[0] == '0');
+    }();
+    return on;
+}
+bool quickPick() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_OPTION_QUICK_PICK");
+        return !(v && v[0] == '0');
+    }();
+    return on;
+}
 bool stepInOn() {
     static const bool on = [] {
         const char* v = std::getenv("KHY_CARRY_STEP_IN");
@@ -333,7 +365,12 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         // dropped: it bumps the capsule again (a barrow being pushed keeps the ignore: CartModule)
         if (player && player->character() != 0) {
             const CartModule* carts = m_app->getModule<CartModule>();
-            m_world->setCharacterIgnore(player->character(), carts ? carts->pushedBody() : RigidWorld::kNoBody);
+            RigidWorld::BodyId ignore = carts ? carts->pushedBody() : RigidWorld::kNoBody;
+            // Kees 16 Dec 00:22: the piece just thrown flies through its thrower (it started inside his capsule's reach and
+            // bumped him or stopped on him); a pushed barrow keeps the ignore first
+            m_thrownFor = std::max(0.0f, m_thrownFor - ctx.dt);
+            if (ignore == RigidWorld::kNoBody && m_thrownFor > 0.0f && m_world->exists(m_thrown)) ignore = m_thrown;
+            m_world->setCharacterIgnore(player->character(), ignore);
         }
         m_chestSet = false;
         m_pin = 0.0f;
@@ -376,7 +413,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         while (d > glm::pi<float>()) d -= glm::two_pi<float>();
         while (d < -glm::pi<float>()) d += glm::two_pi<float>();
         const float step = std::clamp(d, -turnRate * ctx.dt, turnRate * ctx.dt);
-        m_dir = glm::vec3(std::sin(now + step), 0.0f, std::cos(now + step));
+        m_dir = carryLock() && m_hands == 2 && m_pickT < 0.0f ? facing : glm::vec3(std::sin(now + step), 0.0f, std::cos(now + step));
     }
     const glm::vec3 f = m_dir;
     const glm::vec3 up(0.0f, 1.0f, 0.0f);
@@ -540,7 +577,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         glm::vec3 d = m_pickSpot - player->position();
         d.y = 0.0f;
         const float dist = glm::length(d);
-        if (dist > kPickSpotNear && m_pickApproach < kPickApproachFor) {
+        if (dist > kPickSpotNear && m_pickApproach < (quickPick() ? kQuickApproach : kPickApproachFor)) {
             m_pickApproach += ctx.dt;
             player->autoWalk(d / dist * std::clamp(dist / 0.4f + 0.25f, 0.25f, 0.6f), m_pickFace);
         } else {
@@ -563,12 +600,13 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         picking = pickTurnOn();
     } else if (m_pickT >= 0.0f) {
         m_pickT += ctx.dt;
-        const float bend = m_pickBend, rise = std::max(0.05f, pickRise);
+        const float bend = quickPick() ? std::min(m_pickBend, kQuickBend) : m_pickBend;
+        const float rise = quickPick() ? kQuickRise : std::max(0.05f, pickRise);
         const glm::quat squareRot = glm::normalize(glm::quat_cast(want));
         const glm::quat lay = glm::dot(m_pickRot, squareRot) < 0.0f ? -m_pickRot : m_pickRot;
         if (m_pickT >= bend && m_pickTurn < 0.0f) { // how long it turns before it comes up: set once, as the bend ends
             const float ang = 2.0f * std::acos(std::clamp(std::abs(glm::dot(lay, squareRot)), 0.0f, 1.0f));
-            m_pickTurn = turnFirstOn() && pickTurnOn() ? kPickTurnFor * std::min(1.0f, ang / glm::half_pi<float>()) : 0.0f;
+            m_pickTurn = turnFirstOn() && pickTurnOn() ? (quickPick() ? kQuickTurn : kPickTurnFor) * std::min(1.0f, ang / glm::half_pi<float>()) : 0.0f;
         }
         const float turn = std::max(0.0f, m_pickTurn);
         if (m_pickT < bend) {
@@ -593,7 +631,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
                                         glm::length(glm::vec3(posedNow * glm::vec4(slotNow[1], 1.0f)) - palmNow[1]));
                 const bool on = palmsOff < kPickHandsOn;
                 if (!on && m_pickUp < 1.0f) m_pickHeld += ctx.dt;
-                if (on || m_pickHeld > kPickHandsWait) m_pickUp = std::min(1.0f, m_pickUp + ctx.dt / rise);
+                if (on || quickPick() || m_pickHeld > kPickHandsWait) m_pickUp = std::min(1.0f, m_pickUp + ctx.dt / rise);
                 if (m_pickHeld > kPickHandsWait && !m_pickWaitLogged) {
                     m_pickWaitLogged = true;
                     khy::log::get("Carry")->info("carry pick-up: palms {:.0f} mm off their slots after {:.1f} s low: up anyway", palmsOff * 1000.0f, double(m_pickHeld));
@@ -659,7 +697,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         // body's move; the palms' places only measure how well the hands hold it (the gaps below).
         const glm::quat nowRot0 = m_world->rotation(m_held);
         const glm::quat wantRot = glm::normalize(glm::quat_cast(want));
-        const float k = 1.0f - std::exp(-ctx.dt * holdStiff);
+        const float k = carryLock() && m_hands == 2 && m_pin >= 1.0f ? 1.0f : 1.0f - std::exp(-ctx.dt * holdStiff);
         glm::quat rot = glm::normalize(glm::slerp(glm::dot(nowRot0, wantRot) < 0.0f ? -nowRot0 : nowRot0, wantRot, k));
         // (the body's move this frame, no more than followMax: a grip change moves midAt a metre at once, and taken as a
         // move that set the piece going at 60 m/s, which threw it away when the hands let go: Kees 2026-12-06)
@@ -810,7 +848,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
 void CarryModule::registerLua() {
     if (!m_scripts) return;
     khy::ScriptVM& vm = m_scripts->vm();
-    // carry.aim(from, dir [, max = 3]) -> piece or nil
+    // carry.aim(from, dir [, max = 3]) -> piece, hit point or nil: the loose piece the ray meets first, and where it met it
     vm.registerFunction("carry", "aim", [this](lua_State* L) {
         const glm::vec3 from = khy::ScriptVM::toVec3(L, 1);
         glm::vec3 dir = khy::ScriptVM::toVec3(L, 2, glm::vec3(0.0f, 0.0f, -1.0f));
@@ -821,7 +859,8 @@ void CarryModule::registerLua() {
         Piece p;
         if (!hit.hit || hit.body == m_held || !describe(hit.body, p)) return 0;
         push(L, p);
-        return 1;
+        khy::ScriptVM::pushVec3(L, hit.point);
+        return 2;
     });
     // carry.piece(body) -> piece or nil: what carry.aim gives for a loose piece you already know (a test, a script)
     vm.registerFunction("carry", "piece", [this](lua_State* L) {
@@ -1011,6 +1050,8 @@ void CarryModule::registerLua() {
                 if (!(glm::length(v) <= most)) v = glm::length(v) > 1e-4f && std::isfinite(glm::length(v)) ? glm::normalize(v) * most : dir * speed;
             }
             m_world->setVelocity(m_held, v);
+            m_thrown = m_held;
+            m_thrownFor = throwPassOn() ? 0.6f : 0.0f; // (s: it is well clear by then)
         }
         m_held = RigidWorld::kNoBody;
         return 0;

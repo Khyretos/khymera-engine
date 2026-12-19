@@ -136,6 +136,8 @@ private:
     float m_logClock = 0.0f; // KHY_CARRY_LOG=1
     bool m_armsOn = false; // the player's arms are on the piece (PlayerModule::carryBox)
     float m_pin = 0.0f;              // 0..1: how far the piece is on the palms (G163)
+    khy::RigidWorld::BodyId m_thrown = khy::RigidWorld::kNoBody; // the piece just thrown: it passes through the thrower
+    float m_thrownFor = 0.0f;        // s it still does (carry.throw)
     float m_pickT = -1.0f;           // s since the pick-up (-1: done); the hands go from where it lay to the carry
     glm::vec3 m_pickFrom{0.0f};      // its middle where it lay
     glm::quat m_pickRot{1.0f, 0.0f, 0.0f, 0.0f}; // its turn where it lay (G240 r4: the hands take it as it lies)

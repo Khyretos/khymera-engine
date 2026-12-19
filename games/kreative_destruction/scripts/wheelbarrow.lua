@@ -60,6 +60,10 @@ end
 -- the jump on the same press carried the pusher on at the push's speed, over the handles and onto the barrow's back. The
 -- engine's jump stays off from taking the handles until the button is up again after letting go.
 local jumpOffTillUp = false
+-- Kees 16 Dec 00:22: pushing, the barrow is a vehicle: no sprint (the sprint button runs at the run's pace), no walking
+-- backwards with it (the stick back turns you round with it), the barrow held in front (CartModule).
+-- KHY_OPTION_BARROW_VEHICLE=0: sprint and the backward pull as before.
+local VEHICLE = khy.option("barrow_vehicle") ~= "0"
 local function letGo()
   if not pushing then return end
   jumpOffTillUp = true
@@ -68,7 +72,7 @@ local function letGo()
   pushing.tipping = false
   cart.push(pushing.id, false)
   pushing = nil
-  if player.speedScale then player.speedScale(1) end
+  if player.speedScale then player.speedScale(1, VEHICLE and { sprint = true } or nil) end
   if player.stowed and player.stowed() and not (shared.carrying and shared.carrying()) then player.stow(false) end -- the tool back in hand
   hook.Run("CartLetGo")
 end
@@ -81,7 +85,7 @@ local function take(c)
   jumpOffTillUp = false
   if player.stow then player.stow(true) end
   cart.push(c.id, true)
-  if player.speedScale then player.speedScale(C.slow) end
+  if player.speedScale then player.speedScale(C.slow, VEHICLE and { sprint = false } or nil) end
   hook.Run("CartTaken")
 end
 
@@ -115,6 +119,32 @@ shared.cartNear = function() return not pushing and near() ~= nil end
 shared.carts = carts
 shared.cartTake = function(c) take(c or carts[1]) end
 shared.cartLetGo = letGo
+
+-- Kees 16 Dec 00:22: the barrow goes in the pickup's bed (pickup.lua: E at the pickup while pushing it) and comes back out
+-- into your hands (E at the bed). shared.barrowStow() -> the barrow's spot (its model and extras), it is taken out of the
+-- world; shared.barrowUnstow(spot, pos, yaw) -> true: made again there (its wheel about at pos) and taken by the handles.
+shared.barrowStow = function()
+  local c = pushing
+  if not c then return nil end
+  letGo()
+  for i, o in ipairs(carts) do if o == c then table.remove(carts, i) break end end
+  if c.inst then models.remove(c.inst) end
+  if c.wheelInst then models.remove(c.wheelInst) end
+  if callout and callout.hide then callout.hide("barrow") end
+  if shared.actionPanel then shared.actionPanel.set("barrow", nil, nil) end
+  cart.remove(c.id)
+  return c.spot
+end
+shared.barrowUnstow = function(spot, pos, yaw)
+  if not spot or pushing then return false end
+  local s = {}
+  for k, v in pairs(spot) do s[k] = v end
+  s.pos, s.yaw = pos, yaw
+  local c = build(s)
+  if not c or not c.id then return false end
+  take(c)
+  return true
+end
 shared.cartTip = nil -- tests: true holds Fire
 shared.cartGripMid = function(c)
   local st = cart.state((c or carts[1]).id)
@@ -340,7 +370,9 @@ hook.Add("Think", "wheelbarrow", function(dt)
       shared.interact.offer("barrow", shared.cartGripMid(c), C.reach + 0.5, "Take the handles")
     elseif pushing then
       local stp = cart.state(pushing.id)
-      if stp then shared.interact.offer("barrow", stp.pos, 3, "Let go") end
+      -- (by the pickup, E puts it in the bed instead: pickup.lua)
+      local toBed = shared.pickup and shared.pickup.stowNear and shared.pickup.stowNear()
+      if stp and not toBed then shared.interact.offer("barrow", stp.pos, 3, "Let go") end
     end
     if shared.interact.pressed("barrow") then
       if pushing then letGo() elseif c then take(c) end
@@ -351,7 +383,15 @@ hook.Add("Think", "wheelbarrow", function(dt)
   if callout and callout.show then
     local c = not pushing and not (shared.carrying and shared.carrying()) and near()
     local st = pushing and cart.state(pushing.id)
-    if st and shared.hudShown() then
+    -- Kees 16 Dec 00:22: pushing, Tip / Let go on the small panel at the left (02_action_panel.lua), not a callout
+    local AP = shared.actionPanel and shared.actionPanel.on() and shared.actionPanel
+    local bedNear = shared.pickup and shared.pickup.stowNear and shared.pickup.stowNear()
+    -- (BUILD r2: "Let go" was listed twice: Use and Jump both let go; Use shows only when it puts it in the pickup)
+    if AP then AP.set("barrow", st and "Wheelbarrow" or nil, st and (bedNear and { { "fire", "Tip" }, { "interact", "Put it in the pickup" }, { "jump", "Let go" } }
+      or { { "fire", "Tip" }, { "jump", "Let go" } }) or nil) end
+    if st and AP then
+      if callout.hide then callout.hide("barrow") end
+    elseif st and shared.hudShown() then
       callout.show("barrow", { pos = st.pos + st.up * 0.5, name = "Wheelbarrow", detail = "Jump: let go", label = "Tip", input = "fire" })
     elseif c and shared.hudShown() then
       callout.show("barrow", { pos = shared.cartGripMid(c) + Vec(0, 0.1, 0), name = "Wheelbarrow", label = "Take the handles", input = "interact" })
@@ -380,6 +420,6 @@ hook.Add("Think", "wheelbarrow", function(dt)
   cart.tip(pushing.id, tipping and 1 or 0)
   -- Pulling it back (K1, Kees 2026-12-03: "you cannot walk backwards with it"): with the stick pointing back the body
   -- keeps facing along the barrow and steps backward, so the barrow comes back with it instead of swinging round.
-  if player.faceWay and st.forward then player.faceWay(Vec(st.forward.x, 0, st.forward.z), true) end
+  if not VEHICLE and player.faceWay and st.forward then player.faceWay(Vec(st.forward.x, 0, st.forward.z), true) end
   -- the hands stay on the grips by themselves (CartModule puts them there each frame)
 end)

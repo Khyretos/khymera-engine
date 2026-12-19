@@ -387,7 +387,15 @@ local function treesFor(builtLots)
     local m = loaded[name]
     local lo, hi
     if m then lo, hi = models.bounds(m) end
-    local origin = Vec(w.x, lo and -lo.y * scale or 0, w.z)
+    -- (Kees 16 Dec 00:22: "the trees float: plant them": on the land's height there, its roots 0.15 m in it;
+    -- KHY_OPTION_TREE_PLANT=0: at y 0, before)
+    local ground, sink = 0, 0
+    if khy.option("tree_plant") ~= "0" then
+      sink = 0.15
+      local ok, h = pcall(function() return terrain and terrain.height and terrain.height(w.x, w.z) end)
+      if ok and type(h) == "number" then ground = h end
+    end
+    local origin = Vec(w.x, ground - sink + (lo and -lo.y * scale or 0), w.z)
     -- G677: town1_props.lua keeps it static until a player is near, then makes it a breakable tree
     if m and lo and hi and shared.town1Props and shared.town1Props.tree { model = m, lo = lo, hi = hi, origin = origin, base = Vec(w.x, 0, w.z),
                                                                        yaw = yaw, scale = scale, trunk = trunk } then

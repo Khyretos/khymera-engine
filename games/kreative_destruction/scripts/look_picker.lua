@@ -20,7 +20,7 @@ B.lookPicker = B.lookPicker or {
   },
   -- the rows, top to bottom (Kees 15 Dec 21:44: body type, then primary and secondary colour; more later)
   parts = { { key = "body", name = "Body type" }, { key = "main", name = "Primary colour" }, { key = "second", name = "Secondary colour" } },
-  bodies = { { id = "male", name = "Male" }, { id = "female", name = "Female" } }, -- player.setBody (UAL mannequins, as CB)
+  bodies = { { id = "male", name = "Male" }, { id = "female", name = "Female", file = "animations/Mannequin_F.fbx" } }, -- player.setBody (UAL mannequins, as CB)
   main = 1, second = 9, -- the first pick: orange shirt, dark trousers
   studio = Vec(-260, 40, -300), -- where the white studio stands (away from the town and the home room)
   camera = { back = 3.0, up = 1.1, look = 0.95, fov = 40 }, -- m in front of you, the lens
@@ -78,7 +78,15 @@ local function apply(look)
   -- the body type changes at once (Kees 15 Dec 23:16: "I changed to female, but he never changed"): a body that can't be
   -- drawn (its file missing) is tried once, and the panel says why under the row instead of nothing happening
   if b and b.id ~= bodyShown and player.setBody and not bodyFailed[b.id] then
-    local ok, why = player.setBody(b.id)
+    -- the female body from this game's own copy first (Kees 16 Dec 00:22: still not drawn; the engine looks for
+    -- Mannequin_F.fbx in the shared animations folders, not in the game's): models.load of KD's file, then player.setBody(model)
+    local ok, why = false, nil
+    if b.file and models.load then
+      local loaded, m = pcall(models.load, b.file) -- (a missing file raises: the panel then never redrew, BUILD r2 "stays Male")
+      if loaded and m then ok, why = player.setBody(m) else why = b.file .. " did not load" end
+      print(("look_picker.lua: %s body from %s%s"):format(b.id, b.file, ok and "" or (" not drawn: " .. tostring(why))))
+    end
+    if not ok then ok, why = player.setBody(b.id) end
     print(("look_picker.lua: %s body%s"):format(b.id, ok and "" or (" not drawn: " .. tostring(why))))
     if ok then bodyShown = b.id else bodyFailed[b.id] = tostring(why) end
     body = player.body and player.body() or body -- (a new body: colour that one)
@@ -111,7 +119,8 @@ local function face()
   player.teleport(L.studio, Vec(math.sin(r), 0, math.cos(r))) -- yaw 0: facing the camera (+z)
 end
 
-local function draw()
+local draw -- (set below: asks the Think to draw)
+local function drawNow()
   local rows = {}
   for r, part in ipairs(L.parts) do
     local items, now = {}, ""
@@ -137,14 +146,14 @@ local function draw()
     '<div id="ok"><prompt action="ui.accept" label=""/> ACCEPT: off to work</div>' ..
     '<div class="keys"><prompt action="ui.up" label=""/><prompt action="ui.down" label="row"/> &nbsp; ' ..
     '<prompt action="ui.left" label=""/><prompt action="ui.right" label="change"/> &nbsp; ' ..
-    '<prompt action="ui.prev" label=""/><prompt action="ui.next" label="turn"/> &nbsp; <prompt action="ui.back" label="undo"/></div>')
+    '<prompt action="look.rate" label="turn"/> &nbsp; <prompt action="ui.back" label="undo"/></div>')
   for i in ipairs(L.bodies) do
-    ui.onClick(doc, "body" .. i, function() row = 1; pick.body = i; apply(); draw() end)
+    ui.onClick(doc, "body" .. i, function() row = 1; pick.body = i; pcall(apply); draw() end)
   end
   for r, part in ipairs(L.parts) do
     if part.key ~= "body" then
       for i in ipairs(L.colours) do
-        ui.onClick(doc, part.key .. i, function() row = r; pick[part.key] = i; apply(); draw() end)
+        ui.onClick(doc, part.key .. i, function() row = r; pick[part.key] = i; pcall(apply); draw() end)
       end
     end
   end
@@ -154,11 +163,23 @@ local function draw()
   ui.onClick(doc, "back", function() shared.lookPicker.close(false) end)
 end
 
+-- The panel is only changed from this script's own Think (BUILD 16 Dec chunk E: "ui.rml: 13 is not a document this
+-- script opened" at the draw: open() runs as home.lua, the caller): draw() and the show/hide only ask for it.
+local dirty, wantShown, isShown = false, false, false
+draw = function() dirty = true end
+hook.Add("Think", "look_picker.ui", function()
+  if wantShown ~= isShown then
+    isShown = wantShown
+    ui.show(doc, isShown)
+    ui.property(doc, "panel", "display", isShown and "block" or "none")
+  end
+  if dirty and isShown then dirty = false; drawNow() end
+end)
+
 local function close(keep)
   if not open then return end
   open = false
-  ui.property(doc, "panel", "display", "none")
-  ui.show(doc, false)
+  wantShown = false
   if not keep and had then pick.body, pick.main, pick.second = had.body, had.main, had.second end
   S.look = { body = pick.body, main = pick.main, second = pick.second }
   apply(S.look)
@@ -194,8 +215,7 @@ local function openIt(onDone, backTo)
   if camera and camera.hold then
     camera.hold(L.studio + Vec(0.55, C.up, C.back), L.studio + Vec(0.55, C.look, 0), { blend = 0, fov = C.fov })
   end
-  ui.show(doc, true) -- (a ui.open document starts hidden: the panel never showed, Kees 15 Dec 21:44)
-  ui.property(doc, "panel", "display", "block")
+  wantShown = true -- (a ui.open document starts hidden: the panel never showed, Kees 15 Dec 21:44)
   if player.setBodyVisible then player.setBodyVisible(true) end -- (the studio shows your body)
   local ok, err = pcall(apply)
   if not ok then print("look_picker.lua: colouring the body failed: " .. tostring(err)) end
@@ -205,8 +225,14 @@ local function openIt(onDone, backTo)
   return true
 end
 
-hook.Add("Think", "look_picker", function()
+hook.Add("Think", "look_picker", function(dt)
   if not open then return end
+  -- the right stick turns you (Kees 16 Dec 00:22: "use right stick to rotate instead of LB and RB"), L.turnRate deg/s at full tilt
+  local sx = input.axis and select(1, input.axis("look.rate", "raw")) or 0
+  if math.abs(sx or 0) > 0.15 then yaw = yaw + sx * (L.turnRate or 160) * (dt or 0.016); face() end
+  -- (LB / RB still turn a step, unprompted: in case the stick's look action is off while a panel is open)
+  if input.pressed("ui.prev") then yaw = yaw - L.turnStep; face() end
+  if input.pressed("ui.next") then yaw = yaw + L.turnStep; face() end
   if fresh then fresh = false; return end
   local n, parts = #L.colours, #L.parts
   local changed = false
@@ -216,9 +242,7 @@ hook.Add("Think", "look_picker", function()
   local count = key == "body" and #L.bodies or n
   if input.pressed("ui.left") then pick[key] = (pick[key] - 2) % count + 1; changed = true end
   if input.pressed("ui.right") then pick[key] = pick[key] % count + 1; changed = true end
-  if input.pressed("ui.prev") then yaw = yaw - L.turnStep; face() end
-  if input.pressed("ui.next") then yaw = yaw + L.turnStep; face() end
-  if changed then apply(); draw() end
+  if changed then pcall(apply); draw() end
   -- Accept: A / Enter, and also Interact (E, pad Y) so the key that opened the wardrobe can close it too
   if input.pressed("ui.accept") or input.pressed("interact") then close(true) elseif input.pressed("ui.back") then close(false) end
 end)
@@ -239,5 +263,5 @@ hook.Add("LookPickerOpen", "look_picker", function(onDone, backTo) openIt(onDone
 shared.lookPicker = {
   open = function(onDone, backTo) hook.Run("LookPickerOpen", onDone, backTo); return true end,
   isOpen = function() return open end, apply = apply, close = function(keep) hook.Run("LookPickerClose", keep) end,
-  choose = function(r, i) row = r; pick[L.parts[r].key] = i; apply(); if open then draw() end end,
+  choose = function(r, i) row = r; pick[L.parts[r].key] = i; pcall(apply); if open then draw() end end,
 }

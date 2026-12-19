@@ -67,8 +67,18 @@ local function worthCarrying(p)
   if (p.solid or p.mass) < (B.handMinKg or 0) then return false end
   return B.payFor(p.mass, p.material, math.max(p.size.x, p.size.y, p.size.z)) > 0
 end
-local function reachable(p)
-  if not p or (p.pos - chest()):length() > 2.2 then return nil end
+-- Kees 16 Dec 00:22: in third person the ray goes from the camera through the crosshair, far enough to pass you
+-- (B.carry.aimRay m), and a piece counts when the point it hit is within B.carry.aimReach m of your body's middle.
+-- KHY_OPTION_AIM_RAY=old: a 6 m ray and the piece's middle within 2.2 m of the chest (before).
+local AIM_OLD = khy.option("aim_ray") == "old"
+local AIM_RAY = AIM_OLD and 6 or ((B.carry and B.carry.aimRay) or 12)
+local function reachable(p, hitAt)
+  if not p then return nil end
+  if AIM_OLD or not hitAt then
+    if (p.pos - chest()):length() > 2.2 then return nil end
+  elseif (hitAt - (player.position() + Vec(0, 0.9, 0))):length() > ((B.carry and B.carry.aimReach) or 1.5) then
+    return nil
+  end
   if not worthCarrying(p) then return nil end
   return p
 end
@@ -141,7 +151,7 @@ end
 
 local function pickUp(given)
   if not carry then return end
-  local p = given or reachable(carry.aim(camera.position(), camera.forward(), 6))
+  local p = given or reachable(carry.aim(camera.position(), camera.forward(), AIM_RAY))
   if not p then return end
   local limit = B.carryLimit(S.strength)
   if p.mass > limit then
@@ -229,7 +239,7 @@ local function showTip(dt)
   -- about 1 frame in 6, so E mostly went to nobody. KHY_OPTION_CARRY_OFFER=slow: the old 10 Hz offer (before).
   local offered = nil
   if not held and carry and not pending and not SLOW_OFFER then
-    offered = reachable(carry.aim(camera.position(), camera.forward(), 6))
+    offered = reachable(carry.aim(camera.position(), camera.forward(), AIM_RAY))
     if offered and shared.interact then shared.interact.offer("carry", offered.pos, 6, "Pick up") end
   end
   tipClock = tipClock + dt
@@ -253,15 +263,26 @@ local function showTip(dt)
     out = '<div class="pad">' .. cell("top", "carry.top", "Over head", 102, 20) .. cell("under", "carry.under", "Under", 6, 72) ..
       cell("front", "carry.front", "Front", 198, 72) .. cell("back", "carry.back", "On back", 102, 124) ..
       ('<div class="mid">%s%s</div>'):format(g, where) ..
-      side(-1, "carry.left", "Left hand side", 14) .. side(1, "carry.right", "Right hand side", 156) .. '</div>' ..
+      side(-1, "carry.left", "Left hand side", 14) .. side(1, "carry.right", "Right hand side", 156) .. '</div>'
+    -- Kees 16 Dec 00:22: Throw / Place / Drop on the small panel at the left (02_action_panel.lua), not under the crosshair
+    local AP = shared.actionPanel
+    if AP and AP.on() then
+      AP.set("carry", "Carrying", {
+        { "fire", aimMode == "place" and "Throw (aim: place)" or "Throw (hold: further)" },
+        { "aim", aimMode == "place" and "Aim, then Fire: place" or "Aim" },
+        { "carry.mode", aimMode == "place" and "Switch to throw" or "Switch to place" },
+        { "carry.drop", "Drop" }, { "carry.turn", "Turn" } })
+    else out = out ..
       ('<div class="tip held"><prompt action="fire" label="THROW (hold: further)"/> &nbsp; <prompt action="aim" label="Aim"/>%s <prompt action="carry.mode" label="%s"/> &nbsp; <prompt action="carry.turn" label="Turn"/> <prompt action="carry.drop" label="Drop"/></div>')
       :format(aimMode == "place" and " + Fire: PLACE it" or "", aimMode == "place" and "switch to throw" or "switch to place")
+    end
     local line = shared.carryLine and shared.carryLine(heldPiece)
     if line then out = out .. ('<div class="item">%s</div>'):format(line) end
   elseif carry then
+    if shared.actionPanel then shared.actionPanel.set("carry", nil, nil) end
     local p = offered
     if SLOW_OFFER then
-      p = reachable(carry.aim(camera.position(), camera.forward(), 6))
+      p = reachable(carry.aim(camera.position(), camera.forward(), AIM_RAY))
       if p and shared.interact then shared.interact.offer("carry", p.pos, 6, "Pick up") end
     end
     -- one E for everything (02_interact.lua): the piece offered itself above; its label only while it is the one E takes
@@ -325,14 +346,34 @@ local function fastest(p)
   return math.max(v, TH.lob or 2)
 end
 -- The charge, 0..1, after the button has been held `heldFor` s (nil: a tap, just let go)
+-- Kees 16 Dec 00:22 ("like CB's crate throw"): the throw lands B.carry.cbThrow.startM m ahead of you just past the
+-- tap, up to fullM m at a full charge (charge_s s, quicker than before), leaving the hands at `angle` degrees (aimed with
+-- LT: the camera's pitch added, as before); never faster than the piece's own fastest throw (its weight, your strength).
+-- KHY_OPTION_CB_THROW=0: the speed went from TH.lob to the fastest over TH.charge_s (before).
+local CB_THROW = khy.option("cb_throw") ~= "0"
+local CBT = (B.carry and B.carry.cbThrow) or { startM = 2, fullM = 5, charge_s = 0.6, angle = 42 }
 local function chargeOf(heldFor)
   if heldFor < (TH.tap or 0.05) then return nil end
-  return math.min(1, (heldFor - (TH.tap or 0.05)) / math.max(0.05, TH.charge_s or 1.2))
+  local secs = CB_THROW and (CBT.charge_s or 0.6) or (TH.charge_s or 1.2)
+  return math.min(1, (heldFor - (TH.tap or 0.05)) / math.max(0.05, secs))
 end
+local throwDir, gravity -- (below)
 local function throwSpeed(heldFor)
   local k = chargeOf(heldFor)
   local p = carry.held()
   if not k or not p then return nil end
+  if CB_THROW then
+    local me = player.position()
+    local d = (CBT.startM or 2) + ((CBT.fullM or 5) - (CBT.startM or 2)) * k
+    d = math.max(0.3, d - Vec(p.pos.x - me.x, 0, p.pos.z - me.z):length()) -- from where the piece is held
+    local _, up = throwDir(k)
+    local a = math.atan(up)
+    local c = math.cos(a)
+    local h = math.max(0, p.pos.y - me.y)
+    local den = 2 * c * c * (d * math.tan(a) + h)
+    local v = den > 1e-3 and math.sqrt(gravity() * d * d / den) or 2
+    return math.min(v, fastest(p))
+  end
   local lob = TH.lob or 2
   return lob + (fastest(p) - lob) * k
 end
@@ -344,7 +385,7 @@ shared.carryThrowSpeed = function(heldFor) return throwSpeed(heldFor), chargeOf(
 -- Pieces fall at B.pieceGravity x 9.81 (tools.lua: breakable.gravity, "less floaty"): the arc must use the same, or
 -- the line shows a landing about a metre further than the piece really goes (carry_throw 2026-12-06: planned mid-skip,
 -- the plank hit the near rim). Read each time, so a change in the editor counts at once.
-local function gravity() return 9.81 * (B.pieceGravity or 1) end
+gravity = function() return 9.81 * (B.pieceGravity or 1) end
 local function into(from, target, apexY) -- the velocity that goes from `from` up to apexY and down onto target
   local G = gravity()
   local up, down = math.max(0.05, apexY - from.y), math.max(0.05, apexY - target.y)
@@ -392,13 +433,16 @@ end
 -- going to TH.upFull at a full charge (k 0..1; nil: the facing and TH.up, as before).
 local freeThrow = false -- RT without Aim (next): along the facing, the camera's pitch left out
 local FREE_THROW = khy.option("free_throw") ~= "0" -- KHY_OPTION_FREE_THROW=0: RT throws only while aiming (before)
-local function throwDir(k)
+throwDir = function(k)
   local f = (k and not freeThrow) and camera.forward() or player.facing()
   local flat = Vec(f.x, 0, f.z)
   if flat:length() < 1e-3 then flat = player.facing() end
   flat = Vec(flat.x, 0, flat.z):normalized()
   local up = TH.up
-  if k then
+  if CB_THROW then
+    up = math.tan(math.rad(CBT.angle or 42))
+    if k and not freeThrow then up = math.max(-0.3, math.min(2.5, up + f.y / math.max(0.2, Vec(f.x, 0, f.z):length()))) end
+  elseif k then
     up = TH.up + ((TH.upFull or TH.up) - TH.up) * k
     if not freeThrow then up = math.max(-0.3, math.min(2.5, up + f.y / math.max(0.2, Vec(f.x, 0, f.z):length()))) end
   end
@@ -602,6 +646,7 @@ shared.carryShowGhost = showGhost -- tests: the green box as Aim in place mode s
 shared.carryPlaceSpot = placeSpot -- tests
 
 local ringOn = false
+local aimCamOn = false -- player.aim is on (CB's aim camera) while LT is held with a piece
 hook.Add("Think", "carry.input", function(dt)
   dt = dt or 0.016
   showTip(dt)
@@ -619,6 +664,10 @@ hook.Add("Think", "carry.input", function(dt)
     end
   end
   if held and not (carry and carry.held()) then letGo() end -- split by a hit, or taken
+  -- Kees 16 Dec 00:22: LT with a piece in your hands brings CB's close over-the-shoulder aim camera (player.aim, as CB's
+  -- crates); let go, or nothing held, and it goes back. KHY_OPTION_CB_THROW=0: only the engine's aim zoom (before).
+  local camAim = CB_THROW and held and input.held("aim") or false
+  if camAim ~= aimCamOn and player.aim then aimCamOn = camAim; player.aim(camAim) end
   -- the touch buttons that only mean something with a piece in the hands (n130 phone: "Aiming with a piece" showed
   -- with empty hands): offered only while carrying
   local holding = (carry and carry.held()) ~= nil
