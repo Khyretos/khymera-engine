@@ -468,6 +468,21 @@ function shared.meteorHouseParts()
     local uc = (ulo + uhi) * 0.5
     local thick = uhi.z - ulo.z
     local function cutAt(half) return { pos = start + dir * (half * (d / 2) + uc.x) + Y * (uc.y + G.base) + fwd * uc.z, right = dir, up = Y } end
+    -- G724 (BUILD 6bf8a6347: "part 374's cut keeps none of its model's 4 triangles ... it draws as a plain box"): one
+    -- wall module is g (2.5 m) wide and each half of the gable is d / 2 (3.75 m, the house 7.5 m deep since 6 Dec), so
+    -- the boards past the module's end had nothing of it: plain boxes and gaps up by the ridge. Each board is now split
+    -- where the modules meet and cut out of the module it lies in (counted from the gable's corner, as the walls
+    -- below it are). KHY_OPTION_GABLE_MODULES=off: one module per half, as before.
+    local byModule = khy.option("gable_modules") ~= "off"
+    local function cutModule(k) return { pos = start + dir * (k * g + uc.x) + Y * (uc.y + G.base) + fwd * uc.z, right = dir, up = Y } end
+    -- fn(sa, sb, cut) for each stretch of a..b in one module (the whole of it when off)
+    local function eachModule(a, b, half, fn)
+      if not byModule then fn(a, b, cutAt(half)) return end
+      for k = math.floor(a / g + 0.001), math.ceil(b / g - 0.001) - 1 do
+        local sa, sb = math.max(a, k * g), math.min(b, (k + 1) * g)
+        if sb - sa >= 0.05 then fn(sa, sb, cutModule(k)) end
+      end
+    end
     -- under each slope a strip of boards along it (G.strip thick, square to the slope) ...
     local cosA = 1 / math.sqrt(1 + G.slope * G.slope)
     local drop = G.strip / cosA -- how far down the strip's lower edge is under the roof, straight down
@@ -477,11 +492,14 @@ function shared.meteorHouseParts()
       along = along / along:length()
       local normal = Y - along * along.y
       normal = normal / normal:length()
-      local sMid = half == 0 and d / 4 or 3 * d / 4
-      local yRoof = G.eave + G.slope * d / 4
-      parts[#parts + 1] = { pos = start + dir * sMid + Y * yRoof - normal * (G.strip / 2) + fwd * uc.z,
-        size = Vec(d / 2 / cosA, G.strip, thick), right = along, up = normal, material = "brick", chunk = H.wallChunk,
-        model = upper, cut = cutAt(half) }
+      -- the roof line over s m along the gable: up from the eave to the ridge in the middle, down again
+      eachModule(half * d / 2, (half + 1) * d / 2, half, function(sa, sb, cut)
+        local sMid = (sa + sb) / 2
+        local yRoof = G.eave + G.slope * math.min(sMid, d - sMid)
+        parts[#parts + 1] = { pos = start + dir * sMid + Y * yRoof - normal * (G.strip / 2) + fwd * uc.z,
+          size = Vec((sb - sa) / cosA, G.strip, thick), right = along, up = normal, material = "brick", chunk = H.wallChunk,
+          model = upper, cut = cut }
+      end)
     end
     -- ... and below it rows of boards, each running out to the strip's lower edge (by the row's bottom, so no gap)
     local gTop = G.top + G.slope * (d / 2 - 2 * g / 2) -- (G.top is for a 5 m deep house)
@@ -493,8 +511,10 @@ function shared.meteorHouseParts()
       for half = 0, 1 do
         local a, b = half == 0 and s0 or d / 2, half == 0 and d / 2 or d - s0
         if b - a >= 0.05 then
-          parts[#parts + 1] = { pos = start + dir * ((a + b) / 2) + Y * (y0 + hr / 2) + fwd * uc.z, size = Vec(b - a, hr, thick),
-            right = dir, up = Y, material = "brick", chunk = H.wallChunk, model = upper, cut = cutAt(half) }
+          eachModule(a, b, half, function(sa, sb, cut)
+            parts[#parts + 1] = { pos = start + dir * ((sa + sb) / 2) + Y * (y0 + hr / 2) + fwd * uc.z, size = Vec(sb - sa, hr, thick),
+              right = dir, up = Y, material = "brick", chunk = H.wallChunk, model = upper, cut = cut }
+          end)
         end
       end
     end
