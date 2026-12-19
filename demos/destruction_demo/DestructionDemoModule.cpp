@@ -199,6 +199,7 @@ void DestructionDemoModule::init(khy::Application& app) {
     if (const char* e = std::getenv("KHY_DESTRUCT_EXACT")) m_exactCut = khy::toInt(e) != 0;
     if (const char* e = std::getenv("KHY_DESTRUCT_CHAIN")) m_craneChainOn = khy::toInt(e) != 0; // 0: the old wire (144d before)
     if (const char* e = std::getenv("KHY_DESTRUCT_CRANE_BALL")) m_craneBallModel = khy::toInt(e) == 2 ? 1 : 0; // 2: the heavy ball (row 23)
+    if (const char* e = std::getenv("KHY_DESTRUCT_DIGGER")) m_diggerOn = std::string(e) != "0"; // 0: no excavator on the street (row 24)
     if (const char* e = std::getenv("KHY_DESTRUCT_CRUSH")) m_landingCrush = std::clamp(static_cast<float>(khy::toDouble(e)), 0.0f, 0.05f); // 0: the old landing, whole
     loadScene(m_scene);
     buildPanel();
@@ -234,7 +235,7 @@ void DestructionDemoModule::defineInput() {
     auto tool = [this](int t) { return [this, t] { return m_tool == t && m_scene != kCar && !m_inCrane; }; };
     c.prompt("fire", "throw the ball", tool(kBall));
     c.prompt("fire", "shoot (one shot a press)", [this] { return gunTool() && m_scene != kCar && !m_inCrane; });
-    c.prompt("fire", "hold: hammer the ground in front of you", tool(kJackhammer));
+    c.prompt("fire", "hold: hammer the ground in front of you", [this] { return m_tool == kJackhammer && !m_digger.in; });
     c.prompt("aim", "swing it overhead (onto the ground or a slab)", tool(kSledge));
     c.prompt("fire", "throw the grenade", tool(kGrenade));
     c.prompt("fire", "swing the sledgehammer: the same spot cracks deeper each hit, then breaks out", tool(kSledge));
@@ -246,6 +247,11 @@ void DestructionDemoModule::defineInput() {
     c.prompt("aim", "aim: see where it lands", [this] { return (grenadeTool() || m_tool == kC4) && m_scene != kCar && !m_inCrane; });
     c.prompt("fire", "launch the car", [this] { return m_scene == kCar; });
     c.prompt("interact", "get in the crane", [this] { return m_scene == kCrane && !m_inCrane; });
+    c.prompt("interact", "get in the excavator", [this] { return m_scene == kStreet && m_digger.bodyInst && !m_digger.in && m_player && glm::length(m_player->feet() - m_digger.pos) < 4.0f; });
+    c.prompt("move", "drive (up/down), turn on the spot (left/right)", [this] { return m_digger.in; });
+    c.prompt("fire", "hold: the breaker hammers what is under it", [this] { return m_digger.in; });
+    c.prompt("aim", "hold: lift the arm", [this] { return m_digger.in; });
+    c.prompt("interact", "get out of the excavator", [this] { return m_digger.in; });
     c.prompt("move", "move the ball (away from the camera, left, right)", [this] { return m_inCrane; });
     c.prompt("fire", "lower the ball", [this] { return m_inCrane; });
     c.prompt("aim", "raise the ball", [this] { return m_inCrane; });
@@ -328,6 +334,7 @@ void DestructionDemoModule::clearScene() {
     m_crane.rope = 0;
     m_crane.ball = m_crane.trolley = khy::RigidWorld::kNoBody;
     hideCraneModels();
+    removeDigger();
     m_charges.clear();
     m_frame = {};
     m_sinceDetonate = -1.0f;
@@ -701,6 +708,7 @@ void DestructionDemoModule::loadScene(int scene) {
         // A stretch of street right in front of you: asphalt on gravel on packed soil.
         addStreet(glm::vec3(0.0f, 0.0f, 4.2f)); // you start at its edge, the breaker on it
         m_tool = kJackhammer;
+        placeDigger(); // row 24: the excavator with its breaker, parked 4 m to the street's left
     } else if (m_scene == kCar) {
         // A shop with a glass front 20 m ahead and 4 m to the left, and a
         // car 10 m behind you on that line, aimed straight at its window.
@@ -1648,6 +1656,10 @@ void DestructionDemoModule::buildPanel() {
     s.choice("Ball look", &m_craneBallModel, { "Round wrecking ball", "Heavy ball (Synty WreckingBall_02)" }).showIf([this] { return m_scene == kCrane; });
     s.slider("Crane turn speed", &m_craneTurn, 5.0f, 60.0f, "%.0f deg/s", {}, 1.0f).showIf([this] { return m_scene == kCrane; });
     s.text("Jackhammer: it stands in front of you; hold {fire} and walk it over the street.").showIf([this] { return m_scene == kStreet; });
+    s.text("Excavator (to the street's left): {interact} gets in; {move} drives it, {fire} hammers with its breaker, {aim} lifts the arm, the mouse turns the camera round it.").showIf([this] { return m_scene == kStreet && m_diggerOn; });
+    s.toggle("Excavator with a breaker", &m_diggerOn, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kStreet; });
+    s.slider("Excavator blows per second", &m_diggerRate, 2.0f, 15.0f, "%.0f", {}, 1.0f).showIf([this] { return m_scene == kStreet && m_diggerOn; });
+    s.slider("Excavator breaker power", &m_diggerPower, 1.0f, 10.0f, "%.1f x", {}, 0.5f).showIf([this] { return m_scene == kStreet && m_diggerOn; });
     s.slider("Blows per second", &m_hammerRate, 4.0f, 30.0f, "%.0f", {}, 1.0f).showIf([this] { return m_tool == kJackhammer; });
     s.slider("Hammer power", &m_hammerPower, 0.2f, 4.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_tool == kJackhammer; });
     s.toggle("Side view while hammering", &m_breakerSideView).showIf([this] { return m_tool == kJackhammer; });
@@ -2328,6 +2340,8 @@ void DestructionDemoModule::update(const khy::UpdateContext& ctx) {
         m_cooldown -= dt;
         if (m_inCrane) {
             // the crane has the triggers (updateCrane)
+        } else if (m_digger.in) {
+            // the excavator has the triggers (updateDigger)
         } else if (m_scene == kCar) {
             if (pressed("fire")) launchCar();
         } else if (m_tool == kJackhammer) {
@@ -2447,6 +2461,8 @@ void DestructionDemoModule::update(const khy::UpdateContext& ctx) {
     updateCrane(dt);
     showCraneModels();
     if (m_inCrane) craneCamera(dt);
+    updateDigger(dt);
+    if (m_digger.in) diggerCamera();
     updateCharges(dt);
     updateCar();
     if (std::getenv("KHY_DESTRUCT_DEBUG") && every(60))

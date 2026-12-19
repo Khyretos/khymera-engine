@@ -434,6 +434,42 @@ private:
     // SK_Veh_Crane_01_WreckingBall_02 (the heavy, pear-shaped one). Only the look: the body stays a sphere of
     // m_craneBallRadius and m_craneBallMass. KHY_DESTRUCT_CRANE_BALL=2 starts on the heavy ball; 1 (or unset) is the old.
     int m_craneBallModel = 0;
+    // Row 24: the excavator breaker you drive (Digger.cpp): Synty's mini excavator with its breaker, parked beside the
+    // street. {interact} gets in and out, {move} drives it on its tracks, {fire} hammers the road under the chisel, {aim}
+    // lifts the arm. KHY_DESTRUCT_DIGGER=0: not there (as before); =drive: headless runs drive onto the street and hammer.
+    struct Digger {
+        khy::ModelModule::ModelId body = 0, tool = 0;   // SK_Veh_Excavator_02 and its _Breaker_01
+        khy::ModelModule::InstanceId bodyInst = 0, toolInst = 0;
+        bool tried = false;                             // the models were looked for
+        bool in = false;                                // driving it: the sticks are its
+        glm::vec3 pos{ 0.0f };                          // under its middle, on the ground
+        float yaw = 0.0f;                               // degrees; 0: its front (the arm) along +x
+        glm::vec3 toolTop{ 0.0f };                      // the breaker's mount: the middle of its top (its own space)
+        float toolLength = 1.0f;                        // m from the mount down to the chisel's point
+        float clock = 0.0f, jab = 0.0f, lift = 0.0f;    // to the next blow; the chisel's jab (1 just struck); the arm up (0..1)
+        float tipY = 0.0f;                              // the height the chisel's point rests at (what is under it)
+        float time = 0.0f;                              // s driven (the headless run's script)
+        int blows = 0, hits = 0;
+        size_t broken = 0;                              // pieces its blows broke off
+        float camYaw = -90.0f, camPitch = 25.0f, camDist = 8.0f;
+    } m_digger;
+    bool m_diggerOn = true;
+    float m_diggerRate = 6.0f;   // blows per second
+    float m_diggerPower = 4.0f;  // x the hand breaker's work a second (a machine's breaker is heavier)
+    // Where the breaker hangs, in the excavator's own space (+x ahead): over the ground ahead of it (only x and z count; the
+    // chisel rests on what is under it). [theory] from the model's bounds (3.2 m long, the arm at its front); measured
+    // once its parts are named.
+    glm::vec3 m_diggerTip{ 2.7f, 1.0f, 0.0f };
+    glm::mat4 diggerPlace() const;
+    glm::vec3 diggerMount() const;
+    float diggerGround(const glm::vec3& at, float yaw) const;
+    float diggerTipGround() const;
+    void placeDigger();
+    void placeDiggerModels();
+    void removeDigger();
+    void removeDiggerRider();
+    void updateDigger(float dt);
+    void diggerCamera();
     // Charges on the columns, set off from the inside out so it falls in on itself.
     std::vector<khy_destruct::Charge> m_charges;
     khy_destruct::FrameBuilding m_frame; // the last frame building put up (its columns: where the charges go)
