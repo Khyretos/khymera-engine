@@ -377,6 +377,11 @@ LightmapImage bakeLightmask(const std::vector<LightmapMesh>& meshes, const Light
 void dilateLightmap(LightmapImage& image, int passes) {
     if (image.width == 0 || image.height == 0) return;
     std::vector<uint8_t> filled = image.covered;
+    // Gate 0fd09d89e: a second call started again from the covered texels alone, so it refilled the first ring and never
+    // reached the next. The padding an earlier call filled holds light too.
+    if (filled.size() != image.texels.size()) filled.assign(image.texels.size(), 0);
+    if (image.dilated.size() == filled.size())
+        for (size_t i = 0; i < filled.size(); ++i) filled[i] = uint8_t(filled[i] | image.dilated[i]);
     for (int pass = 0; pass < passes; ++pass) {
         std::vector<uint8_t> next = filled;
         std::vector<glm::vec3> texels = image.texels;
@@ -405,6 +410,8 @@ void dilateLightmap(LightmapImage& image, int passes) {
         filled = std::move(next);
         if (!grew) break;
     }
+    image.dilated.assign(filled.size(), 0);
+    for (size_t i = 0; i < filled.size(); ++i) image.dilated[i] = uint8_t(filled[i] && !(i < image.covered.size() && image.covered[i]) ? 1 : 0);
 }
 
 bool writeLightmaskPng(const LightmapImage& image, const std::filesystem::path& file) {

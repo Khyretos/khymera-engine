@@ -101,6 +101,9 @@ struct LightmapImage {
     uint32_t width = 0, height = 0;
     std::vector<glm::vec3> texels;
     std::vector<uint8_t> covered;
+    // Padding texels dilateLightmap has filled (empty until it runs): a later call spreads on from them, so two calls of
+    // one pass reach as far as one call of two.
+    std::vector<uint8_t> dilated;
     // The texel at (x, y), y down from the top row.
     const glm::vec3& at(uint32_t x, uint32_t y) const { return texels[size_t(y) * width + x]; }
 };
@@ -109,7 +112,7 @@ struct LightmapImage {
 LightmapImage bakeLightmap(const std::vector<LightmapMesh>& meshes, const LightmapLayout& layout, const LightmapLights& lights,
                            const LightmapBakeOptions& options = {});
 // Spreads covered texels into the padding around them, `passes` texels out (each uncovered texel takes the mean of its
-// covered neighbours), so bilinear filtering at a chart's edge never mixes in black.
+// covered neighbours) (and on from the padding an earlier call filled, LightmapImage::dilated), so bilinear filtering at a chart's edge never mixes in black.
 void dilateLightmap(LightmapImage& image, int passes);
 // Writes the light as a Radiance .hdr (RGBE, linear). False when the file could not be written.
 bool writeLightmapHdr(const LightmapImage& image, const std::filesystem::path& file);
