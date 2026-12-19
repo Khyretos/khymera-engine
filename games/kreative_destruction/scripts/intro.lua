@@ -121,10 +121,19 @@ local doc = ui.open([[
   #sign:hover { background-color: #d07a2a; }
   #hint { font-size: 18dp; color: #8a8478; text-align: center; margin-top: 8dp; }
   /* the mission on a sticky note top right (Kees 16 Dec 00:22), where the foreman's work order goes after the morning */
-  #mission { display: none; position: absolute; top: 20dp; right: 24dp; width: 320dp; padding: 12dp 16dp 14dp 16dp; font-size: 26dp;
+  /* G395: a HUD note like the work order (02_hud_notes.lua: tap to the front, its ring tucks it away), upright under the
+     money note (lower while that sits under the frame-rate readout), sideways by touch clear of the pause band and the
+     action buttons (foreman.lua); KHY_OPTION_MISSION_NOTE=old: not tappable, as before */
+  #mission_box { position: absolute; top: 20dp; right: 24dp; width: 336dp; }
+  .khy-portrait #mission_box { top: 200dp; }
+  .khy-portrait #mission_box.underfps { top: 272dp; }
+  .khy-landscape.touch #mission_box.note { top: 12vh; right: 18vh; }
+  body.oldnote #mission_box { width: 352dp; }
+  #mission { display: none; position: relative; left: 0dp; width: 100%; box-sizing: border-box; padding: 12dp 16dp 14dp 16dp; font-size: 26dp;
              decorator: image(../ui/sticky_yellow.png fill); transform: rotate(1.5deg); box-shadow: #00000060 2dp 4dp 8dp 0dp; pointer-events: none; }
+  #mission_ring { border-width: 4dp; border-color: #8a5a2a50; }
+  body.oldnote #mission_ring { display: none; }
   #mission .tag { display: block; font-size: 20dp; color: #b02a1e; font-weight: bold; }
-  .khy-portrait #mission { top: 200dp; }
   /* phone, portrait: the speech card is a flat note centred a little below the middle (Kees 7 Dec 18:49:
      "not in the center ... a little bit down at the center"), just under the player's feet so it never covers him
      (LIST n107: at 34% it hid his legs; on a 720x1600 phone the feet end near 67% down). The tap hint sits on the
@@ -152,7 +161,7 @@ local doc = ui.open([[
 </style></head>
 <body id="body">
   <div id="say"><div id="who"></div><div id="line"></div><div id="next"></div></div>
-  <div id="mission"></div>
+  <div id="mission_box" data-hud="mission_yard" data-hud-label="Mission"><div id="mission"><div id="mission_ring"></div><div id="mission_text"></div></div></div>
   <div id="paper">
     <h1>Demolition Crew</h1>
     <p>Employment contract. The undersigned starts today as a labourer on the job at the end of this street, takes
@@ -170,6 +179,14 @@ local doc = ui.open([[
 -- On a phone (input.style() "touch") the body gets the class "touch": the portrait rules above step out of the stick
 -- and the buttons (engine TouchControls, the bottom third of a portrait screen; Kees 2026-12-07 phone).
 local function touchLayout(style) ui.class(doc, "body", "touch", style == "touch") end
+-- G395: the mission sticky is a HUD note (tap: to the front; its ring: tucked away); KHY_OPTION_MISSION_NOTE=old: as before
+if khy.option("mission_note") == "old" then
+  ui.class(doc, "body", "oldnote", true)
+else
+  shared.hudNote(doc, "mission", "mission_yard")
+  ui.class(doc, "mission_box", "note", true)
+  hook.Add("MoneyNoteUnderFps", "intro", function(under) ui.class(doc, "mission_box", "underfps", under) end)
+end
 hook.Add("InputStyle", "intro.touch", touchLayout)
 if input.style then touchLayout(input.style()) end
 ui.show(doc, shared.hudShown())
@@ -181,7 +198,7 @@ hook.Add("HudShown", "intro", function(on) ui.show(doc, on or (step == "contract
 local function newCall() return not (khy and khy.option and khy.option("foreman_call") == "old") end
 local function mission(text)
   ui.property(doc, "mission", "display", text and "block" or "none")
-  if text then ui.rml(doc, "mission", ('<span class="tag">MISSION</span>%s'):format(text)) end
+  if text then ui.rml(doc, "mission_text", ('<span class="tag">MISSION</span>%s'):format(text)) end
 end
 
 local function say(who, line, next)

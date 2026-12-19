@@ -38,11 +38,25 @@ local doc = ui.open([[
           font-effect: outline(2dp #1c1424); }
   #hint { position: absolute; left: 20%; width: 60%; bottom: 9%; text-align: center; font-size: 18dp; color: #ffd84a;
           font-effect: outline(2dp #1c1424); }
-  /* the mission on a sticky note, pencil hand (Kees 15 Dec 21:44: the paper style everywhere) */
-  #mission { position: absolute; left: 3%; top: 6%; width: 380dp; padding: 12dp 16dp 14dp 16dp; font-family: Caveat; font-size: 28dp;
-             color: #3b3a3a; decorator: image(../ui/sticky_yellow.png fill); transform: rotate(-1.5deg); box-shadow: #00000060 2dp 4dp 8dp 0dp; }
+  /* the mission on a sticky note, pencil hand (Kees 15 Dec 21:44: the paper style everywhere). G395 (phone ad20ba057: it
+     lay top left under the money note, and a finger on it was the touch controls' look): top right where the work order
+     goes, 24dp from the edge; upright under the money note (and lower while that sits under the frame-rate readout);
+     sideways with the touch controls clear of the pause band and the action buttons, as the work order (foreman.lua).
+     It is a HUD note (02_hud_notes.lua): a tap brings it to the front, its coffee ring tucks it away. */
+  #mission_box { position: absolute; top: 20dp; right: 24dp; width: 336dp; }
+  .khy-portrait #mission_box { top: 200dp; }
+  .khy-portrait #mission_box.underfps { top: 272dp; }
+  .khy-landscape.touch #mission_box { top: 12vh; right: 18vh; }
+  /* KHY_OPTION_MISSION_NOTE=old: top left, not tappable (as before G395) */
+  body.oldnote #mission_box { top: 6%; left: 3%; right: auto; width: 380dp; }
+  #mission { display: none; position: relative; left: 0dp; width: 100%; box-sizing: border-box; padding: 12dp 16dp 14dp 16dp;
+             font-family: Caveat; font-size: 28dp; color: #3b3a3a; decorator: image(../ui/sticky_yellow.png fill); transform: rotate(-1.5deg);
+             box-shadow: #00000060 2dp 4dp 8dp 0dp; }
+  #mission_ring { border-width: 4dp; border-color: #8a5a2a50; } /* a coffee ring on the sticky (it has none printed) */
+  body.oldnote #mission_ring { display: none; }
   #mission .tag { display: block; font-size: 22dp; color: #b02a1e; font-weight: bold; }
-</style></head><body><div id="fade"></div><div id="line"></div><div id="hint"></div><div id="mission"></div></body></rml>]])
+</style></head><body id="homebody"><div id="fade"></div><div id="line"></div><div id="hint"></div>
+<div id="mission_box" data-hud="mission" data-hud-label="Mission"><div id="mission"><div id="mission_ring"></div><div id="mission_text"></div></div></div></body></rml>]])
 local function line(text, hint)
   ui.text(doc, "line", text or "")
   ui.rml(doc, "hint", hint or "") -- (RML: input.promptText draws the button)
@@ -51,7 +65,18 @@ end
 -- mission top left the whole time, and a callout (dot, line, button, label) on the wardrobe or the door
 local function mission(text)
   ui.property(doc, "mission", "display", text and "block" or "none")
-  if text then ui.rml(doc, "mission", ('<span class="tag">MISSION</span>%s'):format(text)) end
+  if text then ui.rml(doc, "mission_text", ('<span class="tag">MISSION</span>%s'):format(text)) end
+end
+-- G395: the sticky is a HUD note (tap: to the front; its ring: tucked away) top right, clear of the touch controls;
+-- KHY_OPTION_MISSION_NOTE=old: top left and not tappable, as before
+if khy.option("mission_note") == "old" then
+  ui.class(doc, "homebody", "oldnote", true)
+else
+  shared.hudNote(doc, "mission", "mission")
+  hook.Add("MoneyNoteUnderFps", "home", function(under) ui.class(doc, "mission_box", "underfps", under) end)
+  local function touchClass(style) ui.class(doc, "homebody", "touch", style == "touch") end
+  if input.style then touchClass(input.style()) end
+  hook.Add("InputStyle", "home.touch", touchClass)
 end
 -- Kees 15 Dec 21:44: until the wardrobe you see no body of your own (a headless body stood up in front of you in the
 -- wake-up shot); from the wardrobe on it is drawn, first person with your body, then third person out of the door

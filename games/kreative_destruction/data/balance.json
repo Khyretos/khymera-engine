@@ -236,6 +236,27 @@
       "strip": 34,
       "width": 336
     },
+    "// mission": "the mission sticky notes (home.lua in the house, intro.lua at the street, G395): top right like the work order, ring drawn in the top right corner",
+    "mission": {
+      "ring": [
+        86,
+        24
+      ],
+      "ringSize": 40,
+      "side": "right",
+      "strip": 34,
+      "width": 336
+    },
+    "mission_yard": {
+      "ring": [
+        86,
+        24
+      ],
+      "ringSize": 40,
+      "side": "right",
+      "strip": 34,
+      "width": 336
+    },
     "time": 0.35,
     "tuckedOpacity": 0.85
   },
