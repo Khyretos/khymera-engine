@@ -74,7 +74,7 @@ struct Level {
     bool ensureIds();
     // The entity or brush with this UUID, or null.
     const LevelEntity* findEntity(const std::string& id) const;
-    const LevelBrush* findBrush(const std::string& id) const;
+    const LevelBrush* findBrush(const std::string& id) const; // the brush with this UUID, or null
     // Writes a .level.json file; false (and `error`) when it fails.
     [[nodiscard]] bool save(const std::string& file, std::string* error = nullptr) const;
 };
@@ -96,6 +96,7 @@ float snapToGrid(float value, float grid);
 // face, `reach` how far out from the brush's centre the mouse is on that side. The opposite face stays put, the size snaps to the grid
 // and is never under one grid step. True when the brush changed.
 bool resizeBrushFace(LevelBrush& brush, int axis, float sign, float reach, float grid);
+// Each axis of a point snapped to the grid (a grid of 0 or less leaves it alone).
 glm::vec3 snapToGrid(const glm::vec3& value, float grid);
 // Like resizeBrushFace, but the face goes to exactly `reach` (no grid): a face snapped onto another thing's edge (G934).
 // Never under `minSize`. True when the brush changed.

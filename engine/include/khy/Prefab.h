@@ -182,7 +182,7 @@ glm::vec3 moverOffset(const MoverInfo& mover, float t);
 // and forward warnings are only for weapons and tools.
 enum class Role : uint8_t { Prop, Weapon, Tool, Interactable, Pickup, Count };
 const char* roleName(Role role); // "prop", "weapon", ...
-bool roleFromName(const std::string& name, Role& out);
+bool roleFromName(const std::string& name, Role& out); // "weapon" -> Role::Weapon; false for a name it does not know
 
 // A prefab: a model and the named parts that belong to it.
 struct Prefab {
@@ -226,7 +226,7 @@ Prefab withPlayerControl(Prefab p, bool sceneHasFollowCamera, bool* addedCamera 
 // is refused with the reason; unknown keys are kept out quietly so newer
 // files still load. Writing sorts nothing: parts stay in the author's order.
 [[nodiscard]] bool fromJson(const std::string& text, Prefab& out, std::string* error = nullptr);
-std::string toJson(const Prefab& prefab);
+std::string toJson(const Prefab& prefab); // the .prefab.json text fromJson reads back
 
 // Where a part is in the world, for a copy standing at `instance`.
 inline glm::mat4 partWorld(const glm::mat4& instance, const Part& part) { return instance * part.local(); }
@@ -234,16 +234,20 @@ inline glm::mat4 partWorld(const glm::mat4& instance, const Part& part) { return
 // The prefabs of one folder, read on first use and again when a file changes.
 class Library {
 public:
+    // Reads from this folder from now on (the next refresh loads its files).
     void setFolder(const std::filesystem::path& folder);
-    const std::filesystem::path& folder() const { return m_folder; }
+    const std::filesystem::path& folder() const { return m_folder; } // where its .prefab.json files are
     // Re-reads changed, new and deleted files (cheap: one directory listing).
     // True when anything changed since the last call.
     bool refresh();
+    // The prefab of that name (file name without .prefab.json), or null.
     const Prefab* get(const std::string& name) const;
+    // Every prefab it holds, by name in sorted order.
     std::vector<std::string> names() const;
     const std::map<std::string, std::string>& problems() const { return m_problems; } // file -> why it did not load
     // Writes the prefab to <folder>/<name>.prefab.json (making the folder) and keeps it.
     [[nodiscard]] bool save(const Prefab& prefab, std::string* error = nullptr);
+    // The file a prefab of that name is kept in.
     std::filesystem::path fileOf(const std::string& name) const { return m_folder / (name + ".prefab.json"); }
     // Changed in memory (the editor): the copies follow at once, Save writes it.
     void put(const Prefab& prefab) { m_prefabs[prefab.name] = prefab; }
