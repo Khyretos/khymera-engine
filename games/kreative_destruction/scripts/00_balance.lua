@@ -162,86 +162,36 @@ function B.impactForce(t, rel, broken)
   local f = (0.25 + 0.15 * (t.power or 1)) * (rel and rel.force or 1) + math.min(0.3, (broken or 0) / 300)
   return math.max(0, math.min(1, f))
 end
-B.tools = {
-  -- Kees 2026-12-06 12:20: "my normal hammer is now a claw hammer, so I can pull out nails ... you'll see the nails
-  -- physically, but you can't pull them out because you got a basic hammer. If you got 10 bucks ... suddenly you have
-  -- your claw hammer". The claw is the first buy; the basic hammer (below, made from it) is the starter.
-  { id = "claw", name = "Claw hammer", model = "SM_Tool_Hammer_Claw", price = 10, power = 1,
-    headMass = 0.57, headSpeed = 6.0, impulse = 800, radius = 0.22, push = 1, every = 0.6, hitAt = 0.35, reach = 1.6, stamina = 2,
-    -- M3f (user 2026-12-04): a claw hammer comes down from over the shoulder (UAL2 Sword_Regular_C, the "top" blow),
-    -- the right arm only (strikeMask: the head and legs keep walking), the body turned to what the crosshair is on.
-    -- Sword_Attack: the fallback for a body without UAL2.
-    steel = false, clip = { "Sword_Regular_C", "Sword_Attack" }, strikeMask = { "clavicle_r" }, grip = 0.12, shake = 0.0,
-    pullsNails = "claw", -- alt fire: the claw on a nail (nails.lua, B.nails)
-    low = true, restTilt = 110, -- at rest: the arm hanging, the head forward and down (Kees G124); the swing is the clip's, unchanged
-    holster = { slot = "hip", swing = true, spring = 22, damping = 2.5, maxAngle = 40, out = 0.09, tiltOut = 10 },
-    -- The charged swing (Kees 2026-11-28, khy/ChargedStrike.h): hold fire to wind up further, let go to strike. force,
-    -- radius: shares of push and radius above; damage (force, x sweet_bonus in the sweet spot) of impulse. ESTIMATES by feel.
-    charge = { max_s = 0.9, wind_back = 1, sweet = { 0.8, 1 }, sweet_over_s = 0.25, sweet_bonus = 1.5,
-               force = { 0.6, 1.4 }, radius = { 0.8, 1.25 }, tap_s = 0.12 }, -- carrying, it hangs in the toolbelt on the right hip and swings like keys (Kees 2026-11-28); no holster: on the back
-    about = "One hand, quick. Knocks planks loose, and its claw pulls nails (alt fire on a nail)." },
-  { id = "sledge", name = "Sledgehammer", model = "SM_Tool_Hammer_Sledge", price = 150, power = 4, impact = "sledge",
-    -- Kees 2026-11-25 ("underwhelming, almost like the regular hammer"): more force alone broke no more
-    -- (151 bonds at 4x or 10x, the hit's area is what limits it), so the sledge reaches wider (radius 0.9 m)
-    -- and throws what it frees (push 22 m/s; 16 often only split the planks): one hit opens a hole with pieces up to tens of kg (cloud,
-    -- one hit each on the hut's back wall: the sledge freed 59 kg, biggest 19 kg; the claw 2 kg). smash: x the head's momentum.
-    headMass = 4.5, headSpeed = 9.0, impulse = 20000, smash = 4, radius = 0.9, push = 22, every = 1.3, hitAt = 0.6, reach = 1.9, stamina = 6,
-    steel = false, twoHands = true, grip = 0.3, support = 0.06, shake = 0.15,
-    -- The charged swing (as the claw's): wind_extra / twist_extra: the wind-up goes that share further back, the
-    -- shoulders that share further round, at a full charge.
-    charge = { max_s = 1.3, wind_back = 1, sweet = { 0.8, 1 }, sweet_over_s = 0.3, sweet_bonus = 1.5,
-               force = { 0.6, 1.5 }, radius = { 0.75, 1.3 }, tap_s = 0.12, wind_extra = 0, twist_extra = 0 },
-    about = "Two hands, slow, about 4 times the claw hammer's blow: a hit bursts a wall open. Costs more stamina." },
-  -- Kees 2026-11-26 (the mini demo): more tools, cheap to add. kind "breaker": hold fire, it hits where you
-  -- aim every `every` s (no swing); kind "c4": fire sticks a charge where you aim (up to `charges`), alt
-  -- fire sets them all off after a beep. steel = true: it cuts steel (the grinder); a hammer only rings off it.
-  -- The breakers' and the grinder's numbers are ESTIMATES tuned by feel, not measured.
-  -- Kees 2026-11-29: the crowbar pries whole planks off (pry.lua, alt fire), both hands on it (interactions.json grips).
-  { id = "crowbar", name = "Crowbar", model = "SM_Tool_Crowbar_01", price = 60, power = 1, pries = true, -- alt fire: pry (pry.lua)
-    headMass = 1.5, headSpeed = 5.0, impulse = 1400, radius = 0.35, push = 4, every = 0.8, hitAt = 0.5, reach = 1.7, stamina = 2,
-    steel = false, twoHands = true, grip = 0.25, support = 0.06, shake = 0.05,
-    about = "Two hands. Wedge it under a plank where it's nailed on and pry the whole plank off, nails and all." },
-  -- Kees 2026-11-29 ("other fastenings"): the impact driver backs the roof's screws out (alt fire held on a screw,
-  -- nails.lua); it is no hammer, so its blow is weak. Grip and rest numbers are ESTIMATES (look on the PC).
-  { id = "driver", name = "Impact driver", model = "SM_Tool_Impact_Driver_01", price = 90, power = 0.5, pullsNails = "driver",
-    headMass = 1.2, headSpeed = 3.0, impulse = 500, radius = 0.2, push = 1, every = 0.7, hitAt = 0.35, reach = 1.4, stamina = 1,
-    steel = false, clip = "Sword_Attack", grip = 0.05, shake = 0.0, low = true, restTilt = 90,
-    about = "One hand. Backs screws out (alt fire on a screw): the roof comes apart plank by plank." },
-  -- K7 (Kees 2026-12-03): a vacuum cleaner, bought in the shop (Kees 2026-12-06: "about 40 dollars", after the claw's splinters annoy you): hold fire and the small pieces in front of its
-  -- nozzle swirl in (vacuum.lua, B.vacuum); its bag holds about 20 kg; standing by the skip it empties, and pays.
-  { id = "vacuum", name = "Site vacuum", model = "SM_Prop_Vacuum_01", price = 40, power = 0.2, kind = "vacuum",
-    headMass = 1.0, headSpeed = 2.0, impulse = 150, radius = 0.3, push = 0.3, every = 0.5, hitAt = 0.3, reach = 1.4, stamina = 0,
-    steel = false, twoHands = true, grip = 0.5, support = 0.3, shake = 0.0, low = true, restTilt = 150,
-    about = "Hold the trigger: small pieces and dust in front of it swirl into the bag (up to 20 kg). Stand by the skip to empty it and get paid." },
-  { id = "breaker", name = "Hand breaker", model = "SM_Tool_Concrete_Breaker_Hand_01", price = 300, power = 2, kind = "breaker",
-    headMass = 1.0, headSpeed = 4.0, impulse = 2500, radius = 0.25, push = 2, every = 0.12, hitAt = 0, reach = 1.6, stamina = 0.6,
-    steel = false, grip = 0.15, shake = 0.04, big = true,
-    about = "Held like a gun: hold the trigger and it chips brick and concrete where you aim, a bite at a time." },
-  { id = "jackhammer", name = "Jackhammer", model = "SM_Tool_Concrete_Breaker_Jackhammer_01", price = 600, power = 3, kind = "breaker",
-    headMass = 3.0, headSpeed = 5.0, impulse = 7000, radius = 0.4, push = 3, every = 0.15, hitAt = 0, reach = 1.9, stamina = 1,
-    steel = false, twoHands = true, grip = 0.3, support = 0.06, shake = 0.08,
-    about = "The big one, both hands: hold fire and it pounds floors and slabs to rubble." },
-  { id = "grinder", name = "Steel saw (grinder)", model = "SM_Tool_Angle_Grinder_01", price = 400, power = 1, kind = "breaker",
-    headMass = 0.5, headSpeed = 3.0, impulse = 3000, radius = 0.15, push = 0, every = 0.25, hitAt = 0, reach = 1.5, stamina = 0.8,
-    steel = true, grip = 0.1, shake = 0.02, big = true,
-    about = "Cuts steel: hold the trigger on a post or a beam and it comes loose (brick or wood only slowly). Pick it up and sell it: steel pays best." },
-  { id = "c4", name = "C4", model = "SM_Prop_C4_01", price = 800, power = 6, kind = "c4", charges = 4,
-    headMass = 0.6, headSpeed = 0, impulse = 90000, radius = 2.0, push = 14, every = 0.5, hitAt = 0, reach = 2.0, stamina = 0,
-    steel = false, grip = 0.05, shake = 0.5,
-    about = "Fire sticks a charge where you aim (up to 4), alt fire sets them all off. Stand back." },
-}
-
--- The basic hammer you start with (Kees 2026-12-06): the claw hammer's swing, no claw. Aimed at a nail it says the
--- claw hammer pulls it (nails.lua, B.nails.needClaw).
-do
-  local claw = B.tools[1]
-  local hammer = {}
-  for k, v in pairs(claw) do hammer[k] = v end
-  hammer.id, hammer.name, hammer.model, hammer.price = "hammer", "Hammer", "SM_Item_Hammer_01", 0
-  hammer.pullsNails, hammer.seesNails = nil, true
-  hammer.about = "One hand, quick. Knocks planks loose. It can't pull nails: that takes a claw hammer."
-  table.insert(B.tools, 2, hammer) -- (after the claw: B.tools[1] stays the claw for the tests)
+-- The tools themselves live in data/tools.json (19 Dec: game content in files, not code): the editor shows every
+-- field of every tool (Inspector, nothing picked > Game data > tools; data/tools.schema.json gives the rows their
+-- words, ranges and the model picker), and a change there reaches the running game at once. What each field means:
+-- the comment above, and the file's "// <field>" notes (the comments that stood here before). The list keeps its
+-- order: B.tools[1] is the claw hammer (the tests use it). `like = "claw"`: a tool made from another takes every field
+-- it does not set itself from that one (the basic hammer you start with: the claw hammer's swing, no claw).
+local function toolsFromData()
+  local list, why = data.load("tools")
+  if not list then error("00_balance.lua: the tools are in data/tools.json: " .. tostring(why)) end
+  local byId = {}
+  for _, t in ipairs(list) do byId[t.id] = t end
+  for _, t in ipairs(list) do
+    local from = t.like and byId[t.like]
+    if from then
+      for k, v in pairs(from) do
+        if t[k] == nil and k ~= "like" then t[k] = v end
+      end
+    end
+  end
+  -- The blow from the head's momentum (D-46); the file's `impulse` is only the fallback for a tool without a head.
+  for _, t in ipairs(list) do
+    if t.headMass and t.headSpeed then t.impulse = t.headMass * t.headSpeed * B.impulsePerMomentum * (t.smash or 1) end
+  end
+  return list
 end
+B.tools = toolsFromData()
+-- The file changed (the editor, a text editor): its table already holds the new values; fill the `like` tools again.
+hook.Add("DataChanged", "00_balance.tools", function(name)
+  if name == "tools" then toolsFromData() end
+end)
 
 -- Tools are physical (Kees 2026-12-06 15:43 and 16:08, G313/G314; scripts/loadout.lua): what you own hangs on the
 -- base's tool wall, and you carry at most `belt` small tools on your belt and `back` big ones on your back (the
@@ -682,10 +632,7 @@ B.maxLevel = 100
 -- Speed makes you walk and run faster: x (1 + speed / 100), against the start's speed of 10.
 B.walkBonus = function(speed) return (1 + speed / 100) / (1 + B.start.speed / 100) end
 
--- The blow from the head's momentum (D-46); `impulse` above is only the fallback for a tool without a head.
-for _, t in ipairs(B.tools) do
-  if t.headMass and t.headSpeed then t.impulse = t.headMass * t.headSpeed * B.impulsePerMomentum * (t.smash or 1) end
-end
+-- (The blow from the head's momentum, D-46: toolsFromData above works it out for every tool with a head.)
 
 -- Kees 2026-11-28 (the release): how the site looks. A day and night clock with the site's light posts (level entities
 -- "light_post") switching on at dusk, clouds, and the ground and the land round the site as a textured terrain

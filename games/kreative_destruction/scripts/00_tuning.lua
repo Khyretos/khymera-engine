@@ -9,7 +9,8 @@
 -- (tune.text, where the build has it). Vec fields and lists stay in 00_balance.lua.
 -- Nested tables (a tool's charge, the magnet's hang) go one level down: "tool_claw.charge.max_s".
 --
--- What you can edit, and where: the editor (Inspector > Game settings). Which tables are listed: TUNED below.
+-- What you can edit, and where: the editor (Inspector > Game settings). Which tables are listed: TUNED below. The tools
+-- are not (they are in data/tools.json: Inspector > Game data).
 -- shared.tuning.keys(): every key made here (tests).
 
 local B = shared.balance
@@ -50,7 +51,12 @@ end
 -- The tools, each its own group; then the systems (a table that is not there in this build is left out).
 local TUNED = { "lampFade", "beltMagnet", "welcomeBox", "base", "vacuum", "nails", "carry", "foremanBye", "cameraFade", "meteorHouse", "loadout", "salvage", "anyTool", "shed", "debris", "interact", "cart", "containerTruck", "speedBumps", "home", "yardIntro", "miniLoader" }
 hook.Add("Init", "00_tuning", function()
-  for _, t in ipairs(B.tools or {}) do declare("tool_" .. t.id, t, nil, 0) end
+  -- The tools are in data/tools.json, which the editor's Game data section edits (19 Dec); declared here too, a
+  -- setting would put its old value back every half second. KHY_OPTION_KD_TOOLS_TUNE=1: under Game settings as before
+  -- (then a tool changed in Game data does not hold).
+  if khy and khy.option and khy.option("kd_tools_tune") == "1" then
+    for _, t in ipairs(B.tools or {}) do declare("tool_" .. t.id, t, nil, 0) end
+  end
   -- the yard levels and vehicles (G317 prices), each its own group like the tools
   for _, y in ipairs(B.yardLevels or {}) do declare("yard_level_" .. y.level, y, nil, 0) end
   for _, v in ipairs(B.vehicles or {}) do declare("vehicle_" .. v.kind, v, nil, 0) end

@@ -1,0 +1,141 @@
+{
+  "/*/about": {
+    "label": "Shop text",
+    "tip": "The line about it in the shop."
+  },
+  "/*/big": {
+    "label": "Big one-handed tool",
+    "tip": "Held still like a gun instead of swinging with the walk."
+  },
+  "/*/charges": {
+    "label": "C4 charges",
+    "max": 20,
+    "min": 1
+  },
+  "/*/every": {
+    "label": "Seconds between swings",
+    "max": 5,
+    "min": 0.02,
+    "unit": "s"
+  },
+  "/*/grip": {
+    "label": "Grip",
+    "max": 1,
+    "min": 0,
+    "tip": "Where the hand holds the handle, a share of its length from its end."
+  },
+  "/*/headMass": {
+    "label": "Head mass",
+    "max": 20,
+    "min": 0,
+    "tip": "The blow is head mass x head speed (D-46).",
+    "unit": "kg"
+  },
+  "/*/headSpeed": {
+    "label": "Head speed",
+    "max": 20,
+    "min": 0,
+    "tip": "How fast the head lands, for the reference 90 kg person at strength 10.",
+    "unit": "m/s"
+  },
+  "/*/hitAt": {
+    "label": "Hit at",
+    "max": 1,
+    "min": 0,
+    "tip": "When in the swing the head lands (0..1)."
+  },
+  "/*/id": {
+    "label": "Id",
+    "tip": "The tool's id: the save, the shop and the scripts know it by this. Change it only with care."
+  },
+  "/*/impulse": {
+    "label": "Blow (fallback)",
+    "min": 0,
+    "tip": "Only for a tool without head mass and head speed: those work the blow out otherwise."
+  },
+  "/*/kind": {
+    "choices": [
+      "breaker",
+      "c4",
+      "vacuum"
+    ],
+    "label": "Kind",
+    "tip": "breaker: hold fire, it hits where you aim; c4: fire sticks a charge, alt fire sets them off; vacuum: hold fire to suck up small pieces."
+  },
+  "/*/like": {
+    "label": "Made from",
+    "tip": "Every field this tool does not set itself comes from this tool."
+  },
+  "/*/model": {
+    "kind": "model",
+    "label": "Model",
+    "tip": "The model in your hands (a Synty name). Drag one in from the asset browser."
+  },
+  "/*/name": {
+    "label": "Name",
+    "tip": "What the shop and the HUD call it."
+  },
+  "/*/power": {
+    "label": "Power",
+    "max": 10,
+    "min": 0,
+    "tip": "What the shop shows (1 = the claw hammer); also how hard a hit feels."
+  },
+  "/*/price": {
+    "label": "Price",
+    "max": 5000,
+    "min": 0,
+    "tip": "What the shop asks. 0: you start with it.",
+    "unit": "$"
+  },
+  "/*/pullsNails": {
+    "label": "Pulls nails",
+    "tip": "claw: pulls nails; driver: backs screws out."
+  },
+  "/*/push": {
+    "label": "Throw",
+    "max": 50,
+    "min": 0,
+    "tip": "How hard the freed pieces fly off.",
+    "unit": "m/s"
+  },
+  "/*/radius": {
+    "label": "Reach of a hit",
+    "max": 5,
+    "min": 0,
+    "tip": "Bonds within this many metres of where the head lands break.",
+    "unit": "m"
+  },
+  "/*/reach": {
+    "label": "Reach",
+    "max": 5,
+    "min": 0.5,
+    "tip": "How far from your chest the head lands at most.",
+    "unit": "m"
+  },
+  "/*/restTilt": {
+    "label": "Tilt at rest",
+    "max": 180,
+    "min": 0,
+    "unit": "degrees"
+  },
+  "/*/stamina": {
+    "label": "Stamina a swing",
+    "max": 20,
+    "min": 0
+  },
+  "/*/steel": {
+    "label": "Cuts steel",
+    "tip": "Off: it bounces off steel (sparks, nothing breaks)."
+  },
+  "/*/support": {
+    "label": "Other hand",
+    "max": 1,
+    "min": 0,
+    "tip": "Two-handed tools: where the left hand holds."
+  },
+  "/*/twoHands": {
+    "label": "Two hands"
+  },
+  "//": "What the editor's Game data rows for data/tools.json say (khy/EditorData.h): by JSON pointer, * for any tool."
+}
