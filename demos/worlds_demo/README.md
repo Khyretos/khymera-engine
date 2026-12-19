@@ -19,6 +19,7 @@ goes where and why, is [docs/PROCEDURAL_WORLDS.md](../../docs/PROCEDURAL_WORLDS.
 | Dungeon | `scene_09_dungeon.lua` | stage by stage (`stopAfter`), dressed with POLYGON_Dungeon and torches, loops 0 vs 1, the WFC dungeon | `gen.*`, [WORLD_GENERATORS.md](../../docs/WORLD_GENERATORS.md) |
 | Building grammar and city | `scene_10_city.lua` | floor plans, facades by module role, the town | `gen.*` "city" (task 156) |
 | Deformable zones | `scene_11_deform.lua` | a dig zone inside a fixed world, brittle walls (stone, glass, wood), a tower that holds itself up | `voxel.*` zones, `breakable.*`, [BREAKABLES.md](../../docs/BREAKABLES.md) |
+| One world | `scene_12_one_world.lua` | the stages in the plan's order on one land: eroded hills, a river, a generated town on its flattened pad, a cave in the hill, our trees and bushes on the grass only, a bonfire and fog | `house.generate`, `voxel.create{ground = "terrain", holes = true}`, `terrain.treeKit`/`bushKit`, [PROCEDURAL_WORLDS.md](../../docs/PROCEDURAL_WORLDS.md) "Where it stands" |
 
 `scripts/worlds.lua` is only the frame: it builds one small demo at a
 time, takes everything it made away before the next (models, bodies,

@@ -1,0 +1,3 @@
+# Run-time asset names that are not baked on purpose (tools/ci/check_bake_complete.py): "file.lua: prefix  # why".
+scripts/scene_12_one_world.lua: models/one_world/  # 163: the one-world town's houses are baked by house.plan{bake} at run time into the demo's own folder
+scripts/scene_12_one_world.lua:  # 163: the same baked files loaded back by their name .. ".obj"

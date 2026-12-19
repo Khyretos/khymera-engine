@@ -18,6 +18,7 @@
 --   dungeon     the dungeon generator: graph, rooms, corridors, dressed; the WFC dungeon
 --   city        the building grammar and the city generator (task 156): lots, kit pieces, a town
 --   deform      what may change in play: voxel dig zones, brittle pieces, bending patches
+--   one world   every technique in its place on one land: heights, water, paint, town, caves, plants, life (task 163)
 --
 -- Controls (the shared demo layout, docs/INPUT.md "Demo controls"):
 --   scene.next / scene.prev  the next algorithm        item.next / item.prev, 1-9  its small demos

@@ -194,6 +194,43 @@ Order: the research now; building phases after 156 and 122c.
 | **P8** | `DeformZones`: VoxelEdit budget, crater from Hahn size, FEM patch from voxel cells (femfx P2), GPU field generation (option) | destruction in the land |
 | **165** | One showcase demo, one scene per algorithm (below); scenes join as phases land | docs examples. **First push done in task 165** (`demos/worlds_demo`): 11 scenes, 37 small demos, one Lua file each; the clipmap, Transvoxel and KitPlacer demos wait for P2-P6 |
 
+### Where it stands (19 Dec 2026) and the one-world scene
+
+| Phase | State |
+|---|---|
+| P0 plan, P1 field + meshers, P2 Transvoxel + terrain holes + shared layers | done (docs/VOXELS.md) |
+| P3 dual contouring | the mesher is done (P1, task 164); octree simplification and CMS are not |
+| P4 clipmaps | not started; far land is streamed tiles (`terrain.stream`, khy/TerrainStream.h) |
+| P5 `WorldRecipe` | not started as a brick: **`scene_12_one_world.lua` is P5 written by hand in Lua** (below) |
+| P6 `KitPlacer` | not started (the kits scene places boxes) |
+| P7 dungeon | partly: mission graph (khy/MissionGrammar.h), rules and themes (khy/DungeonRules.h, DungeonTheme.h); not yet carved into the voxel field |
+| P8 deform zones | partly: voxel dig zones and breakables exist (scene 11); the zone flags, crater-from-size and FEM-from-voxels are not |
+
+Since the plan, three more generators joined that a world is made of: **towns** (`house.generate`, khy/StreetPlan.h, G485:
+streets and livable house-kit houses, saved as a layout file the editor edits), **our own trees and bushes**
+(`terrain.treeKit`, `terrain.bushKit`, khy/TreeKit.h) and the **effects** a place has (`fx`, the 30 G887 additions).
+
+**The one-world scene** (`demos/worlds_demo/scripts/scene_12_one_world.lua`, `KHY_OPTION_SCENE="one world"`) runs the stages
+of section 3 in order on one land and logs each one's time ("one world: <stage> <ms> ms"):
+
+1. **land**: `terrain.create` + `terrain.erode`. The heightfield is the truth for heights from here on.
+2. **water**: `terrain.river` from the highest spring.
+3. **paint**: `terrain.biomes` (rock on slopes, grass), then the flattest open spot is picked for the town.
+4. **town**: `house.generate`; every lot and street is flattened and painted dirt *before* a house is placed, so the land
+   the later stages read is the finished one; each kind of house is baked once (`house.plan{bake}`) and placed per lot.
+5. **caves**: a voxel world in the hill (`ground = "terrain"`, `holes = true`): the terrain gives way over it and the cave
+   walls wear the terrain's own grass and rock (one owner per spot, P2).
+6. **plants**: trees and bushes scattered on the grass layer only (`layer = "grass", minWeight = 0.7`), so the town's
+   dirt, the river bed and the rock stay clear without any extra masks. Painting is how stages hand space to each other.
+7. **life**: a bonfire on the town's pad, fireflies in the wood, fog in the valley.
+
+What the scene teaches for P5: the hand-over between stages is the terrain's layers and heights (paint and flatten),
+not lists of exclusion boxes; the order is fixed (heights, water, paint, built things, carving, plants, life); and the
+only stage that is slow at start is the house bake (one model per kind of house; cache it). **P5 next** is this
+scene's order as a C++ stage runner (`khy/WorldRecipe.h`): the same seven stages as data, run on workers with a
+per-stage cache (`.kkworld`), and an editor view that shows the land after each stage, so a level designer moves
+a stage's settings and sees only that stage and the ones after it made again.
+
 ### 165: scenes and the small demos inside each
 
 Each scene's code is the docs example for that brick (`docs/api/...` points at it).
