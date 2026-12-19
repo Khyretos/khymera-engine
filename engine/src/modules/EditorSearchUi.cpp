@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -169,7 +170,28 @@ std::vector<EditorModule::SearchHit> EditorModule::searchEverything(const std::s
                               runCommand("view.scene");
                           } });
     }
+    const bool moreInScene = group.size() > perGroup;
     flush("Scene");
+    // Row 44 (tester: "Invisible wall" showed 5 of ~15 with no way to see the rest): the whole list in the Scene tree,
+    // filtered by these letters.
+    if (moreInScene) {
+        std::string lowQ = q;
+        std::transform(lowQ.begin(), lowQ.end(), lowQ.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+        size_t n = 0;
+        for (const Item& it : items) {
+            std::string l = it.label;
+            std::transform(l.begin(), l.end(), l.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+            n += l.find(lowQ) != std::string::npos;
+        }
+        if (n > 0) {
+            SearchHit more{ "Scene", tb::ListSearch, "Show all " + std::to_string(n) + " in the Scene tree", "Scene",
+                            "Opens the Scene tree with its filter set to these letters.", ui::Colour::Cyan, 0, true, [this, q] {
+                                std::snprintf(m_filter, sizeof m_filter, "%s", q.c_str());
+                                runCommand("view.scene");
+                            } };
+            all.push_back(std::move(more));
+        }
+    }
     // Every file of the game's folder: scripts, scenes, models, sounds, UI.
     if (m_searchFiles.empty()) {
         if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr; scripts && !scripts->projectFolder().empty()) {

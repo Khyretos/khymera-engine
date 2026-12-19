@@ -987,6 +987,8 @@ the camera and picks its glow light, for a quick look or a picture.
 
 Click any model (a Synty road tile, a wall, a crate): near the top of the
 Inspector is **Physics**. Its header says *not solid* or *solid, N parts*.
+For a floor, road tile or pavement, **Components > Kind > Static ground
+(walkable)** does the same in one pick: a box fitted to it on every copy.
 
 | Part | What it does |
 |---|---|

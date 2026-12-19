@@ -1020,6 +1020,7 @@ private:
     // its nearest box corner lands on a corner of another shown model close by; true when it did (m_cornerAt says where).
     bool snapCorners(uint32_t id, glm::mat4& m);
     glm::vec3 m_cornerAt{0.0f}; // where the last snap landed, drawn while the drag goes on
+    uint32_t m_makeGround = 0; // row 35: Kind > Static ground picked on this model; its Physics section makes it a fitted box
     bool m_cornerSnapped = false; // the drag this frame landed on a corner
     bool groupGizmo(GizmoTarget& out); // the picked group (m_inspectGroup)
     // A group holds models and script lights (light.point's group=, or Put in group on a light's row; 19 Dec: a lamp and its

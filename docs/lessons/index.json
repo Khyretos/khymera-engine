@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 161
+   "count": 163
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 664,
+ "count": 666,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1436,8 +1436,10 @@
    "editor/a-towns-houses-are-edited-by-lot-not-copied",
    "editor/every-border-one-pixel-every-tree-its-lines",
    "editor/hide-is-only-the-picture-and-a-cut-away-shows-inside",
+   "editor/kit-pieces-snap-corner-to-corner",
    "editor/move-into-scene-takes-lights-colours-and-friction",
    "editor/open-in-editor-asks-before-a-second-editor",
+   "editor/save-as-stays-put-ground-kind-prefab-delete-search-all",
    "editor/the-asset-grid-stays-put-and-names-show-their-end",
    "editor/the-click-that-focuses-the-window-acts",
    "editor/the-games-levels-are-listed-by-name-with-play-from-here",
@@ -10536,6 +10538,36 @@
    "words": 343
   },
   {
+   "id": "editor/kit-pieces-snap-corner-to-corner",
+   "title": "Kit pieces moved with the arrows snap corner to corner",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "gizmo",
+    "snapping",
+    "kit",
+    "usability"
+   ],
+   "what": "Synty road tiles and walls could only be lined up by typing positions: the move handle snapped to grid steps, and a tile's origin sits at a corner, so pieces never met edge to edge by dragging.",
+   "why": "Tester usability log 19 Dec row 16.",
+   "how": "Toolbar toggle Snap to corners (prefs cornerSnap): while the move arrows drag a model, its nearest bounds corner jumps onto a corner of a shown model within a tenth of its size (max 0.5 m); a yellow square marks it. boxCorners and cornerSnap in khy/EditorEdits.h.",
+   "purpose": "A street of modular pieces is laid by dragging, with no gaps or overlaps.",
+   "source": "EDITOR, tester usability log 19 Dec",
+   "proof": [
+    "engine/src/EditorEdits.cpp",
+    "engine/src/modules/EditorViewport.cpp",
+    "tests/test_editor_edits.cpp"
+   ],
+   "path": "editor/kit-pieces-snap-corner-to-corner.md",
+   "words": 12
+  },
+  {
    "id": "editor/layout-as-shares",
    "title": "Editor layouts are stored as shares and refitted to the window",
    "area": "editor",
@@ -11601,6 +11633,38 @@
    "proof": [],
    "path": "editor/run-toggles-need-absolute-switches.md",
    "words": 105
+  },
+  {
+   "id": "editor/save-as-stays-put-ground-kind-prefab-delete-search-all",
+   "title": "Save As keeps its buttons still; ground kind, prefab delete, search show all",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "scenes",
+    "prefabs",
+    "search",
+    "physics",
+    "usability"
+   ],
+   "what": "Save Scene As grew a path line while typing and pushed Save under the click; a road tile had no walkable kind; an empty-looking prefab could not be removed; search showed 5 of 15 scene hits with no way to the rest.",
+   "why": "Tester usability log 19 Dec rows 3, 35, 43, 44.",
+   "how": "Save As: fixed width, folder and open scene shown, every line always drawn, name prefilled. Kind > Static ground (walkable) makes a fitted box collider. Prefabs: model only / empty labels, right-click Delete to the bin. Search: Show all N in the Scene tree.",
+   "purpose": "What is clicked is what was aimed at, and every thing the editor lists can be reached and removed.",
+   "source": "EDITOR, tester usability log 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorScenesUi.cpp",
+    "engine/src/modules/EditorPrefabUi.cpp",
+    "engine/src/modules/EditorSearchUi.cpp",
+    "engine/src/modules/EditorInteractUi.cpp"
+   ],
+   "path": "editor/save-as-stays-put-ground-kind-prefab-delete-search-all.md",
+   "words": 10
   },
   {
    "id": "editor/scene-tree-names-never-show-internal-keys",

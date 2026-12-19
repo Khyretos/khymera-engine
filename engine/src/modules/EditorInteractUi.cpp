@@ -551,9 +551,15 @@ void EditorModule::physicsInspector(const Item& item) {
                     "Whether the player stands on it and bumps into it, and things land on it: its colliders. Kept per asset in "
                     "interactions.json, so every copy of it has them, also the copies a script places.",
                     summary);
-    if (!sec) return;
+    const bool makeGround = m_makeGround == item.id; // Kind > Static ground (row 35): done here even with the section closed
+    if (!sec && !makeGround) return;
     if (key.empty()) {
-        ui::hint("This model's file is in neither a pack nor the game's folder: its colliders could not be kept.");
+        if (makeGround) {
+            m_makeGround = 0;
+            m_status = "Not made ground: this model's file is in neither a pack nor the game's folder, so its collider could not be kept.";
+            m_statusUntil = float(gui::time()) + 6.0f;
+        }
+        if (sec) ui::hint("This model's file is in neither a pack nor the game's folder: its colliders could not be kept.");
         return;
     }
     const float fs = gui::fontSize();
@@ -590,6 +596,19 @@ void EditorModule::physicsInspector(const Item& item) {
         if (form == interact::BodyForm::Sphere) b.halfSize = glm::vec3(std::max({ b.halfSize.x, b.halfSize.y, b.halfSize.z }));
         return b;
     };
+    if (makeGround) {
+        m_makeGround = 0;
+        interact::Entry next = cur;
+        std::erase_if(next.shapes, [](const interact::Shape& sh) { return sh.kind == interact::ShapeKind::Body; });
+        next.shapes.push_back(newPart(next, interact::BodyForm::Box));
+        m_interShape = next.shapes.back().name;
+        m_interShapeOf = item.id;
+        change(cur, next, "static ground");
+        m_status = "Static ground: a box fitted to every copy of " + key + ", walkable. Save (Ctrl+S) keeps it.";
+        m_statusUntil = float(gui::time()) + 6.0f;
+        return;
+    }
+    if (!sec) return;
     if (bodies.empty()) {
         ui::message(ui::Colour::Info, "Not solid: the player walks through it and things fall through it. Make it solid below: pick the shape that fits.");
     } else {

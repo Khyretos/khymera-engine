@@ -598,13 +598,30 @@ void EditorModule::prefabAssets() {
                      (std::to_string(names.size()) + (names.size() == 1 ? " prefab" : " prefabs")).c_str()))
         return;
     int shown = 0;
+    static std::string askDelete; // row 43: the prefab whose Delete... was picked, asked about below
+    bool openAsk = false;
     for (const std::string& n : names) {
         if (!filter.empty() && lower(n).find(filter) == std::string::npos) continue;
         const prefab::Prefab* p = lib.get(n);
         const std::string q = "prefab:" + n;
+        // Row 43 (tester: "sm_prop_clipboard_01 (0 parts)" read as empty and could not be removed): a model with no
+        // extra parts says so; one with neither a model, a shape nor parts is flagged, and right-click deletes either.
+        const bool empty = p && p->model.empty() && p->shape.empty() && p->parts.empty();
         char label[200];
-        std::snprintf(label, sizeof label, "%s  (%zu part%s)", n.c_str(), p ? p->parts.size() : size_t(0), p && p->parts.size() == 1 ? "" : "s");
-        if (gui::selectable(label, m_assetPicked == q)) m_assetPicked = q;
+        if (!p || empty) std::snprintf(label, sizeof label, "%s  (empty: no model, no parts)", n.c_str());
+        else if (p->parts.empty()) std::snprintf(label, sizeof label, "%s  (model only)", n.c_str());
+        else std::snprintf(label, sizeof label, "%s  (model + %zu part%s)", n.c_str(), p->parts.size(), p->parts.size() == 1 ? "" : "s");
+        if (!p || empty) gui::pushStyleColor(gui::StyleColor::Text, gui::toVec4(ui::colour(ui::Colour::Warn)));
+        if (gui::selectable((std::string(label) + "###prefab" + n).c_str(), m_assetPicked == q)) m_assetPicked = q; // ###: the id stays when the count changes
+        if (!p || empty) gui::popStyleColor();
+        if (gui::beginPopupContextItem(("##prefabMenu" + n).c_str())) {
+            if (ui::menuItem(tb::Trash, "Delete...", nullptr, false,
+                             "Delete this prefab's file: it asks first, then moves it to the game's bin (.khy/trash); Ctrl+Z puts it back.")) {
+                askDelete = n;
+                openAsk = true;
+            }
+            gui::endPopup();
+        }
         if (gui::beginDragDropSource()) {
             gui::setDragDropPayload(kAssetPayload, q.data(), q.size());
             gui::text("Place prefab %s", n.c_str());
@@ -614,6 +631,20 @@ void EditorModule::prefabAssets() {
         if (p) ui::explain(n.c_str(), (p->model + (p->about.empty() ? "" : ". " + p->about) + ". Drag it into the scene view, or pick it and press Place. "
                                        "Lua: prefab.spawn(\"" + n + "\", {pos = ...}).").c_str());
         ++shown;
+    }
+    if (openAsk) gui::openPopup("##prefabDeleteAsk");
+    if (gui::beginPopup("##prefabDeleteAsk")) {
+        gui::text("Delete the prefab %s?", askDelete.c_str());
+        ui::hint("Its file goes to the game's bin (.khy/trash) and Ctrl+Z puts it back. Copies placed from it show as missing until then.");
+        if (ui::button(tb::Trash, "Delete", "Move prefabs/<name>.prefab.json to the game's bin.")) {
+            deleteFileToTrash(lib.fileOf(askDelete).string());
+            lib.refresh();
+            if (m_assetPicked == "prefab:" + askDelete) m_assetPicked.clear();
+            gui::closeCurrentPopup();
+        }
+        gui::sameLine();
+        if (ui::button(tb::X, "Cancel", "Keep it.")) gui::closeCurrentPopup();
+        gui::endPopup();
     }
     if (names.empty()) ui::hint("None yet: pick a model, then Inspector > Make prefab.");
     else if (shown == 0) ui::hint("None match the filter.");

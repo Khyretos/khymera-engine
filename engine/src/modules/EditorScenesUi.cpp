@@ -173,6 +173,9 @@ void EditorModule::sceneRequest(const std::string& action, const std::string& ta
     if (!scripts) return;
     if (action == "new" || action == "saveas") {
         m_sceneName[0] = 0;
+        // Save As starts from the open scene's name (row 3: an empty box gave no hint what was being copied).
+        if (const std::string open = scripts->openSceneName(); action == "saveas" && !open.empty())
+            std::snprintf(m_sceneName, sizeof m_sceneName, "%s_copy", open.c_str());
         m_scenePopup = kNamePopup;
         return;
     }
@@ -375,15 +378,23 @@ void EditorModule::scenePopups() {
         if (!m_sceneProblem.empty()) ui::message(ui::Colour::Bad, m_sceneProblem.c_str());
         gui::endPopup();
     }
+    // Row 3 (tester: a tiny window whose path line appeared only after typing and pushed Save down under the click):
+    // a fixed width, the folder and the open scene shown from the start, and every line always there, so the buttons
+    // never move while you type.
+    gui::setNextWindowSize(glm::vec2(fs * 30.0f, 0.0f));
     if (gui::beginPopupModal(kNamePopup, nullptr, gui::WindowFlags::AlwaysAutoResize)) {
         gui::text(m_sceneAction == "new" ? "New scene" : "Save the scene as");
+        const std::string openNow = scripts->openSceneName();
+        gui::textDisabled("Open now: %s", openNow.empty() ? "no scene file (the editor's placed things)" : (openNow + ".scene.json").c_str());
+        gui::textDisabled("Saved in: %s", scripts->sceneFileOf("x").parent_path().string().c_str());
         if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
-        gui::setNextItemWidth(fs * 14.0f);
+        gui::setNextItemWidth(-1.0f);
         const bool enter = gui::inputTextWithHint("##sceneNameText", "level_2", m_sceneName, sizeof m_sceneName, gui::InputTextFlags::EnterReturnsTrue);
         ui::tip("Letters, digits, _ and -. It is saved as scenes/<name>.scene.json in the game's folder.");
         const std::string name = projects::folderNameOf(m_sceneName);
-        if (!name.empty()) gui::textDisabled("scenes/%s.scene.json", name.c_str());
+        gui::textDisabled("File: %s", name.empty() ? "type a name" : ("scenes/" + name + ".scene.json").c_str());
         if (!m_sceneProblem.empty()) ui::message(ui::Colour::Bad, m_sceneProblem.c_str());
+        else gui::textUnformatted(" "); // the problem's line, kept so the buttons stay put
         gui::beginDisabled(name.empty());
         if ((ui::button(tb::Check, m_sceneAction == "new" ? "Make" : "Save", "Use this name.") || enter) && !name.empty()) {
             std::error_code ec;

@@ -508,6 +508,11 @@ void EditorModule::componentsInspector(const Item& item) {
                 }
                 ui::explain(kRoleLabel[r], kRoleWhy[r]);
             }
+            // Row 35 (tester: no ground or walkable kind for a road tile): solid ground, as Physics > Make it solid > Box.
+            gui::separator();
+            if (gui::selectable("Static ground (walkable)", false)) m_makeGround = item.id;
+            ui::explain("Static ground (walkable)", "A floor, road tile or pavement the player walks on: it gets a box collider fitted to it, on every copy "
+                                                    "(Physics section, kept in interactions.json). Its Kind stays as it is.");
             gui::endCombo();
         }
         ui::explain("Kind", "What it is to the game: Prop, Weapon, Tool, Interactable or Pickup. Only a Weapon or a Tool gets the grip and "
