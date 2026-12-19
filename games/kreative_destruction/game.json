@@ -37,6 +37,7 @@
   ],
   "physics": {
     "overlapAllowed": 0.01,
+    "pushOutSpeed": 3,
     "solverPushRounds": 6
   },
   "hud": {
