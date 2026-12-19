@@ -638,12 +638,18 @@ local function phoneStick()
   -- the engine's own numbers when it has a stick on screen (input.touchStick: the stick goes by the SAFE AREA's short
   -- side, the HUD's dp by the whole screen's, and a phone's left inset moves both: phone 1b4d7f313 put the row 31 px
   -- right of the stick with the guess below); before that, the guess from Versus.cpp's numbers
-  local ok, ts = pcall(function() return input.touchStick and input.touchStick(0) end)
-  if ok and ts and ts.r and ts.r > 0 then
-    return { x = ts.x, y = ts.up, r = ts.r, reach = ts.reach, short = ts.r / (0.135 * PH_STICK_SCALE), engine = true }
-  end
   local ok2, us = pcall(function() return settings and settings.get and tonumber(settings.get("graphics.uiScale")) end)
   local short = 900 / ((ok2 and us and us > 0) and us or 1)
+  local ok, ts = pcall(function() return input.touchStick and input.touchStick(0) end)
+  if ok and ts and ts.r and ts.r > 0 then
+    local eShort = ts.r / (0.135 * PH_STICK_SCALE)
+    -- G798 (phone 30d4877d1 log: "-2901 dp up, radius 288, short side 1420 dp"): for a moment the engine's stick can be
+    -- laid out for another screen (another size or way up) than the UI's; such numbers are not used, the guess is,
+    -- and refit builds the HUD again once the engine's stick is on this screen
+    if ts.x >= 0 and ts.up >= 0 and eShort > 0.5 * short and eShort < 2 * short then
+      return { x = ts.x, y = ts.up, r = ts.r, reach = ts.reach, short = eShort, engine = true }
+    end
+  end
   local scale = tonumber(khy.option and khy.option("stick_scale")) or PH_STICK_SCALE
   local size = 0.27 * scale
   local r = 0.5 * size * short

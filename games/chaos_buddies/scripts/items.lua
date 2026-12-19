@@ -1135,7 +1135,9 @@ input.define("cb_stow", "Put your item away / take it out", "G")
 -- Drop (Kees 2026-12-09: "We could use Y to unequip the items. So basically, you drop the item in front of you on the
 -- ground"): the item in your hand goes down in front of you as a pickup (its rounds left with it), the other one comes
 -- into your hand. Pad Y (interact moved to pad X: Versus.cpp), keyboard X. Next to a vehicle pad Y gets in (vehicles.lua).
-input.define("cb_drop", "Drop the item in your hand", "X", "y")
+-- (G798, phone 30d4877d1: the touch button showed the whole label and its words ran under the screen's bottom; the
+-- touch overlay cuts a label at " (", so the button says "Drop" and the controls list keeps the rest)
+input.define("cb_drop", "Drop (the item in your hand)", "X", "y")
 -- Thrown items (Kees 9 Dec: "you don't just place it; you actually throw it always from the hand ... it always falls
 -- with an arc, and you can hold it to throw it"): the item's model flies the throw's path (_throw.lua), then lies there
 -- as a pickup anyone can take (a buddy too: pass the bazooka).
