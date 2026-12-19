@@ -2578,6 +2578,15 @@ grounds are drawn in the scene view, a click on one picks it and the scene's giz
 Add, Copy, Delete, New seed and the fields change the file in memory, each one undo step; Save writes it and Save
 and rebuild runs the game's scripts again so the town is built from it. See docs/SCENES.md "A town's houses".
 
+## The Paths panel (G781)
+
+View > Paths draws roads, dirt tracks and pavements as curves over the scene: **+ New path** (or right-click the
+ground > **Start a path here**), then click the ground point by point (near the line: a point in between; Esc stops).
+Drag a point, its two curve handles (cyan) or its width knob (yellow); Del deletes the picked point; each change is one
+undo step. **Bake road** makes a solid road model in the scene (`paths/<scene>_<path>.obj`, an exact collider), and
+**Level the ground** flattens the terrain under it (a terrain edit). The paths are kept beside the scene
+(`paths/<scene>.paths.json`) and Save writes them with it; scripts read them with `spline.path`. See docs/PATHS.md.
+
 ## The Terrain panel (task 63)
 
 Where: View menu, Terrain (command `view.terrain`), or the command palette. It lists nothing until the game's scripts have made land with `terrain.create` (docs/TERRAIN.md); the biomes game (`./khy game biomes`) is the one to try.

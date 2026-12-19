@@ -4,9 +4,9 @@
  "counts": {
   "examples": 75,
   "functions_shown": 276,
-  "functions": 1322,
+  "functions": 1326,
   "tables_shown": 62,
-  "tables": 111
+  "tables": 112
  },
  "chapters": [
   {
@@ -3051,6 +3051,7 @@
    "example:cookbook/recipes/natural_light"
   ],
   "slots": [],
+  "spline": [],
   "store": [
    "example:cookbook/recipes/round"
   ],
@@ -4466,6 +4467,7 @@
   "sight",
   "sign",
   "slots",
+  "spline",
   "surf",
   "teams",
   "tune",

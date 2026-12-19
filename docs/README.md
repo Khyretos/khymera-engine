@@ -62,6 +62,7 @@ pages, searchable, are at <https://khyretos.github.io/khymera-engine/>. Start wi
 | [ASSETS.md](ASSETS.md) | Asset folders: what each one expects, naming conventions, how packs are found whatever their folder is called, what each game needs |
 | [TOOLS.md](TOOLS.md) | How to use khy_assets, khy_model_info, khy_seal, khy_license, khy_packs and khy_server |
 | [SCENES.md](SCENES.md) | Levels built from asset packs |
+| [PATHS.md](PATHS.md) | Roads, tracks and pavements drawn as curves in the editor, baked into solid road models; `spline.*` for scripts |
 | [SHOWCASE.md](SHOWCASE.md) | khy_demo: the stations, controls, HUD and demo scripts |
 | [OPTIMIZATION.md](OPTIMIZATION.md) | Performance rules, measured log and backlog |
 | [CITY.md](CITY.md) | Cities as data: population and direction maps, growing roads, blocks, lots, styles and a walking score; the editor's City streets panel |

@@ -63,6 +63,7 @@
 #include <numeric>
 #include "khy/ScriptLevel.h"
 #include "khy/ScriptTerrain.h"
+#include "khy/Spline.h"
 #include "khy/ScriptVoxels.h"
 #include "khy/Terrain.h"
 #include "khy/TerrainStream.h"
@@ -891,6 +892,7 @@ void ScriptModule::init(Application& app) {
     m_wfc.bind(*m_vm); // wfc.*: Wave Function Collapse (docs/WFC.md)
     m_gen.bind(*m_vm); // gen.*: world generators (docs/WORLD_GENERATORS.md)
     housekit::bindLua(*m_vm, [this] { return projectFolder(); }, [this] { return gameFolder(); }); // house.plan (khy/HouseKit.h, G433)
+    bindSplineLua(*m_vm, [this] { return scenePathsFile(projectFolder(), m_placed.scene); }); // spline.* (khy/Spline.h, G781)
     // combat.*: melee fighters; weapons from the game's combat/ folder, then the engine's (assets/combat).
     m_combat.setFolders({ std::filesystem::path(gameFolder()) / "combat", std::filesystem::path("combat"), std::filesystem::path("assets") / "combat" });
     m_combat.bind(*m_vm, [this]() { return m_app ? m_app->getModule<ModelModule>() : nullptr; });

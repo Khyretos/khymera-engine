@@ -201,6 +201,7 @@ void EditorModule::sceneRun() {
         return;
     }
     if (m_sceneAction == "saveas") {
+        pathsSceneSavedAs(m_sceneTarget); // its paths go along, as its placed things do (G781)
         m_undo.markSaved();
         m_status = "Saved the scene as scenes/" + m_sceneTarget + ".scene.json";
     } else {

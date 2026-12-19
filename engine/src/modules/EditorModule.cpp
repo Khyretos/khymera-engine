@@ -2066,6 +2066,11 @@ bool EditorModule::save(std::string* message) {
             ok = saveWires(&wiresMsg);
             msg += "; " + wiresMsg;
         }
+        if (ok && pathsDirty()) { // the Paths panel (EditorPathsUi.cpp, G781): beside the scene file
+            std::string pathsMsg;
+            ok = savePaths(&pathsMsg);
+            msg += "; " + pathsMsg;
+        }
         if (ok && zonesDirty()) {
             std::string zonesMsg;
             ok = saveZones(&zonesMsg);

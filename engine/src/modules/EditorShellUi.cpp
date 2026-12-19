@@ -1238,12 +1238,13 @@ void EditorModule::registerCommands() {
         "Removes what is picked: a model, a script's model, box or lamp for good (Save keeps it deleted; a road box takes its tiles), "
         "a picked group with everything in it; what the game's code makes (a mesh, an effect, a moving body) for this run.",
         [this, said] {
-            if (!m_hasSelection && !m_inspectGroup.empty()) deleteGroup(m_inspectGroup);
+            if (!m_hasSelection && pathPointPicked()) deletePathPoint(); // a path's point picked in the scene view (G781)
+            else if (!m_hasSelection && !m_inspectGroup.empty()) deleteGroup(m_inspectGroup);
             else deleteSelection();
             said();
         },
         [this] { return (m_hasSelection && (m_selected.kind == Kind::Model || m_selected.kind == Kind::Light || kindHasEye(m_selected.kind))) ||
-                        (!m_hasSelection && !m_inspectGroup.empty()); });
+                        (!m_hasSelection && (!m_inspectGroup.empty() || pathPointPicked())); });
     add("edit.dropToSurface", "Edit", "Drop to Surface", "End", tb::ArrowDown, "Moves the picked thing straight down until it rests on what is under it.",
         [this, said] { dropSelectionToSurface(); said(); }, [this] { return m_hasSelection; });
     add("view.assets", "View", "Show Assets", "Ctrl+Shift+A", tb::Package,

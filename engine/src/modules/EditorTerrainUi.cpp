@@ -100,7 +100,7 @@ void EditorModule::terrainDab(ScriptTerrain& st, const glm::vec3& at, float seco
     st.edited(r);
 }
 
-void EditorModule::terrainEnd(ScriptTerrain& st) {
+void EditorModule::terrainEnd(ScriptTerrain& st, const std::string& label) {
     m_terrainStroking = false;
     if (m_terrainRect.empty()) return;
     Terrain& t = *st.terrain();
@@ -112,7 +112,7 @@ void EditorModule::terrainEnd(ScriptTerrain& st) {
         if (!now || !now->terrain()) return;
         now->edited(now->terrain()->putPatch(p));
     };
-    m_undo.push({ std::string("Terrain: ") + terrainBrushName(m_brush.mode), [put, before] { put(before); }, [put, after] { put(after); } });
+    m_undo.push({ label.empty() ? std::string("Terrain: ") + terrainBrushName(m_brush.mode) : label, [put, before] { put(before); }, [put, after] { put(after); } });
     m_terrainEdited = true;
     m_terrainRect = Terrain::Rect{};
 }

@@ -82,6 +82,7 @@ struct WiresViewState;   // the Wires panel's (EditorWiresUi.cpp)
 struct SurfViewState;    // the Surf spot panel's (EditorSurfUi.cpp, G369)
 struct HouseViewState;   // the House kit panel's (EditorHouseUi.cpp, G433)
 struct TownViewState;    // the Town layout panel's (EditorTownUi.cpp, G899 follow-up)
+struct PathsViewState;   // the Paths panel's (EditorPathsUi.cpp, G781)
 struct ZonesViewState;   // the Zones panel's (EditorZonesUi.cpp)
 struct DocsViewState;    // the Docs panel's (EditorDocsUi.cpp)
 struct CrowdViewState;   // the Crowd panel's (EditorCrowdUi.cpp)
@@ -764,7 +765,7 @@ private:
     ScriptTerrain* scriptTerrain() const;
     void terrainBegin(ScriptTerrain& st, float flattenHeight);
     void terrainDab(ScriptTerrain& st, const glm::vec3& at, float seconds);
-    void terrainEnd(ScriptTerrain& st);
+    void terrainEnd(ScriptTerrain& st, const std::string& label = ""); // the stroke as one undo step ("" names it by the brush)
     // The Terrain row (19 Dec, Kees: "a script icon that says terrain ... adjust some parameters, the position, the size,
     // the mountains"). EditorTerrainUi.cpp.
     std::string terrainOwnerOf(uint32_t body) const; // the script that made the land whose ground `body` is ("" none)
@@ -867,6 +868,26 @@ private:
     bool townOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // the lots' grounds; true: a click picked one
     TownViewState& townView() const;       // the panel's state, made on first use
     void townStep(const std::string& label, const std::string& before); // one undo step: the lots before (as text) and now
+    // The Paths panel (EditorPathsUi.cpp, G781, docs/PATHS.md): roads and tracks drawn as curves over the scene (click the
+    // ground to add points; drag points, handles and width knobs), baked into road models with their own colliders. The
+    // paths are kept beside the scene (paths/<scene>.paths.json, khy/Spline.h) and read again when another scene opens.
+    void pathsPanel();
+    void pathsTick();                     // once a frame: the open scene's paths read when it changed; KHY_EDITOR_PATHS_STEP
+    bool pathsOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // the paths drawn; true: a press was theirs
+    PathsViewState& pathsView() const;    // the panel's state, made on first use
+    void pathsSync();                     // reads the open scene's paths when the scene is not the one read
+    std::string pathsSceneName() const;   // the open scene ("" the game's own world)
+    void pathsStep(const std::string& label, const std::string& before); // one undo step: every path before (as text) and now
+    void pathsStepRun(PathsViewState& v); // KHY_EDITOR_PATHS_STEP: one step every 60 frames (proof runs)
+    bool pathsDirty() const;              // drawn since the last read or save
+    bool savePaths(std::string* message = nullptr); // writes them beside the open scene (Save does it too)
+    void pathsSceneSavedAs(const std::string& scene); // Save Scene As: the new scene takes the paths along
+    bool pathPointPicked() const;         // a path's point is picked (Del deletes it)
+    bool deletePathPoint();               // that point out of its path, one undo step
+    void showPaths();                     // opens View > Paths
+    void startPathAt(const glm::vec3& at); // the ground's right-click > Start a path here: a new path with its first point there
+    bool bakePathRoad(size_t index, std::string* message = nullptr); // Bake road: the path's road mesh placed in the scene, solid
+    bool levelGroundUnderPath(size_t index, std::string* message = nullptr); // the land under it made flat across (a terrain edit)
     // Opens View > House kit.
     void showHouse();
     // The House kit panel's state.
@@ -1059,6 +1080,7 @@ private:
     void setLightGroup(uint32_t slot, const std::string& group); // a script light's group, one undo step, kept by Save
     bool deleteGroup(const std::string& group);                // Del on a picked group: all in it, one undo step
     bool townLotGizmo(GizmoTarget& out); // the Town layout panel's picked lot: moved and turned about up (EditorTownUi.cpp)
+    bool pathPointGizmo(GizmoTarget& out); // the Paths panel's picked point: moved (EditorPathsUi.cpp, G781)
     bool weaponStyleGizmo(GizmoTarget& out); // the scene's gizmo on the point the view picked (a hand, a hand bone)
     bool watchGizmo(const Item& item, GizmoTarget& out); // an emitter or a sound: move it (live)
     bool claimEvent(const InputEvent& e);
@@ -2027,6 +2049,8 @@ private:
     bool m_showHouse = false; // the House kit panel (EditorHouseUi.cpp)
     bool m_showTown = false;  // the Town layout panel (EditorTownUi.cpp)
     mutable std::shared_ptr<TownViewState> m_townView;
+    bool m_showPaths = false; // the Paths panel (EditorPathsUi.cpp, G781)
+    mutable std::shared_ptr<PathsViewState> m_pathsView;
     mutable std::shared_ptr<HouseViewState> m_houseView;
     bool m_showZones = false; // the Zones panel (EditorZonesUi.cpp)
     mutable std::shared_ptr<DocsViewState> m_docsView;

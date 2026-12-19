@@ -1,1 +1,8 @@
-{}
+{
+ "engine/include/khy/Spline.h": [
+  "catmull"
+ ],
+ "engine/src/ScriptSpline.cpp": [
+  "catmull"
+ ]
+}

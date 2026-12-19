@@ -1781,7 +1781,7 @@ void EditorModule::sceneOverlay() {
     if (handles &&
         (placing ? studioPlaceGizmo(target)
                  : (studioItemGizmo(target) || studioWornGizmo(target) || weaponStyleGizmo(target) || severalGizmo(target) || (m_hasSelection && m_alsoPicked.empty() && gizmoTarget(m_selected, target)) || (!m_hasSelection && !m_inspectGroup.empty() && groupGizmo(target)) ||
-                    (!m_hasSelection && m_inspectGroup.empty() && townLotGizmo(target)))) &&
+                    (!m_hasSelection && m_inspectGroup.empty() && pathPointGizmo(target)) || (!m_hasSelection && m_inspectGroup.empty() && townLotGizmo(target)))) &&
         target.set) {
         unsigned wanted = m_tool == Tool::Move ? kTranslate : m_tool == Tool::Rotate ? kRotate : kScale;
         // A target that turns about up only (a model a script placed upright) gets the one ring:
@@ -1902,6 +1902,8 @@ void EditorModule::sceneOverlay() {
     m_overHandle = overHandle || m_overHandle; // the bone rings (clipOverlay) may have said so already
     if (viewCubeOverlay(dl, view, rect)) m_click.reset(); // the view cube's click looks from a side, it picks nothing
     if (townOverlay(dl, viewProj, rect)) m_click.reset(); // the Town layout panel's lots: a click on one's ground picks that lot
+    pathsTick();
+    if (pathsOverlay(dl, viewProj, rect)) m_click.reset(); // the Paths panel (G781): a press on a point, knob or line, or a new point, is its own
     // Isolated (H): copies made since are left out too, and the view says so, or a near-empty level looks broken.
     if (m_isolated) {
         isolateTick();
@@ -2014,6 +2016,9 @@ void EditorModule::sceneOverlay() {
                          "Place the copied models with the first one on this spot (the others keep their places round it). One Ctrl+Z takes "
                          "them all away."))
             pasteClipboard(&m_groundMenuAt);
+        if (ui::menuItem(tb::Route, "Start a path here", "", false,
+                         "A new road, track or pavement from this spot (View > Paths): click the ground point by point, then Bake road."))
+            startPathAt(m_groundMenuAt);
         if (m_isolated && ui::menuItem(tb::Focus2, "Show everything", "H", true, "Isolate is on: draw and pick everything again."))
             setIsolated(false);
         if (ui::menuItem(tb::BoxMultiple, "Find overlapping things", "", false,
@@ -2043,6 +2048,11 @@ void EditorModule::sceneOverlay() {
         }
         if (!pieceNow.empty() && ui::menuItem(tb::Home, "Select the whole of it", "click", false, "All of it again, not only this piece."))
             m_piece = UINT32_MAX;
+        // A road starts on the land or on what stands on it (G781): the terrain is a row too, so its menu is this one.
+        if (glm::vec3 on; ui::menuItem(tb::Route, "Start a path here", "", false,
+                                       "A new road, track or pavement from this spot (View > Paths): click the ground point by point, then Bake road.") &&
+                          groundAt(m_sceneMenuAt.x, m_sceneMenuAt.y, on))
+            startPathAt(on);
         if (ui::menuItem(tb::AdjustmentsHorizontal, "Open definition", "", false,
                          "Shows this item's definition in the Inspector: its values, and for a model its grip, sit and use points with the ghost hand."))
             m_showInspector = true;

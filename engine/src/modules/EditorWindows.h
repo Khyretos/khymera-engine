@@ -56,6 +56,7 @@ inline constexpr const char* kZones = "###Zones"; // EditorZonesUi.cpp (task 98)
 inline constexpr const char* kSurf = "###SurfSpot"; // EditorSurfUi.cpp (G369)
 inline constexpr const char* kHouse = "###HouseKit"; // EditorHouseUi.cpp (G433)
 inline constexpr const char* kTown = "###TownLayout"; // EditorTownUi.cpp (G899 follow-up: a town's houses by lot)
+inline constexpr const char* kPaths = "###Paths"; // EditorPathsUi.cpp (G781: roads and tracks drawn as curves)
 inline constexpr const char* kDocs = "###Docs"; // EditorDocsUi.cpp (task 62)
 } // namespace khy::editor_windows
 

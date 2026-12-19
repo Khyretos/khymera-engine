@@ -4,6 +4,7 @@
 #include "khy/DataFile.h"
 #include "khy/Log.h"
 #include "khy/Concat.h"
+#include "khy/Spline.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -39,55 +40,20 @@ template <typename T> void clampTo(T& v, T lo, T hi, const char* key, std::vecto
     }
 }
 
-// Centripetal Catmull-Rom through a closed loop of points, finely.
+// Centripetal Catmull-Rom through a closed loop of points, finely (the engine's shared maths, khy/Spline.h).
 std::vector<glm::vec2> smoothLoop(const std::vector<glm::vec2>& pts, float spacing) {
+    std::vector<glm::vec3> flat;
+    flat.reserve(pts.size());
+    for (const glm::vec2& p : pts) flat.emplace_back(p.x, p.y, 0.0f);
     std::vector<glm::vec2> out;
-    const size_t n = pts.size();
-    for (size_t i = 0; i < n; ++i) {
-        const glm::vec2 p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
-        auto knot = [](const glm::vec2& a, const glm::vec2& b) { return std::sqrt(std::max(glm::length(b - a), 1e-3f)); };
-        const float t0 = 0.0f, t1 = t0 + knot(p0, p1), t2 = t1 + knot(p1, p2), t3 = t2 + knot(p2, p3);
-        const int steps = std::max(4, static_cast<int>(glm::length(p2 - p1) / spacing));
-        for (int k = 0; k < steps; ++k) {
-            const float t = t1 + (t2 - t1) * static_cast<float>(k) / static_cast<float>(steps);
-            const glm::vec2 a1 = (t1 - t) / (t1 - t0) * p0 + (t - t0) / (t1 - t0) * p1;
-            const glm::vec2 a2 = (t2 - t) / (t2 - t1) * p1 + (t - t1) / (t2 - t1) * p2;
-            const glm::vec2 a3 = (t3 - t) / (t3 - t2) * p2 + (t - t2) / (t3 - t2) * p3;
-            const glm::vec2 b1 = (t2 - t) / (t2 - t0) * a1 + (t - t0) / (t2 - t0) * a2;
-            const glm::vec2 b2 = (t3 - t) / (t3 - t1) * a2 + (t - t1) / (t3 - t1) * a3;
-            out.push_back((t2 - t) / (t2 - t1) * b1 + (t - t1) / (t2 - t1) * b2);
-        }
-    }
+    for (const glm::vec3& p : khy::catmullRomThrough(flat, true, spacing)) out.emplace_back(p.x, p.y);
     return out;
 }
 
 // Centripetal Catmull-Rom through open points (the ends held), with a
-// height (z of the vec3) carried along.
+// height (z of the vec3) carried along: lengths only across x and y.
 std::vector<glm::vec3> smoothOpen(const std::vector<glm::vec3>& pts, float spacing) {
-    std::vector<glm::vec3> out;
-    const size_t n = pts.size();
-    auto at = [&](long i) { return pts[static_cast<size_t>(std::clamp(i, 0L, static_cast<long>(n) - 1))]; };
-    auto flat = [](const glm::vec3& v) { return glm::vec2(v.x, v.y); };
-    for (size_t i = 0; i + 1 < n; ++i) {
-        const long k = static_cast<long>(i);
-        glm::vec3 p0 = at(k - 1), p1 = at(k), p2 = at(k + 1), p3 = at(k + 2);
-        if (i == 0) p0 = p1 * 2.0f - p2;         // a straight start
-        if (i + 2 >= n) p3 = p2 * 2.0f - p1;     // and end
-        auto knot = [&](const glm::vec3& a, const glm::vec3& b) { return std::sqrt(std::max(glm::length(flat(b) - flat(a)), 1e-3f)); };
-        const float t0 = 0.0f, t1 = t0 + knot(p0, p1), t2 = t1 + knot(p1, p2), t3 = t2 + knot(p2, p3);
-        const int steps = std::max(4, static_cast<int>(glm::length(flat(p2) - flat(p1)) / spacing));
-        for (int s = 0; s < steps; ++s) {
-            const float t = t1 + (t2 - t1) * static_cast<float>(s) / static_cast<float>(steps);
-            const glm::vec3 a1 = (t1 - t) / (t1 - t0) * p0 + (t - t0) / (t1 - t0) * p1;
-            const glm::vec3 a2 = (t2 - t) / (t2 - t1) * p1 + (t - t1) / (t2 - t1) * p2;
-            const glm::vec3 a3 = (t3 - t) / (t3 - t2) * p2 + (t - t2) / (t3 - t2) * p3;
-            const glm::vec3 b1 = (t2 - t) / (t2 - t0) * a1 + (t - t0) / (t2 - t0) * a2;
-            const glm::vec3 b2 = (t3 - t) / (t3 - t1) * a2 + (t - t1) / (t3 - t1) * a3;
-            out.push_back((t2 - t) / (t2 - t1) * b1 + (t - t1) / (t2 - t1) * b2);
-        }
-    }
-    out.push_back(pts.back());
-    return out;
+    return khy::catmullRomThrough(pts, false, spacing, glm::vec3(1.0f, 1.0f, 0.0f));
 }
 
 // Evenly spaced points along a polyline (closed: back to the start).

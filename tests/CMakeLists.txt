@@ -194,6 +194,7 @@ add_executable(khy_tests
     test_room_fit.cpp # khy/RoomFit.h: furniture fitted into rooms by their boxes
     test_walk_reach.cpp # khy/WalkReach.h: walk from the way in to every room and every piece used
     test_pad_rescan.cpp # InputDevices::rescanPads: a pad whose added event was missed is opened by poll (G680)
+    test_spline.cpp # khy/Spline.h: paths drawn as curves, the road mesh, the paths file, spline.* (G781)
     test_house_static.cpp # khy/HouseStatic.h: a house's pieces as one static model, the dormant look (G430)
     test_dormancy.cpp # khy/Dormancy.h: a house is one static body until someone is near or hits it (G430)
     test_street_plan.cpp # khy/StreetPlan.h: streets of houses, every one livable, numbers (G485)

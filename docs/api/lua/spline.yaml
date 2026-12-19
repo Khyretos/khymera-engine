@@ -1,0 +1,60 @@
+table: spline
+module: ScriptModule
+tip: Smooth curves through points, and the paths the editor drew in the scene.
+doc: |
+  Curves for scripts (khy/Spline.h, G781). spline.sample and spline.length make a smooth curve of your own through
+  points (centripetal Catmull-Rom, the racing game's track maths). spline.paths and spline.path read the paths drawn
+  in the editor's Paths panel for the open scene (paths/<scene>.paths.json, the game's own world in
+  paths/_world.paths.json): a car that follows a road, a camera on a rail, lamps along a street. The file is read again
+  on each call, so a path saved in the editor is seen at once.
+page: docs/PATHS.md
+functions:
+- name: sample
+  tip: A smooth curve through the points, as Vecs about spacing apart.
+  doc: |
+    The curve passes through every point. Open, its ends run straight on and the last point is the last Vec; closed, it
+    comes back round to the first point (which is not repeated). At least four Vecs between two points.
+  params:
+  - {name: points, type: table, doc: "Two or more Vec"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "The curve's shape"
+    fields:
+    - {name: closed, type: boolean, optional: true, default: "false", doc: "A loop back to the first point"}
+    - {name: spacing, type: number, optional: true, default: "1", doc: "Metres between Vecs, 0.01 to 1000"}
+  returns: [{name: line, type: table, doc: "The Vecs along the curve"}]
+  errors: ["fewer than two points", "a point that is not a Vec", "spacing out of range"]
+- name: length
+  tip: How long the smooth curve through the points is, in metres.
+  doc: The same curve spline.sample makes, measured finely (a loop includes the way back to the first point).
+  params:
+  - {name: points, type: table, doc: "Two or more Vec"}
+  - name: opts
+    type: table
+    optional: true
+    doc: "The curve's shape"
+    fields:
+    - {name: closed, type: boolean, optional: true, default: "false", doc: "A loop back to the first point"}
+  returns: [{name: metres, type: number, doc: "Its length"}]
+  errors: ["fewer than two points", "a point that is not a Vec"]
+- name: paths
+  tip: The names of the paths the editor drew in the open scene.
+  doc: In the order the Paths panel lists them. An empty list when the scene has none.
+  params: []
+  returns: [{name: names, type: table, doc: "Path names"}]
+  errors: ["a paths file that does not read"]
+- name: path
+  tip: One path the editor drew - its points, widths and the curve sampled along it.
+  doc: |
+    The editor's curve (points with handles and widths, as drawn), sampled about spacing apart: line holds the Vecs,
+    along the way the path runs at each (unit Vecs), distances the metres from the start to each. nil when the open
+    scene has no path of that name.
+  params:
+  - {name: name, type: string, doc: "The path's name in the Paths panel"}
+  - {name: spacing, type: number, optional: true, default: "1", doc: "Metres between samples, 0.01 to 1000"}
+  returns:
+  - name: path
+    type: table|nil
+    doc: "{name, closed = boolean, length = metres, points = {Vec}, widths = {number}, line = {Vec}, along = {Vec}, distances = {number}}"
+  errors: ["spacing out of range", "a paths file that does not read"]
