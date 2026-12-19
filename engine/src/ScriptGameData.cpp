@@ -19,15 +19,10 @@ namespace {
 
 constexpr int kGameDataDepth = 64; // deeper than any sane data file; a table inside itself stops here
 
-// {"x": n, "y": n, "z": n} and nothing else: a Vec.
-bool gameDataIsVec(const nlohmann::json& j) {
-    if (!j.is_object() || j.size() != 3) return false;
-    for (const char* k : { "x", "y", "z" }) {
-        const auto it = j.find(k);
-        if (it == j.end() || !it->is_number()) return false;
-    }
-    return true;
-}
+bool gameDataIsVec(const nlohmann::json& j) { return ScriptVM::jsonIsVec(j); }
+
+// "// what": a note for people in the file, never a value (ScriptVM::pushJson leaves them out too).
+bool gameDataNote(const std::string& key) { return key.rfind("//", 0) == 0; }
 
 // A table with a metatable and numeric x, y and z: a Vec (or something Vec-like a script made).
 bool gameDataLuaIsVec(lua_State* L, int index) {
@@ -105,44 +100,6 @@ nlohmann::json gameDataToJson(lua_State* L, int index, int depth) {
     return o;
 }
 
-void gameDataPush(lua_State* L, const nlohmann::json& j, int depth) {
-    if (depth > kGameDataDepth) {
-        lua_pushnil(L);
-        return;
-    }
-    switch (j.type()) {
-    case nlohmann::json::value_t::boolean: lua_pushboolean(L, j.get<bool>() ? 1 : 0); return;
-    case nlohmann::json::value_t::number_integer:
-    case nlohmann::json::value_t::number_unsigned: lua_pushinteger(L, static_cast<lua_Integer>(j.get<long long>())); return;
-    case nlohmann::json::value_t::number_float: lua_pushnumber(L, j.get<double>()); return;
-    case nlohmann::json::value_t::string: {
-        const std::string& s = j.get_ref<const std::string&>();
-        lua_pushlstring(L, s.data(), s.size());
-        return;
-    }
-    case nlohmann::json::value_t::array:
-        lua_createtable(L, static_cast<int>(j.size()), 0);
-        for (size_t i = 0; i < j.size(); ++i) {
-            gameDataPush(L, j[i], depth + 1);
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
-        }
-        return;
-    case nlohmann::json::value_t::object:
-        if (gameDataIsVec(j)) {
-            ScriptVM::pushVec3(L, glm::vec3(j["x"].get<float>(), j["y"].get<float>(), j["z"].get<float>()));
-            return;
-        }
-        lua_createtable(L, 0, static_cast<int>(j.size()));
-        for (const auto& [k, v] : j.items()) {
-            if (v.is_null()) continue;
-            gameDataPush(L, v, depth + 1);
-            lua_setfield(L, -2, k.c_str());
-        }
-        return;
-    default: lua_pushnil(L); return;
-    }
-}
-
 // The value at the top of the stack (the old one) and `j` (the new one): change the old in place when both are
 // containers of the same kind, else replace it. Pops nothing; leaves the value to store on top (the old table, or
 // the new value pushed over it), and says whether it must be stored again.
@@ -176,7 +133,7 @@ void gameDataApply(lua_State* L, int index, const nlohmann::json& j, int depth) 
     }
     for (const auto& [name, i] : keys) {
         const bool keep = j.is_array() ? (name.empty() && i >= 1 && static_cast<size_t>(i) <= j.size())
-                                       : (!name.empty() && j.contains(name) && !j[name].is_null());
+                                       : (!name.empty() && !gameDataNote(name) && j.contains(name) && !j[name].is_null());
         if (keep) continue;
         lua_pushnil(L);
         if (name.empty()) lua_rawseti(L, index, i);
@@ -190,7 +147,8 @@ void gameDataApply(lua_State* L, int index, const nlohmann::json& j, int depth) 
             return;
         }
         lua_pop(L, 1);
-        gameDataPush(L, v, depth + 1);
+        if (depth + 1 > kGameDataDepth) lua_pushnil(L);
+        else ScriptVM::pushJson(L, v, true);
         set();
     };
     if (j.is_array()) {
@@ -200,7 +158,7 @@ void gameDataApply(lua_State* L, int index, const nlohmann::json& j, int depth) 
         }
     } else if (j.is_object()) {
         for (const auto& [k, v] : j.items()) {
-            if (v.is_null()) continue;
+            if (v.is_null() || gameDataNote(k)) continue;
             put(v, [&] { lua_getfield(L, index, k.c_str()); }, [&] { lua_setfield(L, index, k.c_str()); });
         }
     }
@@ -212,15 +170,33 @@ std::string gameDataName(lua_State* L, int arg, const char* what) {
     return name;
 }
 
+// The notes ("// what" keys) of `old` put back into `fresh` where the same objects still are: data.save writes a
+// table, which holds no notes, over a file people wrote notes in.
+void gameDataKeepNotes(nlohmann::json& fresh, const nlohmann::json& old, int depth) {
+    if (depth > kGameDataDepth) return;
+    if (fresh.is_object() && old.is_object()) {
+        for (const auto& [k, v] : old.items()) {
+            if (gameDataNote(k)) {
+                if (!fresh.contains(k)) fresh[k] = v;
+            } else if (const auto it = fresh.find(k); it != fresh.end()) {
+                gameDataKeepNotes(*it, v, depth + 1);
+            }
+        }
+    } else if (fresh.is_array() && old.is_array()) {
+        for (size_t i = 0; i < fresh.size() && i < old.size(); ++i) gameDataKeepNotes(fresh[i], old[i], depth + 1);
+    }
+}
+
 } // namespace
 
-void ScriptGameData::push(lua_State* L, const nlohmann::json& j) { gameDataPush(L, j, 0); }
+void ScriptGameData::push(lua_State* L, const nlohmann::json& j) { ScriptVM::pushJson(L, j, true); }
 nlohmann::json ScriptGameData::toJson(lua_State* L, int index) { return gameDataToJson(L, index, 0); }
 void ScriptGameData::apply(lua_State* L, int index, const nlohmann::json& j) { gameDataApply(L, index, j, 0); }
 
 void ScriptGameData::bind(ScriptVM& vm) {
     m_vm = &vm;
-    // data.load(name) -> table: data/<name>.json (or .yml); the same table on every call, kept up to date
+    // data.load(name) -> table | nil, why: data/<name>.json (or .yml/.yaml, the newest); the same table on every call
+    // in a round, kept up to date; a new round (khy.restart, a reload of every script) reads the file afresh
     vm.registerFunction("data", "load", [this](lua_State* L) {
         const std::string name = gameDataName(L, 1, "data.load");
         if (const auto it = m_refs.find(name); it != m_refs.end()) {
@@ -229,9 +205,17 @@ void ScriptGameData::bind(ScriptVM& vm) {
         }
         nlohmann::json j;
         std::string why;
-        if (!m_store.load(name, j, &why)) khy::luaError(L, "data.load: %s", why.c_str());
-        if (!j.is_object() && !j.is_array()) khy::luaError(L, "data.load: data/%s holds no table (an object {} or a list [])", name.c_str());
-        gameDataPush(L, j, 0);
+        if (!m_store.load(name, j, &why)) {
+            lua_pushnil(L);
+            lua_pushstring(L, why.c_str());
+            return 2;
+        }
+        if (!j.is_object() && !j.is_array()) {
+            lua_pushnil(L);
+            lua_pushfstring(L, "data/%s holds no table (an object {} or a list [])", name.c_str());
+            return 2;
+        }
+        ScriptVM::pushJson(L, j, true);
         lua_pushvalue(L, -1);
         m_refs[name] = luaL_ref(L, LUA_REGISTRYINDEX);
         return 1;
@@ -248,6 +232,11 @@ void ScriptGameData::bind(ScriptVM& vm) {
             lua_rawgeti(L, LUA_REGISTRYINDEX, it->second);
             j = gameDataToJson(L, -1, 0);
             lua_pop(L, 1);
+        }
+        if (m_store.exists(name)) { // keep the notes people wrote in the file
+            nlohmann::json old;
+            std::string ignored;
+            if (m_store.load(name, old, &ignored)) gameDataKeepNotes(j, old, 0);
         }
         std::string why;
         if (!m_store.save(name, j, &why)) {
@@ -281,6 +270,12 @@ void ScriptGameData::bind(ScriptVM& vm) {
         lua_pushboolean(L, GameData::validName(name) && m_store.exists(name) ? 1 : 0);
         return 1;
     });
+}
+
+void ScriptGameData::forget() {
+    if (m_vm)
+        for (const auto& [name, ref] : m_refs) luaL_unref(m_vm->state(), LUA_REGISTRYINDEX, ref);
+    m_refs.clear();
 }
 
 std::vector<std::string> ScriptGameData::sync() {

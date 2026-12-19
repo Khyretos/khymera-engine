@@ -565,14 +565,16 @@ A game's content (its tools, vehicles, prices, shops, signs) lives in files, not
 docs/api/lua/data.yaml):
 
 ```lua
-local B = data.load("balance")              -- data/balance.json; the same table on every call
+local B = assert(data.load("balance"))      -- data/balance.json; the same table on every call (nil, why if unreadable)
 for _, tool in ipairs(B.tools) do shop.add(tool.id, tool.price) end
 hook.Add("DataChanged", "shop", function(name) if name == "balance" then shop.rebuild() end end)
 ```
 
 - When the file changes (the editor, a text editor, a merge), its table takes the new contents in place: a script
   that kept `B.tools` or one tool reads the new values. Then `DataChanged(name)` runs, for what was built from it.
-- `{"x": 1, "y": 2, "z": 3}` (those three numbers only) is a `Vec`; `[...]` is a list.
+- `{"x": 1, "y": 2, "z": 3}` (those three numbers only) is a `Vec`; `[...]` is a list; `"// ..."` keys are notes for
+  people (not in the table; `data.save` keeps them in the file).
+- A new round (`khy.restart`, every script loading again) reads the files afresh.
 - `data.save(name)` writes the loaded table back; `data.list()` names every file; `data.exists(name)` asks first.
 - `tune.*` stays for single numbers a script declares; `data.*` is for lists, text, Vecs and tables in tables.
 

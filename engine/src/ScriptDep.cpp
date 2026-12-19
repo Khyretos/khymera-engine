@@ -19,35 +19,6 @@ namespace khy::dep {
 
 namespace {
 
-void pushJson(lua_State* L, const nlohmann::json& j, int depth = 0) {
-    if (depth > 64) {
-        lua_pushnil(L);
-        return;
-    }
-    switch (j.type()) {
-    case nlohmann::json::value_t::boolean: lua_pushboolean(L, j.get<bool>() ? 1 : 0); return;
-    case nlohmann::json::value_t::number_integer:
-    case nlohmann::json::value_t::number_unsigned: lua_pushinteger(L, static_cast<lua_Integer>(j.get<long long>())); return;
-    case nlohmann::json::value_t::number_float: lua_pushnumber(L, j.get<double>()); return;
-    case nlohmann::json::value_t::string: lua_pushstring(L, j.get_ref<const std::string&>().c_str()); return;
-    case nlohmann::json::value_t::array:
-        lua_createtable(L, static_cast<int>(j.size()), 0);
-        for (size_t i = 0; i < j.size(); ++i) {
-            pushJson(L, j[i], depth + 1);
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
-        }
-        return;
-    case nlohmann::json::value_t::object:
-        lua_createtable(L, 0, static_cast<int>(j.size()));
-        for (const auto& [key, value] : j.items()) {
-            pushJson(L, value, depth + 1);
-            lua_setfield(L, -2, key.c_str());
-        }
-        return;
-    default: lua_pushnil(L); return;
-    }
-}
-
 // Argument `index`: a graph table, or JSON/YAML text. Options at index + 1 ({players = n}).
 Graph readGraph(lua_State* L, const char* fn, int index) {
     nlohmann::json data;
@@ -85,7 +56,7 @@ void bindLua(ScriptVM& vm) {
         const Report r = check(g);
         nlohmann::json j = r.toJson(g);
         j["text"] = r.text(g);
-        pushJson(L, j);
+        ScriptVM::pushJson(L, j);
         return 1;
     });
     // dep.dot(graph [, {players}]) -> Graphviz text, coloured by the check
@@ -145,7 +116,7 @@ void bindLua(ScriptVM& vm) {
         nlohmann::json out = {{"option", c.option}, {"score", c.score}, {"changed", c.changed},
                               {"rejected", nlohmann::json::array()}, {"graph", toJson(resolver.graph())}};
         for (const auto& [n, why] : c.rejected) out["rejected"].push_back({{"option", n}, {"why", why}});
-        pushJson(L, out);
+        ScriptVM::pushJson(L, out);
         return 1;
     });
     // dep.mission([opts]) -> {ok, error, attempts, levels, graph, tight, log, text}
@@ -192,7 +163,7 @@ void bindLua(ScriptVM& vm) {
                 out["ascii"] = space.ascii();
             }
         }
-        pushJson(L, out);
+        ScriptVM::pushJson(L, out);
         return 1;
     });
     // dep.kinds() -> {nodes = {...}, edges = {...}}
@@ -200,7 +171,7 @@ void bindLua(ScriptVM& vm) {
         nlohmann::json j = {{"nodes", nlohmann::json::array()}, {"edges", nlohmann::json::array()}};
         for (int k = 0; k <= static_cast<int>(NodeKind::Button); ++k) j["nodes"].push_back(toString(static_cast<NodeKind>(k)));
         for (int k = 0; k <= static_cast<int>(EdgeKind::LeadsTo); ++k) j["edges"].push_back(toString(static_cast<EdgeKind>(k)));
-        pushJson(L, j);
+        ScriptVM::pushJson(L, j);
         return 1;
     });
 }

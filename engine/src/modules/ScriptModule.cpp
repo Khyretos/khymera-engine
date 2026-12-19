@@ -1187,6 +1187,7 @@ int ScriptModule::reloadScriptsShowing(const std::string& rmlFile) {
 }
 
 void ScriptModule::reloadAll() {
+    if (m_dataScript) m_dataScript->forget(); // a new round reads its data files afresh (data.load)
     for (ScriptFile& f : m_files) f.ok = m_vm->reloadFile(f.path);
 }
 

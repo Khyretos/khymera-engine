@@ -1299,7 +1299,7 @@ nlohmann::json ScriptVM::toJson(lua_State* L, int index) {
 }
 
 namespace {
-void pushJsonAt(lua_State* L, const nlohmann::json& j, int depth) {
+void pushJsonAt(lua_State* L, const nlohmann::json& j, int depth, bool vecs) {
     luaL_checkstack(L, 3, "ScriptVM::pushJson"); // a table and its value at every level
     if (depth > 64) {
         lua_pushnil(L);
@@ -1319,16 +1319,20 @@ void pushJsonAt(lua_State* L, const nlohmann::json& j, int depth) {
         lua_createtable(L, static_cast<int>(j.size()), 0);
         lua_Integer i = 1;
         for (const nlohmann::json& v : j) {
-            pushJsonAt(L, v, depth + 1);
+            pushJsonAt(L, v, depth + 1, vecs);
             lua_rawseti(L, -2, i++);
         }
         break;
     }
     case nlohmann::json::value_t::object: {
+        if (vecs && ScriptVM::jsonIsVec(j)) {
+            ScriptVM::pushVec3(L, glm::vec3(j["x"].get<float>(), j["y"].get<float>(), j["z"].get<float>()));
+            break;
+        }
         lua_createtable(L, 0, static_cast<int>(j.size()));
         for (auto it = j.begin(); it != j.end(); ++it) {
             if (it.key().rfind("//", 0) == 0) continue; // "// what": a note for people
-            pushJsonAt(L, it.value(), depth + 1);
+            pushJsonAt(L, it.value(), depth + 1, vecs);
             lua_setfield(L, -2, it.key().c_str());
         }
         break;
@@ -1338,8 +1342,17 @@ void pushJsonAt(lua_State* L, const nlohmann::json& j, int depth) {
 }
 } // namespace
 
-void ScriptVM::pushJson(lua_State* L, const nlohmann::json& j) {
-    pushJsonAt(L, j, 0);
+void ScriptVM::pushJson(lua_State* L, const nlohmann::json& j, bool vecs) {
+    pushJsonAt(L, j, 0, vecs);
+}
+
+bool ScriptVM::jsonIsVec(const nlohmann::json& j) {
+    if (!j.is_object() || j.size() != 3) return false;
+    for (const char* k : { "x", "y", "z" }) {
+        const auto it = j.find(k);
+        if (it == j.end() || !it->is_number()) return false;
+    }
+    return true;
 }
 
 std::string ScriptVM::fieldString(lua_State* L, int table, const char* key, const std::string& fallback) {

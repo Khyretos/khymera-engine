@@ -102,14 +102,15 @@ TEST(GameData, LuaTablesStayTheSameTablesWhenTheFileChanges) {
     )";
     ASSERT_TRUE(vm.runString(first, "first.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
 
-    writeLater(file, R"({ "cart": { "spot": { "x": 4, "y": 5, "z": 6 }, "slow": 0.5 },
-                          "tools": [ { "id": "claw", "price": 15 } ] })");
+    writeLater(file, R"({ "// why": "a note for people", "cart": { "spot": { "x": 4, "y": 5, "z": 6 }, "slow": 0.5 },
+                          "tools": [ { "id": "claw", "price": 15, "// price": "in coins" } ] })");
     EXPECT_EQ(lua.sync(), std::vector<std::string>{ "balance" });
     const char* after = R"(
       assert(B.cart == cart and B.cart.spot == spot, "the same tables, changed in place")
       assert(spot.x == 4 and cart.slow == 0.5)
       assert(B.tools == tools and #tools == 1 and tools[1].price == 15, "the list shrank in place")
       assert(B.gone == nil, "a key the file dropped goes")
+      assert(B["// why"] == nil and tools[1]["// price"] == nil, "notes are not values")
       assert(heard[1] == "balance")
       B.cart.slow = 0.25
       assert(data.save("balance"))
@@ -121,10 +122,32 @@ TEST(GameData, LuaTablesStayTheSameTablesWhenTheFileChanges) {
     EXPECT_DOUBLE_EQ(j["cart"]["slow"].get<double>(), 0.25);
     EXPECT_EQ(j["cart"]["spot"], (nlohmann::json{ { "x", 4 }, { "y", 5 }, { "z", 6 } })) << "a Vec is written back as x, y, z";
     EXPECT_TRUE(j["tools"].is_array());
+    EXPECT_EQ(j.value("// why", ""), "a note for people") << "data.save keeps the file's notes";
+    EXPECT_EQ(j["tools"][0].value("// price", ""), "in coins");
 
     // A half-typed file keeps what the table had.
     writeLater(file, R"({ "cart": )");
     EXPECT_TRUE(lua.sync().empty());
     ASSERT_TRUE(vm.runString("assert(B.cart.slow == 0.25)", "kept.lua"));
+
+    // A missing or broken file: nil and why, never an error.
+    write(game / "data" / "teams.yml", "red: { main: 3 }\n");
+    const char* missing = R"(
+      local t, why = data.load("nope")
+      assert(t == nil and type(why) == "string", "a missing file is nil, why")
+      t, why = data.load("balance")
+      assert(t == B, "a broken file after a good load: the table it had")
+      assert(data.load("teams").red.main == 3, "a .yml file too")
+    )";
+    ASSERT_TRUE(vm.runString(missing, "missing.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+
+    // A new round (khy.restart, every script again) reads the files afresh: new tables.
+    writeLater(file, R"({ "cart": { "slow": 0.7 } })");
+    lua.forget();
+    const char* round = R"(
+      local fresh = data.load("balance")
+      assert(fresh ~= B and fresh.cart.slow == 0.7, "a new round: a new table from the file")
+    )";
+    ASSERT_TRUE(vm.runString(round, "round.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
 }
 #endif

@@ -2,12 +2,13 @@
 
 // data.* for Lua (khy/GameData.h, docs/api/lua/data.yaml): a game's structured content from its data/ files.
 //
-//   local B = data.load("balance")          -- data/balance.json as a table (the same table on every call)
+//   local B = assert(data.load("balance"))  -- data/balance.json as a table (the same table on every call), or nil, why
 //   for _, t in ipairs(B.tools) do ... end
 //   hook.Add("DataChanged", "me", function(name) if name == "balance" then rebuild() end end)
 //
 // When a loaded file changes on disk (the editor's Data panel, a text editor, a merge), its table is updated in
 // place, so code that kept the table, or a table inside it, reads the new values; then DataChanged(name) runs.
+// Keys starting with "//" are notes for people: never in the tables, and data.save keeps them in the file.
 
 #include <map>
 #include <string>
@@ -35,8 +36,11 @@ public:
     // Files that changed on disk: their tables take the new contents, then DataChanged(name) runs for each.
     // Returns the names it updated.
     std::vector<std::string> sync();
+    // A new round (every script loads again): the tables are let go, so data.load reads the files afresh.
+    void forget();
 
-    // JSON <-> Lua as data.* does it ({"x","y","z"} numbers only <-> Vec; [..] <-> a list; {..} <-> a table).
+    // JSON <-> Lua as data.* does it ({"x","y","z"} numbers only <-> Vec; [..] <-> a list; {..} <-> a table; "//"
+    // notes left out): ScriptVM::pushJson with Vecs.
     static void push(lua_State* L, const nlohmann::json& j);
     /// The Lua value at `index` as data.save writes it (a Vec as {"x","y","z"}, functions left out).
     static nlohmann::json toJson(lua_State* L, int index);

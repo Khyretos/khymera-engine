@@ -286,8 +286,11 @@ public:
     static nlohmann::json toJson(lua_State* L, int index);
     // JSON as a Lua value on the stack, the other way round: an object is a table by key, an array a table from 1, a
     // string, number or true/false itself, null nil. An object's keys starting with "//" are notes for people and are
-    // left out; deeper than 64 levels is nil. A game's data readers (cb.data, data.load) use it.
-    static void pushJson(lua_State* L, const nlohmann::json& j);
+    // left out; deeper than 64 levels is nil. A game's data readers (cb.data, data.load) use it. With `vecs`, an object of
+    // exactly numeric "x", "y" and "z" becomes a Vec (pushVec3), as data.load gives them.
+    static void pushJson(lua_State* L, const nlohmann::json& j, bool vecs = false);
+    // An object of exactly three numbers "x", "y" and "z": what pushJson(..., true) makes a Vec.
+    static bool jsonIsVec(const nlohmann::json& j);
 
     // Used by the internals; public for the C trampolines.
     void reportError(const std::string& source, const std::string& message, Error::Kind kind = Error::Kind::Error);

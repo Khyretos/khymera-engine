@@ -22,35 +22,6 @@ namespace khy::housekit {
 
 namespace {
 
-// A JSON value as a Lua value on the stack (house.layout's `data`: the file as written, the game's own keys too).
-void pushJsonValue(lua_State* L, const nlohmann::json& j, int depth = 0) {
-    if (depth > 32) { lua_pushnil(L); return; }
-    if (j.is_object()) {
-        lua_createtable(L, 0, static_cast<int>(j.size()));
-        for (auto it = j.begin(); it != j.end(); ++it) {
-            pushJsonValue(L, it.value(), depth + 1);
-            lua_setfield(L, -2, it.key().c_str());
-        }
-    } else if (j.is_array()) {
-        lua_createtable(L, static_cast<int>(j.size()), 0);
-        for (size_t i = 0; i < j.size(); ++i) {
-            pushJsonValue(L, j[i], depth + 1);
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
-        }
-    } else if (j.is_boolean()) {
-        lua_pushboolean(L, j.get<bool>() ? 1 : 0);
-    } else if (j.is_number_integer()) {
-        lua_pushinteger(L, j.get<lua_Integer>());
-    } else if (j.is_number()) {
-        lua_pushnumber(L, j.get<double>());
-    } else if (j.is_string()) {
-        const std::string& v = j.get_ref<const std::string&>();
-        lua_pushlstring(L, v.data(), v.size());
-    } else {
-        lua_pushnil(L);
-    }
-}
-
 void pushFlat(lua_State* L, glm::vec2 p, float y = 0.0f) { ScriptVM::pushVec3(L, glm::vec3(p.x, y, p.y)); }
 
 void pushRect(lua_State* L, const Rect& r) {
@@ -620,7 +591,7 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
         setInt(L, "pieces", sum.pieces);
         // the file itself as a Lua table: the streets, the lots as written (keys this does not read, such as a lot's
         // "first"), and the game's own keys (a park, a lake, speed bumps), so a game reads its town from this one call
-        pushJsonValue(L, nlohmann::json::parse(text.str(), nullptr, false));
+        ScriptVM::pushJson(L, nlohmann::json::parse(text.str(), nullptr, false));
         lua_setfield(L, -2, "data");
         return 1;
     });
