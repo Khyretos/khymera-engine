@@ -7,6 +7,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <initializer_list>
+#include <utility>
 #include <vector>
 
 namespace khy {
@@ -130,6 +132,88 @@ void addBlob(ModelMesh& mesh, const glm::vec3& at, float radius, const glm::vec2
         if (glm::dot(glm::cross(b - a, c - a), n) > 0.0f) mesh.indices.insert(mesh.indices.end(), { base, base + 1, base + 2 });
         else mesh.indices.insert(mesh.indices.end(), { base, base + 2, base + 1 });
     }
+}
+
+
+// One flat triangle, its normal facing `outward` (a point away from which the front face looks; flipped winding if needed).
+void addTri(ModelMesh& mesh, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const glm::vec3& outward) {
+    glm::vec3 n = glm::cross(b - a, c - a);
+    if (glm::length(n) < 1e-9f) return;
+    n = glm::normalize(n);
+    const bool flip = glm::dot(n, outward) < 0.0f;
+    if (flip) n = -n;
+    const uint32_t base = uint32_t(mesh.vertices.size());
+    for (const glm::vec3& p : { a, b, c }) {
+        ModelVertex vx;
+        vx.position = p;
+        vx.normal = n;
+        vx.uv = glm::vec2(0.5f);
+        mesh.vertices.push_back(vx);
+    }
+    if (flip) mesh.indices.insert(mesh.indices.end(), { base, base + 2, base + 1 });
+    else mesh.indices.insert(mesh.indices.end(), { base, base + 1, base + 2 });
+}
+
+// A single folded leaf (4 triangles, both sides): from `base` out along `dir`, `length` long and `width` wide, its middle rib
+// raised along `fold` so the two halves catch the light differently, as a real leaf does.
+void addLeaf(ModelMesh& mesh, const glm::vec3& base, const glm::vec3& dir, const glm::vec3& fold, float length, float width) {
+    const glm::vec3 side = glm::normalize(glm::cross(dir, fold) + glm::vec3(1e-5f));
+    const glm::vec3 tip = base + dir * length;
+    const glm::vec3 mid = base + dir * (length * 0.45f);
+    const glm::vec3 l = mid + side * (width * 0.5f) - fold * (width * 0.18f), r = mid - side * (width * 0.5f) - fold * (width * 0.18f);
+    addTri(mesh, base, l, tip, fold);
+    addTri(mesh, base, tip, r, fold);
+    addTri(mesh, base, tip, l, -fold);
+    addTri(mesh, base, r, tip, -fold);
+}
+
+// A stem: `sides`-sided tapered tube from a to b.
+void addStem(ModelMesh& mesh, const glm::vec3& a, const glm::vec3& b, float r0, float r1, int sides) {
+    const glm::vec3 ax = glm::normalize(b - a);
+    const glm::vec3 sd = glm::normalize(glm::cross(ax, std::abs(ax.y) < 0.9f ? glm::vec3(0, 1, 0) : glm::vec3(1, 0, 0)));
+    const glm::vec3 other = glm::cross(ax, sd);
+    for (int k = 0; k < sides; ++k) {
+        const float a0 = float(k) / float(sides) * 2.0f * kPi, a1 = float(k + 1) / float(sides) * 2.0f * kPi;
+        const glm::vec3 o0 = sd * std::cos(a0) + other * std::sin(a0), o1 = sd * std::cos(a1) + other * std::sin(a1);
+        const glm::vec3 p0 = a + o0 * r0, p1 = a + o1 * r0, q0 = b + o0 * r1, q1 = b + o1 * r1;
+        const glm::vec3 out = o0 + o1;
+        addTri(mesh, p0, p1, q1, out);
+        addTri(mesh, p0, q1, q0, out);
+    }
+}
+
+// What makes a bush style: its hull (the shape the leaf shell follows), cluster sizes, leaf count and colours.
+struct BushLook {
+    const char* name;
+    glm::vec3 hull[2];      // half sizes (m): x and z across, y the height of the hull (its foot just in the ground)
+    float boxiness;         // 0: an ellipsoid hull; 1: a clipped hedge (a rounded box)
+    float cluster[2];       // shell cluster radius (m)
+    glm::vec2 squash;       // cluster shape (x sideways, y up)
+    int shell;              // clusters on the shell
+    int leaves;             // single leaves sticking out
+    float leafLength[2];    // m
+    float leafUp;           // how much the leaves point up rather than straight out (wild: up like shoots)
+    glm::vec3 leaf[2];      // the mid leaf colour range
+    glm::vec3 flower[3];    // flower colours a seed picks from (flowering only)
+    int flowers;
+};
+
+const BushLook kBushes[kBushStyleCount] = {
+    { "round", { { 0.65f, 0.55f, 0.65f }, { 0.85f, 0.70f, 0.80f } }, 0.0f, { 0.20f, 0.30f }, { 1.0f, 0.85f }, 22, 36, { 0.20f, 0.30f }, 0.35f,
+      { { 0.24f, 0.44f, 0.15f }, { 0.33f, 0.52f, 0.17f } }, {}, 0 },
+    { "hedge", { { 1.10f, 0.50f, 0.45f }, { 1.40f, 0.62f, 0.55f } }, 0.85f, { 0.16f, 0.24f }, { 1.0f, 0.8f }, 30, 28, { 0.14f, 0.20f }, 0.25f,
+      { { 0.16f, 0.34f, 0.12f }, { 0.22f, 0.40f, 0.14f } }, {}, 0 },
+    { "flowering", { { 0.60f, 0.50f, 0.60f }, { 0.75f, 0.62f, 0.75f } }, 0.0f, { 0.18f, 0.26f }, { 1.0f, 0.85f }, 20, 26, { 0.18f, 0.26f }, 0.35f,
+      { { 0.20f, 0.40f, 0.15f }, { 0.28f, 0.47f, 0.17f } }, { { 0.92f, 0.45f, 0.62f }, { 0.96f, 0.92f, 0.88f }, { 0.98f, 0.82f, 0.30f } }, 18 },
+    { "wild", { { 0.55f, 0.65f, 0.55f }, { 0.75f, 0.85f, 0.70f } }, 0.0f, { 0.16f, 0.24f }, { 0.75f, 1.35f }, 18, 48, { 0.30f, 0.45f }, 0.75f,
+      { { 0.30f, 0.46f, 0.16f }, { 0.40f, 0.54f, 0.18f } }, {}, 0 },
+};
+
+// A point of the hull in direction d (unit): the ellipsoid, pulled toward a rounded box by boxiness (superellipse, power 2..6).
+glm::vec3 hullPoint(const glm::vec3& d, const glm::vec3& half, float boxiness) {
+    const float n = 2.0f + 4.0f * boxiness;
+    const float m = std::pow(std::pow(std::abs(d.x), n) + std::pow(std::abs(d.y), n) + std::pow(std::abs(d.z), n), 1.0f / n);
+    return (d / std::max(m, 1e-4f)) * half;
 }
 
 } // namespace
@@ -274,6 +358,116 @@ ModelData lowPolyTree(TreeSpecies species, uint32_t seed, const LowPolyTreeOptio
     d.meshes.push_back(std::move(wood));
     if (!dark.vertices.empty()) d.meshes.push_back(std::move(dark));
     if (!top.vertices.empty()) d.meshes.push_back(std::move(top));
+    return d;
+}
+
+const char* bushStyleName(BushStyle style) { return kBushes[std::clamp(int(style), 0, kBushStyleCount - 1)].name; }
+
+ModelData lowPolyBush(BushStyle style, uint32_t seed, const LowPolyBushOptions& options) {
+    const BushLook& look = kBushes[std::clamp(int(style), 0, kBushStyleCount - 1)];
+    Rng rng(uint64_t(seed) * 32u + uint64_t(style) + 7u);
+    const float size = std::clamp(options.size, 0.2f, 5.0f);
+    const int budget = std::max(options.maxTriangles, 80);
+    const glm::vec3 half = glm::mix(look.hull[0], look.hull[1], glm::vec3(rng.unit(), rng.unit(), rng.unit())) * size;
+    const glm::vec3 centre(0.0f, half.y * 0.92f, 0.0f); // the foot a little in the ground, so no gap shows under it
+    const bool flowering = look.flowers > 0;
+
+    // What fits: 3 to 5 inner masses (20 each), stems (5 sides x 2 each), then shell clusters (20), flowers (8), leaves (4).
+    const int masses = 3 + int(rng.unit() * 2.99f);
+    const int stems = 3 + int(rng.unit() * 2.99f);
+    int shell = look.shell, leaves = options.leaves >= 0 ? options.leaves : look.leaves, flowers = look.flowers;
+    auto cost = [&] { return masses * 20 + stems * 10 + shell * 20 + flowers * 8 + leaves * 4; };
+    while (cost() > budget && leaves > 0) leaves = std::max(0, leaves - 4);
+    while (cost() > budget && flowers > 0) flowers = std::max(0, flowers - 2);
+    while (cost() > budget && shell > 4) --shell;
+
+    ModelData d;
+    const glm::vec3 mid = glm::mix(look.leaf[0], look.leaf[1], rng.unit()) * rng.range(0.94f, 1.06f);
+    auto material = [](const char* name, const glm::vec3& c, float rough) {
+        ModelMaterial m;
+        m.name = name;
+        m.baseColor = glm::clamp(c, glm::vec3(0.0f), glm::vec3(1.0f));
+        m.roughness = rough;
+        return m;
+    };
+    d.materials = { material("stems", glm::vec3(0.30f, 0.22f, 0.14f), 0.9f), material("leaves dark", mid * 0.62f, 0.8f),
+                    material("leaves", mid, 0.75f), material("leaves light", mid * 1.30f + glm::vec3(0.03f, 0.04f, 0.0f), 0.75f) };
+    if (flowering) d.materials.push_back(material("flowers", look.flower[size_t(rng.unit() * 2.99f)], 0.6f));
+    ModelMesh stemMesh, dark, leafMesh, light, flowerMesh;
+    stemMesh.name = "stems";
+    stemMesh.foliage = FoliagePart::Trunk;
+    stemMesh.material = 0;
+    dark.name = "leaves dark";
+    leafMesh.name = "leaves";
+    light.name = "leaves light";
+    flowerMesh.name = "flowers";
+    for (ModelMesh* m : { &dark, &leafMesh, &light, &flowerMesh }) m->foliage = FoliagePart::Leaves;
+    dark.material = 1;
+    leafMesh.material = 2;
+    light.material = 3;
+    flowerMesh.material = 4;
+
+    // Stems from the ground into the bush (seen between the lowest clusters).
+    for (int k = 0; k < stems; ++k) {
+        const float a = (float(k) + rng.unit() * 0.6f) / float(stems) * 2.0f * kPi;
+        const glm::vec3 foot(std::cos(a) * half.x * 0.12f, -0.05f, std::sin(a) * half.z * 0.12f);
+        const glm::vec3 top(std::cos(a) * half.x * 0.45f, half.y * rng.range(0.7f, 1.0f), std::sin(a) * half.z * 0.45f);
+        addStem(stemMesh, foot, top, 0.035f * size, 0.015f * size, 5);
+    }
+    // The inner masses: big dark blobs that fill the bush, so no sky shows through between the shell clusters.
+    for (int k = 0; k < masses; ++k) {
+        const glm::vec3 o(rng.range(-0.35f, 0.35f) * half.x, rng.range(-0.2f, 0.25f) * half.y, rng.range(-0.35f, 0.35f) * half.z);
+        const float r = std::min({ half.x, half.y, half.z }) * rng.range(0.70f, 0.85f);
+        addBlob(dark, centre + o, r, glm::vec2(half.x / std::max(half.y, 0.05f) * 0.8f, 1.0f) * glm::vec2(1.0f, 0.95f), rng);
+    }
+    // The shell: clusters spread over the hull (a golden-angle spiral, jittered), the foot ring left out (it sits in the ground).
+    // Upper ones get the sunlit tone, the lowest ring the dark one.
+    auto onHull = [&](int k, int n, float jitter) {
+        const float y = 1.0f - (float(k) + 0.5f) / float(n) * 1.25f; // 1 .. -0.25: the top down to just under the middle
+        const float r = std::sqrt(std::max(0.0f, 1.0f - y * y));
+        const float a = float(k) * 2.39996323f + rng.range(-jitter, jitter);
+        const glm::vec3 dir = glm::normalize(glm::vec3(std::cos(a) * r, y, std::sin(a) * r));
+        return std::pair<glm::vec3, glm::vec3>(centre + hullPoint(dir, half, look.boxiness), dir);
+    };
+    for (int k = 0; k < shell; ++k) {
+        const auto [p, dir] = onHull(k, shell, 0.5f);
+        const float r = rng.range(look.cluster[0], look.cluster[1]) * size;
+        ModelMesh& m = dir.y > 0.45f ? light : (dir.y < -0.05f ? dark : leafMesh);
+        addBlob(m, p - dir * (r * 0.35f), r, look.squash, rng);
+    }
+    // Flowers: small octahedra on the upper shell, just out of the leaves.
+    for (int k = 0; k < flowers; ++k) {
+        const auto [p, dir] = onHull(k * 7 + 3, flowers * 7 + 6, 0.8f);
+        if (dir.y < -0.1f) continue;
+        const float r = rng.range(0.05f, 0.08f) * size;
+        const glm::vec3 c = p + dir * (look.cluster[1] * size * 0.55f);
+        const glm::vec3 v[6] = { c + glm::vec3(r, 0, 0), c - glm::vec3(r, 0, 0), c + glm::vec3(0, r * 0.6f, 0), c - glm::vec3(0, r * 0.6f, 0),
+                                 c + glm::vec3(0, 0, r), c - glm::vec3(0, 0, r) };
+        static const int f[8][3] = { { 0, 2, 4 }, { 4, 2, 1 }, { 1, 2, 5 }, { 5, 2, 0 }, { 0, 4, 3 }, { 4, 1, 3 }, { 1, 5, 3 }, { 5, 0, 3 } };
+        for (const auto& t : f) addTri(flowerMesh, v[t[0]], v[t[1]], v[t[2]], (v[t[0]] + v[t[1]] + v[t[2]]) / 3.0f - c);
+    }
+    // Single leaves out of the shell: they break the outline (the plain look of a smooth ball was the complaint).
+    for (int k = 0; k < leaves; ++k) {
+        const auto [p, dir] = onHull(k * 5 + 1, leaves * 5 + 4, 1.2f);
+        const glm::vec3 out = glm::normalize(glm::mix(dir, glm::vec3(0.0f, 1.0f, 0.0f), look.leafUp * rng.range(0.6f, 1.0f)));
+        const glm::vec3 fold = glm::normalize(glm::cross(glm::cross(out, glm::vec3(0, 1, 0)) + glm::vec3(1e-4f, 0, 0), out));
+        const float len = rng.range(look.leafLength[0], look.leafLength[1]) * size;
+        ModelMesh& m = dir.y > 0.35f ? light : leafMesh;
+        addLeaf(m, p - dir * (len * 0.25f), out, fold.y < 0.0f ? -fold : fold, len, len * 0.42f);
+    }
+
+    glm::vec3 lo(1e30f), hi(-1e30f);
+    for (const ModelMesh* m : { &stemMesh, &dark, &leafMesh, &light, &flowerMesh })
+        for (const ModelVertex& v : m->vertices) {
+            lo = glm::min(lo, v.position);
+            hi = glm::max(hi, v.position);
+        }
+    if (lo.x <= hi.x) {
+        d.boundsMin = lo;
+        d.boundsMax = hi;
+    }
+    for (ModelMesh* m : { &stemMesh, &dark, &leafMesh, &light, &flowerMesh })
+        if (!m->vertices.empty()) d.meshes.push_back(std::move(*m));
     return d;
 }
 

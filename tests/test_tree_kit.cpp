@@ -69,3 +69,46 @@ TEST(TreeKit, SpeciesLookDifferent) {
     EXPECT_GT(spruceRatio, willowRatio);
     EXPECT_STRNE(treeSpeciesName(TreeSpecies::Oak), treeSpeciesName(TreeSpecies::Pine));
 }
+
+TEST(BushKit, EveryStyleAndSeedIsADifferentBushWithinItsBudget) {
+    std::set<std::string> seen;
+    for (int s = 0; s < kBushStyleCount; ++s)
+        for (uint32_t seed = 1; seed <= 6; ++seed) {
+            const ModelData m = lowPolyBush(BushStyle(s), seed);
+            const size_t tris = modelTriangleCount(m);
+            EXPECT_LE(tris, 900u) << bushStyleName(BushStyle(s)) << " seed " << seed;
+            EXPECT_GE(tris, 300u) << bushStyleName(BushStyle(s)) << " seed " << seed << " is as plain as the bush it replaces";
+            ASSERT_GE(m.meshes.size(), 3u) << "stems and at least two leaf tones";
+            EXPECT_EQ(m.meshes[0].foliage, FoliagePart::Trunk);
+            for (const ModelMesh& mesh : m.meshes) {
+                ASSERT_EQ(mesh.indices.size() % 3, 0u);
+                ASSERT_LT(size_t(mesh.material), m.materials.size());
+                for (const uint32_t i : mesh.indices) ASSERT_LT(i, mesh.vertices.size());
+                for (const ModelVertex& v : mesh.vertices) EXPECT_NEAR(glm::length(v.normal), 1.0f, 1e-3f);
+            }
+            EXPECT_LT(m.boundsMin.y, 0.0f) << "its foot is in the ground, no gap under it";
+            EXPECT_GT(m.boundsMax.y, 0.5f);
+            EXPECT_LT(m.boundsMax.y, 2.5f);
+            seen.insert(fingerprint(m));
+        }
+    EXPECT_EQ(seen.size(), size_t(kBushStyleCount * 6));
+}
+
+TEST(BushKit, StylesHaveTheirOwnShapeAndOnlyTheFloweringOneFlowers) {
+    const ModelData hedge = lowPolyBush(BushStyle::Hedge, 1), round = lowPolyBush(BushStyle::Round, 1), wild = lowPolyBush(BushStyle::Wild, 1);
+    auto across = [](const ModelData& m) { return (m.boundsMax.x - m.boundsMin.x) / std::max(m.boundsMax.y - m.boundsMin.y, 0.1f); };
+    EXPECT_GT(across(hedge), across(round)) << "a hedge is long and low";
+    EXPECT_LT(across(wild), across(hedge));
+    EXPECT_EQ(lowPolyBush(BushStyle::Flowering, 1).materials.size(), 5u);
+    EXPECT_EQ(round.materials.size(), 4u);
+    EXPECT_EQ(fingerprint(lowPolyBush(BushStyle::Round, 3)), fingerprint(lowPolyBush(BushStyle::Round, 3))) << "same seed, same bush";
+}
+
+TEST(BushKit, ASmallBudgetDropsLeavesFirstAndSizeScales) {
+    LowPolyBushOptions small;
+    small.maxTriangles = 250;
+    EXPECT_LE(modelTriangleCount(lowPolyBush(BushStyle::Wild, 2, small)), 250u);
+    LowPolyBushOptions big;
+    big.size = 2.0f;
+    EXPECT_GT(lowPolyBush(BushStyle::Round, 2, big).boundsMax.y, lowPolyBush(BushStyle::Round, 2).boundsMax.y * 1.6f);
+}

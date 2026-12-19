@@ -26,6 +26,25 @@ struct LowPolyTreeOptions {
 const char* treeSpeciesName(TreeSpecies species);
 // The low-poly tree of a species and seed, its foot at the origin, +Y up, metres (a tree is 3 to 11 m tall).
 ModelData lowPolyTree(TreeSpecies species, uint32_t seed, const LowPolyTreeOptions& options = {});
+// Our own low-poly bushes (Kees 2026-12-19: Synty's basic bushes look too plain beside the trees; keep the low-poly style, add
+// detail): a few dark inner masses, a shell of smaller faceted leaf clusters in three tones (shaded under, mid, sunlit on top), single
+// folded leaves sticking out of the shell so the outline is broken rather than a smooth ball, short stems at the foot, and flowers on
+// the flowering style. One mesh per material, flat-shaded, 300 to 900 triangles. The same style and seed give the same bush.
+enum class BushStyle : uint8_t { Round, Hedge, Flowering, Wild };
+// How many bush styles there are.
+constexpr int kBushStyleCount = 4;
+
+// Limits and looks for one bush; every field has a working default.
+struct LowPolyBushOptions {
+    int maxTriangles = 900;  // the bush never has more: leaves go first, then outer clusters
+    float size = 1.0f;       // scales the style's own size (a round bush is about 1.2 m tall at 1)
+    int leaves = -1;         // single leaves on the shell (-1: the style's own count)
+};
+
+// A style's name ("round", "hedge", "flowering", "wild").
+const char* bushStyleName(BushStyle style);
+// The low-poly bush of a style and seed, its foot at the origin, +Y up, metres.
+ModelData lowPolyBush(BushStyle style, uint32_t seed, const LowPolyBushOptions& options = {});
 // Triangles in all meshes of a model.
 size_t modelTriangleCount(const ModelData& model);
 

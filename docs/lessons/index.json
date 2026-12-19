@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 163
+   "count": 179
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -80,7 +80,7 @@
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
-   "count": 29
+   "count": 30
   }
  },
  "kinds": [
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 666,
+ "count": 683,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1234,6 +1234,9 @@
   "G484": [
    "editor/floating-panels-were-see-through"
   ],
+  "G497": [
+   "editor/a-game-adds-its-own-editor-panels"
+  ],
   "G498": [
    "platforms/hud-editor-name-chips-kept-apart",
    "platforms/hud-editor-parts-kept-apart",
@@ -1388,6 +1391,9 @@
   "G764": [
    "editor/count-every-button-in-a-row"
   ],
+  "G774": [
+   "editor/the-clip-viewers-bone-rows-have-an-eye-and-a-lock"
+  ],
   "G779": [
    "editor/components-row-wraps-when-narrow"
   ],
@@ -1420,6 +1426,9 @@
   "G839": [
    "editor/count-list-room-in-the-rows-it-draws"
   ],
+  "G898": [
+   "process/a-hot-reload-hands-over-the-world-not-the-code"
+  ],
   "G899": [
    "assets/baked-scenes-dropped-the-editors-fields",
    "editor/a-flat-piece-lands-over-the-surface-and-names-stay",
@@ -1434,6 +1443,7 @@
    "editor/a-scratch-scene-leaves-the-game-as-it-was",
    "editor/a-scripts-level-moves-into-the-scene-by-place",
    "editor/a-towns-houses-are-edited-by-lot-not-copied",
+   "editor/delete-says-when-a-box-was-made-twice-and-undo-keeps-sleepers",
    "editor/every-border-one-pixel-every-tree-its-lines",
    "editor/hide-is-only-the-picture-and-a-cut-away-shows-inside",
    "editor/kit-pieces-snap-corner-to-corner",
@@ -1454,6 +1464,42 @@
   ],
   "G905": [
    "ui/a-bar-beside-a-panel-stops-where-the-panel-starts"
+  ],
+  "G906": [
+   "editor/a-breakable-moved-into-the-scene-hands-its-id-over",
+   "editor/breakables-move-into-the-scene-as-wreck-files"
+  ],
+  "G917": [
+   "editor/a-click-on-the-ground-picks-the-terrain-row"
+  ],
+  "G921": [
+   "editor/a-dragged-asset-shows-its-ghost-box-and-place-names-it"
+  ],
+  "G923": [
+   "editor/h-isolates-the-picked-things-in-the-view",
+   "editor/isolate-in-the-tree-and-restored-after-undoing-a-delete",
+   "editor/the-plans-button-is-named-and-a-house-menu-leads-to-it"
+  ],
+  "G924": [
+   "editor/the-settle-check-finds-props-placed-into-each-other"
+  ],
+  "G925": [
+   "editor/the-terrain-panels-undo-takes-back-only-the-land"
+  ],
+  "G926": [
+   "editor/the-assets-list-shows-size-and-pivot"
+  ],
+  "G930": [
+   "editor/colliders-and-invisible-walls-show-name-and-resize"
+  ],
+  "G931": [
+   "editor/isolate-in-the-tree-and-restored-after-undoing-a-delete"
+  ],
+  "G932": [
+   "editor/drag-the-sun-rays-knob-to-aim-the-sun"
+  ],
+  "G933": [
+   "editor/tab-picks-the-next-thing-under-the-mouse"
   ],
   "M2": [
    "feel/game-vision"
@@ -8266,6 +8312,35 @@
    "words": 95
   },
   {
+   "id": "editor/a-breakable-moved-into-the-scene-hands-its-id-over",
+   "title": "A breakable moved into the scene hands its id over to the game's scripts",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G906"
+   ],
+   "tags": [
+    "editor",
+    "scene",
+    "breakables",
+    "scripting"
+   ],
+   "what": "After Move into Scene, a house became a new breakable from scenes/parts with new ids, so a game that follows its houses by id (KD's jobs and medals) lost the moved house.",
+   "why": "KD thread asked for a handover after G906; the original is only deleted by key, so its id is still known.",
+   "how": "editor_placed.json sceneWrecks maps file -> original key. ScriptModule::addSceneWreck runs hook BreakableHandover({old id}, new ids, key) each time the copy is put back (also at start); removeSceneWreck (Ctrl+Z) runs it the other way.",
+   "purpose": "Moving a game's breakable into the scene never breaks the game logic that follows it.",
+   "source": "EDITOR, KD handover ask 19 Dec",
+   "proof": [
+    "engine/src/modules/ScriptModule.cpp",
+    "engine/src/EditorEdits.cpp",
+    "tests/test_editor_edits.cpp"
+   ],
+   "path": "editor/a-breakable-moved-into-the-scene-hands-its-id-over.md",
+   "words": 10
+  },
+  {
    "id": "editor/a-click-on-a-script-opens-it-and-any-model-can-get-one",
    "title": "A click on a script opens it in the Code view; any model gets a script from its menu",
    "area": "editor",
@@ -8296,6 +8371,38 @@
    ],
    "path": "editor/a-click-on-a-script-opens-it-and-any-model-can-get-one.md",
    "words": 68
+  },
+  {
+   "id": "editor/a-click-on-the-ground-picks-the-terrain-row",
+   "title": "A click on the ground picks the Terrain row, and its eye hides the land",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G917"
+   ],
+   "tags": [
+    "editor",
+    "terrain",
+    "picking",
+    "visibility",
+    "usability"
+   ],
+   "what": "On the KD level a click on the road or ground picked nothing or a loose \"Mesh 10 (Scripts, own material)\": a land chunk the editor listed as its own mesh. Delete and the eye on it did nothing, and the eye on the Terrain row only flipped its icon.",
+   "why": "LIST tier-1 row G917; real-click check on the KD level 19 Dec.",
+   "how": "ScriptTerrain names its chunk meshes (Terrain chunk N (made by look.lua)), hides them with setHidden, and drawsWith(mesh) lets the scene list leave them out. pickAt casts a physics ray at the land's own body when nothing else is hit and picks the Terrain row. The row's eye calls setHidden with an undo step.",
+   "purpose": "Every surface in the view answers a click with a row whose Delete and eye work, or that says which script made it.",
+   "source": "EDITOR, LIST tier-1 rows 19 Dec",
+   "proof": [
+    "engine/src/ScriptTerrain.cpp",
+    "engine/src/modules/EditorViewport.cpp",
+    "engine/src/modules/EditorWatchUi.cpp",
+    "engine/src/modules/EditorModule.cpp",
+    "tests/test_script_terrain_world.cpp"
+   ],
+   "path": "editor/a-click-on-the-ground-picks-the-terrain-row.md",
+   "words": 14
   },
   {
    "id": "editor/a-colour-field-too-narrow-shows-hex",
@@ -8351,6 +8458,33 @@
    "words": 56
   },
   {
+   "id": "editor/a-dragged-asset-shows-its-ghost-box-and-place-names-it",
+   "title": "A dragged asset shows its ghost box, and Place names the picked model",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G921"
+   ],
+   "tags": [
+    "editor",
+    "assets",
+    "placing",
+    "usability"
+   ],
+   "what": "Dragging a sign's thumbnail dropped a 37 m dirt ramp, and Place put down the sign picked before instead of the road tile just clicked: nothing showed which asset, or how big, until it had landed.",
+   "why": "LIST tier-1 row G921; tester usability log 19 Dec rows 21 and 28.",
+   "how": "builderOverlay measures the dragged asset once (a copy spawned and removed at once, its instanceBounds) and draws its box with the bottom on the landing spot, plus its size in metres. The Place button reads Place <model name> with a ###placePicked id.",
+   "purpose": "You see what you are about to put down, and its size, before it lands.",
+   "source": "EDITOR, LIST tier-1 rows 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorBuilderUi.cpp"
+   ],
+   "path": "editor/a-dragged-asset-shows-its-ghost-box-and-place-names-it.md",
+   "words": 13
+  },
+  {
    "id": "editor/a-flat-piece-lands-over-the-surface-and-names-stay",
    "title": "A placed tile lands 2 cm over the surface; body numbers stay; plans pick breakables",
    "area": "editor",
@@ -8378,6 +8512,36 @@
    ],
    "path": "editor/a-flat-piece-lands-over-the-surface-and-names-stay.md",
    "words": 10
+  },
+  {
+   "id": "editor/a-game-adds-its-own-editor-panels",
+   "title": "A game adds its own editor panels from C++ or Lua; game-specific panels are opt-in",
+   "area": "editor",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G497"
+   ],
+   "tags": [
+    "editor",
+    "panels",
+    "scripting",
+    "engine-first"
+   ],
+   "what": "Every panel lived in the engine's editor, so one game's tool (Weapon Styles) showed in every project and a new game tool meant an engine rebuild.",
+   "why": "LIST row G497, moved up for the engine-first editor generality (Kees 19 Dec).",
+   "how": "khy/EditorPanels.h: EditorPanel base class + registerEditorPanel for a game's C++; editor.panel{settings=, buttons=} for Lua (tune rows, hook EditorPanel); game.json editorPanels ticks opt-in panels (Weapon Styles) in Game settings.",
+   "purpose": "The engine's editor stays general while each game brings the tools it needs, without a rebuild.",
+   "source": "EDITOR, LIST rows 19 Dec",
+   "proof": [
+    "engine/include/khy/EditorPanels.h",
+    "engine/src/EditorPanels.cpp",
+    "engine/src/modules/EditorGamePanelsUi.cpp",
+    "tests/test_editor_panels.cpp"
+   ],
+   "path": "editor/a-game-adds-its-own-editor-panels.md",
+   "words": 9
   },
   {
    "id": "editor/a-games-switches-sit-on-its-script",
@@ -9558,6 +9722,36 @@
    "words": 100
   },
   {
+   "id": "editor/breakables-move-into-the-scene-as-wreck-files",
+   "title": "Breakables move into the scene as wreck files the scene puts back",
+   "area": "editor",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G906"
+   ],
+   "tags": [
+    "editor",
+    "scenes",
+    "breakables",
+    "level-content"
+   ],
+   "what": "Move into Scene took models, boxes and lights but left breakable houses with their script, so a level's houses stayed script content the editor could not own.",
+   "why": "LIST row G906 (TOP); user rule 19 Dec 16:21 NL: only terrain comes from scripts, everything else is editor scene content.",
+   "how": "A breakable row is saved as it lies with saveWreckFile into scenes/parts/<key>.json; ScriptModule::addSceneWreck loads it (source scene) and keeps it in editor_placed.json sceneWrecks, put back at every start; the original goes by its key in removedBodies. Undo removes the copy and brings the original back.",
+   "purpose": "Every breakable in a level can become the level's own content, edited and saved with the scene.",
+   "source": "EDITOR, LIST rows 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorScenesUi.cpp",
+    "engine/src/modules/ScriptModule.cpp",
+    "engine/src/EditorEdits.cpp",
+    "tests/test_editor_edits.cpp"
+   ],
+   "path": "editor/breakables-move-into-the-scene-as-wreck-files.md",
+   "words": 13
+  },
+  {
    "id": "editor/clip-toolbar-wraps-and-code-models-hide",
    "title": "Clip Viewer toolbar wraps instead of overlapping; the tree eye hides code-made models",
    "area": "editor",
@@ -9672,6 +9866,38 @@
    "kees": "I press control plus and the whole UI is scaled; I would like a code editor toolbar where you can just scale things in there.",
    "path": "editor/code-view-has-its-own-zoom.md",
    "words": 20
+  },
+  {
+   "id": "editor/colliders-and-invisible-walls-show-name-and-resize",
+   "title": "Colliders and invisible walls show, say what they are and take size handles",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G930"
+   ],
+   "tags": [
+    "editor",
+    "physics",
+    "colliders",
+    "invisible-walls",
+    "usability"
+   ],
+   "what": "On the KD level the invisible walls could not be seen, \"Invisible wall 1\" was really a 120 m floor slab, its Centre and Half size were greyed, and a picked body showed nothing when Outlines had been switched off earlier.",
+   "why": "LIST tier-1 row G930; tester usability log 19 Dec rows 38 and 45.",
+   "how": "Toolbar toggle Show colliders + invisible walls (prefs showColliders) draws every box near the camera, invisible ones magenta and clickable. colliderName names them Floor, Ceiling, Wall north/south/east/west or Block. ScriptModule::sizeBody resizes a script's static box, kept as sizedBodies; the Scale handles and the Inspector's Half size use it.",
+   "purpose": "Where the level stops you can be seen, picked, named and fixed in the editor, with no script edit.",
+   "source": "EDITOR, LIST tier-1 rows 19 Dec",
+   "proof": [
+    "engine/src/EditorEdits.cpp",
+    "engine/src/modules/EditorViewport.cpp",
+    "engine/src/modules/EditorInspector.cpp",
+    "engine/src/modules/ScriptModule.cpp",
+    "tests/test_editor_edits.cpp"
+   ],
+   "path": "editor/colliders-and-invisible-walls-show-name-and-resize.md",
+   "words": 15
   },
   {
    "id": "editor/collision-layers-come-from-the-body-description",
@@ -9800,6 +10026,34 @@
    "words": 312
   },
   {
+   "id": "editor/delete-says-when-a-box-was-made-twice-and-undo-keeps-sleepers",
+   "title": "Delete says when a box was made twice; its undo puts woken bodies back to sleep",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "delete",
+    "undo",
+    "physics",
+    "usability"
+   ],
+   "what": "Deleting one invisible wall took two rows away with no word why, and deleting a floor woke 108 bodies that stayed awake after Ctrl+Z.",
+   "why": "Tester usability log 19 Dec row 39 (the renumbering part was fixed earlier with stable body numbers).",
+   "how": "A static body is deleted by its key (place and size in cm), so a box a script made twice in the same place goes twice: the status line now says how many went. The delete step keeps the bodies awake before it; its undo, while paused, puts every body that woke since back to sleep.",
+   "purpose": "A delete and its undo leave the level as it was, and the count of rows that go is explained.",
+   "source": "EDITOR, tester usability log 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorBuilderUi.cpp"
+   ],
+   "path": "editor/delete-says-when-a-box-was-made-twice-and-undo-keeps-sleepers.md",
+   "words": 14
+  },
+  {
    "id": "editor/demo-panel-live-text-showed-unplaced",
    "title": "The demo panel's live readouts showed as a word-wrapped column while the panel was hidden",
    "area": "editor",
@@ -9888,6 +10142,35 @@
    "purpose": "The list always shows where you are, like an editor's file tree revealing the open file.",
    "path": "editor/docs-list-follows-a-link.md",
    "words": 21
+  },
+  {
+   "id": "editor/drag-the-sun-rays-knob-to-aim-the-sun",
+   "title": "Drag the sun ray's knob in the view to aim the sun",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G932"
+   ],
+   "tags": [
+    "editor",
+    "lighting",
+    "gizmo",
+    "usability"
+   ],
+   "what": "The picked sun showed rings and a line the way its light goes, but the line itself could not be grabbed: aiming meant turning rings or typing angles.",
+   "why": "LIST row G932; tester usability log 19 Dec row 40.",
+   "how": "A knob at the line's sun end. Dragging it puts the end where the mouse ray meets a 1.5 m sphere round the handle (editor::sunTravelsFromGrab), sets the light through the gizmo's own setter and pushes one undo step on release.",
+   "purpose": "You aim the sun by pointing where the light should come from.",
+   "source": "EDITOR, LIST rows 19 Dec",
+   "proof": [
+    "engine/src/EditorView.cpp",
+    "engine/src/modules/EditorViewport.cpp",
+    "tests/test_editor_view.cpp"
+   ],
+   "path": "editor/drag-the-sun-rays-knob-to-aim-the-sun.md",
+   "words": 10
   },
   {
    "id": "editor/editor-read-every-project-file-each-frame",
@@ -10289,6 +10572,35 @@
    "words": 257
   },
   {
+   "id": "editor/h-isolates-the-picked-things-in-the-view",
+   "title": "H isolates the picked things in the Scene view, for the picture only",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G923"
+   ],
+   "tags": [
+    "editor",
+    "isolate",
+    "breakables",
+    "usability"
+   ],
+   "what": "A house's furniture could not be seen or worked on: right-click on a house had no Isolate, and hiding things to get at it was saved with the level.",
+   "why": "LIST tier-1 row G923; tester usability log 19 Dec rows 29 and 30.",
+   "how": "setIsolated fades every other model to sight opacity 0 (instanceVisible untouched, so Save and the tree eye are unchanged), ScriptModule::setIsolated skips other script bodies in the draw list and ScriptBreakables::setOnly leaves other breakables' pieces out; pickAt only sees what is kept. H, the right-click menu, and Play turn it off.",
+   "purpose": "One thing inside a crowded level can be looked at and edited alone, without changing the level.",
+   "source": "EDITOR, LIST tier-1 rows 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorViewport.cpp",
+    "engine/src/ScriptBreakables.cpp",
+    "engine/src/modules/ScriptModule.cpp"
+   ],
+   "path": "editor/h-isolates-the-picked-things-in-the-view.md",
+   "words": 8
+  },
+  {
    "id": "editor/handles-over-a-running-game",
    "title": "Editor handles over a running game without the game noticing",
    "area": "editor",
@@ -10536,6 +10848,35 @@
    ],
    "path": "editor/interactions-per-asset.md",
    "words": 343
+  },
+  {
+   "id": "editor/isolate-in-the-tree-and-restored-after-undoing-a-delete",
+   "title": "Isolate in the Scene tree's menu; undoing a delete says Restored",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G923",
+    "G931"
+   ],
+   "tags": [
+    "editor",
+    "scene-tree",
+    "undo",
+    "usability"
+   ],
+   "what": "A house's right-click menu in the Scene tree had no Isolate, and after Ctrl+Z on a delete the banner said \"Undone: Delete ...\", which read as if the thing had gone.",
+   "why": "LIST rows G923 and G931 remainders; tester usability log 19 Dec rows 30 and 39.",
+   "how": "The tree's menu has Isolate / Show Everything for models, bodies and breakables (picks the row, then setIsolated). EditorModule::undo writes \"Restored <thing>: it is back\" when the step taken back was a Delete.",
+   "purpose": "What the editor says after an action matches what happened to the thing.",
+   "source": "EDITOR, LIST rows 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorShellUi.cpp",
+    "engine/include/khy/modules/EditorModule.h"
+   ],
+   "path": "editor/isolate-in-the-tree-and-restored-after-undoing-a-delete.md",
+   "words": 12
   },
   {
    "id": "editor/kit-pieces-snap-corner-to-corner",
@@ -12015,6 +12356,33 @@
    "words": 10
   },
   {
+   "id": "editor/tab-picks-the-next-thing-under-the-mouse",
+   "title": "Tab picks the next thing under the mouse in the Scene view",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G933"
+   ],
+   "tags": [
+    "editor",
+    "picking",
+    "keyboard",
+    "usability"
+   ],
+   "what": "Furniture inside a house or behind a wall could only be reached by clicking the same spot again, which nobody guesses; the tester asked for Tab to cycle stacked things.",
+   "why": "LIST tier-1 row G933; tester usability log 19 Dec row 48.",
+   "how": "With the mouse over the Scene view and no text field active, Tab runs the pick under the mouse and takes the thing after the current pick in m_underMouse (nearest first), with a status line naming it and its place in the stack.",
+   "purpose": "Anything stacked under the mouse can be picked from the keyboard, with no hunting for an empty spot.",
+   "source": "EDITOR, LIST tier-1 rows 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorViewport.cpp"
+   ],
+   "path": "editor/tab-picks-the-next-thing-under-the-mouse.md",
+   "words": 14
+  },
+  {
    "id": "editor/tags-per-copy",
    "title": "Tags per copy - one generated piece can be garbage while its asset is not",
    "area": "editor",
@@ -12133,6 +12501,36 @@
    ],
    "path": "editor/the-asset-grid-stays-put-and-names-show-their-end.md",
    "words": 10
+  },
+  {
+   "id": "editor/the-assets-list-shows-size-and-pivot",
+   "title": "The Assets list shows each model's size and where its pivot sits",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G926"
+   ],
+   "tags": [
+    "editor",
+    "assets",
+    "thumbnails",
+    "usability"
+   ],
+   "what": "30 Synty road tiles looked alike in the Assets panel, and nothing said their pivot was a corner, so typed positions never lined up and turning swung them about a corner.",
+   "why": "LIST row G926; tester usability log 19 Dec rows 15 and 16.",
+   "how": "ThumbnailModule keeps each model's box (boxOf, saved as <picture>.box beside the cached PNG). List rows show the size in metres; tips add pivotSpot (EditorEdits). An orange dot marks the pivot of a picked or dragged model.",
+   "purpose": "You can tell similar kit pieces apart and see what point you move and turn.",
+   "source": "EDITOR, LIST rows 19 Dec",
+   "proof": [
+    "engine/src/modules/ThumbnailModule.cpp",
+    "engine/src/EditorEdits.cpp",
+    "tests/test_editor_edits.cpp",
+    "tests/test_thumbnails.cpp"
+   ],
+   "path": "editor/the-assets-list-shows-size-and-pivot.md",
+   "words": 11
   },
   {
    "id": "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor",
@@ -12281,6 +12679,33 @@
    ],
    "path": "editor/the-click-that-focuses-the-window-acts.md",
    "words": 10
+  },
+  {
+   "id": "editor/the-clip-viewers-bone-rows-have-an-eye-and-a-lock",
+   "title": "The Clip Viewer's bone rows have an eye and a lock, like the Scene tree",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G774"
+   ],
+   "tags": [
+    "editor",
+    "animation",
+    "clip-viewer",
+    "usability"
+   ],
+   "what": "In the Clip Viewer a busy hand or face rig could not be thinned out: every joint was drawn and every click could land on a neighbour.",
+   "why": "LIST row G774 (14 Dec), next EDITOR row 19 Dec.",
+   "how": "ClipViewState keeps hiddenBones and lockedBones by name. Rows get eye and lock buttons. The overlay skips hidden bones and leaves hidden and locked joints out of the pick list. The row's limit marker became an angle, so a lock always means the pick lock.",
+   "purpose": "The same eye and lock work on every list of things in the editor.",
+   "source": "EDITOR, LIST rows 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorClipUi.cpp"
+   ],
+   "path": "editor/the-clip-viewers-bone-rows-have-an-eye-and-a-lock.md",
+   "words": 13
   },
   {
    "id": "editor/the-editor-opens-at-1080p",
@@ -12432,6 +12857,65 @@
    "words": 5
   },
   {
+   "id": "editor/the-plans-button-is-named-and-a-house-menu-leads-to-it",
+   "title": "The plans button says Plans / colliders, and a house's tree menu leads to it",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G923"
+   ],
+   "tags": [
+    "editor",
+    "toolbar",
+    "scene-tree",
+    "usability"
+   ],
+   "what": "The blueprint layout was the tester's best view for houses, but it was an unlabelled toolbar icon, and nothing in a house's Scene tree menu pointed to it.",
+   "why": "LIST row G923 rest; tester usability log 19 Dec row 47.",
+   "how": "The toolbar button shows the text Plans / colliders (sameLineIfFits). The Scene tree menu of a model or breakable has See inside (cut away) and See inside on the plans, as the view's menu has.",
+   "purpose": "A view that helps can be found by someone who never read the docs.",
+   "source": "EDITOR, LIST rows 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorViewport.cpp",
+    "engine/src/modules/EditorShellUi.cpp"
+   ],
+   "path": "editor/the-plans-button-is-named-and-a-house-menu-leads-to-it.md",
+   "words": 16
+  },
+  {
+   "id": "editor/the-settle-check-finds-props-placed-into-each-other",
+   "title": "The settle check finds props placed into each other; F into a house cuts away",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G924"
+   ],
+   "tags": [
+    "editor",
+    "physics",
+    "breakables",
+    "framing",
+    "usability"
+   ],
+   "what": "Shed furniture burst out on Play with no warning, F on it put the camera in the roof, and its Inspector showed no collision and \"Moving: awake\" while paused.",
+   "why": "LIST tier-1 row G924; tester usability log 19 Dec row 31.",
+   "how": "overlappingBoxes (separating axes on turned boxes, a sweep on x, same breakable and never-moving pairs left out) runs from right-click > Find overlapping things and picks the first moving one. frameSelection casts a ray back to the camera and turns Cut away on when walls are in the way. The Breakable section says Collision and paused.",
+   "purpose": "Overlaps are found and fixed in the editor before Play, and things inside houses can be framed and read.",
+   "source": "EDITOR, LIST tier-1 rows 19 Dec",
+   "proof": [
+    "engine/src/EditorEdits.cpp",
+    "engine/src/modules/EditorViewport.cpp",
+    "engine/src/modules/EditorWatchUi.cpp",
+    "tests/test_editor_edits.cpp"
+   ],
+   "path": "editor/the-settle-check-finds-props-placed-into-each-other.md",
+   "words": 13
+  },
+  {
    "id": "editor/the-studio-library-is-a-tree",
    "title": "The Animation Studio library is a tree: folders, arrows and icons",
    "area": "editor",
@@ -12459,6 +12943,33 @@
    ],
    "path": "editor/the-studio-library-is-a-tree.md",
    "words": 30
+  },
+  {
+   "id": "editor/the-terrain-panels-undo-takes-back-only-the-land",
+   "title": "The Terrain panel's Undo takes back only the land's own steps",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G925"
+   ],
+   "tags": [
+    "editor",
+    "terrain",
+    "undo",
+    "usability"
+   ],
+   "what": "The Terrain panel's Undo was Ctrl+Z: with a model moved after a brush stroke, it took back the move, not the stroke.",
+   "why": "LIST row G925; tester usability log 19 Dec row 8 (the Undo History list itself came with click fails batch 1).",
+   "how": "The panel's Undo and Redo are enabled only when the next step's label starts with Terrain; greyed, their tip names the step that is next and points to Edit > Undo.",
+   "purpose": "A button in a panel changes only what that panel is about.",
+   "source": "EDITOR, LIST rows 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorTerrainUi.cpp"
+   ],
+   "path": "editor/the-terrain-panels-undo-takes-back-only-the-land.md",
+   "words": 10
   },
   {
    "id": "editor/the-ui-page-stays-in-front",
@@ -18806,6 +19317,34 @@
    "proof": [],
    "path": "process/a-game-that-cannot-be-finished-is-a-state-search.md",
    "words": 82
+  },
+  {
+   "id": "process/a-hot-reload-hands-over-the-world-not-the-code",
+   "title": "A hot reload hands over what the code holds and takes back only the code itself",
+   "area": "process",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G898"
+   ],
+   "tags": [
+    "hot-reload",
+    "carry",
+    "cart",
+    "engine-first"
+   ],
+   "what": "KD's hot library restarted the level on every C++ reload: the old build let go of the held piece and removed the barrows, so a change to the carry or the barrow could not be tried on the same piece.",
+   "why": "LIST row G898, out of LATER: keep playing across a reload of the KD code.",
+   "how": "hotSave writes every carry and cart field (KdHotState.h put/take; tunables only when off their default) and marks the hand-over; shutdown then only releases carry.*/cart.* and the player's handsOn lambda; hotLoad reads them back and sets handsOn again. KHY_OPTION_KD_HOT_RESTART=1 = old restart.",
+   "source": "EDITOR, LIST rows 19 Dec",
+   "proof": [
+    "games/kreative_destruction/src/KdHotState.h",
+    "games/kreative_destruction/src/hot/KdGameplay.cpp",
+    "tests/test_kd_hot_state.cpp"
+   ],
+   "path": "process/a-hot-reload-hands-over-the-world-not-the-code.md",
+   "words": 54
   },
   {
    "id": "process/a-kids-menu-is-a-state-machine-of-six-inputs",

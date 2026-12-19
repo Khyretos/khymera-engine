@@ -1625,6 +1625,40 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         lua_pushinteger(L, lua_Integer(m_models->add(lowPolyTree(TreeSpecies(species), seed, o), key)));
         return 1;
     });
+    // terrain.bushKit{style, seed, size, maxTriangles, leaves} -> model: one of the kit's low-poly bushes (khy/TreeKit.h), to place
+    // with terrain.scatter{model =} or models.spawn. style is "round", "hedge", "flowering", "wild" or 1..4.
+    vm.registerFunction("terrain", "bushKit", [this](lua_State* L) {
+        if (!m_models) return luaL_error(L, "terrain.bushKit: this game has no models module");
+        if (!lua_isnoneornil(L, 1) && !lua_istable(L, 1)) return luaL_error(L, "terrain.bushKit: the argument is a table {style =, seed =, size =, maxTriangles =, leaves =}");
+        if (lua_isnoneornil(L, 1)) {
+            lua_settop(L, 0);
+            lua_newtable(L);
+        }
+        int style = 0;
+        lua_getfield(L, 1, "style");
+        if (lua_type(L, -1) == LUA_TNUMBER) {
+            style = std::clamp(int(lua_tointeger(L, -1)) - 1, 0, kBushStyleCount - 1);
+        } else if (lua_type(L, -1) == LUA_TSTRING) {
+            const std::string want = lua_tostring(L, -1);
+            bool found = false;
+            for (int k = 0; k < kBushStyleCount; ++k)
+                if (want == bushStyleName(BushStyle(k))) { style = k; found = true; }
+            if (!found) {
+                lua_pop(L, 1);
+                return luaL_error(L, "terrain.bushKit: style is round, hedge, flowering or wild (or 1 to 4)");
+            }
+        }
+        lua_pop(L, 1);
+        const uint32_t seed = uint32_t(std::max(0.0f, ScriptVM::fieldNumber(L, 1, "seed", 1.0f)));
+        LowPolyBushOptions o;
+        o.maxTriangles = int(std::clamp(ScriptVM::fieldNumber(L, 1, "maxTriangles", float(o.maxTriangles)), 80.0f, 4000.0f));
+        o.size = std::clamp(ScriptVM::fieldNumber(L, 1, "size", o.size), 0.2f, 5.0f);
+        o.leaves = int(std::clamp(ScriptVM::fieldNumber(L, 1, "leaves", float(o.leaves)), -1.0f, 400.0f));
+        char key[112];
+        std::snprintf(key, sizeof key, "khy:bushkit:%d:%u:%d:%.3f:%d", style, seed, o.maxTriangles, static_cast<double>(o.size), o.leaves);
+        lua_pushinteger(L, lua_Integer(m_models->add(lowPolyBush(BushStyle(style), seed, o), key)));
+        return 1;
+    });
     // terrain.grass{layer, density, height, color, blades, sway, pos, radius, max, maxSlope, ...}
     // -> group, count: tufts of grass that bend in the wind (ENG-F79). The
     // other fields are terrain.scatter's.

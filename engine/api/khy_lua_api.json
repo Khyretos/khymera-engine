@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1309,
-  "documented": 1297,
+  "functions": 1310,
+  "documented": 1298,
   "draft": 0,
   "missing": 12
  },
@@ -44509,6 +44509,76 @@
      ]
     },
     {
+     "id": "lua:terrain.bushKit",
+     "name": "bushKit",
+     "qualified": "terrain.bushKit",
+     "signature": "terrain.bushKit(opts?) -> model",
+     "tip": "One of the kit's low-poly bushes (round, hedge, flowering, wild) as a model.",
+     "doc": "Our own bushes in the low-poly style with more detail than a plain ball (khy/TreeKit.h) - dark inner masses, a shell of faceted leaf clusters in three tones (shaded under, sunlit on top), single folded leaves breaking the outline, short stems at the foot, and flowers on the flowering style. 300 to 900 triangles, flat-shaded, one mesh per material. The same style, seed and size give the same bush, made once. Place it with terrain.scatter{model = b} or models.spawn.",
+     "params": [
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "Which bush",
+       "fields": [
+        {
+         "name": "style",
+         "type": "any",
+         "optional": true,
+         "default": "round",
+         "doc": "round, hedge, flowering, wild, or 1 to 4"
+        },
+        {
+         "name": "seed",
+         "type": "integer",
+         "optional": true,
+         "default": "1",
+         "doc": "Another seed, another bush of the same style (size, tint, cluster places, flower colour)"
+        },
+        {
+         "name": "size",
+         "type": "number",
+         "optional": true,
+         "default": "1",
+         "doc": "0.2 to 5: scales the style's own size (a round bush is about 1.2 m tall at 1)"
+        },
+        {
+         "name": "maxTriangles",
+         "type": "integer",
+         "optional": true,
+         "default": "900",
+         "doc": "80 to 4000; leaves go first, then flowers, then shell clusters, until it fits"
+        },
+        {
+         "name": "leaves",
+         "type": "integer",
+         "optional": true,
+         "default": "-1",
+         "doc": "Single leaves on the shell; -1 is the style's own count"
+        }
+       ]
+      }
+     ],
+     "returns": [
+      {
+       "name": "model",
+       "type": "ModelId",
+       "doc": "For terrain.scatter or models.spawn"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptTerrain.cpp:1630"
+     ],
+     "stability": "stable",
+     "example": "local b = terrain.bushKit{style = \"flowering\", seed = 2}; terrain.scatter{model = b, density = 0.3, spacing = 3}",
+     "errors": [
+      "style is round, hedge, flowering or wild (or 1 to 4)",
+      "this game has no models module"
+     ]
+    },
+    {
      "id": "lua:terrain.create",
      "name": "create",
      "qualified": "terrain.create",
@@ -44938,7 +45008,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1631"
+      "engine/src/ScriptTerrain.cpp:1665"
      ],
      "stability": "stable",
      "example": "terrain.grass{layer = \"grass\", radius = 40, density = 400, height = 0.4}",
@@ -45003,7 +45073,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1694"
+      "engine/src/ScriptTerrain.cpp:1728"
      ],
      "stability": "stable"
     },
@@ -45483,7 +45553,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1704"
+      "engine/src/ScriptTerrain.cpp:1738"
      ],
      "stability": "stable",
      "errors": [
@@ -45805,7 +45875,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1700"
+      "engine/src/ScriptTerrain.cpp:1734"
      ],
      "stability": "stable",
      "examples": [
@@ -46268,7 +46338,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1681"
+      "engine/src/ScriptTerrain.cpp:1715"
      ],
      "stability": "stable",
      "errors": [
