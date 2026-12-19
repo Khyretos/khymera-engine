@@ -200,9 +200,10 @@ void EditorModule::lightsPanel() {
     meter(tb::Sparkles, "Many", manyOn, int(Lighting::kMaxManyLights), "Many lights",
           "Point lights past the 16, sorted into clusters on the GPU so each pixel only looks at the few near it: street lamps, candles, a town at night. "
           "No shadows.");
-    meter(tb::Eye, "Point shadows", shadowsUsed, int(ShadowMap::kMaxPointShadows), "Point shadows",
-          "Lamps that cast shadows: six extra shadow passes each, so the first four that ask get them.");
-    gui::newLine();
+    meter(tb::Eye, "Lamp shadows", shadowsUsed, int(ShadowMap::kMaxPointShadows), "Lamp shadows",
+          "Lamps that cast shadows, the first four that ask: six extra shadow passes for a point light, only the faces its cone "
+          "reaches for a spot (one for a lamp pointing down with a cone under 43 degrees).");
+    gui::textDisabled("%d shadow passes", l.shadowFacesDrawn()); // G837 step 2: what the lamps' shadows cost a frame
 
     // The table's toolbar: sort, the reach in the scene view, a light alone.
     {

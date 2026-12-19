@@ -975,7 +975,10 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
                 shadowCtx.pass = { rhi::VulkanCommandList::toHandle(m_pointShadowMap->renderPass()) };
                 for (int l = 0; l < Lighting::kMaxLights; ++l) {
                     if (pointSlots[static_cast<size_t>(l)] < 0) continue;
+                    // G837 step 2: a spot draws only the faces its cone reaches (one for a lamp pointing down).
+                    const uint32_t faces = m_lighting.lights[static_cast<size_t>(l)].shadowFaces();
                     for (uint32_t f = 0; f < ShadowMap::kPointFaces; ++f) {
+                        if ((faces & (1u << f)) == 0) continue;
                         const uint32_t t = static_cast<uint32_t>(pointSlots[static_cast<size_t>(l)]) * ShadowMap::kPointFaces + f;
                         m_pointShadowMap->beginTile(cmd, t);
                         shadowCtx.lightViewProj = pointViewProjs[t];

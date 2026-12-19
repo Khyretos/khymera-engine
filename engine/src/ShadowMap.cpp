@@ -35,6 +35,21 @@ glm::vec3 snapToTexels(const glm::vec3& lightDirection, const glm::vec3& center,
     return glm::vec3(glm::inverse(rot) * c);
 }
 
+// The angle (radians) from unit `d` to the great-circle arc from unit `p` to unit `q` (under 180 degrees apart):
+// to its nearer end, or to the foot of d on the arc's circle when that falls between them.
+float angleToArc(const glm::vec3& d, const glm::vec3& p, const glm::vec3& q) {
+    auto angle = [](const glm::vec3& a, const glm::vec3& b) { return std::acos(std::clamp(glm::dot(a, b), -1.0f, 1.0f)); };
+    float best = std::min(angle(d, p), angle(d, q));
+    const glm::vec3 n = glm::normalize(glm::cross(p, q));
+    const glm::vec3 foot = d - glm::dot(d, n) * n;
+    const float length = glm::length(foot);
+    if (length > 1e-6f) {
+        const glm::vec3 u = foot / length;
+        if (glm::dot(glm::cross(p, u), n) >= 0.0f && glm::dot(glm::cross(u, q), n) >= 0.0f) best = std::min(best, angle(d, u));
+    }
+    return best;
+}
+
 } // namespace
 
 glm::vec4 ShadowMap::tileRect(uint32_t tile) const {
@@ -137,6 +152,36 @@ uint32_t ShadowMap::pointFace(const glm::vec3& toPoint) {
     if (a.x >= a.y && a.x >= a.z) return toPoint.x > 0.0f ? 0u : 1u;
     if (a.y >= a.z) return toPoint.y > 0.0f ? 2u : 3u;
     return toPoint.z > 0.0f ? 4u : 5u;
+}
+
+uint32_t ShadowMap::spotFaces(const glm::vec3& axis, float outerDegrees) {
+    if (!(outerDegrees > 0.0f) || !(glm::dot(axis, axis) > 1e-12f)) return kAllPointFaces;
+    const glm::vec3 d = glm::normalize(axis);
+    // A little past the cone: the shaders' 3x3 taps and normal offset read a texel or two beyond the lit edge.
+    const float reach = glm::radians(std::min(outerDegrees, 89.0f) + kSpotFaceSlackDegrees);
+    uint32_t faces = 0;
+    for (uint32_t f = 0; f < kPointFaces; ++f) {
+        if (pointFace(d) == f) { // the axis itself falls in this face
+            faces |= 1u << f;
+            continue;
+        }
+        // The face sees the directions whose largest axis is its own: on the sphere a square of four great-circle
+        // arcs between its corners (+-1 on the other two axes). The cone reaches it when one arc is within reach.
+        const int a = static_cast<int>(f / 2), b = (a + 1) % 3, c = (a + 2) % 3;
+        constexpr float kRound[4][2] = { { 1.0f, 1.0f }, { -1.0f, 1.0f }, { -1.0f, -1.0f }, { 1.0f, -1.0f } };
+        std::array<glm::vec3, 4> corner{};
+        for (size_t k = 0; k < 4; ++k) {
+            glm::vec3 v(0.0f);
+            v[a] = f % 2 == 0 ? 1.0f : -1.0f;
+            v[b] = kRound[k][0];
+            v[c] = kRound[k][1];
+            corner[k] = glm::normalize(v);
+        }
+        float nearest = 4.0f;
+        for (size_t k = 0; k < 4; ++k) nearest = std::min(nearest, angleToArc(d, corner[k], corner[(k + 1) % 4]));
+        if (nearest <= reach) faces |= 1u << f;
+    }
+    return faces;
 }
 
 glm::mat4 ShadowMap::pointFaceViewProj(const glm::vec3& lightPos, uint32_t face, float range, uint32_t tileResolution) {

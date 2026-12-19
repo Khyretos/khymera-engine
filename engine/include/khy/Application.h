@@ -46,6 +46,7 @@
 #include <algorithm>
 #include <cmath>
 #include <array>
+#include <bit>
 #include <chrono>
 
 #include "khy/BackendPtr.h"
@@ -126,8 +127,9 @@ struct Light {
     glm::vec3 position{0.0f};               // meaningful only if !isDirectional
     glm::vec3 color{1.0f, 1.0f, 1.0f};
     float intensity = 1.0f;
-    // Point lights only: cast shadows (ENG-G04, ShadowMap::pointFaceViewProj) out to shadowRange metres from
-    // the light. Six extra shadow passes per light, so it is off unless a game turns it on.
+    // Point lights and spots: cast shadows (ENG-G04, ShadowMap::pointFaceViewProj) out to shadowRange metres from
+    // the light. Six extra shadow passes for a point light, only the faces its cone reaches for a spot (G837 step 2,
+    // shadowFaces), so it is off unless a game turns it on.
     bool castsShadows = false;
 
     float shadowRange = 20.0f;
@@ -204,6 +206,9 @@ struct Light {
     // The cone as the shaders take it (khy::spotCone; LightingUBO spotCones, a many light's cone): (0, 0, 0, 1) for
     // a light that is no spot, which lets its light through everywhere.
     glm::vec4 spotCone() const { return isSpot() ? khy::spotCone(direction, spotInner, spotOuter) : glm::vec4(0.0f, 0.0f, 0.0f, 1.0f); }
+    // G837 step 2: the faces of its shadow cube that are drawn (ShadowMap::spotFaces): all six for a point light, the
+    // ones its cone reaches for a spot.
+    uint32_t shadowFaces() const { return isSpot() ? ShadowMap::spotFaces(direction, spotOuter) : ShadowMap::kAllPointFaces; }
 };
 
 // Same reasoning as Camera just above: nearly every module that draws
@@ -329,6 +334,15 @@ struct Lighting {
             }
         }
         return slots;
+    }
+    // G837 step 2: the lamp shadow faces drawn a frame (each a shadow pass over the casters near it): six for each point
+    // light that has a slot, the ones its cone reaches for a spot (Light::shadowFaces).
+    int shadowFacesDrawn() const {
+        const std::array<int, kMaxLights> slots = pointShadowSlots();
+        int faces = 0;
+        for (int i = 0; i < kMaxLights; ++i)
+            if (slots[static_cast<size_t>(i)] >= 0) faces += std::popcount(lights[static_cast<size_t>(i)].shadowFaces());
+        return faces;
     }
     // The key light whose shadows are ray-traced (Light::rayShadows): the first enabled point light
     // that casts shadows with rayShadows set, while shadows are on; -1 for none.

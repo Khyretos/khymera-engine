@@ -116,6 +116,15 @@ public:
     // 0 +X, 1 -X, 2 +Y, 3 -Y, 4 +Z, 5 -Z.
     static uint32_t pointFace(const glm::vec3& toPoint);
 
+    // G837 step 2: the faces of a lamp's cube that a spot's cone (round `axis`, `outerDegrees` from it; khy/SpotLight.h) can
+    // light, bit f for face f (pointFace's numbering): only those are drawn, so a lamp pointing straight down with a cone
+    // under 43 degrees costs one face instead of six. kAllPointFaces for a light that is no spot (outerDegrees <= 0).
+    static uint32_t spotFaces(const glm::vec3& axis, float outerDegrees);
+    // Every face's bit: a point light's, or a spot's whose cone reaches all six.
+    static constexpr uint32_t kAllPointFaces = (1u << kPointFaces) - 1u;
+    // Degrees past the outer cone a face still counts as reached (the shaders' taps near the cone's edge).
+    static constexpr float kSpotFaceSlackDegrees = 2.0f;
+
     // Face `face`'s view-projection for a point light at lightPos, depth 0..1 out to range,
     // kPointFaceMargin texels of a tileResolution tile wider than 90 degrees on each side.
     static glm::mat4 pointFaceViewProj(const glm::vec3& lightPos, uint32_t face, float range, uint32_t tileResolution);

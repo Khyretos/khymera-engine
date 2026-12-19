@@ -227,3 +227,80 @@ TEST(SpotLights, APrefabLightPartAimsByItsTurnAndKeepsItsConeInTheFile) {
     const nlohmann::json j = nlohmann::json::parse(text);
     EXPECT_FALSE(j["parts"][1].contains("spotOuter")) << "a point light part's file stays as it was";
 }
+
+// G837 step 2: a spot's shadow draws only the faces of the lamp's cube its cone can reach (bit f = ShadowMap::pointFace's
+// face f: 0 +X, 1 -X, 2 +Y, 3 -Y, 4 +Z, 5 -Z).
+TEST(SpotLights, ASpotsShadowDrawsOnlyTheCubeFacesItsConeReaches) {
+    using khy::ShadowMap;
+    const uint32_t down = 1u << 3;
+    EXPECT_EQ(ShadowMap::spotFaces({ 0.0f, -1.0f, 0.0f }, 35.0f), down) << "a street lamp: one face";
+    EXPECT_EQ(ShadowMap::spotFaces({ 0.0f, -1.0f, 0.0f }, 42.0f), down) << "the side faces start 45 degrees off, less the slack";
+    EXPECT_EQ(ShadowMap::spotFaces({ 0.0f, -1.0f, 0.0f }, 50.0f), ShadowMap::kAllPointFaces & ~(1u << 2)) << "wide: every face but up";
+    EXPECT_EQ(ShadowMap::spotFaces({ 0.0f, -1.0f, 0.0f }, 0.0f), ShadowMap::kAllPointFaces) << "no cone: a point light";
+    EXPECT_EQ(ShadowMap::spotFaces({ 0.0f, 0.0f, 0.0f }, 30.0f), ShadowMap::kAllPointFaces) << "no axis: all, never none";
+    // Aimed down and out along +x by 45 degrees: the -Y and +X faces meet under the axis, so both; a narrow cone no more.
+    EXPECT_EQ(ShadowMap::spotFaces(glm::normalize(glm::vec3(1.0f, -1.0f, 0.0f)), 10.0f), down | (1u << 0));
+    // Every face drawn is one the cone touches: directions inside the cone land only on faces in the mask.
+    const glm::vec3 axis = glm::normalize(glm::vec3(0.3f, -1.0f, 0.5f));
+    const float outer = 38.0f;
+    const uint32_t faces = ShadowMap::spotFaces(axis, outer);
+    const glm::vec3 side = glm::normalize(glm::cross(axis, glm::vec3(1.0f, 0.0f, 0.0f)));
+    for (int a = 0; a < 36; ++a)
+        for (int r = 0; r <= 4; ++r) {
+            const float off = glm::radians(outer * float(r) / 4.0f);
+            const glm::vec3 ring = glm::vec3(glm::rotate(glm::mat4(1.0f), glm::radians(10.0f * float(a)), axis) * glm::vec4(side, 0.0f));
+            const glm::vec3 d = std::cos(off) * axis + std::sin(off) * ring;
+            EXPECT_NE(faces & (1u << ShadowMap::pointFace(d)), 0u) << "a lit direction on a face not drawn, ring " << r << " step " << a;
+        }
+}
+
+TEST(SpotLights, TheLampShadowPassesAreCountedPerFaceDrawn) {
+    khy::Lighting l;
+    for (auto& li : l.lights) li.enabled = false;
+    khy::Light lamp = streetLamp(); // made a 34 degree spot below: one face
+    lamp.castsShadows = true;
+    lamp.spotOuter = 34.0f;
+    lamp.spotInner = 24.0f;
+    l.lights[2] = lamp;
+    khy::Light bulb = lamp;
+    bulb.spotOuter = 0.0f; // a point light
+    l.lights[3] = bulb;
+    EXPECT_EQ(lamp.shadowFaces(), 1u << 3);
+    EXPECT_EQ(bulb.shadowFaces(), khy::ShadowMap::kAllPointFaces);
+    EXPECT_EQ(l.shadowFacesDrawn(), 1 + 6);
+    l.shadowsEnabled = false;
+    EXPECT_EQ(l.shadowFacesDrawn(), 0) << "shadows off (the phone profiles): none drawn";
+}
+
+TEST(SpotLights, TheEditorKeepsAScriptLightsShadowsAndAnOldFileKeepsTheScriptsChoice) {
+    khy::Light lamp = streetLamp();
+    lamp.castsShadows = true;
+    lamp.shadowRange = 12.5f;
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_spot_shadow_edits_test";
+    std::filesystem::remove_all(dir);
+    const std::filesystem::path file = khy::EditorOverrides::fileIn(dir);
+    khy::EditorOverrides out;
+    out.lights["street.lua light#1"] = khy::LightOverride::of(lamp);
+    std::string why;
+    ASSERT_TRUE(out.save(file, &why)) << why;
+    khy::EditorOverrides read;
+    ASSERT_TRUE(read.load(file, &why)) << why;
+    const khy::LightOverride& r = read.lights["street.lua light#1"];
+    ASSERT_TRUE(r.shadows.has_value());
+    EXPECT_TRUE(*r.shadows);
+    EXPECT_NEAR(r.shadowRange, 12.5f, 1e-3f);
+    khy::Light back;
+    back.isDirectional = false;
+    r.applyTo(back);
+    EXPECT_TRUE(back.castsShadows);
+    EXPECT_NEAR(back.shadowRange, 12.5f, 1e-3f);
+    // A file from before step 2 has no "shadows": the script's own choice stays.
+    khy::LightOverride old = r;
+    old.shadows.reset();
+    khy::Light scripted;
+    scripted.isDirectional = false;
+    scripted.castsShadows = true;
+    old.applyTo(scripted);
+    EXPECT_TRUE(scripted.castsShadows);
+    std::filesystem::remove_all(dir);
+}

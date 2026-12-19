@@ -583,6 +583,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
             // G837: Cone above 0 makes it a spot; then which way it points and where its full light ends show too.
             std::vector<const char*> kept{ "position", "color", "intensity", "range", "spotOuter" };
             if (li->isSpot()) kept.insert(kept.end(), { "travels", "spotInner" });
+            if (slot < uint32_t(Lighting::kMaxLights)) kept.insert(kept.end(), { "shadows", "shadowRange" }); // G837 step 2: kept by Save too
             describedProps(desc, kept, "Light", read,
                            [self, at, key](const parts::FieldDesc& f, const PropValue& v) {
                                const Light* t = at();
@@ -610,7 +611,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                            },
                            kLiveKept, out, false);
         }
-        if (!li->isDirectional && slot < uint32_t(Lighting::kMaxLights))
+        if (key.empty() && !li->isDirectional && slot < uint32_t(Lighting::kMaxLights)) // a script's light has them above, saved
             describedProps(desc, { "shadows", "shadowRange" }, "Light", read,
                            [at](const parts::FieldDesc& f, const PropValue& v) {
                                if (Light* t = at()) parts::setLightValue(*t, f.name, partValue(f, v));

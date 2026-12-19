@@ -101,6 +101,8 @@ LightOverride LightOverride::of(const Light& light) {
     o.travels = light.direction;
     o.spotInner = light.spotInner;
     o.spotOuter = light.spotOuter;
+    o.shadows = light.castsShadows;
+    o.shadowRange = light.shadowRange;
     return o;
 }
 
@@ -113,6 +115,10 @@ void LightOverride::applyTo(Light& light) const {
     light.direction = travels;
     light.spotInner = spotInner;
     light.spotOuter = spotOuter;
+    if (shadows) {
+        light.castsShadows = *shadows;
+        light.shadowRange = shadowRange;
+    }
 }
 
 bool EditorOverrides::load(const std::filesystem::path& file, std::string* error) {
@@ -165,6 +171,13 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
                     return fail("lights." + key + ".spot is not {\"travels\": [x, y, z], \"inner\": degrees, \"outer\": degrees}");
                 o.spotOuter = s["outer"].get<float>();
                 o.spotInner = s.value("inner", 0.0f);
+            }
+            if (l.contains("shadows")) { // G837 step 2: {"on": true|false, "reach": metres}
+                const auto& s = l["shadows"];
+                if (!s.is_object() || !s.contains("on") || !s["on"].is_boolean() || (s.contains("reach") && !s["reach"].is_number()))
+                    return fail("lights." + key + ".shadows is not {\"on\": true or false, \"reach\": metres}");
+                o.shadows = s["on"].get<bool>();
+                o.shadowRange = s.value("reach", o.shadowRange);
             }
             lights[key] = o;
         }
@@ -394,6 +407,7 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
         ls[key] = { { "position", vec(l.position) }, { "color", vec(l.color) }, { "intensity", tidy(l.intensity) }, { "range", tidy(l.range) } };
         if (!l.visible) ls[key]["visible"] = false;
         if (l.spotOuter > 0.0f) ls[key]["spot"] = { { "travels", vec(l.travels) }, { "inner", tidy(l.spotInner) }, { "outer", tidy(l.spotOuter) } };
+        if (l.shadows) ls[key]["shadows"] = { { "on", *l.shadows }, { "reach", tidy(l.shadowRange) } };
     }
     if (!ls.empty()) j["lights"] = ls;
     if (!groups.empty()) j["groups"] = groups;

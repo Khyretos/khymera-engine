@@ -568,9 +568,21 @@ Inspector shows Cone (and, once it is above 0, Travels and Full light within)
 for a light and for a prefab's light part (which shines down its own -y, so
 its Turn aims it); `editor_placed.json` keeps a script spot's cone as
 `"spot": {"travels", "inner", "outer"}`, and Move into Scene keeps it in the
-scene light's prefab. Not yet: spot shadows (step 2) and the editor's cone
-gizmo (step 3); a spot with `shadows` keeps the point light's six-face
-shadow until then.
+scene light's prefab.
+
+**Spot shadows (G837 step 2).** A spot that casts shadows (`shadows = true`,
+the Inspector's Casts shadows) uses a lamp shadow slot like a point light (the
+first four that ask, `Lighting::pointShadowSlots`) but draws only the faces of
+its shadow cube that its cone reaches (`ShadowMap::spotFaces`: the face its axis
+falls in, and each other face whose edge comes within the outer angle plus
+2 degrees). A street lamp pointing down with a cone under 43 degrees costs one
+shadow pass instead of six; the shaders read the same cube as before, so nothing
+else changes. The editor's light panel shows the passes the lamps cost a frame
+(`Lighting::shadowFacesDrawn`). Phones: the phone and low-end PC profiles turn
+shadows off (`graphics.shadows`), and the GL tier draws no lamp shadows, so a
+spot there lights without one (its cone stays). A script light's shadows set in the
+editor are saved with its cone (`editor_placed.json` `"shadows": {"on", "reach"}`).
+Not yet: the editor's cone gizmo (step 3).
 
 **Street lamps and the shop fronts' dark bands (task 133f, 2026-11-14).**
 Broad dark diagonal bands lay across the town's shop fronts at night. They

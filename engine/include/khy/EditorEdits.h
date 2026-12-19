@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <optional>
 #include <array>
 #include <set>
 #include <string>
@@ -106,9 +107,13 @@ struct LightOverride {
     glm::vec3 travels{0.0f, -1.0f, 0.0f};
     float spotInner = 0.0f;
     float spotOuter = 0.0f;
-    // What the editor keeps of a live light: its place, colour, strength, range, on and cone.
+    // G837 step 2: whether it casts shadows and how far (Light::castsShadows, shadowRange), once the editor set it: unset in
+    // a file from before keeps the script's own choice.
+    std::optional<bool> shadows;
+    float shadowRange = 20.0f;
+    // What the editor keeps of a live light: its place, colour, strength, range, on, cone and shadows.
     static LightOverride of(const Light& light);
-    // Puts these numbers into a live light (its place, colour, strength, range, on and cone).
+    // Puts these numbers into a live light (its place, colour, strength, range, on, cone and, when set, shadows).
     void applyTo(Light& light) const;
 };
 

@@ -50,7 +50,7 @@ const KindDesc& lightKind() {
             described("intensity", "Strength", FT::Float, 1.0, "How strong the light is.", 0.0, 100.0, "", 0.02),
             described("range", "Range", FT::Float, 0.0, "How far it reaches before fading out to nothing. 0 reaches everywhere.", 0.0, 500.0, "m",
                       0.05),
-            described("shadows", "Casts shadows", FT::Bool, false, "Point-light shadows: six extra shadow passes for this light, so off unless needed.",
+            described("shadows", "Casts shadows", FT::Bool, false, "Lamp shadows: six extra shadow passes for a point light, only the faces its cone reaches for a spot (often one); off unless needed.",
                       0.0, 0.0, "", 0.0, "Shadows"),
             described("shadowRange", "Shadow reach", FT::Float, 20.0, "How far from the light its shadows are drawn.", 0.5, 200.0, "m", 0.1,
                       "Shadows"),

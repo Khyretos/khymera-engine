@@ -1432,6 +1432,7 @@ void ScriptModule::bindAll() {
                 d.spotInner = edit->second.spotInner;
                 d.spotOuter = edit->second.spotOuter;
             }
+            if (edit->second.shadows) d.shadows = *edit->second.shadows; // G837 step 2: shadows set in the editor
         }
         const int slot = m_lights.add(app->lighting(), src, d);
         if (slot >= 0) {
@@ -1441,6 +1442,8 @@ void ScriptModule::bindAll() {
             // G899: moved into the scene (Move into Scene): the scene's light copy shines, this one keeps its slot, off
             placed.baked = !m_placed.bakedLights.empty() && m_placed.bakedLights.count(bakedLightKey(file, scriptAt)) != 0;
             m_placedLights.push_back(placed);
+            if (auto edit = m_placed.lights.find(key); edit != m_placed.lights.end() && edit->second.shadows && slot < Lighting::kMaxLights)
+                app->lighting().at(slot).shadowRange = edit->second.shadowRange; // the reach set with them
             if (auto edit = m_placed.lights.find(key); edit != m_placed.lights.end() && !edit->second.visible) app->lighting().at(slot).enabled = false;
             if (placed.baked) app->lighting().at(slot).enabled = false;
         }
