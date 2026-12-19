@@ -422,3 +422,28 @@ TEST(BenchRecorder, KhyBenchDirSaysWhereEveryReportGoes) {
               "/sdcard/Android/data/com.example/files");
     EXPECT_EQ(BenchRecorder::reportDir("", ""), "") << "a KHY_BENCHMARK run's own default stays as it was";
 }
+
+// Row 33 (the crowd benchmark for friends' PCs): one line a person reads against the 60 fps budget.
+TEST(BenchRecorder, TheBudgetLineSaysAvgP95AndTheOnePercentLowAgainst16Point7Ms) {
+    using json = nlohmann::json;
+    auto report = [](double avg, double p95, double low) {
+        return json{ { "summary", { { "frames", 600 }, { "fps_1pct_low", low }, { "frame_ms", { { "avg", avg }, { "p95", p95 } } } } } };
+    };
+    const std::string smooth = BenchRecorder::budgetLine(report(10.0, 12.0, 80.0));
+    EXPECT_EQ(smooth, "frame 10.00 ms avg, 12.00 ms p95, 1% low 80.0 fps (12.50 ms), against a 16.7 ms budget (60 fps): within it, even the slowest 1% of frames");
+    EXPECT_NE(BenchRecorder::budgetLine(report(12.0, 14.0, 40.0)).find("within it for 95% of frames, over it in the slowest moments"), std::string::npos);
+    EXPECT_NE(BenchRecorder::budgetLine(report(15.0, 20.0, 30.0)).find("within it on average, over it in more than 5% of frames"), std::string::npos);
+    EXPECT_NE(BenchRecorder::budgetLine(report(25.0, 30.0, 20.0)).find("over it on average"), std::string::npos);
+    EXPECT_NE(BenchRecorder::budgetLine(report(25.0, 30.0, 20.0), 1000.0 / 30.0).find("against a 33.3 ms budget (30 fps)"), std::string::npos);
+    EXPECT_TRUE(BenchRecorder::budgetLine(json::object()).empty());
+    // From a real run: 10 ms frames.
+    BenchRecorder r = make(1.0, 0.0);
+    double t = 0.0;
+    for (int i = 0; i < 120; ++i) {
+        r.beginFrame(t, 1.7e12 + t * 1000.0);
+        r.endFrame(10.0, 100.0);
+        t += 0.010;
+    }
+    const std::string line = BenchRecorder::budgetLine(r.toJson({}, {}, {}));
+    EXPECT_NE(line.find("frame 10.00 ms avg, 10.00 ms p95, 1% low 100.0 fps (10.00 ms)"), std::string::npos) << line;
+}

@@ -69,7 +69,7 @@ public:
     void renderTranslucent(const khy::RenderContext& ctx) override; // the town's glass (task 156j)
 
     enum class Scene : uint8_t { Town, Plane };
-    enum class View : uint8_t { FlyOver, Street, Plaza, Free, Drone, Follow, Shops, Suburb, Plans, Inside, Block };
+    enum class View : uint8_t { FlyOver, Street, Plaza, Free, Drone, Follow, Shops, Suburb, Plans, Inside, Block, Bench };
 
 private:
     void findAssets();
@@ -142,6 +142,9 @@ private:
     void loadTown();
     void measure(float dt);
     void benchStep(float dt);
+    // Row 33, the benchmark for friends' PCs (KHY_CROWD_BENCHMARK, main.cpp --benchmark): starts the measured run once the town
+    // and its wild edge stand.
+    void friendsBenchStep(float dt);
     std::string frameLine() const;
     std::string peopleLine() const;
 
@@ -327,6 +330,8 @@ private:
     int m_tourStamp = -1;          // the half hour it was picked in (picked again when one of them closes)
     void makeTour();
     bool tourCamera(khy::Camera& camera);
+    // View::Bench: the benchmark's fixed flight (the same path on every PC): round the town, down a street, out to the lake and the farm.
+    bool benchCamera(khy::Camera& camera);
     // Task 156i, KHY_CROWD_VIEW=inside: in at an office's door, across its lobby, up in its lift to the top.
     bool insideCamera(khy::Camera& camera);
     struct InsideStop {
@@ -440,6 +445,9 @@ private:
         int scenario;
     };
     std::vector<BenchRun> m_bench;
+    float m_friendsSeconds = 0.0f; // KHY_CROWD_BENCHMARK=<seconds>: the friends' benchmark measures this long (0: off)
+    float m_friendsWait = 0.0f;    // seconds since the town stood, waiting for the wild edge
+    bool m_friendsStarted = false; // its measured run has begun (Application::startMeasure)
     size_t m_benchAt = 0;
     float m_benchClock = 0.0f;
     float m_benchSeconds = 6.0f; // KHY_CROWD_BENCH_SECONDS: each row measured this long

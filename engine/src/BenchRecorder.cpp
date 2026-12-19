@@ -671,4 +671,24 @@ std::string BenchRecorder::summaryLine(const nlohmann::json& report) {
     return out;
 }
 
+std::string BenchRecorder::budgetLine(const nlohmann::json& report, double budgetMs) {
+    using json = nlohmann::json;
+    const json& s = report.value("summary", json::object());
+    if (s.value("frames", 0) <= 0 || !(budgetMs > 0.0)) return {};
+    const auto it = s.find("frame_ms");
+    const double avg = it != s.end() && it->is_object() ? it->value("avg", 0.0) : 0.0;
+    const double p95 = it != s.end() && it->is_object() ? it->value("p95", 0.0) : 0.0;
+    const double low = s.value("fps_1pct_low", 0.0);
+    const double lowMs = low > 0.0 ? 1000.0 / low : 0.0;
+    // Smooth: even the slowest 1% of frames came in on time. Then: the usual frame did, the slow moments didn't. Else: it didn't.
+    const char* verdict = p95 <= budgetMs && lowMs <= budgetMs ? "within it, even the slowest 1% of frames"
+                          : p95 <= budgetMs                     ? "within it for 95% of frames, over it in the slowest moments"
+                          : avg <= budgetMs                     ? "within it on average, over it in more than 5% of frames"
+                                                                : "over it on average";
+    char line[320];
+    std::snprintf(line, sizeof line, "frame %.2f ms avg, %.2f ms p95, 1%% low %.1f fps (%.2f ms), against a %.1f ms budget (%.0f fps): %s", avg, p95,
+                  low, lowMs, budgetMs, 1000.0 / budgetMs, verdict);
+    return line;
+}
+
 } // namespace khy

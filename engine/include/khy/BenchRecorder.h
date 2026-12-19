@@ -208,6 +208,9 @@ public:
     // One line from a report for a console or a log: frames, frame ms (avg, p99, max), physics ms (every module's
     // fixedUpdate, a frame's average), GPU ms (avg, p99) and the three costliest modules. "" for no frames.
     static std::string summaryLine(const nlohmann::json& report);
+    // One line against a frame budget (16.7 ms = 60 fps by default) for a person comparing PCs: frame ms avg and p95, the 1% low
+    // (fps and the ms it means) and whether the run kept within it. "" for no frames (row 33, the crowd benchmark for friends).
+    static std::string budgetLine(const nlohmann::json& report, double budgetMs = 1000.0 / 60.0);
 
     static constexpr size_t kMaxHitchesKept = 200;
     static constexpr size_t kMaxEventsKept = 200;

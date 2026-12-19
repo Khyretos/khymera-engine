@@ -1043,6 +1043,8 @@ std::string Application::writeBenchmarkReport(std::string* summary) {
     logger->info("benchmark: {} frames, {:.1f} fps avg, {:.1f} fps 1% low, {} hitch(es), verdict {}; report {}", sum["frames"].get<int>(),
                  sum["fps_avg"].get<double>(), sum["fps_1pct_low"].get<double>(), sum["hitches"]["count"].get<int>(),
                  sum["verdict"].get<std::string>(), toUtf8(std::filesystem::absolute(file, ec)));
+    // The same run against the 60 fps budget, in words a person comparing PCs reads (row 33).
+    if (const std::string budget = BenchRecorder::budgetLine(report); !budget.empty()) logger->info("benchmark: {}", budget);
     return toUtf8(std::filesystem::absolute(file, ec));
 }
 

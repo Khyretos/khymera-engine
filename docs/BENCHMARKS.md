@@ -136,6 +136,15 @@ environment variables, such as an Android activity, calls
 markers with `app.benchmark()->addEvent("wave 3")`, so a hitch says what
 the game was doing.
 
+### One demo for a friend: the crowd benchmark
+
+`./demos/crowd_demo --benchmark` (Windows: `demos\crowd_demo.exe --benchmark`) measures the town of 3,000 people and
+its wild edge on a fixed one-minute flight, once both stand, and writes the same report as above to
+`benchmark/crowd_benchmark_<date>.json`. Its log ends with one line against the 60 fps budget
+(`BenchRecorder::budgetLine`): frame ms avg and p95, and the 1% low, e.g. "frame 11.20 ms avg, 14.90 ms p95, 1% low
+52.3 fps (19.12 ms), against a 16.7 ms budget (60 fps): within it for 95% of frames, over it in the slowest moments".
+Every benchmark run (KHY_BENCHMARK, a scenario) logs that line too. Details: demos/crowd_demo/README.md "Benchmark".
+
 ## khy_bench cases
 
 Each case reports the median and p95 time of one sample, in ms (lower is

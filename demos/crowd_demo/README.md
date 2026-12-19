@@ -17,6 +17,29 @@ committed. Without it the animation library's mannequins walk a plain board.
 The shops, flats and cottages are built from POLYGON Shops' modular pieces;
 without that pack they are plain boxes of the same sizes.
 
+## Benchmark (for a friend's PC)
+
+One command, the same on every system, from the folder with the programs (`build/bin`, or the unpacked download):
+
+```sh
+./demos/crowd_demo --benchmark
+```
+
+On Windows: `demos\crowd_demo.exe --benchmark`. It starts straight in the town (no menu), waits until the town and
+its wild edge stand, then flies a fixed one-minute path (round the town over the rooftops, down the shopping street,
+round the lake, back from the farm) and measures 60 s after a 3 s warm-up, uncapped (no vsync). `--benchmark=120`
+measures longer. Then it quits, and the last lines of its log say how it went:
+
+```
+benchmark: frame 11.20 ms avg, 14.90 ms p95, 1% low 52.3 fps (19.12 ms), against a 16.7 ms budget (60 fps): within it for 95% of frames, over it in the slowest moments
+crowd benchmark done: ...; report .../benchmark/crowd_benchmark_<date>.json
+```
+
+The report (the engine's benchmark report, docs/BENCHMARKS.md: the PC, its GPU and driver, every module's time,
+the hitches and the slowest and fastest seconds' pictures) is the file to send back. It needs POLYGON City and the
+Shops pack in `assets/synty/` (or `KHY_ASSETS_DIR`), as the town does; without them it measures the plain boxes, and
+the log says so at start.
+
 ## The scenes
 
 **Town** (default, 3000 people): 25 blocks of 30 m on a 210 m square. Shops

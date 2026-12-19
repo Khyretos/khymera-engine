@@ -10,6 +10,8 @@
 
 #include "khy/Application.h"
 #include "khy/Capabilities.h"
+#include "khy/BenchRecorder.h"
+#include "khy/BenchmarkReport.h"
 #include "khy/Random.h"
 #include "khy/Log.h"
 #include "khy/ModelAsset.h"
@@ -1509,7 +1511,7 @@ void CrowdDemoModule::init(khy::Application& app) {
     if (const char* v = std::getenv("KHY_CROWD_VIEW"); v && *v) {
         // "fly" is the flight over the town (it was the free camera, which stays where it starts: task 133d).
         const std::string s = v;
-        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : s == "fly" || s == "flyover" ? View::FlyOver : s == "shops" ? View::Shops : s == "suburb" ? View::Suburb : s == "plans" ? View::Plans : s == "inside" ? View::Inside : s == "block" ? View::Block : View::FlyOver;
+        m_view = s == "street" ? View::Street : s == "plaza" ? View::Plaza : s == "free" ? View::Free : s == "drone" ? View::Drone : s == "follow" ? View::Follow : s == "fly" || s == "flyover" ? View::FlyOver : s == "shops" ? View::Shops : s == "suburb" ? View::Suburb : s == "plans" ? View::Plans : s == "inside" ? View::Inside : s == "block" ? View::Block : s == "bench" ? View::Bench : View::FlyOver;
     } else if (const char* sc = std::getenv("KHY_CROWD_SCENE"); sc && std::string(sc) == "plane") {
         m_view = View::Drone;
     }
@@ -1572,6 +1574,14 @@ void CrowdDemoModule::init(khy::Application& app) {
         m_scene = m_bench.front().scene;
         if (m_scene == Scene::Town) m_townPeople = static_cast<int>(m_bench.front().people);
     }
+    // Row 33, the benchmark for friends' PCs (README "Benchmark"; main.cpp's --benchmark sets KHY_CROWD_BENCHMARK=<seconds>): the
+    // town and its wild edge at noon, the fixed flight (View::Bench), measured once both stand (friendsBenchStep).
+    if (const char* v = std::getenv("KHY_CROWD_BENCHMARK"); v && *v && m_bench.empty()) {
+        m_friendsSeconds = std::clamp(static_cast<float>(khy::toDouble(v)), 10.0f, 600.0f);
+        m_scene = Scene::Town;
+        m_view = View::Bench;
+        if (!std::getenv("KHY_LIFE_HOUR")) m_startHour = 12.0f;
+    }
     app.setCameraDirector([this](khy::Camera& camera, float dt) {
         const bool directed = directCamera(camera, dt);
         m_shotEye = camera.position; // where this frame is seen from (updateLampShadows, next frame)
@@ -1588,7 +1598,7 @@ void CrowdDemoModule::init(khy::Application& app) {
     // switch town and plane, the d-pad or the number keys pick the camera.
     if (auto* c = app.getModule<khy::DemoControlsModule>()) {
         c->scenes({ "Town", "Plane (stress)" }, [this] { return static_cast<int>(m_scene); }, [this](int i) { setScene(static_cast<Scene>(i)); });
-        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", freeViewName(), "Drone (plane)", "Follow someone (town)", "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)", "A suburb block from above (town)" },
+        c->items("Camera", { "Fly over", "Street level", "Plaza / in the crowd", freeViewName(), "Drone (plane)", "Follow someone (town)", "Into the shops (town)", "The suburb (town)", "Floor plans (town)", "Inside: door, lobby, lift (town)", "A suburb block from above (town)", "Benchmark flight (town)" },
                  [this] { return static_cast<int>(m_view); }, [this](int i) { setView(static_cast<View>(i)); });
         c->note("Walk or turn ({move} or the right stick), or press {camera.drone}, and the drone camera takes over.", [this] { return m_drone && !m_drone->flying(); }); // no drone camera in an exported game: no hint
         // Videos and screenshots: KHY_CROWD_PANEL=0 hides the controls bar too (KHY_CONTROLS_BAR still wins).
@@ -1766,6 +1776,7 @@ void CrowdDemoModule::update(const khy::UpdateContext& ctx) {
     cullInterior();
     measure(ctx.dt);
     if (!m_bench.empty()) benchStep(ctx.dt);
+    if (m_friendsSeconds > 0.0f) friendsBenchStep(ctx.dt);
 }
 
 // ---------------------------------------------------------------- the camera
@@ -2078,6 +2089,7 @@ bool CrowdDemoModule::directCamera(khy::Camera& camera, float dt) {
         autoWalls(dt);
         return followCamera(camera, dt);
     }
+    if (m_view == View::Bench && m_scene == Scene::Town && benchCamera(camera)) return true;
     if (m_view == View::Shops && m_scene == Scene::Town && tourCamera(camera)) return true;
     if (m_view == View::Inside && m_scene == Scene::Town && insideCamera(camera)) return true;
     const float t = m_viewTime;
@@ -2145,6 +2157,83 @@ bool CrowdDemoModule::directCamera(khy::Camera& camera, float dt) {
         }
     }
     return true;
+}
+
+// Row 33: the benchmark's flight, a minute that repeats, fixed by the town's layout and the wild edge (seed 7), so every PC
+// draws the same frames: 15 s round the town over the rooftops, 15 s down a street at eye height, 15 s round the lake, 15 s
+// from the farm back over the town. The cuts between the parts are the same on every PC too.
+bool CrowdDemoModule::benchCamera(khy::Camera& camera) {
+    const float u = std::fmod(m_viewTime, 60.0f);
+    const float half = m_layout.extent * 0.5f;
+    const glm::vec3 plaza = m_layout.plaza + glm::vec3(0.0f, 2.0f, 0.0f);
+    // Where the lake and the farm are; without the wild edge, a point beyond each side of the town.
+    const bool edge = m_edgePlaced && !m_edge.meadows.empty();
+    const glm::vec3 lake = edge ? glm::vec3(m_edge.lake.x, 0.0f, m_edge.lake.y) : glm::vec3(half + 120.0f, 0.0f, 0.0f);
+    const float lakeRing = (edge ? m_edge.lakeRadius : 42.0f) + 40.0f;
+    const glm::vec3 farm = edge ? glm::vec3(m_edge.farm.x, 0.0f, m_edge.farm.y) : glm::vec3(-half - 120.0f, 0.0f, 0.0f);
+    auto above = [this](glm::vec3 p, float height) {
+        p.y = groundAt(p.x, p.z) + height;
+        return p;
+    };
+    if (u < 15.0f) {
+        // Half way round the town over the rooftops, looking at the plaza.
+        const float a = u / 15.0f * glm::pi<float>();
+        camera.position = above(glm::vec3(std::sin(a), 0.0f, std::cos(a)) * (m_layout.extent * 0.48f), 32.0f);
+        camera.target = plaza;
+    } else if (u < 30.0f && m_layout.streetPath.size() >= 2) {
+        // Down the shopping street at eye height, 3 m/s, from its start.
+        const std::vector<glm::vec3>& p = m_layout.streetPath;
+        float s = (u - 15.0f) * 3.0f;
+        size_t i = 0;
+        while (i + 2 < p.size() && s > glm::length(p[i + 1] - p[i])) {
+            s -= glm::length(p[i + 1] - p[i]);
+            ++i;
+        }
+        const float len = std::max(0.01f, glm::length(p[i + 1] - p[i]));
+        const glm::vec3 dir = (p[i + 1] - p[i]) / len;
+        camera.position = p[i] + dir * std::min(s, len);
+        camera.target = camera.position + dir * 10.0f + glm::vec3(0.0f, -0.4f, 0.0f);
+    } else if (u < 45.0f) {
+        // Out over the meadows: half way round the lake, low over the water.
+        const float k = std::max(0.0f, u - 30.0f) / 15.0f;
+        const glm::vec3 out = glm::length(glm::vec2(lake.x, lake.z)) > 1.0f ? glm::normalize(glm::vec3(lake.x, 0.0f, lake.z)) : glm::vec3(1.0f, 0.0f, 0.0f);
+        const float a = std::atan2(-out.x, -out.z) + (k - 0.5f) * glm::pi<float>(); // starts on the town's side of the lake
+        camera.position = above(lake + glm::vec3(std::sin(a), 0.0f, std::cos(a)) * lakeRing, 22.0f);
+        camera.target = above(lake, 0.0f);
+    } else {
+        // From over the farm back to high over the town, turning from the farm to the plaza.
+        const float k = (u - 45.0f) / 15.0f;
+        const float e = k * k * (3.0f - 2.0f * k);
+        const glm::vec3 from = above(farm + glm::vec3(0.0f, 0.0f, 25.0f), 30.0f);
+        const glm::vec3 to(0.0f, 60.0f, -m_layout.extent * 0.55f);
+        camera.position = glm::mix(from, to, e);
+        camera.target = glm::mix(above(farm, 0.0f), plaza, e);
+    }
+    return true;
+}
+
+// Row 33: once the town has gone up and its wild edge stands (or 30 s after the town, without it), one measured run of
+// m_friendsSeconds after a 3 s warm-up, the flight from its start; the report goes in benchmark/ (BenchRecorder's own) and the
+// log says frame ms avg, p95 and the 1% low against the 16.7 ms budget (BenchRecorder::budgetLine); then the demo quits.
+void CrowdDemoModule::friendsBenchStep(float dt) {
+    if (m_friendsStarted || !m_app || m_build || m_scene != Scene::Town) return;
+    m_friendsWait += std::min(dt, 0.1f);
+    if (m_wildOn && !m_edgePlaced && m_friendsWait < 30.0f) return;
+    if (m_friendsWait < 2.0f) return; // a breath for the last pieces' first uploads
+    khy::BenchOptions o;
+    o.seconds = m_friendsSeconds;
+    o.warmup = 3.0;
+    o.name = "crowd_benchmark_" + khy::timestampForFileName();
+    m_viewTime = 0.0f; // the flight from its start, with the warm-up
+    m_friendsStarted = true;
+    if (!m_app->startMeasure(o, /*quitWhenDone=*/true, [](const std::string& path, const std::string& summary) {
+            khy::log::get("CrowdDemo")->info("crowd benchmark done: {}; report {}", summary, path.empty() ? std::string("not written") : path);
+        })) {
+        khy::log::get(name())->warn("crowd benchmark: another measurement is running (KHY_BENCHMARK?); the flight goes on unmeasured");
+        return;
+    }
+    khy::log::get(name())->info("crowd benchmark: the town ({} people) and its wild edge ({}) stand; {:.0f} s measured after a 3 s warm-up, flight from its start",
+                                m_townPeople, m_edgePlaced ? "placed" : "not there", static_cast<double>(m_friendsSeconds));
 }
 
 // ---------------------------------------------------------------- what it costs

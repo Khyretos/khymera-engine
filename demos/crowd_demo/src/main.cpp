@@ -17,14 +17,28 @@
 #include "CrowdDemoModule.h"
 #include "LimpKills.h"
 
+#include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
+#include <string>
 
 // Crowds: thousands of POLYGON City people in a small town, and a plane of
 // up to two million the GPU moves itself (khy::BigCrowdModule,
 // docs/BIG_CROWDS.md, demos/crowd_demo/README.md).
-int main() {
+//
+// `crowd_demo --benchmark[=seconds]` (row 33, README "Benchmark"): the benchmark a friend runs on their PC. The town and its
+// wild edge, a fixed flight, 60 s measured by default; the log ends with frame ms avg, p95 and the 1% low against 16.7 ms, and
+// the report is in benchmark/. The same command on every system (no environment to set).
+int main(int argc, char** argv) {
     try {
+        double benchSeconds = 0.0;
+        for (int i = 1; i < argc; ++i) {
+            const std::string a = argv[i];
+            if (a == "--benchmark") benchSeconds = 60.0;
+            else if (a.rfind("--benchmark=", 0) == 0) benchSeconds = std::clamp(std::atof(a.c_str() + 12), 10.0, 600.0);
+        }
+        if (benchSeconds > 0.0) khy::setEnvironment("KHY_CROWD_BENCHMARK", std::to_string(static_cast<int>(benchSeconds)));
         khy::Application app("Khymera Engine - Crowds", 1280, 720);
         // A bright day (assets/moods/clear_day.yaml); the panel's Light picks another.
         app.setMood("clear_day");
@@ -34,7 +48,8 @@ int main() {
         app.addModule<khy::DemoControlsModule>();
         app.addModule<khy::UiModule>();
         // The shared menus: title, settings, controls, pause (docs/GAME_SHELL.md).
-        app.addModule<khy::GameShellModule>("Crowds", "A town of thousands, a plane of millions");
+        auto& shell = app.addModule<khy::GameShellModule>("Crowds", "A town of thousands, a plane of millions");
+        if (benchSeconds > 0.0) shell.setStartOnTitle(false); // straight into the town: nothing waits for a click
         // The free camera (Camera: Free): mouse or a controller's sticks.
         auto& orbit = app.addModule<khy::OrbitCameraModule>(/*distance=*/60.0f, /*pitch=*/-0.5f, /*yaw=*/0.6f, glm::vec3(0.0f, 0.0f, 0.0f));
         // orbit: WASD / left stick move it, right stick or right-drag turns it (khy::DemoControlsModule).
