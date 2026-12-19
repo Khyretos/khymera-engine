@@ -262,9 +262,13 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
     if (j.contains("bakedLights") && j["bakedLights"].is_array())
         for (const auto& k : j["bakedLights"])
             if (k.is_string()) bakedLights.insert(k.get<std::string>());
-    if (j.contains("sceneWrecks") && j["sceneWrecks"].is_array())
+    if (j.contains("sceneWrecks") && j["sceneWrecks"].is_object()) {
+        for (const auto& [f, k] : j["sceneWrecks"].items())
+            sceneWrecks[f] = k.is_string() ? k.get<std::string>() : std::string();
+    } else if (j.contains("sceneWrecks") && j["sceneWrecks"].is_array()) { // the first form: files only
         for (const auto& k : j["sceneWrecks"])
-            if (k.is_string()) sceneWrecks.insert(k.get<std::string>());
+            if (k.is_string()) sceneWrecks[k.get<std::string>()];
+    }
     if (j.contains("terrain") && j["terrain"].is_object())
         for (const auto& [key, v] : j["terrain"].items()) {
             if (v.is_number() || v.is_boolean()) terrain[key] = { v.is_boolean() ? (v.get<bool>() ? 1.0f : 0.0f) : v.get<float>() };

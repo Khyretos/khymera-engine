@@ -2807,7 +2807,7 @@ void ScriptModule::moveBody(const std::string& key, uint32_t body, const glm::ve
 #endif
 }
 
-std::vector<uint32_t> ScriptModule::addSceneWreck(const std::string& file, std::string* why) {
+std::vector<uint32_t> ScriptModule::addSceneWreck(const std::string& file, const std::string& original, std::string* why) {
 #if KHY_ENABLE_JOLT
     if (!m_rigidBreakables) {
         if (why) *why = "this game has no breakables";
@@ -2817,28 +2817,54 @@ std::vector<uint32_t> ScriptModule::addSceneWreck(const std::string& file, std::
     const std::string path = (std::filesystem::path(projectFolder()) / file).string();
     std::vector<uint32_t> ids = loadWreckFile(*m_rigidBreakables, path, nullptr, "scene", why);
     if (ids.empty()) return {};
-    m_placed.sceneWrecks.insert(file);
+    m_placed.sceneWrecks[file] = original;
     m_sceneWrecks[file] = ids;
     takeOutRemovedBodies(); // its own saved moves, hides and deletes (by its key) apply to it as to any breakable
+    if (const uint32_t was = original.empty() ? 0 : m_rigidBreakables->idOfKey(original)) handOverBreakables({ was }, ids, original);
     return ids;
 #else
     (void)file;
+    (void)original;
     if (why) *why = "physics is off in this build";
     return {};
 #endif
 }
 
 void ScriptModule::removeSceneWreck(const std::string& file) {
-    m_placed.sceneWrecks.erase(file);
+    std::string original;
+    if (const auto was = m_placed.sceneWrecks.find(file); was != m_placed.sceneWrecks.end()) {
+        original = was->second;
+        m_placed.sceneWrecks.erase(was);
+    }
     const auto at = m_sceneWrecks.find(file);
     if (at == m_sceneWrecks.end()) return;
 #if KHY_ENABLE_JOLT
-    if (m_rigidBreakables)
+    if (m_rigidBreakables) {
+        // Told before they go, while the copy's ids still name breakables.
+        if (const uint32_t back = original.empty() ? 0 : m_rigidBreakables->idOfKey(original)) handOverBreakables(at->second, { back }, original);
         for (const uint32_t id : at->second)
             if (id) m_rigidBreakables->remove(id);
+    }
 #endif
     m_sceneWrecks.erase(at);
     m_drawListsStale = true;
+}
+
+void ScriptModule::handOverBreakables(const std::vector<uint32_t>& from, const std::vector<uint32_t>& to, const std::string& key) {
+    if (!m_vm || from.empty() || to.empty()) return;
+    m_vm->callHookWith("BreakableHandover", [&](lua_State* L) {
+        for (const std::vector<uint32_t>* ids : { &from, &to }) {
+            lua_createtable(L, static_cast<int>(ids->size()), 0);
+            int n = 0;
+            for (const uint32_t id : *ids)
+                if (id) {
+                    lua_pushinteger(L, static_cast<lua_Integer>(id));
+                    lua_rawseti(L, -2, ++n);
+                }
+        }
+        lua_pushstring(L, key.c_str());
+        return 3;
+    });
 }
 
 void ScriptModule::setIsolated(bool on, const std::set<uint32_t>& bodies, const std::set<uint32_t>& breakables) {
@@ -3107,10 +3133,10 @@ void ScriptModule::update(const UpdateContext& ctx) {
         if (!added.empty()) log::get(name())->info("{} model(s) placed in the editor", added.size());
         // Breakables moved into the scene (G906): their wreck files, put back after the scripts made the originals
         // (deleted by their keys).
-        const std::set<std::string> wrecks = m_placed.sceneWrecks;
-        for (const std::string& file : wrecks) {
+        const std::map<std::string, std::string> wrecks = m_placed.sceneWrecks;
+        for (const auto& [file, original] : wrecks) {
             std::string why;
-            if (addSceneWreck(file, &why).empty()) log::get(name())->warn("scene breakable {} not put back: {}", file, why);
+            if (addSceneWreck(file, original, &why).empty()) log::get(name())->warn("scene breakable {} not put back: {}", file, why);
         }
         // The scene to start in (ScriptEditorScenes.cpp): the editor opens the one it had open; the game, game.json's
         // "startScene" (and the editor too when it had none open).

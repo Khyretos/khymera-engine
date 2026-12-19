@@ -306,6 +306,7 @@ hook.Add("Think", "my.id", function(dt) end)      -- every frame
 hook.Add("Tick", "my.id", function(dt, tick) end) -- fixed 60 Hz
 hook.Add("Contact", "my.id", function(c) end)     -- two bodies (not the player): c.a, c.b, c.speed, c.materialA, c.materialB, c.pos
 hook.Add("Break", "my.id", function(id) end)      -- a breakable this script made came apart
+hook.Add("BreakableHandover", "my.id", function(from, to, key) end) -- the editor moved a breakable into the scene: ids `from` now live on as ids `to` (Ctrl+Z hands back); key = the original's
 hook.Add("BreakableHit", "my.id", function(pos, velocity, h) end) -- the same hits as DebrisHit: where, how fast, then its table
 hook.Add("DebrisHit", "my.id", function(h) end) -- a broken piece flew into a physics character: h.character, h.pos, h.velocity, h.speed, h.mass, h.energy (J), h.breakable
 hook.Add("AnimEvent", "my.id", function(e) end)   -- a script model's clip passed a models.event, anim.event or an event placed in the Animation Studio: e.instance, e.clip, e.name (anim.*: also e.state, e.isEnd)

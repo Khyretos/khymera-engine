@@ -147,9 +147,11 @@ format, khy/BreakableBake.h) and put back from that file at every start; the
 script's original is deleted by its key. `editor_placed.json` keeps the list
 (`sceneWrecks`). The scene's breakable hides, moves and deletes like any other.
 Ctrl+Z takes the scene's copy away and brings the original back. A game that
-follows its houses by the ids its script got (KD's jobs and medals) loses
-track of a moved one: such a game finds them by key or tag instead, or keeps
-them in the Town layout below.
+follows its houses by the ids its script got (KD's jobs and medals) listens
+to `hook.Add("BreakableHandover", ...)`: it runs with `{original id}`, the
+copy's ids and the original's key whenever the copy is put back (Move into
+Scene, every start), and the other way round on Ctrl+Z, so the game swaps the
+ids it keeps. `sceneWrecks` maps each file to that original's key.
 
 ### A town's houses: View > Town layout
 

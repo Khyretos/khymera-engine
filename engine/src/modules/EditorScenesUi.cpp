@@ -785,7 +785,7 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
                 continue;
             }
             scripts->setBodyRemoved(w.key, true);
-            if (scripts->addSceneWreck(file, &why).empty()) {
+            if (scripts->addSceneWreck(file, w.key, &why).empty()) {
                 scripts->setBodyRemoved(w.key, false);
                 ++left["breakables not put back (" + why + ")"];
                 continue;
@@ -866,7 +866,7 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
         }
         for (const MadeWreck& w : *wrecked) {
             s->setBodyRemoved(w.key, true);
-            s->addSceneWreck(w.file);
+            s->addSceneWreck(w.file, w.key);
         }
         s->setModelsBaked(*bakedKeys, true);
         s->setBodiesRemoved(*bodyKeys, true);

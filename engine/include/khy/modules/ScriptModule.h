@@ -876,8 +876,12 @@ public:
     ScriptBreakables* rigidBreakables() { return m_rigidBreakables.get(); }
     // A breakable moved into the scene (G906): the wreck file (game-relative) put back now, asleep, and kept by Save
     // (editor_placed.json "sceneWrecks") to be put back at every start. The new breakables' ids; empty with `why`.
-    std::vector<uint32_t> addSceneWreck(const std::string& file, std::string* why = nullptr);
-    void removeSceneWreck(const std::string& file); // takes those breakables away again and forgets the file (undo)
+    // `original` is the key of the script's breakable it stands for: while that one is still known (deleted by its key,
+    // never taken out of the list), hook "BreakableHandover"(from, to, key) runs with {its id} and the new ids, so a game
+    // that follows its breakables by id (KD's jobs) follows the scene's copy instead.
+    std::vector<uint32_t> addSceneWreck(const std::string& file, const std::string& original, std::string* why = nullptr);
+    // Takes those breakables away again and forgets the file (undo); the hook runs back: from the copy's ids to {the original}.
+    void removeSceneWreck(const std::string& file);
     // The game's joint types (khy/JointLibrary.h): the standard seven plus <game>/joints.json, loaded when the scripts
     // start; breakable.joint* and the editor's Level > Joint types read and change this one list.
     JointLibrary& jointTypes() { return m_jointTypes; }
@@ -1137,6 +1141,8 @@ private:
     std::map<uint32_t, std::string> m_bodyHome;          // a static body -> its key, taken before any move
     std::set<uint32_t> m_hiddenBodyIds;
     std::map<std::string, std::vector<uint32_t>> m_sceneWrecks; // addSceneWreck: file -> the breakables it put back
+    // hook "BreakableHandover"(from, to, key): two lists of breakable ids and the original's key; nothing when either is empty.
+    void handOverBreakables(const std::vector<uint32_t>& from, const std::vector<uint32_t>& to, const std::string& key);
     bool m_isolateOn = false;             // setIsolated
     std::set<uint32_t> m_isolateBodies;   // the script bodies still drawn while isolated
     std::map<std::string, std::vector<uint32_t>> m_takenOut; // removed-body key -> the bodies out of the world

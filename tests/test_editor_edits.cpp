@@ -498,7 +498,8 @@ TEST(EditorEdits, BreakablesMovedIntoTheSceneReadBack) {
     std::filesystem::remove_all(dir);
     const std::filesystem::path file = EditorOverrides::fileIn(dir);
     EditorOverrides out;
-    out.sceneWrecks = { "scenes/parts/break_town_lua_1200_0_300_812.json", "scenes/parts/break_shed_lua_5_0_7_40.json" };
+    out.sceneWrecks = { { "scenes/parts/break_town_lua_1200_0_300_812.json", "break:town.lua@1200,0,300:812" },
+                        { "scenes/parts/break_shed_lua_5_0_7_40.json", "break:shed.lua@5,0,7:40" } };
     out.removedBodies = { "break:town.lua@1200,0,300:812", "break:shed.lua@5,0,7:40" };
     std::string error;
     ASSERT_TRUE(out.save(file, &error)) << error;
