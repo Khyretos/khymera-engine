@@ -466,6 +466,9 @@ public:
     uint64_t version(ObjectId object) const;
     // Every body of it asleep (nothing to redraw).
     bool asleep(ObjectId object) const;
+    // G487: how many bodies of it, and of the crumbs made from it, are awake (moving, or not settled yet); 0 = all of it at
+    // rest, so a wrecked house may go back to its static stand-in.
+    size_t awakeBodies(ObjectId object) const;
     // The object a body belongs to (0 = none of ours).
     ObjectId ownerOf(BodyId body) const;
 

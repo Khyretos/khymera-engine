@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1321,
-  "documented": 1310,
+  "functions": 1322,
+  "documented": 1311,
   "draft": 0,
   "missing": 11
  },
@@ -4454,12 +4454,49 @@
    "page": "docs/BREAKABLES.md",
    "functions": [
     {
+     "id": "lua:breakable.atRest",
+     "name": "atRest",
+     "qualified": "breakable.atRest",
+     "signature": "breakable.atRest(ids) -> atRest, awake",
+     "tip": "Whether every piece of breakables and their crumbs is at rest, and how many are awake.",
+     "doc": "G487: a wrecked house may go back to its static stand-in (breakable.save + bakeStatic) once it has settled. Asleep\nbodies are at rest; a static (fixed) piece always is. Ids no script made count as at rest.\n",
+     "params": [
+      {
+       "name": "ids",
+       "type": "table",
+       "doc": "An id from breakable.box or breakable.structure, or a list of them"
+      }
+     ],
+     "returns": [
+      {
+       "name": "atRest",
+       "type": "boolean",
+       "doc": "True when nothing of them is awake"
+      },
+      {
+       "name": "awake",
+       "type": "integer",
+       "doc": "Bodies awake now"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:944"
+     ],
+     "stability": "experimental",
+     "example": "dormancy.rest(houseBuilding, breakable.atRest(houseId))\n",
+     "errors": [
+      "not a breakable made by a script",
+      "ids must be breakable ids"
+     ]
+    },
+    {
      "id": "lua:breakable.bakeStatic",
      "name": "bakeStatic",
      "qualified": "breakable.bakeStatic",
-     "signature": "breakable.bakeStatic(ids?, file, ratio?) -> triangles, pieces",
+     "signature": "breakable.bakeStatic(ids?, file, options?) -> triangles, pieces, card, why",
      "tip": "Writes breakables as drawn now into one static OBJ, to show a house without its bodies.",
-     "doc": "G430: the triangles of the breakables given (one id, a list, or nil for all) as they are drawn now, loose pieces\nwhere they lie, in world space, flat colours, one mesh a colour, written to `file` in the game's folder (.obj\nadded). For a house asleep or far away: breakable.save keeps the pieces, this file is what is shown instead of\nthem. They must have been drawn once (the frame after they are made).\n",
+     "doc": "G430: the triangles of the breakables given (one id, a list, or nil for all) as they are drawn now, loose pieces\nwhere they lie, in world space, flat colours, one mesh a colour, written to `file` in the game's folder (.obj\nadded). For a house asleep or far away: breakable.save keeps the pieces, this file is what is shown instead of\nthem. They must have been drawn once (the frame after they are made).\nG487: with `{card = true}` an impostor card of it is written beside the OBJ (<name>.impostor.json and two pictures, by\nthe engine's CPU baker): the model loaded from the OBJ is drawn as that one card once it fills under `cardAt` of the\nview's height (times the detail distance), stepping over the mesh levels under that size, like a pack model's baked card\n(docs/LOD.md \"Impostors\"). A model and its card are loaded once per name: write a wreck baked again under a new name.\n",
      "params": [
       {
        "name": "ids",
@@ -4473,11 +4510,11 @@
        "doc": "A name inside the game's folder (no ..)"
       },
       {
-       "name": "ratio",
-       "type": "number",
+       "name": "options",
+       "type": "number|table",
        "optional": true,
        "default": "1",
-       "doc": "Under 1: simplified to about that share of the triangles (a far stand-in, G487)"
+       "doc": "The ratio (under 1: simplified to about that share of the triangles, a far stand-in, G487), or {ratio = 1, card = false, cardFrames = 6 (2..16 views a side), cardSize = 64 (16..256 pixels a view), cardAt = 0.12 (0..0.2 of the view's height; 0 = the engine's switch, after the mesh levels)}"
       }
      ],
      "returns": [
@@ -4490,14 +4527,28 @@
        "name": "pieces",
        "type": "integer",
        "doc": "Pieces they came from (or why not, when triangles is nil)"
+      },
+      {
+       "name": "card",
+       "type": "boolean",
+       "doc": "Only when a card was asked: whether it was written"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Only when the card could not be written: why"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBreakablesBake.cpp:234"
+      "engine/src/ScriptBreakablesBake.cpp:237"
      ],
      "stability": "experimental",
-     "example": "breakable.save({ house }, \"house3_wreck\")\nlocal tris = breakable.bakeStatic({ house }, \"hlod/house3_wreck\")\n",
+     "example": "breakable.save({ house }, \"house3_wreck\")\nlocal tris = breakable.bakeStatic({ house }, \"hlod/house3_wreck\")\nlocal far = breakable.bakeStatic({ house }, \"hlod/house3_wreck_far\", { ratio = 0.3, card = true, cardAt = 0.12 })\n",
+     "errors": [
+      "ratio is above 0 and at most 1",
+      "cardFrames is 2 to 16, cardSize 16 to 256 pixels, cardAt 0 to 0.2"
+     ],
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
@@ -4640,7 +4691,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1290",
+      "engine/src/ScriptBreakables.cpp:1310",
       "engine/src/modules/ScriptBindings.cpp:2112"
      ],
      "stability": "stable",
@@ -4941,7 +4992,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:963",
+      "engine/src/ScriptBreakables.cpp:983",
       "engine/src/modules/ScriptBindings.cpp:2009"
      ],
      "stability": "stable",
@@ -4988,7 +5039,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1368",
+      "engine/src/ScriptBreakables.cpp:1388",
       "engine/src/modules/ScriptBindings.cpp:2073"
      ],
      "stability": "stable",
@@ -5027,7 +5078,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:959"
+      "engine/src/ScriptBreakables.cpp:979"
      ],
      "stability": "stable"
     },
@@ -5092,7 +5143,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1410",
+      "engine/src/ScriptBreakables.cpp:1430",
       "engine/src/modules/ScriptBindings.cpp:2127"
      ],
      "stability": "experimental",
@@ -5121,7 +5172,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1254"
+      "engine/src/ScriptBreakables.cpp:1274"
      ],
      "stability": "experimental",
      "examples": [
@@ -5153,7 +5204,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1268"
+      "engine/src/ScriptBreakables.cpp:1288"
      ],
      "stability": "experimental",
      "examples": [
@@ -5209,7 +5260,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1336",
+      "engine/src/ScriptBreakables.cpp:1356",
       "engine/src/modules/ScriptBindings.cpp:2023"
      ],
      "stability": "stable",
@@ -5567,7 +5618,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBreakablesBake.cpp:302"
+      "engine/src/ScriptBreakablesBake.cpp:339"
      ],
      "stability": "experimental",
      "example": "local ids, ms = breakable.load(\"house_aftermath\", origin)\nhouse, slab = ids[1], ids[2]\n",
@@ -5654,7 +5705,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:986"
+      "engine/src/ScriptBreakables.cpp:1006"
      ],
      "stability": "stable",
      "example": "local part, held = breakable.partOf(hut, hit.body, hit.pos)\n",
@@ -5913,7 +5964,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:944"
+      "engine/src/ScriptBreakables.cpp:964"
      ],
      "stability": "stable"
     },
@@ -5952,7 +6003,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:970"
+      "engine/src/ScriptBreakables.cpp:990"
      ],
      "stability": "stable",
      "example": "hook.Add(\"FastenerLetGo\", \"hut.release\", function(f) breakable.release(hut, 3, Vec(0, 0, 1)) end)\n",
@@ -6068,7 +6119,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBreakablesBake.cpp:206"
+      "engine/src/ScriptBreakablesBake.cpp:207"
      ],
      "stability": "experimental",
      "example": "breakable.sleep(house)\nbreakable.save({ house, slab }, \"house_aftermath\")\n",
@@ -6138,7 +6189,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1218"
+      "engine/src/ScriptBreakables.cpp:1238"
      ],
      "stability": "experimental",
      "errors": [
@@ -6223,7 +6274,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1235"
+      "engine/src/ScriptBreakables.cpp:1255"
      ],
      "stability": "experimental",
      "errors": [
@@ -6259,7 +6310,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1275"
+      "engine/src/ScriptBreakables.cpp:1295"
      ],
      "stability": "experimental",
      "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
@@ -6316,7 +6367,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1246"
+      "engine/src/ScriptBreakables.cpp:1266"
      ],
      "stability": "experimental",
      "errors": [
@@ -6451,7 +6502,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:998"
+      "engine/src/ScriptBreakables.cpp:1018"
      ],
      "stability": "experimental",
      "example": "hall = breakable.structure{parts = {\n  {pos = Vec(-1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(1.5, 1.5, 0), size = Vec(0.5, 3, 0.5), chunk = 0.3},\n  {pos = Vec(0, 3.15, 0), size = Vec(4, 0.3, 1.2), material = \"concrete\", chunk = 0.6}}}\n",
@@ -6510,7 +6561,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1227"
+      "engine/src/ScriptBreakables.cpp:1247"
      ],
      "stability": "experimental",
      "errors": [
@@ -6547,7 +6598,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1261"
+      "engine/src/ScriptBreakables.cpp:1281"
      ],
      "stability": "experimental",
      "examples": [

@@ -43,6 +43,9 @@ struct ImpostorAtlas {
     // G109 (Kees 2026-11-26: the town's far trees "look good in shape but are untextured"): how many of the parts'
     // materials were baked with their picture, and how many with their plain colour only (no picture named, or not found).
     int texturedMaterials = 0, plainMaterials = 0;
+    // G487: the share of the view's height under which the card takes over from the mesh (ModelModule's lodSwitch, times the
+    // detail-distance bias), skipping mesh levels below it; 0: the engine's (after the last mesh level, setImpostorSize).
+    float switchAt = 0.0f;
     // How many pictures there are.
     int size() const { return frames * frameSize; }
 };
@@ -77,7 +80,13 @@ struct ImpostorFiles {
     float radius = 0.0f;
     int texturedMaterials = -1; // ImpostorAtlas's, from the file (-1: a card baked before G109 does not say)
     bool depth = false;         // normal.a carries depth (G894); false for a card baked before
+    float switchAt = 0.0f;      // ImpostorAtlas's (G487): 0 = the engine's switch
 };
+// G487: the switch sizes of a model with a card (ModelModule's lodSwitch: under switches[i] level i + 1 is drawn, the last is
+// the card): the mesh levels' `levels`, then the card's. A card with its own size (`own` > 0, a baked house's) takes over
+// there and every mesh level under that size is stepped over (selectLod passes equal sizes in one go); else the card comes
+// after the last level, at `engineSize` (ModelModule::setImpostorSize) or 10% under that level's, whichever is smaller.
+[[nodiscard]] std::vector<float> impostorSwitches(const std::vector<float>& levels, float engineSize, float own);
 // The name a model's card files carry: `<Pack>__<stem>` for a model under a folder named synty (the folder after it is the pack), else the
 // file's stem. 25 model names are in several packs (SM_Env_Bush_01 is in 8): by stem alone one pack's card was taken for another's (G464).
 [[nodiscard]] std::string impostorName(const std::filesystem::path& modelFile);

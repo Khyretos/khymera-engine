@@ -720,6 +720,13 @@ the first hit:
 sleep where it lies: a wreck set up at a level's start by a simulated blow (KD's meteorite house: a 90 t ball, real
 contacts, 4 s to settle) stays as it settled until something touches it.
 
+`breakable.atRest(ids)` (`RigidBreakables::awakeBodies`, G487) says whether every piece of breakables, and of their crumbs, is
+at rest (asleep or fixed), and how many bodies are awake. A town's wrecked house can then go back to its stand-in when
+everyone has left: once `dormancy.rest(house, breakable.atRest(id))` lets it sleep, the game saves the wreck
+(`breakable.save`), bakes what is drawn (`breakable.bakeStatic`, with `{card = true}` an impostor card too: docs/LOD.md
+"Impostors") under a new name, removes the pieces and shows the model; waking it is `breakable.load` of that save, every
+piece asleep where it lay, so the swap does not move anything.
+
 ## Pinned points: things stuck to a wall ride its pieces (khy/BreakablePin.h)
 
 A C4 stuck on a brick wall should fall with the brick it sits on when the

@@ -256,7 +256,7 @@ bool saveImpostor(const ImpostorAtlas& a, const std::filesystem::path& base, std
         if (error) *error = "can't write " + colour;
         return false;
     }
-    const nlohmann::json j = { { "kind", "khy.impostor" },
+    nlohmann::json j = { { "kind", "khy.impostor" },
                                { "version", 1 },
                                { "frames", a.frames },
                                { "frameSize", a.frameSize },
@@ -267,6 +267,7 @@ bool saveImpostor(const ImpostorAtlas& a, const std::filesystem::path& base, std
                                { "plainMaterials", a.plainMaterials },
                                { "albedo", std::filesystem::path(colour).filename().string() },
                                { "normal", std::filesystem::path(normals).filename().string() } };
+    if (a.switchAt > 0.0f) j["switchAt"] = a.switchAt; // G487: the card's own switch (a baked house's)
     khy::isolation::ofstream out(base.string() + ".impostor.json");
     out << j.dump(2) << "\n";
     if (!out) {
@@ -274,6 +275,18 @@ bool saveImpostor(const ImpostorAtlas& a, const std::filesystem::path& base, std
         return false;
     }
     return true;
+}
+
+std::vector<float> impostorSwitches(const std::vector<float>& levels, float engineSize, float own) {
+    std::vector<float> out = levels;
+    if (own > 0.0f) {
+        const float at = std::clamp(own, 0.001f, 0.2f);
+        for (float& level : out) level = std::max(level, at); // a level under the card's size: stepped over
+        out.push_back(at);
+        return out;
+    }
+    out.push_back(std::min(levels.empty() ? 1.0f : levels.back() * 0.9f, engineSize));
+    return out;
 }
 
 std::string impostorName(const std::filesystem::path& modelFile) {
@@ -318,6 +331,7 @@ std::optional<ImpostorFiles> findImpostor(const std::filesystem::path& modelFile
             f.radius = j.at("radius").get<float>();
             f.texturedMaterials = j.value("texturedMaterials", -1);
             f.depth = j.value("depth", false);
+            f.switchAt = j.value("switchAt", 0.0f);
             f.albedo = dir / j.at("albedo").get<std::string>();
             f.normal = dir / j.at("normal").get<std::string>();
             if (f.frames < 2 || f.frameSize < 1 || !(f.radius > 0.0f) || !std::filesystem::is_regular_file(f.albedo, ec) ||

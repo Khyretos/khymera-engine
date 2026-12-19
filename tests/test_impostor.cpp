@@ -1,6 +1,7 @@
 // Impostors (ENG-F62): the offline baker's frames, layout and files.
 #include "TestEnv.h"
 #include "khy/Impostor.h"
+#include "khy/LodChain.h"
 
 #include <algorithm>
 #include <gtest/gtest.h>
@@ -9,6 +10,8 @@
 #include <filesystem>
 #include <glm/gtc/matrix_transform.hpp>
 #include <memory>
+#include <string>
+#include <vector>
 #include "TestOptional.h"
 
 using khy::ImpostorAtlas;
@@ -276,4 +279,36 @@ TEST(Impostor, ARigWithoutClipsGetsACardOnceItIsStill) {
     const size_t mid = (static_cast<size_t>(1 * after.frameSize + after.frameSize / 2) * static_cast<size_t>(after.size()) + static_cast<size_t>(1 * after.frameSize + after.frameSize / 2)) * 4;
     EXPECT_EQ(after.albedo[mid + 3], 255);
     EXPECT_GT(after.albedo[mid], 200);
+}
+
+// G487: a card baked of a house while the game runs names its own switch size, so the house is a card from about 150 m and not
+// past the draw distance: the mesh levels under that size are stepped over, and a card without one keeps the old rule.
+TEST(Impostor, AHouseCardTakesOverAtItsOwnSize) {
+    const std::vector<float> levels = { 0.18f, 0.07f, 0.03f };
+    const std::vector<float> plain = khy::impostorSwitches(levels, 0.02f, 0.0f);
+    ASSERT_EQ(plain.size(), 4u);
+    EXPECT_FLOAT_EQ(plain[3], 0.02f) << "the engine's card size, after the last level";
+    const std::vector<float> own = khy::impostorSwitches(levels, 0.02f, 0.12f);
+    ASSERT_EQ(own.size(), 4u);
+    EXPECT_FLOAT_EQ(own[0], 0.18f);
+    EXPECT_FLOAT_EQ(own[1], 0.12f);
+    EXPECT_FLOAT_EQ(own[3], 0.12f);
+    const int card = static_cast<int>(own.size()); // the level after the mesh levels (ModelModule::impostorLevel)
+    EXPECT_EQ(khy::selectLod(own, 0.10f, 0), card) << "under its own size: the card at once, past the levels under it";
+    EXPECT_EQ(khy::selectLod(own, 0.15f, card), 1) << "back over it: the first mesh level";
+    EXPECT_EQ(khy::selectLod(plain, 0.10f, 0), 1) << "the same size without its own: a mesh level";
+
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_impostor_switch";
+    std::filesystem::create_directories(dir);
+    khy::ImpostorBakeOptions o;
+    o.frames = 2;
+    o.frameSize = 8;
+    khy::ImpostorAtlas atlas = khy::bakeImpostor(cube(), o);
+    atlas.switchAt = 0.12f;
+    std::string error;
+    ASSERT_TRUE(khy::saveImpostor(atlas, dir / "town1_house", &error)) << error;
+    const auto found = khy::findImpostor(dir / "town1_house.obj", {});
+    KHY_ASSERT_HAS_VALUE(found);
+    EXPECT_FLOAT_EQ(found->switchAt, 0.12f);
+    std::filesystem::remove_all(dir);
 }

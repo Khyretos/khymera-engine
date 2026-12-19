@@ -13,16 +13,29 @@
 --- per script.
 breakable = {}
 
+--- G487: a wrecked house may go back to its static stand-in (breakable.save + bakeStatic) once it has settled. Asleep
+--- bodies are at rest; a static (fixed) piece always is. Ids no script made count as at rest.
+---@param ids table An id from breakable.box or breakable.structure, or a list of them
+---@return boolean atRest True when nothing of them is awake
+---@return integer awake Bodies awake now
+function breakable.atRest(ids) end
+
 --- G430: the triangles of the breakables given (one id, a list, or nil for all) as they are drawn now, loose pieces
 --- where they lie, in world space, flat colours, one mesh a colour, written to `file` in the game's folder (.obj
 --- added). For a house asleep or far away: breakable.save keeps the pieces, this file is what is shown instead of
 --- them. They must have been drawn once (the frame after they are made).
+--- G487: with `{card = true}` an impostor card of it is written beside the OBJ (<name>.impostor.json and two pictures, by
+--- the engine's CPU baker): the model loaded from the OBJ is drawn as that one card once it fills under `cardAt` of the
+--- view's height (times the detail distance), stepping over the mesh levels under that size, like a pack model's baked card
+--- (docs/LOD.md "Impostors"). A model and its card are loaded once per name: write a wreck baked again under a new name.
 ---@param ids? table An id, a list of ids, or nil for every breakable
 ---@param file string A name inside the game's folder (no ..)
----@param ratio? number Under 1: simplified to about that share of the triangles (a far stand-in, G487) (default 1)
+---@param options? number|table The ratio (under 1: simplified to about that share of the triangles, a far stand-in, G487), or {ratio = 1, card = false, cardFrames = 6 (2..16 views a side), cardSize = 64 (16..256 pixels a view), cardAt = 0.12 (0..0.2 of the view's height; 0 = the engine's switch, after the mesh levels)} (default 1)
 ---@return integer triangles Triangles written; nil when none
 ---@return integer pieces Pieces they came from (or why not, when triangles is nil)
-function breakable.bakeStatic(ids, file, ratio) end
+---@return boolean card Only when a card was asked: whether it was written
+---@return string why Only when the card could not be written: why
+function breakable.bakeStatic(ids, file, options) end
 
 --- A ball (iron by default) that can be thrown at breakables. On Jolt it is round pieces that roll; on FEMFX (femfx = true) a soft ball.
 ---@param opts {pos?: Vec, radius?: number, velocity?: Vec, material?: string, femfx?: boolean, seed?: integer, arm?: number} The ball

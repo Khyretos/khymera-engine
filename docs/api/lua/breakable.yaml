@@ -327,6 +327,20 @@ functions:
   returns: [{name: n, type: integer, doc: "How many bodies it stopped"}]
   example: |
     breakable.sleep(house)
+- name: atRest
+  tip: Whether every piece of breakables and their crumbs is at rest, and how many are awake.
+  doc: |
+    G487: a wrecked house may go back to its static stand-in (breakable.save + bakeStatic) once it has settled. Asleep
+    bodies are at rest; a static (fixed) piece always is. Ids no script made count as at rest.
+  params:
+  - {name: ids, type: table, doc: "An id from breakable.box or breakable.structure, or a list of them"}
+  returns:
+  - {name: atRest, type: boolean, doc: "True when nothing of them is awake"}
+  - {name: awake, type: integer, doc: "Bodies awake now"}
+  errors: ["not a breakable made by a script", "ids must be breakable ids"]
+  example: |
+    dormancy.rest(houseBuilding, breakable.atRest(houseId))
+  stability: experimental
 - name: char
   tip: Burns a breakable's pieces round a spot, in their colours; breakable.save keeps it.
   doc: |
@@ -368,16 +382,24 @@ functions:
     where they lie, in world space, flat colours, one mesh a colour, written to `file` in the game's folder (.obj
     added). For a house asleep or far away: breakable.save keeps the pieces, this file is what is shown instead of
     them. They must have been drawn once (the frame after they are made).
+    G487: with `{card = true}` an impostor card of it is written beside the OBJ (<name>.impostor.json and two pictures, by
+    the engine's CPU baker): the model loaded from the OBJ is drawn as that one card once it fills under `cardAt` of the
+    view's height (times the detail distance), stepping over the mesh levels under that size, like a pack model's baked card
+    (docs/LOD.md "Impostors"). A model and its card are loaded once per name: write a wreck baked again under a new name.
   params:
   - {name: ids, type: table, optional: true, doc: "An id, a list of ids, or nil for every breakable"}
   - {name: file, type: string, doc: "A name inside the game's folder (no ..)"}
-  - {name: ratio, type: number, optional: true, default: "1", doc: "Under 1: simplified to about that share of the triangles (a far stand-in, G487)"}
+  - {name: options, type: number|table, optional: true, default: "1", doc: "The ratio (under 1: simplified to about that share of the triangles, a far stand-in, G487), or {ratio = 1, card = false, cardFrames = 6 (2..16 views a side), cardSize = 64 (16..256 pixels a view), cardAt = 0.12 (0..0.2 of the view's height; 0 = the engine's switch, after the mesh levels)}"}
   returns:
   - {name: triangles, type: integer, doc: "Triangles written; nil when none"}
   - {name: pieces, type: integer, doc: "Pieces they came from (or why not, when triangles is nil)"}
+  - {name: card, type: boolean, doc: "Only when a card was asked: whether it was written"}
+  - {name: why, type: string, doc: "Only when the card could not be written: why"}
+  errors: ["ratio is above 0 and at most 1", "cardFrames is 2 to 16, cardSize 16 to 256 pixels, cardAt 0 to 0.2"]
   example: |
     breakable.save({ house }, "house3_wreck")
     local tris = breakable.bakeStatic({ house }, "hlod/house3_wreck")
+    local far = breakable.bakeStatic({ house }, "hlod/house3_wreck_far", { ratio = 0.3, card = true, cardAt = 0.12 })
   stability: experimental
 - name: load
   tip: Puts a baked wreck back, asleep, piece for piece; much quicker than breaking it again.

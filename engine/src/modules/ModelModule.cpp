@@ -3025,8 +3025,7 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
     imp->frames = files.frames;
     imp->depth = files.depth;
     lm.impostor = std::move(imp);
-    lm.lodSwitch = m_lodSwitch;
-    lm.lodSwitch.push_back(std::min(m_lodSwitch.empty() ? 1.0f : m_lodSwitch.back() * 0.9f, m_impostorSize));
+    lm.lodSwitch = impostorSwitches(m_lodSwitch, m_impostorSize, files.switchAt); // G487: a baked house's card says its own
     lm.anyLod = true;
 }
 

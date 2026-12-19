@@ -3,6 +3,7 @@
 // ScriptBreakables::bake / unbake and Lua's breakable.save / breakable.load: a baked wreck (G331, khy/BreakableBake.h).
 #include "khy/BreakableBake.h"
 #include "khy/Hlod.h"
+#include "khy/Impostor.h"
 #include "khy/ModelAsset.h"
 #include "khy/LuaAux.h"
 #include "khy/ScriptBreakables.h"
@@ -228,9 +229,11 @@ void bindBreakableBake(ScriptVM& vm, ScriptBreakables& sb) {
         lua_pushinteger(L, lua_Integer(n));
         return 1;
     });
-    // breakable.bakeStatic(ids, file, ratio) -> triangles, pieces (ratio under 1: simplified to about that share of the triangles): the breakables as they are drawn now (a wrecked house with its
-    // loose pieces) as one static OBJ in world space, flat colours, one mesh a colour (G430: a far or asleep house shown
-    // without its bodies). nil, why when it could not.
+    // breakable.bakeStatic(ids, file, ratio | {ratio, card, cardFrames, cardSize, cardAt}) -> triangles, pieces, card, why
+    // (ratio under 1: simplified to about that share of the triangles): the breakables as they are drawn now (a wrecked house
+    // with its loose pieces) as one static OBJ in world space, flat colours, one mesh a colour (G430: a far or asleep house
+    // shown without its bodies). card = true (G487): an impostor card of it too, beside the OBJ, so the model loaded from it
+    // is drawn as one card under cardAt of the view's height; card is then true, or false and why. nil, why when it could not.
     vm.registerFunction("breakable", "bakeStatic", [&sb](lua_State* L) {
         std::vector<uint32_t> ids;
         if (lua_isinteger(L, 1)) ids.push_back(uint32_t(lua_tointeger(L, 1)));
@@ -257,7 +260,26 @@ void bindBreakableBake(ScriptVM& vm, ScriptBreakables& sb) {
         }
         ModelData model = staticModel(tris);
         size_t trianglesOut = tris.size() / 3;
-        const float ratio = lua_isnoneornil(L, 3) ? 1.0f : float(luaL_checknumber(L, 3));
+        float ratio = 1.0f;
+        // G487: an impostor card of the house as baked (off unless asked): 6 x 6 views of 64 pixels (a house far away is
+        // tens of pixels tall; about 1.6 MB of GPU memory with mips, an 8 x 8 x 128 tree card is 10.7), the card from 12% of
+        // the view's height (about 150 m for a 9 m house at the default detail distance [theory: lodScreenHeight x bias 2]).
+        bool card = false;
+        int cardFrames = 6, cardSize = 64;
+        float cardAt = 0.12f;
+        if (lua_istable(L, 3)) {
+            ratio = ScriptVM::fieldNumber(L, 3, "ratio", 1.0f);
+            lua_getfield(L, 3, "card");
+            card = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+            cardFrames = int(ScriptVM::fieldNumber(L, 3, "cardFrames", float(cardFrames)));
+            cardSize = int(ScriptVM::fieldNumber(L, 3, "cardSize", float(cardSize)));
+            cardAt = ScriptVM::fieldNumber(L, 3, "cardAt", cardAt);
+            if (!(cardFrames >= 2 && cardFrames <= 16 && cardSize >= 16 && cardSize <= 256 && cardAt >= 0.0f && cardAt <= 0.2f))
+                khy::luaError(L, "breakable.bakeStatic: cardFrames is 2 to 16, cardSize 16 to 256 pixels, cardAt 0 to 0.2");
+        } else if (!lua_isnoneornil(L, 3)) {
+            ratio = float(luaL_checknumber(L, 3));
+        }
         if (!(ratio > 0.0f && ratio <= 1.0f)) khy::luaError(L, "breakable.bakeStatic: ratio is above 0 and at most 1");
         if (ratio < 1.0f) { // a far stand-in: simplified, the colours kept
             // G430: meshopt's prune drops disconnected pieces smaller than the error, and a house is thin disconnected boxes (walls,
@@ -294,7 +316,22 @@ void bindBreakableBake(ScriptVM& vm, ScriptBreakables& sb) {
         }
         lua_pushinteger(L, lua_Integer(trianglesOut));
         lua_pushinteger(L, lua_Integer(pieces));
-        return 2;
+        if (!card) return 2;
+        // The card is baked from the model just written, so its centre and size are the loaded OBJ's (ModelModule checks
+        // them: impostorMatchesModel) and it is found beside it (findImpostor). Write each new bake under a new name: a
+        // model and its pictures are loaded once per name.
+        ImpostorBakeOptions io;
+        io.frames = cardFrames;
+        io.frameSize = cardSize;
+        ImpostorAtlas atlas = bakeImpostor(model, io);
+        atlas.switchAt = cardAt;
+        const std::filesystem::path base = file.parent_path() / impostorName(file); // <name>.impostor.json beside <name>.obj
+        std::string cardWhy;
+        const bool made = atlas.size() > 0 && saveImpostor(atlas, base, &cardWhy);
+        lua_pushboolean(L, made ? 1 : 0);
+        if (made) return 3;
+        lua_pushstring(L, cardWhy.empty() ? "nothing to picture" : cardWhy.c_str());
+        return 4;
     });
     // breakable.load(file, pos) -> { ids }, milliseconds: a baked wreck put back, asleep, piece for piece; the ids in
     // the order they were saved (the ones breakable.save was given first, then their crumbs). pos: where the first

@@ -118,6 +118,11 @@ khy_impostor --out games/my_game/impostors path/to/SM_Env_Tree_01.fbx   # or a f
 - Atlas budget (G894): `ModelModule::setImpostorBudgetMb(mb)` (or `KHY_IMPOSTOR_BUDGET_MB`; 0, the default, is no limit) caps the
   GPU memory the atlases take (two RGBA8 pictures with mips each, counted once per atlas). A model whose card would go over it keeps
   its mesh levels and the log names it; `impostorMemoryMb()` says what the loaded atlases take (an 8 x 8 x 128 atlas is about 10.7 MB).
+- Cards made while the game runs (G487): `breakable.bakeStatic(ids, file, {card = true})` bakes a card of a house as drawn (its
+  wreck too) beside the OBJ it writes, with the same CPU baker (6 x 6 views of 64 pixels by default, about 1.6 MB with mips).
+  Such a card names its own switch (`switchAt` in its json, `cardAt` in Lua; `khy::impostorSwitches`): the card takes over once
+  the model fills under that share of the view's height (times the detail distance), and the mesh levels under it are stepped
+  over, so a house is a card from about 150 m instead of past the draw distance. Cards without it keep the rule above.
 - Shadows of a card-level instance come from its coarsest mesh level.
 - Cards start far away (a 6 m tree at about 300 m): raise the camera's draw distance (`camera.range(metres)` in Lua,
   `Camera::farPlane` in C++, 100 m by default) or nothing gets far enough to need one.

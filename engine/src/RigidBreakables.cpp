@@ -2433,6 +2433,16 @@ bool RigidBreakables::asleep(ObjectId id) const {
     return true;
 }
 
+size_t RigidBreakables::awakeBodies(ObjectId id) const {
+    size_t awake = 0;
+    for (const auto& [oid, o] : m_objects) {
+        if (oid != id && o.from != id) continue; // it and its crumbs, as sleep() takes them
+        for (const Piece& p : o.bodies)
+            if (m_world.isActive(p.body)) ++awake;
+    }
+    return awake;
+}
+
 uint32_t RigidBreakables::breakableSeed(uint32_t id) const {
     auto it = m_objects.find(id);
     if (it == m_objects.end()) return 0;

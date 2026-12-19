@@ -2093,3 +2093,20 @@ TEST(RigidBreakables, ATurnedWallOfManyBlocksBondsAsFastAsASquareOnOne) {
     // (before G499 the turned one took the any-angle search: 103 ms against 24 ms square-on, cloud)
     EXPECT_LT(turnedMs, 2.0 * squareMs + 20.0);
 }
+
+// G487: a wrecked house goes back to its static stand-in only once it has settled. awakeBodies counts the bodies of a breakable
+// (and of its crumbs) still awake: one falling is not at rest, the same put to sleep is, and an id nobody made counts nothing.
+TEST(RigidBreakables, AWreckIsAtRestOnlyWhenNoPieceOfItIsAwake) {
+    khy::RigidWorld w(single());
+    ground(w);
+    khy::RigidBreakables br(w);
+    br.maxDebris = 100000;
+    khy::RigidBreakables::Options o;
+    o.density = 600.0f;
+    const auto id = br.add(slab(glm::vec3(1.0f, 0.2f, 1.0f), 0.1f, 0.5f, 3u), glm::vec3(0.0f, 1.0f, 0.0f), glm::quat(1, 0, 0, 0), o);
+    run(w, br, 2);
+    EXPECT_GE(br.awakeBodies(id), 1u) << "falling: not at rest";
+    br.sleep(id);
+    EXPECT_EQ(br.awakeBodies(id), 0u) << "put to sleep where it is: at rest";
+    EXPECT_EQ(br.awakeBodies(id + 1000), 0u) << "no such breakable: nothing awake";
+}

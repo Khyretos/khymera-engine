@@ -939,6 +939,26 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pushinteger(L, lua_Integer(m_rigid.sleep(owned(L, 1, "breakable.sleep").id)));
         return 1;
     });
+    // breakable.atRest(ids) -> at rest, awake: true when no body of them (one id or a list) or of their crumbs is awake, and
+    // how many are (G487: a wrecked house goes back to its static stand-in once it has settled; ids no script made count 0).
+    vm.registerFunction("breakable", "atRest", [this, owned](lua_State* L) {
+        size_t awake = 0;
+        if (lua_istable(L, 1)) {
+            for (lua_Integer k = 1; k <= luaL_len(L, 1); ++k) {
+                lua_rawgeti(L, 1, k);
+                const bool isId = lua_isinteger(L, -1) != 0;
+                const lua_Integer id = isId ? lua_tointeger(L, -1) : 0;
+                lua_pop(L, 1);
+                if (!isId) khy::luaError(L, "breakable.atRest: ids must be breakable ids");
+                awake += m_rigid.awakeBodies(uint32_t(id));
+            }
+        } else {
+            awake = m_rigid.awakeBodies(owned(L, 1, "breakable.atRest").id);
+        }
+        lua_pushboolean(L, awake == 0 ? 1 : 0);
+        lua_pushinteger(L, lua_Integer(awake));
+        return 2;
+    });
     // breakable.plate{pos, size, material = "steel", rotation = Vec(pitch, yaw, roll) degrees, color} -> body: a plate
     // (size.z thick) that dents where things land on it and bullets hit it, by its material (MaterialInfo::impact).
     vm.registerFunction("breakable", "plate", [this, &vm](lua_State* L) {
