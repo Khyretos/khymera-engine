@@ -9038,6 +9038,7 @@ constexpr ApiEntry kEntries[] = {
     { "Off", "khy::ShadowRays::Off", "One of khy::ShadowRays: Ray-traced sun shadows (ENG-F07, Application::setShadowRays).", "khy/ShadowRays.h" },
     { "Off", "khy::State::Off", "One of khy::State: Where the climb is: not on the wall, climbing, mantling over a lip, fallen off, or over the top.", "khy/Climber.h" },
     { "Off", "khy::isolation::Mode::Off", "One of khy::isolation::Mode: How strictly reads are checked (see above).", "khy/Isolation.h" },
+    { "offBalanceSleepers", "int offBalanceSleepers(float* worstMetres = nullptr, int* sleeping = nullptr) const", "How many broken pieces sleep off balance: their centre of mass more than 2 cm outside what they stand on (their vertices within 2 cm of their lowest point, s...", "khy/modules/PhysicsModule.h" },
     { "offenders", "std::vector<std::string> offenders()", "Every offender seen so far (each path once), in the order they were read.", "khy/Isolation.h" },
     { "offer", "bool offer(int event)", "true when a transition fired", "khy/StateMachine.h" },
     { "offer", "int offer(const std::string& key, Interactable thing)", "Offers: things a game finds itself each frame (khy_demo's items on the ground, which move).", "khy/Interactables.h" },

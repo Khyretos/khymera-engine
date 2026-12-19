@@ -95,6 +95,60 @@ bool PhysicsModule::objectMotion(ObjectHandle handle, glm::vec3& center, glm::ve
     return true;
 }
 
+int PhysicsModule::offBalanceSleepers(float* worstMetres, int* sleeping) const {
+    int off = 0, asleep = 0;
+    float worst = 0.0f;
+    std::vector<glm::vec2> foot, hull;
+    for (const auto& [handle, obj] : m_objects) {
+        if (!obj || obj->breakable == kInvalidHandle || !obj->tetMesh || !AMD::FmIsTetMeshSleeping(*obj->tetMesh)) continue;
+        const AMD::FmTetMesh& mesh = *obj->tetMesh;
+        const uint32_t n = AMD::FmGetNumVerts(mesh);
+        if (n < 4) continue;
+        ++asleep;
+        // What it stands on: its vertices within 2 cm of its lowest point, seen from above.
+        float low = 1e30f;
+        for (uint32_t i = 0; i < n; ++i) low = std::min(low, toG(AMD::FmGetVertPosition(mesh, i)).y);
+        foot.clear();
+        for (uint32_t i = 0; i < n; ++i)
+            if (const glm::vec3 v = toG(AMD::FmGetVertPosition(mesh, i)); v.y < low + 0.02f) foot.push_back({ v.x, v.z });
+        // Its convex outline (Andrew's monotone chain), then how far the centre of mass is outside it.
+        std::sort(foot.begin(), foot.end(), [](const glm::vec2& a, const glm::vec2& b) { return a.x < b.x || (a.x == b.x && a.y < b.y); });
+        hull.assign(2 * foot.size(), glm::vec2(0.0f));
+        size_t k = 0;
+        auto cross = [](const glm::vec2& o, const glm::vec2& a, const glm::vec2& b) { return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x); };
+        for (size_t i = 0; i < foot.size(); ++i) {
+            while (k >= 2 && cross(hull[k - 2], hull[k - 1], foot[i]) <= 0.0f) --k;
+            hull[k++] = foot[i];
+        }
+        for (size_t i = foot.size() - 1, t = k + 1; i-- > 0;) {
+            while (k >= t && cross(hull[k - 2], hull[k - 1], foot[i]) <= 0.0f) --k;
+            hull[k++] = foot[i];
+        }
+        hull.resize(k > 1 ? k - 1 : k);
+        const glm::vec3 c3 = toG(AMD::FmGetCenterOfMass(mesh));
+        const glm::vec2 c(c3.x, c3.z);
+        bool inside = hull.size() >= 3;
+        float dist = 1e30f;
+        for (size_t i = 0; i < hull.size(); ++i) {
+            const glm::vec2 a = hull[i], b = hull[(i + 1) % hull.size()];
+            if (hull.size() >= 3 && cross(a, b, c) < 0.0f) inside = false;
+            const glm::vec2 ab = b - a;
+            const float l2 = glm::dot(ab, ab);
+            const float t = l2 > 0.0f ? std::clamp(glm::dot(c - a, ab) / l2, 0.0f, 1.0f) : 0.0f;
+            dist = std::min(dist, glm::length(c - (a + t * ab)));
+        }
+        if (hull.size() == 1) dist = glm::length(c - hull[0]);
+        // Standing on a point or an edge with its centre beside it, by more than 2 cm: it can't rest like that on its own.
+        if (!inside && dist > 0.02f) {
+            ++off;
+            worst = std::max(worst, dist);
+        }
+    }
+    if (worstMetres) *worstMetres = worst;
+    if (sleeping) *sleeping = asleep;
+    return off;
+}
+
 std::vector<PhysicsModule::PieceState> PhysicsModule::pieceStates(ObjectHandle handle) const {
     std::vector<PieceState> out;
     const bool asleep = isObjectAsleep(handle);
