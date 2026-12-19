@@ -39,6 +39,7 @@ functions:
     - {name: foam, type: number, optional: true, default: "1", doc: "Foam along the shore, 0..4"}
     - {name: shallows, type: number, optional: true, default: "1", doc: "The bed showing through near the shore, 0..2"}
     - {name: bank, type: number, optional: true, default: "1", doc: "How high up the bank the ground looks wet, m (0..5)"}
+    - {name: ripples, type: number, optional: true, default: "0.6", doc: "Small drifting ripples, 0 none .. 4 (keep the waves from reading as even bands)"}
   returns: [{name: id, type: Handle, doc: "For water.set and water.remove"}]
   errors: ["already 16 lakes and rivers"]
   example: local pond = water.lake{x = 10, z = -5, size = 30, level = 0.4, wind = 1}

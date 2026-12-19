@@ -55,6 +55,20 @@ void ScriptWater::shape(Lake& l) {
         if (!l.river() && !l.sea) {
             const float calm = std::min(1.0f, 0.5f * l.wind * l.wind / 2.0f);
             for (GerstnerWave& w : l.waves.waves()) w.amplitude *= calm;
+            // G945 (KD's lake on the phone, same as biomes' G477): the lake's grid can't draw a wave under about four of its
+            // cells (ocean.vert fades it), so in a light wind only the 2 m wave was left, and one wave alone is even
+            // parallel crests: light and dark bands across the whole lake. Every wave is kept drawable (at least 4.5
+            // cells, each a little longer than the last) and they cross at wider angles, so no single direction wins.
+            const float cell = l.size / float(std::clamp(int(l.size / 0.5f), 16, 200)); // as the lake's mesh below
+            static constexpr float kLonger[4] = { 1.0f, 1.27f, 1.13f, 1.41f };
+            static constexpr float kTurn[4] = { 0.0f, 1.05f, -1.25f, 2.2f }; // radians from the wind's own direction
+            const glm::vec2 wind = l.waves.waves().empty() ? glm::vec2(1.0f, 0.0f) : l.waves.waves()[0].direction;
+            for (size_t i = 0; i < l.waves.waves().size() && i < 4; ++i) {
+                GerstnerWave& w = l.waves.waves()[i];
+                w.wavelength = std::max(w.wavelength, 4.5f * cell * kLonger[i]);
+                const float c = std::cos(kTurn[i]), s = std::sin(kTurn[i]);
+                w.direction = glm::vec2(wind.x * c - wind.y * s, wind.x * s + wind.y * c);
+            }
         }
     }
     l.waves.seaLevel = level;
@@ -310,6 +324,8 @@ void ScriptWater::bind(ScriptVM& vm) {
         l->owner = vm.currentSource();
         l->centre = glm::vec2(ScriptVM::fieldNumber(L, 1, "x", 0.0f), ScriptVM::fieldNumber(L, 1, "z", 0.0f));
         l->size = std::clamp(ScriptVM::fieldNumber(L, 1, "size", 20.0f), 1.0f, 4096.0f);
+        // G945: small ripples per pixel so a lake's few drawable waves don't read as even bands (0 = none, 2 = twice as rough).
+        l->ripples = std::clamp(ScriptVM::fieldNumber(L, 1, "ripples", 0.6f), 0.0f, 4.0f);
         read(L, 1, *l);
         edge(L, 1, *l);
         shape(*l);
@@ -334,7 +350,8 @@ void ScriptWater::bind(ScriptVM& vm) {
                     float ground = 0.0f;
                     const bool shore = m_ground && m_ground(at, ground);
                     const float depth = shore ? level - ground : 1000.0f;
-                    vertices.push_back(Vertex{ { at.x, 0.0f, at.y }, glm::vec3(cell, 0.0f, shore ? 2.0f + l->foam : 1.0f),
+                    // g: 10 + the lake's ripples (ocean.vert: still water with g >= 10 is a lake, G945).
+                    vertices.push_back(Vertex{ { at.x, 0.0f, at.y }, glm::vec3(cell, 10.0f + l->ripples, shore ? 2.0f + l->foam : 1.0f),
                                                { depth, shore ? l->shallows : 0.0f, 0.0f }, { 0, 0 } });
                 }
             for (int z = 0; z < cells; ++z)

@@ -73,6 +73,25 @@ TEST(ScriptWater, WindMakesSmallWaves) {
     EXPECT_NEAR(globalNumber(f.vm, "h"), 2.0, 1e-5);
 }
 
+// G945 (KD's lake on the phone, biomes' G477): in a light wind a lake kept only one wave its grid could draw, even
+// parallel crests that read as light and dark bands. Now every wave is long enough to draw and they cross.
+TEST(ScriptWater, ALightWindLakeHasCrossingWavesItsGridCanDraw) {
+    Fixture f;
+    ASSERT_TRUE(f.run("id = water.lake{size = 60, level = 0, wind = 1}"));
+    const ScriptWater::Lake& lake = *f.water.lakes().back();
+    const float cell = 60.0f / 120.0f; // the lake's mesh: half a metre a cell here
+    const auto& waves = lake.waves.waves();
+    ASSERT_GE(waves.size(), 3u);
+    float widest = 0.0f;
+    for (size_t i = 0; i < waves.size(); ++i) {
+        EXPECT_GE(waves[i].wavelength, 4.5f * cell - 1e-4f) << "wave " << i << " would be faded out by ocean.vert";
+        EXPECT_LT(waves[i].amplitude, 0.05f) << "still a light wind's ripple";
+        for (size_t j = 0; j < i; ++j) widest = std::max(widest, std::acos(std::clamp(glm::dot(waves[i].direction, waves[j].direction), -1.0f, 1.0f)));
+    }
+    EXPECT_GT(widest, 1.5f) << "the waves cross instead of all running one way";
+    EXPECT_NEAR(lake.ripples, 0.6f, 1e-6f);
+}
+
 // A script's lakes go with it; water.remove takes one away.
 TEST(ScriptWater, LakesGoWithTheirScript) {
     Fixture f;
