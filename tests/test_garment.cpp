@@ -728,10 +728,19 @@ TEST(Garment, EachGarmentCarriesHowItIsWornAmongOthers) {
     float jacketBackZ = 0.0f, jacketHalf = 0.0f, shirtHalf = 0.0f;
     for (const khy::PatternPanel& p : jacket.panels)
         if (p.name == "back") jacketBackZ = p.position.z;
-    for (const glm::vec2& v : jacket.panels[0].outline) jacketHalf = std::max(jacketHalf, v.x);
-    for (const glm::vec2& v : shirt.panels[0].outline) shirtHalf = std::max(shirtHalf, v.x);
+    // The body's half width at the hem (gate 38: the widest point of the whole outline is the sleeve's cuff, which a
+    // layer's room does not move, so it read 0.42 for both).
+    auto hemHalf = [](const khy::PatternPanel& p) {
+        float low = 1e9f, half = 0.0f;
+        for (const glm::vec2& v : p.outline) low = std::min(low, v.y);
+        for (const glm::vec2& v : p.outline)
+            if (v.y <= low + 1e-4f) half = std::max(half, std::abs(v.x));
+        return half;
+    };
+    jacketHalf = hemHalf(jacket.panels[0]);
+    shirtHalf = hemHalf(shirt.panels[0]);
     EXPECT_LT(jacketBackZ, backZ - 0.02f);
-    EXPECT_GT(jacketHalf, shirtHalf);
+    EXPECT_NEAR(jacketHalf - shirtHalf, khy::garmentWearForLayer(2).ease - shirt.wear.ease, 1e-4f) << "the layer's extra room, each side";
     khy::GarmentPattern read;
     ASSERT_TRUE(khy::garmentPatternFromJson(khy::garmentPatternToJson(jacket), read));
     EXPECT_EQ(read.wear.layer, 2);
