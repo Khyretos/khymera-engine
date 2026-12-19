@@ -1,6 +1,7 @@
 // breakable.joint* (khy/ScriptJoints.h).
 #include "khy/ScriptJoints.h"
 
+#include "khy/JoinTouching.h"
 #include "khy/RigidBreakables.h"
 #include "khy/ScriptVM.h"
 
@@ -8,7 +9,9 @@
 #include <lua.h>
 
 #include <algorithm>
+#include <map>
 #include <string>
+#include <vector>
 
 namespace khy {
 
@@ -55,6 +58,74 @@ void pushType(lua_State* L, const JointType& t) {
     str("tie_tool", t.tieTool);
 }
 
+// breakable.join_touching's parts (as breakable.structure takes them: pos, size, right, up, material) as boxes.
+std::vector<JoinBox> joinBoxesFrom(lua_State* L, int index) {
+    std::vector<JoinBox> out;
+    const lua_Integer n = luaL_len(L, index);
+    if (n > 4096) luaL_error(L, "breakable.join_touching: at most 4096 parts");
+    out.reserve(size_t(std::max<lua_Integer>(n, 0)));
+    for (lua_Integer i = 1; i <= n; ++i) {
+        lua_rawgeti(L, index, i);
+        JoinBox b;
+        if (lua_istable(L, -1)) {
+            const int at = lua_gettop(L);
+            b.centre = ScriptVM::fieldVec3(L, at, "pos", b.centre);
+            b.size = ScriptVM::fieldVec3(L, at, "size", b.size);
+            b.right = ScriptVM::fieldVec3(L, at, "right", b.right);
+            b.up = ScriptVM::fieldVec3(L, at, "up", b.up);
+            b.material = ScriptVM::fieldString(L, at, "material", "");
+            // a part without a place or a size ties nothing (as KD's own 02_joints.lua did)
+            for (const char* need : { "pos", "size" }) {
+                lua_getfield(L, at, need);
+                if (lua_isnil(L, -1)) b.material.clear();
+                lua_pop(L, 1);
+            }
+        }
+        lua_pop(L, 1);
+        out.push_back(std::move(b)); // a part that is not a table ties nothing, but keeps the numbering
+    }
+    return out;
+}
+
+// opts.map {["a|b"] = {"nail", ...} or "nail", ["*"] = ...}, opts.spacing {nail = m}, opts.gap m.
+JoinRules joinRulesFrom(lua_State* L, int index) {
+    JoinRules r;
+    r.gap = ScriptVM::fieldNumber(L, index, "gap", r.gap);
+    lua_getfield(L, index, "map");
+    if (lua_istable(L, -1)) {
+        const int map = lua_gettop(L);
+        lua_pushnil(L);
+        while (lua_next(L, map) != 0) {
+            if (lua_type(L, -2) == LUA_TSTRING) {
+                std::vector<std::string>& types = r.map[lua_tostring(L, -2)];
+                if (lua_type(L, -1) == LUA_TSTRING) {
+                    types.push_back(lua_tostring(L, -1));
+                } else if (lua_istable(L, -1)) {
+                    const int list = lua_gettop(L);
+                    for (lua_Integer i = 1, n = luaL_len(L, list); i <= n; ++i) {
+                        lua_rawgeti(L, list, i);
+                        if (lua_type(L, -1) == LUA_TSTRING) types.push_back(lua_tostring(L, -1));
+                        lua_pop(L, 1);
+                    }
+                }
+            }
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+    lua_getfield(L, index, "spacing");
+    if (lua_istable(L, -1)) {
+        const int sp = lua_gettop(L);
+        lua_pushnil(L);
+        while (lua_next(L, sp) != 0) {
+            if (lua_type(L, -2) == LUA_TSTRING && lua_type(L, -1) == LUA_TNUMBER) r.spacing[lua_tostring(L, -2)] = float(lua_tonumber(L, -1));
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+    return r;
+}
+
 } // namespace
 
 void bindJoints(ScriptVM& vm, RigidBreakables& rigid) {
@@ -82,6 +153,45 @@ void bindJoints(ScriptVM& vm, RigidBreakables& rigid) {
         const std::string why = rigid.whyNoJoint(id, d);
         lua_pushstring(L, why.c_str());
         return 2;
+    });
+    // breakable.join_touching(id, parts, {map, spacing, gap, origin}) -> made, {type = count}, {unknown type names}:
+    // wherever two of the structure's parts touch, the joints the map gives their two materials (G326, khy/JoinTouching.h).
+    // parts: the list breakable.structure was given (pos in its space); origin: where that space sits in the world.
+    vm.registerFunction("breakable", "join_touching", [&rigid](lua_State* L) {
+        const uint32_t id = uint32_t(luaL_checkinteger(L, 1));
+        luaL_checktype(L, 2, LUA_TTABLE);
+        luaL_checktype(L, 3, LUA_TTABLE);
+        const std::vector<JoinBox> boxes = joinBoxesFrom(L, 2);
+        const JoinRules rules = joinRulesFrom(L, 3);
+        const glm::vec3 origin = ScriptVM::fieldVec3(L, 3, "origin", glm::vec3(0.0f));
+        std::vector<std::string> unknown;
+        const std::vector<JoinPlan> plan = planJoints(boxes, rules, rigid.jointTypes(), &unknown);
+        lua_Integer made = 0;
+        std::map<std::string, double> byType;
+        for (const JoinPlan& p : plan) {
+            RigidBreakables::JointDesc d;
+            d.type = p.type;
+            d.partA = p.a;
+            d.partB = p.b;
+            d.point = origin + p.point;
+            d.count = p.count;
+            if (rigid.addJoint(id, d)) {
+                ++made;
+                byType[p.type] += p.count;
+            }
+        }
+        lua_pushinteger(L, made);
+        lua_createtable(L, 0, int(byType.size()));
+        for (const auto& [type, count] : byType) {
+            lua_pushnumber(L, count);
+            lua_setfield(L, -2, type.c_str());
+        }
+        lua_createtable(L, int(unknown.size()), 0);
+        for (size_t i = 0; i < unknown.size(); ++i) {
+            lua_pushstring(L, unknown[i].c_str());
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
+        return 3;
     });
     // breakable.unjoint(joint, motion [, force]) -> true when it let go: motion must be its type's undo ("pull", "twist",
     // "pry", "cut") unless force.

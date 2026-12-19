@@ -9,6 +9,7 @@
 --   opts.gap: m two boxes may be apart and still touch.
 -- What you can edit, and where: each game's map (B.meteorHouse.joints, B.hut.joints) in the editor, Inspector > Game
 -- settings; the joint types' strengths, motions and tools in the editor, Level > Joint types (joints.json).
+-- KHY_OPTION_KD_JOIN=lua: joinParts in Lua as before 19 Dec, not the engine's breakable.join_touching.
 -- KHY_OPTION_JOINTS=off: no joints (A/B tests against the old bonds-only build; the house goes back to its sturdiness)
 local OFF = khy.option and khy.option("joints") == "off"
 shared.jointsOn = not OFF and breakable ~= nil and breakable.joint ~= nil
@@ -32,9 +33,16 @@ local function typesFor(map, a, b)
   return map[a .. "|" .. b] or map[b .. "|" .. a] or map["*"]
 end
 
+-- G326 engine side (19 Dec): the engine finds the touching parts and makes their joints (breakable.join_touching,
+-- khy/JoinTouching.h), the same rule as the Lua below, for any game. KHY_OPTION_KD_JOIN=lua: the Lua below, as before.
+local ENGINE_JOIN = breakable ~= nil and breakable.join_touching ~= nil and not (khy.option and khy.option("kd_join") == "lua")
 function shared.joinParts(id, parts, map, opts)
   opts = opts or {}
   if not (shared.jointsOn and id and map) then return 0, {} end
+  if ENGINE_JOIN then
+    local made, byType = breakable.join_touching(id, parts, { map = map, spacing = opts.spacing, gap = opts.gap, origin = opts.origin })
+    return made, byType
+  end
   local gap = opts.gap or 0.02
   local spacing = opts.spacing or {}
   local origin = opts.origin or Vec(0, 0, 0)

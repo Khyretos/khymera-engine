@@ -207,6 +207,27 @@ functions:
   example: |
     if breakable.unjoint(nail, "pull") then audio.play("clink", hand) end
   stability: experimental
+- name: join_touching
+  tip: Ties every two touching parts of a structure with the joints a material map gives them.
+  doc: |
+    Wherever two of the structure's parts touch (within gap m), the map gives the joint types for their two
+    materials: map["wood|stone"] (either order), else map["*"]. A point type (nail, screw, bracket, rebar) is a row
+    along the touch, one each spacing[type] m (one when spacing leaves it out); a surface type (plaster, glue, mortar)
+    is one over the face. The map is data: a game keeps it in a data file or its balance table, and the editor edits it
+    there. The same parts and map always make the same joints. Rigid structures only (khy/JoinTouching.h, G326).
+  params:
+  - {name: id, type: Handle, doc: "A breakable.structure"}
+  - {name: parts, type: table, doc: "The parts list breakable.structure was given (pos, size, right, up, material)"}
+  - {name: opts, type: table, doc: "{map = {[\"wood|wood\"] = {\"nail\"}, [\"*\"] = {\"plaster\"}}, spacing = {nail = 0.3}, gap = 0.02, origin = Vec}: origin is where the parts' space sits in the world"}
+  returns:
+  - {name: made, type: integer, doc: "How many joints it made"}
+  - {name: byType, type: table, doc: "{type = how many} (a row of 4 nails counts 4)"}
+  - {name: unknown, type: table, doc: "Type names the map gave that breakable.joint_types does not have"}
+  example: |
+    local made, byType = breakable.join_touching(house, parts, { map = { ["wood|wood"] = { "nail" }, ["*"] = { "plaster" } },
+                                                                 spacing = { nail = 0.3 }, origin = pos })
+    print(made, byType.nail)
+  stability: experimental
 - name: joints
   tip: The joints still holding on a structure, or on one of its parts.
   doc: A list of {id, type, a, b, pos, count, pull, shear, surface}. pull and shear are what the joint adds (N; a surface joint Pa).
