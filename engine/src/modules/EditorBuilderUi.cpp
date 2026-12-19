@@ -44,6 +44,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <unordered_set>
 #include <limits>
 #include <set>
 #include <string>
@@ -688,11 +689,24 @@ bool EditorModule::deleteOne() {
             std::set<std::string> dressing;
             for (const ModelModule::InstanceId m : scripts->bodyDressing(b.id))
                 if (std::string k = scripts->bakeKeyOf(m); !k.empty()) dressing.insert(std::move(k));
-            auto set = [this, key, dressing](bool on) {
+            // The same key twice: a script that made the same box twice (same place, same size) loses both (row 39: one
+            // Delete took two rows away, unexplained). Say so.
+            size_t twins = 0;
+            for (const RigidWorld::BodyBox& o : boxes)
+                if (o.motion == RigidWorld::Motion::Static && o.id != b.id && ScriptModule::removedBodyKey(o.center, o.halfExtents) == key) ++twins;
+            // What was asleep stays asleep after Ctrl+Z (row 39: deleting a floor woke 108 bodies, still awake after undo).
+            // Paused only: running, they may have moved, and sleeping them where they are would hang them in the air.
+            std::unordered_set<RigidWorld::BodyId> awakeBefore;
+            for (const RigidWorld::BodyId a : rbm->world().activeBodies()) awakeBefore.insert(a);
+            auto set = [this, key, dressing, awakeBefore](bool on) {
                 if (auto* s = m_app->getModule<ScriptModule>()) {
                     s->setBodyRemoved(key, on);
                     s->setModelsBaked(dressing, on);
                 }
+                if (!on && m_app->isPaused())
+                    if (auto* r = m_app->getModule<RigidBodyModule>())
+                        for (const RigidWorld::BodyId a : r->world().activeBodies())
+                            if (!awakeBefore.count(a)) r->world().sleep(a);
                 m_hasSelection = false;
                 m_frameItemsValid = false;
             };
@@ -701,7 +715,10 @@ bool EditorModule::deleteOne() {
             m_undo.push({ "Delete " + label, [set] { set(false); }, [set] { set(true); } });
             const std::string with = dressing.empty() ? std::string()
                                      : " and the " + std::to_string(dressing.size()) + " model" + (dressing.size() == 1 ? "" : "s") + " lying on it (its look)";
-            m_builderNote = "Deleted " + label + with + ". Ctrl+Z brings it back; Save keeps it deleted.";
+            const std::string twin = twins == 0 ? std::string()
+                                     : " Its script made " + std::to_string(twins + 1) + " of it in the same place, the same size: all " +
+                                           std::to_string(twins + 1) + " went.";
+            m_builderNote = "Deleted " + label + with + "." + twin + " Ctrl+Z brings it back; Save keeps it deleted.";
             return true;
         }
     }
