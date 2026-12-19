@@ -56,7 +56,9 @@ public:
     static constexpr size_t kMaxKept = 16;
 
 private:
+    // Keeps the recipe and its last outcome for the editor (same name and script: replaced; at most kMaxKept).
     void keep(const wfc::Recipe& recipe, const wfc::Outcome& out);
+    // One solve running on the worker, with its callback or its outcome waiting for wfc.poll.
     struct Job {
         std::string source;
         std::shared_ptr<wfc::Built> built;
@@ -67,7 +69,7 @@ private:
         wfc::Outcome outcome;
         bool taken = false;
     };
-    BackgroundJobs& jobs();
+    BackgroundJobs& jobs(); // one worker, made on first use
     std::unique_ptr<BackgroundJobs> m_jobs;
     std::map<int, Job> m_running;
     std::vector<Kept> m_kept;

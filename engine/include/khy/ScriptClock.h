@@ -17,11 +17,12 @@ class ScriptVM;
 // reflections). Scripts hear "Dawn", "Dusk" and "Hour" hooks.
 class ScriptClock {
 public:
-    explicit ScriptClock(Application* app) : m_app(app) {}
+    explicit ScriptClock(Application* app) : m_app(app) {} // lights `app`'s scene (null: keeps time only)
     // Adds the clock.* functions to a script.
     void bind(ScriptVM& vm);
     // Advances the clock, fires the hooks, lights the scene.
     void update(float dt, ScriptVM& vm);
+    // The script that started the clock is gone: it stops and leaves the scene lit as it is.
     void release(const std::string& source);
 
     // The day and night clock.
@@ -58,13 +59,18 @@ public:
     // (a join, a jump), else leaves the local clock (already running at the
     // same speed) alone so the sun doesn't stutter.
     void applySync(const Sync& s, float tolerance = 0.05f);
+    // A Sync as 25 bytes: six floats, then running and active as bits.
     static std::vector<uint8_t> encode(const Sync& s);
+    // Reads encode's bytes; false for a wrong size, a non-finite value or an
+    // hour outside 0-24 (they come off the network). The rest is clamped.
     [[nodiscard]] static bool decode(const std::vector<uint8_t>& bytes, Sync& out);
-    size_t skyUpdates() const { return m_skyUpdates; }
+    size_t skyUpdates() const { return m_skyUpdates; } // how many times the sky was re-analysed
 
     float skyInterval = 0.5f;
 
 private:
+    // Lights the scene for the hour; the sky only when forced, or after
+    // skyInterval when it changed enough.
     void light(bool forceSky);
     Application* m_app;
     DayNight m_clock;

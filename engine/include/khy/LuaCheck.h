@@ -169,8 +169,11 @@ std::vector<Diagnostic> checkCompiledGraph(const CompiledGraph& compiled, const 
 // One checker for the whole process, made on first use (thread-safe to
 // get; check() itself must be called from one thread at a time).
 LuaChecker& defaultLuaChecker();
+// Checks Lua `code` (named `file` in the problems) with the default checker.
 std::vector<Diagnostic> luaCheck(std::string_view code, std::string_view file, const LuaCheckOptions& opts = {});
+// Reads and checks a Lua file with the default checker.
 std::vector<Diagnostic> luaCheckFile(const std::filesystem::path& path, const LuaCheckOptions& opts = {});
+// The code's tokens, as the default checker reads them.
 std::vector<LuaToken> luaTokens(std::string_view code);
 
 } // namespace khy

@@ -71,7 +71,7 @@ public:
     static std::vector<uint8_t> encodeReply(const Reply& r);
     // nullopt: malformed (they come off the network).
     [[nodiscard]] static std::optional<Call> decodeCall(const std::vector<uint8_t>& bytes);
-    [[nodiscard]] static std::optional<Reply> decodeReply(const std::vector<uint8_t>& bytes);
+    [[nodiscard]] static std::optional<Reply> decodeReply(const std::vector<uint8_t>& bytes); // as decodeCall, for a reply
 
     // How this machine reaches the others; unset parts are absent.
     struct Link {
@@ -93,7 +93,7 @@ public:
 
     // From the network (the owner routes the event kinds here).
     void callReceived(int fromPlayer, const std::vector<uint8_t>& payload);
-    void replyReceived(const std::vector<uint8_t>& payload);
+    void replyReceived(const std::vector<uint8_t>& payload); // kept only while its call still waits
     // Runs waiting calls, delivers answers, times out old calls. `now` in
     // seconds, monotonic.
     void update(double now);
@@ -116,23 +116,28 @@ public:
     size_t handlers() const { return m_handlers.size(); }
 
 private:
+    // A net.handle function and the script that set it.
     struct Handler {
         int ref = 0;
         std::string source;
     };
+    // A call this machine made that waits for its answer.
     struct Pending {
         int ref = 0; // the callback (0: none)
         std::string source;
         double deadline = 0.0;
     };
+    // A call waiting to run here, and who made it.
     struct Queued {
         Call call;
         int from = 0;
         bool local = false; // made on this machine: answered here, not sent
     };
+    // Runs the call's handler as fn(value, from), inside Link::atomically:
+    // a value answers Ok, (nil, why) Refused, an error or undone changes Failed.
     Reply run(const Queued& q);
     void answer(uint32_t id, Status status, const std::string& value); // runs a pending callback
-    void answerText(uint32_t id, Status status, const std::string& text);
+    void answerText(uint32_t id, Status status, const std::string& text); // answer() with `text` as the value
 
     ScriptVM& m_vm;
     Link m_link;

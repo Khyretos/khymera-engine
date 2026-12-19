@@ -57,7 +57,7 @@ public:
     const std::string& url() const { return m_url; }
     // Null until first used, or when it couldn't be opened (error() says why).
     storage::Store* store();
-    const std::string& error() const { return m_error; }
+    const std::string& error() const { return m_error; } // why the store couldn't be opened
     // The save slots (saves.*), made on first use; null when the store can't be opened.
     SaveSlots* saveSlots();
 
@@ -65,6 +65,7 @@ public:
     static std::string collectionFor(const std::string& game);
 
 private:
+    // Adds the saves.* functions (save slots on the store).
     void bindSaves(ScriptVM& vm);
 
     std::string m_url;

@@ -53,9 +53,13 @@ public:
     void bind(ScriptVM& vm);
     // Takes finished jobs, uploads chunks within the budget, applies edits that waited.
     void update(float dt);
+    // Draws the visible worlds' chunks in the view (layered chunks through the terrain's layers when it can).
     void render(const RenderContext& ctx);
+    // Draws their chunks into the shadow map.
     void renderShadow(const ShadowRenderContext& ctx);
+    // Drops the worlds `source` made.
     void release(const std::string& source);
+    // Drops every world.
     void clear();
     // Waits for every job (tests and headless runs): the worlds are ready after it.
     void finish();
@@ -187,18 +191,26 @@ public:
     static std::string toLua(const World& w);
 
 private:
+    // The worker pool, made on first use (settings.threads, else cores - 2).
     BackgroundJobs& jobs();
+    // A fresh field from the recipe, one fill job per chunk (old jobs and chunks dropped).
     void startFill(World& w);
+    // Meshes one chunk on a worker; `gatherHere` copies its voxels now (the
+    // field may change before the job runs), else the job reads the field.
     void startMesh(World& w, int chunk, bool gatherHere);
     // True when a voxel world builds far chunks at lower detail.
     bool lodOn(const World& w) const;
     void updateLod(World& w); // levels from the camera, re-meshing chunks whose level or sides changed
+    // A meshed chunk onto the GPU (material colours or terrain layers) and,
+    // with collision on, as a static mesh body sounding like its main material.
     void upload(World& w, int index, const voxel::ChunkMesh& m);
+    // Stops the chunk's job and drops its body and mesh.
     void dropChunk(Chunk& c);
     void dropWorld(World& w); // its jobs stopped, its chunks gone, the terrain under it put back
     // Cuts (or fills back) the terrain under a voxel world's ground.
     void applyHoles(World& w, bool cut);
     void retireMesh(Chunk& c); // through Application::retire: a frame in flight may still draw it
+    // voxel.create's table at `index` into the world's recipe (name, seed, cell, pos, size, ground, caves, materials ...).
     void readRecipe(lua_State* L, int index, World& w);
     Application* m_app;
     RigidWorld* m_world;

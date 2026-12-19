@@ -50,6 +50,7 @@ namespace khy {
 // properly (no longjmp over destructors) inside bound functions.
 class ScriptVM {
 public:
+    // What one VM may use: memory, instructions per call, script isolation, seed and collector.
     struct Limits {
         size_t memoryBytes = size_t{64} * 1024u * 1024u;
         uint64_t instructionsPerCall = 20'000'000; // ~0.05-0.3 s of Lua on one core
@@ -318,22 +319,32 @@ public:
     size_t& memUsedRef() { return m_memUsed; }
 
 private:
+    // Loads `code` as text only (no bytecode), gives it the script's own
+    // environment and runs it; false (error reported) when it fails.
     bool runChunk(const std::string& code, const std::string& chunkName, const std::string& source);
+    // Runs the function under its `nargs` arguments on a pooled coroutine with
+    // a fresh budget, leaving `nresults` results; a budget stop, a stray yield
+    // or an error is reported against the script that was running.
     bool resume(int nargs, int nresults, const std::string& source);
+    // Reports "ran too long" at the file:line where the budget ran out.
     void stopScript(const std::string& source);
+    // Pushes hook.Run and the event name; the hook's arguments follow.
     void beginHook(const std::string& event);
+    // Runs the hook pushed by beginHook with its `nargs` arguments.
     void endHook(int nargs);
+    // Pushes one hook argument (a Lua number).
     void pushArg(double v);
-    void pushArg(float v) { pushArg(double(v)); }
+    void pushArg(float v) { pushArg(double(v)); } // as a double
     // Whole numbers go in as Lua integers: an id passed to a hook ("Break")
     // must satisfy the bindings' integer checks (breakable.pieces(id)).
     void pushArg(int v) { pushInteger(v); }
-    void pushArg(uint32_t v) { pushInteger(static_cast<int64_t>(v)); }
-    void pushArg(uint64_t v) { pushInteger(static_cast<int64_t>(v)); }
+    void pushArg(uint32_t v) { pushInteger(static_cast<int64_t>(v)); } // as an integer
+    void pushArg(uint64_t v) { pushInteger(static_cast<int64_t>(v)); } // as an integer (wraps past 2^63)
+    // Pushes a whole number as a Lua integer.
     void pushInteger(int64_t v);
-    void pushArg(bool v);
-    void pushArg(const std::string& v);
-    void pushArg(const char* v) { pushArg(std::string(v)); }
+    void pushArg(bool v); // as a Lua boolean
+    void pushArg(const std::string& v); // as a Lua string (bytes kept, zeros too)
+    void pushArg(const char* v) { pushArg(std::string(v)); } // as a Lua string
 
     Limits m_limits;
     uint64_t m_randomSeed = 0;
@@ -365,6 +376,7 @@ private:
     std::vector<ApiEvent> m_apiEvents;
     int m_runHookRef = -1, m_timersRef = -1, m_unloadRef = -1, m_envRef = -1, m_runOfRef = -1;
     bool m_initFired = false; // Init has run: a script loaded or reloaded from now on gets its own Init at once
+    // Runs `source`'s own Init hooks when it loads after Init already fired.
     void lateInit(const std::string& source);
     // Finished coroutines kept for the next call (registry refs): making one
     // per call was most of a hook call's cost (docs/OPTIMIZATION.md #55).

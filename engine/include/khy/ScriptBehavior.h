@@ -31,6 +31,7 @@ class ScriptVM;
 // script that made them.
 class ScriptBehavior {
 public:
+    // Adds the bt table (bt.create, define, tick ...) to `vm`.
     void bind(ScriptVM& vm);
     // Frees the trees, the subtree definitions and the Lua functions `source` made.
     void release(const std::string& source);
@@ -46,8 +47,8 @@ public:
     // The editor's pause: a frozen tree answers bt.tick with its last answer and runs nothing, so a leaf can be looked at;
     // step(id) lets the next bt.tick through once. False when there is no such tree.
     bool setFrozen(int id, bool frozen);
-    bool frozen(int id) const;
-    bool step(int id);
+    bool frozen(int id) const; // whether tree `id` is frozen (false when there is none)
+    bool step(int id);         // lets one bt.tick through a frozen tree
 
     // From C++ (a state machine state that runs a behaviour, G158): a new tree of the bt.define'd tree `name`, owned by
     // the script that defined it (freed with it). 0 with `error` when there is no such tree or too many trees.
@@ -61,6 +62,7 @@ public:
     static constexpr size_t kMaxTrees = 512;
 
 private:
+    // One tree made by bt.create or createDefined, with its blackboard proxy and the editor's pause.
     struct Tree {
         ai::BehaviorTree tree;
         std::string source;
@@ -82,17 +84,24 @@ private:
                  const std::string& source, std::string& error);
     std::string leaf(lua_State* L, int index, bool condition, const std::string& label, ai::BtFactory& factory, const std::string& source,
                      int abortIndex = 0);
+    // Runs a Lua leaf as fn(bb, dt) during a tick. A condition answers by
+    // truth; an action by nil/true (success), false, or "success" /
+    // "failure" / "running". An error fails the leaf and is kept for the caller.
     ai::BtStatus callLeaf(int ref, bool condition, const std::string& label, ai::BtContext& c);
+    // Pushes the bb table of tree `id`: reads and writes go to its blackboard.
     void pushProxy(lua_State* L, int id);
+    // bb[key]: the blackboard's value, nil when unset.
     static int proxyIndex(lua_State* L);
+    // bb[key] = v: sets it (nil erases); a value is a number, boolean, string or Vec.
     static int proxyNewIndex(lua_State* L);
+    // The tree with that id, or null.
     Tree* find(int id);
 
     ScriptVM* m_vm = nullptr;
     std::map<int, std::unique_ptr<Tree>> m_trees;
     ai::BtFactory m_defs;                         // bt.define'd trees (and the functions they use)
     std::map<std::string, std::vector<int>> m_refs;       // Lua function refs, by script
-    struct DefName { bool tree; std::string name; };
+    struct DefName { bool tree; std::string name; }; // a tree (true) or a leaf function bt.define added
     std::map<std::string, std::vector<DefName>> m_defNames; // what bt.define added to m_defs, by script
     Ticking* m_ticking = nullptr;
     int m_nextId = 1;

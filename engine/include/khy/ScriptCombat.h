@@ -156,6 +156,7 @@ public:
     bool styleCutting(CombatantId id) const;
 
 private:
+    // One combat.add fighter: its combo runner, what it wields and how, and its enemy brain.
     struct Fighter {
         CombatantId id = 0;
         std::string source;
@@ -239,11 +240,18 @@ private:
     };
     // The enemies of fighter `f` that may be chosen: alive, on another team, with how dangerous each is now.
     std::vector<targeting::Candidate> enemiesOf(const Fighter& f) const;
+    // The fighter whose id is at `index`, else a Lua error naming `fn`.
     Fighter* fighter(lua_State* L, int index, const char* fn);
+    // Puts the wielded item in the hand for this frame: aimed, kept out of
+    // bodies and the floor, back within a wrist's turn of the hand's line,
+    // dropped beside a fighter that is down. Its blade becomes the strike volume.
     void follow(Fighter& f, float dt);
     void formOff(Fighter& f); // takes the sword form's pose modifier off the body
+    // Turns the blade about its handle at the weapon's aim rate: rolled so
+    // the edge leads the motion, a thrust tilted toward the nearest hurt box.
     void aim(Fighter& f, const glm::mat4& base, float dt);
     glm::mat4 styleGrip(const Fighter& f) const; // the style's own grip in the item's space (identity without one)
+    // The fighter's hurt boxes from its hitboxes on the body's pose this frame.
     void placeHurtBoxes(Fighter& f);
 
     CombatWorld m_world;

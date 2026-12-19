@@ -54,6 +54,7 @@ public:
     void bind(ScriptVM& vm);
     // The project's things (things.json): loaded now, the real objects made from them.
     [[nodiscard]] bool load(const std::string& file, std::string* error = nullptr);
+    // Writes the things to `file` (through a .tmp file); false (and `error`) when it can't.
     [[nodiscard]] bool save(const std::string& file, std::string* error = nullptr) const { return m_store.save(file, error); }
     // The file changed on disk: the things the file and the editor made are replaced by what it holds now; things scripts made stay.
     // False (and `error`) when the file is not valid; nothing changes then.
@@ -68,6 +69,7 @@ public:
     uint64_t changes() const { return m_changes; }
 
 private:
+    // What a thing's parts made in the world: zone, light, model, physics body.
     struct Real {
         int zone = 0;
         int light = -1;
@@ -76,7 +78,9 @@ private:
         uint32_t body = 0;
         World::Body bodyDesc;
     };
+    // Makes, moves or takes away the thing's real zone, light, model and body so they match its parts.
     void apply(parts::ThingId id);
+    // Takes away everything the thing made in the world.
     void dropReal(parts::ThingId id);
     parts::Store m_store;
     World m_world;
