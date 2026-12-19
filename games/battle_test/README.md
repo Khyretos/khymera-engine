@@ -3,6 +3,18 @@
 A trainee in the starter level (the base world, 60 m wide here) with every weapon that fights from a style file,
 for two things: trying the styles yourself, and setting their keys and hand poses in the editor.
 
+## Run it
+
+```sh
+python3 tools/project/gather_assets.py games/battle_test    # once, from the repository: the mannequin and weapon models into games/battle_test/assets/
+cd build/bin
+./khy game battle_test
+KHY_MOOD=night ./khy game battle_test                        # another mood without editing
+```
+
+The models come from `assets/`, `assets/synty/`, `assets/animations/` or `KHY_ASSETS_DIR` (the gather tool looks in all of them).
+`./khy editor battle_test` opens it in the editor, where the hands are set (below).
+
 ## Try the styles (play)
 
 The orange trainee stands ahead of you. The card at the top left shows its weapon, style and side.

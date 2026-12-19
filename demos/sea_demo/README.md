@@ -25,6 +25,7 @@ cd build/bin
 ./demos/sea_demo
 KHY_SKIP_INTRO=1 ./demos/sea_demo         # skip the logo intro
 KHY_MOOD=stormy ./demos/sea_demo          # the same sea under another mood
+KHY_ASSETS_DIR=~/Synty ./demos/sea_demo   # the POLYGON Pirate Pack, when it is not in assets/synty
 ```
 
 The ships need the POLYGON Pirate Pack (see [Assets](#assets)); without it

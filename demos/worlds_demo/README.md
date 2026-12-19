@@ -36,6 +36,24 @@ Synty trees, rocks, plants, dungeon pieces and city street props,
 particle effects (torches, campfires, dust, explosions), point lights,
 Jolt for the player, every voxel chunk, the walls and the breakables.
 
+## Run it
+
+```bash
+cd build/bin
+./khy demo worlds
+KHY_ASSETS_DIR=~/Synty ./khy demo worlds    # the Synty packs, when not in assets/synty
+KHY_OPTION_SCENE=dungeon KHY_OPTION_DEMO=2 ./khy demo worlds
+```
+
+Options (developer builds, `KHY_OPTION_<NAME>`): `SCENE=<name>` (land,
+voxels, marching, dual, farland, wfc tiled, wfc sample, kits, dungeon,
+city, deform), `DEMO=<n>`, `SEED=<n>`, `WALK=1` (start walking, not in the
+overview), `TOUR=<seconds>` (every small demo in turn, each one's action
+once halfway; logs `worlds tour: ...` and `worlds tour: done`, then the
+window closes by itself, `khy.quit`; the benchmark suite uses `TOUR=4`),
+`ONLY=<scene>` (the tour of one scene), `STAY=1` (the window stays open
+after the tour).
+
 ## Controls
 
 The controls every demo shares (`docs/INPUT.md` "Demo controls"); the bar
@@ -62,22 +80,6 @@ shows each solved grid ("worlds: corridors", "worlds: land" ...) with its
 tiles and rules; the terrain, lights, effects, sounds and bodies are in
 the scene tree and inspector. Save a scene's Lua file while the demo runs
 and it reloads (the demo you are on is built again).
-
-## Run it
-
-```bash
-./khy demo worlds
-KHY_OPTION_SCENE=dungeon KHY_OPTION_DEMO=2 ./khy demo worlds
-```
-
-Options (developer builds, `KHY_OPTION_<NAME>`): `SCENE=<name>` (land,
-voxels, marching, dual, farland, wfc tiled, wfc sample, kits, dungeon,
-city, deform), `DEMO=<n>`, `SEED=<n>`, `WALK=1` (start walking, not in the
-overview), `TOUR=<seconds>` (every small demo in turn, each one's action
-once halfway; logs `worlds tour: ...` and `worlds tour: done`, then the
-window closes by itself, `khy.quit`; the benchmark suite uses `TOUR=4`),
-`ONLY=<scene>` (the tour of one scene), `STAY=1` (the window stays open
-after the tour).
 
 ## How to add a scene or a small demo
 

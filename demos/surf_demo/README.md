@@ -2,6 +2,19 @@
 
 Surf with friends on breaking waves (S-1207, G369-G373; docs/SURF.md).
 
+## Run it
+
+```sh
+cd build/bin
+./khy demo surf
+KHY_NET=host ./khy demo surf               # host a session; friends join with the next line
+KHY_NET=join:ADDRESS ./khy demo surf       # join the host at ADDRESS
+```
+
+Built when `KHY_ENABLE_JOLT` and `ENGINE_ENABLE_LUA` are on (both are by default). It needs no art packs.
+
+## What is in it
+
 - **Waves from the shared clock.** The spot (`surf/beach.surf.json`) is the open sea's swell plus breaking
   waves that come in sets, stand up and peel along their crest. Every player computes them from the
   session's shared clock (`net.time`), so nothing about the waves is sent.

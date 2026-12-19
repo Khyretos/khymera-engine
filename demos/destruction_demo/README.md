@@ -4,6 +4,20 @@ Break things the way they really break. You walk round in third person
 (V: first person) with the tool in your hands; the bar at the bottom says
 what each button does with it. Scenes and settings: the panel (F3).
 
+## Run it
+
+```sh
+cd build/bin
+./khy demo destruction
+KHY_ASSETS_DIR=~/Synty ./khy demo destruction    # the Synty packs, when they are not in assets/synty
+KHY_DESTRUCT_SCENE=2 ./khy demo destruction      # start at the crane (every switch: "For tests and recordings")
+```
+
+The guns, grenades, C4, the breaker and the crane are Synty's POLYGON_BattleRoyale and POLYGON_Construction
+models, looked for in `assets/synty/` or `KHY_ASSETS_DIR`; a missing one is a block of the same size.
+
+## The scenes and tools
+
 | Scene | What's there |
 |---|---|
 | Walls: throw a steel ball | A brick wall, a concrete wall, a brick wall in a steel frame (the bricks next to the frame stay stuck to it), a plank wall and a glass pane. Every wall carries its own weight: knock its bottom out and what stood on it comes down. |

@@ -37,6 +37,7 @@ cmake --workflow --preset default
 cd build/bin && ./games/party
 KHY_SKIP_INTRO=1 ./games/party                      # skip the engine's logo intro
 KHY_PARTY_GAME=glass_bridge ./games/party           # one game, over and over, no menu
+KHY_ASSETS_DIR=~/Synty ./games/party                 # the Synty packs, when they are not in assets/synty
 ```
 
 Run it from `build/bin`: the HUD (`ui/party_hud.rml`), its theme and the

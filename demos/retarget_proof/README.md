@@ -13,7 +13,7 @@ Where it looks: `assets/animations/UAL2.fbx`, folders `assets/animations/mixamo`
 (a clip file each), `KHY_PROOF_VITRUVIAN`, `KHY_PROOF_SYNTY` (a body file each); `KHY_PROOF_CLIP` picks a clip by part of its name
 (default: a walk).
 
-Run: `./khy game retarget_proof`.
+Run: `cd build/bin && ./khy demo retarget_proof` (`KHY_ASSETS_DIR=~/Synty` too when the packs are kept elsewhere).
 
 ## The animation tools (beside the rows)
 

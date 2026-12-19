@@ -26,6 +26,23 @@ weather and a clock, ground mist, POLYGON Nature trees and rocks, a brazier
 with fire and torchlight in the cave, ambience that turns to cave drips
 when there is ground over your head, and music.
 
+## Run it
+
+```bash
+cd build/bin
+./khy demo voxel
+KHY_ASSETS_DIR=~/Synty ./khy demo voxel    # POLYGON Nature trees and rocks, when not in assets/synty
+KHY_OPTION_STATION=compare ./khy demo voxel
+```
+
+Options (developer builds): `TOUR=1` (a camera tour with digs, mesher swaps
+and the comparison, for videos; the benchmark suite uses it),
+`STATION=hill|cave|ruin|blocks|compare`, `CELL=<m>` (the hill's cell size,
+0.5 by default), `MESHER=smooth|sharp|nets|blocks` (the hill's),
+`DIGBENCH=<n>` (n digs on the hill once it is ready, then the log says what
+a dig costs), `NOTREES=1`, `VIEW=overview|hill|top|cave|tunnel|ruin|blocks|compare`
+(holds the camera on one shot, for stills).
+
 ## Controls
 
 The controls every demo shares (`docs/INPUT.md` "Demo controls"); the bar
@@ -45,21 +62,6 @@ at the bottom shows what each button does now.
 The editor (F2), View, Voxels shows every world's cost and changes every
 setting while it runs: the mesher, the cell size, seed, caves, ledges,
 layers and colours (Regenerate keeps your digs), and Copy as Lua.
-
-## Run it
-
-```bash
-./khy demo voxel
-KHY_OPTION_STATION=compare ./khy demo voxel
-```
-
-Options (developer builds): `TOUR=1` (a camera tour with digs, mesher swaps
-and the comparison, for videos; the benchmark suite uses it),
-`STATION=hill|cave|ruin|blocks|compare`, `CELL=<m>` (the hill's cell size,
-0.5 by default), `MESHER=smooth|sharp|nets|blocks` (the hill's),
-`DIGBENCH=<n>` (n digs on the hill once it is ready, then the log says what
-a dig costs), `NOTREES=1`, `VIEW=overview|hill|top|cave|tunnel|ruin|blocks|compare`
-(holds the camera on one shot, for stills).
 
 ## How to make one like it
 

@@ -33,6 +33,7 @@ adds `khy::NetModule` for online flights. It needs no Jolt and no art:
 cmake --workflow --preset default
 cd build/bin && ./demos/flying_demo
 KHY_SKIP_INTRO=1 ./demos/flying_demo    # skip the engine's logo intro
+KHY_ASSETS_DIR=~/Synty ./demos/flying_demo    # POLYGON Stunt Plane when not in assets/synty (else box planes)
 ```
 
 Run it from `build/bin`: the HUD (`ui/flying_hud.rml`), the theme and the

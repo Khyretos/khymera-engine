@@ -12,6 +12,17 @@ Each pane is its own physics world; only the collision shape of the dented thing
 Balls are true balls and crates are their own wrap in every pane: a thing without dents fills its wrap, and the wrap is
 then both exact and cheapest (the rule: a thing that fills less than 90% of its wrap is dented and gets real faces).
 
+## Run it
+
+```sh
+cd build/bin
+./khy demo physics_theory
+KHY_THEORY_SCENE=pile KHY_THEORY_COUNT=300 ./khy demo physics_theory   # the pile scene with 300 bodies (films)
+KHY_THEORY_BENCH=1 ./khy demo physics_theory                           # start the benchmark at once
+```
+
+It needs no art: every thing is made in code.
+
 ## Scenes
 
 - **Through the hole**: rings are thrown over a pole, balls are dropped into a cup and a pipe. The cup and the pipe are

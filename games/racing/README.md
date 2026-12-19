@@ -34,6 +34,8 @@ coloured block of the right size, and the game plays the same.
 ```
 cmake --build build --target racing
 ./build/bin/games/racing
+KHY_ASSETS_DIR=~/Synty ./build/bin/games/racing    # the Synty packs, when they are not in assets/synty
+KHY_RACE_LOBBY=0 ./build/bin/games/racing    # straight into a race, no start menu
 ```
 
 The start menu opens on the grid. Press **A** (or Enter) to join, pick a

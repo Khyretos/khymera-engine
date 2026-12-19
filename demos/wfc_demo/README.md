@@ -33,23 +33,12 @@ symmetry and the labels of the piece's sides. Change a weight and the next
 seed shows what it does; or open the editor (F2), View, Wave Function
 Collapse, and change them there while it fills step by step.
 
-## Controls
-
-The controls every demo shares (`docs/INPUT.md` "Demo controls"); the bar
-at the bottom shows what each button does now.
-
-| What | Controller | Keyboard and mouse |
-|---|---|---|
-| walk, camera, sprint | left stick, right stick, click left stick | WASD, mouse, Shift |
-| a new seed | Y | E |
-| the dungeon / the town block | RB / LB | Tab / ` |
-| the same seed again | hold Y | R |
-| look from above / walk in it | X | F |
-
 ## Run it
 
 ```bash
+cd build/bin
 ./khy demo wfc
+KHY_ASSETS_DIR=~/Synty ./khy demo wfc    # POLYGON Dungeon and City, when not in assets/synty
 KHY_OPTION_SCENE=town KHY_OPTION_SEED=7 ./khy demo wfc
 ```
 
@@ -77,6 +66,19 @@ Options: `RULES=static|zelda|diggable|none`, `KEYS=<n>`, `CRACKED=<n>`, `SHORTCU
 
 The dungeon demo can use the same generator: `KHY_OPTION_LAYOUT=wfc ./khy
 demo dungeon` (with `KHY_OPTION_SEED=<n>`).
+
+## Controls
+
+The controls every demo shares (`docs/INPUT.md` "Demo controls"); the bar
+at the bottom shows what each button does now.
+
+| What | Controller | Keyboard and mouse |
+|---|---|---|
+| walk, camera, sprint | left stick, right stick, click left stick | WASD, mouse, Shift |
+| a new seed | Y | E |
+| the dungeon / the town block | RB / LB | Tab / ` |
+| the same seed again | hold Y | R |
+| look from above / walk in it | X | F |
 
 ## How to make one like it
 

@@ -34,6 +34,16 @@ It is the ENG-F87 showcase, and it puts the terrain features to work together
 All of it is [scripts/biomes.lua](scripts/biomes.lua); the C++ is the list of
 modules. The script reloads while the game runs.
 
+## Run it
+
+```sh
+cmake --build build --target biomes
+./build/bin/games/biomes
+KHY_ASSETS_DIR=~/Synty ./build/bin/games/biomes    # the NatureBiomes packs, when they are not in assets/synty
+KHY_OPTION_BIOME=2 ./build/bin/games/biomes    # start in the alpine valley
+tools/check_game biomes --frames 900 --shots 450:meadow.png --headless
+```
+
 ## The packs
 
 Synty's NatureBiomes packs in `assets/synty/` (never committed; see
@@ -48,14 +58,6 @@ script loads every model as `Pack/Name`:
 `models.load("POLYGON_NatureBiomes_AridDesert/SM_Env_Rock_01")`. Without a
 pack the land, its paint and the grass are still there, and the log says
 which pack is missing.
-
-## Run it
-
-```sh
-cmake --build build --target biomes
-./build/bin/games/biomes
-tools/check_game biomes --frames 900 --shots 450:meadow.png --headless
-```
 
 ## The rendering modes side by side
 
