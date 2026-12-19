@@ -492,6 +492,42 @@ TEST(EditorEdits, TheSettleCheckFindsPropsPlacedIntoEachOther) {
     EXPECT_EQ(again[1], std::make_pair(size_t(7), size_t(8)));
 }
 
+// Kees 19 Dec (a gentle settle): Ease apart pushes each overlap out along its shallowest way, a fixed box holding still and
+// two moving ones taking half each; a breakable's pieces move together; walls that never move stay; nothing is left inside.
+TEST(EditorEdits, EaseApartPushesOverlapsOutTheShallowWay) {
+    using khy::OverlapBox;
+    const glm::quat none(1.0f, 0.0f, 0.0f, 0.0f);
+    std::vector<OverlapBox> boxes;
+    boxes.push_back({ glm::vec3(0.0f, -0.25f, 0.0f), none, glm::vec3(5.0f, 0.25f, 5.0f), 0, false }); // 0: the floor
+    boxes.push_back({ glm::vec3(0.0f, 0.4f, 0.0f), none, glm::vec3(0.5f), 0, true });                  // 1: a crate 10 cm in it
+    boxes.push_back({ glm::vec3(10.0f, 0.5f, 0.0f), none, glm::vec3(0.5f), 0, true });                 // 2, 3: crates 20 cm into each other
+    boxes.push_back({ glm::vec3(10.8f, 0.5f, 0.0f), none, glm::vec3(0.5f), 0, true });
+    boxes.push_back({ glm::vec3(20.0f, 1.0f, 0.0f), none, glm::vec3(1.0f), 7, true });                 // 4, 5: one breakable's pieces
+    boxes.push_back({ glm::vec3(20.5f, 1.0f, 0.0f), none, glm::vec3(1.0f), 7, true });
+    boxes.push_back({ glm::vec3(21.8f, 1.0f, 0.0f), none, glm::vec3(0.5f), 0, true });                 // 6: a crate 20 cm into piece 5
+    boxes.push_back({ glm::vec3(40.0f, 1.0f, 0.0f), none, glm::vec3(1.0f), 0, false });                // 7, 8: two walls in each other
+    boxes.push_back({ glm::vec3(40.5f, 1.0f, 0.0f), none, glm::vec3(1.0f), 0, false });
+    const glm::vec3 up = khy::pushApart(boxes[0], boxes[1], 0.005f);
+    EXPECT_NEAR(up.y, 0.105f, 1e-4f);
+    EXPECT_NEAR(glm::length(up), 0.105f, 1e-4f) << "straight up, the shallow way";
+    EXPECT_EQ(khy::pushApart(boxes[0], boxes[2], 0.005f), glm::vec3(0.0f)) << "boxes that don't meet get no push";
+
+    const std::vector<glm::vec3> moved = khy::easeApart(boxes, 0.03f);
+    ASSERT_EQ(moved.size(), boxes.size());
+    EXPECT_EQ(moved[0], glm::vec3(0.0f)) << "the floor never moves";
+    EXPECT_NEAR(moved[1].y, 0.105f, 1e-4f);
+    EXPECT_NEAR(moved[2].x, -0.1025f, 1e-4f);
+    EXPECT_NEAR(moved[3].x, 0.1025f, 1e-4f);
+    EXPECT_NEAR(moved[4].x, -0.1025f, 1e-4f) << "the piece that wasn't touched moves with its breakable";
+    EXPECT_NEAR(moved[5].x, -0.1025f, 1e-4f);
+    EXPECT_NEAR(moved[6].x, 0.1025f, 1e-4f);
+    EXPECT_EQ(moved[7], glm::vec3(0.0f));
+    EXPECT_EQ(moved[8], glm::vec3(0.0f));
+    for (size_t i = 0; i < boxes.size(); ++i) boxes[i].centre += moved[i];
+    EXPECT_TRUE(khy::overlappingBoxes(boxes, 0.03f).empty());
+    EXPECT_TRUE(khy::easeApart(boxes, 0.03f) == std::vector<glm::vec3>(boxes.size(), glm::vec3(0.0f))) << "eased once, nothing moves again";
+}
+
 // G906: breakables moved into the scene are kept as their wreck files, read back in order.
 TEST(EditorEdits, BreakablesMovedIntoTheSceneReadBack) {
     const std::filesystem::path dir = khy_test::tempRoot() / "khy_editor_wrecks_test";

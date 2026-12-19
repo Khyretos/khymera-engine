@@ -521,6 +521,8 @@ public:
     uint32_t prefabBody(ModelModule::InstanceId instance) const;
     /// True when `body` is the physics body of a prefab copy (one the editor's + Add or prefab.spawn made): scripts may push it with physics.impulse, velocity and the rest.
     bool isPrefabBody(uint32_t body) const;
+    // The copy whose body `body` is (0: none); `falls` says whether it is dynamic (falls in Play, held still by the editor now).
+    ModelModule::InstanceId prefabCopyOfBody(uint32_t body, bool* falls = nullptr) const;
     // A body a script made with physics.box / physics.sphere / physics.ground: which file and line made it, its shape
     // and density (the editor's Inspector "Made by" and View source). false: no script made it.
     struct ScriptBodyInfo {

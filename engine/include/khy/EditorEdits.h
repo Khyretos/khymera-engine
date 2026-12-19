@@ -247,6 +247,13 @@ struct OverlapBox {
 // The pairs (i < j) that go into each other deeper than `depth` metres on every side (separating axes), where at least
 // one can move and the two are not of the same group; in the order found, at most `most` of them.
 std::vector<std::pair<size_t, size_t>> overlappingBoxes(const std::vector<OverlapBox>& boxes, float depth, size_t most = 200);
+// The push that takes box `b` out of box `a`: along the axis they go into each other least (of the separating axes), away
+// from `a`, by that depth plus `gap` metres. Zero when some axis already keeps them apart.
+glm::vec3 pushApart(const OverlapBox& a, const OverlapBox& b, float gap);
+// Eases overlapping boxes apart (Kees 19 Dec: a gentle settle, not the burst on Play): rounds of pushes on the pairs deeper
+// than `depth`, a box that can't move holding still and two that can each taking half, until none is left or `rounds` run
+// out. A group (a breakable's pieces) moves as one. Each box's move, in metres (zero for the fixed ones).
+std::vector<glm::vec3> easeApart(std::vector<OverlapBox> boxes, float depth, float gap = 0.005f, int rounds = 12);
 
 // What Play may change on screen and stopping Play puts back (G101: a script hid a thing in Play, and after F2 it
 // stayed hidden, its eye crossed out and Shown unticked, so the next Save kept it hidden). start() takes each thing's

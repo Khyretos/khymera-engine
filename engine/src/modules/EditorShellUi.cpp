@@ -1315,6 +1315,10 @@ void EditorModule::registerCommands() {
         "The settle check: props and breakables placed into each other, which burst apart on Play. Picks the first pair's moving "
         "one and lists every pair in the log.",
         [this] { findOverlaps(); });
+    add("scene.easeApart", "Scene", "Ease Overlapping Things Apart", "", tb::ArrowsSplit2,
+        "The gentle settle: props and breakables placed into each other move just out of each other the shallow way; walls, "
+        "the ground and locked things hold still. One undo step.",
+        [this] { easeOverlapsApart(); });
     add("scene.colliders", "Scene", "Toggle Colliders and Invisible Walls", "", tb::BoxMultiple,
         "Every physics box near the camera as lines, invisible walls and floors in magenta (clickable while shown).", [this] {
             m_prefs.showColliders = !m_prefs.showColliders;

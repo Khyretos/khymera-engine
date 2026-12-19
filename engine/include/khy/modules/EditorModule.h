@@ -1040,6 +1040,13 @@ private:
     // The settle check (G924, right-click > Find overlapping things, or the command scene.overlaps): props and breakables placed into each other, which burst
     // apart on Play; picks the first pair's moving one and lists them all in the log. False when none.
     bool findOverlaps();
+    // The bodies the settle check looks at (not the land, a terrain's chunks or bodies taken out): their boxes and ids.
+    void overlapCandidates(std::vector<OverlapBox>& boxes, std::vector<uint32_t>& ids) const;
+    // Each body's Scene tree row (a breakable's piece: its breakable's row), for the bodies in `ids` that have one.
+    std::unordered_map<uint32_t, Item> overlapRows(const std::vector<uint32_t>& ids);
+    // Ease apart (Kees 19 Dec, a gentle settle; right-click > Ease overlapping things apart, or scene.easeApart): moves the
+    // overlapping props and breakables just out of each other the shallow way, one undo step. False when nothing moved.
+    bool easeOverlapsApart();
     std::set<uint32_t> m_isolateModels, m_isolateBodies, m_isolateBreakables; // what stays
     std::map<uint32_t, float> m_isolateFaded; // the models left out, with the sight opacity each had (put back after)
     uint32_t m_makeGround = 0; // row 35: Kind > Static ground picked on this model; its Physics section makes it a fitted box

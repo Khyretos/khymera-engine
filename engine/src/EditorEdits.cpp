@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include "khy/Isolation.h"
 #include "khy/EditorEdits.h"
 
@@ -584,6 +585,63 @@ std::vector<std::pair<size_t, size_t>> overlappingBoxes(const std::vector<Overla
             if (deep) out.emplace_back(i, j);
         }
     return out;
+}
+
+glm::vec3 pushApart(const OverlapBox& a, const OverlapBox& b, float gap) {
+    const glm::mat3 ra = glm::mat3_cast(glm::normalize(a.turn)), rb = glm::mat3_cast(glm::normalize(b.turn));
+    std::array<glm::vec3, 15> axes{};
+    size_t n = 0;
+    for (int k = 0; k < 3; ++k) axes[n++] = ra[k];
+    for (int k = 0; k < 3; ++k) axes[n++] = rb[k];
+    for (int k = 0; k < 3; ++k)
+        for (int m = 0; m < 3; ++m) {
+            const glm::vec3 axis = glm::cross(ra[k], rb[m]);
+            const float len = glm::length(axis);
+            if (len > 1e-4f) axes[n++] = axis / len;
+        }
+    float least = 1e30f;
+    glm::vec3 along(0.0f, 1.0f, 0.0f);
+    for (size_t i = 0; i < n; ++i) {
+        const float d = overlapAlong(a, ra, b, rb, axes[i]);
+        if (d <= 0.0f) return glm::vec3(0.0f); // this axis keeps them apart
+        if (d < least - 1e-5f) {
+            least = d;
+            along = axes[i];
+        }
+    }
+    const float side = glm::dot(b.centre - a.centre, along);
+    if (side < 0.0f || (side == 0.0f && along.y < 0.0f)) along = -along; // away from a (straight on top of it: up)
+    return along * (least + gap);
+}
+
+std::vector<glm::vec3> easeApart(std::vector<OverlapBox> boxes, float depth, float gap, int rounds) {
+    std::vector<glm::vec3> moved(boxes.size(), glm::vec3(0.0f));
+    const auto shift = [&](size_t i, const glm::vec3& by) {
+        if (boxes[i].group == 0) {
+            boxes[i].centre += by;
+            moved[i] += by;
+            return;
+        }
+        for (size_t k = 0; k < boxes.size(); ++k) // the whole group, so a breakable's pieces stay together
+            if (boxes[k].group == boxes[i].group) {
+                boxes[k].centre += by;
+                moved[k] += by;
+            }
+    };
+    for (int round = 0; round < rounds; ++round) {
+        const std::vector<std::pair<size_t, size_t>> pairs = overlappingBoxes(boxes, depth, 100000);
+        if (pairs.empty()) break;
+        for (const auto& [i, j] : pairs) {
+            const glm::vec3 push = pushApart(boxes[i], boxes[j], gap); // takes j out of i, with this round's moves
+            if (push == glm::vec3(0.0f)) continue;
+            if (boxes[i].moves && boxes[j].moves) {
+                shift(i, push * -0.5f);
+                shift(j, push * 0.5f);
+            } else if (boxes[j].moves) shift(j, push);
+            else shift(i, -push);
+        }
+    }
+    return moved;
 }
 
 std::string pivotSpot(const glm::vec3& lo, const glm::vec3& hi) {

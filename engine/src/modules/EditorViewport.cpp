@@ -729,14 +729,14 @@ void EditorModule::setIsolated(bool on) {
     m_statusUntil = float(gui::time()) + 8.0f;
 }
 
-bool EditorModule::findOverlaps() {
+void EditorModule::overlapCandidates(std::vector<OverlapBox>& boxes, std::vector<uint32_t>& ids) const {
+    boxes.clear();
+    ids.clear();
     auto* rb = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
-    if (!rb) return false;
+    if (!rb) return;
     auto* scripts = m_app->getModule<ScriptModule>();
     std::vector<RigidWorld::BodyBox> all;
     rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), all);
-    std::vector<OverlapBox> boxes;
-    std::vector<uint32_t> ids;
     for (const RigidWorld::BodyBox& b : all) {
         if (b.halfExtents.x > 500.0f && b.halfExtents.z > 500.0f) continue; // the land
         if (!terrainOwnerOf(b.id).empty() || (scripts && scripts->bodyTakenOut(b.id))) continue;
@@ -745,19 +745,22 @@ bool EditorModule::findOverlaps() {
         o.turn = b.rotation;
         o.half = b.halfExtents;
         o.group = scripts ? scripts->bodyBreakable(b.id) : 0u; // a breakable's own pieces touch by design
-        o.moves = b.motion == RigidWorld::Motion::Dynamic;
+        bool falls = false; // a copy the editor placed with a rigid body is held still (kinematic) until Play
+        if (scripts) scripts->prefabCopyOfBody(b.id, &falls);
+        o.moves = b.motion == RigidWorld::Motion::Dynamic || falls;
         boxes.push_back(o);
         ids.push_back(b.id);
     }
-    constexpr float kDeep = 0.03f; // 3 cm: a prop resting on a floor or against a wall is not one
-    const std::vector<std::pair<size_t, size_t>> pairs = overlappingBoxes(boxes, kDeep);
-    if (pairs.empty()) {
-        m_status = "No overlapping things: nothing should burst apart on Play (" + std::to_string(boxes.size()) + " bodies checked).";
-        m_statusUntil = float(gui::time()) + 6.0f;
-        return false;
-    }
-    // Each body as its row: a breakable's piece is its breakable's row.
+}
+
+std::unordered_map<uint32_t, EditorModule::Item> EditorModule::overlapRows(const std::vector<uint32_t>& ids) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    // Each body as its row: a breakable's piece is its breakable's row, a placed copy's body its model's row (moving the
+    // model is what Save keeps; its body follows).
     std::unordered_map<uint32_t, Item> rowOf;
+    if (scripts)
+        for (const uint32_t body : ids)
+            if (const ModelModule::InstanceId copy = scripts->prefabCopyOfBody(body); copy != 0) rowOf.emplace(body, modelItem(copy));
     for (const Item& it : frameItems())
         if (it.kind == Kind::Body) rowOf.emplace(it.id, it);
     if (scripts)
@@ -766,6 +769,25 @@ bool EditorModule::findOverlaps() {
                 if (const uint32_t of = breakableObject(it.id); of != 0)
                     for (const uint32_t body : ids)
                         if (scripts->bodyBreakable(body) == of) rowOf.emplace(body, it);
+    return rowOf;
+}
+
+namespace {
+constexpr float kOverlapDeep = 0.03f; // 3 cm: a prop resting on a floor or against a wall is not one
+} // namespace
+
+bool EditorModule::findOverlaps() {
+    std::vector<OverlapBox> boxes;
+    std::vector<uint32_t> ids;
+    overlapCandidates(boxes, ids);
+    if (!m_app || !m_app->getModule<RigidBodyModule>()) return false;
+    const std::vector<std::pair<size_t, size_t>> pairs = overlappingBoxes(boxes, kOverlapDeep);
+    if (pairs.empty()) {
+        m_status = "No overlapping things: nothing should burst apart on Play (" + std::to_string(boxes.size()) + " bodies checked).";
+        m_statusUntil = float(gui::time()) + 6.0f;
+        return false;
+    }
+    const std::unordered_map<uint32_t, Item> rowOf = overlapRows(ids);
     auto rowName = [&](uint32_t body) {
         const auto at = rowOf.find(body);
         return at != rowOf.end() ? at->second.label : "Body " + std::to_string(body);
@@ -779,8 +801,81 @@ bool EditorModule::findOverlaps() {
         m_alsoPicked.clear();
     }
     m_status = std::to_string(pairs.size()) + (pairs.size() >= 200 ? "+" : "") + " overlapping pairs (they burst apart on Play): " + rowName(ids[pairs[0].first]) +
-               " and " + rowName(ids[pairs[0].second]) + " first, picked; the log lists them all. Move one apart, or press F and H to look.";
+               " and " + rowName(ids[pairs[0].second]) + " first, picked; the log lists them all. Move one apart, right-click > Ease overlapping "
+               "things apart, or press F and H to look.";
     m_statusUntil = float(gui::time()) + 10.0f;
+    return true;
+}
+
+bool EditorModule::easeOverlapsApart() {
+    std::vector<OverlapBox> boxes;
+    std::vector<uint32_t> ids;
+    overlapCandidates(boxes, ids);
+    if (overlappingBoxes(boxes, kOverlapDeep, 1).empty()) {
+        m_status = "Nothing to ease apart: no props or breakables go into each other (" + std::to_string(boxes.size()) + " bodies checked).";
+        m_statusUntil = float(gui::time()) + 6.0f;
+        return false;
+    }
+    // A thing that is locked, or has no row to move, holds still: the others ease away from it.
+    const std::unordered_map<uint32_t, Item> rowOf = overlapRows(ids);
+    std::vector<int> targetOf(boxes.size(), -1);
+    std::unordered_map<std::string, int> seen; // a breakable's pieces share one row: one target
+    std::vector<GizmoTarget> own;
+    for (size_t i = 0; i < boxes.size(); ++i) {
+        if (!boxes[i].moves) continue;
+        const auto row = rowOf.find(ids[i]);
+        bool can = row != rowOf.end() && !itemLocked(row->second);
+        if (can) {
+            const std::string key = std::to_string(int(row->second.kind)) + ":" + std::to_string(row->second.id);
+            if (const auto at = seen.find(key); at != seen.end()) targetOf[i] = at->second;
+            else {
+                GizmoTarget t;
+                can = gizmoTarget(row->second, t) && t.set && (t.allowed & gui::gizmo::Translate);
+                if (can) {
+                    targetOf[i] = int(own.size());
+                    seen.emplace(key, targetOf[i]);
+                    own.push_back(std::move(t));
+                }
+            }
+        }
+        boxes[i].moves = targetOf[i] >= 0;
+    }
+    const std::vector<glm::vec3> moved = easeApart(boxes, kOverlapDeep);
+    std::vector<glm::vec3> moveOf(own.size(), glm::vec3(0.0f));
+    for (size_t i = 0; i < boxes.size(); ++i)
+        if (targetOf[i] >= 0 && glm::length(moved[i]) > glm::length(moveOf[size_t(targetOf[i])])) moveOf[size_t(targetOf[i])] = moved[i];
+    std::vector<std::function<void()>> undo, redo;
+    float most = 0.0f;
+    for (size_t t = 0; t < own.size(); ++t) {
+        if (glm::length(moveOf[t]) < 1e-4f) continue;
+        const glm::mat4 before = own[t].matrix, after = glm::translate(glm::mat4(1.0f), moveOf[t]) * before;
+        auto set = own[t].set;
+        set(after);
+        undo.push_back([set, before] { set(before); });
+        redo.push_back([set, after] { set(after); });
+        most = std::max(most, glm::length(moveOf[t]));
+    }
+    overlapCandidates(boxes, ids);
+    const size_t left = overlappingBoxes(boxes, kOverlapDeep).size();
+    if (undo.empty()) {
+        m_status = "The overlapping things can't be eased apart here: they are locked, or made where the editor can't move them. Find "
+                   "overlapping things picks them.";
+        m_statusUntil = float(gui::time()) + 8.0f;
+        return false;
+    }
+    m_undo.push({ "Ease apart: " + std::to_string(undo.size()) + " things",
+                  [undo] {
+                      for (const auto& f : undo) f();
+                  },
+                  [redo] {
+                      for (const auto& f : redo) f();
+                  } });
+    char cm[32];
+    std::snprintf(cm, sizeof cm, "%.0f", double(most * 100.0f));
+    m_status = "Eased " + std::to_string(undo.size()) + " things apart (at most " + cm + " cm each)" +
+               (left > 0 ? "; " + std::to_string(left) + " pairs still overlap (locked, or no room): Find overlapping things picks them" : "") +
+               ". Ctrl+Z puts them back.";
+    m_statusUntil = float(gui::time()) + 8.0f;
     return true;
 }
 
@@ -1880,6 +1975,10 @@ void EditorModule::sceneOverlay() {
                          "The settle check: props and breakables placed into each other, which burst apart on Play. Picks the first pair's "
                          "moving one; the log lists every pair."))
             findOverlaps();
+        if (ui::menuItem(tb::ArrowsSplit2, "Ease overlapping things apart", "", false,
+                         "The gentle settle: every prop and breakable placed into another moves just out of it, the shallow way (a crate "
+                         "sunk in the floor comes up). Walls, the ground and locked things hold still. One Ctrl+Z puts them all back."))
+            easeOverlapsApart();
         gui::endPopup();
     }
     if (gui::beginPopup("##sceneMenu")) {
@@ -1936,6 +2035,10 @@ void EditorModule::sceneOverlay() {
                          "The settle check: props and breakables placed into each other, which burst apart on Play. Picks the first pair's "
                          "moving one; the log lists every pair."))
             findOverlaps();
+        if (ui::menuItem(tb::ArrowsSplit2, "Ease overlapping things apart", "", false,
+                         "The gentle settle: every prop and breakable placed into another moves just out of it, the shallow way (a crate "
+                         "sunk in the floor comes up). Walls, the ground and locked things hold still. One Ctrl+Z puts them all back."))
+            easeOverlapsApart();
         // See inside a house (Kees 19 Dec): the cut-away one storey over its floor, or the flat plans with what is inside.
         glm::vec3 seeLo, seeHi;
         if (selectionBounds(m_selected, seeLo, seeHi) &&

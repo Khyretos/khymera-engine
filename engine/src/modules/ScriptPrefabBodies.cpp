@@ -200,6 +200,17 @@ bool ScriptModule::isPrefabBody(uint32_t body) const {
     return false;
 }
 
+ModelModule::InstanceId ScriptModule::prefabCopyOfBody(uint32_t body, bool* falls) const {
+    if (falls) *falls = false;
+    if (body == RigidWorld::kNoBody) return 0;
+    for (const LivePrefab& live : m_livePrefabs)
+        if (live.body == body) {
+            if (falls) *falls = live.heldKinematic || live.simulating;
+            return live.instance;
+        }
+    return 0;
+}
+
 void ScriptModule::dropPrefabBody(LivePrefab& live) {
     if (live.body == RigidWorld::kNoBody) return;
     if (auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr; rbm && rbm->world().exists(live.body)) rbm->world().remove(live.body);
