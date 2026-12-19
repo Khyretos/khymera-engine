@@ -12,6 +12,7 @@
 #include "Swing.h"
 
 #include <gtest/gtest.h>
+#include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -697,4 +698,36 @@ TEST(Tennis, NobodyStartsOnAPromenadeBench) {
         }
     EXPECT_GT(moved, 0); // the grid does cross the benches (the bench at x = 0 among them)
     EXPECT_TRUE(onAPromenadeBench(glm::vec3(0.0f), 0.3f));
+}
+
+// The TV view (nobody at this screen plays) shows both ends: the far players' heads stay under the score board at the
+// top (top 15% of the picture: the board, and a missing-art line on a PC without the art), the near players' feet and a
+// few steps behind them stay in, on a 16:9 screen, whichever way the ball drifts the camera.
+TEST(Tennis, TheTvViewShowsBothEndsUnderTheScoreBoard) {
+    const glm::mat4 proj = glm::perspective(glm::radians(kViewFovDegrees), 16.0f / 9.0f, 0.1f, 400.0f);
+    for (float ballX : { -kDoublesHalfWidth, 0.0f, kDoublesHalfWidth }) {
+        const CourtView v = tvView(ballX);
+        const glm::mat4 viewProj = proj * glm::lookAt(v.eye, v.look, glm::vec3(0.0f, 1.0f, 0.0f));
+        auto screen = [&](const glm::vec3& p) {
+            const glm::vec4 c = viewProj * glm::vec4(p, 1.0f);
+            return glm::vec2(c) / c.w; // -1..1, +y up
+        };
+        for (bool doubles : { false, true })
+            for (bool deuce : { false, true }) {
+                for (const glm::vec3& feet : { servePosition(-1, deuce, doubles), receivePosition(-1, deuce, doubles) }) {
+                    for (float back : { 0.0f, 2.0f }) {
+                        const glm::vec2 head = screen(feet + glm::vec3(0.0f, 1.9f, -back));
+                        EXPECT_LT(head.y, 0.7f) << "far head under the board, ball x " << ballX << ", " << back << " m back";
+                        EXPECT_LT(std::abs(head.x), 0.95f);
+                    }
+                }
+                for (const glm::vec3& feet : { servePosition(1, deuce, doubles), receivePosition(1, deuce, doubles) }) {
+                    for (float back : { 0.0f, 2.0f }) {
+                        const glm::vec2 at = screen(feet + glm::vec3(0.0f, 0.0f, back));
+                        EXPECT_GT(at.y, -0.9f) << "near feet in the picture, ball x " << ballX << ", " << back << " m back";
+                        EXPECT_LT(std::abs(at.x), 0.95f);
+                    }
+                }
+            }
+    }
 }

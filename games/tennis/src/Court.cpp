@@ -49,6 +49,8 @@ glm::vec3 partnerPosition(int side, bool deuceCourt, bool serving) {
     return { x, 0.0f, s * (serving ? 3.2f : kServiceLine) };
 }
 
+CourtView tvView(float ballX) { return { { ballX * 0.25f, 15.0f, kHalfLength + 13.0f }, { ballX * 0.2f, 0.0f, 3.0f } }; }
+
 glm::vec3 CourtPlace::toWorld(const glm::vec3& local) const { return origin + dirToWorld(local); }
 
 glm::vec3 CourtPlace::dirToWorld(const glm::vec3& local) const {

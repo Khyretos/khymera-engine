@@ -110,7 +110,7 @@ void TennisModule::init(khy::Application& app) {
     if (std::filesystem::exists(tex, ec)) m_ballTexture = tex.string();
 
     app.camera().farPlane = 400.0f;
-    app.camera().fovDegrees = 50.0f;
+    app.camera().fovDegrees = kViewFovDegrees;
     defineControls();
     m_rig = std::make_unique<Rig>(app);
     if (m_models) {
@@ -478,6 +478,9 @@ TennisModule::Match* TennisModule::buildMatch(std::vector<Entry> entries, const 
     m->ball = std::make_unique<Ball>(*m_physics, m_center.courts[static_cast<size_t>(m->court)], m_ballTexture);
     m->phase = Match::Phase::Warmup;
     m->phaseTime = 0.0f;
+    // On the court from the first frame: each player was made with no place (addCharacter), so until the first
+    // point (1.5 s of warm-up) both stood off this court and then jumped onto it with "Love all".
+    placeForPoint(*m);
     m_matches.push_back(std::move(m));
     std::string who;
     for (int idx : m_matches.back()->players)

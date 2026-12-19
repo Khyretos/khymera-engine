@@ -53,6 +53,15 @@ glm::vec3 partnerPosition(int side, bool deuceCourt, bool serving);
 // The half a point is in: +1 or -1 (z = 0 counts as +1).
 inline int sideOf(float z) { return z < 0.0f ? -1 : 1; }
 
+// The TV view, when nobody at this screen plays: high behind the +z end, drifting a little with the ball's x.
+// Both baselines and a few steps behind them fit the picture at the game's 50 degree field of view, the far players'
+// heads under the score board at the top (they stood under it at 13 m high, 10 m back, aimed 6 m in).
+struct CourtView {
+    glm::vec3 eye{ 0.0f }, look{ 0.0f };
+};
+CourtView tvView(float ballX);
+constexpr float kViewFovDegrees = 50.0f; // the game camera's
+
 // The sport center: courts in rows, each a transform from court space to
 // the world. Court 0 is the one a match against the CPU uses.
 struct CourtPlace {

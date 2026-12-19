@@ -604,9 +604,10 @@ void TennisModule::updateCameras(float dt) {
         glm::vec3 ball = m && m->ball ? m->ball->position() : glm::vec3(0.0f);
         if (m_testBall) ball = m_testBall->position();
         // The TV view: high behind one end, the whole court in sight over
-        // the near fence, drifting a little with the ball.
-        const glm::vec3 want = place.toWorld({ ball.x * 0.25f, 13.0f, kHalfLength + 10.0f });
-        const glm::vec3 look = place.toWorld({ ball.x * 0.2f, 0.0f, 6.0f }); // aimed so both baselines and a few steps behind them fit
+        // the near fence, drifting a little with the ball (Court.h tvView).
+        const CourtView tv = tvView(ball.x);
+        const glm::vec3 want = place.toWorld(tv.eye);
+        const glm::vec3 look = place.toWorld(tv.look);
         main.position = m_broadcastInit ? main.position + (want - main.position) * k : want;
         main.target = m_broadcastInit ? main.target + (look - main.target) * k : look;
         m_broadcastInit = true;
