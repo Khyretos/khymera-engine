@@ -94,6 +94,7 @@ NodeLayout layoutNode(const NodeGraph& graph, const NodeLibrary& library, const 
 
 // What the mouse is on, topmost first: a pin, else a node's body, else a wire, else nothing.
 struct GraphHit {
+    // What kind of thing it is (None: empty canvas).
     enum class What { None, Pin, Node, Wire } what = What::None;
     int node = 0;
     std::string pin;
@@ -107,6 +108,7 @@ GraphHit hitTest(const std::vector<NodeLayout>& layouts, const NodeGraph& graph,
 // leaves to the right and comes in from the left, like Blueprints.
 glm::vec2 wirePoint(const glm::vec2& a, const glm::vec2& b, float t);
 float wireDistance(const glm::vec2& a, const glm::vec2& b, const glm::vec2& p); // nearest distance, sampled
+// The laid-out pin of that name on a node (an input or an output), or null.
 const PinLayout* findPin(const NodeLayout& layout, const std::string& name, bool input);
 
 // The box around every node (canvas), for "show all". False when there are none.

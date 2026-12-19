@@ -3764,6 +3764,7 @@ void ModelModule::drawInstanceParts(const RenderContext& ctx, Instance& inst, Pi
 void ModelModule::renderTranslucent(const RenderContext& ctx) {
     if (m_seeThroughDraws.empty() || !m_fadePipeline || !m_fadeDepthPipeline) return;
     // Farthest first, so two see-through copies one behind the other blend in order (Unity's and Godot's transparent queue).
+    // Credit: idea only (no code taken): back-to-front sorting of see-through draws, as Godot (https://godotengine.org, MIT) and Unity do.
     std::stable_sort(m_seeThroughDraws.begin(), m_seeThroughDraws.end(), [&](const auto& a, const auto& b) {
         const glm::vec3 da = glm::vec3(a.first->transform[3]) - ctx.cameraPos, db = glm::vec3(b.first->transform[3]) - ctx.cameraPos;
         return glm::dot(da, da) > glm::dot(db, db);

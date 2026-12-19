@@ -5,6 +5,8 @@
 // open/change/close a file, the problems the server sends back, completion and hover.
 // A server that is not installed is simply not used: the built-in checker and word lists still work.
 // The message framing is plain functions so tests/test_code_check.cpp can test it without a server.
+// Credit: written from the protocol's specification, Microsoft's "Language Server Protocol Specification"
+// (https://microsoft.github.io/language-server-protocol/, MIT); no client code taken.
 
 #include "khy/Diagnostic.h"
 
@@ -19,7 +21,9 @@ namespace khy::lsp {
 std::string frame(const std::string& json);
 // Takes every whole message out of `buffer` (the bytes read so far); a partial one stays for next time.
 std::vector<std::string> unframe(std::string& buffer);
+// A file's "file:///..." URI (absolute, forward slashes, unsafe bytes as %XX), as servers name files.
 std::string fileUri(const std::string& path);
+// The file path in a "file://" URI (%XX decoded).
 std::string pathFromUri(const std::string& uri);
 // A "textDocument/publishDiagnostics" message's params as the engine's Diagnostic (1-based, inclusive end).
 std::vector<Diagnostic> diagnosticsFrom(const std::string& paramsJson, const std::string& source, std::string& path);
@@ -38,10 +42,11 @@ std::string compileDatabaseDir(const std::string& dir);
 // Where a program is: KHY_<ENV> if set, else the first match on PATH. "" when not found.
 std::string findProgram(const char* name, const char* env);
 
+// One language server, run as a child process and spoken to through its stdin/stdout.
 class Client {
 public:
     Client() = default;
-    ~Client();
+    ~Client(); // stops the server
     Client(const Client&) = delete;
     Client& operator=(const Client&) = delete;
 
@@ -50,27 +55,33 @@ public:
     // The settings the server asks for (workspace/configuration) and is sent once it is ready
     // (workspace/didChangeConfiguration): an object of sections as JSON. Set before start().
     void setSettings(const std::string& settingsJson) { m_settings = settingsJson; }
+    // Asks the server to shut down and exit, then ends its process.
     void stop();
-    bool running() const { return m_running; }
-    const std::string& name() const { return m_name; }
-    const std::string& status() const { return m_status; }
+    bool running() const { return m_running; }                  // started and not stopped
+    const std::string& name() const { return m_name; }          // the name start() was given ("clangd")
+    const std::string& status() const { return m_status; }      // a line for the tab: running, not installed, why it failed
 
+    // The tab opened a file (textDocument/didOpen, version 1) with this text.
     void open(const std::string& path, const std::string& languageId, const std::string& text);
+    // The file's whole text now (textDocument/didChange, the next version).
     void change(const std::string& path, const std::string& text);
+    // The tab closed the file (textDocument/didClose); its problems are forgotten.
     void close(const std::string& path);
     // 0-based line and column (bytes; clangd and lua-language-server both take UTF-8 offsets when asked).
     void requestCompletion(const std::string& path, int line, int col);
+    // Asks what is under (line, col); the answer comes as hover() with a new hoverSeq().
     void requestHover(const std::string& path, int line, int col);
 
     // Reads what the server sent; call once a frame.
     void poll();
 
+    // The problems the server last sent for this file (empty when none).
     const std::vector<Diagnostic>& diagnostics(const std::string& path) const;
     // The last completion answer and hover answer, and a counter that goes up with each new one.
     const std::vector<std::string>& completions() const { return m_completions; }
-    uint64_t completionSeq() const { return m_completionSeq; }
-    const std::string& hover() const { return m_hover; }
-    uint64_t hoverSeq() const { return m_hoverSeq; }
+    uint64_t completionSeq() const { return m_completionSeq; } // goes up with each completion answer
+    const std::string& hover() const { return m_hover; }       // the last hover answer's text
+    uint64_t hoverSeq() const { return m_hoverSeq; }           // goes up with each hover answer
     // Done loading: initialized, no work in progress ($/progress, such as LuaLS's "Workspace loading"), and its first
     // problems sent. A hover asked before this can come back empty.
     bool settled() const { return m_ready && m_progress.empty() && m_sawDiagnostics; }
@@ -78,9 +89,13 @@ public:
     const std::string& progress() const { return m_progressText; }
 
 private:
+    // Frames and writes one message to the server.
     void send(const std::string& json);
+    // A JSON-RPC request with a new id (idOut); queued until "initialize" is answered.
     void request(const std::string& method, const std::string& paramsJson, int& idOut);
+    // A JSON-RPC notification (no answer); queued until "initialize" is answered.
     void notify(const std::string& method, const std::string& paramsJson);
+    // One message from the server: an answer, a notification (problems, progress) or a request it is answered.
     void handle(const std::string& message);
 
     std::string m_name, m_status;

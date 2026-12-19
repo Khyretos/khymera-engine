@@ -1,11 +1,1 @@
-{
- "engine/src/backends/imgui/GuiImGui.cpp": [
-  "godot"
- ],
- "engine/src/modules/EditorWeaponStyleUi.cpp": [
-  "godot"
- ],
- "engine/src/modules/ModelModule.cpp": [
-  "godot"
- ]
-}
+{}

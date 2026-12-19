@@ -524,6 +524,7 @@ static int clampTyped(float a, float b, int fl) { return a < b ? fl | ImGuiSlide
 // unit, and left or right for it to be like 10 times"): with the mouse over the field, or the field the last one clicked,
 // Up/Down add or take one step and Right/Left ten, repeating while held, as Godot's spin boxes and Blender's fields step.
 // The step is ten times the last digit shown (a "%.3f" field steps 0.01, "%.1f" degrees 1), at least 1 for whole numbers.
+// Credit: idea only (no code taken): Godot's SpinBox (https://godotengine.org, MIT) and Blender's number fields.
 namespace {
 int decimalsOf(const char* f) {
     if (!f) return 3;

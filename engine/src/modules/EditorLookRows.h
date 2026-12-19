@@ -13,11 +13,13 @@
 
 namespace khy::look_rows {
 
+// A theme colour as the gui's RGBA.
 inline glm::vec4 colourVec(ui::Colour c, float alpha = 1.0f) { return gui::toVec4(ui::colour(c, alpha)); }
 
 // Edits of the widgets of one frame: started, ended, changed.
 struct EditTrack {
     bool activated = false, released = false, changed = false;
+    // After each widget: whether it was grabbed or let go this frame.
     void note() {
         activated |= gui::isItemActivated();
         released |= gui::isItemDeactivatedAfterEdit();
@@ -41,6 +43,7 @@ inline void rowName(const char* name, const char* what, const char* why) {
     gui::setNextItemWidth(-FLT_MIN);
 }
 
+// Starts a two-column table of rows (name 36%, widget 64%); false when it is not shown (then no endTable).
 inline bool beginRows(const char* id) {
     if (!gui::beginTable(id, 2, gui::TableFlags::SizingStretchProp)) return false;
     gui::tableSetupColumn("n", gui::TableColumnFlags::WidthStretch, 0.36f);
@@ -53,6 +56,7 @@ inline void rowTip() {
     if (g_rowWhat && *g_rowWhat) ui::explain(g_rowWhat, g_rowWhy);
 }
 
+// A slider filling the row, its edits noted in `t`; true on a frame it changed the value.
 inline bool slider(const char* id, float& v, float lo, float hi, const char* format, EditTrack& t, int flags = 0) {
     const bool c = gui::sliderFloat(id, &v, lo, hi, format, flags);
     rowTip();

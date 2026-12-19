@@ -171,7 +171,7 @@ void popIconTint();
 void forceIconColour(uint32_t colour);
 // A bar of bare icons: buttons with no box or edge, a faint orange one under the pointer, until popFlatButtons().
 void pushFlatButtons();
-void popFlatButtons();
+void popFlatButtons(); // ends pushFlatButtons
 // The pointer is on the current window (a bar) but on none of its buttons, fields or menus.
 bool pointerOnEmptyBar();
 // In a menu bar: the items after this sit on a line whose top is `y` (window coordinates).
@@ -262,7 +262,7 @@ bool selectable(Icon icon, const char* label, bool selected, const char* tooltip
 // Whether you are in a panel (docked or floating, or a popup it opened) rather than the middle view, and how thick a
 // panel's outline is: the same for every panel (the one you are in differs by colour only).
 bool panelFocused();
-float panelEdgeWidth(bool focused);
+float panelEdgeWidth(bool focused); // that outline's thickness (focused: the panel you are in)
 // An edge round every docked panel (call after the panels of the frame): brighter round the one with the focus.
 void panelEdges();
 bool treeNode(Icon icon, const char* label, bool defaultOpen, const char* tooltip); // TreePop() when true

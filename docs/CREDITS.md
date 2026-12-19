@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**309 files cited, 3 still to trace** (the list is in
+**313 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -4790,6 +4790,16 @@ Inspector dock (https://docs.godotengine.org/en/stable/tutorials/editor/inspecto
 value columns.
 ```
 
+## `engine/src/backends/imgui/GuiImGui.cpp`
+
+```text
+Keyboard steps on a number field (Kees 2026-12-03, the Weapon Styles tab: "press up and down, where it just goes up a
+unit, and left or right for it to be like 10 times"): with the mouse over the field, or the field the last one clicked,
+Up/Down add or take one step and Right/Left ten, repeating while held, as Godot's spin boxes and Blender's fields step.
+The step is ten times the last digit shown (a "%.3f" field steps 0.01, "%.1f" degrees 1), at least 1 for whole numbers.
+Credit: idea only (no code taken): Godot's SpinBox (https://godotengine.org, MIT) and Blender's number fields.
+```
+
 ## `engine/src/backends/jolt/JoltCloth.cpp`
 
 ```text
@@ -5119,6 +5129,18 @@ include "khy/AssetIds.h"
 include "khy/EditorShell.h"
 ```
 
+## `engine/src/modules/EditorLsp.h`
+
+```text
+The Code tab's language servers (task 52): clangd for C++ and lua-language-server for Lua, spoken to
+over the Language Server Protocol (JSON-RPC on the server's stdin/stdout). Only what the tab uses:
+open/change/close a file, the problems the server sends back, completion and hover.
+A server that is not installed is simply not used: the built-in checker and word lists still work.
+The message framing is plain functions so tests/test_code_check.cpp can test it without a server.
+Credit: written from the protocol's specification, Microsoft's "Language Server Protocol Specification"
+(https://microsoft.github.io/language-server-protocol/, MIT); no client code taken.
+```
+
 ## `engine/src/modules/EditorMachineUi.cpp`
 
 ```text
@@ -5221,6 +5243,23 @@ Both go through ScriptTwoD's project calls (ScriptTwoDProject.cpp), so a game wi
 in twod_project.json by the panel's Save and made again by every run. Each Add and Make is one undo step.
 Credit: original.
 include "khy/modules/EditorModule.h"
+```
+
+## `engine/src/modules/EditorWeaponStyleUi.cpp`
+
+```text
+The gizmo on the point the Weapon Styles view has picked, on the fighter in the scene: the main hand (move it, or turn the
+weapon in it), the other hand (slid along the weapon), the free hand (moved), or a hand bone (turned). Dragging writes the
+same numbers as the fields, worked out from the style's own data each frame (not from the drawn pose, a frame late, so a
+drag never runs away), one undo step per drag. Unity's and Godot's transform gizmos on a picked bone do the same.
+Credit: idea only (no code taken): Godot's editor gizmos (https://godotengine.org, MIT) and Unity's.
+```
+
+## `engine/src/modules/ModelModule.cpp`
+
+```text
+Farthest first, so two see-through copies one behind the other blend in order (Unity's and Godot's transparent queue).
+Credit: idea only (no code taken): back-to-front sorting of see-through draws, as Godot (https://godotengine.org, MIT) and Unity do.
 ```
 
 ## `engine/src/modules/ScriptBindings.cpp`

@@ -835,6 +835,7 @@ bool EditorModule::weaponStyleSave(std::string* message) {
 // weapon in it), the other hand (slid along the weapon), the free hand (moved), or a hand bone (turned). Dragging writes the
 // same numbers as the fields, worked out from the style's own data each frame (not from the drawn pose, a frame late, so a
 // drag never runs away), one undo step per drag. Unity's and Godot's transform gizmos on a picked bone do the same.
+// Credit: idea only (no code taken): Godot's editor gizmos (https://godotengine.org, MIT) and Unity's.
 bool EditorModule::weaponStyleGizmo(GizmoTarget& out) {
     WeaponStyleView& v = view();
     if (!m_showWeaponStyles || v.pick == kNone || gui::frameCount() - v.shownFrame > 2) return false;

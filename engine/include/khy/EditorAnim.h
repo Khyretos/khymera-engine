@@ -61,6 +61,8 @@ struct AnimLayerRow {
 // Last, with layer -1, the states made but never played (what the game is
 // ready to play: its jump, its fall...).
 std::vector<AnimLayerRow> animLayers(AnimPlayer& player);
+// The panel's tree rows in the same order: each layer's states with their mixers' children under them, then the
+// states made but never played (layer -1).
 std::vector<AnimRow> animRows(AnimPlayer& player);
 // "Clip", "1D mixer", "2D mixer", "Manual mixer", "Custom".
 const char* animKindName(AnimState::Kind kind);
@@ -69,7 +71,7 @@ const char* animKindName(AnimState::Kind kind);
 struct AxisRange {
     float lo = 0.0f, hi = 1.0f;
     float at(float v) const { return hi > lo ? (v - lo) / (hi - lo) : 0.5f; } // 0..1 across
-    float value(float t) const { return lo + t * (hi - lo); }
+    float value(float t) const { return lo + t * (hi - lo); } // back from 0..1 across to the axis
 };
 // The range of a mixer's axis around a parameter.
 AxisRange mixerAxis(const std::vector<float>& thresholds, float parameter);
@@ -78,7 +80,7 @@ AxisRange mixerAxis(const std::vector<float>& thresholds, float parameter);
 struct PlaneRange {
     glm::vec2 lo{ -1.0f }, hi{ 1.0f };
     glm::vec2 at(glm::vec2 v) const;    // 0..1 across, 0..1 up
-    glm::vec2 value(glm::vec2 t) const;
+    glm::vec2 value(glm::vec2 t) const; // back from 0..1 across and up to the plane
 };
 // The range of a mixer's plane around a parameter.
 PlaneRange mixerPlane(const std::vector<glm::vec2>& points, glm::vec2 parameter, bool polar);
@@ -90,18 +92,20 @@ std::vector<int> findClips(const AnimationSet& set, const std::string& query);
 // The events players fired, newest last, at most `capacity`.
 class AnimEventLog {
 public:
+    // One fired event: when, which state, its key and name.
     struct Entry {
         double time = 0.0;     // the log's own clock (seconds it was fed)
         int state = -1;
         std::string key, name;
         bool end = false;      // the state's end (onEnd), not a named event
     };
+    // Keeps the newest `capacity` events.
     explicit AnimEventLog(size_t capacity = 200) : m_capacity(capacity) {}
     // Takes this update's events (call once a frame with that frame's dt).
     void feed(const std::vector<AnimPlayer::Fired>& fired, double dt);
-    void clear() { m_entries.clear(); }
-    const std::deque<Entry>& entries() const { return m_entries; }
-    double now() const { return m_now; }
+    void clear() { m_entries.clear(); }                              // forgets the events (the clock runs on)
+    const std::deque<Entry>& entries() const { return m_entries; }   // oldest first
+    double now() const { return m_now; }                              // the log's clock: every dt fed so far
 
 private:
     size_t m_capacity;

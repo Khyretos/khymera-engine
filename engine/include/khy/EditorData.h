@@ -60,12 +60,13 @@ public:
     static const nlohmann::json* schemaFor(const nlohmann::json& schema, const std::string& pointer);
 
 private:
+    // One data file open in the panel: its text, schema and the rows' view of it.
     struct State {
         GameData* store = nullptr;
         std::string name;
         nlohmann::json doc, schema;
         nlohmann::json full; // doc with every {"like": ...} entry filled (GameData::fillLikes): what the rows show
-        void fill();
+        void fill(); // full made again from doc
         std::filesystem::file_time_type time{};
         bool wrote = false;
         std::string error;
