@@ -113,6 +113,7 @@ void EditorModule::setGameInput(bool on) {
     if (on != m_gameInput) setFreeCamera(!on);
     m_gameInput = on;
     studioPlayCheck(); // the Animation Studio's copy is never in the game
+    if (on && m_isolated) setIsolated(false); // the game is played with everything drawn
     if (on) {
         stopFlying();
         m_panning = false;
@@ -241,6 +242,7 @@ bool EditorModule::claimEvent(const InputEvent& e) {
         case khy::Key::E: setTool(Tool::Rotate); return true;
         case khy::Key::R: setTool(Tool::Scale); return true;
         case khy::Key::T: m_local = !m_local; return true;
+        case khy::Key::H: setIsolated(!m_isolated); return true; // Isolate (G923): only the picked things drawn, or all again
         case khy::Key::Keypad7: topView(); return true; // as in Blender: the plan from above
         default:
             // Any other key over the scene in Edit: the game may not see it while an editor panel has the keyboard. Say how
@@ -428,7 +430,15 @@ bool EditorModule::pickAt(float x, float y) {
     if (!viewMatrices(view, proj)) return false;
     const glm::vec2 local((x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
     const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
-    const std::vector<Item>& items = frameItems();
+    // Isolated (H): only what stays drawn can be picked.
+    std::vector<Item> isolatedItems;
+    const std::vector<Item>* listed = &frameItems();
+    if (m_isolated) {
+        for (const Item& it : *listed)
+            if (isolateKeeps(it)) isolatedItems.push_back(it);
+        listed = &isolatedItems;
+    }
+    const std::vector<Item>& items = *listed;
     m_underMouse.clear();
     // Lights first, by their icon: a lamp inside a room is picked by clicking its bulb.
     const glm::mat4 viewProj = proj * view;
@@ -625,6 +635,71 @@ bool EditorModule::pickAt(float x, float y) {
 }
 
 void EditorModule::claimFrameKey() { m_frameKeyClaimed = gui::frameCount(); }
+
+bool EditorModule::isolateKeeps(const Item& item) const {
+    switch (item.kind) {
+    case Kind::Model: return m_isolateModels.count(item.id) > 0;
+    case Kind::Body: return m_isolateBodies.count(item.id) > 0;
+    case Kind::Soft: {
+        const uint32_t of = breakableObject(item.id);
+        return m_isolateBreakables.count(of != 0 ? of : item.id) > 0;
+    }
+    default: return true; // lights, effects, sounds: their markers stay
+    }
+}
+
+void EditorModule::setIsolated(bool on) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models) return;
+    if (!on) {
+        for (const auto& [id, was] : m_isolateFaded)
+            if (models->instanceModel(id) != 0) models->setSightOpacity(id, was);
+        m_isolateFaded.clear();
+        m_isolateModels.clear();
+        m_isolateBodies.clear();
+        m_isolateBreakables.clear();
+        if (scripts) scripts->setIsolated(false, {}, {});
+        m_isolated = false;
+        m_status = "Everything is drawn again.";
+        m_statusUntil = float(gui::time()) + 4.0f;
+        return;
+    }
+    const std::vector<Item> picked = pickedAll();
+    if (picked.empty()) {
+        m_status = "H isolates the picked things: pick something first (in the view or the Scene tree).";
+        m_statusUntil = float(gui::time()) + 5.0f;
+        return;
+    }
+    if (m_isolated) setIsolated(false); // isolate the new pick instead
+    for (const Item& it : picked) {
+        if (it.kind == Kind::Model) m_isolateModels.insert(it.id);
+        else if (it.kind == Kind::Body) {
+            m_isolateBodies.insert(it.id);
+            if (scripts) // a road box keeps its tiles
+                for (const ModelModule::InstanceId tile : scripts->bodyDressing(it.id)) m_isolateModels.insert(tile);
+        } else if (it.kind == Kind::Soft) {
+            const uint32_t of = breakableObject(it.id);
+            m_isolateBreakables.insert(of != 0 ? of : it.id);
+        }
+    }
+    m_isolated = true;
+    isolateTick();
+    if (scripts) scripts->setIsolated(true, m_isolateBodies, m_isolateBreakables);
+    m_status = "Isolated: only " + (picked.size() == 1 ? picked.front().label : std::to_string(picked.size()) + " things") +
+               " drawn and picked (the game and its physics are unchanged). H shows everything again.";
+    m_statusUntil = float(gui::time()) + 8.0f;
+}
+
+void EditorModule::isolateTick() {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!m_isolated || !models) return;
+    for (const ModelModule::InstanceId id : models->instanceIds())
+        if (!m_isolateModels.count(id) && !m_isolateFaded.count(id)) {
+            m_isolateFaded[id] = models->sightOpacity(id);
+            models->setSightOpacity(id, 0.0f);
+        }
+}
 
 bool EditorModule::frameSelection() {
     if (!m_hasSelection || !m_app) return false;
@@ -1537,6 +1612,17 @@ void EditorModule::sceneOverlay() {
     m_overHandle = overHandle || m_overHandle; // the bone rings (clipOverlay) may have said so already
     if (viewCubeOverlay(dl, view, rect)) m_click.reset(); // the view cube's click looks from a side, it picks nothing
     if (townOverlay(dl, viewProj, rect)) m_click.reset(); // the Town layout panel's lots: a click on one's ground picks that lot
+    // Isolated (H): copies made since are left out too, and the view says so, or a near-empty level looks broken.
+    if (m_isolated) {
+        isolateTick();
+        if (!m_gameInput) {
+            const char* note = "Isolated: only the picked things are drawn (H or right-click > Show everything)";
+            const glm::vec2 sz = gui::calcTextSize(note);
+            const glm::vec2 at(rect.x + (rect.z - sz.x) * 0.5f, rect.y + gui::fontSize() * 0.6f);
+            dl.addRectFilled(glm::vec2(at.x - 6.0f, at.y - 3.0f), glm::vec2(at.x + sz.x + 6.0f, at.y + sz.y + 3.0f), ui::colour(ui::Colour::Night, 0.75f), 4.0f);
+            dl.addText(at, ui::colour(ui::Colour::Cyan), note);
+        }
+    }
     // Tab with the mouse over the view: the next thing under it, nearest first (G933: furniture behind a wall or inside
     // a house's box could only be reached by clicking the same spot again, which nobody guesses).
     if (mouseIn && !m_gameInput && !m_flying && !gui::wantTextInput() && gui::isKeyPressed(khy::Key::Tab, false)) {
@@ -1647,6 +1733,11 @@ void EditorModule::sceneOverlay() {
                              "Locked: clicks in the scene view go through it to what is behind or inside it, and it can't be moved by accident."))
                 setItemLocked(m_selected, !locked);
         }
+        // Isolate (G923, tester row 30: a house's right-click had no Isolate): only the picked things, for the view.
+        if (ui::menuItem(tb::Focus2, m_isolated ? "Show everything" : "Isolate", "H", m_isolated,
+                         "Only the picked things are drawn and can be clicked, so a chair in a house or a sign on a wall is easy to see and "
+                         "work on. Only the editor's view: the game, its physics, Play and Save see everything. H again shows it all."))
+            setIsolated(!m_isolated);
         // See inside a house (Kees 19 Dec): the cut-away one storey over its floor, or the flat plans with what is inside.
         glm::vec3 seeLo, seeHi;
         if (selectionBounds(m_selected, seeLo, seeHi) &&

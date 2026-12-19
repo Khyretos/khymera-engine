@@ -130,6 +130,9 @@ public:
     static constexpr float kNoCut = 1e30f;
     void setCutAbove(float y); // the height (world y) over which pieces are not drawn, kNoCut: all drawn
     float cutAbove() const { return m_cutAbove; } // kNoCut when off
+    // The editor's Isolate (G923, H): on, only the breakables in `keep` are drawn (the picture only: every one keeps its
+    // physics). Off draws them all again.
+    void setOnly(bool on, std::set<uint32_t> keep);
     uint32_t idOfKey(const std::string& key) const; // the breakable with that saved key, 0 for none
     // The same breakable again after a restart: the script that made it, where it was made and how many pieces it has.
     std::string keyOf(uint32_t id) const;
@@ -383,6 +386,9 @@ private:
     };
     mutable std::unordered_map<uint32_t, ItemMesh> m_meshes;
     float m_cutAbove = kNoCut; // setCutAbove: pieces higher than this are not drawn
+    bool m_onlyOn = false;     // setOnly: only m_only's breakables drawn
+    std::set<uint32_t> m_only;
+    void redrawAll(); // every piece looked at and drawn again (after the cut or Isolate changed)
     struct Drawn {
         std::vector<std::pair<uint32_t, uint64_t>> items; // id, version
         std::vector<Vertex> lists[kLists];                 // held, loose, glass, resting

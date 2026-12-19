@@ -1020,6 +1020,14 @@ private:
     // its nearest box corner lands on a corner of another shown model close by; true when it did (m_cornerAt says where).
     bool snapCorners(uint32_t id, glm::mat4& m);
     glm::vec3 m_cornerAt{0.0f}; // where the last snap landed, drawn while the drag goes on
+    // Isolate (G923: H over the view, or the right-click menu): only the picked things are drawn and picked, so a chair in
+    // a house can be seen and worked on. The editor's picture only: physics, Play and Save see everything as it was.
+    void setIsolated(bool on);
+    void isolateTick();                       // while isolated: copies made since are left out too
+    bool isolateKeeps(const Item& item) const; // drawn and picked while isolated
+    bool m_isolated = false;
+    std::set<uint32_t> m_isolateModels, m_isolateBodies, m_isolateBreakables; // what stays
+    std::map<uint32_t, float> m_isolateFaded; // the models left out, with the sight opacity each had (put back after)
     uint32_t m_makeGround = 0; // row 35: Kind > Static ground picked on this model; its Physics section makes it a fitted box
     bool m_cornerSnapped = false; // the drag this frame landed on a corner
     bool groupGizmo(GizmoTarget& out); // the picked group (m_inspectGroup)

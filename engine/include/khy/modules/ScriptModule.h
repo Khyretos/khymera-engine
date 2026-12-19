@@ -614,6 +614,9 @@ public:
     bool bodyHidden(const std::string& key) const { return m_placed.hiddenBodies.count(key) > 0; } // the Scene tree's eye is shut on it (saved)
     void setBodyHidden(const std::string& key, bool hidden); // shuts or opens that eye; a hidden one is not drawn (its physics stays, nothing wakes)
     void setBreakableCut(bool on, float y);                  // the editor's cut-away: breakable pieces higher than y are not drawn (their physics stays)
+    // The editor's Isolate (G923, H): on, only these script bodies and breakables are drawn (their physics, and every
+    // other one's, stays). Off draws them all again.
+    void setIsolated(bool on, const std::set<uint32_t>& bodies, const std::set<uint32_t>& breakables);
     void moveBody(const std::string& key, uint32_t body, const glm::vec3& position, const glm::quat& rotation); // a static body moved in the editor, kept by Save
     // A static script box made this big in the editor (G930: the Inspector's Half size, the size handles), kept by Save;
     // false when it is not a box.
@@ -1129,6 +1132,8 @@ private:
     void takeOutRemovedBodies(); // and hides and moves: every saved edit of bodies and breakables
     std::map<uint32_t, std::string> m_bodyHome;          // a static body -> its key, taken before any move
     std::set<uint32_t> m_hiddenBodyIds;
+    bool m_isolateOn = false;             // setIsolated
+    std::set<uint32_t> m_isolateBodies;   // the script bodies still drawn while isolated
     std::map<std::string, std::vector<uint32_t>> m_takenOut; // removed-body key -> the bodies out of the world
     float m_takeOutIn = 0.0f;                                 // s until the next look for newly made ones
     // A placed thing held in a hand: by whom and where.

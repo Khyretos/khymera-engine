@@ -2226,8 +2226,9 @@ unsigned ScriptBreakables::refreshMeshes() const {
             // physics but moves with its carrier: loose.
             const RigidWorld::BodyId bodyNow = m_rigid.bodyOf(item.id, c);
             // Over the editor's cut-away (setCutAbove): not drawn, as if gone (its body stays).
-            const bool overCut = m_cutAbove < kNoCut && bodyNow != RigidWorld::kNoBody &&
-                                 (m_rigid.chunkTransform(item.id, c) * glm::vec4(f->chunks[c].centre, 1.0f)).y > m_cutAbove;
+            const bool overCut = (m_onlyOn && !m_only.count(item.id)) || // isolated away (setOnly)
+                                 (m_cutAbove < kNoCut && bodyNow != RigidWorld::kNoBody &&
+                                  (m_rigid.chunkTransform(item.id, c) * glm::vec4(f->chunks[c].centre, 1.0f)).y > m_cutAbove);
             const uint8_t list = bodyNow == RigidWorld::kNoBody || (asModel && c != 0) || overCut ? kNoList
                                  : item.glass                  ? kGlassList
                                  : m_rigid.anchored(item.id, c) ? kHeldList
@@ -2732,8 +2733,20 @@ void ScriptBreakables::setCutAbove(float y) {
     if (!(y < kNoCut)) y = kNoCut; // NaN or past it: no cut
     if (y == m_cutAbove) return;
     m_cutAbove = y;
-    // Every piece drawn again: the ones over the cut drop out, the ones under it come back (held pieces are otherwise
-    // never looked at again).
+    redrawAll();
+}
+
+void ScriptBreakables::setOnly(bool on, std::set<uint32_t> keep) {
+    if (!on) keep.clear();
+    if (on == m_onlyOn && keep == m_only) return;
+    m_onlyOn = on;
+    m_only = std::move(keep);
+    redrawAll();
+}
+
+void ScriptBreakables::redrawAll() {
+    // Every piece drawn again: the ones over the cut (or isolated away) drop out, the others come back (held pieces are
+    // otherwise never looked at again).
     for (const auto& [id, im] : m_meshes)
         for (uint8_t l = 0; l < kLists; ++l)
             for (size_t c = 0; c < im.at.size(); c += kBucketPieces)

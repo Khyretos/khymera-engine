@@ -1417,6 +1417,7 @@ void EditorModule::setOpen(bool open) {
         if (!game.empty() && editorlock::claim(game)) m_claimedGame = game;
     }
     studioPlayCheck(); // Play: the Animation Studio's copy is never in the game
+    if (!open && m_isolated) setIsolated(false); // Play draws everything (Isolate is the editor's picture only)
     if (!open && wasOpen && m_app) m_app->debugUi().setVisible(m_debugWasVisible);
     if (!open && m_app) {
         if (auto* panel = m_app->getModule<DemoPanelModule>()) panel->setEditorOpen(false); // the demo's own panel is back

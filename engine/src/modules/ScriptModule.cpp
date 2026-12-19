@@ -2806,6 +2806,17 @@ void ScriptModule::moveBody(const std::string& key, uint32_t body, const glm::ve
 #endif
 }
 
+void ScriptModule::setIsolated(bool on, const std::set<uint32_t>& bodies, const std::set<uint32_t>& breakables) {
+    m_isolateOn = on;
+    m_isolateBodies = on ? bodies : std::set<uint32_t>();
+    m_drawListsStale = true; // paused, frameStart draws the change
+#if KHY_ENABLE_JOLT
+    if (m_rigidBreakables) m_rigidBreakables->setOnly(on, breakables);
+#else
+    (void)breakables;
+#endif
+}
+
 bool ScriptModule::sizeBody(const std::string& key, uint32_t body, const glm::vec3& halfExtents) {
 #if KHY_ENABLE_JOLT
     auto* rbm = m_app->getModule<RigidBodyModule>();
@@ -2888,6 +2899,7 @@ void ScriptModule::buildDrawLists(float dt, const std::function<void(const char*
         for (const Body& b : m_bodies) {
             if (b.look == script_net::BodySpawn::Hidden && !m_showHidden) continue;
             if (!rbm->world().exists(b.id) || m_hiddenBodyIds.count(b.id)) continue; // deleted or hidden in the editor
+            if (m_isolateOn && !m_isolateBodies.count(b.id)) continue;               // the editor isolated something else
             const glm::mat4 t = rbm->world().transform(b.id);
             const bool glass = b.look != script_net::BodySpawn::Solid;
             // Shown hidden bodies: faint cyan glass, so they read as "not really there".
