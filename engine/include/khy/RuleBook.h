@@ -105,6 +105,7 @@ struct Book {
 
 // Every state a player can be in, for one loadout (what they bring in), and what follows.
 struct Analysis {
+    // One state: where the player is, what they opened, picked up and carry.
     struct State {
         int place = 0;
         uint64_t opened = 0; // used-up ways opened (bit = index among them)
@@ -171,7 +172,7 @@ struct Report {
     size_t states = 0;             // states walked, every loadout
     Analysis full;                 // with every outside item (and digging): the solution's
     std::string text() const;      // one line a rule
-    std::string firstFailure() const;
+    std::string firstFailure() const; // "rule: why" of the first rule that failed, "" when all passed
 };
 
 // A rule: a name, a tip and the code that checks the map.
@@ -183,12 +184,12 @@ struct Rule {
 };
 
 void addRule(Rule rule); // the same name replaces it
-const Rule* findRule(const std::string& name);
-std::vector<std::string> ruleNames();
+const Rule* findRule(const std::string& name); // null when no rule has that name
+std::vector<std::string> ruleNames();          // every rule's name, sorted
 
 void addBook(Book book); // the same name replaces it
-const Book* findBook(const std::string& name);
-std::vector<const Book*> books();
+const Book* findBook(const std::string& name); // null when no book has that name
+std::vector<const Book*> books();              // every book, by name
 
 // Runs the book's rules over the map (unknown rule names are a failed finding).
 Report check(const Map& map, const Book& book);
@@ -221,7 +222,7 @@ struct Grid {
     // How many rows.
     int height() const { return static_cast<int>(rows.size()); }
     char at(glm::ivec2 c) const; // rock off the grid
-    void set(glm::ivec2 c, char g);
+    void set(glm::ivec2 c, char g); // ignored off the grid
     bool isGate(char g) const;   // a door, a cracked wall or an outside gate
     bool walkable(char g) const; // open floor (not rock, not a gate)
 };
