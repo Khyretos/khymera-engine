@@ -45,8 +45,8 @@ public:
 
     // Attaches to the window. False when there is no AccessKit, no window, or it failed.
     bool start(const Window* window);
-    void stop();
-    [[nodiscard]] bool started() const;
+    void stop(); // lets the window go (nothing if not started)
+    [[nodiscard]] bool started() const; // attached (false always without AccessKit)
     // A screen reader (or another assistive tool) has asked for the tree.
     bool active() const;
 
@@ -57,7 +57,7 @@ public:
     void announce(const std::string& text, bool interrupt);
     // Window moved, resized, or gained or lost focus (Linux needs telling).
     void windowChanged(const Window* window);
-    void windowFocus(bool focused);
+    void windowFocus(bool focused); // the window gained or lost the focus (logged; Linux and macOS are told)
 
     // Takes the requests and clears them.
     std::vector<Action> takeActions();

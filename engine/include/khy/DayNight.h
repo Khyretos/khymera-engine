@@ -76,9 +76,10 @@ public:
 
     // What the scene looks like at `h` (wrapped into 0..24).
     Look lookAt(float h) const;
-    Look look() const { return lookAt(hour); }
+    Look look() const { return lookAt(hour); } // at the hour now
+    // The sun's height at `h`: a sine arc up to noonElevation between sunrise and sunset, below the horizon at night.
     float sunElevationAt(float h) const;
-    bool isDay() const { return sunElevationAt(hour) > 0.0f; }
+    bool isDay() const { return sunElevationAt(hour) > 0.0f; } // the sun is up now
 
     // Moves the clock by `dt` real seconds when running; returns what it
     // passed, in order (hours, dawn, dusk).

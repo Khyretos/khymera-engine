@@ -191,7 +191,7 @@ struct NodeGraph {
     // arrow from outside goes into the same block) and one way on (every
     // arrow out goes to the same block). Returns the block's id, or 0 and why.
     struct MadeBlock { int block = 0, use = 0; std::string error; };
-    MadeBlock makeBlock(const NodeLibrary& library, const std::vector<int>& nodeIds, const std::string& title);
+    MadeBlock makeBlock(const NodeLibrary& library, const std::vector<int>& nodeIds, const std::string& title); // block = its id, use = the node put where they were; or error
 
     // True when the graph has no nodes.
     bool empty() const { return nodes.empty(); }
@@ -207,8 +207,8 @@ struct NodeGraph {
     // several places. False if the pins don't exist in `library`,
     // don't fit together, or it would link a node to itself.
     bool connect(const NodeLibrary& library, const GraphLink& link);
-    void disconnect(const GraphLink& link);
-    const GraphLink* linkInto(int node, const std::string& pin) const;
+    void disconnect(const GraphLink& link); // removes that link (nothing if it isn't there)
+    const GraphLink* linkInto(int node, const std::string& pin) const; // the link into that pin, or nullptr
 
     // khy.graph JSON (also embedded in khy.scene, khy/SceneFile.h):
     //   { "name": "Bat", "nodes": [ { "id": 1, "type": "event:Hit", "pos": [0, 0],
