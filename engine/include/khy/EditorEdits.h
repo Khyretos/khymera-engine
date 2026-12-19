@@ -137,6 +137,10 @@ struct EditorOverrides {
     // Script lights moved into the scene the same way (light.point; ScriptModule::bakedLightKey: script and place): switched off,
     // the scene's light copy shines instead.
     std::set<std::string> bakedLights;
+    // Breakables moved into the scene (G906: a town's houses are level content too): each kept as a wreck file
+    // (khy/BreakableBake.h, game-relative "scenes/parts/<name>.json") and put back at start; the script's original is
+    // deleted by its key in removedBodies.
+    std::set<std::string> sceneWrecks;
     // A copy's own material colours (models.color carried over by Move into Scene and Duplicate): material number -> colour,
     // by the keys above.
     std::map<std::string, std::map<int, glm::vec3>> materialColours;

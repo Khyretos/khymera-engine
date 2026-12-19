@@ -262,6 +262,9 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
     if (j.contains("bakedLights") && j["bakedLights"].is_array())
         for (const auto& k : j["bakedLights"])
             if (k.is_string()) bakedLights.insert(k.get<std::string>());
+    if (j.contains("sceneWrecks") && j["sceneWrecks"].is_array())
+        for (const auto& k : j["sceneWrecks"])
+            if (k.is_string()) sceneWrecks.insert(k.get<std::string>());
     if (j.contains("terrain") && j["terrain"].is_object())
         for (const auto& [key, v] : j["terrain"].items()) {
             if (v.is_number() || v.is_boolean()) terrain[key] = { v.is_boolean() ? (v.get<bool>() ? 1.0f : 0.0f) : v.get<float>() };
@@ -363,6 +366,7 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     if (!sizedBodies.empty()) j["sizedBodies"] = sizedBodies;
     if (!bakedModels.empty()) j["bakedModels"] = bakedModels;
     if (!bakedLights.empty()) j["bakedLights"] = bakedLights;
+    if (!sceneWrecks.empty()) j["sceneWrecks"] = sceneWrecks;
     for (const auto& [key, mats] : materialColours)
         for (const auto& [mat, c] : mats) j["materialColours"][key][std::to_string(mat)] = { c.x, c.y, c.z };
     for (const auto& [key, v] : terrain) {

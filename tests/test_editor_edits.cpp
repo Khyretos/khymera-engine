@@ -491,3 +491,20 @@ TEST(EditorEdits, TheSettleCheckFindsPropsPlacedIntoEachOther) {
     ASSERT_EQ(again.size(), 2u);
     EXPECT_EQ(again[1], std::make_pair(size_t(7), size_t(8)));
 }
+
+// G906: breakables moved into the scene are kept as their wreck files, read back in order.
+TEST(EditorEdits, BreakablesMovedIntoTheSceneReadBack) {
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_editor_wrecks_test";
+    std::filesystem::remove_all(dir);
+    const std::filesystem::path file = EditorOverrides::fileIn(dir);
+    EditorOverrides out;
+    out.sceneWrecks = { "scenes/parts/break_town_lua_1200_0_300_812.json", "scenes/parts/break_shed_lua_5_0_7_40.json" };
+    out.removedBodies = { "break:town.lua@1200,0,300:812", "break:shed.lua@5,0,7:40" };
+    std::string error;
+    ASSERT_TRUE(out.save(file, &error)) << error;
+    EditorOverrides in;
+    ASSERT_TRUE(in.load(file, &error)) << error;
+    EXPECT_EQ(in.sceneWrecks, out.sceneWrecks);
+    EXPECT_EQ(in.removedBodies, out.removedBodies);
+    std::filesystem::remove_all(dir);
+}

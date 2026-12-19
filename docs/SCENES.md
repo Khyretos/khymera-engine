@@ -138,9 +138,22 @@ other edits to that script's models are found by spawn order
 (`"town1.lua#12"`). A script that left them out would shift every later
 key, so edits would land on the wrong model.
 
+### Breakables into the scene
+
+Pick a breakable's row (a house, a shed, furniture) and **Move into Scene**
+(or File > Move Script Content into Scene for everything a script made): it
+is written as it lies now into `scenes/parts/<its key>.json` (the baked-wreck
+format, khy/BreakableBake.h) and put back from that file at every start; the
+script's original is deleted by its key. `editor_placed.json` keeps the list
+(`sceneWrecks`). The scene's breakable hides, moves and deletes like any other.
+Ctrl+Z takes the scene's copy away and brings the original back. A game that
+follows its houses by the ids its script got (KD's jobs and medals) loses
+track of a moved one: such a game finds them by key or tag instead, or keeps
+them in the Town layout below.
+
 ### A town's houses: View > Town layout
 
-Breakable houses are not copied into the scene. A town's houses are level
+A town's houses are level
 data already: a layout file (`levels/<name>.layout.json`, read by
 `house.layout`) lists each one as a lot with its building (`row`, `semi`,
 `villa`), homes, seed, place (`pos`, the front wall's corner, `[x, z]`) and

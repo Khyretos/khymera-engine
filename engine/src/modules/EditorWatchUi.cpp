@@ -1588,6 +1588,15 @@ uint32_t EditorModule::breakableObject(uint32_t row) const {
     return 0;
 }
 
+std::vector<uint32_t> EditorModule::breakableRowsOf(const std::string& script) const {
+    std::vector<uint32_t> rows;
+    if (!m_watchView) return rows;
+    const std::string want = std::filesystem::path(script).filename().string();
+    for (const WatchViewState::BreakableView& b : m_watchView->breakables)
+        if (!b.source.empty() && std::filesystem::path(b.source).filename().string() == want) rows.push_back(b.id);
+    return rows;
+}
+
 std::string EditorModule::breakableKey(uint32_t row) const {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     ScriptBreakables* sb = scripts ? scripts->rigidBreakables() : nullptr;

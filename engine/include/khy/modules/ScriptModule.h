@@ -874,6 +874,10 @@ public:
     // breakable.*'s rigid breakables (Jolt), null until a script made one
     // or without Jolt: a game's guns break them (khy/BulletDamage.h).
     ScriptBreakables* rigidBreakables() { return m_rigidBreakables.get(); }
+    // A breakable moved into the scene (G906): the wreck file (game-relative) put back now, asleep, and kept by Save
+    // (editor_placed.json "sceneWrecks") to be put back at every start. The new breakables' ids; empty with `why`.
+    std::vector<uint32_t> addSceneWreck(const std::string& file, std::string* why = nullptr);
+    void removeSceneWreck(const std::string& file); // takes those breakables away again and forgets the file (undo)
     // The game's joint types (khy/JointLibrary.h): the standard seven plus <game>/joints.json, loaded when the scripts
     // start; breakable.joint* and the editor's Level > Joint types read and change this one list.
     JointLibrary& jointTypes() { return m_jointTypes; }
@@ -1132,6 +1136,7 @@ private:
     void takeOutRemovedBodies(); // and hides and moves: every saved edit of bodies and breakables
     std::map<uint32_t, std::string> m_bodyHome;          // a static body -> its key, taken before any move
     std::set<uint32_t> m_hiddenBodyIds;
+    std::map<std::string, std::vector<uint32_t>> m_sceneWrecks; // addSceneWreck: file -> the breakables it put back
     bool m_isolateOn = false;             // setIsolated
     std::set<uint32_t> m_isolateBodies;   // the script bodies still drawn while isolated
     std::map<std::string, std::vector<uint32_t>> m_takenOut; // removed-body key -> the bodies out of the world

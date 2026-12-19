@@ -53,6 +53,7 @@
 #include "khy/ScriptClock.h"
 #include "khy/Hearing.h"
 #include "khy/ScriptBreakables.h"
+#include "khy/BreakableBake.h"
 #include <stb_image.h>
 #include <chrono>
 #include <cstdlib>
@@ -2806,6 +2807,40 @@ void ScriptModule::moveBody(const std::string& key, uint32_t body, const glm::ve
 #endif
 }
 
+std::vector<uint32_t> ScriptModule::addSceneWreck(const std::string& file, std::string* why) {
+#if KHY_ENABLE_JOLT
+    if (!m_rigidBreakables) {
+        if (why) *why = "this game has no breakables";
+        return {};
+    }
+    removeSceneWreck(file); // never twice
+    const std::string path = (std::filesystem::path(projectFolder()) / file).string();
+    std::vector<uint32_t> ids = loadWreckFile(*m_rigidBreakables, path, nullptr, "scene", why);
+    if (ids.empty()) return {};
+    m_placed.sceneWrecks.insert(file);
+    m_sceneWrecks[file] = ids;
+    takeOutRemovedBodies(); // its own saved moves, hides and deletes (by its key) apply to it as to any breakable
+    return ids;
+#else
+    (void)file;
+    if (why) *why = "physics is off in this build";
+    return {};
+#endif
+}
+
+void ScriptModule::removeSceneWreck(const std::string& file) {
+    m_placed.sceneWrecks.erase(file);
+    const auto at = m_sceneWrecks.find(file);
+    if (at == m_sceneWrecks.end()) return;
+#if KHY_ENABLE_JOLT
+    if (m_rigidBreakables)
+        for (const uint32_t id : at->second)
+            if (id) m_rigidBreakables->remove(id);
+#endif
+    m_sceneWrecks.erase(at);
+    m_drawListsStale = true;
+}
+
 void ScriptModule::setIsolated(bool on, const std::set<uint32_t>& bodies, const std::set<uint32_t>& breakables) {
     m_isolateOn = on;
     m_isolateBodies = on ? bodies : std::set<uint32_t>();
@@ -3070,6 +3105,13 @@ void ScriptModule::update(const UpdateContext& ctx) {
                 log::get(name())->warn("editor-placed model {} ({}) not placed: {}", key, asset, why);
         }
         if (!added.empty()) log::get(name())->info("{} model(s) placed in the editor", added.size());
+        // Breakables moved into the scene (G906): their wreck files, put back after the scripts made the originals
+        // (deleted by their keys).
+        const std::set<std::string> wrecks = m_placed.sceneWrecks;
+        for (const std::string& file : wrecks) {
+            std::string why;
+            if (addSceneWreck(file, &why).empty()) log::get(name())->warn("scene breakable {} not put back: {}", file, why);
+        }
         // The scene to start in (ScriptEditorScenes.cpp): the editor opens the one it had open; the game, game.json's
         // "startScene" (and the editor too when it had none open).
         const std::string start = currentProjectManifest(gameFolder()).startScene;

@@ -22,6 +22,8 @@
 #include "khy/modules/ScriptModule.h"
 #include "khy/net/ScriptSpawns.h"
 #if KHY_ENABLE_JOLT
+#include "khy/BreakableBake.h"
+#include "khy/ScriptBreakables.h"
 #include "khy/modules/RigidBodyModule.h"
 #endif
 
@@ -653,7 +655,13 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
         ModelModule::InstanceId from = 0;     // the script model (its texture and name go to the copy)
     };
     std::vector<Copy> copies;
-    std::unordered_set<uint32_t> seenModels, seenBodies, seenLights;
+    // Breakables (G906: a town's houses): each written as a wreck file the scene puts back, the original deleted by key.
+    struct Wreck {
+        uint32_t id = 0;
+        std::string key, label;
+    };
+    std::vector<Wreck> wrecks;
+    std::unordered_set<uint32_t> seenModels, seenBodies, seenLights, seenBreakables;
     std::map<std::string, std::string> boxAssets; // "friction,bounce" (hundredths) -> its prefab ("" when it could not be made)
     std::map<std::string, std::string> boxWhys;
 #if KHY_ENABLE_JOLT
@@ -695,7 +703,7 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
             const auto box = boxes.find(it.id);
             if (!scripts->scriptBody(it.id, info)) { ++left["made by the game's C++"]; continue; }
             if (box == boxes.end() || box->second.motion != RigidWorld::Motion::Static || scripts->bodyTakenOut(it.id)) { ++left["not standing still"]; continue; }
-            if (scripts->bodyBreakable(it.id)) { ++left["breakable pieces (a town's houses are edited by lot: View > Town layout)"]; continue; }
+            if (scripts->bodyBreakable(it.id)) { ++left["breakable pieces (pick the breakable's own row to move it)"]; continue; }
             if (!info.box) { ++left["a sphere, capsule or wedge"]; continue; }
             if (info.look == script_net::BodySpawn::Glass) { ++left["glass"]; continue; }
             auto* rbm = m_app->getModule<RigidBodyModule>();
@@ -714,6 +722,20 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
             c.at.visible = info.look != script_net::BodySpawn::Hidden && !scripts->bodyHidden(c.body);
             c.group = std::filesystem::path(info.source).filename().string() + " boxes";
             copies.push_back(std::move(c));
+#else
+            ++left["physics is off in this build"];
+#endif
+        } else if (it.kind == Item::Kind::Soft) {
+#if KHY_ENABLE_JOLT
+            const uint32_t object = breakableObject(it.id);
+            ScriptBreakables* sb = scripts->rigidBreakables();
+            if (!object || !sb) { ++left["soft bodies and melting things"]; continue; }
+            if (!seenBreakables.insert(object).second) continue;
+            if (sb->bakedFrom(object).rfind("scenes/parts/", 0) == 0 || sb->sourceOf(object) == "scene") continue; // the scene's already
+            const std::string key = sb->keyOf(object);
+            if (key.empty()) { ++left["breakables with no saved key"]; continue; }
+            if (scripts->bodyHidden(key)) { ++left["hidden"]; continue; }
+            wrecks.push_back({ object, key, it.label });
 #else
             ++left["physics is off in this build"];
 #endif
@@ -739,12 +761,38 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
             copies.push_back(std::move(c));
         }
     }
-    if (copies.empty()) {
+    if (copies.empty() && wrecks.empty()) {
         std::string why;
         for (const auto& [what, n] : left) why += (why.empty() ? "" : ", ") + std::to_string(n) + " " + what;
-        return say(why.empty() ? "Nothing to move: pick models, static boxes or lights a script made (or use File > Move Script Content into Scene)."
+        return say(why.empty() ? "Nothing to move: pick models, static boxes, lights or breakables a script made (or use File > Move Script Content into Scene)."
                                : "Nothing moved: " + why + ".");
     }
+    // The breakables: each as it lies now into scenes/parts/<its key>.json, put back from there (the scene's own from now
+    // on), the script's original deleted by its key. Undo takes the scene's away and brings the original back.
+    struct MadeWreck {
+        std::string file, key;
+    };
+    auto wrecked = std::make_shared<std::vector<MadeWreck>>();
+#if KHY_ENABLE_JOLT
+    if (ScriptBreakables* sb = scripts->rigidBreakables())
+        for (const Wreck& w : wrecks) {
+            std::string name;
+            for (const char ch : w.key) name += std::isalnum(static_cast<unsigned char>(ch)) ? ch : '_';
+            const std::string file = "scenes/parts/" + name + ".json";
+            std::string why;
+            if (saveWreckFile(*sb, { w.id }, (std::filesystem::path(scripts->projectFolder()) / file).string(), &why) == 0) {
+                ++left["breakables not written (" + why + ")"];
+                continue;
+            }
+            scripts->setBodyRemoved(w.key, true);
+            if (scripts->addSceneWreck(file, &why).empty()) {
+                scripts->setBodyRemoved(w.key, false);
+                ++left["breakables not put back (" + why + ")"];
+                continue;
+            }
+            wrecked->push_back({ file, w.key });
+        }
+#endif
     // The copies, made one by one so each gets a key of its own; what they stand for is baked away.
     struct Made {
         std::string key, asset, group, baked, body;
@@ -770,7 +818,7 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
         (!c.body.empty() ? boxesMoved : !c.light.empty() ? lightsMoved : modelsMoved) += 1;
         made->push_back(std::move(m));
     }
-    if (made->empty()) {
+    if (made->empty() && wrecked->empty()) {
         std::string why;
         for (const auto& [what, n] : left) why += (why.empty() ? "" : ", ") + std::to_string(n) + " " + what;
         return say("Nothing moved: " + why + ".");
@@ -790,12 +838,16 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
     m_hasSelection = false;
     m_alsoPicked.clear();
     m_frameItemsValid = false;
-    auto undo = [this, made, bakedKeys, bodyKeys, lightKeys] {
+    auto undo = [this, made, bakedKeys, bodyKeys, lightKeys, wrecked] {
         auto* s = m_app->getModule<ScriptModule>();
         if (!s) return;
         for (const Made& m : *made) {
             s->removeEditorModel(m.key);
             s->setPlacedName(m.key, "");
+        }
+        for (const MadeWreck& w : *wrecked) {
+            s->removeSceneWreck(w.file);
+            s->setBodyRemoved(w.key, false);
         }
         s->setModelsBaked(*bakedKeys, false);
         s->setBodiesRemoved(*bodyKeys, false);
@@ -803,7 +855,7 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
         m_hasSelection = false;
         m_frameItemsValid = false;
     };
-    auto redo = [this, made, bakedKeys, bodyKeys, lightKeys] {
+    auto redo = [this, made, bakedKeys, bodyKeys, lightKeys, wrecked] {
         auto* s = m_app->getModule<ScriptModule>();
         if (!s) return;
         for (const Made& m : *made) {
@@ -812,15 +864,20 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
             if (m.from) s->giveSurfaceTo(m.from, m.key);
             s->addEditorModel(m.key, m.asset, m.at);
         }
+        for (const MadeWreck& w : *wrecked) {
+            s->setBodyRemoved(w.key, true);
+            s->addSceneWreck(w.file);
+        }
         s->setModelsBaked(*bakedKeys, true);
         s->setBodiesRemoved(*bodyKeys, true);
         s->setLightsBaked(*lightKeys, true);
         m_hasSelection = false;
         m_frameItemsValid = false;
     };
-    m_undo.push({ "Move " + std::to_string(made->size()) + " things into the scene", undo, redo });
+    m_undo.push({ "Move " + std::to_string(made->size() + wrecked->size()) + " things into the scene", undo, redo });
     std::string msg = "Moved " + std::to_string(modelsMoved) + " model(s) and " + std::to_string(boxesMoved) + " box(es)" +
-                      (lightsMoved ? ", plus " + std::to_string(lightsMoved) + " light(s)," : std::string()) + " into " +
+                      (lightsMoved ? ", plus " + std::to_string(lightsMoved) + " light(s)," : std::string()) +
+                      (wrecked->empty() ? std::string() : ", plus " + std::to_string(wrecked->size()) + " breakable(s) (scenes/parts/)," ) + " into " +
                       (scripts->openSceneName().empty() ? std::string("the editor's placed things (File > Save Scene As puts them in a scene file)")
                                                         : "the scene " + scripts->openSceneName()) +
                       ": delete, move and swap them like anything placed here; Save (Ctrl+S) keeps it, Ctrl+Z takes it back.";
@@ -829,7 +886,7 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
     if (!stays.empty()) msg += " Left with their maker: " + stays + ".";
     log::get(name())->info("move into scene: {}", msg);
     if (note) *note = msg;
-    return made->size();
+    return made->size() + wrecked->size();
 }
 
 size_t EditorModule::moveScriptIntoScene(const std::string& file, std::string* note) {
@@ -844,8 +901,9 @@ size_t EditorModule::moveScriptIntoScene(const std::string& file, std::string* n
     for (const ModelModule::InstanceId id : c.models) items.push_back({ Item::Kind::Model, uint32_t(id), {} });
     for (const uint32_t id : c.bodies) items.push_back({ Item::Kind::Body, id, {} });
     for (const int slot : c.lights) items.push_back({ Item::Kind::Light, uint32_t(slot), {} });
+    for (const uint32_t row : breakableRowsOf(file)) items.push_back({ Item::Kind::Soft, row, {} }); // its houses too (G906)
     if (items.empty()) {
-        if (note) *note = file + " has made no models, static boxes or lights that are still in the scene.";
+        if (note) *note = file + " has made no models, static boxes, lights or breakables that are still in the scene.";
         return 0;
     }
     return moveIntoScene(items, note);
