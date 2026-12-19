@@ -20,18 +20,18 @@
   "unbaked": 1
  },
  "games/biomes": {
-  "unbaked": 4
+  "unbaked": 102
  },
  "games/chaos_buddies": {
   "runtime": 1,
-  "unbaked": 41
+  "unbaked": 1
  },
  "games/goblin_horde": {
   "unbaked": 7
  },
  "games/kreative_destruction": {
   "runtime": 2,
-  "unbaked": 12
+  "unbaked": 4
  },
  "games/pet_companion": {
   "runtime": 1
