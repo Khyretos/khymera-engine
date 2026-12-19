@@ -30,7 +30,7 @@ namespace khy {
 // keeps the body-type shape between calls (one Human per thread).
 class Human {
 public:
-    explicit Human(const HumanPack& pack);
+    explicit Human(const HumanPack& pack); // pack must outlive this
 
     // The pack it was made from.
     const HumanPack& pack() const { return *m_pack; }
@@ -54,7 +54,7 @@ public:
     // drawn another way, and back again with an empty map. Body-type
     // sliders (age, gender, ...) aren't offset.
     void setStyle(std::map<std::string, float> offsets) { m_style = std::move(offsets); }
-    const std::map<std::string, float>& style() const { return m_style; }
+    const std::map<std::string, float>& style() const { return m_style; } // the offsets setStyle set
     // The anime face: bigger eyes set a little lower, a small nose and
     // mouth, a narrower, softer jaw (MakeHuman's own face sliders).
     static const std::map<std::string, float>& animeFace();
@@ -91,12 +91,13 @@ public:
     void reshape(Bake& bake) const;
 
 private:
+    // A body-type target and the (variable, level) words in its name that weight it.
     struct MacroTarget {
         int target = -1;
         std::vector<std::pair<int, int>> words; // (variable, level) pairs
     };
     float macroWeight(const MacroTarget& m, const float* value) const; // value: per body-type variable
-    void placeSkeleton(ModelData& model, const std::vector<glm::vec3>& shaped) const;
+    void placeSkeleton(ModelData& model, const std::vector<glm::vec3>& shaped) const; // bones onto the shaped joints, rolled by MakeHuman's planes
 
     const HumanPack* m_pack;
     std::map<std::string, float> m_values;

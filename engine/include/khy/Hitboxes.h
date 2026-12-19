@@ -35,7 +35,7 @@ namespace khy {
 // What part of a body a hurt box is. Games scale damage and poise by it
 // (a head hit hurts more, a tail can be cut off) and pick the reaction.
 enum class BodyZone : uint8_t { Body, Head, Arm, Leg, Tail, Weak };
-const char* toString(BodyZone z);
+const char* toString(BodyZone z); // "body", "head", "arm", "leg", "tail" or "weak spot"
 
 // Which zones an attack can land on (AttackDesc::zones): a low sweep only
 // the legs, a grab only the body. Bits of zoneBit(zone).
@@ -83,7 +83,7 @@ struct BoneCapsule {
 struct HitboxSet {
     std::vector<BoneCapsule> capsules;
     int find(const std::string& name) const; // -1 if none
-    bool empty() const { return capsules.empty(); }
+    bool empty() const { return capsules.empty(); } // no capsules
 };
 
 // Damage and poise scales by zone, for applyZoneScales. The defaults are
@@ -136,6 +136,7 @@ StrikeVolume limbEndVolume(const ModelData& model, const std::vector<glm::mat4>&
 // in the hand in this pose).
 StrikeVolume boneVolume(int bone, const std::vector<glm::mat4>& boneModel, const glm::vec3& modelA, const glm::vec3& modelB, float radius,
                         std::string name = {});
+// The strike volume in the world for this pose (radius scaled with the instance); empty for a missing bone.
 Capsule placeStrike(const StrikeVolume& v, const glm::mat4& instance, const std::vector<glm::mat4>& boneModel);
 
 // ---- the maths
@@ -146,6 +147,7 @@ float closestSegmentPoints(const glm::vec3& p1, const glm::vec3& q1, const glm::
 // Surface gap between two capsules (negative = overlapping), and where
 // they touch (between the two closest points, on the surfaces' midpoint).
 float capsuleGap(const Capsule& x, const Capsule& y, glm::vec3* contact = nullptr);
+// capsuleGap <= 0: they overlap or just touch.
 inline bool capsulesTouch(const Capsule& x, const Capsule& y, glm::vec3* contact = nullptr) { return capsuleGap(x, y, contact) <= 0.0f; }
 
 // A strike moving from `from` to `to` over one step, against a still

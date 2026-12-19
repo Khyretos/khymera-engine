@@ -129,8 +129,8 @@ struct RenderContext {
     // Sets 0, 1 and 2 as the RHI's bind groups (docs/plans/rhi.md R1i): a module
     // that draws through `list` binds these and names no Vulkan type.
     rhi::BindGroup lighting() const { return lightingGroup; }
-    rhi::BindGroup shadowMap() const { return shadowMapGroup; }
-    rhi::BindGroup defaultMaterialTexture() const { return defaultMaterialGroup; }
+    rhi::BindGroup shadowMap() const { return shadowMapGroup; } // set 1: the shadow map
+    rhi::BindGroup defaultMaterialTexture() const { return defaultMaterialGroup; } // set 2: the plain white texture
 };
 
 // Passed to Module::renderShadow() — a real, separate, depth-only pass
@@ -236,6 +236,7 @@ public:
     // What a game goes without when this module is left out on the GL tier, said in the log's
     // "GL tier: left out" line beside its name (task 205; "" says only that it needs Vulkan).
     virtual const char* glTierLoss() const { return ""; }
+    // Called once at start, in Application's init order: work that needs other modules goes in afterInit.
     virtual void init(Application& /*app*/) {}
     // Called once after every module's init(), in the same order: work that
     // needs all the other modules ready. ScriptModule runs the game's scripts
@@ -299,7 +300,7 @@ public:
     // keeps Physics/Camera/Stats behind one toggle) without every module
     // growing its own "show panel" flag.
     void setUiVisible(bool visible) { m_uiVisible = visible; }
-    bool uiVisible() const { return m_uiVisible; }
+    bool uiVisible() const { return m_uiVisible; } // as setUiVisible left it
 
     // Called every drawn frame (paused or not) between the shadow pass and
     // the main render pass, outside any render pass: record your own

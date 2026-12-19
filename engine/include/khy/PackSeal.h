@@ -82,8 +82,11 @@ bool signatureValid(const Manifest& m, const PublicKey& publicKey);
 
 // khy.seal is JSON: {"format": "khy-seal-1", "files": {path: hex}, "signature": hex}.
 std::string toJson(const Manifest& m);
+// Reads that text (YAML too: the signature covers the fields); false and why when it isn't a khy-seal-1 seal.
 [[nodiscard]] bool fromJson(const std::string& json, Manifest& out, std::string* error = nullptr);
+// Writes toJson(m) to `file`; false and why when it can't.
 [[nodiscard]] bool save(const Manifest& m, const std::filesystem::path& file, std::string* error = nullptr);
+// Reads `file` with fromJson; false and why when it can't.
 [[nodiscard]] bool load(const std::filesystem::path& file, Manifest& out, std::string* error = nullptr);
 
 // What a check found: the seal, the signature, and files changed, missing or added.
@@ -107,6 +110,6 @@ std::string toHex(const uint8_t* data, size_t size);
 template <size_t N> std::string toHex(const std::array<uint8_t, N>& a) { return toHex(a.data(), N); }
 // False when `hex` isn't exactly 2*N hex digits.
 [[nodiscard]] bool fromHex(const std::string& hex, uint8_t* out, size_t size);
-template <size_t N> bool fromHex(const std::string& hex, std::array<uint8_t, N>& out) { return fromHex(hex, out.data(), N); }
+template <size_t N> bool fromHex(const std::string& hex, std::array<uint8_t, N>& out) { return fromHex(hex, out.data(), N); } // into an array
 
 } // namespace khy::seal
