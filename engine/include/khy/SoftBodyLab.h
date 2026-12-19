@@ -202,9 +202,9 @@ struct SleepRule {
 // should go to sleep now (once; reset() after it wakes).
 class SleepTimer {
 public:
-    bool feed(float maxSpeed, float dt, const SleepRule& rule);
-    void reset() { m_still = 0.0f; m_slept = false; }
-    bool slept() const { return m_slept; }
+    bool feed(float maxSpeed, float dt, const SleepRule& rule); // see above
+    void reset() { m_still = 0.0f; m_slept = false; }            // it woke: count again
+    bool slept() const { return m_slept; }                       // feed said sleep and it has not been reset
 
 private:
     float m_still = 0.0f;

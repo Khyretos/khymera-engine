@@ -391,6 +391,7 @@ public:
     // tuning; a game has no use for it. The points come in the shape's own order, so the list keeps its meaning from
     // frame to frame. false: the body has no exact shape (`out` is left empty).
     struct TouchViewPoint {
+        // What the solver did with the point this step.
         enum class State : uint8_t {
             Skipped, // never asked: its whole group was too far
             Read,    // asked, too far to matter

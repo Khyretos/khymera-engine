@@ -45,10 +45,10 @@ float capsuleOverlap(const Capsule& first, const Capsule& second, glm::vec3& pus
 
 // A character's body as capsules on its bones.
 class BodyShape {
-// One capsule: its part, bone and ends.
 public:
+    // One capsule: its part, bone and ends.
     struct Part {
-        BodyPart part = BodyPart::Count;
+        BodyPart part = BodyPart::Count; // which part of the body (Count: none)
         int bone = -1;
         glm::vec3 a{0.0f}, b{0.0f}; // in the bone's own space
         float radius = 0.0f;
@@ -60,13 +60,13 @@ public:
     // pelvis, spine_01..03, neck_01, head, thigh/calf/foot, upperarm/
     // lowerarm/hand, _l/_r), so UAL, Unreal and Synty rigs all work.
     static BodyShape fit(const ModelData& model);
-    bool valid() const { return !m_parts.empty(); }
-    const std::vector<Part>& parts() const { return m_parts; }
-    const Part* part(BodyPart p) const;
+    bool valid() const { return !m_parts.empty(); }          // fit found at least one part
+    const std::vector<Part>& parts() const { return m_parts; } // every capsule fit made
+    const Part* part(BodyPart p) const;                       // that part's capsule, or null when the rig has none
 
     // Every part in model space for this frame's bones (poseToModel).
     std::vector<Capsule> posed(const std::vector<glm::mat4>& world) const;
-    Capsule posed(const Part& part, const std::vector<glm::mat4>& world) const;
+    Capsule posed(const Part& part, const std::vector<glm::mat4>& world) const; // one part the same way
 
 private:
     std::vector<Part> m_parts;

@@ -74,13 +74,14 @@ void placeBodyProxy(const BodyProxy& proxy, const glm::mat4& modelToWorld, const
 // player's own controller.
 class BodyProxyColliders {
 public:
+    // A capsule body for each proxy, placed where its bone is now (any made before are removed first).
     void create(RigidWorld& world, const std::vector<BodyProxy>& proxies, const glm::mat4& modelToWorld, const std::vector<glm::mat4>& skinMatrices);
     // Moves every capsule to where its bone is now, with the velocity that
     // takes it there in dt (so cloth is pushed, not teleported through).
     void update(RigidWorld& world, const glm::mat4& modelToWorld, const std::vector<glm::mat4>& skinMatrices, float dt);
-    void remove(RigidWorld& world);
-    size_t size() const { return m_bodies.size(); }
-    const std::vector<RigidWorld::BodyId>& bodies() const { return m_bodies; }
+    void remove(RigidWorld& world);                                               // takes every capsule out of the world
+    size_t size() const { return m_bodies.size(); }                               // how many capsules
+    const std::vector<RigidWorld::BodyId>& bodies() const { return m_bodies; }   // their bodies, in the proxies' order
 
 private:
     std::vector<BodyProxy> m_proxies;

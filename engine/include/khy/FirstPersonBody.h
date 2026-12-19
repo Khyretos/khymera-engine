@@ -74,13 +74,13 @@ public:
     // ("mixamorig:Head", "DEF-head"), not "headtop" or "head_end". False when
     // the model has none (the camera then stays at the feet plus eye height).
     [[nodiscard]] bool attach(const ModelData& model);
-    [[nodiscard]] bool attached() const { return m_head >= 0; }
-    int headBone() const { return m_head; }
+    [[nodiscard]] bool attached() const { return m_head >= 0; } // attach found a head
+    int headBone() const { return m_head; }                      // the head bone's index (-1: none)
     // Bones folded with the head: the head and everything under it.
     const std::vector<int>& foldedBones() const { return m_under; }
     // The neck bone found by attach() (-1: none) and, with Settings::foldNeck, the bones folded into its base.
     int neckBone() const { return m_neck; }
-    const std::vector<int>& foldedNeckBones() const { return m_neckUnder; }
+    const std::vector<int>& foldedNeckBones() const { return m_neckUnder; } // see neckBone
 
     // In a ModelModule pose modifier, with the frame's model-space bones:
     // remembers where the head is, then, when `fold` is true, squeezes the

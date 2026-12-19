@@ -93,7 +93,7 @@ struct RagdollDesc {
     // handing the desc to IRagdollPhysics::createRagdoll:
     //   if (auto* knee = desc.findJoint("knee_l")) knee->hingeMaxDegrees = 90;
     RagdollJoint* findJoint(const std::string& name);
-    const RagdollJoint* findJoint(const std::string& name) const;
+    const RagdollJoint* findJoint(const std::string& name) const; // the same, read only
     // Every limit times `factor` (0.5 = stiffer, 2 = looser), capped at
     // what each joint type can do. Hinges keep their straight-leg stop
     // (the min side) and scale how far they bend.

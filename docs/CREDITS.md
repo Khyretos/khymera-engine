@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**313 files cited, 0 still to trace** (the list is in
+**314 files cited, 0 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -765,6 +765,12 @@ cut into a stump and a top drawn in its place, and the top falling in the physic
 
 The tree's own collider (if its game gave it one) is the game's: take it away when the tree falls (onFall).
 Lua: felling.* (khy/ScriptFelling.h).
+```
+
+## `engine/include/khy/FloatingBodies.h`
+
+```text
+The closest points c1 on segment p1-q1 and c2 on p2-q2 (Ericson 2005, "Real-Time Collision Detection", 5.1.9).
 ```
 
 ## `engine/include/khy/FluidSpray.h`

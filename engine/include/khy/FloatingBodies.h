@@ -80,9 +80,9 @@ public:
     // that throws thousands of things over a session keeps a short list.
     size_t add(const glm::vec3& halfExtents, float density, const glm::vec3& position,
                const glm::quat& orientation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
-    void remove(size_t index) { if (index < m_bodies.size()) m_bodies[index].alive = false; }
-    size_t aliveCount() const;
-    void clear() { m_bodies.clear(); }
+    void remove(size_t index) { if (index < m_bodies.size()) m_bodies[index].alive = false; } // its slot is free for the next add()
+    size_t aliveCount() const;          // the bodies not removed
+    void clear() { m_bodies.clear(); }  // every body gone
 
     // A force at a world-space point (engines, rudders, explosions).
     void applyForce(size_t index, const glm::vec3& force, const glm::vec3& worldPoint);
@@ -98,7 +98,8 @@ public:
     // The capsule a body pushes others with: its longest axis, as wide as
     // its beam (public for tests and for games that want the same shape).
     struct Capsule { glm::vec3 p0{0.0f}, p1{0.0f}; float radius = 0.0f, halfLength = 0.0f; };
-    static Capsule capsuleOf(const FloatingBody& body);
+    static Capsule capsuleOf(const FloatingBody& body); // (see above)
+    // The closest points c1 on segment p1-q1 and c2 on p2-q2 (Ericson 2005, "Real-Time Collision Detection", 5.1.9).
     static void closestPoints(const glm::vec3& p1, const glm::vec3& q1, const glm::vec3& p2, const glm::vec3& q2, glm::vec3& c1, glm::vec3& c2);
 
 private:

@@ -33,6 +33,7 @@ struct BridgeBox {
 
 // World-space bounds of an oriented box.
 void boxBounds(const BridgeBox& box, glm::vec3& min, glm::vec3& max);
+// Whether two world boxes overlap (touching counts).
 bool boundsOverlap(const glm::vec3& aMin, const glm::vec3& aMax, const glm::vec3& bMin, const glm::vec3& bMax);
 
 // The part of the box's surface nearest `point`: outward normal (world)
