@@ -367,6 +367,11 @@ shared.hutParts = parts
 -- engine doesn't say yet which material a breakable's piece is: request E4 in TASKS.md).
 shared.structures = shared.structures or {}
 shared.structures.hut = { id = hutId, origin = hutPos, parts = parts }
+-- G906: the editor moved the hut into the scene: this script's own hooks follow the scene's copy (00_handover.lua swaps
+-- the shared ids)
+hook.Add("BreakableHandover", "hut.id", function(from, to)
+  if from and to and from[1] == hutId and to[1] then hutId = to[1] end
+end)
 print(("hut.lua: the wooden hut stands (%d parts, %d pieces, %d nails)"):format(#parts, breakable.pieces(hutId), #nails))
 
 -- The hut stands WHOLE at the start (Kees 15 Dec 23:16: "the hut spawns broken ... I want the hut to be completely

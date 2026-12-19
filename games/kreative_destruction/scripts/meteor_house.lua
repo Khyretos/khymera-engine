@@ -693,6 +693,13 @@ shared.structures = shared.structures or {}
 shared.structures.meteorHouse = { id = id, origin = origin, parts = parts }
 -- The window glass: its own structure (see-through), each pane held in its frame until it is hit.
 local glassId
+-- G906: the editor moved the house or its glass into the scene: this script's own hooks follow the scene's copy
+-- (00_handover.lua swaps the shared ids and the furniture list)
+hook.Add("BreakableHandover", "meteorHouse.id", function(from, to)
+  if not (from and to and from[1] and to[1]) then return end
+  if from[1] == id then id = to[1] end
+  if from[1] == glassId then glassId = to[1] end
+end)
 if glazing and #glazing > 0 then
   local gid, gwhy = breakable.structure { pos = origin, parts = glazing, exact = true, fracture = true, cell = 0.05 }
   if gid then

@@ -609,6 +609,9 @@ local function makeDormant(i, name, lot, plan)
     end,
   }
   h.id, h.pieces0 = shared.structures[name].id, shared.structures[name].id and breakable.pieces(shared.structures[name].id)
+  hook.Add("BreakableHandover", "town1.dormant." .. name, function(from, to) -- G906: moved into the scene (00_handover.lua)
+    if h.id and from and to and from[1] == h.id and to[1] then h.id = to[1] end
+  end)
   hook.Add("Break", "town1.dormant." .. name, function(id)
     if h.id and id == h.id then dormancy.changed(h.dorm) dormancy.rest(h.dorm, false) end
   end)

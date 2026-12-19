@@ -20,7 +20,6 @@ if not hut or not breakable or not breakable.standing or not carry then
   print("job.lua: no hut (or no breakable.standing / carry) in this build: no job done")
   return
 end
-local hutId = hut.id
 local doneAt = B.jobDoneAt or 0.9
 local recycledAt = B.jobRecycledAt or 0.75 -- phase 2: this share of the house processed (paid out or swept as dust)
 local SITE_LO, SITE_HI = Vec(-60, -5, -60), Vec(60, 20, 60) -- the whole site: a piece may be thrown far
@@ -266,7 +265,7 @@ end
 -- How much of a house is gone (0..1); the hut when no id is given.
 -- around: the box its loose pieces are looked for in (lo, hi); the site's when not given.
 local function measure(id, aroundLo, aroundHi)
-  id = id or hutId
+  id = id or hut.id -- (read each time: the editor may hand the hut over to a scene copy, G906)
   local standing, total = breakable.standing(id)
   if not total or total <= 0 then return 0 end
   local left = standing
@@ -370,7 +369,7 @@ hook.Add("Think", "job", function(dt)
   clock = 0
   measureHouses()
   if job.done then return end
-  local down, rec = fromStart("hut", "The shed", hutId) -- (G795) from where the shed stood when the job started
+  local down, rec = fromStart("hut", "The shed", hut.id) -- (G795) from where the shed stood when the job started
   job.down, job.recycled = down or 0, rec or 0
   job.gone = job.down
   if job.down >= doneAt and job.recycled >= recycledAt then finish() end
