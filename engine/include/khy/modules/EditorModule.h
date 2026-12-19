@@ -1428,6 +1428,11 @@ public:
     bool saveInteractions(std::string* message = nullptr);
     // Lua editor.shape(name): picks a shape of the selected model's interactions (true: it has it).
     bool pickInteractShape(const std::string& shape);
+    // The collider editor (Kees 19 Dec: "a double-click collider editor"): the picked model's colliders ready to change, the
+    // part under `ray` (or its first) picked with its handles, the Inspector's Physics section opened and pointed at. A model
+    // with none says how to make it solid. Double-click a model with colliders shown, or right-click > Edit colliders.
+    bool editColliders(uint32_t instance, const Ray* ray = nullptr);
+    glm::vec2 m_sceneMenuAt{ 0.0f }; // where the scene view's right-click menu was asked for, in screen pixels
     // A grip picked on a small item (under 60 cm): the camera frames the item so the ghost hand is big enough to see.
     void frameSmallGrip(const std::string& shape);
 private:

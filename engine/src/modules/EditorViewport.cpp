@@ -1935,11 +1935,19 @@ void EditorModule::sceneOverlay() {
         else if (picked) m_alsoPicked.clear();
         if (picked) jointPartAt(m_click->x, m_click->y); // a structure: the piece hit, so only its joints show
         if (picked && m_selected.kind == Kind::Model) {
-            // The same model twice in a row, quickly: look at it as an asset (its axes, forward, grips).
+            // The same model twice in a row, quickly: with the colliders shown, the collider editor (Kees 19 Dec: "a
+            // double-click collider editor"); else look at it as an asset (its axes, forward, grips).
             const double now = gui::time();
             if (m_lastClickModel == m_selected.id && now - m_lastClickAt < 0.4) {
-                openView(Workspace::Assets);
-                frameSelection();
+                glm::mat4 view, proj;
+                if (m_prefs.showColliders && viewMatrices(view, proj)) {
+                    const glm::vec2 local((m_click->x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (m_click->y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
+                    const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
+                    editColliders(m_selected.id, &ray);
+                } else {
+                    openView(Workspace::Assets);
+                    frameSelection();
+                }
                 m_lastClickAt = -1.0;
             } else {
                 m_lastClickAt = now;
@@ -1952,6 +1960,7 @@ void EditorModule::sceneOverlay() {
     // The right-click menu (158-17): what the item is and what can be done with it, without hunting the panels.
     if (m_contextClick) {
         const bool hit = pickAt(m_contextClick->x, m_contextClick->y);
+        m_sceneMenuAt = *m_contextClick; // where the menu was asked for (Edit colliders picks the part there)
         if (hit) gui::openPopup("##sceneMenu");
         else if (groundAt(m_contextClick->x, m_contextClick->y, m_groundMenuAt)) gui::openPopup("##groundMenu"); // empty ground: what can go there
         m_contextClick.reset();
@@ -2003,6 +2012,21 @@ void EditorModule::sceneOverlay() {
                          "Opens the Material Editor on its model's materials: every value live on every copy, this copy's own colour, "
                          "what it is made of. Save keeps it beside the model file."))
             if (auto* models = m_app->getModule<ModelModule>()) editMaterialsOf(models->instanceModel(m_selected.id), 0);
+        if (m_selected.kind == Kind::Model &&
+            ui::menuItem(tb::Shield, "Edit colliders", m_prefs.showColliders ? "double-click" : "", false,
+                         "What the player stands on and bumps into: its collider parts with their handles in the view, and the "
+                         "Inspector's Physics section (Make it solid, + Box, the numbers). With colliders shown (the boxes "
+                         "button), a double-click on the model does the same.")) {
+            glm::mat4 view, proj;
+            const glm::vec2 at = m_sceneMenuAt;
+            if (viewMatrices(view, proj)) {
+                const glm::vec2 local((at.x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (at.y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
+                const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
+                editColliders(m_selected.id, &ray);
+            } else {
+                editColliders(m_selected.id);
+            }
+        }
         if (ui::menuItem(tb::Target, "Frame", "F", false, "Fly the free camera to this item so it fills the view.")) runCommand("scene.frame");
         if (ui::menuItem(tb::Cut, "Cut", "Ctrl+X", false, "Copy it, then remove it (Ctrl+Z puts it back).")) runCommand("edit.cut");
         if (ui::menuItem(tb::Clipboard, "Copy", "Ctrl+C", false, "Copy it, to paste here or in another game.")) runCommand("edit.copy");

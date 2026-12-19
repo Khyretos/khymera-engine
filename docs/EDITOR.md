@@ -1009,6 +1009,7 @@ For a floor, road tile or pavement, **Components > Kind > Static ground
 |---|---|
 | Make it solid | One click: **Box** (its own box: a tile or a wall is walked on exactly where it shows), **Convex (automatic)** (the model's points wrapped in one shape with no dents: rocks, crates, props) or **Exact shape** (its own triangles, dents and holes too: floors, road tiles, ramps, stairs, a wall with a door hole). It replaces the parts there were. Convex or Exact again on one part of that form changes nothing (no empty undo step). |
 | Add a part | **+ Box**, **+ Sphere**, **+ Capsule**: more parts for an L, a table's top and legs, a post. |
+| Edit colliders | Right-click a model > **Edit colliders**, or, with colliders shown (the toolbar's boxes button), double-click the model in the scene view: the part under the mouse (or its first) is picked with its handles, and the Inspector opens at Physics. A model that is not solid yet says how to make it so. |
 | A part's row | Click: its handles in the scene view (W moves, E turns, R sizes it). Double-click: the camera goes to it too. The picked row shows its **Shape** (change it any time), **Size** and **Middle** in metres, and **Remove this part**. Every change is one undo step. |
 | Not solid | Takes every part off. |
 | Save colliders | Writes `interactions.json` (Ctrl+S does too). |

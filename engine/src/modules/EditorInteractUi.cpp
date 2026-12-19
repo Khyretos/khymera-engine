@@ -16,6 +16,7 @@
 #include "khy/EditorView.h"
 #include "khy/Interactions.h"
 #include "khy/Log.h"
+#include "khy/Picking.h"
 #include "khy/Prefab.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/ScriptModule.h"
@@ -238,6 +239,50 @@ int blockIndexOf(const std::string& name) {
     return !n.empty() && std::all_of(n.begin(), n.end(), [](char c) { return c >= '0' && c <= '9'; }) ? std::atoi(n.c_str()) : -1;
 }
 } // namespace
+
+bool EditorModule::editColliders(uint32_t instance, const Ray* ray) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!scripts || !models || !models->instanceModel(instance)) return false;
+    if (!m_hasSelection || m_selected.kind != Kind::Model || m_selected.id != instance) pickModelItem(instance);
+    m_alsoPicked.clear();
+    m_showInspector = true;
+    ui::reveal("Physics"); // the section opens, scrolls into view and is outlined
+    const interact::Entry* e = scripts->interactionsOf(instance);
+    const glm::mat4 at = models->transform(instance);
+    std::string first, hit;
+    float nearest = FLT_MAX;
+    if (e)
+        for (const interact::Shape& sh : e->shapes) {
+            if (sh.kind != interact::ShapeKind::Body) continue;
+            if (first.empty()) first = sh.name;
+            if (!ray) continue;
+            // The click's ray in the part's own space (its box is -half..half there), the hit back in the world for its distance.
+            const glm::mat4 world = interact::shapeWorld(at, sh), toLocal = glm::inverse(world);
+            const Ray local{ glm::vec3(toLocal * glm::vec4(ray->origin, 1.0f)), glm::vec3(toLocal * glm::vec4(ray->direction, 0.0f)) };
+            const float t = rayAabb(local, -sh.halfSize, sh.halfSize);
+            if (t < 0.0f) continue;
+            const float d = glm::distance(ray->origin, glm::vec3(world * glm::vec4(local.at(t), 1.0f)));
+            if (d < nearest) {
+                nearest = d;
+                hit = sh.name;
+            }
+        }
+    if (first.empty()) {
+        m_interShape.clear();
+        m_status = m_selected.label + " is not solid yet: Inspector > Physics > Make it solid (Box, Convex or Exact). Then double-click it again "
+                                      "to edit its colliders.";
+        m_statusUntil = float(gui::time()) + 10.0f;
+        return false;
+    }
+    const std::string part = hit.empty() ? first : hit;
+    pickInteractShape(part);
+    m_status = "Editing the colliders of " + m_selected.label + ": " + part +
+               " picked. Drag its handles (W moves, E turns, R sizes); Inspector > Physics has its shape and numbers, + Box adds a part. "
+               "Ctrl+Z takes a change back.";
+    m_statusUntil = float(gui::time()) + 10.0f;
+    return true;
+}
 
 bool EditorModule::pickInteractShape(const std::string& shape) {
     m_interShape = shape;
