@@ -102,6 +102,20 @@ another room (hidden as before). People move from the couch to bed without
 leaving, keep the same bed every night, and a save brings them back to
 their spots.
 
+**Spots on the furniture itself** (khy/LifeSpots.h, row 31 step 2): a chair,
+a bed or a counter can carry its spots in its interactions entry (the game's
+interactions.json; the editor's Interactions view draws and moves the
+shapes), so a room furnished by hand in the editor, a scene or a prefab is
+lived in with no code knowing it. `khy::lifeSpots(table, things)` reads the
+placed things: every **Sit** shape is a seat (on the floor under it, facing
+its +z); on a thing tagged `bed` it is a place to sleep, on the shape's top;
+a **Use** shape on a thing tagged `counter` is where its staff stand, side
+by side 0.85 m apart, as many as fit across it; on a thing tagged `browse`
+(a shelf, the till) where two customers stand. A copy's own tags win.
+`khy::giveLifeSpots(places, rooms, spots, townIndex)` then hands each place
+the beds, seats and post inside its room. The crowd demo still uses its
+own lists below; it moves to these once its town is editor content.
+
 The crowd demo furnishes (demos/crowd_demo/src/Interiors.h):
 
 - **The five cottages** on the edge: a double and a single bed, a

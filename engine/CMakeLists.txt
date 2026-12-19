@@ -23,6 +23,7 @@ set(ENGINE_SOURCES
     src/backends/sdl/GlFrame.cpp
     src/BigCrowd.cpp
     src/LifeSim.cpp
+    src/LifeSpots.cpp
     src/backends/render/vulkan/Buffer.cpp
     src/Mesh.cpp
     src/Renderer.cpp
@@ -750,6 +751,7 @@ set(ENGINE_HEADERS
     include/khy/Dents.h
     include/khy/WakeZones.h
     include/khy/AutoSeeInside.h
+    include/khy/LifeSpots.h
     include/khy/Projectiles.h
     include/khy/MeltPieces.h
     include/khy/SphereImpostors.h
