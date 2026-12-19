@@ -3350,10 +3350,15 @@ void ScriptModule::render(const RenderContext& ctx) {
         if (m_batchIndices && seen(m_batchBox)) m_batch->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
         if (m_batchSeeIndices && seen(m_batchSeeBox)) m_batchSee->draw(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
     });
+    // G396: KHY_PIECE_CULL=1 culls back faces of closed fracture pieces (2 = front, if the winding is reversed); 0 = off
+    // (default) until a phone A/B shows it is faster with no visible change. See-through pieces are never culled: the
+    // cut wall shows their inside.
+    static const int pieceCull = [] { const char* e = std::getenv("KHY_PIECE_CULL"); return e && *e ? std::atoi(e) : 0; }();
     part("pieces", [&] {
         for (const auto& [key, b] : m_pieces) {
             if (b.list == 2 || !b.indices || !seen(b.box)) continue;
             const bool mayHide = seeThroughPieces(uint32_t(key >> 32));
+            b.mesh->setFaceCull(mayHide ? 0 : pieceCull);
             if (b.local) { // G472
                 pieceDrawsOf(b, &view, m_pieceDrawScratch);
                 if (m_pieceDrawScratch.empty()) continue;

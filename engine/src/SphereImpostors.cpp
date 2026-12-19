@@ -212,6 +212,25 @@ void DynamicMeshRenderer::ensureUploaded(uint32_t f) {
     fb.version = m_version;
 }
 
+Pipeline& DynamicMeshRenderer::culledPipeline(bool textured, int mode) {
+    auto& slot = m_culledPipelines[textured ? 1 : 0][mode == 2 ? 1 : 0];
+    if (!slot) {
+        Application& app = m_app;
+        static const char* const kNames[2][2] = { { "mesh cull back", "mesh cull front" }, { "mesh textured cull back", "mesh textured cull front" } };
+        slot = sharedPipeline(app, app.scenePass(), kNames[textured ? 1 : 0][mode == 2 ? 1 : 0], [&app, textured, mode] {
+            PipelineConfig config;
+            config.cullMode = mode == 2 ? rhi::CullMode::Front : rhi::CullMode::Back;
+            config.frontFace = rhi::FrontFace::CounterClockwise; // like the translucent pipelines' closed meshes
+            config.fullRateShading = true;
+            config.pushConstantRange = { rhi::kVertex, 0, sizeof(MeshPush) };
+            config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), &app.materialTextureLayout() };
+            return std::make_shared<Pipeline>(app.gpu(), app.scenePass(), "shaders/cube.vert.spv",
+                                              tierShader(app.glTier(), textured ? "shaders/cube.frag.spv" : "shaders/glow.frag.spv"), config);
+        });
+    }
+    return *slot;
+}
+
 void DynamicMeshRenderer::draw(const RenderContext& ctx, const glm::mat4& model, float metallic, float roughness) {
     if (m_indices.empty()) return;
     noteDraw("lit", model);
@@ -226,7 +245,10 @@ void DynamicMeshRenderer::draw(const RenderContext& ctx, const glm::mat4& model,
             return std::make_shared<Pipeline>(app.gpu(), app.scenePass(), "shaders/cube.vert.spv", tierShader(app.glTier(), "shaders/cube.frag.spv"), config);
         });
     }
-    bindAndDraw(ctx, m_texture.handle ? *m_texturedPipeline : *m_pipeline, model, metallic, roughness);
+    Pipeline& pipeline = (m_faceCull == 1 || m_faceCull == 2) ? culledPipeline(m_texture.handle != 0, m_faceCull)
+                         : m_texture.handle                     ? *m_texturedPipeline
+                                                                : *m_pipeline;
+    bindAndDraw(ctx, pipeline, model, metallic, roughness);
     if (m_app.recordingRays() && ctx.viewIndex == 0 && !m_pieceDraws) m_app.recordRayDraw(this, model);
 }
 

@@ -80,6 +80,9 @@ public:
     };
     // G472: draw these pieces (each with its matrix and index range) at the next draw(); null: the whole mesh again.
     void usePieceDraws(const std::vector<PieceDraw>* pieces) { m_pieceDraws = pieces; }
+    // G396: draw() culls faces for closed meshes (fracture pieces): 0 none (default), 1 back faces, 2 front faces
+    // (for a mesh wound the other way). Culled pipelines are made on first use.
+    void setFaceCull(int mode) { m_faceCull = mode; }
     // How many indices the mesh holds now (G472: what the piece ranges count up to).
     uint32_t indexTotal() const { return static_cast<uint32_t>(m_indices.size()); }
     // A picture for draw(): the vertex colours times it at uv (Application::textureSet), uv no longer glow; {} = none.
@@ -189,6 +192,10 @@ private:
     FrameBuffers m_frames[Renderer::kMaxFramesInFlight];
     std::vector<Vertex> m_vertices;
     std::shared_ptr<Pipeline> m_texturedPipeline; // draw() with setTexture
+    std::shared_ptr<Pipeline> m_culledPipelines[2][2]; // [textured][back=0, front=1], setFaceCull
+    int m_faceCull = 0;
+    // The culled lit pipeline for setFaceCull, made on first use.
+    Pipeline& culledPipeline(bool textured, int mode);
     rhi::BindGroup m_texture{}; // setTexture
     std::vector<uint32_t> m_indices;
     uint64_t m_version = 0;
