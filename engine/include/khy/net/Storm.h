@@ -92,6 +92,7 @@ struct StormServerWindow {
     size_t badPackets = 0;        // unreadable packets from players, since the start
     size_t refusedMoves = 0;      // player states the world check refused (physics role), since the start
     size_t corrections = 0;       // players put back for moving too fast or too far, since the start
+    size_t floodDropped = 0;      // packets dropped unread by the per-connection limits (NetConfig::flood), since the start
     TickMeter::Summary ticks;
 };
 std::string stormServerJson(const std::string& label, double time, const StormServerWindow& w);

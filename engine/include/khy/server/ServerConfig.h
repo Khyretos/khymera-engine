@@ -35,6 +35,8 @@ struct ServerConfig {
     std::string storage;               // where the server keeps data (docs/STORAGE.md); "" = sqlite:<saveDir>/server.db
     bool clientScores = false;         // leaderboard: players may send their own scores (easy to cheat; see the docs)
     bool browsers = true;              // also take browser players: WebSocket on TCP `port` (docs/SERVER_HOSTING.md "Browser players")
+    uint16_t interestRadius = 0;       // metres: each player is sent only the players and bodies this near (0 = everyone; row 81)
+    bool playerDeltas = false;         // players go to each client as deltas against what it acked (row 81, protocol 13)
     bool fogOfWar = false;             // physics: each player is only sent the players they could see or hear (docs/ANTI_CHEAT.md)
     bool worldSave = true;             // scripts: what they spawned (where it lies, what broke) survives a restart (docs/SERVER_HOSTING.md "Saves")
     bool returnPlayers = true;         // a returning player starts where they left

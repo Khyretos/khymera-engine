@@ -56,6 +56,8 @@ setting it can't use rather than guessing.
   "public": false,
   "clientScores": false,
   "fogOfWar": false,
+  "interestRadius": 0,
+  "playerDeltas": false,
   "storage": "sqlite:save/server.db",
   "backups": 5,
   "backupMinutes": 60,
@@ -67,8 +69,11 @@ setting it can't use rather than guessing.
 Every setting also has a variable (`KHY_SERVER_NAME`, `_GAME`, `_PORT`,
 `_MAX_PLAYERS`, `_PASSWORD`, `_MOTD`, `_ROLES` as `a,b`, `_SCENE`,
 `_SAVE_DIR`, `_DIRECTORIES`, `_DIRECTORY_PORT`, `_PUBLIC`,
-`_CLIENT_SCORES`, `_FOG_OF_WAR`, `_STORAGE`, `_BACKUPS`, `_BACKUP_MINUTES`, `_WORLD_SAVE`, `_RETURN_PLAYERS`) and a flag (`./tools/khy_server --help`). `KHY_SERVER_CONFIG`
-or `--config` picks another file. For the `physics` role the models of the
+`_CLIENT_SCORES`, `_FOG_OF_WAR`, `_STORAGE`, `_BACKUPS`, `_BACKUP_MINUTES`, `_WORLD_SAVE`, `_RETURN_PLAYERS`, `_INTEREST_RADIUS`, `_PLAYER_DELTAS`) and a flag (`./tools/khy_server --help`). `KHY_SERVER_CONFIG`
+or `--config` picks another file. `interestRadius` (metres, 0 = off) and
+`playerDeltas` make a full server cheaper: each player is sent only who
+is near, and players go as changes since what each client acked
+(docs/NETWORKING.md, row 81; the storm test measures the difference). For the `physics` role the models of the
 scene come from the asset folder (`KHY_ASSETS_DIR`, as for the games).
 
 Players join with the game's Network panel (address and password, or a

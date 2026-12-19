@@ -709,7 +709,12 @@ three programs in one, run on separate machines or terminals:
   ports, each on its own thread, and every `--window` seconds (5) prints
   each one's milliseconds per tick: average, p50, p99, longest, and how
   many ticks went over the budget (1000 / `--tick`, 16.7 ms at 60 Hz),
-  with its players, bad packets and corrections.
+  with its players, bad packets, corrections and packets the
+  per-connection limits dropped. `--interest METRES` and `--deltas 1`
+  turn on row 81's savers (each player is sent only who is near; players
+  as changes since the client's ack), the same as `interestRadius` and
+  `playerDeltas` in server.json: run a rung once without and once with
+  them for the before/after.
 - **bots** are headless players, encrypted like real ones
   (SecureTransport over ENet, one socket each). Each walks out from a
   home point and back at its own pace, stands or emotes now and then,

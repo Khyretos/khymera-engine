@@ -122,12 +122,14 @@ TEST(Storm, ReportLinesAreJsonWithNoAddresses) {
 }
 
 #if KHY_ENABLE_NET
-TEST(Storm, BotsOnARealServerAreNeverCorrectedAndSeeEachOther) {
+namespace {
+
+// Twelve bots for 30 s on a real DedicatedServer over the loopback network: in, never corrected, all shown each other.
+void runBots(khy::server::ServerConfig c, const char* dirName) {
     using namespace khy::server;
-    const auto dir = khy_test::tempRoot() / "khy_storm_test_server";
+    const auto dir = khy_test::tempRoot() / dirName;
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
-    ServerConfig c;
     c.port = 6100;
     c.maxPlayers = 12;
     c.saveDir = dir.string();
@@ -176,5 +178,28 @@ TEST(Storm, BotsOnARealServerAreNeverCorrectedAndSeeEachOther) {
         EXPECT_EQ(bots[i]->players(now).size(), static_cast<size_t>(kBots - 1)) << i;
     }
     server.stop();
+}
+
+} // namespace
+
+TEST(Storm, BotsOnARealServerAreNeverCorrectedAndSeeEachOther) {
+    runBots({}, "khy_storm_test_server");
+}
+
+// Row 81's savers from the server's settings (the storm test's --interest and --deltas): with a radius wider than the bots'
+// area and players as deltas, the same twelve bots still see everyone.
+TEST(Storm, RowEightyOneSaversFromServerSettingsKeepEveryoneInSight) {
+    khy::server::ServerConfig c;
+    std::vector<std::string> errors;
+    EXPECT_TRUE(c.applyArgs({ "--interest-radius", "1000", "--player-deltas" }, errors));
+    EXPECT_TRUE(errors.empty()) << errors.front();
+    EXPECT_EQ(c.interestRadius, 1000);
+    EXPECT_TRUE(c.playerDeltas);
+    khy::server::ServerConfig file;
+    EXPECT_TRUE(file.loadJson(R"({"interestRadius":250,"playerDeltas":true})", errors));
+    EXPECT_EQ(file.interestRadius, 250);
+    EXPECT_TRUE(file.playerDeltas);
+    EXPECT_FALSE(c.applyArgs({ "--interest-radius", "20000" }, errors));
+    runBots(c, "khy_storm_test_server_81");
 }
 #endif

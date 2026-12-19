@@ -108,6 +108,7 @@ const char* kUsage =
     "  common: --seconds S (0 = until Ctrl+C) --window S (report every S, 5) --report FILE (JSON lines) --label TEXT\n"
     "          --servers K (ports port..port+K-1, 1) --port P (27960) --game ID (khy) --password TEXT\n"
     "  serve:  --players N per server (1..254, 254) --tick HZ (60) --save DIR (storm-save) --verbose 1\n"
+    "          --interest METRES (0 = off) --deltas 1 (row 81: nearby players only, players as changes)\n"
     "  bots:   --to HOST --count N (100) --join-rate N/s (50) --threads T (4) --hz HZ (30) --extra BYTES (0..32)\n"
     "          --area METRES (120) --seed N (1)\n"
     "  bad:    --to HOST --flood N/s --flood-hold S (8) --junk N/s --badmsg N --badmsg-rate N/s (20) --slow N --slow-every S (3)\n"
@@ -160,6 +161,9 @@ int serve(const Options& o, std::vector<std::string>& errors) {
     const std::string saveRoot = o.text("save", "storm-save");
     const std::string game = o.text("game", "khy"), password = o.text("password", "");
     const bool verbose = o.text("verbose", "0") != "0";
+    // Row 81's savers, for the before/after ladder: the same run with and without them.
+    const int interest = static_cast<int>(o.number("interest", 0, 0, 10000, errors));
+    const bool deltas = o.text("deltas", "0") != "0";
     const std::string reportPath = o.text("report", "");
     Reporter report(reportPath, o.text("label", "serve"));
     for (const std::string& u : o.unknown()) errors.push_back("serve doesn't know " + u);
@@ -184,6 +188,8 @@ int serve(const Options& o, std::vector<std::string>& errors) {
             c.browsers = false;
             c.saveDir = (std::filesystem::path(saveRoot) / ("server-" + std::to_string(i))).string();
             c.backups = 0;
+            c.interestRadius = static_cast<uint16_t>(interest);
+            c.playerDeltas = deltas;
             net::EnetTransport transport;
             server::DedicatedServer srv(c, transport);
             srv.log = [&, i](const std::string& s) {
@@ -219,6 +225,7 @@ int serve(const Options& o, std::vector<std::string>& errors) {
                         w.badPackets = g->badPackets();
                         w.refusedMoves = g->refusedMoves();
                         w.corrections = g->corrections();
+                        w.floodDropped = g->floodDropped();
                     }
                     w.ticks = meter.take();
                     report.line(net::stormServerText(w), net::stormServerJson(report.label(), now, w));

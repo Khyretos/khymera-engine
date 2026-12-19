@@ -203,7 +203,8 @@ std::string stormServerJson(const std::string& label, double time, const StormSe
            ",\"avgMs\":" + stormNum(s.averageMs, 3) + ",\"p50Ms\":" + stormNum(s.p50Ms, 3) + ",\"p99Ms\":" + stormNum(s.p99Ms, 3) +
            ",\"maxMs\":" + stormNum(s.maxMs, 3) + ",\"overBudget\":" + std::to_string(s.overBudget) +
            ",\"badPackets\":" + std::to_string(w.badPackets) + ",\"refusedMoves\":" + std::to_string(w.refusedMoves) +
-           ",\"corrections\":" + std::to_string(w.corrections) + "}";
+           ",\"corrections\":" + std::to_string(w.corrections) +
+           ",\"floodDropped\":" + std::to_string(w.floodDropped) + "}";
 }
 
 std::string stormServerText(const StormServerWindow& w) {
@@ -211,7 +212,8 @@ std::string stormServerText(const StormServerWindow& w) {
     return "server " + std::to_string(w.server) + ": " + std::to_string(w.players) + " players, tick " + stormNum(s.averageMs, 2) + " ms avg, " +
            stormNum(s.p99Ms, 2) + " p99, " + stormNum(s.maxMs, 2) + " max of " + stormNum(s.budgetMs, 2) + " budget, " + std::to_string(s.overBudget) + "/" +
            std::to_string(s.ticks) + " over, " + std::to_string(w.badPackets) + " bad packets, " + std::to_string(w.refusedMoves) + " moves refused, " +
-           std::to_string(w.corrections) + " corrections";
+           std::to_string(w.corrections) + " corrections, " +
+           std::to_string(w.floodDropped) + " flood packets dropped";
 }
 
 } // namespace khy::net
