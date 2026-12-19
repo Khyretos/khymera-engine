@@ -62,11 +62,12 @@ struct PlayBlock {
 // `error` (and `out` untouched) when anything is wrong: a missing id or
 // label, an unknown kind, no assets, a recipe that isn't a graph.
 bool playBlocksFromText(const std::string& text, std::vector<PlayBlock>& out, std::string* error = nullptr);
+// The blocks as {"blocks": [...]} JSON, pretty; defaults (scale 1, not random...) left out.
 std::string playBlocksToJson(const std::vector<PlayBlock>& blocks);
 // Adds `more` to `into`: a block with an id already there replaces it (a
 // game's own "ball"), new ones go at the end in their order.
 void mergePlayBlocks(std::vector<PlayBlock>& into, const std::vector<PlayBlock>& more);
-const char* playBlockKindName(PlayBlockKind kind);
+const char* playBlockKindName(PlayBlockKind kind); // "character", "tool", "animal" or "prop"
 
 // The Simple palette: a person, a bat, a crate, a barrel, a ball, a cone,
 // a door (tap it: it opens, tap again: it shuts; playBlockRecipe), and farm animals (a sheep, a cow, a pig, a horse: Quaternius' CC0 Farm
@@ -179,7 +180,7 @@ public:
     const glm::vec3& pivot() const { return m_pivot; }
     // Unit, horizontal: from the pivot along the bat, at `degrees`.
     glm::vec3 direction(float degrees) const;
-    glm::vec3 direction() const { return direction(m_angle); }
+    glm::vec3 direction() const { return direction(m_angle); } // at the bat's angle now
 
     // What the bat hit between the previous update and this one: its path
     // (the segment from the hands to the tip, swept through the angles in
@@ -198,6 +199,7 @@ public:
     const SwingSettings& settings() const { return m_settings; }
 
 private:
+    // Idle; Swing = the turn that can hit; Hold = the follow-through after it.
     enum class Phase : uint8_t { Idle, Swing, Hold };
     float angleAt(float t) const;        // t = seconds into the swing
     float angularSpeedAt(float t) const; // degrees per second at t

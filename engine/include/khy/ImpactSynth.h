@@ -41,6 +41,7 @@ struct AudioMaterial {
 // back to id 0. Games register their own on top of the defaults.
 class AudioMaterialTable {
 public:
+    // The built-in materials' ids (games register more of their own).
     enum Id : uint8_t { Default = 0, Stone = 1, Wood = 2, Metal = 3, Glass = 4, Rubber = 5, Dirt = 6, Plastic = 7,
                        // ground surfaces (Kees 10 Dec: steps on concrete, grass, dirt and sand each sound different):
                        // a body of one of these gets its own footstep (footstep.<name> in the sound library, else the synth)
@@ -85,8 +86,8 @@ SoundBuffer synthesizeFootstep(const AudioMaterial& ground, const FootstepParams
 // just happened in a menu without looking. Distinct in pitch and shape:
 // focus is a soft blip, activate rises, back falls, error buzzes low.
 enum class Earcon : uint8_t { Focus, Activate, Back, Error, ToggleOn, ToggleOff, Tick, Count };
-const char* earconName(Earcon e);
-SoundBuffer synthesizeEarcon(Earcon e, int sampleRate = 48000);
+const char* earconName(Earcon e); // "Focus", "Activate"... for logs and settings
+SoundBuffer synthesizeEarcon(Earcon e, int sampleRate = 48000); // the earcon's tone, made now
 
 // A navigation ping (docs/AUDIO.md "Accessibility"): what's around you,
 // by ear. A wall `distance` metres away (of `range`) pings from its
@@ -116,9 +117,9 @@ public:
     SoundHandle get(uint32_t material, float intensity, uint32_t seed);
     // Footsteps on `material`, cached the same way (levels x variants).
     SoundHandle getFootstep(uint32_t material, float intensity, uint32_t seed);
-    size_t cachedCount() const { return m_cache.size(); }
-    size_t cachedBytes() const;
-    void clear() { m_cache.clear(); }
+    size_t cachedCount() const { return m_cache.size(); } // sounds made and kept
+    size_t cachedBytes() const;                           // their samples' size in memory
+    void clear() { m_cache.clear(); }                     // forgets them (made again when asked)
 
 private:
     const AudioMaterialTable& m_table;
