@@ -1980,7 +1980,7 @@ private:
     bool m_showLook = false; // Lighting: opened from View or the toolbar, not on every start (a calm workspace, Kees 2026-11-23)
     bool m_showCloth = false; // the Cloth panel (EditorClothUi.cpp)
     bool m_showDemo = true;   // the Demo settings window (a demo with a DemoPanelModule)
-    bool m_demoDocked = false; // docked with the inspector once, the first time it shows
+    bool m_demoDocked = false; // put with the inspector once a run when it shows outside a dock (EditorWatchUi.cpp)
     mutable std::shared_ptr<ClothViewState> m_clothView;
     mutable std::shared_ptr<HairViewState> m_hairView;
     mutable std::shared_ptr<ZonesViewState> m_zonesView;
