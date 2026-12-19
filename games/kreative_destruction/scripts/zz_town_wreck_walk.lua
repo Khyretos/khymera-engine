@@ -14,7 +14,7 @@ local PHASE = { blast = 120, away = 600, settle = 1200, done = 1800 } -- frames 
 local function lotAt(L, i) return L.lots[i] end
 
 console.scenario("town_wreck_walk", "Town 1: 3 houses blasted, a walk 110 m away, then fps / 1% low / breakable.count with dormancy on or off: scenario run town_wreck_walk 45", function()
-  if not (shared.enterTown and shared.town1 and shared.town1.layout) then return "town_wreck_walk: needs town 1 (KD with the town layout)" end
+  if not (shared.enterTown and shared.town1) then return "town_wreck_walk: needs town 1 (KD with the town layout)" end
   shared.enterTown()
   run = { f = 0, dts = {}, houses = 0 }
   return ("town_wreck_walk: started, KHY_OPTION_DORMANT=%s"):format(tostring(khy.option("dormant")))
