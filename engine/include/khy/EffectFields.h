@@ -22,6 +22,7 @@ enum class EffectFieldType {
     Curve,       // 1 to 16 numbers spread over the particle's life
     ColourCurve, // 1 to 16 [r, g, b] spread over its life
     EffectName,  // the name of another effect
+    AssetName,   // the name of a model or picture in the game's asset packs ("" or missing: none)
     Choice,      // one of `choices` (a word)
 };
 

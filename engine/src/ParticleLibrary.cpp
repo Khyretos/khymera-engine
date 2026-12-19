@@ -627,6 +627,23 @@ bool parseLayer(const nlohmann::json& j, ParticleLibrary::Layer& l, std::string&
         error = "flame is for glow layers (a tongue of flame is light)";
         return false;
     }
+    // Row "mesh and textured-card particle kinds": a model or a picture from an asset pack.
+    for (const char* key : { "model", "texture" }) {
+        if (!j.contains(key)) continue;
+        if (!j[key].is_string() || j[key].get<std::string>().empty()) {
+            error = std::string(key) + " must be the name of an asset (a model or a picture in the game's packs)";
+            return false;
+        }
+        (key[0] == 'm' ? l.model : l.texture) = j[key].get<std::string>();
+    }
+    if (!l.model.empty() && l.kind != ParticleEffects::Kind::Flake) {
+        error = "model is for flake layers (a model tumbles and settles as a flake does)";
+        return false;
+    }
+    if (!l.texture.empty() && l.model.empty() && l.kind != ParticleEffects::Kind::Flake && l.kind != ParticleEffects::Kind::Smoke) {
+        error = "texture is for smoke or flake layers (a picture on a card; sparks, glows and rings are light)";
+        return false;
+    }
     // ENG-F11: trails and ribbons.
     l.trail = number(j, "trail", 0.0f);
     l.trailWidth = number(j, "trailWidth", 1.0f);
@@ -648,7 +665,8 @@ bool parseLayer(const nlohmann::json& j, ParticleLibrary::Layer& l, std::string&
         // ENG-F11: attract, turbulence and collide are stepped on the GPU (collide: off the last frame's depth).
         const char* cpuOnly = !l.onDeath.empty() ? "onDeath"
                             : !l.sizeOverLife.empty() ? "sizeOverLife" : !l.colorOverLife.empty() ? "colorOverLife"
-                            : !l.opacityOverLife.empty() ? "opacityOverLife" : l.ribbon ? "ribbon" : l.flame > 0.0f ? "flame" : nullptr;
+                            : !l.opacityOverLife.empty() ? "opacityOverLife" : l.ribbon ? "ribbon" : l.flame > 0.0f ? "flame"
+                            : !l.model.empty() ? "model" : !l.texture.empty() ? "texture" : nullptr;
         if (cpuOnly) {
             error = std::string("a gpu layer can't use ") + cpuOnly + " (only the CPU does that): drop gpu or " + cpuOnly;
             return false;
@@ -790,6 +808,8 @@ nlohmann::json ParticleLibrary::toJson(const Effect& effect) {
         if (l.turbulenceSize != d.turbulenceSize) j["turbulenceSize"] = l.turbulenceSize;
         if (!l.onDeath.empty()) j["onDeath"] = l.onDeath;
         if (l.flame != 0.0f) j["flame"] = l.flame;
+        if (!l.model.empty()) j["model"] = l.model;
+        if (!l.texture.empty()) j["texture"] = l.texture;
         if (l.trail != 0.0f) j["trail"] = l.trail;
         if (l.trailWidth != d.trailWidth) j["trailWidth"] = l.trailWidth;
         if (l.ribbon) j["ribbon"] = true;
@@ -983,6 +1003,7 @@ void ParticleLibrary::install(std::map<std::string, Effect>& parsed) {
         for (Layer& l : e.layers) {
             if (!l.sizeOverLife.empty() || !l.colorOverLife.empty() || !l.opacityOverLife.empty())
                 l.curve = m_sim.addCurve({ l.sizeOverLife, l.colorOverLife, l.opacityOverLife });
+            if (!l.model.empty() || !l.texture.empty()) l.look = m_sim.addLook({ l.model, l.texture });
             if (!l.onDeath.empty()) {
                 auto it = std::find(m_deathNames.begin(), m_deathNames.end(), l.onDeath);
                 if (it == m_deathNames.end()) it = m_deathNames.insert(m_deathNames.end(), l.onDeath);
@@ -1130,6 +1151,7 @@ void ParticleLibrary::emitLayer(const Layer& l, const Spot& spot, int count, uin
         p.turbulence = l.turbulence * s;
         p.turbulenceSize = l.turbulenceSize * s;
         p.curve = l.curve;
+        p.look = l.look;
         p.onDeath = l.death;
         p.angle = random01() * 6.2831853f;
         p.flipAngle = random01() * 6.2831853f;

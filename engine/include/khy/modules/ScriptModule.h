@@ -1574,6 +1574,23 @@ private:
     glm::vec3 m_fxWind{0.0f};
     // The shared particle library for fx.* (made on first use, colliding with the physics world when there is one).
     ParticleLibrary& fxLibrary();
+    // Row "mesh and textured-card particle kinds" (ScriptFxLooks.cpp): the fx particles whose layer names a
+    // model or a picture from the packs (ParticleSim::Look) drawn as pooled model copies, each frame after the
+    // particles moved. A look that can't be loaded (no paid art in a public build) stays drawn as its kind.
+    // KHY_FX_MESH_MAX: the most copies at once (512; past it the rest are drawn as their kind this frame).
+    void syncFxLooks();
+    void clearFxLooks(); // every pooled copy removed (shutdown)
+    struct FxLookSlot {
+        bool tried = false;                     // loaded (or failed) once
+        ModelModule::ModelId model = 0;         // 0: can't be drawn here
+        std::string textureOverride;            // a model's own texture swapped for this file ("" none)
+        bool card = false;                      // a picture on a card that faces the camera
+        glm::vec3 center{0.0f};                 // the model's middle, model space
+        float extent = 1.0f;                    // its largest side, m
+        std::vector<ModelModule::InstanceId> pool; // copies made so far; the first `used` show
+        size_t used = 0;
+    };
+    std::vector<FxLookSlot> m_fxLooks; // per ParticleSim look, index - 1
     int m_nextId = 1;
     AssetCatalog m_catalog;
     bool m_catalogScanned = false;

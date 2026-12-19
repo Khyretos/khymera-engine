@@ -673,7 +673,8 @@ void ParticleEffects::build(std::vector<GpuInstance>& out, Kind kind, const glm:
     m_order.clear();
     const std::vector<Particle>& particles = m_sim.particles();
     for (uint32_t i = 0; i < particles.size(); ++i)
-        if (particles[i].kind == kind) m_order.push_back(i);
+        // A particle whose look (a pack's model or picture) is drawn as models is not drawn here too.
+        if (particles[i].kind == kind && !(particles[i].look && m_sim.lookDrawn(particles[i].look))) m_order.push_back(i);
     if (kind == Kind::Smoke || kind == Kind::Flake) {
         // Back to front: nearer ones over further ones.
         std::sort(m_order.begin(), m_order.end(), [&](uint32_t a, uint32_t b) {

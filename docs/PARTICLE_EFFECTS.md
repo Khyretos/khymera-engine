@@ -240,6 +240,8 @@ Since ENG-G18 a layer can also have:
 | `ribbon: true` | joins a stream's particles (`rate`, not `count`), newest to oldest, into one ribbon: a magic swirl, a sword swing, exhaust. One ribbon per emitter and layer; CPU layers only |
 | `turbulence: 1.2` | m/s of swirling air carrying it (ENG-F11), with `turbulenceSize: 3` the size of its eddies in m (2 if not given) |
 | `flame: 2` | glows only (task 203): each one is a tongue of flame this many times as tall as it is wide (1 to 8; 0 or left out: a round glow), see Flames below. CPU layers only |
+| `model: SM_FX_Shard_01` | flakes only: each one drawn as this model from the game's packs (a shard, a leaf, a coin, one of a pack's FX meshes), tumbling and settling as a flake does; see Models and pictures from packs below. CPU layers only |
+| `texture: FX_Smoke_01.png` | smoke or flakes: each one drawn as this picture from the packs on a card facing the camera (with `model`: the model's own texture swapped for it). CPU layers only |
 | `gpu: true` | the GPU moves this layer's particles (part 4, below): hundreds of thousands cost what a few hundred did; not with `onDeath`, the curves or `ribbon`. With `collide`, `attract` or `turbulence` the GPU steps them each frame (ENG-F11) |
 
 `dust_devil` and `firework_rocket` use them, and the impact effects
@@ -346,6 +348,46 @@ distance in its alpha): while flames are on screen (and 10 s after) it is made e
 the GL tier. The particles demo's "Flames" panel has every number and
 "Round glows instead (shape only)" (or `KHY_PARTICLES_FLAMES=round`): the same layers drawn round, to
 compare the shape (the old effects were also brighter).
+
+### Models and pictures from packs
+
+A flake layer can name a `model`, and a smoke or flake layer a `texture` (a picture), by the same names
+`models.load` and the surface pictures take: a pack's asset name, or a path in the game's folder or the
+packs folder. Each particle is then drawn as a copy of that model, or as that picture on a card that
+always faces the camera, moved, turned, sized (its radius is half the model's largest side), tinted by
+its colour (keep `colors` white for the art's own colours) and faded as the particle would be. A model
+tumbles as a flake does (`spin` turns it about up, `flip` over); a flake's card thins as it flips.
+
+```yaml
+shard_burst:
+  description: A pack's glass shards bursting out (falls back to shard flakes without the art)
+  layers:
+    - kind: flake
+      count: 24
+      shape: shard
+      model: SM_FX_Shard_01
+      colors: [[1, 1, 1]]
+      speed: [3, 7]
+      spread: 70
+      radius: [0.05, 0.12]
+      life: [1.2, 2.0]
+      flip: [-8, 8]
+      rise: -9.8
+      collide: true
+```
+
+Paid packs ship only in private builds (docs/ASSETS.md). A build that can't find the model or picture
+logs `effect look '<name>' not loaded (...): drawn as the particle's kind` once and draws those
+particles as their kind (a flake card of the layer's `shape`, a smoke puff), so the effect still shows;
+pick the `shape` and `colors` that stand in for the art. With the art, the log says
+`effect look '<name>' drawn as a model` (or `a card`).
+
+The copies are ordinary model copies (ScriptModule, engine/src/modules/ScriptFxLooks.cpp): lit, in the
+sun's shadow, left out of lamps' shadows, drawn see-through only while they fade. At most 512 are drawn
+at once (`KHY_FX_MESH_MAX`); past it the rest are not drawn that frame, so keep such layers to bursts of
+tens, and use plain flakes for snow or confetti in the thousands. A picture's clear parts are cut at half
+opacity (no soft edges), so a pack's soft smoke sheets read harder than the engine's own puffs: pictures
+suit shards, leaves, coins and spark stars best. Cards face the first view's camera.
 
 ## Cost
 

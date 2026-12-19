@@ -163,7 +163,15 @@ public:
         // Task 203: glow layers drawn as tongues of flame this many times as tall as wide (1..8; 0: round
         // glows). The look (core, edges, noise, haze) is khy::ParticleEffects::FlameLook. CPU layers only.
         float flame = 0.0f;
+        // Row "mesh and textured-card particle kinds": draw each particle as a model from an
+        // asset pack (flakes: a leaf, a shard, a pack's FX mesh, tumbling as the flake does) or
+        // as a picture on a camera-facing card (smoke or flake: a pack's smoke or spark
+        // texture), by asset name. With a model, texture swaps the model's own. A build that
+        // can't load it (no paid art in a public build) draws the layer as its kind. CPU only.
+        std::string model;
+        std::string texture;
         uint16_t curve = 0; // set by add(): the sim's OverLife for the curves above
+        uint16_t look = 0;  // set by add(): the sim's Look for model/texture
         uint16_t death = 0; // set by add(): onDeath's index in m_deathNames + 1
     };
     // An effect: its words and its layers.

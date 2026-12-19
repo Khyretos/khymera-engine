@@ -25,6 +25,21 @@ const ParticleSim::OverLife* ParticleSim::curve(uint16_t index) const {
     return index >= 1 && index <= m_curves.size() ? &m_curves[index - 1] : nullptr;
 }
 
+uint16_t ParticleSim::addLook(const Look& look) {
+    for (size_t i = 0; i < m_looks.size(); ++i)
+        if (m_looks[i].model == look.model && m_looks[i].texture == look.texture) return static_cast<uint16_t>(i + 1);
+    m_looks.push_back(Look{look.model, look.texture, false});
+    return static_cast<uint16_t>(m_looks.size());
+}
+
+const ParticleSim::Look* ParticleSim::look(uint16_t index) const {
+    return index >= 1 && index <= m_looks.size() ? &m_looks[index - 1] : nullptr;
+}
+
+void ParticleSim::setLookDrawn(uint16_t index, bool drawn) {
+    if (index >= 1 && index <= m_looks.size()) m_looks[index - 1].drawn = drawn;
+}
+
 float ParticleSim::sample(const std::vector<float>& keys, float t, float fallback) {
     if (keys.empty()) return fallback;
     if (keys.size() == 1) return keys[0];

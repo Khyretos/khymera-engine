@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <string>
 #include <vector>
 
 namespace khy {
@@ -94,6 +95,9 @@ public:
         float angle = 0.0f;
         float flipAngle = 0.0f;
         float seed = 0.0f;         // 0..1, the puff's shape
+        // Row "mesh and textured-card particle kinds": 1-based index of a Look added with addLook
+        // (a model or a picture from an asset pack); 0: drawn as its kind. Flakes and smoke only.
+        uint16_t look = 0;
     };
 
     // Curves over a particle's life, as keys evenly spaced from birth (first)
@@ -113,6 +117,23 @@ public:
     // `fallback` when there are none.
     static float sample(const std::vector<float>& keys, float t, float fallback);
     static glm::vec3 sample(const std::vector<glm::vec3>& keys, float t, const glm::vec3& fallback); // the same for colours
+
+    // What a particle looks like when it is not drawn as its kind: a model (a pack's FX mesh,
+    // a leaf, a shard) or a picture on a card that faces the camera (a pack's smoke or
+    // spark texture), by asset name. Whoever can load it (ScriptModule's fx sync) draws the
+    // particles that carry it and says so with setLookDrawn; until then, and in a build
+    // without the art (paid packs ship only in private builds), they are drawn as their kind.
+    struct Look {
+        std::string model;   // a model asset ("" for a card)
+        std::string texture; // a picture: the card's, or the model's own texture swapped ("": the model's own)
+        bool drawn = false;  // drawn elsewhere, so khy::ParticleEffects skips them
+    };
+    // Returns the 1-based index to put in Particle::look (the same look twice gives the same index).
+    uint16_t addLook(const Look& look);
+    const Look* look(uint16_t index) const;                     // nullptr for 0 or an index never added
+    const std::vector<Look>& looks() const { return m_looks; } // every look, index - 1
+    void setLookDrawn(uint16_t index, bool drawn);              // see Look::drawn
+    bool lookDrawn(uint16_t index) const { const Look* l = look(index); return l && l->drawn; }
 
     // A ray from `from` to `to` against the game's world: true with the
     // first hit's point and surface normal. Without one, collide does
@@ -179,6 +200,7 @@ private:
     size_t m_max;
     std::vector<Particle> m_particles;
     std::vector<OverLife> m_curves;
+    std::vector<Look> m_looks;
     std::vector<Death> m_deaths;
     RayFn m_ray;
     int m_raysPerFrame = 512;

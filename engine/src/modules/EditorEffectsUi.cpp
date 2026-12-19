@@ -582,6 +582,16 @@ void EditorModule::effectsPanel() {
                     }
                     break;
                 }
+                case EffectFieldType::AssetName: {
+                    // Typed, then Enter: an asset name as the game's packs know it (empty: none).
+                    char buf[160];
+                    std::snprintf(buf, sizeof buf, "%s", now.is_string() ? now.get<std::string>().c_str() : "");
+                    if (gui::inputTextWithHint("##v", "asset name", buf, sizeof buf, gui::InputTextFlags::EnterReturnsTrue)) {
+                        if (buf[0]) set(f.key, std::string(buf));
+                        else change(v, [&](json& e) { return editor::clearLayerField(e["layers"][size_t(v.layer)], f.key); });
+                    }
+                    break;
+                }
                 case EffectFieldType::Choice: {
                     std::vector<std::string> values;
                     const std::string all = f.choices ? f.choices : "";

@@ -48,6 +48,8 @@ const EffectField kFields[] = {
     { "stretch", T::Number, "Look", "Stretch", "A spark's streak, in seconds of travel.", 0, 1, 0.005f, 0.03f, nullptr },
     { "thickness", T::Number, "Look", "Thickness", "A ring's band, as a fraction of its radius.", 0, 1, 0.01f, 0.15f, nullptr },
     { "flat", T::Bool, "Look", "Lies flat", "A ring lies flat on the ground instead of facing the camera.", 0, 0, 0, 0, nullptr },
+    { "model", T::AssetName, "Look", "Model", "Each flake drawn as this model from the game's packs (a leaf, a shard, a pack's FX mesh), tumbling as a flake does. A build without the art draws the flake. CPU flake layers only.", 0, 0, 0, 0, nullptr },
+    { "texture", T::AssetName, "Look", "Picture", "Each smoke puff or flake drawn as this picture from the game's packs on a card facing the camera (with a model: the model's texture swapped). A build without the art draws the kind's own look. CPU layers only.", 0, 0, 0, 0, nullptr },
     { "flame", T::Number, "Look", "Flame", "A glow drawn as a tongue of flame this many times as tall as wide (1 to 8; 0: a round glow). CPU glow layers only.", 0, 8, 0.1f, 0, nullptr },
 
     { "sizeOverLife", T::Curve, "Over life", "Size over life", "Times the size, evenly spaced from birth to death (1 to 16 numbers). CPU layers only.", 0, 10, 0.01f, 1, nullptr },
@@ -136,6 +138,7 @@ json layerFieldValue(const json& layer, const EffectField& f) {
     case T::Curve: return json::array({ f.fallback });
     case T::ColourCurve: return json::array({ json::array({ 1, 1, 1 }) });
     case T::EffectName: return std::string();
+    case T::AssetName: return std::string();
     case T::Choice: return std::string(f.key) == "kind" ? "smoke" : "square";
     }
     return json();

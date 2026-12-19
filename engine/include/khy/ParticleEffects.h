@@ -66,6 +66,9 @@ public:
     size_t capacity() const { return m_sim.capacity(); } // how many CPU particles fit
     // The simulation: curves, colliders, deaths (khy/ParticleSim.h).
     ParticleSim& sim() { return m_sim; }
+    // How a CPU particle looks now (colour, fade 0..1, radius), curves included: for whoever draws
+    // it elsewhere (a particle with a ParticleSim::Look drawn as models, ScriptModule).
+    void lookNow(const Particle& p, glm::vec3& color, float& fade, float& radius) const { look(p, color, fade, radius); }
 
     // From renderTranslucent (once per view in split screen).
     void draw(const RenderContext& ctx);

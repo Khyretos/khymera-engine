@@ -3434,6 +3434,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     m_drawListsStale = false;
     // fx.*: emit for what scripts started this frame, then move every particle.
     if (m_fxLibrary) m_fxLibrary->update(ctx.dt, m_fxWind);
+    if (m_fxEffects) syncFxLooks(); // particles drawn as a pack's models or pictures follow them
 }
 
 // The pictures of the breakables made so far, queued to be read, decoded and mip-mapped on workers (G474c: on the phone
@@ -3884,6 +3885,7 @@ body { width: 100%; height: 100%; pointer-events: none; font-family: Noto Sans; 
 
 void ScriptModule::shutdown() {
     if (m_vm && m_inited) m_vm->callHook("Shutdown");
+    clearFxLooks();
     if constexpr (dev::kEnabled) {
         DevConsole::get().removeOwnersStartingWith("lua:"); // they call into this VM
         DevConsole::get().setFlagListener({});
