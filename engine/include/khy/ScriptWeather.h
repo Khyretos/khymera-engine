@@ -45,8 +45,6 @@ public:
     float particleScale() const { return m_particleScale; }
     float surfaceScale() const { return m_surfaceScale; } // wet and snowy surfaces
     float cloudScale() const { return m_cloudScale; }     // cloud cover
-    // Keeps the game's folder. Nothing calls it or reads the folder yet.
-    void setFolder(std::string f) { m_folder = std::move(f); }
 
     // Adds the weather.* functions to a script.
     void bind(ScriptVM& vm);
@@ -95,7 +93,7 @@ private:
 
     Weather m_weather;
     Lighting* m_lighting = nullptr;
-    std::string m_folder, m_owner;
+    std::string m_owner;
     bool m_active = false, m_particles = true, m_lightingOn = true;
     bool m_haveSet = false;
     Applied m_base, m_set;
