@@ -16,6 +16,7 @@
 #include "khy/CameraCutout.h"
 #include "khy/Footsteps.h"
 #include "khy/GameManifest.h"
+#include "khy/Isolation.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/Log.h"
 #include "khy/ModelShape.h"
@@ -314,7 +315,7 @@ bool PlayerModule::loadTuningFile() {
     const std::filesystem::file_time_type when = std::filesystem::last_write_time(file, ec);
     if (ec || when == m_tuningFileTime) return false;
     m_tuningFileTime = when;
-    std::ifstream in(file, std::ios::binary);
+    khy::isolation::ifstream in(file, std::ios::binary); // a game's own data file: through the isolation guard
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     const std::string read = khy::mergeJsonObjects("", text);
     if (read.empty()) {
