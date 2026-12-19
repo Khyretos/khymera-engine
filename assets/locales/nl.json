@@ -154,6 +154,8 @@
     "Sharper shadow edges cost video memory and time.": "Scherpere schaduwranden kosten videogeheugen en tijd.",
     "Normal": "Normaal",
     "Contact shadows": "Contactschaduwen",
+    "Clustered lamps": "Gebundelde lampen",
+    "Lamps without shadows light only the parts of the view they reach (many street lamps cost less at night). Restart.": "Lampen zonder schaduw verlichten alleen de delen van het beeld die ze bereiken (veel straatlantaarns kosten 's nachts minder). Herstart.",
     "Short, sharp shadows where things touch the ground.": "Korte, scherpe schaduwen waar dingen de grond raken.",
     "Ray-traced shadows": "Raytraced schaduwen",
     "Shadows traced for real: far away only (Khymera) or everywhere (classic). Software runs on any graphics card, slower.": "Echt getraceerde schaduwen: alleen in de verte (Khymera) of overal (klassiek). Software werkt op elke videokaart, trager.",

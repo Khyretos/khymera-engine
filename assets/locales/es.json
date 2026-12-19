@@ -154,6 +154,8 @@
     "Sharper shadow edges cost video memory and time.": "Bordes de sombra más nítidos cuestan memoria de vídeo y tiempo.",
     "Normal": "Normal",
     "Contact shadows": "Sombras de contacto",
+    "Clustered lamps": "Lámparas agrupadas",
+    "Lamps without shadows light only the parts of the view they reach (many street lamps cost less at night). Restart.": "Las lámparas sin sombras iluminan solo las partes de la vista que alcanzan (muchas farolas cuestan menos de noche). Reinicio.",
     "Short, sharp shadows where things touch the ground.": "Sombras cortas y nítidas donde las cosas tocan el suelo.",
     "Ray-traced shadows": "Sombras con trazado de rayos",
     "Shadows traced for real: far away only (Khymera) or everywhere (classic). Software runs on any graphics card, slower.": "Sombras trazadas de verdad: solo a lo lejos (Khymera) o en todas partes (clásico). Por software va en cualquier tarjeta, más lento.",
