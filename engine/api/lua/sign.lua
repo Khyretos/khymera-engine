@@ -9,7 +9,7 @@
 sign = {}
 
 --- Only the script that placed a sign can change or remove it.
----@param sign {pos: Vec, title?: string, text?: string, reach?: number, icon?: string, iconFont?: string, style?: string} {pos, title, text, reach, icon, iconFont, style}
+---@param sign {pos: Vec, title?: string, text?: string, reach?: number, icon?: string, iconFont?: string, style?: string, overBody?: boolean} {pos, title, text, reach, icon, iconFont, style, overBody}
 ---@return integer id For the other sign functions
 function sign.add(sign) end
 
@@ -52,7 +52,7 @@ function sign.remove(id) end
 
 --- Only the fields given change; the others stay. Same fields as sign.add, without pos (sign.move moves it).
 ---@param id integer From sign.add
----@param fields {title?: string, text?: string, icon?: string, iconFont?: string, style?: string, reach?: number} {title, text, icon, iconFont, style, reach}
+---@param fields {title?: string, text?: string, icon?: string, iconFont?: string, style?: string, reach?: number, overBody?: boolean} {title, text, icon, iconFont, style, reach, overBody}
 function sign.set(id, fields) end
 
 --- Leave out the text to show the title alone.
