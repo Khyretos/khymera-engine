@@ -58,6 +58,7 @@ struct Version {
 //   "~ lib_core"            required, but no load-order constraint
 // Operators: <, <=, =, >=, >. Ids are letters, digits, '.', '-', '_'.
 struct Dependency {
+    // Required (no prefix), Optional (?), Incompatible (!) or NoOrder (~), as above.
     enum class Type : uint8_t { Required, Optional, Incompatible, NoOrder };
     Type type = Type::Required;
     std::string id;
@@ -115,10 +116,12 @@ constexpr const char* kManifestStem = "pack"; // pack.json, pack.yml or pack.yam
 // Parses a pack.json (or the same in YAML); false with `error` (naming the file) when it's not
 // valid JSON, misses id/title, or has a bad version or dependency.
 [[nodiscard]] bool parseManifest(const std::string& json, PackManifest& out, std::string* error = nullptr);
+// The same from data already read (a YAML file read through khy/DataFile.h).
 [[nodiscard]] bool parseManifestData(const nlohmann::json& data, PackManifest& out, std::string* error = nullptr);
 // pack.json, pack.yml or pack.yaml; when there's more than one and they
 // differ, the newest wins and `warning` says so (khy/DataFile.h).
 [[nodiscard]] bool loadManifest(const std::filesystem::path& packFolder, PackManifest& out, std::string* error = nullptr, std::string* warning = nullptr);
+// The manifest as pack.json text (optional fields only when set).
 std::string toJson(const PackManifest& m);
 
 // Something a scan or a resolve wants the player (or modder) to know.
@@ -144,6 +147,7 @@ std::vector<PackManifest> discover(const std::vector<SearchRoot>& roots, std::ve
 // Packs it doesn't mention are on, after the listed ones, by id: a new
 // download or Workshop subscription just works, as in Vortex and Factorio.
 struct ModList {
+    // One pack in the list: its id and whether it is on.
     struct Entry {
         std::string id;
         bool enabled = true;
@@ -153,7 +157,7 @@ struct ModList {
     // An entry by pack id, or null.
     const Entry* find(const std::string& id) const;
     bool enabled(const std::string& id) const;    // true when not listed
-    void setEnabled(const std::string& id, bool on);
+    void setEnabled(const std::string& id, bool on); // adds it at the end when not listed
     // Moves `id` (adding it if needed) to position `index` in the order.
     void move(const std::string& id, size_t index);
 
@@ -224,6 +228,7 @@ MountPlan resolve(const std::vector<PackManifest>& available, const ModList& lis
 // The layered view the game reads files through.
 class Mount {
 public:
+    // One layer: a pack (or the game's own data) and its folder.
     struct Layer {
         std::string id;           // "base" for the game's own data
         std::filesystem::path root;
@@ -247,7 +252,7 @@ public:
     // '\\'), from the highest layer that has it. Empty when none does, or
     // when the path tries to leave the data folder ("../", absolute).
     std::filesystem::path resolve(const std::string& path) const;
-    bool exists(const std::string& path) const { return !resolve(path).empty(); }
+    bool exists(const std::string& path) const { return !resolve(path).empty(); } // some layer has it
     // Which layer serves the path ("" when none).
     std::string owner(const std::string& path) const;
     // Every data path under `dir` (recursive), merged over all layers,
@@ -266,6 +271,7 @@ public:
     static std::string normalize(const std::string& path);
 
 private:
+    // One data path in the merged index.
     struct Entry {
         // (layer index, the path as that layer spells it), lowest layer first.
         std::vector<std::pair<size_t, std::string>> layers;

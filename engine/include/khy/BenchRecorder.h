@@ -68,7 +68,7 @@ public:
         double ms = 0.0;
     };
 
-    explicit BenchRecorder(Options options);
+    explicit BenchRecorder(Options options); // warm-up, length and the rest from `options`
 
     // The options.
     const Options& options() const { return m_options; }
@@ -92,7 +92,7 @@ public:
     // is 18 s of wall time; counted in wall time it ran 460 s of the game).
     // Frame times, fps, hitches and the per-second rows stay wall time.
     void beginFrame(double tSeconds, double epochMs, double gameSeconds = 0.0, double gameStep = 0.0);
-    void addStage(Stage s, double ms) { m_frame.stageMs[static_cast<size_t>(s)] += ms; }
+    void addStage(Stage s, double ms) { m_frame.stageMs[static_cast<size_t>(s)] += ms; } // time in one main-loop stage this frame
     // One module lifecycle call ("update", "render", ...; a string literal).
     void addModule(int module, const char* stage, double ms);
     // An engine part of the frame that isn't a module call ("sky prepare",
@@ -160,13 +160,13 @@ public:
     // The frame now running copies or reads back a screenshot: it isn't
     // measured (nor counted in stats, hitches or the moments above).
     void excludeFrame() { m_excludeFrame = true; }
-    int excludedFrames() const { return m_excludedFrames; }
+    int excludedFrames() const { return m_excludedFrames; } // frames excludeFrame() left out so far
     static constexpr int kMaxShotRequests = 40;
 
     // True while measuring (after the warm-up), and once the measured
     // time is over (the game should quit then).
     bool measuring() const { return m_measureStart >= 0.0 && !done(); }
-    bool done() const {
+    bool done() const { // the measured time is over
         if (m_measureStart < 0.0) return false;
         return m_gameClock ? m_lastGame - m_measureStartGame >= m_options.seconds - 1e-9 : m_lastT - m_measureStart >= m_options.seconds;
     }
@@ -219,7 +219,7 @@ private:
         int fixedSteps = 0, maxFixedSteps = 0;
         EventsParts eventsParts;
     };
-    double rollingMedian() const;
+    double rollingMedian() const; // median wall ms of the last frames (m_recent)
 
     Options m_options;
     std::vector<std::string> m_moduleNames;
@@ -246,6 +246,7 @@ private:
     std::array<double, kStageCount> m_stageTotal{}; // over measured frames, for "usual" stage times
     int m_simBehindFrames = 0;
     double m_residentStartMb = -1.0, m_residentPeakMb = 0.0, m_residentEndMb = 0.0;
+    // One module's time over the measured frames.
     struct ModuleTotal {
         double totalMs = 0.0, maxMs = 0.0;
         const char* maxStage = "";
@@ -258,10 +259,11 @@ private:
         int frames = 0;      // measured frames it ran in
         double frameMs = 0.0; // this frame's (scratch)
     };
-    static NamedTotal& namedTotal(std::vector<NamedTotal>& list, std::string_view name);
-    static void foldNamed(std::vector<NamedTotal>& list, bool measured);
-    static nlohmann::json namedJson(const std::vector<NamedTotal>& list, double frames);
+    static NamedTotal& namedTotal(std::vector<NamedTotal>& list, std::string_view name); // found or added
+    static void foldNamed(std::vector<NamedTotal>& list, bool measured); // this frame's ms into the totals (measured), then cleared
+    static nlohmann::json namedJson(const std::vector<NamedTotal>& list, double frames); // costliest first, per-frame average and worst
     std::vector<NamedTotal> m_sections, m_gpuPasses;
+    // A named part (addPart) or count (setCount): one value per measured frame.
     struct PartTotal {
         std::string name;
         std::vector<double> frames; // ms in each measured frame
@@ -276,6 +278,7 @@ private:
     int m_hitchCount = 0;
     std::array<int, 3> m_hitchBySeverity{};
     double m_hitchExtraMs = 0.0; // time spent above the median in hitches
+    // An addEvent() line and when (s from the start of measuring; negative in the warm-up).
     struct Event {
         double t;
         std::string what;
