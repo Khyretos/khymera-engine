@@ -30,7 +30,7 @@ import org.libsdl.app.SDLActivity;
  * Optional extras: "env", a String[] of NAME=value environment variables set before the
  * game's library loads (the benchmark's KHY_BENCHMARK=..., a demo's
  * autopilot switch), "args", the String[] main() gets after argv[0], and
- * "label", the name shown in a corner (else the app's name), so a
+ * "label", the name shown on the right edge (else the app's name), so a
  * screenshot says which demo it was.
  */
 public class GameActivity extends SDLActivity {
@@ -132,30 +132,40 @@ public class GameActivity extends SDLActivity {
         }
     }
 
-    // A small name tag at the top right, over the game (an Android view, so it's in
-    // the phone's screenshots but not in the benchmark's own). Not bottom left: the
-    // engine's build line runs along the bottom edge from the right and on an upright
-    // phone it is long enough to reach that corner (it covered the tag in the G430a
-    // proof sheet, APK 355c830fe6). The top edge outside the game's safe area is free:
-    // the HUD and the touch controls stay inside it, the fps readout sits a quarter
-    // across from the left; a tenth of the width in from the right keeps it off a
-    // rounded corner.
+    // A small name tag over the game (an Android view, so it's in the phone's
+    // screenshots but not in the benchmark's own), standing on its side against
+    // the right edge, half way down. Each corner and edge band is some game's HUD:
+    // at the bottom left the engine's build line covered it (G430a, APK
+    // 355c830fe6), at the top right Chaos Buddies' house score (G462, 521b9f99a);
+    // the games' HUDs keep the middle of the right edge for the scene (KD's minimap
+    // stops short of it, buttons sit lower). Thin (9 sp, 1 dp padding) so it stays
+    // in the strip the HUD leaves at the screen's side.
     private void addLabel() {
         String label = getIntent() != null ? getIntent().getStringExtra(EXTRA_LABEL) : null;
         if (label == null || label.isEmpty()) {
             label = getApplicationInfo().loadLabel(getPackageManager()).toString();
         }
-        TextView tag = new TextView(this);
+        final TextView tag = new TextView(this);
         tag.setText(label);
-        tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
         tag.setTextColor(Color.argb(230, 255, 255, 255));
         tag.setBackgroundColor(Color.argb(140, 0, 0, 0));
-        int pad = (int) (4 * getResources().getDisplayMetrics().density);
-        tag.setPadding(2 * pad, pad, 2 * pad, pad);
+        tag.setSingleLine(true);
+        tag.setIncludeFontPadding(false);
+        int pad = (int) (getResources().getDisplayMetrics().density + 0.5f);
+        tag.setPadding(4 * pad, pad, 4 * pad, pad);
+        tag.setRotation(-90.0f); // reads from the bottom up
         FrameLayout.LayoutParams where = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-        where.rightMargin = getResources().getDisplayMetrics().widthPixels / 10;
+                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.END);
         addContentView(tag, where);
+        // A view turns round its centre but is laid out unturned: slide it right by half its length less half its
+        // thickness, so the turned tag touches the edge.
+        tag.post(new Runnable() {
+            @Override
+            public void run() {
+                tag.setTranslationX((tag.getWidth() - tag.getHeight()) / 2.0f);
+            }
+        });
     }
 
     @Override
