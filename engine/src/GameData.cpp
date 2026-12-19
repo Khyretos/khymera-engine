@@ -5,6 +5,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
+#include <functional>
 #include <system_error>
 
 namespace khy {
@@ -125,6 +127,176 @@ std::vector<std::string> GameData::changed() {
         out.push_back(name);
     }
     return out;
+}
+
+namespace {
+
+constexpr int kLikeDepth = 64;
+
+bool likeNote(const std::string& key) { return key.rfind("//", 0) == 0; }
+
+// {"x","y","z"} numbers only: a Vec, taken whole like a list (ScriptVM::jsonIsVec; no Lua in this file).
+bool likeIsVec(const nlohmann::json& j) {
+    if (!j.is_object() || j.size() != 3) return false;
+    for (const char* k : { "x", "y", "z" })
+        if (const auto it = j.find(k); it == j.end() || !it->is_number()) return false;
+    return true;
+}
+
+bool likeCopies(const std::string& key) { return key != "id" && key != "like" && !likeNote(key); }
+
+// Fields of `from` that `to` lacks go into `to`; tables in both are merged the same way.
+void likeMerge(nlohmann::json& to, const nlohmann::json& from, int depth) {
+    if (depth > kLikeDepth || !to.is_object() || !from.is_object()) return;
+    for (const auto& [k, v] : from.items()) {
+        if (depth == 0 && !likeCopies(k)) continue;
+        if (likeNote(k)) continue;
+        const auto it = to.find(k);
+        if (it == to.end()) to[k] = v;
+        else if (it->is_object() && !likeIsVec(*it) && v.is_object() && !likeIsVec(v)) likeMerge(*it, v, depth + 1);
+    }
+}
+
+// `to`'s fields equal to `from`'s go; tables in both lose their equal fields too, and go when that leaves them empty.
+void likePrune(nlohmann::json& to, const nlohmann::json& from, int depth) {
+    if (depth > kLikeDepth || !to.is_object() || !from.is_object()) return;
+    for (auto it = to.begin(); it != to.end();) {
+        const std::string k = it.key();
+        const auto f = from.find(k);
+        if ((depth == 0 && !likeCopies(k)) || likeNote(k) || f == from.end()) {
+            ++it;
+            continue;
+        }
+        if (*it == *f) {
+            it = to.erase(it);
+            continue;
+        }
+        if (it->is_object() && !likeIsVec(*it) && f->is_object() && !likeIsVec(*f)) {
+            likePrune(*it, *f, depth + 1);
+            if (it->empty()) {
+                it = to.erase(it);
+                continue;
+            }
+        }
+        ++it;
+    }
+}
+
+// The entries of a list or a table of tables, by the name a like uses; nothing when the node is neither.
+template <class Json>
+std::map<std::string, Json*> likeSiblings(Json& node) {
+    std::map<std::string, Json*> out;
+    if (node.is_array()) {
+        for (auto& e : node) {
+            if (!e.is_object()) continue;
+            for (const char* field : { "id", "name" })
+                if (const auto it = e.find(field); it != e.end() && it->is_string()) {
+                    out.emplace(it->template get<std::string>(), &e); // the first of two with one name wins
+                    break;
+                }
+        }
+    } else if (node.is_object() && !likeIsVec(node)) {
+        for (auto it = node.begin(); it != node.end(); ++it)
+            if (!likeNote(it.key()) && it->is_object() && !likeIsVec(*it)) out.emplace(it.key(), &*it);
+    }
+    return out;
+}
+
+const std::string* likeOf(const nlohmann::json& entry) {
+    const auto it = entry.find("like");
+    return it != entry.end() && it->is_string() ? &it->get_ref<const std::string&>() : nullptr;
+}
+
+// The name an entry goes by among its siblings (its key in a table of tables, else its "id", else its "name").
+std::string likeOwnName(const nlohmann::json& entry, const std::string& key) {
+    if (!key.empty()) return key;
+    for (const char* field : { "id", "name" })
+        if (const auto f = entry.find(field); f != entry.end() && f->is_string()) return f->get<std::string>();
+    return {};
+}
+
+// Every entry of a list or a table of tables, with its key ("" in a list).
+template <class Json, class Fn>
+void likeEach(Json& node, Fn&& fn) {
+    if (node.is_array()) {
+        for (auto& e : node)
+            if (e.is_object() && !likeIsVec(e)) fn(e, std::string());
+    } else if (node.is_object() && !likeIsVec(node)) {
+        for (auto it = node.begin(); it != node.end(); ++it)
+            if (!likeNote(it.key()) && it->is_object() && !likeIsVec(*it)) fn(*it, it.key());
+    }
+}
+
+void likeFillNode(nlohmann::json& node, int depth) {
+    if (depth > kLikeDepth || !(node.is_array() || node.is_object()) || likeIsVec(node)) return;
+    for (auto& v : node) likeFillNode(v, depth + 1); // inner lists first: an entry copied below is already filled
+    const std::map<std::string, nlohmann::json*> byName = likeSiblings(node);
+    std::map<const nlohmann::json*, int> state; // 1 filling, 2 done
+    std::function<void(nlohmann::json&)> fill = [&](nlohmann::json& e) {
+        int& s = state[&e];
+        if (s != 0) return; // done, or a loop: leave it
+        s = 1;
+        if (const std::string* like = likeOf(e))
+            if (const auto it = byName.find(*like); it != byName.end() && it->second != &e) {
+                fill(*it->second);
+                if (state[it->second] == 2) likeMerge(e, *it->second, 0);
+            }
+        state[&e] = 2;
+    };
+    likeEach(node, [&](nlohmann::json& e, const std::string&) { fill(e); });
+}
+
+// True when following "like" from `entry` through `byName` ends (no loop): only then is what it shows all its sibling's.
+bool likeChainEnds(const std::map<std::string, const nlohmann::json*>& byName, const nlohmann::json& entry) {
+    std::vector<const nlohmann::json*> seen{ &entry };
+    const nlohmann::json* at = &entry;
+    while (const std::string* like = likeOf(*at)) {
+        const auto it = byName.find(*like);
+        if (it == byName.end()) return true;
+        if (std::find(seen.begin(), seen.end(), it->second) != seen.end()) return false;
+        seen.push_back(it->second);
+        at = it->second;
+    }
+    return true;
+}
+
+// `node` as written, `filled` the same node after likeFillNode: like entries lose what their sibling gives them.
+void likeDropNode(nlohmann::json& node, const nlohmann::json& filled, int depth) {
+    if (depth > kLikeDepth || !(node.is_array() || node.is_object()) || likeIsVec(node)) return;
+    if (node.is_array() != filled.is_array()) return;
+    const std::map<std::string, const nlohmann::json*> byName = likeSiblings(filled);
+    likeEach(node, [&](nlohmann::json& e, const std::string& key) {
+        const std::string* like = likeOf(e);
+        if (!like || *like == likeOwnName(e, key)) return;
+        const auto it = byName.find(*like);
+        if (it == byName.end()) return;
+        // (the chain is followed in `filled`, where this entry sits at the same place under the same name)
+        const auto self = byName.find(likeOwnName(e, key));
+        if (self != byName.end() && !likeChainEnds(byName, *self->second)) return; // a loop: keep every value it shows
+        likePrune(e, *it->second, 0);
+    });
+    // Then what is left, deeper (each entry against its own filled self).
+    if (node.is_array()) {
+        for (size_t i = 0; i < node.size() && i < filled.size(); ++i) likeDropNode(node[i], filled[i], depth + 1);
+    } else {
+        for (auto it = node.begin(); it != node.end(); ++it)
+            if (const auto f = filled.find(it.key()); f != filled.end()) likeDropNode(*it, *f, depth + 1);
+    }
+}
+
+} // namespace
+
+bool GameData::likesOn() {
+    const char* v = std::getenv("KHY_OPTION_DATA_LIKE");
+    return !(v && std::string(v) == "off");
+}
+
+void GameData::fillLikes(nlohmann::json& doc) { likeFillNode(doc, 0); }
+
+void GameData::dropLikes(nlohmann::json& doc) {
+    nlohmann::json filled = doc;
+    likeFillNode(filled, 0); // (a like of a like compares with what its sibling shows, filled)
+    likeDropNode(doc, filled, 0);
 }
 
 std::vector<std::string> GameData::loaded() const {

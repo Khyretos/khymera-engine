@@ -575,6 +575,11 @@ hook.Add("DataChanged", "shop", function(name) if name == "balance" then shop.re
 - `{"x": 1, "y": 2, "z": 3}` (those three numbers only) is a `Vec`; `[...]` is a list; `"// ..."` keys are notes for
   people (not in the table; `data.save` keeps them in the file).
 - A new round (`khy.restart`, every script loading again) reads the files afresh.
+- `"like"`: in a list of tables (or a table of tables), `{ "id": "hammer", "like": "claw", "price": 0 }` takes every
+  field it does not set from its sibling `claw` (by `id`, else `name`, else its key). Tables inside merge field by
+  field; lists and Vecs are taken whole; a like of a like works. `data.load` and the editor show it filled (a row it
+  takes says "Now from 'claw'"; changing it makes it the entry's own); `data.save` writes back only what differs.
+  KHY_OPTION_DATA_LIKE=off: a plain field.
 - The editor shows every value of a data file as a row (Inspector with nothing picked > Game data): a change is saved
   in the file at once, Ctrl+Z puts it back, and History keeps the file as it was. An optional
   `data/<name>.schema.json` gives rows their words, ranges and pickers, by JSON pointer with `*` for any list item:

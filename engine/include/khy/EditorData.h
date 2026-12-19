@@ -15,6 +15,9 @@
 //     "/look/sky":      { "kind": "colour" },                    -- {"x","y","z"} as a colour swatch
 //     "/tools/*/hand":  { "choices": ["left", "right", "both"] } } -- words from a list
 // plus "kind": "angle" (degrees) and "default" (the reset arrow puts it back).
+//
+// An entry {"like": "claw", ...} (GameData::fillLikes) shows the claw's fields too, their tip saying so; a change to
+// one writes it into the entry itself.
 
 #include "khy/EditorProps.h"
 
@@ -60,6 +63,8 @@ private:
         GameData* store = nullptr;
         std::string name;
         nlohmann::json doc, schema;
+        nlohmann::json full; // doc with every {"like": ...} entry filled (GameData::fillLikes): what the rows show
+        void fill();
         std::filesystem::file_time_type time{};
         bool wrote = false;
         std::string error;

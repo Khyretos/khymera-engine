@@ -179,7 +179,8 @@ end
 -- words, ranges and the model picker), and a change there reaches the running game at once. What each field means:
 -- the comment above, and the file's "// <field>" notes (the comments that stood here before). The list keeps its
 -- order: B.tools[1] is the claw hammer (the tests use it). `like = "claw"`: a tool made from another takes every field
--- it does not set itself from that one (the basic hammer you start with: the claw hammer's swing, no claw).
+-- it does not set itself from that one (the basic hammer you start with: the claw hammer's swing, no claw). data.load
+-- does that itself now (engine "like", docs/api/lua/data.yaml); the loop below only matters with KHY_OPTION_DATA_LIKE=off.
 local function toolsFromData()
   local list = fromData("tools")
   local byId = {}

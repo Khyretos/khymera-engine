@@ -82,6 +82,11 @@ std::vector<std::string> dataParts(const std::string& pointer) {
 
 } // namespace
 
+void DataEditor::State::fill() {
+    full = doc;
+    if (GameData::likesOn()) GameData::fillLikes(full);
+}
+
 const nlohmann::json* DataEditor::schemaFor(const nlohmann::json& schema, const std::string& pointer) {
     if (!schema.is_object()) return nullptr;
     if (const auto it = schema.find(schemaKey(pointer)); it != schema.end() && it->is_object()) return &*it;
@@ -139,6 +144,7 @@ bool DataEditor::open(GameData& store, const std::string& name, std::string* err
         return false;
     }
     st->doc = std::move(first.data);
+    st->fill();
     std::error_code ec;
     st->time = fs::last_write_time(first.file, ec);
     const std::string schemaStem = full.filename().string() + ".schema";
@@ -162,6 +168,7 @@ bool DataEditor::refresh() {
     // the panel reads the file directly)
     if (!datafile::loadFile(file, doc)) return false; // half written: try again next frame
     m_state->doc = std::move(doc);
+    m_state->fill();
     m_state->time = now;
     return true;
 }
@@ -175,6 +182,7 @@ std::vector<Prop> DataEditor::props() const {
     auto write = [st](const std::string& pointer, nlohmann::json value) {
         try {
             st->doc[nlohmann::json::json_pointer(pointer)] = value;
+            st->fill(); // (a change to an entry others are like shows in theirs too)
         } catch (const std::exception& e) {
             st->error = e.what();
             return;
@@ -192,13 +200,13 @@ std::vector<Prop> DataEditor::props() const {
         std::error_code ec;
         st->time = fs::last_write_time(st->store->fileOf(st->name), ec); // our own write: no reread
     };
-    auto read = [st](const std::string& pointer) -> const nlohmann::json* {
+    auto read = [st](const std::string& pointer) -> const nlohmann::json* { // (filled: a like entry shows its sibling's)
         const nlohmann::json::json_pointer p(pointer);
-        return st->doc.contains(p) ? &st->doc.at(p) : nullptr;
+        return st->full.contains(p) ? &st->full.at(p) : nullptr;
     };
 
     auto leaf = [&](const std::string& section, const std::string& key, const std::string& pointer, const nlohmann::json& value,
-                    const std::string& note) {
+                    const std::string& note, const std::string& like) {
         const nlohmann::json* s = schemaFor(st->schema, pointer);
         auto field = [&](const char* k) -> const nlohmann::json* {
             if (!s) return nullptr;
@@ -212,6 +220,8 @@ std::vector<Prop> DataEditor::props() const {
         p.tip = field("tip") && field("tip")->is_string() ? field("tip")->get<std::string>()
               : !note.empty()                             ? note
                                                           : ("In data/" + st->name + ".json at " + pointer + ".");
+        if (!like.empty() && !st->doc.contains(nlohmann::json::json_pointer(pointer)))
+            p.tip += " Now from '" + like + "' (this entry is like it); a change here makes it this entry's own.";
         p.unit = field("unit") && field("unit")->is_string() ? field("unit")->get<std::string>() : std::string();
         if (field("min") && field("min")->is_number()) p.min = field("min")->get<float>();
         if (field("max") && field("max")->is_number()) p.max = field("max")->get<float>();
@@ -270,9 +280,12 @@ std::vector<Prop> DataEditor::props() const {
     };
 
     // Depth first; a node's own values before the tables inside it, so a section's rows stay together.
-    std::function<void(const nlohmann::json&, const std::string&, const std::string&, int)> walk =
-        [&](const nlohmann::json& node, const std::string& pointer, const std::string& section, int depth) {
+    // `like`: the sibling the entry being walked is like ("" none), for the tip of the rows it gives.
+    std::function<void(const nlohmann::json&, const std::string&, const std::string&, int, std::string)> walk =
+        [&](const nlohmann::json& node, const std::string& pointer, const std::string& section, int depth, std::string like) {
             if (depth > 16) return;
+            if (node.is_object())
+                if (const auto l = node.find("like"); l != node.end() && l->is_string()) like = l->get<std::string>();
             std::vector<std::pair<std::string, const nlohmann::json*>> children; // (key, value) of tables inside
             if (node.is_object()) {
                 for (const auto& [k, v] : node.items()) {
@@ -283,20 +296,20 @@ std::vector<Prop> DataEditor::props() const {
                         continue;
                     }
                     const auto n = node.find("// " + k);
-                    leaf(section, k, at, v, n != node.end() && n->is_string() ? n->get<std::string>() : std::string());
+                    leaf(section, k, at, v, n != node.end() && n->is_string() ? n->get<std::string>() : std::string(), like);
                 }
                 for (const auto& [k, v] : children)
-                    walk(*v, pointer + "/" + dataPointerPart(k), section + " > " + dataLabel(k), depth + 1);
+                    walk(*v, pointer + "/" + dataPointerPart(k), section + " > " + dataLabel(k), depth + 1, like);
             } else if (node.is_array()) {
                 for (size_t i = 0; i < node.size(); ++i) {
                     const nlohmann::json& v = node[i];
                     const std::string at = pointer + "/" + std::to_string(i);
-                    if ((v.is_object() && !dataIsVec(v)) || v.is_array()) walk(v, at, section + " > " + dataItemName(v, i), depth + 1);
-                    else leaf(section, "#" + std::to_string(i + 1), at, v, std::string());
+                    if ((v.is_object() && !dataIsVec(v)) || v.is_array()) walk(v, at, section + " > " + dataItemName(v, i), depth + 1, std::string());
+                    else leaf(section, "#" + std::to_string(i + 1), at, v, std::string(), like);
                 }
             }
         };
-    walk(st->doc, "", st->name, 0);
+    walk(st->full, "", st->name, 0, std::string());
     return out;
 }
 

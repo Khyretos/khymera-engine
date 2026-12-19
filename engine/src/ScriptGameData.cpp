@@ -215,6 +215,7 @@ void ScriptGameData::bind(ScriptVM& vm) {
             lua_pushfstring(L, "data/%s holds no table (an object {} or a list [])", name.c_str());
             return 2;
         }
+        if (GameData::likesOn()) GameData::fillLikes(j); // {"like": "claw"}: the entry shows the claw's fields too
         ScriptVM::pushJson(L, j, true);
         lua_pushvalue(L, -1);
         m_refs[name] = luaL_ref(L, LUA_REGISTRYINDEX);
@@ -233,6 +234,11 @@ void ScriptGameData::bind(ScriptVM& vm) {
             j = gameDataToJson(L, -1, 0);
             lua_pop(L, 1);
         }
+        nlohmann::json full = j; // (filled, as data.load gives it: what a loaded table takes below)
+        if (GameData::likesOn()) {
+            GameData::fillLikes(full);
+            GameData::dropLikes(j); // a like entry keeps only what differs from its sibling
+        }
         if (m_store.exists(name)) { // keep the notes people wrote in the file
             nlohmann::json old;
             std::string ignored;
@@ -248,7 +254,7 @@ void ScriptGameData::bind(ScriptVM& vm) {
         if (lua_istable(L, 2))
             if (const auto it = m_refs.find(name); it != m_refs.end()) {
                 lua_rawgeti(L, LUA_REGISTRYINDEX, it->second);
-                if (!lua_rawequal(L, -1, 2)) gameDataApply(L, -1, j, 0);
+                if (!lua_rawequal(L, -1, 2)) gameDataApply(L, -1, full, 0);
                 lua_pop(L, 1);
             }
         lua_pushboolean(L, 1);
@@ -288,6 +294,7 @@ std::vector<std::string> ScriptGameData::sync() {
         nlohmann::json j;
         std::string why;
         if (!m_store.load(name, j, &why) || !(j.is_object() || j.is_array())) continue; // a half-typed file: keep what it was
+        if (GameData::likesOn()) GameData::fillLikes(j);
         lua_rawgeti(L, LUA_REGISTRYINDEX, it->second);
         gameDataApply(L, -1, j, 0);
         lua_pop(L, 1);

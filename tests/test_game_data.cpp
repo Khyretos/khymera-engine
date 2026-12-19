@@ -154,6 +154,72 @@ TEST(GameData, EditorRowsEditTheFile) {
     EXPECT_FALSE(std::get<bool>(rows[0].get()));
 }
 
+TEST(GameData, LikeEntriesTakeWhatTheyDoNotSet) {
+    nlohmann::json doc = nlohmann::json::parse(R"({
+      "tools": [ { "id": "claw", "name": "Claw hammer", "price": 12, "hold": { "up": 1, "fwd": 2 }, "clip": [ "a", "b" ], "// price": "coins" },
+                 { "id": "hammer", "like": "claw", "name": "Hammer", "price": 0, "hold": { "up": 5 } },
+                 { "id": "mallet", "like": "hammer" },
+                 { "id": "a", "like": "b", "x": 1 }, { "id": "b", "like": "a", "y": 2 },
+                 { "id": "lost", "like": "nobody" } ],
+      "vehicles": { "Pickup": { "seats": 2, "mass": 1500 }, "Van": { "like": "Pickup", "mass": 2200 } } })");
+    const nlohmann::json written = doc;
+    GameData::fillLikes(doc);
+    const nlohmann::json& t = doc["tools"];
+    EXPECT_EQ(t[1]["name"], "Hammer") << "its own fields stay";
+    EXPECT_EQ(t[1]["price"], 0);
+    EXPECT_EQ(t[1]["clip"], (nlohmann::json{ "a", "b" })) << "fields it lacks come from claw";
+    EXPECT_EQ(t[1]["hold"], (nlohmann::json{ { "up", 5 }, { "fwd", 2 } })) << "tables merge field by field";
+    EXPECT_EQ(t[1]["id"], "hammer");
+    EXPECT_FALSE(t[1].contains("// price")) << "notes are not copied";
+    EXPECT_EQ(t[2]["name"], "Hammer") << "a like of a like";
+    EXPECT_EQ(t[2]["price"], 0);
+    EXPECT_EQ(t[2]["clip"], (nlohmann::json{ "a", "b" }));
+    EXPECT_EQ(t[2]["like"], "hammer");
+    EXPECT_EQ(t[5], written["tools"][5]) << "a like with no such sibling stays as written";
+    EXPECT_TRUE(t[3].contains("x") && t[4].contains("y")) << "a loop ends";
+    EXPECT_EQ(doc["vehicles"]["Van"]["seats"], 2) << "a table of tables: siblings by key";
+    EXPECT_EQ(doc["vehicles"]["Van"]["mass"], 2200);
+
+    nlohmann::json back = doc;
+    GameData::dropLikes(back);
+    EXPECT_EQ(back["tools"][1], written["tools"][1]) << "the file keeps only what differs";
+    EXPECT_EQ(back["tools"][2], written["tools"][2]);
+    EXPECT_EQ(back["vehicles"], written["vehicles"]);
+    EXPECT_EQ(back["tools"][0], written["tools"][0]) << "the entry others are like is untouched";
+    nlohmann::json again = back;
+    GameData::fillLikes(again);
+    EXPECT_EQ(again, doc) << "drop then fill gives the same tables";
+}
+
+TEST(GameData, EditorShowsWhatALikeEntryTakes) {
+    const fs::path game = freshGame("khy_gamedata_like_");
+    const fs::path file = game / "data" / "tools.json";
+    write(file, R"([ { "id": "claw", "price": 12, "reach": 1.5 }, { "id": "hammer", "like": "claw", "price": 0 } ])");
+    GameData store;
+    store.setFolder(game);
+    editor::DataEditor ed;
+    ASSERT_TRUE(ed.open(store, "tools"));
+    std::vector<editor::Prop> rows;
+    auto row = [&](const std::string& section, const std::string& name) -> const editor::Prop* {
+        rows = ed.props();
+        for (const editor::Prop& p : rows)
+            if (p.section == section && p.name == name) return &p;
+        return nullptr;
+    };
+    const editor::Prop* reach = row("tools > hammer", "reach");
+    ASSERT_NE(reach, nullptr) << "the hammer shows the claw's reach";
+    EXPECT_NE(reach->tip.find("'claw'"), std::string::npos) << reach->tip;
+    EXPECT_FLOAT_EQ(std::get<float>(reach->get()), 1.5f);
+    reach->set(editor::PropValue(2.0f));
+    nlohmann::json j;
+    ASSERT_TRUE(store.load("tools", j));
+    EXPECT_DOUBLE_EQ(j[1]["reach"].get<double>(), 2.0) << "a change makes it the hammer's own";
+    EXPECT_DOUBLE_EQ(j[0]["reach"].get<double>(), 1.5) << "the claw keeps its own";
+    const editor::Prop* own = row("tools > hammer", "reach");
+    ASSERT_NE(own, nullptr);
+    EXPECT_EQ(own->tip.find("'claw'"), std::string::npos) << "its own now: no 'from' tip";
+}
+
 #if KHY_ENABLE_LUA
 TEST(GameData, LuaTablesStayTheSameTablesWhenTheFileChanges) {
     const fs::path game = freshGame("khy_gamedata_lua_");
@@ -224,5 +290,18 @@ TEST(GameData, LuaTablesStayTheSameTablesWhenTheFileChanges) {
       assert(fresh ~= B and fresh.cart.slow == 0.7, "a new round: a new table from the file")
     )";
     ASSERT_TRUE(vm.runString(round, "round.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+
+    // "like": data.load fills the entry, data.save writes back only what differs.
+    write(game / "data" / "tools.json", R"([ { "id": "claw", "price": 12, "reach": 1.5 }, { "id": "hammer", "like": "claw", "price": 0 } ])");
+    const char* like = R"(
+      local T = data.load("tools")
+      assert(T[2].reach == 1.5 and T[2].price == 0 and T[2].id == "hammer", "the hammer takes the claw's reach")
+      T[2].price = 3
+      assert(data.save("tools"))
+    )";
+    ASSERT_TRUE(vm.runString(like, "like.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    nlohmann::json tools;
+    ASSERT_TRUE(store.load("tools", tools));
+    EXPECT_EQ(tools[1], (nlohmann::json{ { "id", "hammer" }, { "like", "claw" }, { "price", 3 } })) << tools.dump();
 }
 #endif
