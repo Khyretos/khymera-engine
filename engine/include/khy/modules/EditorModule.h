@@ -887,6 +887,13 @@ private:
     void showPaths();                     // opens View > Paths
     void startPathAt(const glm::vec3& at); // the ground's right-click > Start a path here: a new path with its first point there
     bool bakePathRoad(size_t index, std::string* message = nullptr); // Bake road: the path's road mesh placed in the scene, solid
+    // Bake all roads: the paths' roads together, so where two meet the narrower one gives way (no overlap, no z-fight).
+    bool bakePathRoads(const std::vector<size_t>& which, std::string* message = nullptr);
+    // A row of props along a path (Along it): copies of the row's asset placed as ordinary scene models, the row's earlier
+    // copies swapped out; remove = only take them away. One undo step.
+    bool placePathProps(size_t path, size_t row, bool remove, std::string* message = nullptr);
+    // What stands still under (x, z) (khy::GroundHeight): ground, box roads and floors, for baked roads and props.
+    std::function<bool(float, float, float&)> pathGround() const;
     bool levelGroundUnderPath(size_t index, std::string* message = nullptr); // the land under it made flat across (a terrain edit)
     // Opens View > House kit.
     void showHouse();

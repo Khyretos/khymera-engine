@@ -99,10 +99,12 @@ std::string pathFileName(const std::string& s) {
     return out.empty() ? std::string("path") : out;
 }
 
-const char* const kPathPresets[] = { "road", "path", "pavement" };
+const char* const kPathPresets[] = { "road", "street", "path", "pavement" };
+constexpr int kPathPresetCount = int(sizeof kPathPresets / sizeof kPathPresets[0]);
+const char* const kPropSides[] = { "both", "left", "right" };
 
 int pathPresetIndex(const std::string& name) {
-    for (int i = 0; i < 3; ++i)
+    for (int i = 0; i < kPathPresetCount; ++i)
         if (name == kPathPresets[i]) return i;
     return 0;
 }
@@ -279,7 +281,24 @@ bool EditorModule::pathPointGizmo(GizmoTarget& out) {
     return true;
 }
 
-bool EditorModule::bakePathRoad(size_t index, std::string* message) {
+// What stands still under (x, z), looked for from just above the curve (the ground, a box road, a floor): the road bake's and
+// the props' ground.
+GroundHeight EditorModule::pathGround() const {
+    auto* rb = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+    if (!rb) return {};
+    const RigidWorld* world = &rb->world();
+    return [world](float x, float z, float& y) {
+        const RigidWorld::RayHit h = world->raycast(glm::vec3(x, y + 2.5f, z), glm::vec3(0.0f, -1.0f, 0.0f), 8.0f,
+                                                    [](RigidWorld::BodyId, RigidWorld::Motion m) { return m == RigidWorld::Motion::Static; });
+        if (!h.hit) return false;
+        y = h.point.y;
+        return true;
+    };
+}
+
+bool EditorModule::bakePathRoad(size_t index, std::string* message) { return bakePathRoads({ index }, message); }
+
+bool EditorModule::bakePathRoads(const std::vector<size_t>& which, std::string* message) {
     PathsViewState& v = pathsView();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
@@ -293,106 +312,237 @@ bool EditorModule::bakePathRoad(size_t index, std::string* message) {
         return ok;
     };
     if (!scripts || !models) return say("Not baked: this game has no scripts or models module to keep the road.", false);
-    if (index >= v.paths.size()) return say("Not baked: pick a path first.", false);
-    if (v.paths[index].spline.segments() == 0) return say("Not baked: " + v.paths[index].name + " needs two points or more.", false);
+    std::vector<size_t> todo;
+    for (const size_t i : which)
+        if (i < v.paths.size() && v.paths[i].spline.segments() > 0) todo.push_back(i);
+    if (todo.empty()) return say(which.size() == 1 && which[0] < v.paths.size() ? "Not baked: " + v.paths[which[0]].name + " needs two points or more."
+                                                                                 : std::string("Not baked: no path with two points or more."),
+                                 false);
     const std::string before = pathsText(v);
     const std::filesystem::path game = scripts->projectFolder();
-    const std::string asset = "paths/" + pathFileName(v.scene.empty() ? std::string("_world") : v.scene) + "_" + pathFileName(v.paths[index].name) + ".obj";
-    // The earlier bake's copy goes first: the new road lies on the ground, not on the old road.
-    const std::string oldKey = v.paths[index].spline.baked;
-    const auto placed = scripts->placedOverrides().added.find(oldKey);
-    const bool hadCopy = !oldKey.empty() && placed != scripts->placedOverrides().added.end();
-    const std::string oldAsset = hadCopy ? placed->second : std::string();
-    if (hadCopy) scripts->removeEditorModel(oldKey);
-    const std::string label = "Road " + v.paths[index].name;
-    // On what stands still under each sample (the ground, a box road, a floor), looked for from just above the curve.
-    GroundHeight ground;
-    if (auto* rb = m_app->getModule<RigidBodyModule>()) {
-        const RigidWorld* world = &rb->world();
-        ground = [world](float x, float z, float& y) {
-            const RigidWorld::RayHit h = world->raycast(glm::vec3(x, y + 2.5f, z), glm::vec3(0.0f, -1.0f, 0.0f), 8.0f,
-                                                        [](RigidWorld::BodyId, RigidWorld::Motion m) { return m == RigidWorld::Motion::Static; });
-            if (!h.hit) return false;
-            y = h.point.y;
-            return true;
-        };
+    // One road each: what it was (its earlier copy) and what it becomes.
+    struct Road {
+        size_t path = 0;
+        std::string key, asset, label, oldAsset;
+        bool hadCopy = false, solid = false;
+        interact::Entry entryBefore, entryAfter;
+        ModelData model;
+    };
+    std::vector<Road> roads;
+    // Every earlier copy goes first: a new road lies on the ground, not on the old roads it is baked with.
+    for (const size_t i : todo) {
+        Road r;
+        r.path = i;
+        r.asset = "paths/" + pathFileName(v.scene.empty() ? std::string("_world") : v.scene) + "_" + pathFileName(v.paths[i].name) + ".obj";
+        r.label = "Road " + v.paths[i].name;
+        const std::string oldKey = v.paths[i].spline.baked;
+        const auto placed = scripts->placedOverrides().added.find(oldKey);
+        r.hadCopy = !oldKey.empty() && placed != scripts->placedOverrides().added.end();
+        if (r.hadCopy) {
+            r.oldAsset = placed->second;
+            scripts->removeEditorModel(oldKey);
+        }
+        r.key = r.hadCopy ? oldKey : std::string();
+        roads.push_back(std::move(r));
     }
-    Spline spline = v.paths[index].spline;
-    if (!spline.look.texture.empty() && std::filesystem::path(spline.look.texture).is_relative())
-        spline.look.texture = (game / spline.look.texture).string(); // the writer copies it beside the mesh
-    const ModelData model = splineRoadMesh(spline, ground);
+    const GroundHeight ground = pathGround();
+    for (Road& r : roads) {
+        // The roads it meets: the narrower one gives way, of two as wide the later in the list.
+        const float mine = v.paths[r.path].spline.widest();
+        std::vector<SplineCrossing> crossings;
+        for (size_t j = 0; j < v.paths.size(); ++j) {
+            if (j == r.path || v.paths[j].spline.segments() == 0) continue;
+            const float theirs = v.paths[j].spline.widest();
+            crossings.push_back({ &v.paths[j].spline, theirs > mine || (theirs == mine && j < r.path) });
+        }
+        Spline spline = v.paths[r.path].spline;
+        if (!spline.look.texture.empty() && std::filesystem::path(spline.look.texture).is_relative())
+            spline.look.texture = (game / spline.look.texture).string(); // the writer copies it beside the mesh
+        r.model = splineRoadMesh(spline, ground, crossings);
+    }
     std::string why;
     std::error_code ec;
-    isolation::makeFolders((game / asset).parent_path(), ec);
-    if (model.meshes.empty() || !hlodWriteObj(model, game / asset, &why)) {
-        if (hadCopy) {
-            scripts->setPlacedName(oldKey, label);
-            scripts->addEditorModel(oldKey, oldAsset, PlacedOverride());
+    size_t made = 0, triangles = 0;
+    for (Road& r : roads) {
+        isolation::makeFolders((game / r.asset).parent_path(), ec);
+        if (r.model.meshes.empty() || !hlodWriteObj(r.model, game / r.asset, &why)) {
+            if (r.hadCopy) { // this one stays as it was
+                scripts->setPlacedName(r.key, r.label);
+                scripts->addEditorModel(r.key, r.oldAsset, PlacedOverride());
+            }
+            r.key.clear();
+            say("Road not written for " + v.paths[r.path].name + ": " + (why.empty() ? std::string("no mesh") : why), false);
+            continue;
         }
-        return say("Road not written: " + (why.empty() ? std::string("no mesh") : why), false);
+        // The old mesh let go, so the new file is read (one still drawn elsewhere shows the new one after a reopen).
+        for (const std::string& k : models->modelKeys())
+            if (k.size() >= r.asset.size() && k.compare(k.size() - r.asset.size(), r.asset.size(), r.asset) == 0)
+                if (const ModelModule::ModelId old = models->find(k); old) (void)models->unload(old);
+        // Solid with its own triangles (walk and drive on it), unless it has a body already.
+        const interact::Entry* had = scripts->interactions().get(r.asset);
+        r.entryBefore = had ? *had : interact::Entry();
+        r.entryAfter = r.entryBefore;
+        r.solid = std::any_of(r.entryAfter.shapes.begin(), r.entryAfter.shapes.end(), [](const interact::Shape& sh) { return sh.kind == interact::ShapeKind::Body; });
+        if (!r.solid) {
+            interact::Shape body;
+            body.kind = interact::ShapeKind::Body;
+            body.name = r.entryAfter.uniqueName(interact::defaultName(body.kind));
+            interact::placeDefault(body, r.model.boundsMin, r.model.boundsMax, false);
+            body.halfSize = glm::max((r.model.boundsMax - r.model.boundsMin) * 0.5f, glm::vec3(0.01f));
+            body.bodyForm = interact::BodyForm::Exact;
+            r.entryAfter.shapes.push_back(body);
+            scripts->interactions().put(r.asset, r.entryAfter);
+            m_interactDirty = true;
+        }
+        if (r.key.empty()) r.key = scripts->newEditorKey();
+        scripts->setPlacedName(r.key, r.label);
+        if (!scripts->addEditorModel(r.key, r.asset, PlacedOverride(), &why)) { // its points are where they are in the world
+            say(r.label + " written to " + r.asset + ", but not put in the scene: " + (why.empty() ? std::string("the model did not load") : why), false);
+            r.key.clear();
+            continue;
+        }
+        v.paths[r.path].spline.baked = r.key;
+        triangles += r.model.triangleCount();
+        ++made;
     }
-    // The old mesh let go, so the new file is read (one still drawn elsewhere shows the new one after a reopen).
-    for (const std::string& k : models->modelKeys())
-        if (k.size() >= asset.size() && k.compare(k.size() - asset.size(), asset.size(), asset) == 0)
-            if (const ModelModule::ModelId old = models->find(k); old) (void)models->unload(old);
-    // Solid with its own triangles (walk and drive on it), unless it has a body already.
-    const interact::Entry* had = scripts->interactions().get(asset);
-    const interact::Entry entryBefore = had ? *had : interact::Entry();
-    interact::Entry entryAfter = entryBefore;
-    const bool solid = std::any_of(entryAfter.shapes.begin(), entryAfter.shapes.end(), [](const interact::Shape& sh) { return sh.kind == interact::ShapeKind::Body; });
-    if (!solid) {
-        interact::Shape body;
-        body.kind = interact::ShapeKind::Body;
-        body.name = entryAfter.uniqueName(interact::defaultName(body.kind));
-        interact::placeDefault(body, model.boundsMin, model.boundsMax, false);
-        body.halfSize = glm::max((model.boundsMax - model.boundsMin) * 0.5f, glm::vec3(0.01f));
-        body.bodyForm = interact::BodyForm::Exact;
-        entryAfter.shapes.push_back(body);
-        scripts->interactions().put(asset, entryAfter);
-        m_interactDirty = true;
-    }
-    const std::string key = hadCopy ? oldKey : scripts->newEditorKey();
-    scripts->setPlacedName(key, label);
-    const uint32_t inst = scripts->addEditorModel(key, asset, PlacedOverride(), &why); // its points are where they are in the world
-    if (!inst) return say("Road written to " + asset + ", but not put in the scene: " + (why.empty() ? std::string("the model did not load") : why), false);
-    v.paths[index].spline.baked = key;
+    roads.erase(std::remove_if(roads.begin(), roads.end(), [](const Road& r) { return r.key.empty(); }), roads.end());
+    for (Road& r : roads) r.model = ModelData{}; // the undo step keeps only what it puts back
+    if (roads.empty()) return false;
     const std::string after = pathsText(v), scene = v.scene;
     auto putPaths = [this, scene](const std::string& text) {
         PathsViewState& now = pathsView();
         std::vector<NamedSpline> paths;
         if (now.scene == scene && splinesFromJson(text, paths)) now.paths = std::move(paths);
     };
-    m_undo.push({ "Bake " + label,
-                  [this, key, asset, label, hadCopy, oldAsset, entryBefore, solid, putPaths, before] {
+    const std::string stepLabel = roads.size() == 1 ? "Bake " + roads.front().label : "Bake " + std::to_string(roads.size()) + " roads";
+    m_undo.push({ stepLabel,
+                  [this, roads, putPaths, before] {
                       auto* s = m_app->getModule<ScriptModule>();
                       if (!s) return;
-                      s->removeEditorModel(key);
-                      if (!solid) {
-                          s->interactions().put(asset, entryBefore);
-                          m_interactDirty = true;
-                      }
-                      if (hadCopy) { // the earlier road back (its mesh file is the new one now: baked over)
-                          s->setPlacedName(key, label);
-                          s->addEditorModel(key, oldAsset, PlacedOverride());
+                      for (const Road& r : roads) {
+                          s->removeEditorModel(r.key);
+                          if (!r.solid) {
+                              s->interactions().put(r.asset, r.entryBefore);
+                              m_interactDirty = true;
+                          }
+                          if (r.hadCopy) { // the earlier road back (its mesh file is the new one now: baked over)
+                              s->setPlacedName(r.key, r.label);
+                              s->addEditorModel(r.key, r.oldAsset, PlacedOverride());
+                          }
                       }
                       putPaths(before);
                   },
-                  [this, key, asset, label, entryAfter, solid, putPaths, after] {
+                  [this, roads, putPaths, after] {
                       auto* s = m_app->getModule<ScriptModule>();
                       if (!s) return;
-                      s->removeEditorModel(key);
-                      if (!solid) {
-                          s->interactions().put(asset, entryAfter);
-                          m_interactDirty = true;
+                      for (const Road& r : roads) {
+                          s->removeEditorModel(r.key);
+                          if (!r.solid) {
+                              s->interactions().put(r.asset, r.entryAfter);
+                              m_interactDirty = true;
+                          }
+                          s->setPlacedName(r.key, r.label);
+                          s->addEditorModel(r.key, r.asset, PlacedOverride());
                       }
-                      s->setPlacedName(key, label);
-                      s->addEditorModel(key, asset, PlacedOverride());
                       putPaths(after);
                   } });
     char size[96];
-    std::snprintf(size, sizeof size, "%.0f m long, %zu triangles", double(spline.length()), model.triangleCount());
-    return say(std::string(hadCopy ? "Baked again, the scene's road swapped: " : "Baked into the scene: ") + label + " (" + asset + ", " + size +
-                   ", solid with its exact shape). Save (Ctrl+S) keeps it.",
+    std::snprintf(size, sizeof size, "%zu triangles", triangles);
+    const bool again = std::any_of(roads.begin(), roads.end(), [](const Road& r) { return r.hadCopy; });
+    const std::string what = roads.size() == 1 ? roads.front().label + " (" + roads.front().asset : std::to_string(made) + " roads (in paths/";
+    return say(std::string(again ? "Baked again, the scene's roads swapped: " : "Baked into the scene: ") + what + ", " + size +
+                   ", solid with their exact shape; where roads meet, the narrower gives way). Save (Ctrl+S) keeps it.",
+               made == todo.size());
+}
+
+bool EditorModule::placePathProps(size_t path, size_t row, bool remove, std::string* message) {
+    PathsViewState& v = pathsView();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto say = [&](const std::string& msg, bool ok) {
+        v.note = msg;
+        m_status = msg;
+        m_statusUntil = float(gui::time()) + 8.0f;
+        if (message) *message = msg;
+        return ok;
+    };
+    if (!scripts) return say("Nothing placed: this game has no scripts module to keep scene models.", false);
+    auto* models = m_app->getModule<ModelModule>();
+    if (path >= v.paths.size() || row >= v.paths[path].spline.props.size()) return say("Pick a path and a row of props first.", false);
+    NamedSpline& p = v.paths[path];
+    SplineProps& r = p.spline.props[row];
+    if (!remove && r.asset.empty()) return say("Pick a model in Assets first, then Use the picked asset.", false);
+    if (!remove && p.spline.segments() == 0) return say(p.name + " needs two points or more.", false);
+    const std::string before = pathsText(v);
+    // A copy as the scene keeps it: put back by undo, or by redo.
+    struct Copy {
+        std::string key, asset, name;
+        PlacedOverride at;
+    };
+    const EditorOverrides& o = scripts->placedOverrides();
+    std::vector<Copy> gone;
+    for (const std::string& key : r.placed) { // the row's earlier copies still in the scene (one deleted by hand stays gone)
+        const auto a = o.added.find(key);
+        if (a == o.added.end()) continue;
+        Copy c;
+        c.key = key;
+        c.asset = a->second;
+        if (const auto m = o.models.find(key); m != o.models.end()) c.at = m->second;
+        if (const auto nm = o.names.find(key); nm != o.names.end()) c.name = nm->second;
+        gone.push_back(std::move(c));
+    }
+    for (const Copy& c : gone) scripts->removeEditorModel(c.key);
+    std::vector<Copy> made;
+    std::string why;
+    if (!remove) {
+        const std::string stem = std::filesystem::path(r.asset).stem().string();
+        for (const SplinePlace& at : splinePropPlaces(p.spline, r, pathGround())) {
+            Copy c;
+            c.key = scripts->newEditorKey();
+            c.asset = r.asset;
+            c.name = stem + " " + std::to_string(made.size() + 1) + " (" + p.name + ")";
+            c.at.position = at.at;
+            c.at.yawDegrees = at.yawDegrees;
+            scripts->setPlacedName(c.key, c.name);
+            const uint32_t inst = scripts->addEditorModel(c.key, c.asset, c.at, &why);
+            if (!inst) {
+                for (const Copy& m : made) scripts->removeEditorModel(m.key);
+                for (const Copy& g : gone) {
+                    if (!g.name.empty()) scripts->setPlacedName(g.key, g.name);
+                    scripts->addEditorModel(g.key, g.asset, g.at);
+                }
+                return say("Could not place " + r.asset + ": " + (why.empty() ? std::string("it could not be loaded") : why), false);
+            }
+            // Its bottom on the ground, not its origin (as Place does: a lamp's origin may be its middle).
+            if (glm::vec3 lo, hi; models && models->instanceBounds(inst, lo, hi)) {
+                c.at.position.y += at.at.y - lo.y;
+                applyPlacement(c.key, c.at);
+            }
+            made.push_back(std::move(c));
+        }
+    }
+    r.placed.clear();
+    for (const Copy& c : made) r.placed.push_back(c.key);
+    const std::string after = pathsText(v), scene = v.scene;
+    auto putPaths = [this, scene](const std::string& text) {
+        PathsViewState& now = pathsView();
+        std::vector<NamedSpline> paths;
+        if (now.scene == scene && splinesFromJson(text, paths)) now.paths = std::move(paths);
+    };
+    auto swap = [this](const std::vector<Copy>& out, const std::vector<Copy>& in) {
+        auto* s = m_app->getModule<ScriptModule>();
+        if (!s) return;
+        for (const Copy& c : out) s->removeEditorModel(c.key);
+        for (const Copy& c : in) {
+            if (!c.name.empty()) s->setPlacedName(c.key, c.name);
+            s->addEditorModel(c.key, c.asset, c.at);
+        }
+    };
+    const std::string label = (remove ? "Remove " : "Place ") + std::to_string(remove ? gone.size() : made.size()) + " props along " + p.name;
+    m_undo.push({ label, [swap, putPaths, gone, made, before] { swap(made, gone); putPaths(before); },
+                  [swap, putPaths, gone, made, after] { swap(gone, made); putPaths(after); } });
+    return say(remove ? "Removed " + std::to_string(gone.size()) + " props from along " + p.name + "."
+                      : "Placed " + std::to_string(made.size()) + " copies of " + r.asset + " along " + p.name +
+                            " (each an ordinary scene model: pick, move or delete any one). Placing again swaps them; Save keeps them.",
                true);
 }
 
@@ -482,6 +632,27 @@ void EditorModule::pathsStepRun(PathsViewState& v) {
         if (n >= 0 && n < int(v.paths.size())) v.picked = n;
     } else if (s == "bake" && v.picked >= 0) {
         bakePathRoad(size_t(v.picked), &msg);
+    } else if (s == "bakeall") {
+        std::vector<size_t> all(v.paths.size());
+        for (size_t i = 0; i < all.size(); ++i) all[i] = i;
+        bakePathRoads(all, &msg);
+    } else if (s.rfind("look:", 0) == 0 && p) { // a preset by name: road, street, path, pavement
+        const std::string before = pathsText(v);
+        p->spline.look = splineLookPreset(s.substr(5));
+        pathsStep("Kind of " + p->name, before);
+    } else if (s.rfind("props:", 0) == 0 && p) { // props:<asset>[ <spacing>[ <side>]]: a row placed along the picked path
+        char asset[256] = {}, side[16] = "both";
+        float spacing = 12.0f;
+        if (std::sscanf(s.c_str() + 6, "%255s %f %15s", asset, &spacing, side) >= 1) {
+            const std::string before = pathsText(v);
+            SplineProps row;
+            row.asset = asset;
+            row.spacing = std::max(spacing, 0.5f);
+            row.side = side;
+            p->spline.props.push_back(row);
+            pathsStep("Props along " + p->name, before);
+            placePathProps(size_t(v.picked), p->spline.props.size() - 1, false, &msg);
+        }
     } else if (s == "level" && v.picked >= 0) {
         levelGroundUnderPath(size_t(v.picked), &msg);
     } else if (s == "save") {
@@ -640,13 +811,14 @@ void EditorModule::pathsPanel() {
         int preset = pathPresetIndex(s.look.preset);
         ui::fieldLabel("Kind");
         gui::setNextItemWidth(fs * 8.0f);
-        if (gui::combo("##pathpreset", &preset, kPathPresets, 3)) {
+        if (gui::combo("##pathpreset", &preset, kPathPresets, kPathPresetCount)) {
             const std::string texture = s.look.texture;
             s.look = splineLookPreset(kPathPresets[preset]);
             s.look.texture = texture;
             changed = true;
         }
-        ui::tip("road: dark asphalt. path: a narrow dirt track. pavement: light slabs a kerb's height up. Then change the colour or lay a picture.");
+        ui::tip("road: dark asphalt. street: the road with a pavement and kerb each side. path: a narrow dirt track. pavement: light slabs a "
+                "kerb's height up. Then change the colour or lay a picture.");
         float colour[3] = { s.look.colour.x, s.look.colour.y, s.look.colour.z };
         ui::fieldLabel("Colour");
         if (gui::colorEdit3("##pathcolour", colour)) {
@@ -677,6 +849,25 @@ void EditorModule::pathsPanel() {
         gui::dragFloat("##paththick", &s.look.thickness, 0.01f, 0.0f, 10.0f, "%.2f m"); // its step when the drag lets go (below)
         if (gui::isItemActivated()) v.fieldBefore = before;
         if (gui::isItemDeactivatedAfterEdit()) pathsStep("Edges of " + p->name, v.fieldBefore);
+        // The pavement each side (street): its width, the kerb's height and its own colour.
+        ui::fieldLabel("Pavement each side");
+        gui::setNextItemWidth(fs * 8.0f);
+        gui::dragFloat("##pathpavement", &s.look.pavement, 0.05f, 0.0f, 20.0f, s.look.pavement > 0.0f ? "%.2f m" : "none"); // step on let go
+        if (gui::isItemActivated()) v.fieldBefore = before;
+        if (gui::isItemDeactivatedAfterEdit()) pathsStep("Pavement of " + p->name, v.fieldBefore);
+        ui::tip("A raised pavement along both sides of the road, this wide (0: none). Where another road joins, its pavement opens for it.");
+        if (s.look.pavement > 0.0f) {
+            ui::fieldLabel("Kerb height");
+            gui::setNextItemWidth(fs * 8.0f);
+            gui::dragFloat("##pathkerb", &s.look.kerb, 0.005f, 0.0f, 1.0f, "%.3f m"); // its step when the drag lets go (below)
+            if (gui::isItemActivated()) v.fieldBefore = before;
+            if (gui::isItemDeactivatedAfterEdit()) pathsStep("Kerb of " + p->name, v.fieldBefore);
+            float pave[3] = { s.look.pavementColour.x, s.look.pavementColour.y, s.look.pavementColour.z };
+            ui::fieldLabel("Pavement colour");
+            if (gui::colorEdit3("##pathpavecolour", pave)) s.look.pavementColour = glm::vec3(pave[0], pave[1], pave[2]);
+            if (gui::isItemActivated()) v.fieldBefore = before;
+            if (gui::isItemDeactivatedAfterEdit()) pathsStep("Pavement colour of " + p->name, v.fieldBefore);
+        }
         bool follow = s.look.followGround;
         if (gui::checkbox("Lie on the ground##pathfollow", &follow)) {
             s.look.followGround = follow;
@@ -686,6 +877,16 @@ void EditorModule::pathsPanel() {
         if (ui::button(tb::Road, "Bake road##pathbake", "Makes the road: a mesh in paths/ with an exact collider, placed in the scene (baking again swaps it). "
                                                      "Walk and drive on it; Save (Ctrl+S) keeps it."))
             bakePathRoad(size_t(v.picked));
+        ui::sameLineIfFits(fs * 11.0f);
+        gui::beginDisabled(v.paths.size() < 2);
+        if (ui::button(tb::Road, "Bake all roads##pathbakeall", "Every path's road at once. Where two roads meet or cross, the narrower one "
+                                                                "gives way: it stops at the wider road's edge and lies a little lower, "
+                                                                "so nothing overlaps or flickers; the wider road's pavement opens for it.")) {
+            std::vector<size_t> all(v.paths.size());
+            for (size_t i = 0; i < all.size(); ++i) all[i] = i;
+            bakePathRoads(all);
+        }
+        gui::endDisabled();
         ui::sameLineIfFits(fs * 12.0f);
         gui::beginDisabled(!scriptTerrain());
         if (ui::button(tb::Bulldozer, "Level the ground##pathlevel", "A terrain edit: the land under the path is made flat across, at its points' "
@@ -693,7 +894,88 @@ void EditorModule::pathsPanel() {
             levelGroundUnderPath(size_t(v.picked));
         gui::endDisabled();
         if (!s.baked.empty()) gui::textDisabled("Baked: its road is %s in the scene.", s.baked.c_str());
+        if (v.paths.size() > 1) gui::textDisabled("Roads that meet: Bake all roads joins them cleanly.");
         ui::endSection();
+    }
+    // Props along it: rows of any model from Assets (lamps, fence posts, bollards), placed as ordinary scene models.
+    if (ui::section(tb::Lamp, "Along it", true, "Rows of a model along the path: street lamps, fence posts, bollards, trees. Each copy is an "
+                                                "ordinary scene model: pick, move or delete it on its own.")) {
+        int dropRow = -1, placeRow = -1, removeRow = -1;
+        for (size_t r = 0; r < s.props.size(); ++r) {
+            SplineProps& row = s.props[r];
+            gui::pushId(int(r));
+            gui::separator();
+            std::string asset = row.asset;
+            ui::fieldLabel("Model");
+            ui::fillNext();
+            if (gui::inputTextWithHint("##propasset", "pick one in Assets, then Use the picked asset", asset, gui::InputTextFlags::EnterReturnsTrue)) {
+                row.asset = asset;
+                changed = true;
+            }
+            gui::beginDisabled(m_assetPicked.empty() || m_assetPicked == row.asset);
+            if (ui::button(tb::Package, "Use the picked asset", m_assetPicked.empty() ? "Pick a model in the Assets panel first."
+                                                                                      : ("Takes " + m_assetPicked + " from Assets.").c_str())) {
+                row.asset = m_assetPicked;
+                changed = true;
+            }
+            gui::endDisabled();
+            auto number = [&](const char* label, const char* id, float* value, float speed, float lo, float hi, const char* format, const char* tip) {
+                ui::fieldLabel(label);
+                gui::setNextItemWidth(fs * 8.0f);
+                gui::dragFloat(id, value, speed, lo, hi, format); // its step when the drag lets go (below)
+                if (gui::isItemActivated()) v.fieldBefore = before;
+                if (gui::isItemDeactivatedAfterEdit()) pathsStep("Props along " + p->name, v.fieldBefore);
+                ui::tip(tip);
+            };
+            number("Every", "##propspacing", &row.spacing, 0.1f, 0.5f, 1000.0f, "%.1f m", "Metres between copies along the path.");
+            number("Out from the edge", "##propoffset", &row.offset, 0.05f, -50.0f, 50.0f, "%.2f m",
+                   "Metres out from the road's edge, past its pavement (negative: in over the road).");
+            number("First after", "##propstart", &row.startAt, 0.1f, 0.0f, 10000.0f, "%.1f m", "Metres along the path before the first copy.");
+            int side = 0;
+            for (int i = 0; i < 3; ++i)
+                if (row.side == kPropSides[i]) side = i;
+            ui::fieldLabel("Side");
+            gui::setNextItemWidth(fs * 8.0f);
+            if (gui::combo("##propside", &side, kPropSides, 3)) {
+                row.side = kPropSides[side];
+                changed = true;
+            }
+            ui::tip("Left is on your left walking from the path's first point.");
+            number("Turn", "##propturn", &row.turn, 0.5f, -360.0f, 360.0f, "%.0f deg", "Degrees about up from facing along the path (90: facing the road).");
+            number("Random turn", "##proprandom", &row.randomTurn, 0.5f, 0.0f, 180.0f, "%.0f deg",
+                   "Up to this many degrees either way, the same every time you place them.");
+            if (ui::button(tb::Refresh, row.placed.empty() ? "Place###propplace" : "Place again###propplace",
+                           "Places the row in the scene (placing again swaps the earlier copies). Save (Ctrl+S) keeps them."))
+                placeRow = int(r);
+            ui::sameLineIfFits(fs * 8.0f);
+            gui::beginDisabled(row.placed.empty());
+            if (ui::button(tb::Eraser, "Remove##propremove", "Takes this row's copies out of the scene (one undo step)."))
+                removeRow = int(r);
+            gui::endDisabled();
+            ui::sameLineIfFits(fs * 8.0f);
+            if (ui::iconButton(tb::Trash, "propdrop", "Delete row", "Takes the row away; copies already placed stay in the scene."))
+                dropRow = int(r);
+            if (!row.placed.empty()) gui::textDisabled("%zu copies in the scene.", row.placed.size());
+            gui::popId();
+        }
+        if (ui::button(tb::Plus, "Add a row of props##propadd", "A new row: pick a model in Assets, Use the picked asset, then Place.")) {
+            SplineProps row;
+            row.asset = m_assetPicked;
+            s.props.push_back(row);
+            changed = true;
+        }
+        ui::endSection();
+        if (changed) { // the row's settings first, then its copies (their own undo step)
+            pathsStep("Change " + p->name, before);
+            changed = false;
+        }
+        if (dropRow >= 0) {
+            const std::string was = pathsText(v);
+            s.props.erase(s.props.begin() + dropRow);
+            pathsStep("Delete a row of props", was);
+        }
+        if (placeRow >= 0) placePathProps(size_t(v.picked), size_t(placeRow), false);
+        if (removeRow >= 0) placePathProps(size_t(v.picked), size_t(removeRow), true);
     }
     if (changed) pathsStep("Change " + p->name, before);
     gui::end();

@@ -448,7 +448,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (195)
+### editor (196)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -640,6 +640,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Prefabs - a model that brings its own light, flame, sound and handles](editor/prefabs-carry-their-parts.md) | technique | 158 | Every torch in a level needed its light, flame and sound placed by hand next to it, and scripts guessed where a hand holds a sword or a muzzle flash starts. |
 | [Feed a Problems panel from spdlog without touching call sites](editor/problems-panel-from-spdlog.md) | technique | earlier | Every warning and error shown in an editor panel, counted and deduplicated. |
 | [Roads are drawn as curves over the scene and baked into solid scene models](editor/roads-are-drawn-as-curves-and-baked-into-scene-models.md) | technique | G781 | A road, track or pavement is a path of points with widths and curve handles drawn in the Paths panel, kept beside the scene (paths/<scene>.paths.json), and baked into a road mesh that lies on the ground: a scene model with an exact collider. Level the ground is a terrain edit. The racing game's curve maths is the engine's catmullRomThrough. |
+| [Roads that meet are baked together: the narrower gives way, props become scene models](editor/roads-that-meet-give-way-and-props-bake-into-scene-models.md) | technique | G781 | Bake all roads bakes every path knowing the others: where two meet, the narrower stops at the wider one's edge and lies 1.5 cm lower, and pavements open or stop where the other road comes in. The street kind adds a pavement and kerb each side. Rows of any Assets model along a path are placed as ordinary scene models. |
 | [Pick a thing in the editor and see what it is made of, and change it live](editor/show-what-it-is-made-of.md) | technique | 220 | In the destruction demo you could not tell what anything was made of, nor how strong it was, without reading code. |
 | [Surfaces - see a model's materials and faces, swap its texture per copy or per asset](editor/surfaces-faces-and-textures.md) | technique | 158 | The editor could not say what a model is painted with or which way its faces point, and recolouring a wall meant another file or a script line. |
 | [Tags per copy - one generated piece can be garbage while its asset is not](editor/tags-per-copy.md) | technique | 158 | Tags were per asset only, so every crate in a level had the same tags; a generator could not be told "this one goes in the bin" and its rules could not read tags while placing. |

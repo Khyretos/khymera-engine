@@ -27,6 +27,10 @@ SplineLook splineLookPreset(const std::string& name) {
         l.thickness = 0.15f;
         l.lift = 0.03f;
         l.uvMetres = 3.0f;
+    } else if (name == "street") { // the road with a pavement and a kerb each side (a town's street)
+        l.preset = "street";
+        l.pavement = 2.0f;
+        l.kerb = 0.12f;
     } else if (name == "pavement") { // light grey slabs, a kerb's height up
         l.preset = "pavement";
         l.colour = glm::vec3(0.55f, 0.55f, 0.53f);
@@ -153,6 +157,12 @@ std::vector<SplineSample> Spline::sample(float spacing) const {
     return out;
 }
 
+float Spline::widest() const {
+    float w = 0.0f;
+    for (const SplinePoint& p : points) w = std::max(w, p.width);
+    return w;
+}
+
 float Spline::length() const {
     const std::vector<SplineSample> s = sample(0.25f);
     return s.empty() ? 0.0f : s.back().distance;
@@ -232,6 +242,11 @@ nlohmann::ordered_json splineToOrderedJson(const Spline& s, const std::string* n
     look["lift"] = s.look.lift;
     look["uvMetres"] = s.look.uvMetres;
     look["followGround"] = s.look.followGround;
+    if (s.look.pavement > 0.0f || splineLookPreset(s.look.preset).pavement > 0.0f) { // a street with none says so
+        look["pavement"] = s.look.pavement;
+        look["kerb"] = s.look.kerb;
+        look["pavementColour"] = splineVec(s.look.pavementColour);
+    }
     j["look"] = look;
     nlohmann::ordered_json pts = nlohmann::ordered_json::array();
     for (const SplinePoint& p : s.points) {
@@ -242,6 +257,23 @@ nlohmann::ordered_json splineToOrderedJson(const Spline& s, const std::string* n
         pts.push_back(one);
     }
     j["points"] = pts;
+    if (!s.props.empty()) {
+        nlohmann::ordered_json rows = nlohmann::ordered_json::array();
+        for (const SplineProps& r : s.props) {
+            nlohmann::ordered_json one = nlohmann::ordered_json::object();
+            one["asset"] = r.asset;
+            one["spacing"] = r.spacing;
+            one["offset"] = r.offset;
+            one["startAt"] = r.startAt;
+            one["side"] = r.side;
+            one["turn"] = r.turn;
+            one["randomTurn"] = r.randomTurn;
+            one["seed"] = r.seed;
+            if (!r.placed.empty()) one["placed"] = r.placed;
+            rows.push_back(one);
+        }
+        j["props"] = rows;
+    }
     if (!s.baked.empty()) j["baked"] = s.baked;
     return j;
 }
@@ -263,6 +295,10 @@ bool splineRead(const nlohmann::json& j, Spline& out, std::string* why) {
         s.look.lift = std::clamp(l->value("lift", s.look.lift), -1.0f, 5.0f);
         s.look.uvMetres = std::clamp(l->value("uvMetres", s.look.uvMetres), 0.05f, 1000.0f);
         s.look.followGround = l->value("followGround", s.look.followGround);
+        s.look.pavement = std::clamp(l->value("pavement", s.look.pavement), 0.0f, 50.0f);
+        s.look.kerb = std::clamp(l->value("kerb", s.look.kerb), 0.0f, 2.0f);
+        if (l->contains("pavementColour") && !splineReadVec((*l)["pavementColour"], s.look.pavementColour))
+            return fail("look.pavementColour is not [r, g, b]");
     }
     const auto pts = j.find("points");
     if (pts == j.end() || !pts->is_array()) return fail("a path has no \"points\" list");
@@ -275,6 +311,26 @@ bool splineRead(const nlohmann::json& j, Spline& out, std::string* why) {
             sp.smooth = false;
         }
         s.points.push_back(sp);
+    }
+    if (const auto rows = j.find("props"); rows != j.end()) {
+        if (!rows->is_array()) return fail("\"props\" is not a list");
+        for (const auto& r : *rows) {
+            if (!r.is_object()) return fail("a row of props is not an object");
+            SplineProps one;
+            one.asset = r.value("asset", std::string());
+            one.spacing = std::clamp(r.value("spacing", one.spacing), 0.25f, 10000.0f);
+            one.offset = std::clamp(r.value("offset", one.offset), -500.0f, 500.0f);
+            one.startAt = std::max(0.0f, r.value("startAt", one.startAt));
+            one.side = r.value("side", one.side);
+            if (one.side != "left" && one.side != "right") one.side = "both";
+            one.turn = r.value("turn", one.turn);
+            one.randomTurn = std::clamp(r.value("randomTurn", one.randomTurn), 0.0f, 180.0f);
+            one.seed = r.value("seed", one.seed);
+            if (const auto placed = r.find("placed"); placed != r.end() && placed->is_array())
+                for (const auto& k : *placed)
+                    if (k.is_string()) one.placed.push_back(k.get<std::string>());
+            s.props.push_back(std::move(one));
+        }
     }
     s.baked = j.value("baked", std::string());
     out = std::move(s);
@@ -370,7 +426,42 @@ void roadQuadFacing(ModelMesh& m, uint32_t a, uint32_t b, uint32_t c, uint32_t d
 
 } // namespace
 
-ModelData splineRoadMesh(const Spline& spline, const GroundHeight& ground) {
+namespace {
+
+// Another road as its middle line and half widths, flat (x, z): what the junction tests look at.
+struct SplineRoadLine {
+    std::vector<glm::vec2> at;
+    std::vector<float> half;
+    float pavement = 0.0f;
+};
+
+SplineRoadLine splineRoadLineOf(const Spline& s) {
+    SplineRoadLine r;
+    r.pavement = s.look.pavement;
+    for (const SplineSample& one : s.sample(0.5f)) {
+        r.at.emplace_back(one.at.x, one.at.z);
+        r.half.push_back(one.width * 0.5f);
+    }
+    return r;
+}
+
+// True when `p` lies on the road: within its half width (plus `extra`) of its middle line.
+bool splineOnRoadLine(const SplineRoadLine& r, const glm::vec2& p, float extra) {
+    for (size_t k = 0; k + 1 < r.at.size(); ++k) {
+        const glm::vec2 a = r.at[k], ab = r.at[k + 1] - a;
+        const float len2 = glm::dot(ab, ab);
+        const float t = len2 > 1e-9f ? std::clamp(glm::dot(p - a, ab) / len2, 0.0f, 1.0f) : 0.0f;
+        const float reach = r.half[k] + (r.half[k + 1] - r.half[k]) * t + extra;
+        if (glm::length(p - (a + ab * t)) < reach) return true;
+    }
+    return false;
+}
+
+glm::vec2 splineFlat(const glm::vec3& v) { return glm::vec2(v.x, v.z); }
+
+} // namespace
+
+ModelData splineRoadMesh(const Spline& spline, const GroundHeight& ground, const std::vector<SplineCrossing>& crossings) {
     ModelData model;
     if (spline.segments() == 0) return model;
     const SplineLook& look = spline.look;
@@ -398,22 +489,38 @@ ModelData splineRoadMesh(const Spline& spline, const GroundHeight& ground) {
         if (len > 1e-4f) last = s / len;
         across[k] = last;
     }
+    // The roads it meets: where it gives way, its middle lies on the other road (that bit of it is left out).
+    std::vector<SplineRoadLine> others;
+    std::vector<bool> givesWay;
+    for (const SplineCrossing& c : crossings)
+        if (c.other && c.other != &spline && c.other->segments() > 0) {
+            others.push_back(splineRoadLineOf(*c.other));
+            givesWay.push_back(c.giveWay);
+        }
+    std::vector<uint8_t> under(n, 0);
+    bool lowered = false;
+    for (size_t k = 0; k < n; ++k)
+        for (size_t o = 0; o < others.size() && !under[k]; ++o)
+            if (givesWay[o] && splineOnRoadLine(others[o], splineFlat(mid[k]), 0.0f)) under[k] = 1;
+    for (size_t k = 0; k < n && !lowered; ++k) lowered = under[k] != 0;
+    if (lowered)
+        for (glm::vec3& m : mid) m.y -= 0.015f; // under the other road's edge, never level with it
     ModelMesh mesh;
     mesh.name = "road";
     mesh.material = 0;
-    auto vertex = [&](const glm::vec3& p, const glm::vec3& normal, const glm::vec2& uv) {
+    auto vertex = [](ModelMesh& into, const glm::vec3& p, const glm::vec3& normal, const glm::vec2& uv) {
         ModelVertex v;
         v.position = p;
         v.normal = normal;
         v.uv = uv;
-        mesh.vertices.push_back(v);
-        return uint32_t(mesh.vertices.size() - 1);
+        into.vertices.push_back(v);
+        return uint32_t(into.vertices.size() - 1);
     };
     const float uvM = std::max(look.uvMetres, 0.05f);
     std::vector<uint32_t> leftTop(n), rightTop(n), leftEdgeTop(n), leftEdgeLow(n), rightEdgeTop(n), rightEdgeLow(n);
     std::vector<glm::vec3> up(n);
     for (size_t k = 0; k < n; ++k) {
-        // Its slope from the splineNeighbours (after the ground moved them), so a road up a hill faces the sky the right way.
+        // Its slope from the neighbours (after the ground moved them), so a road up a hill faces the sky the right way.
         const glm::vec3 fwd = mid[std::min(k + 1, n - 1)] - mid[k > 0 ? k - 1 : 0];
         glm::vec3 nrm = glm::cross(fwd, across[k]);
         if (nrm.y < 0.0f) nrm = -nrm;
@@ -421,20 +528,56 @@ ModelData splineRoadMesh(const Spline& spline, const GroundHeight& ground) {
         up[k] = len > 1e-6f ? nrm / len : glm::vec3(0.0f, 1.0f, 0.0f);
         const float half = samples[k].width * 0.5f, v = samples[k].distance / uvM;
         const glm::vec3 l = mid[k] - across[k] * half, r = mid[k] + across[k] * half, down(0.0f, look.thickness, 0.0f);
-        leftTop[k] = vertex(l, up[k], glm::vec2(0.0f, v));
-        rightTop[k] = vertex(r, up[k], glm::vec2(1.0f, v));
+        leftTop[k] = vertex(mesh, l, up[k], glm::vec2(0.0f, v));
+        rightTop[k] = vertex(mesh, r, up[k], glm::vec2(1.0f, v));
         if (look.thickness > 0.0f) {
-            leftEdgeTop[k] = vertex(l, -across[k], glm::vec2(0.0f, v));
-            leftEdgeLow[k] = vertex(l - down, -across[k], glm::vec2(look.thickness / uvM, v));
-            rightEdgeTop[k] = vertex(r, across[k], glm::vec2(0.0f, v));
-            rightEdgeLow[k] = vertex(r - down, across[k], glm::vec2(look.thickness / uvM, v));
+            leftEdgeTop[k] = vertex(mesh, l, -across[k], glm::vec2(0.0f, v));
+            leftEdgeLow[k] = vertex(mesh, l - down, -across[k], glm::vec2(look.thickness / uvM, v));
+            rightEdgeTop[k] = vertex(mesh, r, across[k], glm::vec2(0.0f, v));
+            rightEdgeLow[k] = vertex(mesh, r - down, across[k], glm::vec2(look.thickness / uvM, v));
         }
     }
     for (size_t k = 0; k + 1 < n; ++k) {
+        if (under[k] && under[k + 1]) continue; // on the road it gives way to: that one's surface is there
         roadQuadFacing(mesh, leftTop[k], rightTop[k], rightTop[k + 1], leftTop[k + 1], up[k]);
         if (look.thickness > 0.0f) {
             roadQuadFacing(mesh, leftEdgeTop[k], leftEdgeTop[k + 1], leftEdgeLow[k + 1], leftEdgeLow[k], -across[k]);
             roadQuadFacing(mesh, rightEdgeTop[k], rightEdgeLow[k], rightEdgeLow[k + 1], rightEdgeTop[k + 1], across[k]);
+        }
+    }
+    // The pavements: a kerb face up from the road's edge, a flat top out to the pavement's width, a face down outside.
+    ModelMesh walk;
+    walk.name = "pavement";
+    walk.material = 1;
+    if (look.pavement > 0.0f) {
+        const float pw = look.pavement;
+        const glm::vec3 lift(0.0f, look.kerb, 0.0f), drop(0.0f, look.kerb + look.thickness, 0.0f);
+        for (const float side : { -1.0f, 1.0f }) {
+            std::vector<uint8_t> blocked(n, 0); // this bit of pavement would lie on a road (or on the pavement of one it gives way to)
+            for (size_t k = 0; k < n; ++k) {
+                const glm::vec2 centre = splineFlat(mid[k] + across[k] * side * (samples[k].width * 0.5f + pw * 0.5f));
+                for (size_t o = 0; o < others.size() && !blocked[k]; ++o)
+                    if (splineOnRoadLine(others[o], centre, givesWay[o] ? others[o].pavement : 0.0f)) blocked[k] = 1;
+            }
+            std::vector<uint32_t> in(n), out(n), kerbLow(n), kerbTop(n), outTop(n), outLow(n);
+            for (size_t k = 0; k < n; ++k) {
+                const glm::vec3 dir = across[k] * side;
+                const glm::vec3 edge = mid[k] + dir * (samples[k].width * 0.5f), rim = edge + dir * pw;
+                const float v = samples[k].distance / uvM;
+                in[k] = vertex(walk, edge + lift, up[k], glm::vec2(0.0f, v));
+                out[k] = vertex(walk, rim + lift, up[k], glm::vec2(pw / uvM, v));
+                kerbLow[k] = vertex(walk, edge, -dir, glm::vec2(0.0f, v));
+                kerbTop[k] = vertex(walk, edge + lift, -dir, glm::vec2(look.kerb / uvM, v));
+                outTop[k] = vertex(walk, rim + lift, dir, glm::vec2(0.0f, v));
+                outLow[k] = vertex(walk, rim + lift - drop, dir, glm::vec2((look.kerb + look.thickness) / uvM, v));
+            }
+            for (size_t k = 0; k + 1 < n; ++k) {
+                if (blocked[k] || blocked[k + 1]) continue; // a junction: the other road goes through here
+                const glm::vec3 dir = across[k] * side;
+                roadQuadFacing(walk, in[k], out[k], out[k + 1], in[k + 1], up[k]);
+                roadQuadFacing(walk, kerbLow[k], kerbTop[k], kerbTop[k + 1], kerbLow[k + 1], -dir);
+                roadQuadFacing(walk, outTop[k], outLow[k], outLow[k + 1], outTop[k + 1], dir);
+            }
         }
     }
     ModelMaterial mat;
@@ -443,15 +586,68 @@ ModelData splineRoadMesh(const Spline& spline, const GroundHeight& ground) {
     mat.roughness = 0.9f;
     mat.albedoTexture = look.texture;
     model.materials.push_back(mat);
-    glm::vec3 lo(mesh.vertices.front().position), hi(lo);
-    for (const ModelVertex& v : mesh.vertices) {
-        lo = glm::min(lo, v.position);
-        hi = glm::max(hi, v.position);
-    }
+    bool first = true;
+    glm::vec3 lo(0.0f), hi(0.0f);
+    for (const ModelMesh* m : { &mesh, &walk })
+        for (const uint32_t i : m->indices) {
+            const glm::vec3 p = m->vertices[i].position;
+            lo = first ? p : glm::min(lo, p);
+            hi = first ? p : glm::max(hi, p);
+            first = false;
+        }
     model.boundsMin = lo;
     model.boundsMax = hi;
     model.meshes.push_back(std::move(mesh));
+    if (!walk.indices.empty()) {
+        ModelMaterial slabs;
+        slabs.name = "pavement";
+        slabs.baseColor = look.pavementColour;
+        slabs.roughness = 0.85f;
+        model.materials.push_back(slabs);
+        model.meshes.push_back(std::move(walk));
+    }
     return model;
+}
+
+std::vector<SplinePlace> splinePropPlaces(const Spline& spline, const SplineProps& props, const GroundHeight& ground) {
+    std::vector<SplinePlace> out;
+    if (spline.segments() == 0 || !(props.spacing >= 0.25f)) return out;
+    const std::vector<SplineSample> samples = spline.sample(0.25f);
+    if (samples.size() < 2) return out;
+    const float total = samples.back().distance;
+    std::vector<int> sides;
+    if (props.side != "right") sides.push_back(-1);
+    if (props.side != "left") sides.push_back(1);
+    size_t k = 0, index = 0;
+    for (float d = std::max(0.0f, props.startAt); d <= total + 1e-3f; d += props.spacing, ++index) {
+        while (k + 2 < samples.size() && samples[k + 1].distance < d) ++k;
+        const SplineSample &a = samples[k], &b = samples[k + 1];
+        const float span = std::max(b.distance - a.distance, 1e-6f), t = std::clamp((d - a.distance) / span, 0.0f, 1.0f);
+        const glm::vec3 at = glm::mix(a.at, b.at, t);
+        glm::vec3 along = glm::mix(a.along, b.along, t);
+        along.y = 0.0f;
+        if (glm::length(along) < 1e-5f) along = glm::vec3(0.0f, 0.0f, 1.0f);
+        along = glm::normalize(along);
+        const glm::vec3 left(along.z, 0.0f, -along.x); // on your left walking along it
+        const float reach = (a.width + (b.width - a.width) * t) * 0.5f + spline.look.pavement + props.offset;
+        const float facing = glm::degrees(std::atan2(-along.x, -along.z)); // yaw 0 faces -z
+        for (const int side : sides) {
+            SplinePlace p;
+            p.side = side;
+            p.at = at + (side < 0 ? left : -left) * reach;
+            float y = p.at.y;
+            if (ground && ground(p.at.x, p.at.z, y)) p.at.y = y;
+            // The same random turn every time for the same seed, copy and side.
+            uint32_t h = props.seed * 2654435761u ^ uint32_t(index) * 40503u ^ uint32_t(side + 2) * 97u;
+            h ^= h >> 15;
+            h *= 2246822519u;
+            h ^= h >> 13;
+            const float random = (float(h & 0xffffu) / 65535.0f * 2.0f - 1.0f) * props.randomTurn;
+            p.yawDegrees = facing + (side < 0 ? -props.turn : props.turn) + random;
+            out.push_back(p);
+        }
+    }
+    return out;
 }
 
 std::vector<glm::vec3> catmullRomThrough(const std::vector<glm::vec3>& pts, bool closed, float spacing, const glm::vec3& measure) {

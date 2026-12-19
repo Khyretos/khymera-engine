@@ -2584,7 +2584,9 @@ View > Paths draws roads, dirt tracks and pavements as curves over the scene: **
 ground > **Start a path here**), then click the ground point by point (near the line: a point in between; Esc stops).
 Drag a point, its two curve handles (cyan) or its width knob (yellow); Del deletes the picked point; each change is one
 undo step. **Bake road** makes a solid road model in the scene (`paths/<scene>_<path>.obj`, an exact collider), and
-**Level the ground** flattens the terrain under it (a terrain edit). The paths are kept beside the scene
+**Level the ground** flattens the terrain under it (a terrain edit). Kind **street** adds a pavement and kerb each side;
+**Bake all roads** joins roads that meet (the narrower gives way, no overlap); **Along it** places rows of any Assets
+model (lamps, fences) along the path as ordinary scene models. The paths are kept beside the scene
 (`paths/<scene>.paths.json`) and Save writes them with it; scripts read them with `spline.path`. See docs/PATHS.md.
 
 ## The Terrain panel (task 63)

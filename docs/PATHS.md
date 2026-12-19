@@ -24,8 +24,8 @@ table `spline` (engine/src/ScriptSpline.cpp, docs/api/lua/spline.yaml). Test: te
 
 ## The road it makes
 
-The **Road** section of the panel: **Kind** (road: dark asphalt; path: a narrow dirt track; pavement: light slabs a
-kerb's height up), **Colour**, **Picture** (a .png in the game's folder laid along it, repeating every **Repeat every**
+The **Road** section of the panel: **Kind** (road: dark asphalt; street: the road with a 2 m pavement and a kerb each
+side; path: a narrow dirt track; pavement: light slabs a kerb's height up), **Colour**, **Picture** (a .png in the game's folder laid along it, repeating every **Repeat every**
 metres), **Above the ground** (no flicker with the ground under it), **Edge depth** (its sides reach down this far, so
 it meets sloping ground with no gap), **Lie on the ground** (each bit of the road on what stands still under it, looked
 for from just above the curve, so a roof or a tree above is not taken for the ground).
@@ -33,6 +33,32 @@ for from just above the curve, so a roof or a tree above is not taken for the gr
 **Bake road** writes `paths/<scene>_<path>.obj` (and its .mtl) in the game's folder and places it in the scene as a
 model named `Road <path>`, solid with its exact shape (an Exact body in interactions.json). Baking again swaps the
 scene's road for the new one. One undo step. Save (Ctrl+S) keeps the road with the scene.
+
+**Pavement each side** (0: none) gives the road a raised pavement along both sides, this wide, with an upright
+**Kerb height** face where it meets the road and its own **Pavement colour** (a second material in the baked model).
+
+## Where roads meet
+
+**Bake all roads** bakes every path's road at once, each knowing the others. Where two roads meet or cross, the
+narrower one gives way (of two as wide, the one later in the list): it stops at the wider road's edge and lies 1.5 cm
+lower, so the two never overlap in one plane (no z-fight), and its pavement stops at the wider road's pavement. The
+wider road's pavement opens where the narrower road comes in. A T-junction, a crossroads and a road crossing a path all
+work the same way. Bake road alone also leaves room for the paths it meets, but bakes only the picked one: after
+changing a junction, Bake all roads. One undo step for all of them.
+
+## Props along a path
+
+The **Along it** section places rows of any model from the Assets panel along the path: street lamps, fence posts,
+bollards, trees. **+ Add a row of props** starts a row with the asset picked in Assets (**Use the picked asset** takes
+another). Per row: **Every** (metres between copies), **Out from the edge** (past the road's edge and its pavement;
+negative: in over the road), **First after** (metres along before the first), **Side** (both, left or right; left is on
+your left walking from the first point), **Turn** (degrees from facing along the path; 90 faces the road) and **Random
+turn** (up to that many degrees either way, the same every time). Each copy stands with its bottom on the ground.
+
+**Place** puts the row in the scene as ordinary scene models named `<model> N (<path>)`: each one is picked, moved,
+hidden and deleted on its own, and Save keeps them like anything placed by hand. **Place again** swaps the row's
+earlier copies for new ones (a copy deleted by hand stays deleted); **Remove** takes the row's copies away. One undo
+step each. The path keeps which copies its rows placed (`placed` in the paths file).
 
 **Level the ground** (needs `terrain.create` land) flattens the land under the path, across its width and half a metre
 more, to the heights of its points: a terrain edit, one undo step, kept by Save as any terrain brush stroke. Bake road
@@ -53,12 +79,14 @@ not read is left alone (Save refuses to write over it) and the panel says why.
     { "name": "Main street", "closed": false,
       "look": { "preset": "road", "colour": [0.17, 0.17, 0.19], "thickness": 0.25, "lift": 0.04, "uvMetres": 4, "followGround": true },
       "points": [ { "at": [0, 0, 0], "width": 7 }, { "at": [30, 0.4, 2], "width": 7, "handle": [8, 0, 3] } ],
+      "props": [ { "asset": "POLYGON_Town/SM_Prop_LightPole_01", "spacing": 14, "offset": 0.5, "startAt": 0, "side": "both",
+                   "turn": 90, "randomTurn": 0, "seed": 1, "placed": ["editor#13", "editor#14"] } ],
       "baked": "editor#12" }
   ]
 }
 ```
 
-A point with `handle` has its own curve handle (out of the point; the handle in is its mirror); one without is smooth.
+A street's look also has `pavement` (metres each side), `kerb` and `pavementColour`. A point with `handle` has its own curve handle (out of the point; the handle in is its mirror); one without is smooth.
 
 ## The curve
 
@@ -80,13 +108,14 @@ local road = spline.path("Main street", 1) -- {name, closed, length, points, wid
 
 ## Proof runs
 
-`KHY_EDITOR_PATHS_STEP=show,new,add:<x> <y> <z>,...,width:<m>,loop,bake,level,save,pick:<n>`: one step every 60
-frames once the game's scripts are up. `add` puts the point on what stands under x z. Only on a scratch copy of a game:
+`KHY_EDITOR_PATHS_STEP=show,new,add:<x> <y> <z>,...,width:<m>,loop,look:<kind>,bake,bakeall,props:<asset> <every> <side>,level,save,pick:<n>`:
+one step every 60 frames once the game's scripts are up. `add` puts the point on what stands under x z; `look:street`
+gives the picked path the street kind; `props:` adds a row to the picked path and places it. Only on a scratch copy of a game:
 `save` saves the scene as Ctrl+S does.
 
 ## Not yet
 
-Streams, retaining walls, lamps and fences spaced along a path, path tags for AI, and junctions where two roads meet
-are later patches (G781 steps 3+). A road follows the ground but does not cut into it: Level the ground does that as a
+Streams, retaining walls and path tags for AI are the next patch (G781 step 4). Roads join cleanly where they meet,
+but a junction has no rounded kerb corner: the pavements end square at the other road's pavement edge. A road follows the ground but does not cut into it: Level the ground does that as a
 terrain edit. The road's undo after baking over an earlier one brings the earlier copy back with the new mesh (the file
 was written over), as the Level panel's Bake into scene does.

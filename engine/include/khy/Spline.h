@@ -8,6 +8,7 @@
 #include <glm/glm.hpp>
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -40,17 +41,45 @@ struct SplineSample {
 
 // How a baked road looks and lies: its colour (or picture), how thick its edges are and how it meets the ground.
 struct SplineLook {
-    std::string preset = "road"; // the preset it came from: "road", "path" or "pavement" (splineLookPreset)
+    std::string preset = "road"; // the preset it came from: "road", "street", "path" or "pavement" (splineLookPreset)
     glm::vec3 colour{ 0.17f, 0.17f, 0.19f };
     std::string texture;     // a picture laid along it ("" = the colour), relative to the game's folder or absolute
     float thickness = 0.25f; // how far its edges reach down (hides the seam where it meets sloping ground)
     float lift = 0.04f;      // how far above the ground its top lies (no flicker with the ground under it)
     float uvMetres = 4.0f;   // the picture repeats every this many metres along it
     bool followGround = true; // the road lies on what is under it, not on the straight line between its points
+    // A pavement along each side (G781 step 3): this wide (0: none), its top this far above the road, a kerb face where it
+    // meets the road. Its own material, so it can be another colour.
+    float pavement = 0.0f;
+    float kerb = 0.12f;
+    glm::vec3 pavementColour{ 0.55f, 0.55f, 0.53f };
 };
 
-// A preset look by name: "road" (dark asphalt), "path" (a narrow dirt track) or "pavement" (light grey slabs). Any
-// other name gives the road.
+// A row of props along a path (G781 step 3: street lamps, fence posts, bollards): one copy of `asset` every `spacing`
+// metres, `offset` metres out from the road's edge (past its pavement; negative: in over the road), on one side or both.
+// The editor places them as ordinary scene models, each one picked, moved and deleted on its own.
+struct SplineProps {
+    std::string asset;              // as the Assets panel names it ("POLYGON_Town/SM_Prop_LightPole_01")
+    float spacing = 12.0f;          // metres between copies along the path
+    float offset = 0.5f;            // metres out from the edge
+    float startAt = 0.0f;           // metres along the path before the first
+    std::string side = "both";      // "left", "right" or "both" (left: on your left walking from the first point)
+    float turn = 0.0f;              // degrees about up added to facing along the path (90: the left row faces the road)
+    float randomTurn = 0.0f;        // up to this many degrees either way, the same every time for the same seed
+    uint32_t seed = 1;
+    std::vector<std::string> placed; // the scene copies the editor placed last (its keys): placing again swaps them
+};
+
+// Where one prop of a row stands: its place (on the ground when there is some) and its turn about up in degrees (as
+// models.spawn's yaw: 0 faces -z), and the side it is on (-1 left, 1 right).
+struct SplinePlace {
+    glm::vec3 at{ 0.0f };
+    float yawDegrees = 0.0f;
+    int side = 1;
+};
+
+// A preset look by name: "road" (dark asphalt), "street" (the road with a 2 m pavement and kerb each side), "path" (a
+// narrow dirt track) or "pavement" (light grey slabs). Any other name gives the road.
 SplineLook splineLookPreset(const std::string& name);
 
 // A path: points joined by cubic curves (Bezier, the handles from the points), open or closed into a loop.
@@ -58,6 +87,8 @@ struct Spline {
     std::vector<SplinePoint> points;
     bool closed = false;
     SplineLook look;
+    // Rows of props along it (lamps, fences), placed by the editor as scene models.
+    std::vector<SplineProps> props;
     // The scene model the last Bake made of it (the editor's key, "editor#12"), "" when not baked: baking again swaps it.
     std::string baked;
 
@@ -77,6 +108,8 @@ struct Spline {
     std::vector<SplineSample> sample(float spacing) const;
     // The curve's length in metres.
     float length() const;
+    // The widest point's width.
+    float widest() const;
     // The sample nearest `p` (all three axes): false when there is no curve. `spacing` sets how fine the search is.
     bool nearest(const glm::vec3& p, SplineSample& out, float spacing = 0.25f) const;
     // A new point on the curve at `t` of `segment` (the curve keeps its shape where the handles are smooth); returns its
@@ -111,11 +144,27 @@ std::filesystem::path scenePathsFile(const std::filesystem::path& game, const st
 // sample when followGround is on.
 using GroundHeight = std::function<bool(float x, float z, float& y)>;
 
+// Another road a road meets (G781 step 3: junctions and crossings). Where the two overlap, the one that gives way leaves
+// its surface and edges out (and lies 1.5 cm lower, so the strip it keeps under the other's edge never flickers); a
+// pavement is left out wherever it would lie on either road, and also on the other's pavement when this one gives way.
+struct SplineCrossing {
+    const Spline* other = nullptr;
+    bool giveWay = false; // true: this road gives way to `other` (the editor: the narrower one, else the later one)
+};
+
 // The road a path makes: one mesh in world space (the top, then an edge down each side, closed loops joined), one
 // material (look's colour and texture), u across (0 left, 1 right) and v along (distance / uvMetres). Samples about
 // half the narrowest width apart (0.5 to 2 m). With `ground` and followGround, each sample lies at the ground there plus
 // lift; else at the curve's height plus lift. Empty (no meshes) with fewer than two points.
-ModelData splineRoadMesh(const Spline& spline, const GroundHeight& ground = {});
+// With look.pavement, a second mesh and material: the pavements, a kerb face where each meets the road. `crossings`: the
+// other roads it meets (SplineCrossing).
+ModelData splineRoadMesh(const Spline& spline, const GroundHeight& ground = {}, const std::vector<SplineCrossing>& crossings = {});
+
+// Where a row of props stands along a path: every `spacing` metres from `startAt` to the end, beside the road's edge (its
+// width there and its pavement) plus `offset`, on the ground when `ground` finds it. Facing along the path, turned by
+// `turn` (the right row turned the other way, so both face the road at 90) and a random turn from the seed. Empty with no
+// curve or a spacing under 0.25 m.
+std::vector<SplinePlace> splinePropPlaces(const Spline& spline, const SplineProps& props, const GroundHeight& ground = {});
 
 // The points of a centripetal Catmull-Rom curve through `points`, about `spacing` apart (at least 4 per span), the
 // racing game's track maths shared: open (the ends held straight; the last point added) or closed (back to the first,

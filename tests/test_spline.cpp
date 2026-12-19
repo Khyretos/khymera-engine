@@ -10,6 +10,7 @@
 #include <lua.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -283,6 +284,211 @@ TEST(Spline, TheRoadLiesOnTheGroundAsWideAsThePath) {
     EXPECT_LT(flat.meshes[0].vertices.size(), mesh.vertices.size());
     // Fewer than two points: nothing.
     EXPECT_TRUE(splineRoadMesh(through({ { 0, 0, 0 } })).meshes.empty());
+}
+
+namespace {
+
+// Every triangle of a mesh, as its three corners.
+std::vector<std::array<glm::vec3, 3>> splineTriangles(const ModelMesh& m) {
+    std::vector<std::array<glm::vec3, 3>> out;
+    for (size_t i = 0; i + 2 < m.indices.size(); i += 3)
+        out.push_back({ m.vertices[m.indices[i]].position, m.vertices[m.indices[i + 1]].position, m.vertices[m.indices[i + 2]].position });
+    return out;
+}
+
+float splineTopY(const ModelMesh& m) {
+    float y = -1e9f;
+    for (const auto& t : splineTriangles(m))
+        for (const glm::vec3& p : t) y = std::max(y, p.y);
+    return y;
+}
+
+// a - b in degrees, folded into -180..180.
+float splineTurnApart(float a, float b) {
+    float d = std::fmod(a - b, 360.0f);
+    if (d > 180.0f) d -= 360.0f;
+    if (d < -180.0f) d += 360.0f;
+    return d;
+}
+
+} // namespace
+
+TEST(Spline, AStreetHasAKerbAndAPavementEachSide) {
+    Spline s = through({ { 0, 0, 0 }, { 20, 0, 0 } }, 6.0f);
+    s.look = splineLookPreset("street");
+    ASSERT_GT(s.look.pavement, 0.0f);
+    const ModelData m = splineRoadMesh(s);
+    ASSERT_EQ(m.meshes.size(), 2u);
+    ASSERT_EQ(m.materials.size(), 2u);
+    EXPECT_EQ(m.meshes[1].name, "pavement");
+    EXPECT_EQ(m.meshes[1].material, 1u);
+    expectNear(m.materials[1].baseColor, s.look.pavementColour);
+    // The road at its lift, the pavement a kerb higher, out to the pavement's width each side.
+    EXPECT_NEAR(splineTopY(m.meshes[0]), s.look.lift, 1e-4f);
+    EXPECT_NEAR(splineTopY(m.meshes[1]), s.look.lift + s.look.kerb, 1e-4f);
+    EXPECT_NEAR(m.boundsMax.z - m.boundsMin.z, 6.0f + 2.0f * s.look.pavement, 1e-3f);
+    EXPECT_NEAR(m.boundsMax.y, s.look.lift + s.look.kerb, 1e-4f);
+    // The kerb: upright faces along the road's edges (|z| = 3), facing the road; the pavement's top faces the sky.
+    size_t kerb = 0, top = 0;
+    for (const auto& t : splineTriangles(m.meshes[1])) {
+        const glm::vec3 n = glm::cross(t[1] - t[0], t[2] - t[0]);
+        const bool atEdge = std::abs(std::abs(t[0].z) - 3.0f) < 1e-3f && std::abs(std::abs(t[1].z) - 3.0f) < 1e-3f &&
+                            std::abs(std::abs(t[2].z) - 3.0f) < 1e-3f;
+        if (atEdge && std::abs(n.y) < 1e-4f) {
+            EXPECT_LT(n.z * t[0].z, 0.0f); // towards the road
+            ++kerb;
+        }
+        if (std::abs(t[0].y - splineTopY(m.meshes[1])) < 1e-4f && std::abs(t[1].y - t[0].y) < 1e-4f && std::abs(t[2].y - t[0].y) < 1e-4f) {
+            EXPECT_GT(n.y, 0.0f);
+            ++top;
+        }
+    }
+    EXPECT_GE(kerb, 4u);
+    EXPECT_GE(top, 4u);
+    // No pavement: one mesh, as before.
+    s.look.pavement = 0.0f;
+    EXPECT_EQ(splineRoadMesh(s).meshes.size(), 1u);
+}
+
+TEST(Spline, AT_JunctionJoinsWithNoOverlap) {
+    // A wide street along x and a narrower one coming in from +z, ending on the wide one's middle.
+    Spline major = through({ { -30, 0, 0 }, { 30, 0, 0 } }, 8.0f);
+    Spline minor = through({ { 0, 0, 30 }, { 0, 0, 0 } }, 4.0f);
+    major.look = splineLookPreset("street");
+    minor.look = splineLookPreset("street");
+    EXPECT_FLOAT_EQ(major.widest(), 8.0f);
+    const ModelData minorAlone = splineRoadMesh(minor);
+    const ModelData majorAlone = splineRoadMesh(major);
+    const ModelData minorMet = splineRoadMesh(minor, {}, { { &major, true } });
+    const ModelData majorMet = splineRoadMesh(major, {}, { { &minor, false } });
+    // The one giving way stops at the wide road's edge (|z| 4) and lies a little lower, so the two never share a plane.
+    EXPECT_NEAR(splineTopY(majorMet.meshes[0]), major.look.lift, 1e-4f);
+    EXPECT_LT(splineTopY(minorMet.meshes[0]), major.look.lift - 0.01f);
+    EXPECT_LT(minorMet.meshes[0].indices.size(), minorAlone.meshes[0].indices.size());
+    float reach = 1e9f;
+    for (const auto& t : splineTriangles(minorMet.meshes[0])) {
+        const float far = std::max({ std::abs(t[0].z), std::abs(t[1].z), std::abs(t[2].z) });
+        EXPECT_GT(far, 3.9f) << "a bit of the narrow road lies inside the wide one";
+        for (const glm::vec3& p : t) reach = std::min(reach, std::abs(p.z));
+    }
+    EXPECT_LE(reach, 4.0f + 1e-3f) << "the narrow road stops short of the wide one (a gap)";
+    // The wide road's pavement opens where the narrow road comes in (|x| < 2 at z 4..6), and stays shut on the other side.
+    auto pavementAt = [](const ModelData& m, float x, float z) {
+        for (const auto& t : splineTriangles(m.meshes[1])) {
+            const glm::vec3 c = (t[0] + t[1] + t[2]) / 3.0f;
+            if (std::abs(c.x - x) < 1.5f && std::abs(c.z - z) < 1.0f) return true;
+        }
+        return false;
+    };
+    EXPECT_TRUE(pavementAt(majorAlone, 0.0f, 5.0f));
+    EXPECT_FALSE(pavementAt(majorMet, 0.0f, 5.0f));
+    EXPECT_TRUE(pavementAt(majorMet, 0.0f, -5.0f));
+    EXPECT_TRUE(pavementAt(majorMet, 10.0f, 5.0f));
+    // The narrow road's pavement stops at the wide road's pavement edge (|z| 6): nothing of it on the wide road.
+    ASSERT_EQ(minorMet.meshes.size(), 2u);
+    for (const auto& t : splineTriangles(minorMet.meshes[1]))
+        for (const glm::vec3& p : t) EXPECT_GT(std::abs(p.z), 5.9f);
+    EXPECT_TRUE(pavementAt(minorMet, 3.0f, 10.0f));
+    // A road given itself, or one with no points, changes nothing.
+    EXPECT_EQ(splineRoadMesh(minor, {}, { { &minor, true }, { nullptr, true } }).meshes[0].indices.size(), minorAlone.meshes[0].indices.size());
+}
+
+TEST(Spline, PropsStandInRowsAlongThePath) {
+    Spline s = through({ { 0, 0, 0 }, { 45, 0, 0 } }, 6.0f);
+    s.look = splineLookPreset("street"); // 2 m pavement each side
+    SplineProps row;
+    row.asset = "POLYGON_Town/SM_Prop_LightPole_01";
+    row.spacing = 10.0f;
+    row.offset = 0.5f;
+    row.turn = 90.0f;
+    const GroundHeight ground = [](float, float, float& y) {
+        y = 2.0f;
+        return true;
+    };
+    const std::vector<SplinePlace> both = splinePropPlaces(s, row, ground);
+    ASSERT_EQ(both.size(), 10u); // at 0, 10, 20, 30, 40 m, each side
+    for (const SplinePlace& p : both) {
+        EXPECT_NEAR(p.at.y, 2.0f, 1e-5f);
+        // Out past the road (3 m) and its pavement (2 m) by the offset: left of +x is -z.
+        EXPECT_NEAR(p.at.z, p.side < 0 ? -5.5f : 5.5f, 1e-3f);
+        // Turned 90 from facing along: each faces the road (yaw 0 faces -z).
+        EXPECT_NEAR(splineTurnApart(p.yawDegrees, p.side < 0 ? 180.0f : 0.0f), 0.0f, 1e-2f);
+    }
+    EXPECT_NEAR(both[2].at.x, 10.0f, 1e-2f);
+    row.side = "left";
+    row.startAt = 5.0f;
+    const std::vector<SplinePlace> left = splinePropPlaces(s, row, {});
+    ASSERT_EQ(left.size(), 5u); // 5, 15, 25, 35, 45
+    for (const SplinePlace& p : left) {
+        EXPECT_EQ(p.side, -1);
+        EXPECT_LT(p.at.z, 0.0f);
+    }
+    EXPECT_NEAR(left[0].at.x, 5.0f, 1e-2f);
+    // A random turn: within its reach, the same every time for one seed, another for another seed.
+    row.randomTurn = 20.0f;
+    const std::vector<SplinePlace> a = splinePropPlaces(s, row, {}), again = splinePropPlaces(s, row, {});
+    row.seed = 7;
+    const std::vector<SplinePlace> other = splinePropPlaces(s, row, {});
+    ASSERT_EQ(a.size(), left.size());
+    bool differs = false;
+    for (size_t i = 0; i < a.size(); ++i) {
+        EXPECT_LE(std::abs(splineTurnApart(a[i].yawDegrees, left[i].yawDegrees)), 20.0f + 1e-3f);
+        EXPECT_FLOAT_EQ(a[i].yawDegrees, again[i].yawDegrees);
+        differs = differs || std::abs(splineTurnApart(a[i].yawDegrees, other[i].yawDegrees)) > 0.5f;
+    }
+    EXPECT_TRUE(differs);
+    // Nothing for a path of one point or a spacing of nothing.
+    EXPECT_TRUE(splinePropPlaces(through({ { 0, 0, 0 } }), row, {}).empty());
+    row.spacing = 0.0f;
+    EXPECT_TRUE(splinePropPlaces(s, row, {}).empty());
+}
+
+TEST(Spline, PathsFileKeepsPavementsAndRowsOfProps) {
+    std::vector<NamedSpline> paths(1);
+    paths[0].name = "High street";
+    paths[0].spline = through({ { 0, 0, 0 }, { 30, 0, 0 } }, 7.0f);
+    paths[0].spline.look = splineLookPreset("street");
+    paths[0].spline.look.kerb = 0.15f;
+    paths[0].spline.look.pavementColour = glm::vec3(0.6f, 0.5f, 0.4f);
+    SplineProps row;
+    row.asset = "POLYGON_Town/SM_Prop_LightPole_01";
+    row.spacing = 14.0f;
+    row.offset = -0.25f;
+    row.startAt = 3.0f;
+    row.side = "right";
+    row.turn = 90.0f;
+    row.randomTurn = 5.0f;
+    row.seed = 42;
+    row.placed = { "editor#3", "editor#4" };
+    paths[0].spline.props.push_back(row);
+    std::vector<NamedSpline> back;
+    ASSERT_TRUE(splinesFromJson(splinesToJson(paths), back));
+    ASSERT_EQ(back.size(), 1u);
+    const Spline& s = back[0].spline;
+    EXPECT_NEAR(s.look.pavement, 2.0f, 1e-5f);
+    EXPECT_NEAR(s.look.kerb, 0.15f, 1e-5f);
+    expectNear(s.look.pavementColour, { 0.6f, 0.5f, 0.4f });
+    ASSERT_EQ(s.props.size(), 1u);
+    const SplineProps& r = s.props[0];
+    EXPECT_EQ(r.asset, row.asset);
+    EXPECT_NEAR(r.spacing, 14.0f, 1e-5f);
+    EXPECT_NEAR(r.offset, -0.25f, 1e-5f);
+    EXPECT_NEAR(r.startAt, 3.0f, 1e-5f);
+    EXPECT_EQ(r.side, "right");
+    EXPECT_NEAR(r.turn, 90.0f, 1e-5f);
+    EXPECT_NEAR(r.randomTurn, 5.0f, 1e-5f);
+    EXPECT_EQ(r.seed, 42u);
+    EXPECT_EQ(r.placed, row.placed);
+    // A street with its pavement taken away stays without one (not the preset's 2 m again).
+    paths[0].spline.look.pavement = 0.0f;
+    ASSERT_TRUE(splinesFromJson(splinesToJson(paths), back));
+    EXPECT_EQ(back[0].spline.look.pavement, 0.0f);
+    // A row that is not an object, or a side that is not one: refused, or read as both.
+    std::string why;
+    EXPECT_FALSE(splinesFromJson("{\"paths\": [{\"name\": \"x\", \"points\": [], \"props\": [3]}]}", back, &why));
+    EXPECT_NE(why.find("props"), std::string::npos);
+    ASSERT_TRUE(splinesFromJson("{\"paths\": [{\"name\": \"x\", \"points\": [], \"props\": [{\"side\": \"up\"}]}]}", back));
+    EXPECT_EQ(back[0].spline.props[0].side, "both");
 }
 
 TEST(Spline, TheRacingTrackCurveIsExactlyAsItWas) {
