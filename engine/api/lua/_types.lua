@@ -118,6 +118,7 @@ function Asset:as(what) end
 ---| "Contact" # Two physics bodies touched; e has a, b, speed, materialA, materialB and pos.
 ---| "FastenerLetGo" # A nail, screw, bolt, strap or glue let go (pulled out, sheared, snapped or released).
 ---| "TreeFall" # A tree being felled (felling.chop) started to fall.
+---| "RagdollBump" # A ragdoll knocked or flung into another body passed the blow on.
 ---| "JointLetGo" # A joint (nail, screw, plaster, glue...) let go of two parts of a structure.
 ---| "Break" # A breakable object broke into pieces; gets its id.
 ---| "BreakableHit" # The hits of DebrisHit as (pos, velocity, h), for a game that wants where and how fast.

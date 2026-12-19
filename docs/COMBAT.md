@@ -363,6 +363,18 @@ view has Knock down, Light hit and Heavy hit buttons to try a tuning
 without a fight (a knockdown builds the ragdoll anew, so a changed rest
 bend or limit shows on the floor).
 
+Bodies react to each other (task 176, khy/RagdollBumps.h): a ragdoll
+knocked or flung into another body passes the blow on. Each frame the
+moving ragdolls' parts are checked against the bodies within 3 m (their
+ragdoll parts, or a standing capsule for a body the animation still
+has); a part that touches one while closing in faster than 1.5 m/s
+lands a hit on it with half that speed (at most 8 m/s), along the way
+the part moved, and the struck body's own rules decide: flinch, stagger
+or fall. One bump a body every 0.35 s, not one a frame while they
+touch. The `RagdollBump(body, by, r)` hook says so (`r.reaction`,
+`r.part`, `r.push`) for damage and sound; `ragdoll.add(body, {bump =
+false})` keeps a body out of it; `KHY_RAGDOLL_BUMPS=1` logs each.
+
 ## Around it
 
 - Animation: pick the clip from `Combatant::state()` and `currentAttack()`;

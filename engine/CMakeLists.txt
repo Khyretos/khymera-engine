@@ -256,6 +256,7 @@ set(ENGINE_SOURCES
     src/Inventory.cpp
     src/ProceduralAnim.cpp
     src/PoweredRagdoll.cpp
+    src/RagdollBumps.cpp
     src/ClimbWall.cpp
     src/AssetBundle.cpp
     src/CookedFile.cpp
@@ -955,6 +956,11 @@ if(KHY_UNITY_BUILD)
         third_party_impl/cgltf.cpp
         third_party_impl/stb_image.cpp
         third_party_impl/stb_image_write.cpp
+        src/Felling.cpp # task 180: private helpers (kPi, clipMesh, addFace...)
+        src/FellingWorld.cpp
+        src/ScriptFelling.cpp
+        src/VehicleFlex.cpp # task 200: private helpers (Tri, length2, smooth01...)
+        src/RagdollBumps.cpp # task 176: private helpers (onSegment...)
     )
     set_source_files_properties(${KHY_UNITY_SKIP} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
     set_target_properties(khy_engine PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 16)

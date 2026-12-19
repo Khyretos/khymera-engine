@@ -17,7 +17,7 @@ ragdoll = {}
 --- The body stays animated until it is hit. mass is the whole body in kg; tuning names the
 --- .ragdoll.json file (default "humanoid").
 ---@param body integer The model instance
----@param opts? {mass?: number, tuning?: string} How
+---@param opts? {mass?: number, tuning?: string, bump?: boolean} How
 ---@return boolean|nil ok true, or nil when the model has no humanoid skeleton
 ---@return string|nil why Why not
 function ragdoll.add(body, opts) end

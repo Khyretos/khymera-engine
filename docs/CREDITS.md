@@ -2232,6 +2232,7 @@ Ragdoll panel writes it) and ragdoll.setJoint. docs/COMBAT.md "Hit reactions".
 include "khy/Equipment.h"
 include "khy/PoweredRagdoll.h"
 include "khy/Ragdoll.h"
+include "khy/RagdollBumps.h"
 ```
 
 ## `engine/include/khy/ScriptStateMachine.h`
