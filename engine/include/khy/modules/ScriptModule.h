@@ -48,6 +48,7 @@
 #include "khy/EditorPanels.h"
 #include "khy/TuneScript.h"
 #include "khy/GameData.h"
+#include "khy/VehicleKinds.h"
 #include "khy/ScriptGameData.h"
 #include "khy/ScriptVM.h"
 #include "khy/VehicleModel.h"
@@ -715,6 +716,9 @@ public:
     ScriptPanels& scriptPanels() { return m_scriptPanels; }
     // data.*: the game's data files (khy/GameData.h), which the editor's Data panel edits; null before init.
     GameData* gameData() { return m_gameData.get(); }
+    // The game's kinds of vehicle from data/vehicles.json (G942, khy/VehicleKinds.h; vehicle.kinds and vehicle.spawnKind),
+    // read again whenever the file changed on disk since the last ask. Empty without the file.
+    const VehicleKinds& vehicleKinds();
     // Saves mods().list and loads and unloads scripts to match; false and `error` when it can't.
     [[nodiscard]] bool applyMods(std::string* error = nullptr);
     // The game's own folder: the one holding scriptsDir() (games/<game>
@@ -957,6 +961,7 @@ private:
         ModelModule::InstanceId from = 0;
         glm::mat4 fromAt{1.0f};
         std::string asset; // the interactions.json key of a vehicle spawned from a model's name
+        std::string kind;  // vehicle.spawnKind: its kind in data/vehicles.json ("" for vehicle.spawn's own)
         std::vector<interact::Shape> guesses; // khy::vehicleRiderShapes of its model
         bool towed = false;   // a trailer (khy::VehicleDesc::towed): vehicle.drive only brakes it
         int towedBy = 0;      // vehicle.hitch: the vehicle pulling it (0: none)
@@ -1036,6 +1041,9 @@ private:
         std::vector<TyreDrawn> tyres;
     };
     std::vector<ScriptVehicle> m_scriptVehicles;
+    VehicleKinds m_vehicleKinds;                          // data/vehicles.json as last read (vehicleKinds())
+    std::filesystem::path m_vehicleKindsFile;             // the file it came from ("" none)
+    std::filesystem::file_time_type m_vehicleKindsTime{}; // when that file was written
     /// One hit that cost a vehicle health (vehicle.hits).
     struct VehicleHit { int id; float speed, hurt; glm::vec3 point; };
     std::vector<VehicleHit> m_vehicleHits; // vehicle.hits(): the hits that cost health this frame (G438)

@@ -163,6 +163,7 @@ set(ENGINE_SOURCES
     src/EditorPanels.cpp
     src/GameData.cpp
     src/Teams.cpp
+    src/VehicleKinds.cpp
     src/Orders.cpp
     src/ToolWheel.cpp
     src/OrderScript.cpp

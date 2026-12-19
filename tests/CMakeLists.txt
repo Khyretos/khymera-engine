@@ -59,6 +59,7 @@ add_executable(khy_tests
     test_picking.cpp
     test_play_blocks.cpp
     test_orders.cpp
+    test_vehicle_kinds.cpp
     test_node_graph.cpp
     test_node_blocks.cpp
     test_node_variables.cpp

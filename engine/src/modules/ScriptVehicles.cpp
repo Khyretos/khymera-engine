@@ -6,6 +6,7 @@
 // seats the character itself (https://docs.godotengine.org/en/stable/classes/class_vehiclebody3d.html).
 #include "khy/modules/ScriptModule.h"
 
+#include "khy/DataFile.h"
 #include "khy/Log.h"
 #include "khy/LuaAux.h"
 #include "khy/RiderFit.h"
@@ -31,7 +32,9 @@
 #include <cstdlib>
 #include <cctype>
 #include <cmath>
+#include <filesystem>
 #include <string>
+#include <system_error>
 #include <vector>
 
 namespace khy {
@@ -589,7 +592,7 @@ void ScriptModule::bindVehicles() {
     };
     // vehicle.spawn(model, pos [, {yaw, mass, torque, rpm, lean, steer, grip, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, tray, scale, trailer, hide, alpha, glass, tracks}]) -> id, or nil + why
     // vehicle.spawn(instance [, nil, {...}]): the placed model becomes the vehicle, standing where it stands.
-    vm.registerFunction("vehicle", "spawn", [this, fail](lua_State* L) {
+    auto spawn = [this, fail](lua_State* L) {
         const bool fromPlaced = lua_isinteger(L, 1) != 0;
         const ModelModule::InstanceId from = fromPlaced ? ModelModule::InstanceId(lua_tointeger(L, 1)) : 0;
         std::string asset = fromPlaced ? std::string() : std::string(luaL_checkstring(L, 1));
@@ -950,6 +953,82 @@ void ScriptModule::bindVehicles() {
         updateVehicles();
         lua_pushinteger(L, m_scriptVehicles.back().id);
         return 1;
+    };
+    vm.registerFunction("vehicle", "spawn", spawn);
+    // vehicle.kinds() -> { entry, ... }: data/vehicles.json's entries as written (the game's own fields too), each with
+    // kind and label filled in (G942)
+    auto pushKind = [](lua_State* L, const VehicleKind& k) {
+        ScriptVM::pushJson(L, k.entry, true);
+        lua_pushstring(L, k.kind.c_str());
+        lua_setfield(L, -2, "kind");
+        lua_pushstring(L, (k.label.empty() ? k.kind : k.label).c_str());
+        lua_setfield(L, -2, "label");
+    };
+    vm.registerFunction("vehicle", "kinds", [this, pushKind](lua_State* L) {
+        const std::vector<VehicleKind>& all = vehicleKinds().all();
+        lua_createtable(L, static_cast<int>(all.size()), 0);
+        for (size_t i = 0; i < all.size(); ++i) {
+            pushKind(L, all[i]);
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        }
+        return 1;
+    });
+    // vehicle.kind(name) -> entry or nil
+    vm.registerFunction("vehicle", "kind", [this, pushKind](lua_State* L) {
+        const VehicleKind* k = vehicleKinds().find(luaL_checkstring(L, 1));
+        if (k) pushKind(L, *k);
+        else lua_pushnil(L);
+        return 1;
+    });
+    // vehicle.spawnKind(kind, pos [, opts]) -> id, or nil + why: vehicle.spawn with the kind's model (its stand-in when
+    // the model can't be made) and its options, `opts` over them
+    vm.registerFunction("vehicle", "spawnKind", [this, fail, spawn](lua_State* L) {
+        const std::string name = luaL_checkstring(L, 1);
+        const VehicleKind* k = vehicleKinds().find(name);
+        if (!k) return fail(L, "there is no vehicle kind '" + name + "' in data/vehicles.json");
+        std::vector<std::string> tries;
+        if (!k->model.empty()) tries.push_back(k->model);
+        if (!k->standin.empty() && k->standin != k->model) tries.push_back(k->standin);
+        if (tries.empty()) return fail(L, name + " has no model or standin in data/vehicles.json");
+        const nlohmann::json options = k->options; // (copied: the file may be read again before we are done)
+        // 1 the model (below), 2 pos, 3 the kind's options with the caller's over them
+        lua_settop(L, 3);
+        const bool callerOpts = lua_istable(L, 3);
+        lua_createtable(L, 0, static_cast<int>(options.size()) + 4); // 4
+        ScriptVM::pushJson(L, options, true);                        // 5
+        lua_pushnil(L);
+        while (lua_next(L, 5) != 0) {
+            lua_pushvalue(L, -2);
+            lua_insert(L, -2);
+            lua_settable(L, 4);
+        }
+        lua_pop(L, 1);
+        if (callerOpts) {
+            lua_pushnil(L);
+            while (lua_next(L, 3) != 0) {
+                lua_pushvalue(L, -2);
+                lua_insert(L, -2);
+                lua_settable(L, 4);
+            }
+        }
+        lua_replace(L, 3);
+        std::string why;
+        for (const std::string& model : tries) {
+            lua_settop(L, 3);
+            lua_pushstring(L, model.c_str());
+            lua_replace(L, 1);
+            const int n = spawn(L);
+            if (n >= 1 && lua_isinteger(L, -n)) {
+                const int id = static_cast<int>(lua_tointeger(L, -n));
+                for (ScriptVehicle& v : m_scriptVehicles)
+                    if (v.id == id) v.kind = name;
+                log::get("Scripts")->info("vehicle.spawnKind {}: vehicle {} from {}", name, id, model);
+                return n;
+            }
+            why = n >= 2 && lua_isstring(L, -n + 1) ? lua_tostring(L, -n + 1) : "it could not be made";
+            log::get("Scripts")->info("vehicle.spawnKind {}: {} not made ({})", name, model, why);
+        }
+        return fail(L, name + ": " + why);
     });
     // vehicle.drive(id, {throttle, brake, steer, handBrake})
     vm.registerFunction("vehicle", "drive", [this, vehicle](lua_State* L) {
@@ -978,6 +1057,10 @@ void ScriptModule::bindVehicles() {
         lua_createtable(L, 0, 14);
         ScriptVM::pushVec3(L, glm::vec3(t[3]));
         lua_setfield(L, -2, "pos");
+        if (!v.kind.empty()) {
+            lua_pushstring(L, v.kind.c_str());
+            lua_setfield(L, -2, "kind");
+        }
         lua_pushnumber(L, static_cast<lua_Number>(glm::degrees(std::atan2(forward.x, forward.z))));
         lua_setfield(L, -2, "yaw");
         // Its own axes in the world (unit): a point's place on it is (p - pos) dotted with each, also when it leans or
@@ -1570,5 +1653,36 @@ void ScriptModule::releaseVehicles(const std::string*) {}
 void ScriptModule::bindVehicles() {}
 
 #endif
+
+// (with or without Jolt: the kinds are data, the editor and scripts read them either way)
+const VehicleKinds& ScriptModule::vehicleKinds() {
+    const std::filesystem::path folder = m_gameData ? m_gameData->dataFolder() : std::filesystem::path();
+    const std::vector<std::filesystem::path> files = folder.empty() ? std::vector<std::filesystem::path>{} : datafile::variants(folder, "vehicles");
+    if (files.empty()) {
+        m_vehicleKinds.clear();
+        m_vehicleKindsFile.clear();
+        return m_vehicleKinds;
+    }
+    std::error_code ec;
+    const auto written = std::filesystem::last_write_time(files.front(), ec);
+    if (files.front() == m_vehicleKindsFile && !ec && written == m_vehicleKindsTime) return m_vehicleKinds;
+    m_vehicleKindsFile = files.front();
+    m_vehicleKindsTime = written;
+    datafile::Loaded loaded;
+    std::string why;
+    std::vector<std::string> warnings;
+    if (!datafile::load(folder, "vehicles", loaded, &why)) {
+        log::get("Scripts")->warn("vehicles: {} not read ({}): the kinds stay as they were", m_vehicleKindsFile.string(), why);
+        return m_vehicleKinds;
+    }
+    if (GameData::likesOn()) GameData::fillLikes(loaded.data); // (as data.load reads it)
+    if (!m_vehicleKinds.load(loaded.data, &why, &warnings)) {
+        log::get("Scripts")->warn("vehicles: {} not read ({}): the kinds stay as they were", m_vehicleKindsFile.string(), why);
+        return m_vehicleKinds;
+    }
+    for (const std::string& w : warnings) log::get("Scripts")->warn("vehicles: {}", w);
+    log::get("Scripts")->info("vehicles: {} kinds from {}", m_vehicleKinds.all().size(), m_vehicleKindsFile.string());
+    return m_vehicleKinds;
+}
 
 } // namespace khy

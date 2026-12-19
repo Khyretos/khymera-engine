@@ -35,6 +35,37 @@ optionally `elbow_l`/`elbow_r`/`knee_l`/`knee_r` (use) to aim the elbows and kne
 move them with the Interactions section's gizmos; the rider follows at once. Missing ones are guessed from the model's
 parts. `khy::riderPoints` and `khy::RiderRig` (khy/RiderPose.h) give the same pose without a running game.
 
+## Vehicles as data (G942)
+
+A game lists its kinds of vehicle in `data/vehicles.json` (`khy/VehicleKinds.h`), so the
+editor's Game data panel edits them and a script spawns one by name:
+
+```json
+[
+  { "kind": "pickup_truck", "label": "Pickup truck",
+    "model": "POLYGON_Construction/SK_Veh_Pickup_01", "standin": "models/pickup_standin.obj",
+    "vehicle": { "mass": 1800, "torque": 950, "bed": 2.2, "arcadeGrip": 12 },
+    "cost": 3 }
+]
+```
+
+```lua
+local truck = vehicle.spawnKind("pickup_truck", Vec(4, 0.4, 10), { yaw = 90 })
+for _, k in ipairs(vehicle.kinds()) do print(k.kind, k.label, k.cost) end
+```
+
+- `kind` its name, `label` what players read, `model` what it is made from, `standin`
+  the model used when the model's pack isn't installed.
+- `vehicle`: `vehicle.spawn`'s options. One that spawn doesn't read is logged as a likely
+  typo ("vehicles: pickup_truck: vehicle.torq is not a vehicle.spawn option").
+- Every other field is the game's own (a price, a load, a catalogue line): the engine leaves
+  it alone, and `vehicle.kind(name)` / `vehicle.kinds()` give it back.
+- `vehicle.spawnKind(kind, pos [, opts])` is `vehicle.spawn` with the kind's model and
+  options, `opts` over them, so it gets the same spawn guard in test runs (ground under it,
+  nothing in its way, on the map). Place it on street or yard ground. `vehicle.state(id).kind`
+  says which kind it is.
+- A save is read at the next call.
+
 ## A car in a few lines
 
 ```cpp
