@@ -73,6 +73,7 @@ public:
         uint32_t pieces = 0;          // loose bodies it came apart into
         float mass = 0.0f;            // kg, those loose bodies together
     };
+    // Turn the queue of breaks on or off (AudioModule turns it on; off empties it).
     static void collectBreaks(bool on);
     // The breaks since the last call, oldest first; the queue is empty after.
     static std::vector<Break> takeBreaks();

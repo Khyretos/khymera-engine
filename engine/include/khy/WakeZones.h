@@ -37,6 +37,7 @@ struct WakeZoneOptions {
     float margin = 0.05f;         // m: a hit this far outside a thing's box still counts as in it
 };
 
+// Which things a hit wakes and which settle again, kept under the awake-tetrahedra budget.
 class WakeZones {
 public:
     // What each thing is doing.
@@ -105,6 +106,7 @@ public:
     const WakeZoneOptions& options() const { return m_options; }
 
 private:
+    // One thing it tracks: its box, its tetrahedra and how long it has been still.
     struct Thing {
         uint32_t id = 0;
         glm::vec3 lo{ 0.0f }, hi{ 0.0f };
@@ -119,8 +121,10 @@ private:
         float still = 0.0f;       // s its fastest corner has been under settleSpeed
         float fastest = 1e9f;     // m/s, last told (huge until told: it cannot settle unseen)
     };
+// The thing with this id (nullptr: not tracked).
     Thing* find(uint32_t id);
-    const Thing* find(uint32_t id) const;
+    const Thing* find(uint32_t id) const; // the same, read-only
+// Puts a settled thing to sleep (or bakes it back) and frees its tetrahedra.
     void release(Thing& t);
     WakeZoneOptions m_options;
     std::vector<Thing> m_things;

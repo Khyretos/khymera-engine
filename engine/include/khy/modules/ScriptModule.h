@@ -1580,6 +1580,7 @@ private:
     // KHY_FX_MESH_MAX: the most copies at once (512; past it the rest are drawn as their kind this frame).
     void syncFxLooks();
     void clearFxLooks(); // every pooled copy removed (shutdown)
+    // One particle look drawn as a pack's model or picture card: the loaded model and its pooled copies.
     struct FxLookSlot {
         bool tried = false;                     // loaded (or failed) once
         ModelModule::ModelId model = 0;         // 0: can't be drawn here

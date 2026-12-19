@@ -35,6 +35,7 @@ struct RagdollPull {
 // The velocity change that pulls a body at `pos`, moving at `velocity`, towards `target` over `dt` seconds.
 glm::vec3 ragdollPullChange(const glm::vec3& pos, const glm::vec3& velocity, const glm::vec3& target, float dt, const RagdollPull& pull = {});
 
+// A skinned model's bones as linked bodies: goes limp in its pose (a kill) and can be pulled along (dragged).
 class ModelRagdoll {
 public:
     // Which skeleton to build: a four-legged animal, a person, or the first that fits (animal, then person).

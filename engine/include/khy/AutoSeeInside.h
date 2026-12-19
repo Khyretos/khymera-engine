@@ -14,6 +14,7 @@
 
 namespace khy {
 
+// Takes a house's walls off by itself while the camera follows someone inside it, and puts them back after.
 class AutoSeeInside {
 public:
     float enterSeconds = 0.3f; // inside this long: walls off

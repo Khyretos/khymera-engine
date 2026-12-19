@@ -39,7 +39,13 @@ struct LifeThing {
 
 // A spot a thing gives, and what it is for.
 struct LifeSpot {
-    enum class Use { Seat, Bed, Post, Browse };
+    // What the spot is for.
+    enum class Use {
+        Seat,   // sit on it (chairs, couches, benches)
+        Bed,    // lie on it
+        Post,   // stand behind it and serve (counters)
+        Browse  // stand in front and look (shelves)
+    };
     Use use = Use::Seat;
     CrowdSpot spot;
     size_t thing = 0; // which of the things gave it

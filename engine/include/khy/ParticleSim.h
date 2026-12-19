@@ -133,7 +133,7 @@ public:
     const Look* look(uint16_t index) const;                     // nullptr for 0 or an index never added
     const std::vector<Look>& looks() const { return m_looks; } // every look, index - 1
     void setLookDrawn(uint16_t index, bool drawn);              // see Look::drawn
-    bool lookDrawn(uint16_t index) const { const Look* l = look(index); return l && l->drawn; }
+    bool lookDrawn(uint16_t index) const { const Look* l = look(index); return l && l->drawn; } // see Look::drawn
 
     // A ray from `from` to `to` against the game's world: true with the
     // first hit's point and surface normal. Without one, collide does
