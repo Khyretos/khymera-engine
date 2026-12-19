@@ -82,45 +82,46 @@ class Store {
 public:
     // --- kinds
     [[nodiscard]] bool registerKind(KindDesc kind);                  // false: the name is taken or a field is wrong (reason in `why`)
-    const KindDesc* kind(const std::string& name) const;
+    const KindDesc* kind(const std::string& name) const; // nullptr: no kind of that name
     std::vector<std::string> kindNames() const;        // in the order registered
     std::string lastProblem;                           // why the last call that returned false did
 
     // --- things
     ThingId create(const std::string& name = {});
     [[nodiscard]] bool createWithId(ThingId id, const std::string& name); // a thing another machine made
-    bool destroy(ThingId id);
-    const Thing* get(ThingId id) const;
+    bool destroy(ThingId id);           // its parts go (last first, each told), then the thing; false: no such thing
+    const Thing* get(ThingId id) const; // nullptr: no such thing
     ThingId find(const std::string& name) const;       // 0: none
-    std::vector<ThingId> ids() const;
-    size_t size() const { return m_things.size(); }
-    [[nodiscard]] bool rename(ThingId id, const std::string& name);
+    std::vector<ThingId> ids() const;                                // every thing, smallest id first
+    size_t size() const { return m_things.size(); }                  // how many things
+    [[nodiscard]] bool rename(ThingId id, const std::string& name); // false: no such thing
 
     // --- parts. Values are fitted to their fields; a field the kind does not have is refused (an `open` kind takes it).
     bool addPart(ThingId id, const std::string& kind, const std::map<std::string, Value>& values = {});
-    bool removePart(ThingId id, const std::string& kind);
+    bool removePart(ThingId id, const std::string& kind); // false: no such thing or part
+    // Sets one field of the thing's part (fitted to the field); false (reason in lastProblem) when it can't.
     bool setField(ThingId id, const std::string& kind, const std::string& field, const Value& value);
-    bool hasPart(ThingId id, const std::string& kind) const;
+    bool hasPart(ThingId id, const std::string& kind) const; // the thing has a part of that kind
     // The value of a field: the part's, else the field's default; empty variant (monostate) is not used: false when there is no such part or field.
     bool getField(ThingId id, const std::string& kind, const std::string& field, Value& out) const;
 
     // --- queries: everything that has all of these parts, oldest first (the smallest kind's list is walked, so 10,000 things cost microseconds).
     std::vector<ThingId> with(const std::vector<std::string>& kinds) const;
-    size_t count(const std::string& kind) const;
+    size_t count(const std::string& kind) const; // how many things have a part of that kind
 
     // --- saving: every thing and part as JSON (floats at full precision), and back. Replaces what the store has.
     std::string toJson() const;
-    [[nodiscard]] bool fromJson(const std::string& text, std::string* error = nullptr);
-    [[nodiscard]] bool load(const std::string& file, std::string* error = nullptr);
-    [[nodiscard]] bool save(const std::string& file, std::string* error = nullptr) const;
-    void clearThings();
+    [[nodiscard]] bool fromJson(const std::string& text, std::string* error = nullptr); // false (and why) on bad JSON
+    [[nodiscard]] bool load(const std::string& file, std::string* error = nullptr);     // fromJson of a file (no file: true, nothing changes)
+    [[nodiscard]] bool save(const std::string& file, std::string* error = nullptr) const; // toJson into the file (written beside it, then moved over)
+    void clearThings(); // destroys every thing (the kinds stay); ids start at 1 again
 
     // Told after every change (a module makes the real object: a zone, a light, a model).
     std::function<void(ThingId, const std::string& kind, Change)> onChange;
 
 private:
     friend class Sync;
-    void index(ThingId id, const std::string& kind, bool add);
+    void index(ThingId id, const std::string& kind, bool add); // keeps the per-kind id list (sorted) for with() and count()
     std::vector<KindDesc> m_kinds;
     std::map<ThingId, Thing> m_things;
     std::map<std::string, std::vector<ThingId>> m_byKind; // sorted

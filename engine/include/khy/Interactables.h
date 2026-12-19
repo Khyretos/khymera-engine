@@ -100,40 +100,40 @@ public:
 
     // Kept things (a script's, a game's fixed ones). Returns the id (never 0).
     int add(Interactable thing);
-    bool remove(int id);
+    bool remove(int id); // false: no kept thing with that id (one in focus loses it)
     std::vector<uint64_t> releaseAll(const std::string& owner); // their `user` handles, to let go
-    void clear();
-    Interactable* find(int id);
-    const Interactable* find(int id) const;
-    const std::vector<Interactable>& all() const { return m_things; }
-    size_t count(const std::string& owner) const;
+    void clear();                                                      // every kept thing and offer, and the focus
+    Interactable* find(int id);                                        // a kept thing or an offer; nullptr for none (or 0)
+    const Interactable* find(int id) const;                            // the same, read-only
+    const std::vector<Interactable>& all() const { return m_things; } // the kept things
+    size_t count(const std::string& owner) const;                      // kept things of that owner
 
     // Offers: things a game finds itself each frame (khy_demo's items on the
     // ground, which move). An offer with the same owner and key replaces the
     // last one; offers older than one frame go (age()).
     int offer(const std::string& key, Interactable thing);
     void age(); // once a frame, after the focus: offers made before this frame's are dropped
-    const std::vector<Interactable>& offers() const { return m_offers; }
+    const std::vector<Interactable>& offers() const { return m_offers; } // this frame's offers
 
     // The thing in focus for `player` (0 = none), and the action chosen in
     // its list. Call once a frame.
     int updateFocus(const Player& player);
-    int focus() const { return m_focus; }
-    const Interactable* focused() const;
-    int selected() const { return m_selected; }
-    const InteractAction* chosen() const;
+    int focus() const { return m_focus; }         // the id in focus (0: none)
+    const Interactable* focused() const;          // the thing in focus, or nullptr
+    int selected() const { return m_selected; }   // index of the chosen action in its list
+    const InteractAction* chosen() const;         // that action, or nullptr when there is none or it is disabled
     // Move the choice through the enabled actions, wrapping (+1 next, -1 back).
     void scroll(int step);
-    void setTuning(const Tuning& t) { m_tuning = t; }
-    const Tuning& tuning() const { return m_tuning; }
+    void setTuning(const Tuning& t) { m_tuning = t; } // how the focus is chosen from now on
+    const Tuning& tuning() const { return m_tuning; }        // the tuning in use
 
     // How good a thing is for the player: lower is better; < 0 out of reach.
     // The distance is sideways to the box (0 inside it).
     float score(const Interactable& thing, const Player& player) const;
 
 private:
-    Interactable* findAny(int id);
-    const Interactable* findAny(int id) const;
+    Interactable* findAny(int id);             // kept things first, then offers; nullptr for none (or 0)
+    const Interactable* findAny(int id) const; // the same, read-only
     std::vector<Interactable> m_things;
     std::vector<Interactable> m_offers;
     std::vector<int> m_offerFresh; // 1: offered this frame

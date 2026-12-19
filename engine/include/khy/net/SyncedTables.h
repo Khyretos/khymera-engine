@@ -70,14 +70,14 @@ public:
     bool set(const std::string& table, const std::string& key, TableRow row, std::string* error = nullptr);
     bool remove(const std::string& table, const std::string& key); // false: wasn't there
     void clear(const std::string& table);                            // every row, and the table
-    const TableRow* get(const std::string& table, const std::string& key) const;
-    const std::map<std::string, TableRow>* rows(const std::string& table) const;
-    bool has(const std::string& table) const { return m_tables.count(table) > 0; }
+    const TableRow* get(const std::string& table, const std::string& key) const; // nullptr: no such row
+    const std::map<std::string, TableRow>* rows(const std::string& table) const; // key -> row; nullptr: no such table
+    bool has(const std::string& table) const { return m_tables.count(table) > 0; } // the table has any rows
 
     // From a player (the kTableSubscribe / kTableUnsubscribe payloads).
     void received(int player, uint16_t kind, const std::vector<uint8_t>& payload);
     void dropPlayer(int player);          // left: its watches go
-    size_t watches(int player) const;
+    size_t watches(int player) const;     // the player's watches (refused ones not counted)
 
     // What each player needs since the last flush: kTableRows payloads,
     // in order. Changes first, then new watches' rows and "ready".
@@ -87,13 +87,14 @@ public:
     // taken back by rollback(); endUndo() keeps them. Nothing was sent in
     // between (only flush sends).
     void beginUndo();
-    void endUndo();
-    void rollback();
+    void endUndo();  // keeps the changes since beginUndo()
+    void rollback(); // takes them back, then ends the undo
 
     // The limits.
     const TableLimits& limits() const { return m_limits; }
 
 private:
+    // One player's subscription to a table's rows (those the filter lets through).
     struct Watch {
         int player = 0;
         uint32_t id = 0;
@@ -102,7 +103,7 @@ private:
         bool fresh = true;  // its rows go out on the next flush
         std::string error;  // refused: said on the next flush, then dropped
     };
-    static bool matches(const TableFilter& f, const TableRow& row);
+    static bool matches(const TableFilter& f, const TableRow& row); // every field of the filter has that value in the row
     void touch(const std::string& table, const std::string& key); // remember the state before, once per flush
 
     TableLimits m_limits;
@@ -132,8 +133,8 @@ public:
     // subscription goes out with the next takeSends() while there is a
     // source; its rows come back as changes, then Ready.
     uint32_t watch(const std::string& table, const TableFilter& filter);
-    void stop(uint32_t watch);
-    [[nodiscard]] bool ready(uint32_t watch) const;
+    void stop(uint32_t watch);                      // drops the watch, its rows and its unread changes (unsubscribes)
+    [[nodiscard]] bool ready(uint32_t watch) const; // the watch's first rows are all in
     const std::map<std::string, std::string>* rows(uint32_t watch) const; // key -> row
 
     // The server's kTableRows payloads.
@@ -144,12 +145,13 @@ public:
     void resubscribe();
     // No server any more: nothing is sent, the rows stay, not ready.
     void sourceLost();
-    bool hasSource() const { return m_source; }
+    bool hasSource() const { return m_source; } // there is a server to watch
 
     std::vector<std::pair<uint16_t, std::vector<uint8_t>>> takeSends(); // kind, payload for the server
-    std::vector<Change> takeChanges();
+    std::vector<Change> takeChanges(); // the changes since the last call, in order
 
 private:
+    // A watch on this side: its subscription and the rows it has.
     struct Watch {
         std::string table;
         TableFilter filter;
@@ -158,7 +160,9 @@ private:
         std::map<std::string, std::string> rows;
         std::map<std::string, std::string> incoming; // rows of a subscription not ready yet
     };
-    void subscribe(uint32_t id, Watch& w);
+    void subscribe(uint32_t id, Watch& w); // a new subscription id for the watch, sent to the server; not ready until its rows are in
+    // One row message for watch `id`: an error ends the subscription; before Ready the rows are gathered,
+    // after it each one is a change.
     void apply(Watch& w, uint32_t id, uint8_t op, std::string key, std::string row);
 
     TableLimits m_limits;
@@ -189,6 +193,7 @@ struct Subscribe {
 // Reads a uint32_t from bytes; empty when they are not one.
 [[nodiscard]] std::optional<uint32_t> decodeUnsubscribe(const std::vector<uint8_t>& bytes);
 std::vector<uint8_t> error(uint32_t sub, const std::string& why); // a kTableRows payload refusing a watch
+// One row message in a kTableRows payload.
 struct RowOp {
     uint32_t sub = 0;
     Op op = Insert;

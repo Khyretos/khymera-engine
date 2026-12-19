@@ -91,7 +91,7 @@ public:
     const RollbackConfig& config() const { return m_config; }
     // The player this machine plays. Must be called once, before anything else.
     bool setLocalPlayer(int player);
-    int localPlayer() const { return m_local; }
+    int localPlayer() const { return m_local; } // -1 until setLocalPlayer
 
     // The local player's input for the frame about to be simulated (it will be
     // seen inputDelay frames later). Call before every advance(); calling again
@@ -118,7 +118,7 @@ public:
     Bytes makePacket();
     // A packet from another player. False for one that is not valid (nothing in it was used).
     bool receive(const uint8_t* data, size_t size);
-    bool receive(const Bytes& packet) { return receive(packet.data(), packet.size()); }
+    bool receive(const Bytes& packet) { return receive(packet.data(), packet.size()); } // the same, from bytes
 
     // ---- state
     int frame() const { return m_frame; }
@@ -136,7 +136,7 @@ public:
     // same frame (the game agrees it with its own message, say the highest frame all of them confirmed
     // from that player); -1 takes the first frame this machine has no input for from them.
     bool disconnectPlayer(int player, int fromFrame = -1);
-    bool disconnected(int player) const;
+    bool disconnected(int player) const; // the player has left (disconnectPlayer)
     // Every frame up to this one has `player`'s input (-1: none yet).
     int contiguousFrame(int player) const;
     // Called once for every input that becomes known (the local player's included), in no particular
@@ -152,10 +152,12 @@ public:
     static constexpr size_t kMaxPacket = 4096;
 
 private:
+    // The input a frame was simulated with, and whether it was a guess.
     struct Used {
         Bytes input;
         bool predicted = false;
     };
+    // What this machine knows about one player's inputs and what they last told it.
     struct Player {
         std::map<int, Bytes> confirmed;
         int contiguous = -1;            // every frame up to this one is confirmed
@@ -167,12 +169,14 @@ private:
         int ackedUs = -1;               // the highest of our inputs they confirm having
         std::map<int, uint64_t> checksums; // theirs, by frame
     };
+    // The known input, zeros after a disconnect, else a guess (`predicted`): their last known input before it (zeros at first).
     Bytes inputOf(int player, int frame, bool& predicted) const;
+    // An input is now known: a past frame that was simulated with a different guess is marked to roll back from.
     void confirm(int player, int frame, const Bytes& input);
-    void rollback(std::vector<RollbackRequest>& out);
-    void simulate(int frame, std::vector<RollbackRequest>& out);
-    void checkChecksums();
-    int localAdvantage(int remote) const;
+    void rollback(std::vector<RollbackRequest>& out);            // Load of the first wrong frame, then Save + Advance up to now
+    void simulate(int frame, std::vector<RollbackRequest>& out); // one Advance with every player's input (known or guessed)
+    void checkChecksums();                                       // a Desync event for each settled frame whose checksum differs from a player's
+    int localAdvantage(int remote) const;                        // frames this machine is ahead of what `remote` last said
 
     RollbackConfig m_config;
     int m_local = -1;
@@ -204,11 +208,11 @@ public:
     RollbackSession::Status tick(const Bytes& localInput);
     // Applies a pending correction without a new frame.
     void settle();
-    const RollbackSession& session() const { return m_session; }
-    RollbackSession& session() { return m_session; }
+    const RollbackSession& session() const { return m_session; } // the session it drives
+    RollbackSession& session() { return m_session; }             // the same, to change
 
 private:
-    void execute(const std::vector<RollbackRequest>& requests);
+    void execute(const std::vector<RollbackRequest>& requests); // Save (keeps a ring of snapshots, reports checksums), Load, Advance
     RollbackSession& m_session;
     RollbackGame m_game;
     std::map<int, Bytes> m_snapshots;
