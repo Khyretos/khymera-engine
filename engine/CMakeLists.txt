@@ -326,6 +326,9 @@ set(ENGINE_SOURCES
     src/net/EventBatch.cpp
     src/net/InputReplay.cpp
     src/net/AnimSync.cpp
+    src/net/FloodGuard.cpp
+    src/net/InterestGrid.cpp
+    src/net/PlayerDeltas.cpp
     src/net/ScriptSpawns.cpp
     src/net/SecureTransport.cpp
     src/net/Relay.cpp
@@ -827,6 +830,7 @@ if(KHY_UNITY_BUILD)
     # namespace named like another file's, a header library's implementation, a type with internal linkage in a class) is built on its
     # own: the list below. Trim it by renaming a file's private helpers; docs/BUILDING.md "Unity build" says how.
     set(KHY_UNITY_SKIP
+        src/net/PlayerDeltas.cpp # its anonymous helpers share names with BodyDeltas.cpp's
         src/AnimEdits.cpp
         src/AnimPlayer.cpp
         src/AnimRig.cpp

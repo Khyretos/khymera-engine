@@ -386,6 +386,7 @@ add_executable(khy_tests
     test_websocket.cpp
     test_input_replay.cpp
     test_anim_sync.cpp # khy::net::AnimSync: one animation sync for multiplayer (row 82)
+    test_net_scale.cpp # khy::net row 81: interest grid, player deltas, per-connection flood limits
     test_random.cpp
     test_server.cpp
     test_relay.cpp

@@ -920,6 +920,21 @@ place within one frame (test `AnimSync.TwoMachinesShowTheSameClipWithinAFrameAt1
 change seen a packet late is caught up over a tenth of a second instead of jumping. Climb Race's and the
 locomotion's own replays move onto it next.
 
+## Many players on one server (row 81)
+
+Three settings on the server (`NetConfig`) for big games. They act on the server only; clients need nothing:
+
+| Setting | What it does |
+|---|---|
+| `interestRadius` (metres, 0 = off) | Each client is sent only the players and bodies within this distance of one of its screen's players (`khy/net/InterestGrid.h`: a grid of cells on the ground, rebuilt each snapshot round, so a query costs about the neighbours). A player already sent stays until it is `interestKeep` (1.25) times as far, so the edge doesn't flicker. A screen with no position yet is sent everyone; fog of war and groups still apply on top. A body that leaves the area stays where it was last sent. |
+| `playerDeltas` | The players go as deltas against the snapshot the client acked (`khy/net/PlayerDeltas.h`, `Snapshot::playerDeltas`, answered by `PlayerAck`; protocol 13): a still player costs its id and 2 bits, a running one its position change (8 or 14 bits an axis), velocity change, yaw change and only the other fields that changed. The snapshot's player budget counts those bits, so far more players fit one packet. |
+| `flood` (`FloodLimits`) | What one connection may send: 600 packets and 128 KB a second, with up to a second of it saved up. More is dropped before it is read (`NetServer::floodDropped()` counts them), and a connection that floods for 5 s on end is dropped ("flooding"). A legal screen of 8 players stays well under it. On by default. |
+
+Tests: `tests/test_net_scale.cpp` (the grid against a loop over everyone; a flood kept to its allowance and kicked, the real
+client untouched; 40 players through 10% loss exact to the snapshot's steps in under half the bytes; a session where the edge
+holds). The storm ladder (row 80, `tools/khy_storm`) measures the same over real sockets. Ids stay one byte (254 players a
+server): more players means more servers.
+
 ## Not yet
 
 - Lockstep for RTS (docs/ACTION_PLAN.md; rollback is done, see "Rollback"); with

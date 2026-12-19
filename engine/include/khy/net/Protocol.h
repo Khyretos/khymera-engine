@@ -26,13 +26,14 @@ namespace khy::net {
 //   velocity  +-64 m/s per axis, 1/128 m/s steps
 //   rotation  smallest-three quaternion, ~0.001 per component
 //   yaw       0..360 degrees, 1024 steps (0.35 degrees)
-constexpr uint16_t kProtocolVersion = 12; // 2: Spawn, Despawn, Break (#28); 3: join password (#42); 4: Voice; 5: Input, InputAck (#28);
+constexpr uint16_t kProtocolVersion = 13; // 2: Spawn, Despawn, Break (#28); 3: join password (#42); 4: Voice; 5: Input, InputAck (#28);
                                           // 6: several players per connection (Guest, GuestAck), NetPlayerState::extra;
                                           // 7: extra up to 32 bytes; 8: up to 254 players, snapshots say who is
                                           // there but not in this one (Snapshot::present); 9: script bodies can be
                                           // glass or invisible (script_net::BodySpawn::look); 10: a player's name and
                                           // look change while in the game (Profile); 11: BodyDeltas, BodyAck, EventBatch (Kontact lanes, G807);
-                                          // 12: NetPlayerState::anim (khy/net/AnimSync.h, row 82)
+                                          // 12: NetPlayerState::anim (khy/net/AnimSync.h, row 82);
+                                          // 13: Snapshot::playerDeltas, PlayerAck (khy/net/PlayerDeltas.h, row 81)
 constexpr size_t kMaxPlayers = 254;       // ids 1..254 (a sport center's lobby: ~100 people)
 constexpr size_t kMaxNameLength = 24;
 constexpr size_t kMaxGameIdLength = 32;
@@ -79,6 +80,7 @@ enum class MessageType : uint8_t {
     BodyDeltas,      // server -> client (unreliable): the bodies changed since its BodyAck (NetConfig::bodyDeltas, khy/net/BodyDeltas.h)
     BodyAck,         // client -> server (unreliable): the newest BodyDeltas tick I hold
     EventBatch,      // server -> clients (reliable): one net tick's hits, dents and breaks (khy/net/EventBatch.h)
+    PlayerAck,       // client -> server (unreliable): the newest Snapshot::playerDeltas tick I hold (NetConfig::playerDeltas)
     Count
 };
 
@@ -237,7 +239,13 @@ struct SnapshotMsg {
     // game sends far ones less often). Anyone in neither list is hidden
     // from it (fog of war, another group).
     std::vector<uint8_t> present;
+    // NetConfig::playerDeltas (khy/net/PlayerDeltas.h, row 81): the players as one PlayerDeltaWriter packet instead of
+    // `players` and `present` (both empty then); the client reads it into them.
+    std::vector<uint8_t> playerDeltas{};
 };
+constexpr size_t kMaxPlayerDeltaBytes = 8192; // Snapshot::playerDeltas at most (every player whole is ~5 KB)
+// The client holds player deltas tick `tick` (deltas from now on are taken against it).
+struct PlayerAckMsg { uint32_t tick = 0; };
 
 constexpr size_t kMaxBodyDeltaBytes = 1400; // one BodyDeltas packet's body bytes at most
 // The bodies lane as deltas (khy/net/BodyDeltas.h): the server's time and one BodyDeltaWriter packet.
@@ -419,6 +427,9 @@ template <typename Stream> void serialize(Stream& s, SnapshotMsg& m) {
         m.bodies.resize(s.ok() ? bodies : 0);
     }
     for (NetBodyState& b : m.bodies) serialize(s, b);
+    bool deltas = !m.playerDeltas.empty();
+    s.boolean(deltas);
+    if (deltas) s.bytes(m.playerDeltas, kMaxPlayerDeltaBytes);
     // present: a bit per id up to the highest (none: one bit).
     bool any = !m.present.empty();
     s.boolean(any);
@@ -447,6 +458,8 @@ template <typename Stream> void serialize(Stream& s, BodyDeltasMsg& m) {
 }
 // Reads or writes a BodyAckMsg: the same code for both directions.
 template <typename Stream> void serialize(Stream& s, BodyAckMsg& m) { s.bits(m.tick, 32); }
+// Reads or writes a PlayerAckMsg: the same code for both directions.
+template <typename Stream> void serialize(Stream& s, PlayerAckMsg& m) { s.bits(m.tick, 32); }
 
 // Whole messages: the type, then the body. decode() returns nullopt for
 // anything malformed (wrong type, truncated, out of range, trailing junk
