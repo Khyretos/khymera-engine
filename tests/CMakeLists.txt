@@ -474,6 +474,7 @@ add_executable(khy_tests
     test_rml_url.cpp
     test_menu_closed.cpp
     test_menu_fit.cpp
+    test_panel_edges.cpp
     test_ui_element.cpp
     test_rml_filters.cpp
     test_frame_retire_queue.cpp

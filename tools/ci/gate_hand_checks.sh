@@ -26,6 +26,7 @@ CHECKS=(
   "cpp comment ratchet|python3 tools/editor/gen_cpp_api.py --ratchet"
   "std includes|python3 tools/ci/check_std_includes.py"
   "lua formats|python3 tools/ci/check_lua_formats.py"
+  "panel style (scroll bars, dividers)|python3 tools/ci/check_panel_style.py"
   "credits tests|python3 tools/ci/test_check_credits.py"
   "overlay encoding|python3 tools/ci/check_overlay_encoding.py"
   "logo colours tests|python3 tools/ci/test_check_logo_colours.py"

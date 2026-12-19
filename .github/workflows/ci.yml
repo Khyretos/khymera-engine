@@ -121,6 +121,8 @@ jobs:
         run: python3 -W error tools/ci/check_std_includes.py
       - name: Lua error messages use formats Lua knows
         run: python3 -W error tools/ci/check_lua_formats.py
+      - name: Every panel's scroll bars and dividers come from one place (khy/PanelEdges.h)
+        run: python3 -W error tools/ci/check_panel_style.py
       - name: Every SDL_Event made is zeroed whole
         run: python3 -W error tools/ci/check_sdl_events.py
       - name: No fixed tick reads a one-frame input press

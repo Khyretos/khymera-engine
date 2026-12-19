@@ -4,6 +4,7 @@
 
 #include "khy/Gui.h"
 #include "khy/EditorUi.h"
+#include "khy/PanelEdges.h"
 #include "khy/UiProbe.h"
 
 #include "ImGuiTypes.h"
@@ -20,6 +21,7 @@
 #include <string>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 namespace khy::gui {
 
@@ -181,9 +183,74 @@ bool begin(const char* name, bool* open, int flags) {
     return ImGui::Begin(shortTitle.c_str(), open, flags);
 }
 void end() { ImGui::End(); }
-bool beginChild(const char* id, Vec2 size, int childFlags, int windowFlags) { return ImGui::BeginChild(id, iv(size), childFlags, windowFlags); }
-bool beginChild(Id id, Vec2 size, int childFlags, int windowFlags) { return ImGui::BeginChild(id, iv(size), childFlags, windowFlags); }
-void endChild() { ImGui::EndChild(); }
+// One look for every panel's scrolled parts (khy/PanelEdges.h, Kees 19 Dec: "the scroll bar should be tied to the corner
+// always"): a borderless part that can scroll and reaches the panel's right side (or, filling the rest, its bottom) grows
+// over the panel's padding there, so its scroll bar sits on the panel's edge in every panel, without code of their own.
+namespace {
+struct ChildEdge {
+    bool grown = false;
+    ImVec2 maxBefore{}; // the panel's CursorMaxPos before the part: growing must not make the panel itself scroll
+    ImVec2 asked{};     // where the part would have ended without growing
+};
+std::vector<ChildEdge> g_childEdges; // one per beginChild not yet ended
+
+ImVec2 childToEdges(ImVec2 size, int childFlags, int windowFlags) {
+    ChildEdge e;
+    ImGuiContext& g = *GImGui;
+    ImGuiWindow* w = g.CurrentWindow;
+    constexpr int ownEdge = ImGuiChildFlags_Borders | ImGuiChildFlags_FrameStyle | ImGuiChildFlags_ResizeX | ImGuiChildFlags_ResizeY |
+                            ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY;
+    const bool inGroup = w && g.GroupStack.Size > 0 && g.GroupStack.back().WindowID == w->ID;
+    if (!w || w->SkipItems || (childFlags & ownEdge) || (windowFlags & ImGuiWindowFlags_NoScrollbar) || g.CurrentTable || w->DC.CurrentColumns || inGroup ||
+        (w->Flags & (ImGuiWindowFlags_Popup | ImGuiWindowFlags_Tooltip))) {
+        g_childEdges.push_back(e);
+        return size;
+    }
+    const ImVec2 avail = ImGui::GetContentRegionAvail();
+    ImVec2 s = size;
+    if (s.x <= 0.0f) s.x = std::max(4.0f, avail.x + s.x);
+    if (s.y <= 0.0f) s.y = std::max(4.0f, avail.y + s.y);
+    const ImVec2 at = w->DC.CursorPos;
+    edges::Room room;
+    room.workRight = w->ContentRegionRect.Max.x;
+    room.workBottom = w->ContentRegionRect.Max.y;
+    room.innerRight = w->InnerRect.Max.x;
+    room.innerBottom = w->InnerRect.Max.y;
+    room.padX = w->WindowPadding.x;
+    room.padY = w->WindowPadding.y;
+    const edges::Grow grow = edges::grow(at.x + s.x, at.y + s.y, room, size.y == 0.0f, w->ScrollMax.y > 0.0f);
+    if (grow.right <= 0.0f && grow.bottom <= 0.0f) {
+        g_childEdges.push_back(e);
+        return size;
+    }
+    e.grown = true;
+    e.maxBefore = w->DC.CursorMaxPos;
+    e.asked = ImVec2(at.x + s.x, at.y + s.y);
+    g_childEdges.push_back(e);
+    // The part is clipped by the panel's clip rectangle, which stops half the padding short of the edge: widened for it.
+    const ImRect clip = w->ClipRect;
+    ImGui::PushClipRect(clip.Min, ImVec2(grow.right > 0.0f ? w->InnerRect.Max.x : clip.Max.x, grow.bottom > 0.0f ? w->InnerRect.Max.y : clip.Max.y), false);
+    return ImVec2(s.x + grow.right, s.y + grow.bottom);
+}
+} // namespace
+
+bool beginChild(const char* id, Vec2 size, int childFlags, int windowFlags) {
+    return ImGui::BeginChild(id, childToEdges(iv(size), childFlags, windowFlags), childFlags, windowFlags);
+}
+bool beginChild(Id id, Vec2 size, int childFlags, int windowFlags) {
+    return ImGui::BeginChild(id, childToEdges(iv(size), childFlags, windowFlags), childFlags, windowFlags);
+}
+void endChild() {
+    ImGui::EndChild();
+    if (g_childEdges.empty()) return;
+    const ChildEdge e = g_childEdges.back();
+    g_childEdges.pop_back();
+    if (!e.grown) return;
+    ImGui::PopClipRect();
+    // The panel's content is as big as the part it asked for, not the part grown over its padding (no scroll bar for that).
+    ImGuiWindow* w = ImGui::GetCurrentWindow();
+    w->DC.CursorMaxPos = ImMax(e.maxBefore, e.asked);
+}
 bool isWindowAppearing() { return ImGui::IsWindowAppearing(); }
 bool isWindowFocused(int f) { return ImGui::IsWindowFocused(f); }
 bool isWindowHovered(int f) { return ImGui::IsWindowHovered(f); }
@@ -274,7 +341,25 @@ void hsvToRgb(float h, float s, float v, float& r, float& g, float& b) { ImGui::
 
 // ---- layout
 
-void separator() { ImGui::Separator(); }
+// A divider runs the panel's width (khy/PanelEdges.h, Kees 19 Dec: "make it ... actually divide, almost get to the end"):
+// from the panel's left edge to its right edge, half the padding in, not inside the padding as ImGui draws it. In a
+// table, columns, a group or a row of items, and in menus and tooltips, ImGui's own.
+void separator() {
+    ImGuiContext& g = *GImGui;
+    ImGuiWindow* w = g.CurrentWindow;
+    const bool inGroup = w && g.GroupStack.Size > 0 && g.GroupStack.back().WindowID == w->ID;
+    if (!w || w->SkipItems || g.CurrentTable || w->DC.CurrentColumns || inGroup || w->DC.LayoutType == ImGuiLayoutType_Horizontal ||
+        (w->Flags & (ImGuiWindowFlags_Popup | ImGuiWindowFlags_Tooltip))) {
+        ImGui::Separator();
+        return;
+    }
+    const edges::Span span = edges::divider(w->InnerClipRect.Min.x, w->InnerClipRect.Max.x, 0.0f);
+    const float workRight = w->WorkRect.Max.x;
+    w->DC.CursorPos.x = std::min(w->DC.CursorPos.x, span.left);
+    w->WorkRect.Max.x = std::max(workRight, span.right);
+    ImGui::Separator();
+    w->WorkRect.Max.x = workRight;
+}
 void separatorText(const char* label) { ImGui::SeparatorText(label); }
 void sameLine(float x, float s) { ImGui::SameLine(x, s); }
 void newLine() { ImGui::NewLine(); }

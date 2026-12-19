@@ -133,6 +133,13 @@ edges"; U-FO 15 px per level.)
   checkbox keeps its name after the box. `ui::sameLineIfFits(width)`
   wraps a long toolbar to the next row instead of off the panel.
 
+**Scroll bars sit on the panel's edge; dividers run across it** (Kees 19 Dec: "the scroll bar should be tied to the
+corner always ... If you have a divider, make it ... almost get to the end"). Nothing to do in a panel: `gui::beginChild`
+grows a borderless scrolled part that reaches the panel's right side (or fills the rest) over the padding there, and
+`gui::separator` spans the panel's width, half the padding in (khy/PanelEdges.h). A part with its own border (the
+Assistant's chat, Output) keeps the padding round the border. Never call `ImGui::BeginChild` or `ImGui::Separator`
+directly or set a scroll bar's size or colours in a panel: `tools/ci/check_panel_style.py` refuses it.
+
 ## 7. Wrap, don't clip
 
 **No message is ever cut off at the panel's edge.** Warnings, errors,
