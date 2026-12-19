@@ -1659,6 +1659,17 @@ private:
     void studioTick();
     // Its lines in the scene view (the parts that clip, the body's capsules).
     void studioOverlay(const std::function<void(const glm::vec3&, const glm::vec3&, uint32_t, float)>& line) const;
+    // The Face capture panel (G893, EditorFaceCaptureUi.cpp): a face capture take moved onto a character's blend shapes
+    // through a table edited here (68 OpenXR shapes -> its morphs), previewed on it, saved as a clip it plays.
+    void faceCapturePanel();
+    // The Face capture panel's state (defined in EditorFaceCaptureUi.cpp).
+    struct FaceCaptureState;
+    // Its state, made on first use.
+    FaceCaptureState& faceCapture() const;
+    // Held by the panel and by its undo steps.
+    mutable std::shared_ptr<FaceCaptureState> m_faceCapture;
+    // The Face capture panel is open (View, or the Animation view's tools).
+    bool m_showFaceCapture = false;
     // The Studio's red clipping marks on the posed copy, on or off (the scene view's toolbar, beside Hitboxes).
     bool& studioShowClipping();
     // Takes the copy off the stage (and shows what Isolate hid).

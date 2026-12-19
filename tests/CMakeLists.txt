@@ -35,6 +35,7 @@ add_executable(khy_tests
     test_fluid_dots.cpp # the GL tier's liquid (engine/src/FluidDots.h)
     test_morph.cpp
     test_face_rig.cpp
+    test_face_capture.cpp
     test_lod_chain.cpp
     test_background_jobs.cpp
     test_ground.cpp

@@ -146,6 +146,9 @@ std::span<const EditorModule::ViewWindow> EditorModule::viewWindows() {
           &E::proceduralAnimPanel, &E::m_showProceduralAnim },
         // Bottom, in the Animation view: the graphs of what plays (task 64).
         { kAnimation, bit(V::Animation), false, tb::User, "Animation", "A character's layers, clips, blends and events, live.", &E::animationPanel, &E::m_showAnimation },
+        { kFaceCapture, bit(V::Animation), false, tb::MoodSmile, "Face capture",
+          "A face capture take (webcam or video, 68 OpenXR face shapes) moved onto a character's blend shapes: the table edited here, played on it, saved as a clip.",
+          &E::faceCapturePanel, &E::m_showFaceCapture },
         { kTimeline, bit(V::Animation), false, tb::Bolt, "Timeline",
           "The timelines the scripts made: tracks, keys, events, markers, spans and clips; scrub, edit, record the camera, render to video.", &E::timelinePanel, &E::m_showTimeline },
         // The Graph view's tools (its own page is the Node Graph).

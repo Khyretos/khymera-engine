@@ -368,6 +368,7 @@ set(ENGINE_SOURCES
     src/DataFile.cpp
     src/Morph.cpp
     src/FaceRig.cpp
+    src/FaceCapture.cpp
     src/LodChain.cpp
     src/BackgroundJobs.cpp
     src/TerrainStream.cpp
@@ -624,6 +625,7 @@ set(ENGINE_SOURCES
     src/modules/EditorAssetStudioUi.cpp
     src/modules/EditorClothUi.cpp
     src/modules/EditorHairUi.cpp
+    src/modules/EditorFaceCaptureUi.cpp
     src/modules/EditorCrowdUi.cpp
     src/modules/EditorDocsUi.cpp
     src/modules/EditorManualUi.cpp

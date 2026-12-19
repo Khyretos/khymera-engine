@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1327,
-  "documented": 1316,
+  "functions": 1328,
+  "documented": 1317,
   "draft": 0,
   "missing": 11
  },
@@ -1975,7 +1975,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:410"
+      "engine/src/modules/ScriptAnim.cpp:413"
      ],
      "stability": "stable",
      "example": "anim.event(hero, \"Walk\", 0.25, \"footstep\")",
@@ -2012,7 +2012,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:605"
+      "engine/src/modules/ScriptAnim.cpp:608"
      ],
      "stability": "stable",
      "errors": [
@@ -2050,7 +2050,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:460"
+      "engine/src/modules/ScriptAnim.cpp:463"
      ],
      "stability": "stable",
      "errors": [
@@ -2085,7 +2085,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:367"
+      "engine/src/modules/ScriptAnim.cpp:370"
      ],
      "stability": "stable",
      "examples": [
@@ -2136,7 +2136,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:226"
+      "engine/src/modules/ScriptAnim.cpp:229"
      ],
      "stability": "stable",
      "example": "anim.inertialize(hero, true, 0.1)",
@@ -2224,7 +2224,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:246"
+      "engine/src/modules/ScriptAnim.cpp:249"
      ],
      "stability": "stable",
      "example": "anim.layer(hero, 1, {weight = 1, fade = 0.2, mask = {\"spine_01\"}})",
@@ -2324,7 +2324,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:493"
+      "engine/src/modules/ScriptAnim.cpp:496"
      ],
      "stability": "stable",
      "example": "anim.extractRootMotion(man)\nanim.match(hero, { clips = { \"Idle_Loop\", \"Walk_Loop\", \"Jog_Fwd_Loop\", \"Sprint_Loop\" } })\n",
@@ -2368,7 +2368,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:556"
+      "engine/src/modules/ScriptAnim.cpp:559"
      ],
      "stability": "stable",
      "example": "local x, y = input.axis(\"move\")\nanim.matchGoal(hero, Vec(x, 0, -y) * 3)\n",
@@ -2405,7 +2405,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:576"
+      "engine/src/modules/ScriptAnim.cpp:579"
      ],
      "stability": "stable",
      "examples": [
@@ -2474,7 +2474,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:293"
+      "engine/src/modules/ScriptAnim.cpp:296"
      ],
      "stability": "stable",
      "example": "anim.mixer(hero, \"move\", {param = \"speed\", children = {{\"Idle\", 0}, {\"Walk\", 1.4}, {\"Run\", 4}}})\nanim.play(hero, \"move\", 0.2)\n",
@@ -2582,7 +2582,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:205"
+      "engine/src/modules/ScriptAnim.cpp:208"
      ],
      "stability": "stable",
      "example": "anim.play(hero, \"Jump_Start\", {fade = 0.1, mode = \"fromStart\", loop = false})",
@@ -2642,7 +2642,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:467"
+      "engine/src/modules/ScriptAnim.cpp:470"
      ],
      "stability": "stable",
      "examples": [
@@ -2685,7 +2685,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:358"
+      "engine/src/modules/ScriptAnim.cpp:361"
      ],
      "stability": "stable",
      "example": "anim.set(hero, \"speed\", physics.velocity(body):length(), 12)",
@@ -2727,7 +2727,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:402"
+      "engine/src/modules/ScriptAnim.cpp:405"
      ],
      "stability": "stable",
      "errors": [
@@ -2762,7 +2762,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:382"
+      "engine/src/modules/ScriptAnim.cpp:385"
      ],
      "stability": "stable",
      "example": "if anim.state(hero, \"Attack\").finished then anim.play(hero, \"Idle\", 0.2) end"
@@ -2796,7 +2796,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:239"
+      "engine/src/modules/ScriptAnim.cpp:242"
      ],
      "stability": "stable",
      "examples": [
@@ -2845,7 +2845,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:478"
+      "engine/src/modules/ScriptAnim.cpp:481"
      ],
      "stability": "stable",
      "example": "local at = anim.strikeAt(body, \"Sword_Regular_A\", \"hand_r\", \"pelvis\")\nif at then anim.play(body, \"Sword_Regular_A\", { layer = 1, mode = \"fromStart\", loop = false, speed = at / 0.25 }) end\n",
@@ -2892,7 +2892,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:393"
+      "engine/src/modules/ScriptAnim.cpp:396"
      ],
      "stability": "stable",
      "errors": [
@@ -2932,7 +2932,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:429"
+      "engine/src/modules/ScriptAnim.cpp:432"
      ],
      "stability": "stable",
      "examples": [
@@ -2974,7 +2974,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:372"
+      "engine/src/modules/ScriptAnim.cpp:375"
      ],
      "stability": "stable",
      "errors": [
@@ -25019,7 +25019,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:681"
+      "engine/src/modules/ScriptAnim.cpp:684"
      ],
      "stability": "stable",
      "errors": [
@@ -25421,7 +25421,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:638"
+      "engine/src/modules/ScriptAnim.cpp:641"
      ],
      "stability": "stable",
      "example": "models.cutBones(body, { \"lowerarm_r\" })\n",
@@ -25470,6 +25470,59 @@
      "errors": [
       "not a loaded model",
       "seconds is outside the clip"
+     ]
+    },
+    {
+     "id": "lua:models.faceClip",
+     "name": "faceClip",
+     "qualified": "models.faceClip",
+     "signature": "models.faceClip(model, file, name?, table?) -> clip, why",
+     "tip": "Adds a face capture take (or a saved face clip) to a model as a clip it can play.",
+     "doc": "G893. Reads a *.face.csv inside the game's folder: a take a face capture tool wrote (the 68 OpenXR\nface shapes, or ARKit/MediaPipe names, one line per frame) or a face clip the editor's Face capture\npanel saved. A take is moved onto the model's own blend shapes through `table` (a\n*.face-retarget.json), or a table guessed from the model's morph names (OpenXR, ARKit, VRoid, VRM).\nThe clip animates blend shapes only (its bones hold the rest pose): play it on a layer above the\nbody's. docs/FACIAL_ANIMATION.md \"Face capture\".\n",
+     "params": [
+      {
+       "name": "model",
+       "type": "ModelId",
+       "doc": "From models.load"
+      },
+      {
+       "name": "file",
+       "type": "string",
+       "doc": "The take or clip, inside the game's folder"
+      },
+      {
+       "name": "name",
+       "type": "string",
+       "optional": true,
+       "doc": "The clip's name (default: the file's name)"
+      },
+      {
+       "name": "table",
+       "type": "string",
+       "optional": true,
+       "doc": "A retarget table file (default: guessed)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "clip",
+       "type": "integer|nil",
+       "doc": "The new clip's number, or nil"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "optional": true,
+       "doc": "Why not, when nil"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptAnim.cpp:752"
+     ],
+     "stability": "stable",
+     "errors": [
+      "not a loaded model"
      ]
     },
     {
@@ -25523,7 +25576,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:627"
+      "engine/src/modules/ScriptAnim.cpp:630"
      ],
      "stability": "stable",
      "errors": [
@@ -25893,7 +25946,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:662"
+      "engine/src/modules/ScriptAnim.cpp:665"
      ],
      "stability": "stable",
      "errors": [
@@ -26368,7 +26421,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptAnim.cpp:724"
+      "engine/src/modules/ScriptAnim.cpp:727"
      ],
      "stability": "stable",
      "errors": [

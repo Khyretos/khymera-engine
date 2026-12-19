@@ -466,6 +466,24 @@ functions:
   - {name: name, type: string, optional: true, doc: "The new clip's name"}
   returns: [{name: clip, type: integer, doc: "The mirrored clip's number"}]
   errors: ["not a loaded model", "the model has no clip named that"]
+- name: faceClip
+  tip: Adds a face capture take (or a saved face clip) to a model as a clip it can play.
+  doc: |
+    G893. Reads a *.face.csv inside the game's folder: a take a face capture tool wrote (the 68 OpenXR
+    face shapes, or ARKit/MediaPipe names, one line per frame) or a face clip the editor's Face capture
+    panel saved. A take is moved onto the model's own blend shapes through `table` (a
+    *.face-retarget.json), or a table guessed from the model's morph names (OpenXR, ARKit, VRoid, VRM).
+    The clip animates blend shapes only (its bones hold the rest pose): play it on a layer above the
+    body's. docs/FACIAL_ANIMATION.md "Face capture".
+  params:
+  - {name: model, type: ModelId, doc: "From models.load"}
+  - {name: file, type: string, doc: "The take or clip, inside the game's folder"}
+  - {name: name, type: string, optional: true, doc: "The clip's name (default: the file's name)"}
+  - {name: table, type: string, optional: true, doc: "A retarget table file (default: guessed)"}
+  returns:
+  - {name: clip, type: integer|nil, doc: "The new clip's number, or nil"}
+  - {name: why, type: string, optional: true, doc: "Why not, when nil"}
+  errors: ["not a loaded model"]
 - name: front
   tip: The yaw to add to a heading so the model's face looks along it.
   doc: |

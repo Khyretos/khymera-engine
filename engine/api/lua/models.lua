@@ -108,6 +108,20 @@ function models.cutBones(instance, bones) end
 ---@param name? string Passed to the hook (needed with seconds)
 function models.event(model, clip, seconds, name) end
 
+--- G893. Reads a *.face.csv inside the game's folder: a take a face capture tool wrote (the 68 OpenXR
+--- face shapes, or ARKit/MediaPipe names, one line per frame) or a face clip the editor's Face capture
+--- panel saved. A take is moved onto the model's own blend shapes through `table` (a
+--- *.face-retarget.json), or a table guessed from the model's morph names (OpenXR, ARKit, VRoid, VRM).
+--- The clip animates blend shapes only (its bones hold the rest pose): play it on a layer above the
+--- body's. docs/FACIAL_ANIMATION.md "Face capture".
+---@param model ModelId From models.load
+---@param file string The take or clip, inside the game's folder
+---@param name? string The clip's name (default: the file's name)
+---@param table? string A retarget table file (default: guessed)
+---@return integer|nil clip The new clip's number, or nil
+---@return string why Why not, when nil
+function models.faceClip(model, file, name, table) end
+
 --- How a model's own node graph finds its model. The match ignores case and looks at the name the editor shows for it (its file's name unless it was renamed).
 ---@param part string Part of a name, e.g. "UAL1"
 ---@return InstanceId[] instances The matching instances

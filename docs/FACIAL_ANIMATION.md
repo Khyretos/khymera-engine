@@ -64,6 +64,58 @@ weights: use `face.morph`, not `models`-level calls.
 In C++: `models->face(instance).setExpression("happy", 0.8f)`; `FaceRig` itself (`khy/FaceRig.h`) is pure logic you can test or
 drive without a model.
 
+## Face capture (G893)
+
+A recorded face moved onto a character: `khy/FaceCapture.h`, Lua `models.faceClip`, and the editor's
+**Face capture** panel (Animation view). The engine only reads takes. A capture tool on a PC writes them;
+nothing runs in the cloud or in the game. Design note: `hardtasks-g893-face-capture-design.md` in the
+project files.
+
+1. **The take** (`*.face.csv`): one line per frame, columns by name. They can be:
+   - the 68 OpenXR face shapes (`XR_ANDROID_face_tracking`'s order and names, camelCase: `browLowererL` ..
+     `tongueDown`, `khy::faceShapeNames()`);
+   - Apple ARKit / MediaPipe names (`jawOpen`, `eyeBlinkLeft`, ...), which become the OpenXR shapes
+     (`khy::addArkitShape`);
+   - optionally `time` and `confLower`/`confUpperL`/`confUpperR`.
+
+   First line: `# khy face take 1, rate 30, source mediapipe`. Frames under 0.3 confidence keep their
+   region's last good weights.
+2. **The table** (`*.face-retarget.json`): rows `{from: OpenXR shape, to: the character's morph, scale}`.
+   A morph gets the sum of its rows, clamped to 0..1.
+   - `guessFaceRetarget` fills it from the character's morph names. It tries the OpenXR name, then ARKit
+     (a two-to-one shape such as `browInnerUp` takes half of each side), then VRoid/VRM/viseme names.
+   - `mirror` swaps left and right.
+   - `smoothing` (seconds) evens out capture jitter, forwards then back, so the clip doesn't lag.
+3. **The clip**: `faceClip(take, table, model, name)`. Its `morphFrames` are the character's weights, and
+   its bones hold the rest pose. It plays like a glTF weights clip (`ModelModule::clipMorphs`).
+   - Play it on a layer above the body's, so the body keeps moving.
+   - Saved as `anim/<name>.face.csv` (`# khy face clip 1`, the morph names as columns). `models.faceClip`
+     reads a take or a saved clip.
+
+```lua
+local girl = models.load("assets/anime/HairSample_Female.vrm")
+local talk = models.faceClip(girl, "anim/hello.face.csv")              -- a take: table guessed
+local talk2 = models.faceClip(girl, "anim/hello.face.csv", "hello", "anim/hello.face-retarget.json")
+```
+
+The panel:
+- pick a character with blend shapes;
+- open a take (and its table, if one was saved);
+- set each of the 68 shapes' morph and scale (one undo step per change), and Mirror and Smoothing;
+- scrub or play the take on the character;
+- Save table, and Save clip (writes the clip and adds it to the model at once).
+
+The shapes a character can't show are listed.
+
+Our bodies: the UBC (Quaternius) FBX has no blend shapes [theory: no BlendShape node in the file]. Of the
+repo's models, only the VRoid samples (`assets/anime/HairSample_*.vrm`, `Fcl_*` names) have them. A UBC or
+Synty face needs its shapes made first (a separate art row).
+
+Capture tool (PC): `tools/face/capture_face.py`, not written yet. It will offer:
+- **MediaPipe Face Landmarker** (Apache 2.0, about 4 MB, CPU, real time from a webcam or a video): ARKit's
+  52 names;
+- **Google GNM Prediction** (Apache 2.0, a few GB, GPU, video only): the 68 OpenXR shapes directly.
+
 ## Not done
 
 - Blend shape weights animated inside a clip (glTF animation channels of type `weights`) are not read yet: drive them
@@ -71,5 +123,5 @@ drive without a model.
 - VRM files' own expression presets (`blendShapeMaster`) are not read: the VRM loader is in the anime-style work that is not
   merged yet; its presets map onto the recipes above by name.
 - Static (unskinned) meshes with morph targets are read but not morphed on screen; give the mesh a one-bone skin.
-- Eye look (looking at a target with the eyes) and tongue shapes.
+- Eye look (looking at a target with the eyes) and tongue shapes from FaceRig (a face capture take carries both).
 - A mesh the loader had to flat-shade (no normals in the file) drops its morph targets.

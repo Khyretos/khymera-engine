@@ -13,7 +13,9 @@
 #include "khy/AnimRig.h"
 #include "khy/CharacterIk.h"
 #include "khy/DevTools.h"
+#include "khy/FaceCapture.h"
 #include "khy/Log.h"
+#include "khy/Morph.h"
 #include "khy/MotionMatching.h"
 #include "khy/ProceduralAnim.h"
 #include "khy/ScriptVM.h"
@@ -22,6 +24,7 @@
 #include <lua.h>
 
 #include <algorithm>
+#include <cstring>
 #include <map>
 #include <memory>
 #include <filesystem>
@@ -739,6 +742,76 @@ void ScriptModule::bindAnim() {
         if (lua_type(L, 3) == LUA_TSTRING) m.name = lua_tostring(L, 3);
         std::vector<ModelAnimation> one;
         one.push_back(std::move(m));
+        lua_pushinteger(L, models->addAnimations(model, std::move(one)) + 1);
+        return 1;
+    });
+    // models.faceClip(model, file [, name [, table]]) -> the clip's number, or nil + why (G893): a face capture take
+    // (*.face.csv, OpenXR or ARKit columns) moved onto the model's blend shapes, or a face clip the editor saved, added
+    // to the model like any clip. `table`: a retarget table file (*.face-retarget.json); without one it is guessed
+    // from the model's morph names.
+    vm.registerFunction("models", "faceClip", [this, models](lua_State* L) {
+        if (!lua_isinteger(L, 1)) return luaL_error(L, "models.faceClip: expected a model id");
+        const auto model = ModelModule::ModelId(lua_tointeger(L, 1));
+        const ModelData* d = models->model(model);
+        if (!d) return luaL_error(L, "models.faceClip: %d is not a loaded model", int(model));
+        auto readGameFile = [&](const std::string& path, std::string& text) {
+            if (!scriptPath(path)) return false;
+            isolation::ifstream in(std::filesystem::path(gameFolder()) / path, std::ios::binary);
+            if (!in) return false;
+            std::ostringstream ss;
+            ss << in.rdbuf();
+            text = ss.str();
+            return true;
+        };
+        const std::string file = luaL_checkstring(L, 2);
+        std::string text;
+        if (!readGameFile(file, text)) {
+            lua_pushnil(L);
+            lua_pushfstring(L, "can't read %s (a file inside the game's folder)", file.c_str());
+            return 2;
+        }
+        std::string name = std::filesystem::path(file).filename().string();
+        for (const char* ending : { ".face.csv", ".csv" })
+            if (name.size() > std::strlen(ending) && name.compare(name.size() - std::strlen(ending), std::string::npos, ending) == 0) {
+                name.resize(name.size() - std::strlen(ending));
+                break;
+            }
+        if (lua_type(L, 3) == LUA_TSTRING) name = lua_tostring(L, 3);
+        std::string error;
+        ModelAnimation clip;
+        if (text.rfind("# khy face clip", 0) == 0) {
+            if (!readFaceClip(text, *d, name, clip, &error)) {
+                lua_pushnil(L);
+                lua_pushstring(L, error.c_str());
+                return 2;
+            }
+        } else {
+            FaceTake take;
+            if (!readFaceTake(text, take, &error)) {
+                lua_pushnil(L);
+                lua_pushstring(L, error.c_str());
+                return 2;
+            }
+            holdUnconfidentFaceRegions(take);
+            FaceRetarget table = guessFaceRetarget(morphNames(*d));
+            if (lua_type(L, 4) == LUA_TSTRING) {
+                const std::string tableFile = lua_tostring(L, 4);
+                std::string json;
+                if (!readGameFile(tableFile, json) || !readFaceRetarget(json, table, &error)) {
+                    lua_pushnil(L);
+                    lua_pushfstring(L, "%s: %s", tableFile.c_str(), error.empty() ? "can't read it" : error.c_str());
+                    return 2;
+                }
+            }
+            if (table.rows.empty()) {
+                lua_pushnil(L);
+                lua_pushstring(L, "the model has no blend shape a face take can move (see face.morphs)");
+                return 2;
+            }
+            clip = faceClip(take, table, *d, name);
+        }
+        std::vector<ModelAnimation> one;
+        one.push_back(std::move(clip));
         lua_pushinteger(L, models->addAnimations(model, std::move(one)) + 1);
         return 1;
     });
