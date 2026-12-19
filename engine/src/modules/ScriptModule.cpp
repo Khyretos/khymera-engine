@@ -977,6 +977,10 @@ void ScriptModule::reloadChangedData() {
         for (const auto& [key, asset] : m_placed.added) before.push_back(key);
         // A scene is open: its things are in its own file, not this one, so they stay as they stand.
         if (!fresh.scene.empty() && fresh.scene == m_placed.scene) {
+            // The file's own editor-placed things are the no-scene world's: aside, not in this scene.
+            EditorOverrides noScene;
+            takeEditorKeyed(fresh, noScene, true);
+            m_noScene = std::move(noScene);
             for (const auto& [key, asset] : m_placed.added)
                 if (isEditorKey(key)) fresh.added[key] = asset;
             for (const auto& [key, p] : m_placed.models)
@@ -989,6 +993,8 @@ void ScriptModule::reloadChangedData() {
                 if (isEditorKey(key)) fresh.paints[key] = v;
             for (const std::string& key : m_placed.locked)
                 if (isEditorKey(key)) fresh.locked.insert(key);
+        } else {
+            m_editorKeysNoScene = true; // the file's editor-placed things are the world's now
         }
         m_placed = std::move(fresh);
         if (m_placed.hasWires) {
@@ -3009,9 +3015,12 @@ void ScriptModule::update(const UpdateContext& ctx) {
         // "startScene" (and the editor too when it had none open).
         const std::string start = currentProjectManifest(gameFolder()).startScene;
         const bool editor = dev::env("KHY_EDITOR") != nullptr;
+        // The game itself starts only in game.json's scene: the one the editor last had open is the editor's, not the game's
+        // (usability check 19 Dec: a scratch scene saved in the editor became where the game started).
         std::string first = editor && !m_placed.scene.empty() ? m_placed.scene : start;
         std::error_code ec;
-        if (first.empty() || !std::filesystem::exists(sceneFileOf(first), ec)) first = m_placed.scene;
+        if (!first.empty() && !std::filesystem::exists(sceneFileOf(first), ec)) first = editor ? m_placed.scene : std::string();
+        if (!editor && first.empty() && !m_placed.scene.empty()) m_placed.scene.clear(); // the game's own world, as the game has it
         if (!first.empty()) {
             std::string why;
             if (!openScene(first, &why)) log::get(name())->error("scene {} not opened: {}", first, why);

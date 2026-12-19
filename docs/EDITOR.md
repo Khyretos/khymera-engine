@@ -622,6 +622,14 @@ What scripts place, and your changes to it, are kept in `scripts/editor_placed.j
 
 The world holds one scene at a time, so another tab is a scene one click away, not a second world running beside it.
 
+**The game's own world** is what the game's scripts build, plus what you place while no scene is open. Those placed
+things stay in `scripts/editor_placed.json`. When you open a scene or use Save Scene As, they're set aside: the new
+scene gets copies, and the originals stay saved. File > Open Scene > The Game's Own World brings them back.
+
+Only File > Start the Game Here changes where the game starts (game.json `startScene`). Opening, making or saving a
+scene in the editor never does. The game itself starts in `startScene`, or in its own world when that is empty. The
+scene the editor had open last is only reopened by the editor.
+
 ## The scene view (phase 2)
 
 The game draws in the middle only, at that size, so the panels never

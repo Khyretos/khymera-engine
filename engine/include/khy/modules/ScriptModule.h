@@ -391,6 +391,9 @@ public:
     bool newScene(const std::string& name, std::string* why = nullptr);  // an empty scene, written at once, then opened
     bool saveOpenScene(std::string* where, std::string* why);            // the open scene's things into its file
     bool saveSceneAs(const std::string& name, std::string* where, std::string* why); // the things placed now become that scene
+    // Back to the game's own world (no scene file): the scene's things go, and the things placed while no scene was open
+    // (editor_placed.json's own) come back. Opening a scene keeps those aside, and editor_placed.json keeps them saved.
+    bool closeScene(std::string* why = nullptr);
     const std::string& openSceneName() const { return m_placed.scene; } // "" = no scene open (the older single file)
     std::filesystem::path sceneFileOf(const std::string& name) const;   // <project>/scenes/<name>.scene.json
     std::vector<std::string> projectScenes() const;                     // the project's scenes, by name, A to Z
@@ -484,6 +487,9 @@ public:
     std::string newEditorKey() const;                // "editor#N", never used in this run (a removed one may come back by undo)
     // True for a key the editor made ("editor#N"), not a script.
     bool isEditorKey(const std::string& key) const { return key.rfind("editor#", 0) == 0; }
+    // Moves (erase) or copies every entry of an editor-placed thing ("editor#N") from one set of edits to another: its
+    // asset, place, group, name, id, texture, paint, colours, icon and lock.
+    static void takeEditorKeyed(EditorOverrides& from, EditorOverrides& to, bool erase);
     // Prefabs (task 158-5, khy/Prefab.h): <game folder>/prefabs/*.prefab.json,
     // a model with named parts (lights, effects, sounds, models, sockets,
     // origins). A copy is an ordinary model instance (models.move, the editor's
@@ -1114,6 +1120,8 @@ private:
     std::string m_kept;           // khy.keep: JSON text
     std::string m_dir;
     EditorOverrides m_placed;                       // editor_placed.json
+    EditorOverrides m_noScene;                      // the things placed with no scene open, kept aside while a scene is open
+    bool m_editorKeysNoScene = true;                // the editor-placed things in m_placed are the no-scene world's (none open, or just read)
     void takeOutRemovedBodies(); // and hides and moves: every saved edit of bodies and breakables
     std::map<uint32_t, std::string> m_bodyHome;          // a static body -> its key, taken before any move
     std::set<uint32_t> m_hiddenBodyIds;

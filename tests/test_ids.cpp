@@ -591,6 +591,48 @@ TEST(EditorScenes, NewSaveAsAndTheSceneList) {
     EXPECT_TRUE(back.objects.empty());
 }
 
+// Usability check 19 Dec: the things placed with no scene open stay the game's own (editor_placed.json) when a scene
+// is opened or saved as, and come back with File > Open Scene > The Game's Own World (closeScene).
+TEST(EditorScenes, TheThingsPlacedWithNoSceneOpenAreKeptApart) {
+    EditorOverrides placed;
+    placed.added["editor#1"] = "prefab:cube";
+    placed.added["town1.lua#3"] = "SM_Env_Road_01";
+    placed.models["editor#1"].position = glm::vec3(1.0f, 2.0f, 3.0f);
+    placed.models["town1.lua#3"].position = glm::vec3(4.0f, 0.0f, 0.0f);
+    placed.names["editor#1"] = "Crate";
+    placed.locked = { "editor#1", "town1.lua#3" };
+    EditorOverrides copy;
+    ScriptModule::takeEditorKeyed(placed, copy, false);
+    EXPECT_EQ(copy.added.size(), 1u);
+    EXPECT_EQ(copy.added.count("editor#1"), 1u);
+    EXPECT_EQ(copy.models.at("editor#1").position, glm::vec3(1.0f, 2.0f, 3.0f));
+    EXPECT_EQ(copy.names.at("editor#1"), "Crate");
+    EXPECT_EQ(copy.locked, (std::set<std::string>{ "editor#1" }));
+    EXPECT_EQ(placed.added.size(), 2u) << "a copy leaves the source as it was";
+    EditorOverrides moved;
+    ScriptModule::takeEditorKeyed(placed, moved, true);
+    EXPECT_EQ(placed.added.count("editor#1"), 0u);
+    EXPECT_EQ(placed.added.count("town1.lua#3"), 1u) << "a script's thing is not the editor's";
+    EXPECT_EQ(placed.models.count("town1.lua#3"), 1u);
+    EXPECT_EQ(placed.locked, (std::set<std::string>{ "town1.lua#3" }));
+    EXPECT_EQ(moved.added.size(), 1u);
+    // Back to the game's own world from a scene, and from none (nothing to do).
+    TempProject p("own_world_project");
+    put(p.dir / "game.json", "{\"title\": \"Own world\"}");
+    put(p.dir / "scripts/game.lua", "");
+    ProjectDirEnv env(p.dir.string());
+    ScriptModule scripts((p.dir / "scripts").string());
+    std::string why;
+    EXPECT_TRUE(scripts.closeScene(&why));
+    ASSERT_TRUE(scripts.newScene("scratch", &why)) << why;
+    EXPECT_EQ(scripts.openSceneName(), "scratch");
+    EXPECT_TRUE(scripts.closeScene(&why)) << why;
+    EXPECT_TRUE(scripts.openSceneName().empty());
+    std::ifstream manifest(p.dir / "game.json");
+    const std::string text((std::istreambuf_iterator<char>(manifest)), std::istreambuf_iterator<char>());
+    EXPECT_EQ(text.find("startScene"), std::string::npos) << "making or leaving a scene never changes where the game starts";
+}
+
 // G899 (Move into Scene): a script model is found again by its script, its file and where the script put it, to the
 // centimetre, so a script that spawns more or fewer things before it still finds the same one (its "#N" key would move).
 TEST(EditorScenes, AMovedScriptModelIsKnownByWhereItsScriptPutIt) {

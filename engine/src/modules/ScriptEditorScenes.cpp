@@ -80,6 +80,68 @@ std::vector<std::string> ScriptModule::projectScenes() const {
     return out;
 }
 
+void ScriptModule::takeEditorKeyed(EditorOverrides& from, EditorOverrides& to, bool erase) {
+    auto part = [&](auto& a, auto& b) {
+        for (auto it = a.begin(); it != a.end();) {
+            if (it->first.rfind("editor#", 0) == 0) {
+                b[it->first] = it->second;
+                if (erase) {
+                    it = a.erase(it);
+                    continue;
+                }
+            }
+            ++it;
+        }
+    };
+    part(from.added, to.added);
+    part(from.models, to.models);
+    part(from.groups, to.groups);
+    part(from.names, to.names);
+    part(from.ids, to.ids);
+    part(from.textures, to.textures);
+    part(from.paints, to.paints);
+    part(from.materialColours, to.materialColours);
+    part(from.icons, to.icons);
+    for (auto it = from.locked.begin(); it != from.locked.end();) {
+        if (it->rfind("editor#", 0) == 0) {
+            to.locked.insert(*it);
+            if (erase) {
+                it = from.locked.erase(it);
+                continue;
+            }
+        }
+        ++it;
+    }
+}
+
+bool ScriptModule::closeScene(std::string* why) {
+    (void)why;
+    if (m_placed.scene.empty()) return true;
+    // The scene's things go (as when another opens)...
+    std::vector<std::string> keys;
+    for (const auto& [key, asset] : m_placed.added)
+        if (isEditorKey(key)) keys.push_back(key);
+    for (const std::string& key : keys) removeEditorModel(key);
+    EditorOverrides gone;
+    takeEditorKeyed(m_placed, gone, true);
+    const std::string was = m_placed.scene;
+    m_placed.scene.clear();
+    m_sceneRest = SceneFile{};
+    // ... and the ones placed with no scene open come back, where they stood.
+    EditorOverrides back = m_noScene;
+    takeEditorKeyed(back, m_placed, false);
+    size_t placed = 0;
+    for (const auto& [key, asset] : back.added) {
+        const auto at = back.models.find(key);
+        std::string addWhy;
+        if (addEditorModel(key, asset, at != back.models.end() ? at->second : PlacedOverride{}, &addWhy)) ++placed;
+        else log::get("Scripts")->warn("the game's own world: {} ({}) not placed: {}", key, asset, addWhy);
+    }
+    m_editorKeysNoScene = true;
+    log::get("Scripts")->info("scene {} closed: back in the game's own world, {} thing(s) placed with no scene open", was, placed);
+    return true;
+}
+
 bool ScriptModule::openScene(const std::string& name, std::string* why) {
     if (!validSceneName(name)) {
         if (why) *why = "\"" + name + "\" is not a scene name (letters, digits, _ and -)";
@@ -93,6 +155,13 @@ bool ScriptModule::openScene(const std::string& name, std::string* why) {
         if (why) *why = e.what();
         return false;
     }
+    // The things placed with no scene open stay saved in editor_placed.json, kept aside while this scene is open (usability
+    // check 19 Dec: opening or saving a scene had moved the game's own placements out of that file).
+    if (m_placed.scene.empty() || m_editorKeysNoScene) {
+        m_noScene = EditorOverrides{};
+        takeEditorKeyed(m_placed, m_noScene, false);
+    }
+    m_editorKeysNoScene = false;
     // The open scene's things go, with what the editor kept for them.
     std::vector<std::string> keys;
     for (const auto& [key, asset] : m_placed.added)
@@ -243,10 +312,18 @@ bool ScriptModule::saveSceneAs(const std::string& name, std::string* where, std:
         return false;
     }
     const std::string before = m_placed.scene;
+    // From the game's own world: its placed things become the new scene's too (copies), and stay the world's own.
+    const bool wasNoScene = m_editorKeysNoScene;
+    if (before.empty() || m_editorKeysNoScene) {
+        m_noScene = EditorOverrides{};
+        takeEditorKeyed(m_placed, m_noScene, false);
+    }
+    m_editorKeysNoScene = false;
     m_placed.scene = name;
     if (!m_sceneRest.name.empty() && m_sceneRest.name == before) m_sceneRest.name = name;
     if (!saveOpenScene(where, why)) {
         m_placed.scene = before;
+        m_editorKeysNoScene = wasNoScene;
         return false;
     }
     std::string w2, e2;

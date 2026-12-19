@@ -4922,10 +4922,12 @@ bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     }
     EditorOverrides shared = m_placed;
     if (!shared.scene.empty()) {
-        for (auto* keyed : { &shared.added, &shared.groups, &shared.names, &shared.ids, &shared.textures })
-            std::erase_if(*keyed, [&](const auto& kv) { return isEditorKey(kv.first); });
-        std::erase_if(shared.models, [&](const auto& kv) { return isEditorKey(kv.first); });
-        std::erase_if(shared.locked, [&](const std::string& key) { return isEditorKey(key); });
+        // The scene's own things are in its file; this one keeps the things placed with no scene open (kept aside while
+        // the scene is open), so going back to the game's own world finds them (closeScene).
+        EditorOverrides sceneOwn;
+        takeEditorKeyed(shared, sceneOwn, true);
+        EditorOverrides noScene = m_noScene;
+        takeEditorKeyed(noScene, shared, false);
     }
     ok = ok && shared.save(file, error);
     if (ok && !ec) {

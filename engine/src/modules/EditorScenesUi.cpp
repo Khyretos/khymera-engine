@@ -74,7 +74,7 @@ void EditorModule::sceneRun() {
     if (!scripts) return;
     std::string why, where;
     bool ok = false;
-    if (m_sceneAction == "open") ok = scripts->openScene(m_sceneTarget, &why);
+    if (m_sceneAction == "open") ok = m_sceneTarget.empty() ? scripts->closeScene(&why) : scripts->openScene(m_sceneTarget, &why);
     else if (m_sceneAction == "new") ok = scripts->newScene(m_sceneTarget, &why);
     else if (m_sceneAction == "saveas") ok = scripts->saveSceneAs(m_sceneTarget, &where, &why);
     if (!ok) {
@@ -94,19 +94,15 @@ void EditorModule::sceneRun() {
         if (m_sceneAction == "new") {
             m_status = "New scene " + m_sceneTarget + ": empty. + Add or drag models in, then Save (Ctrl+S).";
         } else {
-            m_status = "Opened the scene " + m_sceneTarget;
+            m_status = m_sceneTarget.empty() ? std::string("Back in the game's own world: what scripts build, and what you placed with no scene open")
+                                             : "Opened the scene " + m_sceneTarget;
         }
     }
     m_statusUntil = float(gui::time()) + 6.0f;
-    // A game's first scene starts the game unless it already starts in one (not a scene to try a thing in).
-    const bool keepStart = m_sceneKeepStart;
+    // The game's start (game.json "startScene") changes only by File > Start the Game Here: a scene opened, made or saved
+    // as here is for working in, and the game keeps starting where it did (usability check 19 Dec: Save Scene As on a
+    // scratch copy had made the scratch scene the game's start).
     m_sceneKeepStart = false;
-    const std::filesystem::path project = scripts->projectFolder();
-    if (!keepStart && currentProjectManifest(project.string()).startScene.empty()) {
-        std::string w2;
-        if (projects::setManifestText(project, "startScene", scripts->openSceneName(), &w2))
-            log::get("Editor")->info("game.json startScene: {}", scripts->openSceneName());
-    }
     log::get("Editor")->info("scene {}: {}", m_sceneAction, m_sceneTarget);
 }
 
@@ -125,6 +121,12 @@ void EditorModule::sceneMenuItems() {
         sceneRequest("new", "");
     const std::vector<std::string> scenes = scripts ? scripts->projectScenes() : std::vector<std::string>{};
     if (ui::beginMenu(tb::FolderOpen, "Open Scene", "Open another of the game's scenes (scenes/<name>.scene.json). Asks first when this one has unsaved changes.")) {
+        // The way back to the world the game builds by itself (usability check 19 Dec: KD's script-built level had no entry).
+        if (ui::menuItem(tb::World, "The Game's Own World (no scene file)", nullptr, open.empty(),
+                         "What the game's scripts build, with what you placed while no scene was open (kept in scripts/editor_placed.json).") &&
+            !open.empty())
+            sceneRequest("open", "");
+        gui::separator();
         if (scenes.empty()) gui::textDisabled("No scenes yet. File > Save Scene As makes the first.");
         for (const std::string& s : scenes)
             if (ui::menuItem(tb::Map, s.c_str(), nullptr, s == open, s == open ? "The scene open now." : "Open this scene: its things replace the ones placed now.") && s != open)
