@@ -35,6 +35,14 @@ struct HlodOptions {
     // Bake the textures to colours: each material with an albedo texture gets that image's average colour times its base
     // colour and no texture, so a far stand-in costs no texture memory or sampling; parts that end up the same colour join.
     bool flatColours = false;
+    // G757, with flatColours: each triangle takes its texture's colour where its UVs sit (the centre of its three), not the
+    // whole picture's average, so a palette-textured pack (Synty: one atlas of colour swatches per pack) keeps its walls,
+    // roofs and windows apart instead of turning into one grey-beige slab. A triangle whose UVs span over half the picture
+    // (a repeating texture) still gets the average. Colours are rounded to colourLevels steps per channel (sRGB) and the
+    // parts kept to at most maxColours: the rarest colours go to the nearest kept one. false = the old one average per picture.
+    bool texelColours = true;
+    int colourLevels = 16;
+    int maxColours = 24;
     // Bake the textures into ONE atlas picture (HlodResult::atlas): every opaque material's texture, scaled to atlasCell pixels square and
     // multiplied by its base colour, gets a cell, and all those parts become one part with one material, so a far stand-in costs one small
     // texture. A triangle whose picture repeats across it (UVs over several tiles) gets its cell's centre colour. Materials with alpha

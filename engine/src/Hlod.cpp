@@ -218,47 +218,156 @@ bool averageImageColour(const std::filesystem::path& file, glm::vec3& out) {
     return true;
 }
 
+namespace {
+
+// A texture read once for flatColours: its pixels (sRGB RGBA8) and its average colour (linear).
+struct FlatPicture {
+    int w = 0, h = 0;
+    std::vector<uint8_t> rgba;
+    glm::vec3 average{ 0.6f }; // a picture that does not load: mid grey, as before
+};
+
+// The texel a UV falls on (wrapping), linear colour; the convention of khy::bakeImpostor's reads (v = 0 is row 0).
+glm::vec3 texelAt(const FlatPicture& p, glm::vec2 uv) {
+    if (p.w <= 0 || p.h <= 0) return p.average;
+    uv -= glm::floor(uv);
+    const int x = std::min(p.w - 1, int(uv.x * float(p.w))), y = std::min(p.h - 1, int(uv.y * float(p.h)));
+    const uint8_t* px = &p.rgba[(size_t(y) * size_t(p.w) + size_t(x)) * 4];
+    return { srgbToLin(px[0] / 255.0f), srgbToLin(px[1] / 255.0f), srgbToLin(px[2] / 255.0f) };
+}
+
+// HlodOptions::flatColours: every texture becomes plain colours (per triangle with texelColours), and the triangles of the
+// same colour (and cut-out setting) become one part.
+void flattenColours(ModelData& merged, const HlodOptions& options) {
+    std::map<std::string, FlatPicture> pictures;
+    auto picture = [&](const std::string& file) -> const FlatPicture& {
+        auto it = pictures.find(file);
+        if (it != pictures.end()) return it->second;
+        FlatPicture p;
+        glm::vec3 avg(1.0f);
+        if (averageImageColour(file, avg)) p.average = avg;
+        if (options.texelColours) {
+            int n = 0;
+            if (stbi_uc* px = loadAssetImage(file, &p.w, &p.h, &n, 4)) {
+                p.rgba.assign(px, px + size_t(p.w) * size_t(p.h) * 4);
+                stbi_image_free(px);
+            } else {
+                p.w = p.h = 0;
+            }
+        }
+        return pictures.emplace(file, std::move(p)).first->second;
+    };
+    const float levels = float(std::clamp(options.colourLevels, 2, 255));
+    // Each triangle's colour, and its key: the rounded sRGB colour and the source material's cut-out setting.
+    struct Tri {
+        size_t mesh, first;
+        glm::vec3 colour;
+        uint32_t source; // material it came from
+    };
+    using Key = std::tuple<int, int, int, float>;
+    std::vector<Tri> tris;
+    std::map<Key, size_t> count;
+    std::vector<Key> keyOf;
+    auto keyFor = [&](const glm::vec3& lin, float alphaTest) {
+        auto q = [&](float c) { return int(std::lround(float(linToSrgb8(c)) / 255.0f * (levels - 1.0f))); };
+        return Key{ q(lin.x), q(lin.y), q(lin.z), alphaTest };
+    };
+    for (size_t mi = 0; mi < merged.meshes.size(); ++mi) {
+        const ModelMesh& mesh = merged.meshes[mi];
+        const uint32_t src = mesh.material < merged.materials.size() ? mesh.material : 0;
+        const ModelMaterial* mat = merged.materials.empty() ? nullptr : &merged.materials[src];
+        const glm::vec3 base = mat ? mat->baseColor : glm::vec3(1.0f);
+        const FlatPicture* pic = mat && !mat->albedoTexture.empty() ? &picture(mat->albedoTexture) : nullptr;
+        for (size_t t = 0; t + 2 < mesh.indices.size(); t += 3) {
+            if (mesh.indices[t] >= mesh.vertices.size() || mesh.indices[t + 1] >= mesh.vertices.size() || mesh.indices[t + 2] >= mesh.vertices.size())
+                continue; // a broken triangle: left out
+            glm::vec3 c = base;
+            if (pic) {
+                const glm::vec2 uv[3] = { mesh.vertices[mesh.indices[t]].uv, mesh.vertices[mesh.indices[t + 1]].uv, mesh.vertices[mesh.indices[t + 2]].uv };
+                const glm::vec2 lo = glm::min(uv[0], glm::min(uv[1], uv[2])), hi = glm::max(uv[0], glm::max(uv[1], uv[2]));
+                const bool spans = hi.x - lo.x > 0.5f || hi.y - lo.y > 0.5f;
+                c *= (options.texelColours && !spans) ? texelAt(*pic, (uv[0] + uv[1] + uv[2]) / 3.0f) : pic->average;
+            }
+            tris.push_back({ mi, t, c, src });
+            const Key k = keyFor(c, mat ? mat->alphaTest : 0.0f);
+            keyOf.push_back(k);
+            ++count[k];
+        }
+    }
+    // At most maxColours parts: the most used colours are kept, each other one goes to the nearest kept (same cut-out first).
+    std::vector<std::pair<size_t, Key>> byUse;
+    for (const auto& [k, n] : count) byUse.push_back({ n, k });
+    std::stable_sort(byUse.begin(), byUse.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    const size_t keep = size_t(std::max(1, options.maxColours));
+    std::map<Key, Key> target;
+    for (size_t i = 0; i < byUse.size(); ++i) {
+        const Key& k = byUse[i].second;
+        if (i < keep) {
+            target[k] = k;
+            continue;
+        }
+        float best = 1e30f;
+        Key to = byUse.front().second;
+        for (size_t j = 0; j < std::min(keep, byUse.size()); ++j) {
+            const Key& o = byUse[j].second;
+            const float dr = float(std::get<0>(o) - std::get<0>(k)), dg = float(std::get<1>(o) - std::get<1>(k)), db = float(std::get<2>(o) - std::get<2>(k));
+            const float d = dr * dr + dg * dg + db * db + (std::get<3>(o) == std::get<3>(k) ? 0.0f : 1e6f);
+            if (d < best) {
+                best = d;
+                to = o;
+            }
+        }
+        target[k] = to;
+    }
+    // One part per kept colour: its material is the first source material's, with the mean colour of its triangles and no texture.
+    std::vector<ModelMesh> joined;
+    std::vector<ModelMaterial> mats;
+    std::vector<glm::vec3> sums;
+    std::vector<size_t> counts;
+    std::map<Key, size_t> partOf;
+    std::vector<std::map<uint64_t, uint32_t>> shared; // per part: (source part, source vertex) -> its vertex, so the parts stay welded for the simplifier
+    for (size_t i = 0; i < tris.size(); ++i) {
+        const Tri& tr = tris[i];
+        const Key k = target[keyOf[i]];
+        auto it = partOf.find(k);
+        if (it == partOf.end()) {
+            ModelMaterial m = merged.materials.empty() ? ModelMaterial{} : merged.materials[tr.source];
+            m.albedoTexture.clear();
+            m.albedoTextureOriginal.clear();
+            mats.push_back(std::move(m));
+            ModelMesh part;
+            part.name = merged.meshes[tr.mesh].name;
+            part.material = uint32_t(mats.size() - 1);
+            joined.push_back(std::move(part));
+            sums.push_back(glm::vec3(0.0f));
+            counts.push_back(0);
+            shared.emplace_back();
+            it = partOf.emplace(k, joined.size() - 1).first;
+        }
+        ModelMesh& dst = joined[it->second];
+        const ModelMesh& from = merged.meshes[tr.mesh];
+        for (int c = 0; c < 3; ++c) {
+            const uint32_t src = from.indices[tr.first + size_t(c)];
+            const uint64_t id = (uint64_t(tr.mesh) << 32) | src;
+            auto [v, made] = shared[it->second].try_emplace(id, uint32_t(dst.vertices.size()));
+            if (made) dst.vertices.push_back(from.vertices[src]);
+            dst.indices.push_back(v->second);
+        }
+        sums[it->second] += tr.colour;
+        ++counts[it->second];
+    }
+    for (size_t p = 0; p < mats.size(); ++p) mats[p].baseColor = counts[p] ? sums[p] / float(counts[p]) : mats[p].baseColor;
+    merged.meshes = std::move(joined);
+    merged.materials = std::move(mats);
+}
+
+} // namespace
+
 HlodResult hlodBake(std::span<const HlodItem> items, const HlodOptions& options) {
     HlodResult r;
     ModelData merged = hlodMerge(items, &r.skipped);
     r.partsBefore = merged.meshes.size();
-    if (options.flatColours) {
-        std::map<std::string, glm::vec3> seen;
-        for (ModelMaterial& m : merged.materials) {
-            if (m.albedoTexture.empty()) continue;
-            auto it = seen.find(m.albedoTexture);
-            if (it == seen.end()) {
-                glm::vec3 avg(1.0f);
-                if (!averageImageColour(m.albedoTexture, avg)) avg = glm::vec3(0.6f);
-                it = seen.emplace(m.albedoTexture, avg).first;
-            }
-            m.baseColor *= it->second;
-            m.albedoTexture.clear();
-            m.albedoTextureOriginal.clear();
-        }
-        // Parts whose material is now the same colour become one part.
-        std::vector<ModelMesh> joined;
-        std::vector<ModelMaterial> mats;
-        for (ModelMesh& mesh : merged.meshes) {
-            const ModelMaterial& mm = merged.materials[mesh.material];
-            size_t at = mats.size();
-            for (size_t i = 0; i < mats.size(); ++i)
-                if (mats[i].baseColor == mm.baseColor && mats[i].albedoTexture == mm.albedoTexture && mats[i].alphaTest == mm.alphaTest) at = i;
-            if (at == mats.size()) {
-                mats.push_back(mm);
-                ModelMesh part;
-                part.name = mesh.name;
-                part.material = uint32_t(at);
-                joined.push_back(std::move(part));
-            }
-            ModelMesh& dst = joined[at];
-            const uint32_t base = uint32_t(dst.vertices.size());
-            dst.vertices.insert(dst.vertices.end(), mesh.vertices.begin(), mesh.vertices.end());
-            for (uint32_t i : mesh.indices) dst.indices.push_back(base + i);
-        }
-        merged.meshes = std::move(joined);
-        merged.materials = std::move(mats);
-    }
+    if (options.flatColours) flattenColours(merged, options);
     r.items = items.size() - r.skipped;
     r.trianglesBefore = merged.triangleCount();
     SimplifyOptions s;

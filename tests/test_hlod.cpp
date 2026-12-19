@@ -102,6 +102,44 @@ TEST(Hlod, FlatColoursJoinPartsThatEndUpTheSameColour) {
     EXPECT_EQ(r.model.triangleCount(), 64u);
 }
 
+// G757: a palette texture (Synty's swatch atlas) keeps its colours apart: each triangle takes the texel under its UVs.
+TEST(Hlod, FlatColoursTakeEachTrianglesOwnTexelSoAPaletteKeepsItsColours) {
+    const std::filesystem::path png = khy_test::tempRoot() / "khy_hlod_palette.png";
+    const unsigned char pixels[2 * 4] = { 255, 0, 0, 255, 0, 0, 255, 255 }; // 2x1: red | blue
+    ASSERT_NE(stbi_write_png(png.string().c_str(), 2, 1, 4, pixels, 8), 0);
+    khy::ModelData a = gridModel(4, "palette"); // u = x / 4: the left two columns sit on red, the right two on blue
+    a.materials[0].albedoTexture = png.string();
+    std::vector<khy::HlodItem> items = { { &a, glm::mat4(1.0f) } };
+    khy::HlodOptions o;
+    o.ratio = 1.0f;
+    o.flatColours = true;
+    const khy::HlodResult r = khy::hlodBake(items, o);
+    ASSERT_EQ(r.model.materials.size(), 2u);
+    ASSERT_EQ(r.model.meshes.size(), 2u);
+    bool red = false, blue = false;
+    for (const khy::ModelMesh& m : r.model.meshes) {
+        const glm::vec3 c = r.model.materials[m.material].baseColor;
+        EXPECT_TRUE(r.model.materials[m.material].albedoTexture.empty());
+        EXPECT_EQ(m.indices.size(), 16u * 3u);
+        for (const khy::ModelVertex& v : m.vertices) {
+            if (c.r > 0.9f) EXPECT_LE(v.position.x, 2.0f) << "red is the left half";
+            if (c.b > 0.9f) EXPECT_GE(v.position.x, 2.0f) << "blue is the right half";
+        }
+        red = red || (c.r > 0.9f && c.b < 0.1f);
+        blue = blue || (c.b > 0.9f && c.r < 0.1f);
+    }
+    EXPECT_TRUE(red);
+    EXPECT_TRUE(blue);
+    // The old way: one average for the whole picture, one part.
+    o.texelColours = false;
+    const khy::HlodResult old = khy::hlodBake(items, o);
+    EXPECT_EQ(old.model.meshes.size(), 1u);
+    // A cap of one colour: everything joins the most used one.
+    o.texelColours = true;
+    o.maxColours = 1;
+    EXPECT_EQ(khy::hlodBake(items, o).model.meshes.size(), 1u);
+}
+
 TEST(Hlod, AnAtlasGivesEachMaterialACellAndJoinsTheParts) {
     khy::ModelData a = gridModel(2, "red"), b = gridModel(2, "blue");
     a.materials[0].baseColor = glm::vec3(1.0f, 0.0f, 0.0f);
