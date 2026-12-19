@@ -354,7 +354,7 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
                 l.rendered = true;
                 l.rgba.resize(size_t(kTileBytes));
                 thumbnailToDisplay(all.data() + size_t(kHdrTileBytes / 2) * rb.index, size_t(kTile) * kTile, post, l.rgba.data());
-                if (!rb.cacheFile.empty()) m_writes.push_back(WriteJob{ rb.cacheFile, l.rgba });
+                if (!rb.cacheFile.empty()) m_writes.push_back(WriteJob{ rb.cacheFile, l.rgba, {} });
                 m_done.push_front(std::move(l));
             }
         }
@@ -532,7 +532,7 @@ void ThumbnailModule::shutdown() {
             std::lock_guard<std::mutex> lock(m_mutex);
             for (const Readback& rb : m_pendingReadback[f]) {
                 if (rb.cacheFile.empty()) continue;
-                WriteJob job{ rb.cacheFile, std::vector<uint8_t>(size_t(kTileBytes)) };
+                WriteJob job{ rb.cacheFile, std::vector<uint8_t>(size_t(kTileBytes)), {} };
                 thumbnailToDisplay(all.data() + size_t(kHdrTileBytes / 2) * rb.index, size_t(kTile) * kTile, PostParams{}, job.rgba.data());
                 m_writes.push_back(std::move(job));
             }
