@@ -10,6 +10,7 @@
 // place, so code that kept the table, or a table inside it, reads the new values; then DataChanged(name) runs.
 // Keys starting with "//" are notes for people: never in the tables, and data.save keeps them in the file.
 
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -38,6 +39,9 @@ public:
     std::vector<std::string> sync();
     // A new round (every script loads again): the tables are let go, so data.load reads the files afresh.
     void forget();
+    // Every file sync() read again, with its contents as data.load gives them (likes filled), table or not: the game
+    // settings that live in data files (tune.data) take the new values.
+    std::function<void(const std::string& name, const nlohmann::json& doc)> onFile;
 
     // JSON <-> Lua as data.* does it ({"x","y","z"} numbers only <-> Vec; [..] <-> a list; {..} <-> a table; "//"
     // notes left out): ScriptVM::pushJson with Vecs.

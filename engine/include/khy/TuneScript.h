@@ -2,6 +2,8 @@
 
 #include "khy/LuaApi.h"
 
+#include <nlohmann/json_fwd.hpp>
+
 #include <filesystem>
 #include <functional>
 #include <string>
@@ -10,6 +12,7 @@
 
 namespace khy {
 
+class GameData;
 class ScriptVM;
 
 // Game settings a script declares and the editor shows as tick boxes and sliders (docs/SCRIPTING.md "Game settings",
@@ -21,6 +24,11 @@ class ScriptVM;
 //   tune.get(key) -> the value, or nil when nothing declared or saved it
 //   tune.table(key, t, label) -> t  every number and true/false in table t (and the tables in it) a setting
 //                                    "<key>.<path>", its value written back into t now and whenever the editor changes it
+//   tune.data(key, name, pointer, label) -> n  every number, true/false and text in data/<name>.json (from `pointer`
+//                                    down) a setting "<key>.<path>" whose value LIVES IN THAT FILE: a change is written
+//                                    there (data.load's table takes it, Game data shows it), never into tuning.json, so
+//                                    the file and Game settings can't disagree. A value tuning.json still holds for such a
+//                                    key (tuned before the table moved to a data file) is moved into the file once.
 //
 // The values live in the game's tuning.json (or .yml), next to game.json; a key it does not hold has its default. The
 // script asks where it uses the value (every frame is fine), so a change in the editor shows at once, with no reload.
@@ -39,6 +47,11 @@ struct Tunable {
     // choices when the editor offers a pick list instead of a box to type in.
     std::string text, fallbackText;
     std::vector<std::string> choices;
+    // tune.data (19 Dec 2026): the value lives in a data file, not in tuning.json. Never "saved" (no reset arrow: the
+    // file is where its default is too).
+    std::string dataName;    // the data file ("balance" for data/balance.json); "" = tuning.json
+    std::string dataPointer; // its place in that file ("/carry/hang/x")
+    bool dataWhole = false;  // the file held a whole number there: it is written back as one
 };
 
 // The game settings scripts declared (tune.flag, tune.number) and their values, kept in tuning.json.
@@ -61,6 +74,12 @@ struct ScriptTune {
     [[nodiscard]] bool save(std::string* error = nullptr) const;
     // Called after set() and reset() change a number or flag (tune.table writes the value back into its Lua table).
     std::function<void(const Tunable&)> changed;
+
+    // tune.data: the game's data files (ScriptModule's; nullptr: tune.data says there are none).
+    GameData* data = nullptr;
+    // A data file changed on disk (the editor's Game data, a text editor): the settings that live in it take its values.
+    // `doc` is the file as data.load gives it (likes filled).
+    void fromData(const std::string& name, const nlohmann::json& doc);
 };
 
 // Reads <folder>/tuning.json (or .yml): 0 when there is none, -1 with `error` when it can't be read, else how many values.

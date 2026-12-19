@@ -1089,7 +1089,10 @@ void EditorModule::gameSettingsInspector() {
             gui::tableNextColumn();
             gui::alignTextToFramePadding();
             gui::textUnformatted(t.label.c_str());
-            const std::string why = (t.hint.empty() ? std::string() : t.hint + " ") + "Saved as \"" + t.key + "\" in tuning.json" +
+            // tune.data: the value lives in a data file (its hint says where), and Game data shows the same value.
+            const std::string where = t.dataName.empty() ? "Saved as \"" + t.key + "\" in tuning.json"
+                                                         : "Saved in data/" + t.dataName + ".json (Game data shows it too)";
+            const std::string why = (t.hint.empty() ? std::string() : t.hint + " ") + where +
                                     (t.kind == Tunable::Kind::Number ? "; from " + number(t.min) + " to " + number(t.max) + "." : ".");
             ui::explain(t.label.c_str(), why.c_str());
             gui::tableNextColumn();

@@ -2,6 +2,8 @@
 #include "khy/LuaAux.h"
 
 #include "khy/DataFile.h"
+#include "khy/GameData.h"
+#include "khy/Log.h"
 
 #if KHY_ENABLE_LUA
 #include "khy/ScriptVM.h"
@@ -13,6 +15,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <functional>
 #include <memory>
 #include <utility>
@@ -62,7 +65,35 @@ const double* fileValue(const ScriptTune& tune, const std::string& key) {
     return nullptr;
 }
 
+// tune.data: a setting's value as its data file keeps it (a flag true/false, a number whole when it was, words).
+nlohmann::json dataValue(const Tunable& t) {
+    if (t.kind == Tunable::Kind::Text) return t.text;
+    if (t.kind == Tunable::Kind::Flag) return t.value != 0.0;
+    if (t.dataWhole && t.value == std::floor(t.value) && std::abs(t.value) < 9e15) return static_cast<long long>(t.value);
+    return t.value;
+}
+
+bool writeData(const ScriptTune& tune, const Tunable& t, std::string* error) {
+    if (!tune.data) {
+        if (error) *error = "no game data files";
+        return false;
+    }
+    return tune.data->set(t.dataName, t.dataPointer, dataValue(t), error); // (not noted: the game's watch takes it in)
+}
+
 } // namespace
+
+void ScriptTune::fromData(const std::string& name, const nlohmann::json& doc) {
+    for (Tunable& t : list) {
+        if (t.dataName != name) continue;
+        const nlohmann::json::json_pointer p(t.dataPointer);
+        if (!doc.contains(p)) continue; // gone from the file: keeps what it showed
+        const nlohmann::json& v = doc.at(p);
+        if (t.kind == Tunable::Kind::Text && v.is_string()) t.text = v.get<std::string>();
+        else if (t.kind == Tunable::Kind::Flag && v.is_boolean()) t.value = v.get<bool>() ? 1.0 : 0.0;
+        else if (t.kind == Tunable::Kind::Number && v.is_number()) t.value = v.get<double>();
+    }
+}
 
 Tunable* ScriptTune::find(const std::string& key) {
     for (Tunable& t : list)
@@ -72,6 +103,17 @@ Tunable* ScriptTune::find(const std::string& key) {
 
 Tunable& ScriptTune::declare(Tunable t) {
     if (t.kind == Tunable::Kind::Number && t.min > t.max) std::swap(t.min, t.max);
+    if (!t.dataName.empty()) {
+        // tune.data: the value is the file's (given in t), never tuning.json's, never "saved".
+        t.saved = false;
+        if (Tunable* old = find(t.key)) {
+            if (t.source.empty()) t.source = old->source;
+            *old = std::move(t);
+            return *old;
+        }
+        list.push_back(std::move(t));
+        return list.back();
+    }
     if (t.kind == Tunable::Kind::Text) {
         const std::string* stored = fileText(*this, t.key);
         t.saved = stored != nullptr;
@@ -106,6 +148,10 @@ bool ScriptTune::set(const std::string& key, double value, std::string* error) {
         if (error) *error = "no script declares a game setting called '" + key + "'";
         return false;
     }
+    if (!t->dataName.empty()) {
+        t->value = t->kind == Tunable::Kind::Flag ? (value != 0.0 ? 1.0 : 0.0) : (std::isfinite(value) ? value : t->value);
+        return writeData(*this, *t, error); // data.load's table takes it when the watch sees the file (no `changed`)
+    }
     t->value = clampTo(*t, value);
     t->saved = true;
     bool stored = false;
@@ -122,6 +168,10 @@ bool ScriptTune::setText(const std::string& key, const std::string& value, std::
         if (error) *error = "no script declares a text game setting called '" + key + "'";
         return false;
     }
+    if (!t->dataName.empty()) {
+        t->text = value;
+        return writeData(*this, *t, error);
+    }
     t->text = allowedText(*t, value);
     t->saved = true;
     bool stored = false;
@@ -137,6 +187,7 @@ bool ScriptTune::reset(const std::string& key, std::string* error) {
         if (error) *error = "no script declares a game setting called '" + key + "'";
         return false;
     }
+    if (!t->dataName.empty()) return true; // its default is the file's value: nothing to go back to
     t->value = t->fallback;
     t->text = t->fallbackText;
     t->saved = false;
@@ -220,6 +271,13 @@ std::vector<ApiFunction> tuneApiFunctions() {
            "Call it once, where the table is made",
            { param("key", Text, "Key", "\"balance\""), param("table", "table", "Table", ""), param("label", Text, "Label", "\"Balance\"") },
            param("table", "table", "Table")),
+        fn("data", "Game settings (from a data file)",
+           "Every number, true/false and text in a data file (data/<name>.json, from a JSON pointer down) becomes a game "
+           "setting \"<key>.<path>\" whose value lives in that file: a change is written there, so the file, data.load's "
+           "table and Game data always agree. A value tuning.json still holds for such a key is moved into the file once",
+           { param("key", Text, "Key", "\"carry\""), param("name", Text, "Data file", "\"balance\""),
+             param("pointer", Text, "From", "\"/carry\""), param("label", Text, "Label", "\"Carry\"") },
+           param("count", Number, "Settings")),
     };
 }
 
@@ -268,6 +326,140 @@ void tableRange(double v, double& lo, double& hi) {
     if (v > 0.0) lo = 0.0, hi = v * 4.0;
     else if (v < 0.0) lo = v * 4.0, hi = 0.0;
     else lo = 0.0, hi = 1.0;
+}
+
+// "~" and "/" in a key as a JSON pointer writes them.
+std::string pointerPart(const std::string& key) {
+    std::string out;
+    for (char c : key) {
+        if (c == '~') out += "~0";
+        else if (c == '/') out += "~1";
+        else out += c;
+    }
+    return out;
+}
+
+// tune.data(key, name [, pointer [, label]]) -> count | nil, why
+int tuneData(lua_State* L, ScriptTune& tune, const std::string& source) {
+    const std::string prefix = luaL_checkstring(L, 1);
+    const std::string name = luaL_checkstring(L, 2);
+    const std::string from = optText(L, 3, "");
+    const std::string label = optText(L, 4, prefix);
+    auto fail = [L](const std::string& why) {
+        lua_pushnil(L);
+        lua_pushlstring(L, why.data(), why.size());
+        return 2;
+    };
+    if (const char* off = std::getenv("KHY_OPTION_TUNE_DATA"); off && std::string(off) == "off") return fail("KHY_OPTION_TUNE_DATA=off");
+    if (!tune.data) return fail("no game data files");
+    if (!GameData::validName(name)) return fail("'" + name + "' is not a data name");
+    // Read without noting the file's time when data.load already watches it (a change the game has not taken in yet
+    // must stay a change); else through the store, so its watch reports later edits (ScriptModule -> fromData).
+    nlohmann::json raw;
+    std::string why;
+    const std::vector<std::string> watched = tune.data->loaded();
+    const bool seen = std::find(watched.begin(), watched.end(), name) != watched.end();
+    if (seen ? !datafile::loadFile(tune.data->fileOf(name), raw, &why) : !tune.data->load(name, raw, &why))
+        return fail(why.empty() ? "data/" + name + " can't be read" : why);
+    nlohmann::json doc = raw;
+    if (GameData::likesOn()) GameData::fillLikes(doc);
+    nlohmann::json::json_pointer at;
+    try {
+        at = nlohmann::json::json_pointer(from);
+    } catch (const std::exception& e) {
+        return fail(std::string("'") + from + "' is not a JSON pointer: " + e.what());
+    }
+    if (!doc.contains(at)) return fail("data/" + name + " has nothing at " + from);
+
+    int count = 0, moved = 0;
+    bool dropped = false; // keys left tuning.json
+    // A value: a setting. Tuned in tuning.json before its table moved to the file, that value wins once: it goes into
+    // the file and leaves tuning.json.
+    auto leaf = [&](const std::string& key, const std::string& rowLabel, const std::string& pointer, const nlohmann::json& value,
+                    const std::string& note) {
+        Tunable d;
+        d.source = source;
+        d.key = key;
+        d.label = rowLabel;
+        std::replace(d.label.begin(), d.label.end(), '_', ' ');
+        d.dataName = name;
+        d.dataPointer = pointer;
+        d.hint = (note.empty() ? std::string() : note + " ") + "In " + label + " (data/" + name + ".json at " + pointer + ").";
+        if (value.is_boolean()) {
+            d.kind = Tunable::Kind::Flag;
+            d.value = d.fallback = value.get<bool>() ? 1.0 : 0.0;
+        } else if (value.is_number()) {
+            d.kind = Tunable::Kind::Number;
+            d.value = d.fallback = value.get<double>();
+            d.dataWhole = value.is_number_integer();
+            tableRange(d.fallback, d.min, d.max);
+        } else {
+            d.kind = Tunable::Kind::Text;
+            d.text = d.fallbackText = value.get<std::string>();
+        }
+        if (d.kind == Tunable::Kind::Text) {
+            if (const std::string* old = fileText(tune, key)) {
+                if (*old != d.text) {
+                    d.text = *old;
+                    raw[nlohmann::json::json_pointer(pointer)] = d.text;
+                    ++moved;
+                }
+                tune.textFile.erase(std::remove_if(tune.textFile.begin(), tune.textFile.end(), [&](const auto& kv) { return kv.first == key; }),
+                                    tune.textFile.end());
+                dropped = true;
+            }
+        } else if (const double* old = fileValue(tune, key)) {
+            if (*old != d.value) {
+                d.value = d.kind == Tunable::Kind::Flag ? (*old != 0.0 ? 1.0 : 0.0) : *old;
+                raw[nlohmann::json::json_pointer(pointer)] = dataValue(d);
+                ++moved;
+            }
+            tune.file.erase(std::remove_if(tune.file.begin(), tune.file.end(), [&](const auto& kv) { return kv.first == key; }), tune.file.end());
+            dropped = true;
+        }
+        tune.declare(std::move(d));
+        ++count;
+    };
+    // Depth first; object keys A to Z (the file's own order once saved); a list item by its "id" or "name" (dots as _),
+    // else its place from 1, as tune.table names them.
+    std::function<void(const nlohmann::json&, const std::string&, const std::string&, int)> walk =
+        [&](const nlohmann::json& node, const std::string& key, const std::string& pointer, int depth) {
+            if (depth > 8) return;
+            auto visit = [&](const nlohmann::json& val, const std::string& sub, const std::string& rowLabel, const std::string& ptr,
+                             const std::string& note) {
+                if (val.is_object() || val.is_array()) walk(val, sub, ptr, depth + 1);
+                else if (val.is_boolean() || val.is_number() || val.is_string()) leaf(sub, rowLabel, ptr, val, note);
+            };
+            if (node.is_object()) {
+                for (const auto& [k, val] : node.items()) {
+                    if (k.rfind("//", 0) == 0 || k == "id") continue; // a note for people; what others call the entry by
+                    const auto n = node.find("// " + k);
+                    visit(val, key + "." + k, k, pointer + "/" + pointerPart(k), n != node.end() && n->is_string() ? n->get<std::string>() : std::string());
+                }
+            } else if (node.is_array()) {
+                for (size_t i = 0; i < node.size(); ++i) {
+                    const nlohmann::json& val = node[i];
+                    std::string item = std::to_string(i + 1);
+                    if (val.is_object())
+                        for (const char* field : { "id", "name" })
+                            if (const auto it = val.find(field); it != val.end() && it->is_string()) {
+                                item = it->get<std::string>();
+                                break;
+                            }
+                    std::replace(item.begin(), item.end(), '.', '_');
+                    visit(val, key + "." + item, item, pointer + "/" + std::to_string(i), std::string());
+                }
+            }
+        };
+    walk(doc.at(at), prefix, from, 0);
+    std::string err;
+    if (moved > 0) {
+        if (!datafile::saveFile(tune.data->fileOf(name), raw, &err)) return fail("moving " + std::to_string(moved) + " tuned value(s) into data/" + name + ": " + err);
+        log::get("Scripts")->info("tune.data: {} value(s) tuned in tuning.json moved into data/{}.json ({})", moved, name, prefix);
+    }
+    if (dropped && !tune.save(&err)) log::get("Scripts")->warn("tune.data: tuning.json not saved: {}", err);
+    lua_pushinteger(L, count);
+    return 1;
 }
 
 } // namespace
@@ -410,6 +602,8 @@ void bindTune(ScriptVM& vm, ScriptTune& tune) {
                 lua_pushvalue(L, 2);
                 return 1;
             };
+        } else if (n == "data") {
+            f = [t, v](lua_State* L) { return tuneData(L, *t, v->currentSourceCopy()); };
         } else if (n == "get") {
             f = [t](lua_State* L) {
                 const std::string key = luaL_checkstring(L, 1);

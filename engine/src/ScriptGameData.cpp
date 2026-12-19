@@ -290,11 +290,13 @@ std::vector<std::string> ScriptGameData::sync() {
     lua_State* L = m_vm->state();
     for (const std::string& name : m_store.changed()) {
         const auto it = m_refs.find(name);
-        if (it == m_refs.end()) continue;
+        if (it == m_refs.end() && !onFile) continue;
         nlohmann::json j;
         std::string why;
         if (!m_store.load(name, j, &why) || !(j.is_object() || j.is_array())) continue; // a half-typed file: keep what it was
         if (GameData::likesOn()) GameData::fillLikes(j);
+        if (onFile) onFile(name, j); // (tune.data's settings, read without a table)
+        if (it == m_refs.end()) continue;
         lua_rawgeti(L, LUA_REGISTRYINDEX, it->second);
         gameDataApply(L, -1, j, 0);
         lua_pop(L, 1);

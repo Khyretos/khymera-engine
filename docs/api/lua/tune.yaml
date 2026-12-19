@@ -55,6 +55,24 @@ functions:
   returns:
   - {name: table, type: table, doc: "The same table, with the saved values in it"}
   example: local B = tune.table("balance", { speed = 5, jump = 7, friendlyFire = false }, "Balance")
+- name: data
+  tip: Every number, true/false and text in a data file becomes a setting kept in that file.
+  doc: |
+    Each value in data/<name>.json from `pointer` down is a setting "<key>.<path>" (a list item by its "id" or
+    "name"). Its value is the file's: a change in Game settings is written into the file, so data.load's table
+    and the editor's Game data show it too, and nothing in tuning.json can put an old value back. A value
+    tuning.json still holds for one of these keys (tuned before the table moved to a data file) is moved into
+    the file once and leaves tuning.json. "id" is not a setting; "like" entries show what they take. There is
+    no reset arrow: the file is the default. KHY_OPTION_TUNE_DATA=off gives nil, why.
+  params:
+  - {name: key, type: string, doc: "The settings' prefix (as the table had in tuning.json)"}
+  - {name: name, type: string, doc: "The data file's name in data/, without .json"}
+  - {name: pointer, type: "string|nil", doc: "Where in the file to start (JSON pointer, \"/carry\"); nil the whole file"}
+  - {name: label, type: "string|nil", doc: "The group's name in the hints"}
+  returns:
+  - {name: count, type: "integer|nil", doc: "How many settings it made (nil when the file can't be read)"}
+  - {name: why, type: "string|nil", doc: "Why not (only when count is nil)"}
+  example: tune.data("carry", "balance", "/carry", "Carry")
 - name: get
   tip: A game setting's value by key (nil when nothing declared or saved it).
   doc: It does not declare the setting, so the editor does not list it.

@@ -654,6 +654,9 @@ void ScriptModule::init(Application& app) {
     }
     m_dataScript = std::make_unique<ScriptGameData>(*m_gameData);
     m_dataScript->bind(*m_vm);
+    // tune.data: game settings whose values live in a data file (written there, read back when it changes).
+    m_tune->data = m_gameData.get();
+    m_dataScript->onFile = [tune = m_tune.get()](const std::string& file, const nlohmann::json& doc) { tune->fromData(file, doc); };
     loadMaterialLooks();
     m_clock = std::make_unique<ScriptClock>(&app);
     m_clock->bind(*m_vm);

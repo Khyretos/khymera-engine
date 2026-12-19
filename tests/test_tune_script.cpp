@@ -1,6 +1,8 @@
 // Game settings scripts declare and the editor edits (khy/TuneScript.h, gap G6): tune.flag, tune.number, tuning.json.
 
 #include "TestEnv.h"
+#include "khy/DataFile.h"
+#include "khy/GameData.h"
 #include "khy/TuneScript.h"
 
 #include <gtest/gtest.h>
@@ -9,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
 
@@ -229,6 +232,79 @@ TEST(TuneScript, AWholeTableBecomesSettingsAndFollowsTheEditor) {
     ASSERT_TRUE(vm.runString(show, "show.lua"));
     EXPECT_EQ(said[3], "1.6 true 6");
     EXPECT_NE(readAll(dir / "tuning.json").find("balance.steps.2"), std::string::npos);
+    fs::remove_all(dir);
+}
+
+TEST(TuneScript, DataSettingsLiveInTheDataFile) {
+    const fs::path dir = freshFolder("khy_tune_data_");
+    fs::create_directories(dir / "data");
+    {
+        std::ofstream f(dir / "tuning.json");
+        f << R"({ "carry.hang.up": 3, "other": 1 })"; // carry.hang.up tuned before the table moved to a file
+    }
+    {
+        std::ofstream f(dir / "data" / "balance.json");
+        f << R"({ "carry": { "hang": { "up": 1, "fwd": 2 }, "on": true, "// on": "Carry at all", "clip": "walk" },
+                  "tools": [ { "id": "claw", "price": 12, "reach": 1.5 }, { "id": "hammer", "like": "claw", "price": 0 } ] })";
+    }
+    GameData data;
+    data.setFolder(dir);
+    ScriptTune tune;
+    ASSERT_EQ(loadTuneFile(tune, dir), 2);
+    tune.data = &data;
+    ScriptVM vm;
+    bindTune(vm, tune);
+    std::vector<std::string> said;
+    vm.registerFunction("test", "say", [&said](lua_State* L) {
+        said.emplace_back(luaL_tolstring(L, 1, nullptr));
+        lua_pop(L, 1);
+        return 0;
+    });
+    ASSERT_TRUE(vm.reloadString(R"(
+        test.say(tostring(tune.data("carry", "balance", "/carry", "Carry")))
+        test.say(tostring(tune.data("tool_hammer", "balance", "/tools/1")))
+        local none, why = tune.data("x", "balance", "/nope")
+        test.say(tostring(none) .. " " .. tostring(why ~= nil))
+    )", "tuning.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    ASSERT_EQ(said.size(), 3u);
+    EXPECT_EQ(said[0], "4") << "hang.fwd, hang.up, on, clip";
+    EXPECT_EQ(said[1], "3") << "like, price, and the claw's reach (its id is not a setting)";
+    EXPECT_EQ(said[2], "nil true");
+    auto file = [&] {
+        nlohmann::json j;
+        EXPECT_TRUE(datafile::loadFile(dir / "data" / "balance.json", j));
+        return j;
+    };
+    const Tunable* up = tune.find("carry.hang.up");
+    ASSERT_NE(up, nullptr);
+    EXPECT_DOUBLE_EQ(up->value, 3.0) << "the value tuned before wins once";
+    EXPECT_FALSE(up->saved) << "no reset arrow: the file is its home";
+    EXPECT_EQ(file()["carry"]["hang"]["up"], 3) << "moved into the file, still a whole number";
+    EXPECT_EQ(readAll(dir / "tuning.json").find("carry.hang.up"), std::string::npos) << "and out of tuning.json";
+    EXPECT_NE(readAll(dir / "tuning.json").find("other"), std::string::npos) << "other keys stay";
+    EXPECT_NE(tune.find("carry.on")->hint.find("Carry at all"), std::string::npos) << "a // note is its hint";
+    EXPECT_EQ(tune.find("carry.on")->kind, Tunable::Kind::Flag);
+    EXPECT_EQ(tune.find("carry.clip")->kind, Tunable::Kind::Text);
+
+    // The editor's Game settings write the file, never tuning.json.
+    ASSERT_TRUE(tune.set("carry.hang.fwd", 2.5));
+    ASSERT_TRUE(tune.setText("carry.clip", "run"));
+    ASSERT_TRUE(tune.set("tool_hammer.reach", 2.0));
+    nlohmann::json j = file();
+    EXPECT_DOUBLE_EQ(j["carry"]["hang"]["fwd"].get<double>(), 2.5);
+    EXPECT_EQ(j["carry"]["clip"], "run");
+    EXPECT_DOUBLE_EQ(j["tools"][1]["reach"].get<double>(), 2.0) << "the hammer's own now";
+    EXPECT_DOUBLE_EQ(j["tools"][0]["reach"].get<double>(), 1.5);
+    EXPECT_EQ(readAll(dir / "tuning.json").find("fwd"), std::string::npos);
+    EXPECT_TRUE(tune.reset("carry.hang.fwd")) << "nothing to go back to";
+    EXPECT_DOUBLE_EQ(tune.find("carry.hang.fwd")->value, 2.5);
+
+    // The file changed elsewhere (Game data, a text editor): the settings follow.
+    j["carry"]["hang"]["fwd"] = 7;
+    j["carry"]["on"] = false;
+    tune.fromData("balance", j);
+    EXPECT_DOUBLE_EQ(tune.find("carry.hang.fwd")->value, 7.0);
+    EXPECT_DOUBLE_EQ(tune.find("carry.on")->value, 0.0);
     fs::remove_all(dir);
 }
 #endif
