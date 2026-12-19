@@ -1,5 +1,6 @@
 #include "khy/HouseKit.h"
 #include "khy/HouseStatic.h"
+#include "khy/Isolation.h"
 #include "khy/StreetPlan.h"
 
 #include "khy/LuaAux.h"
@@ -190,6 +191,49 @@ std::vector<Route> routes(const House& h) {
         }
     }
     return out;
+}
+
+// house.layout's and house.generate's result (G485): the lots with their verdicts, the counts, and the file as a Lua table.
+void pushTown(lua_State* L, const streetplan::Town& town, const streetplan::Summary& sum, const std::string& text) {
+    lua_newtable(L);
+    lua_newtable(L);
+    for (size_t i = 0; i < town.lots.size(); ++i) {
+        const streetplan::Placement& p = town.lots[i];
+        const House h = streetplan::houseFor(town, i);
+        lua_newtable(L);
+        setString(L, "building", typeName(p.building.type));
+        setInt(L, "units", static_cast<lua_Integer>(h.unitRects.size()));
+        setInt(L, "seed", static_cast<lua_Integer>(h.params.seed));
+        setString(L, "street", p.streetId);
+        setNumber(L, "yaw", std::round(p.yaw * 180.0 / 3.14159265358979 * 1000.0) / 1000.0); // degrees, as the file gave them
+        pushFlat(L, p.origin);
+        lua_setfield(L, -2, "pos");
+        pushRect(L, p.plot);
+        lua_setfield(L, -2, "plot");
+        pushRect(L, p.ground);
+        lua_setfield(L, -2, "ground");
+        lua_pushboolean(L, h.report.ok() ? 1 : 0);
+        lua_setfield(L, -2, "livable");
+        setInt(L, "pieces", static_cast<lua_Integer>(h.pieces.size()));
+        lua_newtable(L); // what failed
+        if (!h.report.ok())
+            for (size_t k = 0; k < h.report.lines.size(); ++k) {
+                lua_pushstring(L, h.report.lines[k].c_str());
+                lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
+            }
+        lua_setfield(L, -2, "problems");
+        lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+    }
+    lua_setfield(L, -2, "lots");
+    setInt(L, "houses", sum.houses);
+    setInt(L, "homes", sum.homes);
+    setInt(L, "livable", sum.livable);
+    setInt(L, "overlaps", sum.overlaps);
+    setInt(L, "pieces", sum.pieces);
+    // the file itself as a Lua table: the streets, the lots as written (keys this does not read, such as a lot's
+    // "first"), and the game's own keys (a park, a lake, speed bumps), so a game reads its town from this one call
+    ScriptVM::pushJson(L, nlohmann::json::parse(text, nullptr, false));
+    lua_setfield(L, -2, "data");
 }
 
 void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::function<std::string()> readFolder) {
@@ -554,45 +598,57 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
         std::string why;
         if (!streetplan::parseLayout(text.str(), &town, &why)) luaError(L, "%s: %s: %s", what, path.c_str(), why.c_str());
         const streetplan::Summary sum = streetplan::build(town);
-        lua_newtable(L);
-        lua_newtable(L);
-        for (size_t i = 0; i < town.lots.size(); ++i) {
-            const streetplan::Placement& p = town.lots[i];
-            const House h = streetplan::houseFor(town, i);
-            lua_newtable(L);
-            setString(L, "building", typeName(p.building.type));
-            setInt(L, "units", static_cast<lua_Integer>(h.unitRects.size()));
-            setInt(L, "seed", static_cast<lua_Integer>(h.params.seed));
-            setString(L, "street", p.streetId);
-            setNumber(L, "yaw", std::round(p.yaw * 180.0 / 3.14159265358979 * 1000.0) / 1000.0); // degrees, as the file gave them
-            pushFlat(L, p.origin);
-            lua_setfield(L, -2, "pos");
-            pushRect(L, p.plot);
-            lua_setfield(L, -2, "plot");
-            pushRect(L, p.ground);
-            lua_setfield(L, -2, "ground");
-            lua_pushboolean(L, h.report.ok() ? 1 : 0);
-            lua_setfield(L, -2, "livable");
-            setInt(L, "pieces", static_cast<lua_Integer>(h.pieces.size()));
-            lua_newtable(L); // what failed
-            if (!h.report.ok())
-                for (size_t k = 0; k < h.report.lines.size(); ++k) {
-                    lua_pushstring(L, h.report.lines[k].c_str());
-                    lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
-                }
-            lua_setfield(L, -2, "problems");
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        pushTown(L, town, sum, text.str());
+        return 1;
+    });
+    // house.generate{count = 36, seed = 1, ...}: a town generated along a grid of streets (G485), with each lot's verdict; save = "name"
+    // also writes it as levels/<name>.layout.json, which house.layout and the editor read like a drawn one.
+    vm.registerFunction("house", "generate", [writeFolder](lua_State* L) {
+        const char* what = "house.generate";
+        streetplan::GenerateParams g;
+        std::string save;
+        if (!lua_isnoneornil(L, 1)) {
+            luaL_checktype(L, 1, LUA_TTABLE);
+            const float count = ScriptVM::fieldNumber(L, 1, "count", static_cast<float>(g.count));
+            if (!(count >= 1.0f && count <= 2000.0f)) luaError(L, "%s: count is 1 to 2000 buildings", what);
+            g.count = static_cast<int>(count);
+            g.seed = static_cast<uint32_t>(std::max(1.0f, ScriptVM::fieldNumber(L, 1, "seed", static_cast<float>(g.seed))));
+            g.rowUnits = static_cast<int>(ScriptVM::fieldNumber(L, 1, "rowUnits", static_cast<float>(g.rowUnits)));
+            if (g.rowUnits < 1 || g.rowUnits > 12) luaError(L, "%s: rowUnits is 1 to 12", what);
+            g.streetLength = ScriptVM::fieldNumber(L, 1, "streetLength", g.streetLength);
+            if (!(g.streetLength >= 20.0f && g.streetLength <= 2000.0f)) luaError(L, "%s: streetLength is 20 to 2000 m", what);
+            const std::string roof = ScriptVM::fieldString(L, 1, "roof", "loft");
+            if (!roofFromName(roof, &g.roof)) luaError(L, "%s: roof is \"loft\", \"attic\" or \"flat\"", what);
+            lua_getfield(L, 1, "mix");
+            if (lua_istable(L, -1)) {
+                const int mix = lua_gettop(L);
+                g.rowWeight = ScriptVM::fieldNumber(L, mix, "row", 0.0f);
+                g.semiWeight = ScriptVM::fieldNumber(L, mix, "semi", 0.0f);
+                g.villaWeight = ScriptVM::fieldNumber(L, mix, "villa", 0.0f);
+                if (g.rowWeight < 0.0f || g.semiWeight < 0.0f || g.villaWeight < 0.0f || g.rowWeight + g.semiWeight + g.villaWeight <= 0.0f)
+                    luaError(L, "%s: mix = {row = 4, semi = 1, villa = 1} (weights, at least one above 0)", what);
+            } else if (!lua_isnil(L, -1)) {
+                luaError(L, "%s: mix = {row = 4, semi = 1, villa = 1}", what);
+            }
+            lua_pop(L, 1);
+            save = ScriptVM::fieldString(L, 1, "save", "");
+            if (!save.empty() && (save.find("..") != std::string::npos || save.find('/') != std::string::npos || save.find('\\') != std::string::npos))
+                luaError(L, "%s: save is a plain name (levels/<name>.layout.json)", what);
         }
-        lua_setfield(L, -2, "lots");
-        setInt(L, "houses", sum.houses);
-        setInt(L, "homes", sum.homes);
-        setInt(L, "livable", sum.livable);
-        setInt(L, "overlaps", sum.overlaps);
-        setInt(L, "pieces", sum.pieces);
-        // the file itself as a Lua table: the streets, the lots as written (keys this does not read, such as a lot's
-        // "first"), and the game's own keys (a park, a lake, speed bumps), so a game reads its town from this one call
-        ScriptVM::pushJson(L, nlohmann::json::parse(text.str(), nullptr, false));
-        lua_setfield(L, -2, "data");
+        const streetplan::Town town = streetplan::generate(g);
+        const std::string text = streetplan::toLayoutJson(town);
+        if (!save.empty()) {
+            const std::string folder = writeFolder ? writeFolder() : std::string();
+            if (folder.empty()) luaError(L, "%s: save: this game has no folder to write in", what);
+            const std::filesystem::path file = std::filesystem::path(folder) / "levels" / (save + ".layout.json");
+            std::error_code ec;
+            isolation::makeFolders(file.parent_path(), ec);
+            if (!isolation::checkWrite(file.string())) luaError(L, "%s: save: can't write %s", what, file.generic_string().c_str());
+            isolation::ofstream out(file);
+            out << text;
+            if (!out) luaError(L, "%s: save: can't write %s", what, file.generic_string().c_str());
+        }
+        pushTown(L, town, streetplan::build(town), text);
         return 1;
     });
 }

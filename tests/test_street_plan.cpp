@@ -5,10 +5,12 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <lua.h>
+#include <string>
 #include <cstdlib>
 
 using namespace khy::streetplan;
@@ -183,4 +185,96 @@ TEST(StreetPlan, ALotsFrameIsWhereItsGroundStandsAndReadsBack) {
     lotFromFrame(lotFrame(origin, { -3.0f, 7.25f }, 270.0f), origin, pos, yaw);
     EXPECT_NEAR(yaw, 270.0f, 0.05f) << "a turn past 180 reads 0..360, as the file writes it";
     EXPECT_FLOAT_EQ(pos.y, 7.25f);
+
+TEST(StreetPlan, AGeneratedTownIsAllLivableWithCrossStreetsAndTheMixAsked) {
+    GenerateParams g;
+    g.count = 40;
+    g.seed = 7;
+    const Town t = generate(g);
+    ASSERT_EQ(t.lots.size(), 40u);
+    const Summary s = build(t);
+    EXPECT_EQ(s.overlaps, 0);
+    EXPECT_EQ(s.livable, s.houses) << (s.notLivable.empty() ? "" : s.notLivable.front());
+    int kinds[3] = { 0, 0, 0 };
+    for (const Placement& p : t.lots) ++kinds[p.building.type == khy::housekit::Type::Row ? 0 : (p.building.type == khy::housekit::Type::Semi ? 1 : 2)];
+    EXPECT_NEAR(kinds[0], 40 * 4 / 6, 1) << "4 rows in every 6";
+    EXPECT_NEAR(kinds[1], 40 / 6, 1);
+    EXPECT_NEAR(kinds[2], 40 / 6, 1);
+    int cross = 0;
+    float east = 0.0f;
+    for (const Street& st : t.streets)
+        if (!st.points.empty()) {
+            ++cross;
+            east = std::max(east, st.points.front().x);
+        }
+    EXPECT_EQ(cross, 2) << "one cross street at each end";
+    for (const Placement& p : t.lots) { // no lot on a cross street (each is 8 m wide)
+        EXPECT_GE(p.ground.min.x, -0.01f);
+        EXPECT_LE(p.ground.max.x, east - 3.99f);
+    }
+    GenerateParams villas = g;
+    villas.rowWeight = villas.semiWeight = 0.0f;
+    for (const Placement& p : generate(villas).lots) EXPECT_EQ(p.building.type, khy::housekit::Type::Villa);
+}
+
+TEST(StreetPlan, AGeneratedTownWrittenAsALayoutFileReadsBackAsTheSameTown) {
+    GenerateParams g;
+    g.count = 18;
+    g.seed = 3;
+    const Town t = generate(g);
+    Town back;
+    std::string why;
+    ASSERT_TRUE(parseLayout(toLayoutJson(t), &back, &why)) << why;
+    ASSERT_EQ(back.lots.size(), t.lots.size());
+    EXPECT_EQ(back.streets.size(), t.streets.size());
+    for (size_t i = 0; i < t.lots.size(); ++i) {
+        EXPECT_NEAR(back.lots[i].origin.x, t.lots[i].origin.x, 1e-3f);
+        EXPECT_NEAR(back.lots[i].origin.y, t.lots[i].origin.y, 1e-3f);
+        EXPECT_NEAR(back.lots[i].yaw, t.lots[i].yaw, 1e-3f);
+        EXPECT_EQ(houseFor(back, i).pieces.size(), houseFor(t, i).pieces.size()) << "lot " << i << ": the file gives the same house";
+    }
+    const Summary s = build(back);
+    EXPECT_EQ(s.overlaps, 0);
+    EXPECT_EQ(s.livable, s.houses);
+}
+
+TEST(StreetPlan, HouseGenerateInLuaSavesALayoutFileThatHouseLayoutReads) {
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_street_plan_generate";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    khy::ScriptVM vm;
+    const std::string folder = dir.string();
+    khy::housekit::bindLua(vm, [folder] { return folder; }, {});
+    ASSERT_TRUE(vm.runString(R"(
+      local t = house.generate { count = 12, seed = 5, mix = { row = 1, semi = 1, villa = 0 }, save = "gen" }
+      n = #t.lots
+      livable = t.livable
+      overlaps = t.overlaps
+      streets = #t.data.streets
+      local back = house.layout { file = "gen" }
+      same = tostring(#back.lots == n and back.lots[1].seed == t.lots[1].seed and back.lots[n].pos.x == t.lots[n].pos.x)
+      noVilla = "true"
+      for _, l in ipairs(t.lots) do if l.building == "villa" then noVilla = "false" end end
+      badCount = tostring(pcall(house.generate, { count = 0 }))
+      badSave = tostring(pcall(house.generate, { save = "../x" }))
+      badMix = tostring(pcall(house.generate, { mix = { row = 0 } }))
+    )", "console")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    auto str = [&](const char* name) {
+        vm.pushEnv("console");
+        lua_getfield(vm.state(), -1, name);
+        std::string s = lua_isstring(vm.state(), -1) ? lua_tostring(vm.state(), -1) : "";
+        lua_pop(vm.state(), 2);
+        return s;
+    };
+    EXPECT_EQ(str("n"), "12");
+    EXPECT_EQ(str("livable"), "12");
+    EXPECT_EQ(str("overlaps"), "0");
+    EXPECT_EQ(str("same"), "true");
+    EXPECT_EQ(str("noVilla"), "true");
+    EXPECT_EQ(str("badCount"), "false");
+    EXPECT_EQ(str("badSave"), "false");
+    EXPECT_EQ(str("badMix"), "false");
+    EXPECT_GE(std::stoi(str("streets")), 3) << "the long streets and the 2 cross streets";
+    EXPECT_TRUE(std::filesystem::exists(dir / "levels" / "gen.layout.json"));
+    std::filesystem::remove_all(dir);
 }

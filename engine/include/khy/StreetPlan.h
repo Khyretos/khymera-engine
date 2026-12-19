@@ -100,6 +100,23 @@ housekit::House houseFor(const Town& town, size_t lot);
 // pos is where the house kit's origin (its front wall's corner) stands; yaw turns the house about the vertical, 0 = its front faces -z,
 // 180 = faces +z. False with `why` when the text is not that. Plots and grounds are made from the generated houses.
 bool parseLayout(const std::string& text, Town* town, std::string* why);
+// G485: a town as a layout file's text (the format parseLayout reads), so a generated town is saved, edited and loaded like a drawn one:
+// every street as {id, width, points}, every lot as {building, units, seed (the one its house was made from), roof, pos, yaw, street}.
+// parseLayout(toLayoutJson(t)) gives the same houses at the same places.
+std::string toLayoutJson(const Town& town);
+// G485 mass generation: `count` buildings in a mix (weights of row, semi and villa; rows of `rowUnits` homes) laid along streets of
+// `streetLength` m, and the cross streets that close every block at the streets' two ends, so the town is a grid of blocks a car can
+// drive round. Same seed, same town.
+struct GenerateParams {
+    uint32_t seed = 1;
+    int count = 36;
+    float rowWeight = 4.0f, semiWeight = 1.0f, villaWeight = 1.0f; // town 1's mix: 4 rows, 1 semi, 1 villa in every six
+    int rowUnits = 3;
+    float streetLength = 140.0f;
+    housekit::Roof roof = housekit::Roof::Loft;
+};
+// G485: a whole town from GenerateParams: the mix spread evenly, layout() along the streets, and a cross street at each end.
+Town generate(const GenerateParams& params);
 // Generates every house, checks the layout and counts what it all needs.
 Summary build(const Town& town);
 

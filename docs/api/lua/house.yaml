@@ -89,3 +89,29 @@ functions:
     end
   source: engine/src/HouseKitLua.cpp:504
   stability: experimental
+- name: generate
+  tip: Generates a whole town of house-kit houses along a grid of streets, and can save it as a layout file.
+  doc: |
+    A town made from numbers (G485): count buildings in the mix asked (rows, semis and villas spread evenly along every
+    street), on straight streets of streetLength metres along x with a cross street at each end, every house facing its
+    street and checked with the livable rule. The same seed gives the same town. The result has the shape of house.layout's
+    (lots with their verdicts, houses, homes, livable, overlaps, pieces, and data = the town as a layout file's table), so
+    a game places it the same way. save = "name" also writes levels/<name>.layout.json in the game's folder: house.layout
+    and the editor then read it like a drawn layout, and it can be edited by hand from there (move a lot, delete one).
+  params:
+  - name: spec
+    type: table
+    doc: '{count = 36 (1 to 2000), seed = 1, mix = {row = 4, semi = 1, villa = 1} (weights), rowUnits = 3 (1 to 12), streetLength = 140 (20 to 2000 m), roof = "loft", save = "name"}; all optional'
+  returns:
+  - name: town
+    type: table
+    doc: '{lots, houses, homes, livable, overlaps, pieces, data}'
+  errors: ["count is 1 to 2000 buildings", "rowUnits is 1 to 12", "streetLength is 20 to 2000 m", "roof is \"loft\", \"attic\" or \"flat\"", "mix = {row = 4, semi = 1, villa = 1} (weights, at least one above 0)", "save is a plain name (levels/<name>.layout.json)", "save: this game has no folder to write in", "save: can't write"]
+  example: |
+    local t = house.generate { count = 60, seed = 4, save = "gen_town" }
+    print(t.houses, t.livable, t.overlaps)
+    for _, lot in ipairs(t.lots) do
+      local h = house.plan { type = lot.building, units = lot.units, seed = lot.seed }
+    end
+  source: engine/src/HouseKitLua.cpp:635
+  stability: experimental

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <string>
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
@@ -239,6 +240,80 @@ bool parseLayout(const std::string& text, Town* town, std::string* why) {
     }
     *town = std::move(t);
     return true;
+}
+
+std::string toLayoutJson(const Town& town) {
+    nlohmann::json j;
+    j["streets"] = nlohmann::json::array();
+    std::vector<std::string> ids(town.streets.size());
+    for (size_t k = 0; k < town.streets.size(); ++k) {
+        const Street& st = town.streets[k];
+        ids[k] = st.id.empty() ? "s" + std::to_string(k + 1) : st.id;
+        nlohmann::json pts = nlohmann::json::array();
+        if (!st.points.empty())
+            for (const glm::vec2& q : st.points) pts.push_back({ q.x, q.y });
+        else {
+            pts.push_back({ st.x0, st.z });
+            pts.push_back({ st.x1, st.z });
+        }
+        j["streets"].push_back({ { "id", ids[k] }, { "width", st.width }, { "points", pts } });
+    }
+    j["lots"] = nlohmann::json::array();
+    for (size_t i = 0; i < town.lots.size(); ++i) {
+        const Placement& p = town.lots[i];
+        nlohmann::json l;
+        l["building"] = housekit::typeName(p.building.type);
+        l["units"] = p.building.type == housekit::Type::Row ? p.building.units : (p.building.type == housekit::Type::Semi ? 2 : 1);
+        l["seed"] = seedFor(town.params, p.building, i); // the one its house is made from: the file gives the same house
+        if (p.building.roof != housekit::Roof::Loft) l["roof"] = housekit::roofName(p.building.roof);
+        l["pos"] = { p.origin.x, p.origin.y };
+        l["yaw"] = std::round(p.yaw * 180.0f / kPi * 1000.0f) / 1000.0f;
+        const std::string street = !p.streetId.empty() ? p.streetId
+                                   : (p.street >= 0 && static_cast<size_t>(p.street) < ids.size() ? ids[static_cast<size_t>(p.street)] : std::string());
+        if (!street.empty()) l["street"] = street;
+        j["lots"].push_back(std::move(l));
+    }
+    return j.dump(1);
+}
+
+Town generate(const GenerateParams& g) {
+    Params p;
+    p.seed = g.seed;
+    p.streetLength = std::max(20.0f, g.streetLength);
+    // The mix as a sequence spread evenly (a low-discrepancy pick): every kind turns up in its share along each street.
+    const float weights[3] = { std::max(0.0f, g.rowWeight), std::max(0.0f, g.semiWeight), std::max(0.0f, g.villaWeight) };
+    const float total = weights[0] + weights[1] + weights[2];
+    float owed[3] = { 0.0f, 0.0f, 0.0f };
+    for (int i = 0; i < std::max(0, g.count); ++i) {
+        int pick = 0;
+        if (total > 0.0f) {
+            for (int k = 0; k < 3; ++k) owed[k] += weights[k] / total;
+            pick = static_cast<int>(std::max_element(owed, owed + 3) - owed);
+            owed[pick] -= 1.0f;
+        }
+        const housekit::Type type = pick == 0 ? housekit::Type::Row : (pick == 1 ? housekit::Type::Semi : housekit::Type::Villa);
+        p.buildings.push_back({ type, type == housekit::Type::Row ? std::clamp(g.rowUnits, 1, 12) : (type == housekit::Type::Semi ? 2 : 1), 0, g.roof });
+    }
+    Town t = layout(p);
+    // The cross streets at both ends of the streets: blocks closed all round. They run along z from the first street to the last,
+    // a half street past each end lot (the lots start at x = 0), so no lot stands on one.
+    if (!t.streets.empty()) {
+        float x1 = 0.0f;
+        for (const Street& st : t.streets) x1 = std::max(x1, st.x1);
+        const float z0 = t.streets.front().z, z1 = t.streets.back().z;
+        for (const float x : { -kHalfStreet, x1 + kHalfStreet }) {
+            Street c;
+            c.width = 2.0f * kHalfStreet;
+            c.id = x < 0.0f ? "cross_west" : "cross_east";
+            c.points = { { x, z0 - kHalfStreet }, { x, z1 + kHalfStreet } };
+            t.streets.push_back(c);
+        }
+        for (Street& st : t.streets)
+            if (st.points.empty()) { st.x0 = -kHalfStreet; st.x1 = x1 + kHalfStreet; } // the long streets meet the cross streets
+        t.bounds.min.x = std::min(t.bounds.min.x, -2.0f * kHalfStreet);
+        t.bounds.max.x = std::max(t.bounds.max.x, x1 + 2.0f * kHalfStreet);
+    }
+    return t;
 }
 
 housekit::House houseFor(const Town& town, size_t lot) {

@@ -183,3 +183,14 @@ Copy the starter game (`tools/new_game`), build your level in Lua, and call
 {instance = id, model = id})` for things on the ground; the squeeze, the
 balance, the slope and the wall touch need nothing: they come from the
 level's own shape.
+
+## A generated town (G485)
+
+`KHY_OPTION_TOWN=60` builds a town of 60 house-kit buildings beside the tour
+(`scripts/town.lua`, `house.generate`): rows, semis and villas along streets
+with a cross street at each end, every house checked livable, each one baked
+once into `models/town/` as a static model and placed per lot. Options:
+`TOWNSEED`, `TOWNVIEW=far|near`, `TOWNSAVE=<name>` (writes
+`levels/<name>.layout.json`, which `house.layout` and the editor read),
+`TOWNRATIO`, `TOWNSTREET`. Far houses become impostor cards after
+`./khy bake walk_demo` has made cards for the baked houses (docs/LOD.md).
