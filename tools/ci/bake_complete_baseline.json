@@ -2,9 +2,6 @@
  "demos/crowd_demo": {
   "unbaked": 2
  },
- "demos/destruction_demo": {
-  "unbaked": 1
- },
  "demos/dungeon_demo": {
   "runtime": 1,
   "unbaked": 1
