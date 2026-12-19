@@ -27,6 +27,7 @@ struct FootstepEvent {
 // set per character. Pure logic: tests/test_footsteps.cpp.
 class FootstepDetector {
 public:
+    // When a foot counts as lifted, planted, and how loud a step is.
     struct Settings {
         float liftHeight = 0.05f;   // m above rest the foot must rise before its next step counts
         float plantHeight = 0.025f; // m above rest that counts as down
@@ -34,8 +35,8 @@ public:
         float fullSpeed = 6.0f;     // m/s body speed of the loudest step
         float relax = 0.5f;         // 1/s: how fast the learned rest height follows the foot upward
     };
-    FootstepDetector() = default;
-    explicit FootstepDetector(const Settings& s) : settings(s) {}
+    FootstepDetector() = default;                                    // the default settings
+    explicit FootstepDetector(const Settings& s) : settings(s) {}    // these settings
 
     // Once per frame per foot. `height`: the foot bone above the ground
     // under it; `grounded`: the character stands (false in the air: no
@@ -43,12 +44,13 @@ public:
     // fall was long).
     void update(int foot, const glm::vec3& position, float height, bool grounded, float bodySpeed, float dt,
                 std::vector<FootstepEvent>& out);
-    void reset();
-    float restHeight(int foot) const { return m_feet[foot & 1].rest; }
+    void reset(); // both feet start over: rest heights learned again
+    float restHeight(int foot) const { return m_feet[foot & 1].rest; } // the learned resting height of foot 0 or 1 (1e9 = not yet)
 
     Settings settings;
 
 private:
+    // What it has learned and seen of one foot.
     struct Foot {
         float rest = 1e9f;          // learned resting height (1e9 = not yet)
         bool lifted = false;
@@ -67,7 +69,7 @@ class CharacterFootsteps {
 public:
     // False when the rig has no recognisable feet (then update does nothing).
     bool bind(const ModelData& rig);
-    bool bound() const { return m_foot[0] >= 0 && m_foot[1] >= 0; }
+    bool bound() const { return m_foot[0] >= 0 && m_foot[1] >= 0; } // bind found both feet
     // `modelBones`: model-space bone transforms of this frame's pose
     // (khy::poseToModel); `toWorld`: the instance transform.
     void update(const std::vector<glm::mat4>& modelBones, const glm::mat4& toWorld, RigidWorld& world, AudioModule* audio,

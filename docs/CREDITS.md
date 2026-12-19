@@ -1671,6 +1671,8 @@ and through runLocomotionScenario below; engine/src/animation/procedural/README.
 
 ```text
 Credit: idea only (a product feature, no code taken): Unreal Engine's Motion Warping and its Game Animation Sample (Epic Games).
+The bend curves' slopes (MotionWarp.cpp monotoneSlopes): Fritsch and Carlson 1980, "Monotone Piecewise Cubic Interpolation",
+with the harmonic-mean slopes of Fritsch and Butland 1984; learned from, written anew.
 ```
 
 ## `engine/include/khy/MpmWater.h`

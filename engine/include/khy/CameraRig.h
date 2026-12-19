@@ -28,6 +28,7 @@ namespace khy {
 // engine, a lambda in tests). One rig per viewport/player.
 class CameraRig {
 public:
+    // From the eyes, over the shoulder, round a point, or along a keyed path.
     enum class Mode : uint8_t { FirstPerson, ThirdPerson, Orbit, Cinematic };
 
     // How the camera behaves: eye height, distances and speeds.
@@ -121,14 +122,14 @@ public:
     void addLook(float yawDegrees, float pitchDegrees);
     // Horizontal directions for movement input relative to the view.
     glm::vec3 forward() const;
-    glm::vec3 right() const;
-    glm::vec3 viewDirection() const;
+    glm::vec3 right() const;          // (horizontal, as forward)
+    glm::vec3 viewDirection() const;  // where the camera looks, pitch included
 
     // Plays a camera path from keys, once or on a loop.
     void setCinematic(std::vector<Keyframe> keys, bool loop);
     // Moves the camera; `focus` = the character's feet (or the orbit point).
     void update(float dt, const glm::vec3& focus, const RayFn& ray, Camera& out);
-    float currentArmLength() const { return m_arm; }
+    float currentArmLength() const { return m_arm; } // the boom now (m), shortened where a wall is in the way
     // Set while the player holds aim (Settings::aimArmLength, aimFovLess); aimAmount() is how far in it is, 0 to 1.
     bool aiming = false;
     float aimAmount() const { return m_aim; } // how far in the aim is: 0 not aiming .. 1 fully

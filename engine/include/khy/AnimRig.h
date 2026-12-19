@@ -303,9 +303,9 @@ public:
     void apply(const ModelData& model, Pose& pose, const GroundQuery& ground, float dt, float weight = 1.0f);
     // The (smoothed, clamped) ground normal each foot is tilted to; 0 = left.
     glm::vec3 footNormal(int foot) const { return m_footNormal[foot & 1]; }
-    float pelvisOffset() const { return m_pelvisOffset; }
+    float pelvisOffset() const { return m_pelvisOffset; } // m, model space: how far the pelvis is moved for the feet
     float footOffset(int foot) const { return m_footOffset[foot & 1]; } // m, model space: how far the foot is moved up (- down) for the ground
-    Settings& settings() { return m_s; }
+    Settings& settings() { return m_s; } // to change
     // The body's velocity in model space this frame (m/s), for the footstep
     // planning (Settings::planFoothold): where a lifted foot will land.
     void setBodyVelocity(const glm::vec3& modelSpace) { m_bodyVelocity = modelSpace; }
@@ -319,7 +319,7 @@ public:
     // How far the footstep planning moves foot `foot` this frame (model space, m), and
     // how many landings it has moved since the start (tests, the stats).
     glm::vec3 plannedShift(int foot) const { return m_planApplied[foot & 1]; }
-    int plannedLandings() const { return m_plannedLandings; }
+    int plannedLandings() const { return m_plannedLandings; } // (see plannedShift)
     // Task 122i: a step plan saw a riser (stairs) within the last second.
     bool onStairs() const { return m_stairsAge < 1.0f; }
 
@@ -424,13 +424,14 @@ bool isHumanBoneName(const std::string& canonical);
 // retarget turns the motion by the difference, and a game turns the
 // model so this points where the character walks. (0,0,1) if unknown.
 glm::vec3 modelForward(const ModelData& model);
+// Matches a source model's bones to a target's by name (canonicalBoneName: forgiving of prefixes and spelling).
 BoneMatch matchBones(const ModelData& source, const ModelData& target);
 // The same, with names a rig's own file gives bones that the forgiving
 // match can't place (a "Hip_Ctrl" that is the pelvis): file name -> the
 // canonical name it stands for (canonicalBoneName's: "pelvis", "thigh_l",
 // "upperarm_r", "hand_l"...). Either map may be empty.
 using BoneAliases = std::unordered_map<std::string, std::string>;
-// Matches a source model's bones to a target's by name.
+// Matches a source model's bones to a target's by name, with each rig's aliases.
 BoneMatch matchBones(const ModelData& source, const ModelData& target, const BoneAliases& sourceAliases, const BoneAliases& targetAliases);
 
 // ---------------------------------------------------------------------

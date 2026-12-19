@@ -46,7 +46,7 @@ public:
     explicit RiderRig(const ModelData& model, const std::string& clip = std::string(), bool standing = false);
     // The clip name it was made for (rebuild the rig when the seat's clip changes, or standing does).
     const std::string& clipName() const { return m_clipName; }
-    bool standing() const { return m_standing; }
+    bool standing() const { return m_standing; } // made for a rider who stands (see the constructor)
     // Where the character's model goes in the world (its transform): the hips just over the seat, facing its front.
     glm::mat4 place(const VehicleRiderPoints& points) const;
     // Its bones in model space (as ModelModule::boneWorld) at `time` seconds into the sitting clip, the hands, feet,

@@ -25,6 +25,7 @@ namespace khy {
 // Pure CPU, one quaternion product per bone and frame.
 class PosePopDetector {
 public:
+    // What counts as a pop (see above).
     struct Settings {
         float maxDegreesPerSecond = 1500.0f;
         float minDegrees = 20.0f;
@@ -38,8 +39,8 @@ public:
         bool inClip = false;    // the clip itself turned the bone that fast (feed's `clip`): not made by blending or IK
     };
 
-    PosePopDetector() = default;
-    explicit PosePopDetector(const Settings& s) : m_s(s) {}
+    PosePopDetector() = default;                                 // the default settings
+    explicit PosePopDetector(const Settings& s) : m_s(s) {}       // these settings
     // The settings, to change.
     Settings& settings() { return m_s; }
 
@@ -55,13 +56,13 @@ public:
     void skipNext() { m_have = false; }
 
     const std::vector<Pop>& pops() const { return m_pops; } // all so far (the last 256)
-    uint64_t popCount() const { return m_count; }
+    uint64_t popCount() const { return m_count; } // every pop so far (pops() keeps only the last 256)
     uint64_t addedCount() const { return m_added; } // pops the clip didn't have (with feed's `clip`)
-    uint64_t frames() const { return m_frame; }
-    double seconds() const { return m_seconds; }
+    uint64_t frames() const { return m_frame; }    // frames fed
+    double seconds() const { return m_seconds; }   // their dt added up
     // Pops per minute of what was fed (0 before a second has gone by).
     double popsPerMinute() const { return m_seconds >= 1.0 ? double(m_count) * 60.0 / m_seconds : 0.0; }
-    void clear();
+    void clear(); // forgets every pop and frame (the settings stay)
 
 private:
     Settings m_s;

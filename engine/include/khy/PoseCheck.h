@@ -40,6 +40,7 @@ namespace khy {
 // The engine thread is making the shared version of this (a procedural animation verifier); this one
 // moves there when it lands. Pure CPU: a few capsule tests per frame, only while it is on.
 struct PoseCheck {
+    // How much slack each check allows.
     struct Settings {
         float handTolerance = 0.03f;    // m
         float overlapTolerance = 0.02f; // m

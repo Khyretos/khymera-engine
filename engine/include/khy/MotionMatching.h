@@ -44,7 +44,7 @@ inline constexpr std::array<float, 3> kTrajTimes{ 1.0f / 3.0f, 2.0f / 3.0f, 1.0f
 const char* groupName(Group g);
 // The first number of a group in a feature vector, and how many it has.
 int groupStart(Group g);
-int groupSize(Group g);
+int groupSize(Group g); // (see groupStart)
 
 // What goes into a database and how much each part counts.
 struct DatabaseOptions {
@@ -57,7 +57,7 @@ struct DatabaseOptions {
 // One frame of the database: which clip, which time.
 struct Entry {
     int clip = -1;
-    float time = 0.0f;
+    float time = 0.0f; // seconds into the clip
     bool loop = true;
 };
 
@@ -86,21 +86,21 @@ public:
     // A frame's feature vector as measured: metres, metres per second, unit directions (the editor draws these).
     const float* rawFeatures(int frame) const { return &m_raw[size_t(frame) * kFeatures]; }
     // The clips it was built from.
-    const std::vector<int>& clips() const { return m_clips; }
+    const std::vector<int>& clips() const { return m_clips; } // (AnimationSet indexes)
     // The frame of `clip` nearest `time`, or -1 when the clip is not in the database.
     int frameOf(int clip, float time) const;
     // A measured feature vector -> the normalised, weighted form `search` compares.
     void normalise(const float* raw, float* out) const;
     // The nearest frame to `query` (normalised). Frames of `skipClip` within `skipWindow` seconds of `skipTime` are passed
     // over: no jumping to where the animation already is (Clavet). `best` (optional, up to its size) gets the closest few.
-    Match search(const float* query, int skipClip = -1, float skipTime = 0.0f, float skipWindow = 0.2f,
+    Match search(const float* query, int skipClip = -1, float skipTime = 0.0f, float skipWindow = 0.2f, // (see above)
                  std::vector<Match>* best = nullptr) const;
     // Squared distance of `query` to one frame, per group.
     Match cost(const float* query, int frame) const;
     // The bones it measures (model bone indexes).
     int leftFoot() const { return m_feet[0]; }
-    int rightFoot() const { return m_feet[1]; }
-    int hips() const { return m_hips; }
+    int rightFoot() const { return m_feet[1]; } // (as leftFoot)
+    int hips() const { return m_hips; }         // the pelvis bone
     // A clip played in place: the velocity its feet say it walks at (model space, m/s); zero for one that travels by
     // itself (root motion, hips) or stands.
     glm::vec3 pace(int clip) const { return clip >= 0 && size_t(clip) < m_pace.size() ? m_pace[size_t(clip)] : glm::vec3(0.0f); }
@@ -110,10 +110,10 @@ public:
     float topSpeed() const { return m_topSpeed; }
     // How low the clips ever put each foot's ankle and ball (model space y, m): the floor they stand on (task 46d-d).
     float ankleFloor() const { return m_floor[0]; }
-    float ballFloor() const { return m_floor[1]; }
+    float ballFloor() const { return m_floor[1]; } // (the balls', as ankleFloor)
     // The balls of the feet (model bone indexes; -1 when the rig has none).
     int leftBall() const { return m_balls[0]; }
-    int rightBall() const { return m_balls[1]; }
+    int rightBall() const { return m_balls[1]; } // (as leftBall)
 
 private:
     std::vector<Entry> m_entries;
@@ -172,20 +172,21 @@ public:
     glm::vec3 travel() const { return m_travel; }
     // Where it is now.
     int clip() const { return m_clip; }
-    float time() const { return m_time; }
+    float time() const { return m_time; } // seconds into clip()
     // The last search: what it picked (frame -1 when it stayed) and what it compared.
     const Match& lastMatch() const { return m_lastMatch; }
-    const std::vector<Match>& lastBest() const { return m_lastBest; }
-    const Trajectory& goal() const { return m_goal; }
-    const std::array<float, kFeatures>& lastQuery() const { return m_query; }
+    const std::vector<Match>& lastBest() const { return m_lastBest; }          // the closest few it compared
+    const Trajectory& goal() const { return m_goal; }                          // the path the player asked for
+    const std::array<float, kFeatures>& lastQuery() const { return m_query; }  // the query it searched with (normalised)
     // Searches and jumps since start.
     uint64_t searches() const { return m_searches; }
-    uint64_t jumps() const { return m_jumps; }
+    uint64_t jumps() const { return m_jumps; } // searches that moved it to another frame
     // The database and the clips it plays (null before start).
     const Database* database() const { return m_db; }
-    const AnimationSet* clips() const { return m_set; }
+    const AnimationSet* clips() const { return m_set; } // (see database)
 
 private:
+    // The query from the frame playing now plus the goal and velocity; jumps to the nearest frame when it beats this one.
     void search();
     const AnimationSet* m_set = nullptr;
     const Database* m_db = nullptr;

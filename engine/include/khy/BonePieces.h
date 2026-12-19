@@ -72,9 +72,9 @@ public:
                 BonePieceUse use = BonePieceUse::Hits, int mapCells = 32);
     // Moves every piece to where its bone is now, with the velocity that takes it there in dt.
     void update(RigidWorld& world, const glm::mat4& modelToWorld, const std::vector<glm::mat4>& skinMatrices, float dt);
-    void remove(RigidWorld& world);
-    size_t size() const { return m_bodies.size(); }
-    const std::vector<RigidWorld::BodyId>& bodies() const { return m_bodies; }
+    void remove(RigidWorld& world);                                               // takes every piece out of the world
+    size_t size() const { return m_bodies.size(); }                               // how many pieces
+    const std::vector<RigidWorld::BodyId>& bodies() const { return m_bodies; }   // their bodies
     // The bone whose piece this body is, or -1.
     int boneOf(RigidWorld::BodyId body) const;
 
