@@ -51,6 +51,14 @@ glm::vec3 impostorFrameDirection(int i, int j, int frames);
 glm::ivec2 impostorFrameFor(const glm::vec3& towardsCamera, int frames);
 // The card's axes for a view direction (unit): right and up, both at right angles to it and to each other.
 void impostorFrameBasis(const glm::vec3& towardsCamera, glm::vec3& right, glm::vec3& up);
+// G894: the three frames around a direction (from the model towards the camera) on the frame grid, and how much each
+// counts (barycentric, summing to 1). impostor_card.vert blends them; at a frame's own direction that frame counts 1.
+struct ImpostorBlend {
+    glm::ivec2 frame[3];
+    glm::vec3 weight{ 1.0f, 0.0f, 0.0f };
+};
+// The blend for a direction from the model towards the camera (model space), on a grid of `frames` per side.
+ImpostorBlend impostorBlendFor(const glm::vec3& towardsCamera, int frames);
 
 // The pictures of a model's rigid parts (skinned parts are left out: they move). Textures are read with stb_image
 // from the materials' albedo paths; a material without one is its base colour.

@@ -2554,6 +2554,7 @@ void ModelModule::onSettingsChanged(const EngineSettings& settings) {
     m_lodFade = fade ? std::clamp(static_cast<float>(khy::toDouble(fade)), 0.0f, 1.0f) : settings.graphics.lodFade;
     const char* impostors = dev::env("KHY_IMPOSTORS");
     m_impostors = settings.graphics.impostors && !(impostors && std::string(impostors) == "0");
+    if (const char* blend = dev::env("KHY_IMPOSTOR_BLEND"); blend && *blend) m_impostorBlend = std::string(blend) != "0";
 }
 
 void ModelModule::advanceFades(float dt) {
@@ -3264,7 +3265,7 @@ void ModelModule::drawCards(const RenderContext& ctx, int pass, const rhi::BindG
             bound = imp.set;
         }
         const GpuMaterial& mat = lm.materials.empty() ? GpuMaterial{ glm::vec3(1.0f), 0.0f, 0.8f } : lm.materials.front();
-        PushConstants pc{ glm::mat4(glm::vec4(imp.centre, imp.radius), glm::vec4(static_cast<float>(imp.frames), 0.0f, 0.0f, 0.0f), glm::vec4(0.0f),
+        PushConstants pc{ glm::mat4(glm::vec4(imp.centre, imp.radius), glm::vec4(static_cast<float>(imp.frames), m_impostorBlend ? 1.0f : 0.0f, 0.0f, 0.0f), glm::vec4(0.0f),
                                     glm::vec4(0.0f)),
                           glm::vec4(mat.metallic, mat.roughness, 0.0f, 0.0f), glm::vec4(1.0f) };
         ctx.list->pushConstants(*m_impostorPipeline, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);

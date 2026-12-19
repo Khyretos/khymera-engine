@@ -37,6 +37,36 @@ glm::ivec2 impostorFrameFor(const glm::vec3& towardsCamera, int frames) {
     return glm::clamp(glm::ivec2(glm::round(uv * n)), glm::ivec2(0), glm::ivec2(frames - 1));
 }
 
+ImpostorBlend impostorBlendFor(const glm::vec3& towardsCamera, int frames) {
+    // As impostorFrameFor, before the rounding: the continuous place on the grid (impostor_card.vert's frameGrid).
+    const float n = static_cast<float>(std::max(2, frames) - 1);
+    glm::vec3 d = towardsCamera;
+    d.y = std::max(d.y, 0.0f);
+    const float sum = std::abs(d.x) + std::abs(d.y) + std::abs(d.z);
+    glm::vec2 g(n * 0.5f);
+    if (sum >= 1e-12f) {
+        const glm::vec2 p(d.x / sum, d.z / sum);
+        g = glm::clamp((glm::vec2(p.x + p.y, p.x - p.y) * 0.5f + 0.5f) * n, glm::vec2(0.0f), glm::vec2(n));
+    }
+    const glm::ivec2 last(std::max(0, frames - 1));
+    const glm::ivec2 b = glm::min(glm::ivec2(glm::floor(g)), glm::max(last - 1, glm::ivec2(0)));
+    const glm::vec2 t = glm::clamp(g - glm::vec2(b), glm::vec2(0.0f), glm::vec2(1.0f));
+    ImpostorBlend out;
+    if (t.x + t.y <= 1.0f) {
+        out.frame[0] = b;
+        out.frame[1] = b + glm::ivec2(1, 0);
+        out.frame[2] = b + glm::ivec2(0, 1);
+        out.weight = { 1.0f - t.x - t.y, t.x, t.y };
+    } else {
+        out.frame[0] = b + glm::ivec2(1, 1);
+        out.frame[1] = b + glm::ivec2(0, 1);
+        out.frame[2] = b + glm::ivec2(1, 0);
+        out.weight = { t.x + t.y - 1.0f, 1.0f - t.x, 1.0f - t.y };
+    }
+    for (glm::ivec2& f : out.frame) f = glm::clamp(f, glm::ivec2(0), last);
+    return out;
+}
+
 void impostorFrameBasis(const glm::vec3& d, glm::vec3& right, glm::vec3& up) {
     const glm::vec3 ref = std::abs(d.y) > 0.999f ? glm::vec3(0.0f, 0.0f, -1.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
     right = glm::normalize(glm::cross(ref, d));

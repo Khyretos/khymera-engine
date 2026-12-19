@@ -107,6 +107,10 @@ khy_impostor --out games/my_game/impostors path/to/SM_Env_Tree_01.fbx   # or a f
 - A model with an impostor switches to its card when it fills under 2% of the view's height (about 20 pixels at 1080p:
   `ModelModule::setImpostorSize`), after its mesh levels, and cross-fades into it like any level. The card shows the view nearest the
   camera's direction, turned with the instance, lit by the same PBR as the model from its baked normals, with its cut-out shape.
+- Three-view blend (G894, on by default; `ModelModule::setImpostorBlend`, `KHY_IMPOSTOR_BLEND=0` for the nearest view only): the card
+  faces the camera and blends the three baked views around its direction (`khy::impostorBlendFor`, barycentric on the frame grid),
+  each read where the card's point falls on that view, so a card no longer jumps from view to view as the camera circles it.
+  It costs three texture reads instead of one per pixel.
 - Shadows of a card-level instance come from its coarsest mesh level.
 - Cards start far away (a 6 m tree at about 300 m): raise the camera's draw distance (`camera.range(metres)` in Lua,
   `Camera::farPlane` in C++, 100 m by default) or nothing gets far enough to need one.

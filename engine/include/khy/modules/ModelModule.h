@@ -502,6 +502,12 @@ public:
     void setImpostors(bool on) { m_impostors = on; }
     // Whether impostor cards are on.
     bool impostors() const { return m_impostors; }
+    // G894: a card blends the three baked views nearest the camera's direction (each read where the card's point falls
+    // on it) instead of showing the nearest one, so it no longer jumps between views as the camera circles. Three
+    // texture reads instead of one. On by default; KHY_IMPOSTOR_BLEND=0 is the nearest view (for A/B runs).
+    void setImpostorBlend(bool on) { m_impostorBlend = on; }
+    // Whether impostor cards blend three views.
+    bool impostorBlend() const { return m_impostorBlend; }
     // Below this fraction of the view's height a copy turns into its card (0.001 to 0.2).
     void setImpostorSize(float fractionOfViewHeight) { m_impostorSize = std::clamp(fractionOfViewHeight, 0.001f, 0.2f); }
     // The level number an impostor is drawn at (lodOf() says this for an instance shown as a card).
@@ -1091,6 +1097,7 @@ private:
     // Impostors: the card pipeline (made with the first impostor), the folders to look in, this view's cards.
     bool m_impostors = true;
     float m_impostorSize = 0.02f;
+    bool m_impostorBlend = true; // G894 three-view blend (setImpostorBlend)
     std::vector<std::filesystem::path> m_impostorDirs;
     std::unique_ptr<Pipeline> m_impostorPipeline;
     bool m_impostorPipelineFailed = false;

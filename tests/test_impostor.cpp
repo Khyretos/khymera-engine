@@ -62,6 +62,34 @@ TEST(Impostor, EveryFrameIsTheNearestFrameToItsOwnDirection) {
     EXPECT_EQ(khy::impostorFrameFor({ 1, -1, 0 }, 9), khy::impostorFrameFor({ 1, 0, 0 }, 9));
 }
 
+// G894: the blend's three frames hold the nearest one, their weights sum to 1, and at a frame's own direction that frame counts fully.
+TEST(Impostor, TheBlendOfThreeFramesHoldsTheNearestAndCountsItFullyAtItsOwnDirection) {
+    const int n = 8;
+    for (int i = 0; i < n; ++i)
+        for (int j = 0; j < n; ++j) {
+            const khy::ImpostorBlend b = khy::impostorBlendFor(khy::impostorFrameDirection(i, j, n), n);
+            EXPECT_NEAR(b.weight.x + b.weight.y + b.weight.z, 1.0f, 1e-5f);
+            float own = 0.0f;
+            for (int k = 0; k < 3; ++k)
+                if (b.frame[k] == glm::ivec2(i, j)) own += b.weight[k];
+            EXPECT_NEAR(own, 1.0f, 1e-3f) << "frame " << i << "," << j;
+        }
+    // Between frames: every weight 0..1, and the frame impostorFrameFor picks is one of the three.
+    for (float a = 0.05f; a < 6.28f; a += 0.37f)
+        for (float e = 0.05f; e < 1.55f; e += 0.29f) {
+            const glm::vec3 d(std::cos(a) * std::cos(e), std::sin(e), std::sin(a) * std::cos(e));
+            const khy::ImpostorBlend b = khy::impostorBlendFor(d, n);
+            EXPECT_NEAR(b.weight.x + b.weight.y + b.weight.z, 1.0f, 1e-5f);
+            bool nearest = false;
+            for (int k = 0; k < 3; ++k) {
+                EXPECT_GE(b.weight[k], -1e-5f);
+                EXPECT_LE(b.weight[k], 1.0f + 1e-5f);
+                nearest = nearest || b.frame[k] == khy::impostorFrameFor(d, n);
+            }
+            EXPECT_TRUE(nearest) << "angle " << a << " elevation " << e;
+        }
+}
+
 TEST(Impostor, AFrameShowsTheSideFacingItsCamera) {
     khy::ImpostorBakeOptions o;
     o.frames = 8;

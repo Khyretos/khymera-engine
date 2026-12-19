@@ -20,6 +20,14 @@ layout(location = 4) flat out vec2 fragKeep;
 layout(location = 5) flat out vec3 fragAxisX; // the model's axes in the world (unit): normals are baked in model space
 layout(location = 6) flat out vec3 fragAxisY;
 layout(location = 7) flat out vec3 fragAxisZ;
+// G894 three-frame blend (pc.card[1].y = 1): the card faces the camera itself, and each of the three frames nearest
+// the view direction is read where the card's point falls on that frame's picture (fragLocal*: -1..1 across it).
+layout(location = 8) out vec2 fragLocal0;
+layout(location = 9) out vec2 fragLocal1;
+layout(location = 10) out vec2 fragLocal2;
+layout(location = 11) flat out vec3 fragWeights;
+layout(location = 12) flat out ivec4 fragFrames01; // frames 0 and 1 (i, j)
+layout(location = 13) flat out ivec2 fragFrame2;
 
 layout(push_constant) uniform PushConstants {
     mat4 card;     // [0] = centre (model space) and radius; [1].x = frames per side
@@ -52,6 +60,29 @@ vec3 frameDirection(ivec2 f, float frames) {
     return normalize(vec3(p.x, max(0.0, 1.0 - abs(p.x) - abs(p.y)), p.y));
 }
 
+// The frame grid's continuous position of a direction (0 .. frames - 1 each way), as frameFor before rounding.
+vec2 frameGrid(vec3 d, float frames) {
+    d.y = max(d.y, 0.0);
+    float s = abs(d.x) + abs(d.y) + abs(d.z);
+    if (s < 1e-12) return vec2((frames - 1.0) * 0.5);
+    vec2 p = d.xz / s;
+    vec2 uv = vec2(p.x + p.y, p.x - p.y) * 0.5 + 0.5;
+    return clamp(uv * (frames - 1.0), vec2(0.0), vec2(frames - 1.0));
+}
+
+void frameAxes(vec3 d, out vec3 right, out vec3 up) {
+    vec3 ref = abs(d.y) > 0.999 ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 1.0, 0.0);
+    right = normalize(cross(ref, d));
+    up = cross(d, right);
+}
+
+// Where a model-space offset from the centre falls on frame f's picture, -1..1 across it (an orthographic view).
+vec2 onFrame(vec3 offset, ivec2 f, float frames, float radius) {
+    vec3 r, u;
+    frameAxes(frameDirection(f, frames), r, u);
+    return vec2(dot(offset, r), dot(offset, u)) / radius;
+}
+
 void main() {
     mat4 model = mat4(inModel0, inModel1, inModel2, inModel3);
     vec3 centre = pc.card[0].xyz;
@@ -60,14 +91,43 @@ void main() {
     vec3 centreWorld = (model * vec4(centre, 1.0)).xyz;
     vec3 towards = normalize(inverse(axes) * (lighting.cameraPos.xyz - centreWorld));
     ivec2 frame = frameFor(towards, frames);
-    vec3 d = frameDirection(frame, frames);
-    vec3 ref = abs(d.y) > 0.999 ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 1.0, 0.0);
-    vec3 right = normalize(cross(ref, d));
-    vec3 up = cross(d, right);
+    bool blend = pc.card[1].y > 0.5;
+    // Blending: the card faces the camera (below the horizon: as seen from on it, like the frames).
+    vec3 d = blend ? normalize(vec3(towards.x, max(towards.y, 0.0), towards.z) + vec3(0.0, 1e-6, 0.0)) : frameDirection(frame, frames);
+    vec3 right, up;
+    frameAxes(d, right, up);
     // Two triangles: (-1,-1) (1,-1) (1,1), (-1,-1) (1,1) (-1,1).
     const vec2 corners[6] = vec2[6](vec2(-1, -1), vec2(1, -1), vec2(1, 1), vec2(-1, -1), vec2(1, 1), vec2(-1, 1));
     vec2 c = corners[gl_VertexIndex % 6];
-    vec4 worldPos = model * vec4(centre + (right * c.x + up * c.y) * radius, 1.0);
+    // A blended card is a little bigger: a frame's picture seen from up to half a frame step away still fits on it.
+    float grow = blend ? 1.15 : 1.0;
+    vec3 offset = (right * c.x + up * c.y) * radius * grow;
+    vec4 worldPos = model * vec4(centre + offset, 1.0);
+    // The triangle of frames around the view on the grid, and their weights (barycentric).
+    vec2 g = frameGrid(towards, frames);
+    ivec2 last = ivec2(int(frames) - 1);
+    ivec2 b = min(ivec2(floor(g)), max(last - 1, ivec2(0)));
+    vec2 t = clamp(g - vec2(b), 0.0, 1.0);
+    ivec2 f0, f1, f2;
+    vec3 w;
+    if (t.x + t.y <= 1.0) {
+        f0 = b; f1 = b + ivec2(1, 0); f2 = b + ivec2(0, 1);
+        w = vec3(1.0 - t.x - t.y, t.x, t.y);
+    } else {
+        f0 = b + ivec2(1, 1); f1 = b + ivec2(0, 1); f2 = b + ivec2(1, 0);
+        w = vec3(t.x + t.y - 1.0, 1.0 - t.x, 1.0 - t.y);
+    }
+    f0 = clamp(f0, ivec2(0), last); f1 = clamp(f1, ivec2(0), last); f2 = clamp(f2, ivec2(0), last);
+    fragFrames01 = ivec4(f0, f1);
+    fragFrame2 = f2;
+    fragWeights = blend ? w : vec3(1.0, 0.0, 0.0);
+    fragLocal0 = blend ? onFrame(offset, f0, frames, radius) : c;
+    fragLocal1 = blend ? onFrame(offset, f1, frames, radius) : c;
+    fragLocal2 = blend ? onFrame(offset, f2, frames, radius) : c;
+    if (!blend) {
+        fragFrames01 = ivec4(frame, frame);
+        fragFrame2 = frame;
+    }
     gl_Position = lighting.viewProj * worldPos;
     fragColor = pc.tint.rgb * inTint.rgb;
     fragPosWorld = worldPos.xyz;
