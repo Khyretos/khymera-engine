@@ -290,6 +290,19 @@ there; `--yes` says yes to all of them.
 - Pictures: `KHY_EDITOR_ASSISTANT=1` opens the panel, and
   `KHY_EDITOR_ASSISTANT_SAY=<words>` sends those words once.
 
+## Where it ran into its limits (G134)
+
+The assistant keeps every conversation in `<game>/.khy/assistant/chat*.json`. Read them for the places it could not
+go on:
+
+    python3 tools/agent/assistant_limits.py games/kreative_destruction games/chaos_buddies
+
+It lists, most first, each tool the model asked for that does not exist, each rule that said no (a file outside the
+project, another game, a missing yes), the answers cut to fit (`RESULT_CAP`, reads in parts), the turns that ran out of
+steps (`maxSteps`), other failed tool calls, and the replies where it told you it could not do something, each with
+the file and message number. Run it before and after a change to the assistant: the counts are the before and after
+list. `--json` gives the same as JSON.
+
 ## Credits
 
 - The config's shape: Continue (continue.dev), Apache-2.0, its
