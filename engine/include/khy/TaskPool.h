@@ -26,7 +26,7 @@ namespace khy {
 // time.
 class TaskPool {
 public:
-    explicit TaskPool(int workers);
+    explicit TaskPool(int workers); // the caller counts as one: workers-1 threads (at least 1 worker)
     ~TaskPool();
     TaskPool(const TaskPool&) = delete;
     TaskPool& operator=(const TaskPool&) = delete;
@@ -43,7 +43,8 @@ public:
     static void forRanges(TaskPool* pool, size_t n, size_t grain, const std::function<void(size_t begin, size_t end)>& body);
 
 private:
-    void workerLoop();
+    void workerLoop(); // a thread: waits for a run, helps drain it, until the pool stops
+    // Takes task numbers until none are left below count, running each.
     void drain(const std::function<void(size_t)>& task, size_t count);
 
     int m_workers = 1;

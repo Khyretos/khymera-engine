@@ -27,7 +27,7 @@ enum class ShadingRateMode : uint8_t { Off, Foveated, Adaptive, Both };
 
 // "off", "foveated", "adaptive", "both"; false (out untouched) for anything else.
 bool shadingRateModeFromName(const std::string& name, ShadingRateMode& out);
-const char* shadingRateModeName(ShadingRateMode mode);
+const char* shadingRateModeName(ShadingRateMode mode); // the same names, back
 
 // What a game asks for (Lua render.shadingRate) or the player picks.
 struct ShadingRateParams {
@@ -53,8 +53,8 @@ namespace shadingrate {
 // A shading-rate image texel: log2 of the fragment width in bits 2-3,
 // log2 of the height in bits 0-1 (Vulkan's encoding).
 constexpr uint8_t encode(uint32_t log2Width, uint32_t log2Height) { return static_cast<uint8_t>((log2Width << 2) | log2Height); }
-constexpr uint32_t log2Width(uint8_t rate) { return (rate >> 2) & 3u; }
-constexpr uint32_t log2Height(uint8_t rate) { return rate & 3u; }
+constexpr uint32_t log2Width(uint8_t rate) { return (rate >> 2) & 3u; } // back out of a texel
+constexpr uint32_t log2Height(uint8_t rate) { return rate & 3u; } // back out of a texel
 constexpr uint8_t kFull = encode(0, 0);
 constexpr uint8_t kHalf = encode(1, 1);    // 2x2
 constexpr uint8_t kQuarter = encode(2, 2); // 4x4

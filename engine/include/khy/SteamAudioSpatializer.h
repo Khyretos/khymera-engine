@@ -42,10 +42,10 @@ public:
     static std::shared_ptr<SteamAudioSpatializer> create(const Settings& settings, std::string* error);
     ~SteamAudioSpatializer() override;
 
-    const char* name() const override { return "Steam Audio"; }
+    const char* name() const override { return "Steam Audio"; } // the spatializer's name, for logs
     void process(uint32_t voice, const float* mono, int frames, const glm::vec3& direction, float gainFrom, float gainTo,
                  float* out) override;
-    void release(uint32_t voice) override;
+    void release(uint32_t voice) override; // frees the voice's effect for another voice
 
     // The settings.
     const Settings& settings() const { return m_settings; }
@@ -55,7 +55,7 @@ public:
 
 private:
     struct Impl;
-    explicit SteamAudioSpatializer(const Settings& s);
+    explicit SteamAudioSpatializer(const Settings& s); // create() makes one (it can fail)
     Settings m_settings;
     std::unique_ptr<Impl> m;
     uint64_t m_overflowed = 0;

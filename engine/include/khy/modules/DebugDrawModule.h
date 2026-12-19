@@ -23,7 +23,7 @@ namespace khy {
 // is allocated per frame once warmed up.
 class DebugDrawModule : public Module {
 public:
-    const char* name() const override { return "DebugDraw"; }
+    const char* name() const override { return "DebugDraw"; } // in logs and the module list
     bool drawsOnGlTier() const override { return true; } // lines through the RHI, no storage buffers
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override; // clears last frame's lines
@@ -36,7 +36,9 @@ public:
     // Box with its own transform (e.g. a rotated prop's local bounds).
     void box(const glm::mat4& transform, const glm::vec3& localMin, const glm::vec3& localMax, const glm::vec3& color,
              float thickness = 0.02f, bool onTop = false);
+    // Lines every `step` m across a flat square halfSize m each way from center.
     void gridXZ(const glm::vec3& center, float halfSize, float step, const glm::vec3& color, float thickness = 0.01f);
+    // Three lines through p along x, y and z, `size` m each way.
     void cross(const glm::vec3& p, float size, const glm::vec3& color, bool onTop = true);
     // A wire capsule around the segment a..b (hitboxes, character shapes):
     // a ring at each end and in the middle, four lines along it, and the

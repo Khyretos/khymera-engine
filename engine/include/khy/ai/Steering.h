@@ -106,7 +106,7 @@ glm::vec3 integrate(Mover& m, const glm::vec3& steering, float dt);
 // (clear + insert) by whoever owns the movers.
 class SpatialGrid {
 public:
-    explicit SpatialGrid(float cellSize = 4.0f) : m_cell(cellSize) {}
+    explicit SpatialGrid(float cellSize = 4.0f) : m_cell(cellSize) {} // square cells this many m wide
     // Empties the grid.
     void clear() { m_cells.clear(); }
     // Adds something to the grid.
@@ -132,8 +132,8 @@ public:
     float cellSize() const { return m_cell; }
 
 private:
-    int cellOf(float v) const;
-    static uint64_t key(int x, int z) { return (uint64_t(uint32_t(x)) << 32) | uint32_t(z); }
+    int cellOf(float v) const; // the cell a coordinate falls in (floor of v / cell size)
+    static uint64_t key(int x, int z) { return (uint64_t(uint32_t(x)) << 32) | uint32_t(z); } // one key per cell
     float m_cell;
     std::unordered_map<uint64_t, std::vector<uint32_t>> m_cells;
 };
