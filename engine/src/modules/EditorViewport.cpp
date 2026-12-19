@@ -508,12 +508,33 @@ bool EditorModule::pickAt(float x, float y) {
             rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), all);
             for (const RigidWorld::BodyBox& one : all) bodyBoxes.emplace(one.id, one);
         }
+        // The cut-away (Kees 19 Dec, see inside a house): pieces over its height aren't drawn, so the ray for breakable
+        // pieces starts where it goes down through the cut, and a click lands on the rooms under it. Looking up or
+        // level from above the cut, it meets none.
+        Ray pieceRay = ray;
+        float pieceFrom = 0.0f; // how far along `ray` pieceRay starts
+        bool pieceRayMeets = true;
+        if (m_cutAway && ray.origin.y > m_cutHeight) {
+            if (ray.direction.y < -1e-4f) {
+                pieceFrom = (m_cutHeight - ray.origin.y) / ray.direction.y;
+                pieceRay.origin = ray.origin + ray.direction * pieceFrom;
+            } else {
+                pieceRayMeets = false;
+            }
+        }
+        auto pieceRayHit = [&](const glm::vec3& lo, const glm::vec3& hi) { // along `ray`; under 0 for a miss
+            if (!pieceRayMeets) return -1.0f;
+            const float t = rayAabb(pieceRay, lo, hi);
+            return pieceFrom > 0.0f && t >= 0.0f ? pieceFrom + t : t; // a piece the cut goes through is met where the cut is
+        };
         auto pieceHit = [&](const RigidWorld::BodyBox& one) {
+            if (!pieceRayMeets) return -1.0f;
             const glm::quat back = glm::inverse(one.rotation);
             Ray local;
-            local.origin = back * (ray.origin - one.center);
-            local.direction = back * ray.direction;
-            return rayAabb(local, -one.halfExtents, one.halfExtents);
+            local.origin = back * (pieceRay.origin - one.center);
+            local.direction = back * pieceRay.direction;
+            const float t = rayAabb(local, -one.halfExtents, one.halfExtents);
+            return pieceFrom > 0.0f && t >= 0.0f ? pieceFrom + t : t;
         };
         std::unordered_map<uint32_t, float> pieceAt; // breakable -> how near its nearest piece is met
         std::unordered_set<uint32_t> hasPieces;
@@ -549,7 +570,7 @@ bool EditorModule::pickAt(float x, float y) {
                     const auto at = pieceAt.find(of);
                     t = at == pieceAt.end() ? -1.0f : at->second;
                 } else {
-                    t = rayAabb(ray, lo, hi);
+                    t = pieceRayHit(lo, hi);
                 }
             }
             if (t <= 0.0f || partOfLocked(lo, hi)) continue;
@@ -899,6 +920,25 @@ void EditorModule::sceneToolbar() {
                    "The orange box round the picked thing, the faint one round what the mouse is over, and the picked copy's collider lines. "
                    "Off: none of them, to see a body you pose on a bike without the bike's box across it."))
         editor::savePrefs(m_prefs);
+    gui::sameLine();
+    // See inside (Kees 19 Dec: "the items inside the house are hard to reach"): breakable pieces over a height are not
+    // drawn, and clicks go through to the rooms under it. Only the editor's picture: the physics keeps every piece.
+    if (ui::toggle(tb::LayersSubtract, "##cutaway", &m_cutAway, "Cut away (see inside)",
+                   "Houses and other breakables are not drawn above a height, so you look into their rooms from above and click what is inside. "
+                   "Only the editor's view: the game, its physics and Play keep every piece. The height is set next to it (on: 1.5 m above the "
+                   "picked thing's floor).",
+                   nullptr) &&
+        m_cutAway) {
+        glm::vec3 lo, hi;
+        if (m_hasSelection && selectionBounds(m_selected, lo, hi)) m_cutHeight = lo.y + 1.5f; // one storey of the picked house
+    }
+    if (m_cutAway) {
+        gui::sameLine();
+        gui::setNextItemWidth(gui::fontSize() * 5.0f);
+        gui::dragFloat("##cutHeight", &m_cutHeight, 0.05f, -500.0f, 2000.0f, "cut %.2f m");
+        ui::tip("The cut-away's height (m): breakable pieces whose middle is higher are not drawn. Drag, or click and type. One storey is about 3 m.");
+    }
+    if (auto* cutScripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) cutScripts->setBreakableCut(m_cutAway, m_cutHeight);
     gui::sameLine();
     ui::toggle(tb::Bulb, "##worklight", &m_workLight, "Work light",
                "A lamp at the camera that goes where it goes, to see the pieces of a dark level (a dungeon by torchlight) while editing. "
@@ -1434,6 +1474,38 @@ void EditorModule::sceneOverlay() {
         if (ui::menuItem(tb::ClipboardCheck, "Paste", "Ctrl+V", false, "Place the copied models.")) runCommand("edit.paste");
         if (ui::menuItem(tb::Copy, "Duplicate", "Ctrl+D", false, "Make a copy next to it.")) runCommand("edit.duplicate");
         if (ui::menuItem(tb::ArrowDown, "Drop to surface", "End", false, "Move it straight down until it rests on something.")) runCommand("edit.dropToSurface");
+        gui::separator();
+        // Its eye and lock, as on its Scene tree row (tester 19 Dec row 30: a house had no Hide here).
+        if (kindHasEye(m_selected.kind) || m_selected.kind == Kind::Model || !editKey(m_selected).empty()) {
+            const bool hidden = itemHidden(m_selected);
+            if (ui::menuItem(hidden ? tb::Eye : tb::EyeOff, hidden ? "Show" : "Hide", "", false,
+                             "Not drawn and not picked (only the picture: its physics stays, nothing wakes or falls). Save keeps it. Ctrl+Z takes it back.") &&
+                !setItemHidden(m_selected, !hidden)) {
+                m_status = m_builderNote;
+                m_statusUntil = float(gui::time()) + 5.0f;
+            }
+        }
+        if (kindHasLock(m_selected.kind) || m_selected.kind == Kind::Model || !editKey(m_selected).empty()) {
+            const bool locked = itemLocked(m_selected);
+            if (ui::menuItem(locked ? tb::LockOpen : tb::Lock, locked ? "Unlock" : "Lock", "", false,
+                             "Locked: clicks in the scene view go through it to what is behind or inside it, and it can't be moved by accident."))
+                setItemLocked(m_selected, !locked);
+        }
+        // See inside a house (Kees 19 Dec): the cut-away one storey over its floor, or the flat plans with what is inside.
+        glm::vec3 seeLo, seeHi;
+        if (selectionBounds(m_selected, seeLo, seeHi) &&
+            ui::menuItem(tb::LayersSubtract, m_cutAway ? "See inside: cut away here" : "See inside (cut away)", "", false,
+                         "Breakables over 1.5 m above its floor are not drawn, so you look into its rooms and click what is inside. Only the "
+                         "editor's view. The toolbar's Cut away button turns it off; its height is beside it.")) {
+            m_cutAway = true;
+            m_cutHeight = seeLo.y + 1.5f;
+        }
+        if (ui::menuItem(tb::LayoutDashboard, "See inside on the plans", "Ctrl+Shift+4", m_prefs.blueprint,
+                         "Blueprint layout: the view and three flat plans (top, front, side) with every model's outline, also what is inside a house. "
+                         "Click a plan to pick, drag to move.")) {
+            m_prefs.blueprint = !m_prefs.blueprint;
+            editor::savePrefs(m_prefs);
+        }
         gui::separator();
         if (ui::menuItem(tb::Trash, "Delete", "Del", false, "Remove it from the scene (Ctrl+Z brings it back).")) runCommand("edit.delete");
         gui::endPopup();

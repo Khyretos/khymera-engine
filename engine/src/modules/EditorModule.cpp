@@ -1346,6 +1346,8 @@ void EditorModule::setOpen(bool open) {
     m_renaming = false;
     m_inspRenaming = false;
     m_treeFocused = m_inspectorFocused = false;
+    if (!open && wasOpen && m_app) // the cut-away is the editor's picture only: the game draws every piece
+        if (auto* scripts = m_app->getModule<ScriptModule>()) scripts->setBreakableCut(false, m_cutHeight);
     if (!open && wasOpen) { // the docked panels and their docks now: they come back there after Play
         m_dockedBeforePlay.clear();
         gui::dock::Window w;

@@ -484,3 +484,67 @@ TEST(BreakableBuckets, OnlyFacesTheModelIsOpenAtAreOutlined) {
     EXPECT_LT(khy::outlinedShare(s0, s1, s2, card), khy::kOutlinedFace) << "a crown's side its leaves only touch: not filled";
     EXPECT_EQ(khy::outlinedShare(s0, s1, s2, {}), 0.0f);
 }
+
+// The editor's eye on a breakable (the real KD check, 19 Dec: hiding the breakables woke 13 -> 324 bodies, and what stood
+// on them fell): hidden is only not drawn. Every body stays in the physics, none wakes; shown again, it is all drawn.
+TEST(BreakableBuckets, AHiddenBreakableIsNotDrawnButKeepsItsPhysicsAsleep) {
+    Scene s;
+    ASSERT_TRUE(s.vm.runString(kWall, "level.lua"));
+    s.step(120);
+    s.take();
+    const size_t whole = s.total();
+    ASSERT_GT(whole, 0u);
+    auto bodies = [&s](size_t& awake) {
+        std::vector<khy::RigidWorld::BodyBox> all;
+        s.w.bodiesInBox(glm::vec3(-100.0f), glm::vec3(100.0f), all);
+        awake = 0;
+        for (const auto& b : all) awake += s.w.isActive(b.id) ? 1u : 0u;
+        return all.size();
+    };
+    size_t awakeBefore = 0;
+    const size_t inWorld = bodies(awakeBefore);
+    const std::vector<uint32_t> ids = s.sb.ids();
+    ASSERT_EQ(ids.size(), 1u);
+    const std::string key = s.sb.keyOf(ids[0]);
+    ASSERT_FALSE(key.empty());
+    s.sb.setEdits({}, { key }, {});
+    s.step(2);
+    s.take();
+    EXPECT_EQ(s.total(), 0u) << "a hidden breakable is not drawn";
+    size_t awakeHidden = 0;
+    EXPECT_EQ(bodies(awakeHidden), inWorld) << "its bodies stay in the physics";
+    EXPECT_LE(awakeHidden, awakeBefore) << "hiding wakes nothing";
+    s.sb.setEdits({}, {}, {});
+    s.step(2);
+    s.take();
+    EXPECT_EQ(s.total(), whole) << "shown again: every piece drawn";
+    // Deleted: out of the physics too.
+    s.sb.setEdits({ key }, {}, {});
+    size_t awakeGone = 0;
+    EXPECT_LT(bodies(awakeGone), inWorld);
+}
+
+// The editor's cut-away (see inside a house): pieces whose middle is over the height are not drawn, the rest are; off,
+// all of them again. The physics keeps every piece.
+TEST(BreakableBuckets, TheCutAwayDrawsOnlyThePiecesUnderItsHeight) {
+    Scene s;
+    ASSERT_TRUE(s.vm.runString(kWall, "level.lua"));
+    s.step(120);
+    s.take();
+    const size_t whole = s.total();
+    std::vector<khy::RigidWorld::BodyBox> before;
+    s.w.bodiesInBox(glm::vec3(-100.0f), glm::vec3(100.0f), before);
+    s.sb.setCutAbove(1.0f); // the footing and the bottom rows (middles 0.1 .. 0.95 m) stay
+    s.step(1);
+    s.take();
+    const size_t cut = s.total();
+    EXPECT_GT(cut, 0u);
+    EXPECT_LT(cut, whole / 2) << "the rows over 1 m are not drawn";
+    std::vector<khy::RigidWorld::BodyBox> during;
+    s.w.bodiesInBox(glm::vec3(-100.0f), glm::vec3(100.0f), during);
+    EXPECT_EQ(during.size(), before.size()) << "only the picture is cut";
+    s.sb.setCutAbove(khy::ScriptBreakables::kNoCut);
+    s.step(1);
+    s.take();
+    EXPECT_EQ(s.total(), whole);
+}

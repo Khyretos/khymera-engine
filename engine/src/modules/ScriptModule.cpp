@@ -2774,6 +2774,19 @@ void ScriptModule::setBodyHidden(const std::string& key, bool hidden) {
     takeOutRemovedBodies();
 }
 
+void ScriptModule::setBreakableCut(bool on, float y) {
+#if KHY_ENABLE_JOLT
+    const float cut = on ? y : ScriptBreakables::kNoCut;
+    if (m_rigidBreakables && m_rigidBreakables->cutAbove() != cut) {
+        m_rigidBreakables->setCutAbove(cut);
+        m_drawListsStale = true; // a paused editor draws it at once
+    }
+#else
+    (void)on;
+    (void)y;
+#endif
+}
+
 void ScriptModule::moveBody(const std::string& key, uint32_t body, const glm::vec3& position, const glm::quat& rotation) {
 #if KHY_ENABLE_JOLT
     m_placed.movedBodies[key] = { position.x, position.y, position.z, rotation.w, rotation.x, rotation.y, rotation.z };

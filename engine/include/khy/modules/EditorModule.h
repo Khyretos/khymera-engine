@@ -1727,6 +1727,8 @@ private:
     bool m_showHitboxes = false;          // hurt boxes and strike volumes drawn in the scene (158-15; EditorViewport.cpp)
     HitboxView m_hitboxView;
     bool m_workLight = false;             // a lamp at the camera, to see in a dark level (158-11; EditorViewport.cpp)
+    bool m_cutAway = false;               // see inside: breakable pieces over m_cutHeight not drawn, clicks go through (EditorViewport.cpp)
+    float m_cutHeight = 1.6f;             // the cut-away's height (m, world y)
     int m_workLightSlot = -1;             // its many-lights slot, while on
     void updateWorkLight();
     // The scene view.

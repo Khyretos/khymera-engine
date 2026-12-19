@@ -2225,7 +2225,10 @@ unsigned ScriptBreakables::refreshMeshes() const {
             // Which list it is in now (none once it has gone). A piece riding in a load (G449) is asleep in the
             // physics but moves with its carrier: loose.
             const RigidWorld::BodyId bodyNow = m_rigid.bodyOf(item.id, c);
-            const uint8_t list = bodyNow == RigidWorld::kNoBody || (asModel && c != 0) ? kNoList
+            // Over the editor's cut-away (setCutAbove): not drawn, as if gone (its body stays).
+            const bool overCut = m_cutAbove < kNoCut && bodyNow != RigidWorld::kNoBody &&
+                                 (m_rigid.chunkTransform(item.id, c) * glm::vec4(f->chunks[c].centre, 1.0f)).y > m_cutAbove;
+            const uint8_t list = bodyNow == RigidWorld::kNoBody || (asModel && c != 0) || overCut ? kNoList
                                  : item.glass                  ? kGlassList
                                  : m_rigid.anchored(item.id, c) ? kHeldList
                                  : m_rigid.world().isActive(bodyNow) || m_rigid.world().loadedIn(bodyNow) != RigidWorld::kNoBody ? kLooseList
@@ -2692,23 +2695,26 @@ void ScriptBreakables::setEdits(const std::set<std::string>& removed, const std:
     RigidWorld& world = m_rigid.world();
     for (Item& i : m_items) {
         if (i.home.empty()) continue;
+        // Hidden is only not drawn: its bodies stay in the physics, so nothing wakes and nothing standing on it falls
+        // (setInWorld wakes what is round a body it takes out or puts back). Deleted takes them out.
         const bool gone = removed.count(i.home) > 0, out = gone || hidden.count(i.home) > 0;
         const auto to = moved.find(i.home);
         const glm::vec3 shift = to == moved.end() ? glm::vec3(0.0f) : glm::vec3(to->second[0], to->second[1], to->second[2]);
         const glm::vec3 step = shift - i.shifted;
         const bool moving = glm::dot(step, step) > 1e-8f;
         i.gone = gone;
-        if (!out && !i.takenOut && !moving) continue;
-        if (const RigidFracture* f = m_rigid.fracture(i.id)) {
+        if (out == i.takenOut && gone == i.physicsOut && !moving) continue;
+        if (const RigidFracture* f = m_rigid.fracture(i.id); f && (moving || gone != i.physicsOut)) {
             std::set<RigidWorld::BodyId> bodies; // several pieces share one body
             for (uint32_t c = 0; c < f->chunks.size(); ++c)
                 if (const RigidWorld::BodyId b = m_rigid.bodyOf(i.id, c); b != RigidWorld::kNoBody) bodies.insert(b);
             for (const RigidWorld::BodyId b : bodies) {
                 if (moving) world.setTransform(b, world.position(b) + step, world.rotation(b));
-                world.setInWorld(b, !out);
+                if (gone != i.physicsOut) world.setInWorld(b, !gone);
             }
             if (moving) m_rigid.sleep(i.id); // or its own loose pieces fall on the moved ones and break them
         }
+        i.physicsOut = gone;
         if (out != i.takenOut || moving) { // its pictures are made again (or dropped)
             for (uint8_t l = 0; l < kLists; ++l)
                 if (const auto it = m_meshes.find(i.id); it != m_meshes.end())
@@ -2720,6 +2726,20 @@ void ScriptBreakables::setEdits(const std::set<std::string>& removed, const std:
         i.takenOut = out;
         i.shifted = shift;
     }
+}
+
+void ScriptBreakables::setCutAbove(float y) {
+    if (!(y < kNoCut)) y = kNoCut; // NaN or past it: no cut
+    if (y == m_cutAbove) return;
+    m_cutAbove = y;
+    // Every piece drawn again: the ones over the cut drop out, the ones under it come back (held pieces are otherwise
+    // never looked at again).
+    for (const auto& [id, im] : m_meshes)
+        for (uint8_t l = 0; l < kLists; ++l)
+            for (size_t c = 0; c < im.at.size(); c += kBucketPieces)
+                for (size_t t = 0; t <= m_textures.size(); ++t) m_bucketDirty.insert(bucketKey(id, l, uint32_t(c), uint8_t(t)));
+    m_meshes.clear();
+    m_drawn.fresh = true;
 }
 
 std::vector<uint32_t> ScriptBreakables::ids() const {

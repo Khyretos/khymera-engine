@@ -120,9 +120,16 @@ public:
     // The editor's Delete: every breakable whose key (keyOf) is in `keys` is taken out of the world (not drawn, not
     // hit, not listed) and one no longer in it comes back. The breakable itself stays, so scripts keep their ids.
     void setRemoved(const std::set<std::string>& keys);
-    // Deleted and hidden ones are out of the world and not drawn (a hidden one stays listed); `moved` shifts one
-    // by its first three numbers from where it was made.
+    // Deleted ones are out of the world and not drawn; hidden ones are only not drawn (a hidden one stays listed, and
+    // in the physics: hiding wakes and moves nothing, the real KD check 19 Dec: hiding breakables woke 13 -> 324 bodies
+    // and what stood on them fell). `moved` shifts one by its first three numbers from where it was made.
     void setEdits(const std::set<std::string>& removed, const std::set<std::string>& hidden, const std::map<std::string, std::array<float, 7>>& moved);
+    // The editor's cut-away (Kees 19 Dec: "the items inside the house are hard to reach"): pieces whose middle is higher
+    // than `y` are not drawn, so a house shows its rooms from above. Only the picture: the physics keeps every piece.
+    // kNoCut (the default) draws them all. Every piece is drawn again when it changes.
+    static constexpr float kNoCut = 1e30f;
+    void setCutAbove(float y); // the height (world y) over which pieces are not drawn, kNoCut: all drawn
+    float cutAbove() const { return m_cutAbove; } // kNoCut when off
     uint32_t idOfKey(const std::string& key) const; // the breakable with that saved key, 0 for none
     // The same breakable again after a restart: the script that made it, where it was made and how many pieces it has.
     std::string keyOf(uint32_t id) const;
@@ -306,7 +313,8 @@ private:
         uint32_t id = 0;
         std::string source;
         std::string home;                   // keyOf: fixed when it was made
-        bool takenOut = false;              // setEdits
+        bool takenOut = false;              // setEdits: not drawn (deleted or hidden)
+        bool physicsOut = false;            // setEdits: out of the physics (deleted only)
         bool gone = false;                  // deleted: not listed either
         glm::vec3 shifted{0.0f};            // the move already applied
         glm::vec3 color{1.0f};
@@ -374,6 +382,7 @@ private:
         uint64_t charStamp = 0;     // Item::charStamp it was drawn with
     };
     mutable std::unordered_map<uint32_t, ItemMesh> m_meshes;
+    float m_cutAbove = kNoCut; // setCutAbove: pieces higher than this are not drawn
     struct Drawn {
         std::vector<std::pair<uint32_t, uint64_t>> items; // id, version
         std::vector<Vertex> lists[kLists];                 // held, loose, glass, resting

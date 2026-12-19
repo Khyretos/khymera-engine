@@ -993,6 +993,29 @@ into them. The selected model's parts are drawn as orange wireframes. To
 make a copy fall and be pushed, give an editor-placed copy a rigid body:
 Components > + Add component > Rigid body.
 
+## See inside a house: cut away, hide, lock, plans
+
+Houses and other breakables can be looked into without breaking or moving
+anything:
+
+- **Cut away** (the scene view toolbar's layers button, or right-click a
+  house > **See inside (cut away)**): breakable pieces whose middle is over
+  a height are not drawn, so you look into the rooms from above. Right-click
+  sets the height 1.5 m above the house's floor; the field beside the button
+  changes it (one storey is about 3 m). Clicks go through the cut to what is
+  under it. Only the editor's picture: the game, its physics and Play keep
+  every piece, and closing the editor turns it off. Models (Synty props) are
+  not cut.
+- **Hide** (the eye on its Scene tree row, or right-click > Hide): not drawn
+  and not picked. Only the picture: its physics stays, so nothing wakes and
+  nothing standing on it falls. Save keeps it hidden. Delete takes it out of
+  the physics too.
+- **Lock** (right-click > Lock): clicks go through it to what is behind or
+  inside it.
+- **See inside on the plans** (right-click, or Ctrl+Shift+4): the Blueprint
+  layout's top, front and side plans show every outline, the furniture
+  inside a house too.
+
 ## Interactions (task 158-6)
 
 What a thing is to the game and where a body meets it, per asset in the
