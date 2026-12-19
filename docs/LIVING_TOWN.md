@@ -109,9 +109,10 @@ shapes), so a room furnished by hand in the editor, a scene or a prefab is
 lived in with no code knowing it. `khy::lifeSpots(table, things)` reads the
 placed things: every **Sit** shape is a seat (on the floor under it, facing
 its +z); on a thing tagged `bed` it is a place to sleep, on the shape's top;
-a **Use** shape on a thing tagged `counter` is where its staff stand, side
-by side 0.85 m apart, as many as fit across it; on a thing tagged `browse`
-(a shelf, the till) where two customers stand. A copy's own tags win.
+the first **Use** shape on a thing tagged `counter` is where its staff
+stand, side by side 0.85 m apart, as many as fit across it, and any more
+are where customers stand (the till); every Use shape on a thing tagged
+`browse` (a shelf) is where two customers stand. A copy's own tags win.
 `khy::giveLifeSpots(places, rooms, spots, townIndex)` then hands each place
 the beds, seats and post inside its room. The crowd demo still uses its
 own lists below; it moves to these once its town is editor content.

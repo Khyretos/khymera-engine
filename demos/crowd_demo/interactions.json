@@ -1,0 +1,54 @@
+{
+  "POLYGON_Coffee_Shop/SM_Prop_Chair_01": {
+    "tags": ["interactable", "sittable"],
+    "shapes": [
+      { "name": "seat", "kind": "sit", "pos": [0, 0.45, 0.12], "half": [0.2, 0, 0.2] }
+    ]
+  },
+  "POLYGON_Heist/SM_Prop_Couch_01": {
+    "tags": ["interactable", "sittable"],
+    "shapes": [
+      { "name": "seat_left", "kind": "sit", "pos": [-0.25, 0.42, 0.12], "half": [0.22, 0, 0.2] },
+      { "name": "seat_right", "kind": "sit", "pos": [0.25, 0.42, 0.12], "half": [0.22, 0, 0.2] }
+    ]
+  },
+  "POLYGON_Office/SM_Prop_Desk_02": {
+    "tags": ["counter"],
+    "shapes": [
+      { "name": "staff", "kind": "use", "pos": [0, 0, -0.75], "half": [0.4, 0.9, 0.25] },
+      { "name": "till", "kind": "use", "pos": [0, 0, 0.85], "rot": [0, 180, 0], "half": [0.4, 0.9, 0.4] }
+    ]
+  },
+  "POLYGON_Town/SM_Prop_Bed_Double_01": {
+    "tags": ["bed", "interactable", "sittable"],
+    "shapes": [
+      { "name": "sleep_left", "kind": "sit", "pos": [-0.45, 0.7, 0.1], "half": [0.4, 0.1, 0.95] },
+      { "name": "sleep_right", "kind": "sit", "pos": [0.45, 0.7, 0.1], "half": [0.4, 0.1, 0.95] }
+    ]
+  },
+  "POLYGON_Town/SM_Prop_Bed_Single_01": {
+    "tags": ["bed", "interactable", "sittable"],
+    "shapes": [
+      { "name": "sleep", "kind": "sit", "pos": [0, 0.52, 0.1], "half": [0.4, 0.1, 0.95] }
+    ]
+  },
+  "POLYGON_Town/SM_Prop_DiningChair_01": {
+    "tags": ["interactable", "sittable"],
+    "shapes": [
+      { "name": "seat", "kind": "sit", "pos": [0, 0.45, 0.115], "half": [0.2, 0, 0.2] }
+    ]
+  },
+  "POLYGON_Town/SM_Prop_ShopCounter_01": {
+    "tags": ["counter"],
+    "shapes": [
+      { "name": "staff", "kind": "use", "pos": [0, 0, -0.75], "half": [0.9, 0.9, 0.25] },
+      { "name": "till", "kind": "use", "pos": [0, 0, 0.85], "rot": [0, 180, 0], "half": [0.4, 0.9, 0.4] }
+    ]
+  },
+  "POLYGON_Town/SM_Prop_ShopShelf_01": {
+    "tags": ["browse"],
+    "shapes": [
+      { "name": "front", "kind": "use", "pos": [0, 0, 1.035], "rot": [0, 180, 0], "half": [0.4, 0.9, 0.4] }
+    ]
+  }
+}

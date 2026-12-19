@@ -50,6 +50,7 @@ std::vector<LifeSpot> lifeSpots(const interact::Table& table, const std::vector<
         const bool bed = hasTag(tags, "bed"), counter = hasTag(tags, "counter"), browse = hasTag(tags, "browse");
         // The floor under a point of the thing: its lowest point's height, where the point is across it.
         auto onFloor = [&](const glm::vec3& local) { return glm::vec3(thing.transform * glm::vec4(local.x, thing.floor, local.z, 1.0f)); };
+        bool posted = false; // a counter's first Use shape is its staff's, any more its customers'
         for (const interact::Shape& s : entry->shapes) {
             const glm::mat4 world = interact::shapeWorld(thing.transform, s);
             LifeSpot l;
@@ -66,7 +67,8 @@ std::vector<LifeSpot> lifeSpots(const interact::Table& table, const std::vector<
                 l.use = LifeSpot::Use::Seat;
                 l.spot.pos = onFloor(s.position);
                 l.spot.action = CrowdAction::Sit;
-            } else if (s.kind == interact::ShapeKind::Use && counter) {
+            } else if (s.kind == interact::ShapeKind::Use && counter && !posted) {
+                posted = true;
                 l.use = LifeSpot::Use::Post;
                 l.spot.pos = onFloor(s.position);
                 l.spot.action = CrowdAction::Idle;
@@ -74,7 +76,7 @@ std::vector<LifeSpot> lifeSpots(const interact::Table& table, const std::vector<
                 const float width = 2.0f * s.halfSize.x * glm::length(glm::vec3(world[0]));
                 l.spot.capacity = std::max(1, static_cast<int>(std::floor(width / kLifeStaffApart + 1e-4f)));
                 l.spot.row = l.spot.capacity > 1 ? kLifeStaffApart : 0.0f;
-            } else if (s.kind == interact::ShapeKind::Use && browse) {
+            } else if (s.kind == interact::ShapeKind::Use && (browse || counter)) {
                 l.use = LifeSpot::Use::Browse;
                 l.spot.pos = onFloor(s.position);
                 l.spot.action = CrowdAction::Idle;

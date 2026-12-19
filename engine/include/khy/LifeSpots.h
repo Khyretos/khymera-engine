@@ -7,10 +7,10 @@
 //   - Each Sit shape is a seat: CrowdAction::Sit on the thing's floor under the shape, facing the shape's +z.
 //   - On a thing tagged "bed", each Sit shape is a place to sleep instead: CrowdAction::Sleep on the shape's top (the
 //     mattress), the sleeper's middle at the shape's middle, the feet towards its +z.
-//   - On a thing tagged "counter", each Use shape is where its staff stand (on the floor, facing the shape's +z): side
-//     by side 0.85 m apart, as many as fit across the shape's width.
-//   - On a thing tagged "browse" (a shelf, a till, a desk's front), each Use shape is where customers stand, within
-//     the shape's half width or depth, two at a time, facing its +z.
+//   - On a thing tagged "counter", its first Use shape is where its staff stand (on the floor, facing the shape's +z):
+//     side by side 0.85 m apart, as many as fit across the shape's width. Any more are where customers stand (the till).
+//   - On a thing tagged "browse" (a shelf, a desk's front), each Use shape is where customers stand, within the
+//     shape's half width or depth, two at a time, facing its +z.
 // A copy with its own tags (interactions "copy:<key>") goes by those. Every spot is `inside` and `staffOnly`
 // (khy::CrowdSpot): khy::LifeSim sends people to it and nobody else stops there.
 //

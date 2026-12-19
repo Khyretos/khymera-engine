@@ -17,6 +17,8 @@ engine_copy_runtime_file(crowd_demo ${CMAKE_CURRENT_SOURCE_DIR}/data/wildlife.js
 # The animals a sent copy draws: Quaternius' CC0 farm animals (cooked into the export with the packs' art).
 engine_copy_runtime_file(crowd_demo ${CMAKE_CURRENT_SOURCE_DIR}/data/wildlife_shipped.json games/crowd_demo/data/wildlife_shipped.json)
 engine_copy_runtime_file(crowd_demo ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/crowd_demo/game.json)
+# What the furniture is for: its seats, beds and the staff behind its counters (khy/LifeSpots.h, row 31 step 2).
+engine_copy_runtime_file(crowd_demo ${CMAKE_CURRENT_SOURCE_DIR}/interactions.json games/crowd_demo/interactions.json)
 # The town's pieces (ModelModule) and the people (BigCrowdModule).
 foreach(shader model.vert model_instanced.vert depth_prepass_instanced.vert depth_prepass.frag impostor_card.vert impostor_card.frag shadow_instanced.vert shadow_cutout.vert shadow_cutout_instanced.vert
                shadow_cutout.frag model.frag cube.vert cube.frag shadow.vert shadow.frag motion_objects.frag motion_instanced.vert

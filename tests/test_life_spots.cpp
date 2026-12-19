@@ -34,6 +34,9 @@ interact::Table furniture() {
     counter.tags = { "counter" };
     counter.shapes.push_back(shape("staff", interact::ShapeKind::Use, { 0.0f, 0.0f, -0.75f }, { 1.0f, 0.9f, 0.3f }));
     t.put("Pack/Counter", counter);
+    interact::Entry desk = counter; // a reception desk: the receptionist behind, visitors at the front
+    desk.shapes.push_back(shape("till", interact::ShapeKind::Use, { 0.0f, 0.0f, 0.85f }, { 0.4f, 0.9f, 0.4f }));
+    t.put("Pack/Desk", desk);
     interact::Entry shelf;
     shelf.tags = { "browse" };
     shelf.shapes.push_back(shape("front", interact::ShapeKind::Use, { 0.0f, 0.0f, 0.6f }, { 0.6f, 0.9f, 0.4f }));
@@ -111,6 +114,14 @@ TEST(LifeSpots, ACounterTakesAsManyStaffAsFitAndAShelfTwoBrowsers) {
     EXPECT_NEAR(spots[2].spot.spread, 0.4f, 1e-6f);
     EXPECT_EQ(spots[2].spot.capacity, 2);
     EXPECT_EQ(spots[2].spot.action, khy::CrowdAction::Idle);
+
+    // A counter's second Use shape is the customers' (the till), not a second post.
+    const std::vector<LifeSpot> desk = khy::lifeSpots(t, { thing("Pack/Desk", glm::mat4(1.0f)) });
+    ASSERT_EQ(desk.size(), 2u);
+    EXPECT_EQ(desk[0].use, LifeSpot::Use::Post);
+    EXPECT_EQ(desk[1].use, LifeSpot::Use::Browse);
+    EXPECT_NEAR(desk[1].spot.pos.z, 0.85f, 1e-4f);
+    EXPECT_EQ(desk[1].spot.capacity, 2);
 }
 
 TEST(LifeSpots, ATurnedRoomHoldsWhatIsInsideIt) {
