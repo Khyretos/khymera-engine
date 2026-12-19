@@ -37,7 +37,9 @@ struct ImpostorAtlas {
     glm::vec3 centre{ 0.0f }; // model space: the middle of the bounds
     float radius = 0.0f;      // model space: half the bounds' diagonal (each frame covers [-radius, radius])
     std::vector<uint8_t> albedo; // RGBA8, sRGB colour, alpha = coverage
-    std::vector<uint8_t> normal; // RGBA8, model-space normal * 0.5 + 0.5, alpha = 255 where covered
+    // RGBA8, model-space normal * 0.5 + 0.5; alpha 0 where not covered, else depth towards the camera (G894):
+    // 1 + 254 * (depth / radius * 0.5 + 0.5), the nearest covered sample's (cards baked before say 255).
+    std::vector<uint8_t> normal;
     // G109 (Kees 2026-11-26: the town's far trees "look good in shape but are untextured"): how many of the parts'
     // materials were baked with their picture, and how many with their plain colour only (no picture named, or not found).
     int texturedMaterials = 0, plainMaterials = 0;
@@ -74,6 +76,7 @@ struct ImpostorFiles {
     glm::vec3 centre{ 0.0f };
     float radius = 0.0f;
     int texturedMaterials = -1; // ImpostorAtlas's, from the file (-1: a card baked before G109 does not say)
+    bool depth = false;         // normal.a carries depth (G894); false for a card baked before
 };
 // The name a model's card files carry: `<Pack>__<stem>` for a model under a folder named synty (the folder after it is the pack), else the
 // file's stem. 25 model names are in several packs (SM_Env_Bush_01 is in 8): by stem alone one pack's card was taken for another's (G464).

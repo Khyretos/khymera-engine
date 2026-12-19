@@ -21,13 +21,13 @@ layout(location = 5) flat out vec3 fragAxisX; // the model's axes in the world (
 layout(location = 6) flat out vec3 fragAxisY;
 layout(location = 7) flat out vec3 fragAxisZ;
 // G894 three-frame blend (pc.card[1].y = 1): the card faces the camera itself, and each of the three frames nearest
-// the view direction is read where the card's point falls on that frame's picture (fragLocal*: -1..1 across it).
-layout(location = 8) out vec2 fragLocal0;
-layout(location = 9) out vec2 fragLocal1;
-layout(location = 10) out vec2 fragLocal2;
-layout(location = 11) flat out vec3 fragWeights;
-layout(location = 12) flat out ivec4 fragFrames01; // frames 0 and 1 (i, j)
-layout(location = 13) flat out ivec2 fragFrame2;
+// the view direction is read where the card's point falls on that frame's picture (impostor_card.frag projects
+// fragOffset, the point's model-space offset from the centre; with depth, pc.card[1].z, along fragTowards first).
+layout(location = 8) out vec3 fragOffset;
+layout(location = 9) flat out vec3 fragTowards;
+layout(location = 10) flat out vec3 fragWeights;
+layout(location = 11) flat out ivec4 fragFrames01; // frames 0 and 1 (i, j)
+layout(location = 12) flat out ivec2 fragFrame2;
 
 layout(push_constant) uniform PushConstants {
     mat4 card;     // [0] = centre (model space) and radius; [1].x = frames per side
@@ -76,13 +76,6 @@ void frameAxes(vec3 d, out vec3 right, out vec3 up) {
     up = cross(d, right);
 }
 
-// Where a model-space offset from the centre falls on frame f's picture, -1..1 across it (an orthographic view).
-vec2 onFrame(vec3 offset, ivec2 f, float frames, float radius) {
-    vec3 r, u;
-    frameAxes(frameDirection(f, frames), r, u);
-    return vec2(dot(offset, r), dot(offset, u)) / radius;
-}
-
 void main() {
     mat4 model = mat4(inModel0, inModel1, inModel2, inModel3);
     vec3 centre = pc.card[0].xyz;
@@ -121,9 +114,8 @@ void main() {
     fragFrames01 = ivec4(f0, f1);
     fragFrame2 = f2;
     fragWeights = blend ? w : vec3(1.0, 0.0, 0.0);
-    fragLocal0 = blend ? onFrame(offset, f0, frames, radius) : c;
-    fragLocal1 = blend ? onFrame(offset, f1, frames, radius) : c;
-    fragLocal2 = blend ? onFrame(offset, f2, frames, radius) : c;
+    fragOffset = offset;
+    fragTowards = d;
     if (!blend) {
         fragFrames01 = ivec4(frame, frame);
         fragFrame2 = frame;

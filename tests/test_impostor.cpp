@@ -116,6 +116,23 @@ TEST(Impostor, AFrameShowsTheSideFacingItsCamera) {
     EXPECT_GT(a.normal[t4 + 1], 240);
 }
 
+// G894: the normal picture's alpha is depth towards the camera: from straight above, the cube's top (0.5 above the
+// centre, radius sqrt(3)/2) reads 1 + 254 * (0.5 / radius * 0.5 + 0.5) = 201; the corner, not covered, stays 0.
+TEST(Impostor, TheNormalPictureCarriesDepthTowardsTheCamera) {
+    khy::ImpostorBakeOptions o;
+    o.frames = 5; // an odd grid: its middle frame looks straight down
+    o.frameSize = 16;
+    const ImpostorAtlas a = khy::bakeImpostor(cube(), o);
+    const glm::ivec2 top = khy::impostorFrameFor({ 0, 1, 0 }, a.frames);
+    ASSERT_EQ(top, glm::ivec2(2, 2));
+    const size_t side = static_cast<size_t>(a.size());
+    const size_t mid = (static_cast<size_t>(top.y * a.frameSize + a.frameSize / 2) * side + static_cast<size_t>(top.x * a.frameSize + a.frameSize / 2)) * 4;
+    const float expected = 1.0f + 254.0f * (0.5f / a.radius * 0.5f + 0.5f);
+    EXPECT_NEAR(static_cast<float>(a.normal[mid + 3]), expected, 2.0f);
+    const size_t corner = (static_cast<size_t>(top.y * a.frameSize + 1) * side + static_cast<size_t>(top.x * a.frameSize + 1)) * 4;
+    EXPECT_EQ(a.normal[corner + 3], 0);
+}
+
 TEST(Impostor, BakingIsTheSameEveryTime) {
     khy::ImpostorBakeOptions o;
     o.frames = 4;
@@ -138,6 +155,7 @@ TEST(Impostor, FilesAreWrittenAndFoundAgain) {
     EXPECT_EQ(found->frames, 4);
     EXPECT_EQ(found->frameSize, 16);
     EXPECT_NEAR(found->centre.y, 0.5f, 1e-6f);
+    EXPECT_TRUE(found->depth); // G894: a new card says its normal picture carries depth
     EXPECT_TRUE(std::filesystem::exists(found->albedo));
     EXPECT_FALSE(khy::findImpostor(dir / "models" / "SM_Other.fbx", { dir / "impostors" }).has_value());
     std::filesystem::remove_all(dir);

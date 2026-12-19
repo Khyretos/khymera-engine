@@ -111,6 +111,10 @@ khy_impostor --out games/my_game/impostors path/to/SM_Env_Tree_01.fbx   # or a f
   faces the camera and blends the three baked views around its direction (`khy::impostorBlendFor`, barycentric on the frame grid),
   each read where the card's point falls on that view, so a card no longer jumps from view to view as the camera circles it.
   It costs three texture reads instead of one per pixel.
+- Depth (G894): `khy_impostor` now bakes each view's depth towards its camera into the normal picture's alpha (1..255 for
+  -radius..radius, 0 = not covered; the card's json says `"depth": true`). A blended card then reads each view with one step of
+  parallax: the card's point is moved along the view line to the surface that view saw, so a card reads as solid up close and its
+  views line up instead of ghosting. Cards baked before keep working without it: bake them again for the parallax.
 - Shadows of a card-level instance come from its coarsest mesh level.
 - Cards start far away (a 6 m tree at about 300 m): raise the camera's draw distance (`camera.range(metres)` in Lua,
   `Camera::farPlane` in C++, 100 m by default) or nothing gets far enough to need one.

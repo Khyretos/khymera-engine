@@ -2772,6 +2772,7 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
     imp->centre = files.centre;
     imp->radius = files.radius;
     imp->frames = files.frames;
+    imp->depth = files.depth;
     lm.impostor = std::move(imp);
     lm.lodSwitch = m_lodSwitch;
     lm.lodSwitch.push_back(std::min(m_lodSwitch.empty() ? 1.0f : m_lodSwitch.back() * 0.9f, m_impostorSize));
@@ -3265,7 +3266,7 @@ void ModelModule::drawCards(const RenderContext& ctx, int pass, const rhi::BindG
             bound = imp.set;
         }
         const GpuMaterial& mat = lm.materials.empty() ? GpuMaterial{ glm::vec3(1.0f), 0.0f, 0.8f } : lm.materials.front();
-        PushConstants pc{ glm::mat4(glm::vec4(imp.centre, imp.radius), glm::vec4(static_cast<float>(imp.frames), m_impostorBlend ? 1.0f : 0.0f, 0.0f, 0.0f), glm::vec4(0.0f),
+        PushConstants pc{ glm::mat4(glm::vec4(imp.centre, imp.radius), glm::vec4(static_cast<float>(imp.frames), m_impostorBlend ? 1.0f : 0.0f, m_impostorBlend && imp.depth ? 1.0f : 0.0f, 0.0f), glm::vec4(0.0f),
                                     glm::vec4(0.0f)),
                           glm::vec4(mat.metallic, mat.roughness, 0.0f, 0.0f), glm::vec4(1.0f) };
         ctx.list->pushConstants(*m_impostorPipeline, rhi::kVertex | rhi::kFragment, 0, sizeof(pc), &pc);

@@ -194,6 +194,7 @@ ImpostorAtlas bakeImpostor(const ModelData& model, const ImpostorBakeOptions& op
             for (int y = 0; y < a.frameSize; ++y)
                 for (int x = 0; x < a.frameSize; ++x) {
                     glm::vec3 c(0.0f), n(0.0f);
+                    float depth = -1e30f; // the nearest covered sample's, towards the camera (G894: the card's parallax)
                     int hits = 0;
                     for (int sy = 0; sy < ss; ++sy)
                         for (int sx = 0; sx < ss; ++sx) {
@@ -201,6 +202,7 @@ ImpostorAtlas bakeImpostor(const ModelData& model, const ImpostorBakeOptions& op
                             if (!smp.hit) continue;
                             c += smp.color;
                             n += smp.normal;
+                            depth = std::max(depth, smp.depth);
                             ++hits;
                         }
                     const size_t o = ((static_cast<size_t>(fj * a.frameSize + y)) * side + static_cast<size_t>(fi * a.frameSize + x)) * 4;
@@ -214,7 +216,8 @@ ImpostorAtlas bakeImpostor(const ModelData& model, const ImpostorBakeOptions& op
                     a.normal[o] = byte(n.x * 0.5f + 0.5f);
                     a.normal[o + 1] = byte(n.y * 0.5f + 0.5f);
                     a.normal[o + 2] = byte(n.z * 0.5f + 0.5f);
-                    a.normal[o + 3] = 255;
+                    // G894: depth towards the camera, -radius..radius as 1..255 (0 stays "not covered").
+                    a.normal[o + 3] = static_cast<uint8_t>(1 + std::lround(std::clamp(depth / a.radius * 0.5f + 0.5f, 0.0f, 1.0f) * 254.0f));
                 }
             // Spread colour and normal past the silhouette (inside the frame), so filtering never pulls in black.
             const int fs = a.frameSize;
@@ -260,6 +263,7 @@ bool saveImpostor(const ImpostorAtlas& a, const std::filesystem::path& base, std
                                { "centre", { a.centre.x, a.centre.y, a.centre.z } },
                                { "radius", a.radius },
                                { "texturedMaterials", a.texturedMaterials },
+                               { "depth", true }, // G894: normal.a is depth towards the camera (1..255), not a flat 255
                                { "plainMaterials", a.plainMaterials },
                                { "albedo", std::filesystem::path(colour).filename().string() },
                                { "normal", std::filesystem::path(normals).filename().string() } };
@@ -313,6 +317,7 @@ std::optional<ImpostorFiles> findImpostor(const std::filesystem::path& modelFile
             f.centre = { c.at(0).get<float>(), c.at(1).get<float>(), c.at(2).get<float>() };
             f.radius = j.at("radius").get<float>();
             f.texturedMaterials = j.value("texturedMaterials", -1);
+            f.depth = j.value("depth", false);
             f.albedo = dir / j.at("albedo").get<std::string>();
             f.normal = dir / j.at("normal").get<std::string>();
             if (f.frames < 2 || f.frameSize < 1 || !(f.radius > 0.0f) || !std::filesystem::is_regular_file(f.albedo, ec) ||

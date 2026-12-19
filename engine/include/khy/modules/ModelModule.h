@@ -710,6 +710,7 @@ private:
             glm::vec3 centre{ 0.0f };
             float radius = 0.0f;
             int frames = 0;
+            bool depth = false; // baked with depth (G894): the blended card reads each view with parallax
         };
         std::unique_ptr<Impostor> impostor;
         std::vector<float> lodSwitch; // with an impostor: the model-wide switch sizes and the card's
