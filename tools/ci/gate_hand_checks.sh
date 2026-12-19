@@ -13,7 +13,9 @@
 # the credits checker's own tests, the complete-art bake check (G121) with its tests, and the manual as a book (book.py
 # --strict, as .forgejo/workflows/docs.yml builds the website: a doc without a SUMMARY.md chapter or a link to nowhere
 # fails here, G786), the overlay pass's sRGB switch (check_overlay_encoding.py, the darker logo of 14 Dec), the logo
-# colour checker's tests, and `local a, b = f and f(x)` in any Lua file (K115: the and/or keeps one value). Python only:
+# colour checker's tests, `local a, b = f and f(x)` in any Lua file (K115: the and/or keeps one value), and a call in a
+# const member function to a member function with no const version (check_const_calls.py: HARD's G409 build break,
+# which only the PC's build found, a gate round later). Python only:
 # no build, seconds each.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -36,6 +38,8 @@ CHECKS=(
   "used models tests|python3 -m unittest discover -s tools/project -p test_used_models.py"
   "lua and/or drops a value (K115)|python3 tools/ci/check_lua_and_multi.py"
   "lua and/or tests|python3 tools/ci/test_check_lua_and_multi.py"
+  "const calls (G409)|python3 tools/ci/check_const_calls.py"
+  "const calls tests|python3 tools/ci/test_check_const_calls.py"
   "tools unittests|bash tools/ci/run_tools_unittests.sh"
 )
 

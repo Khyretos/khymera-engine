@@ -173,6 +173,10 @@ jobs:
         run: python3 -W error tools/ci/check_lua_and_multi.py
       - name: The and/or multi-value check finds one and leaves single values alone
         run: python3 -W error tools/ci/test_check_lua_and_multi.py
+      - name: No call in a const member function to a member function with no const version (G409, the build break the cloud couldn't see)
+        run: python3 -W error tools/ci/check_const_calls.py
+      - name: The const-call check finds the G409 break and leaves const, static and pointer calls alone
+        run: python3 -W error tools/ci/test_check_const_calls.py
       - name: Every generated file (Lua API index, C++ names, search index, icon names) is what its generator makes, never hand-edited (G695)
         run: python3 -W error tools/ci/check_generated.py
       - name: No deprecated VMA memory-usage value (task 115)
