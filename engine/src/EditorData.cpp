@@ -173,7 +173,7 @@ bool DataEditor::refresh() {
     return true;
 }
 
-std::vector<Prop> DataEditor::props() const {
+std::vector<Prop> DataEditor::props(const std::string& under) const {
     std::vector<Prop> out;
     if (!m_state) return out;
     const std::shared_ptr<State> st = m_state;
@@ -207,6 +207,7 @@ std::vector<Prop> DataEditor::props() const {
 
     auto leaf = [&](const std::string& section, const std::string& key, const std::string& pointer, const nlohmann::json& value,
                     const std::string& note, const std::string& like) {
+        if (!under.empty() && pointer != under && pointer.rfind(under + "/", 0) != 0) return; // outside the part asked for
         const nlohmann::json* s = schemaFor(st->schema, pointer);
         auto field = [&](const char* k) -> const nlohmann::json* {
             if (!s) return nullptr;

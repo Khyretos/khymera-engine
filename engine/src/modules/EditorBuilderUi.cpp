@@ -644,6 +644,15 @@ bool EditorModule::deleteOne() {
         rbm->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
         for (const RigidWorld::BodyBox& b : boxes) {
             if (b.id != m_selected.id) continue;
+            if (const std::string owner = terrainOwnerOf(b.id); !owner.empty()) {
+                // The land itself: taking its ground away would leave a picture to fall through. Parts go with the Terrain
+                // panel's Cut hole; a smaller land with Size on this row (Kees 19 Dec: the KD land scaled down).
+                showTerrain();
+                m_builderNote = "The land is made by " + std::filesystem::path(owner).filename().string() + ". Take part of it away with Cut hole in the Terrain "
+                                "panel (opened now), or make it smaller with Size on this row in the Inspector. To have no land at all, "
+                                "take terrain.create out of that script.";
+                return false;
+            }
             if (b.motion != RigidWorld::Motion::Static) {
                 // A moving body has no place to be known by on the next run: out of the world for this run (19 Dec:
                 // every row can be deleted). Its script makes it again next run.

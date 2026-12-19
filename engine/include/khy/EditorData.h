@@ -45,8 +45,9 @@ public:
     bool refresh();
     // The name open now ("" none).
     const std::string& name() const { return m_state ? m_state->name : m_empty; }
-    // The rows for the Inspector, in the file's order (objects A to Z, lists in order).
-    std::vector<Prop> props() const;
+    // The rows for the Inspector, in the file's order (objects A to Z, lists in order). `under`, a JSON pointer
+    // ("/town1"): only the values at it or inside it (the Terrain row's from = "data/land.json#/town1").
+    std::vector<Prop> props(const std::string& under = std::string()) const;
     // Called once before the first change to a file is written (the editor keeps the file's version for History).
     std::function<void(const std::filesystem::path& file)> beforeFirstWrite;
     // The last write that failed, and why ("" none); cleared by the next good one.

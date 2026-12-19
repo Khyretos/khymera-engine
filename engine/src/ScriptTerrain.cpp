@@ -38,6 +38,28 @@
 
 namespace khy {
 
+const std::vector<ScriptTerrain::Setting>& ScriptTerrain::settings() {
+    static const std::vector<Setting> list = {
+        { "pos", "Place", "Where the middle of the land stands.", 3, false, false, 0.0f, 0.0f, "m" },
+        { "size", "Size", "How wide and deep the land is. A smaller land is less to keep and draw (a tutorial needs little).", 1, false, false, 4.0f, 16384.0f, "m" },
+        { "resolution", "Detail", "Height samples per side (65 to 1025): more is finer hills and more memory.", 1, false, true, 65.0f, 1025.0f, "" },
+        { "height", "Mountain height", "How high the highest hills reach.", 1, false, false, 0.0f, 2000.0f, "m" },
+        { "seed", "Seed", "Another number, other hills of the same kind.", 1, false, true, 0.0f, 100000.0f, "" },
+        { "feature", "Hill width", "How wide one hill is (0: a fifth of the land).", 1, false, false, 0.0f, 5000.0f, "m" },
+        { "octaves", "Layers of detail", "How many finer and finer noise layers make the hills (1 to 8).", 1, false, true, 1.0f, 8.0f, "" },
+        { "roughness", "Roughness", "How much each finer layer adds: low is smooth, high is rough.", 1, false, false, 0.0f, 1.0f, "" },
+        { "ridged", "Ridged", "Sharp mountain ridges instead of round hills.", 1, true, false, 0.0f, 1.0f, "" },
+        { "island", "Island", "Lowers the edges into the sea: 0 none, 1 a round island.", 1, false, false, 0.0f, 1.0f, "" },
+        { "plain", "Flat middle", "How much of the middle is flat (0 to 0.9 of the land): where a level is built.", 1, false, false, 0.0f, 0.9f, "" },
+        { "plainHeight", "Flat middle height", "The flat middle's height.", 1, false, false, 0.0f, 500.0f, "m" },
+        { "rim", "Mountain rim", "Mountains round the edge, rising from this share of the way out (0 none).", 1, false, false, 0.0f, 0.9f, "" },
+        { "flat", "Flat", "No hills at all: a flat land to build on.", 1, true, false, 0.0f, 1.0f, "" },
+        { "rock", "Rock on slopes", "Steep slopes show rock by themselves.", 1, true, false, 0.0f, 1.0f, "" },
+        { "rockSlope", "Rock from", "How steep a slope is before it shows rock.", 1, false, false, 5.0f, 89.0f, "deg" },
+    };
+    return list;
+}
+
 namespace {
 
 constexpr uint32_t kNoBody = 0xffffffffu;
@@ -855,10 +877,51 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     const std::string src = vm.currentSourceCopy(); // it changes when Lua calls back
     if (m_terrain && m_owner != src) return luaL_error(L, "terrain.create: %s already made the terrain", m_owner.c_str());
     if (m_stream) return luaL_error(L, "terrain.create: the terrain is streamed (terrain.stream); terrain.streamStop() first");
-    const float size = std::clamp(ScriptVM::fieldNumber(L, 1, "size", 256.0f), 4.0f, 16384.0f);
-    const int samples = std::clamp(int(ScriptVM::fieldNumber(L, 1, "resolution", 257.0f)), Terrain::kMinSamples, std::min(maxSamples, Terrain::kMaxSamples));
-    auto t = std::make_unique<Terrain>(size, samples, ScriptVM::fieldVec3(L, 1, "pos", glm::vec3(0.0f)));
-    const float height = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "height", 20.0f));
+    // Each generator setting: the script's value, or the editor's change to it (settingsOverride), kept in made (madeWith).
+    std::map<std::string, std::vector<float>> made, given; // (given: the script's own numbers, the editor's reset arrows)
+    auto changed = [this](const char* key, size_t count) -> const std::vector<float>* {
+        if (!settingsOverride) return nullptr;
+        const auto it = settingsOverride->find(key);
+        return it != settingsOverride->end() && it->second.size() == count ? &it->second : nullptr;
+    };
+    auto num = [&](const char* key, float fallback) {
+        float v = ScriptVM::fieldNumber(L, 1, key, fallback);
+        given[key] = { v };
+        if (const std::vector<float>* c = changed(key, 1)) v = (*c)[0];
+        made[key] = { v };
+        return v;
+    };
+    auto flag = [&](const char* key, bool fallback) {
+        bool v = ScriptVM::fieldBool(L, 1, key, fallback);
+        given[key] = { v ? 1.0f : 0.0f };
+        if (const std::vector<float>* c = changed(key, 1)) v = (*c)[0] != 0.0f;
+        made[key] = { v ? 1.0f : 0.0f };
+        return v;
+    };
+    auto place = [&](const char* key, const glm::vec3& fallback) {
+        glm::vec3 v = ScriptVM::fieldVec3(L, 1, key, fallback);
+        given[key] = { v.x, v.y, v.z };
+        if (const std::vector<float>* c = changed(key, 3)) v = glm::vec3((*c)[0], (*c)[1], (*c)[2]);
+        made[key] = { v.x, v.y, v.z };
+        return v;
+    };
+    const float size = std::clamp(num("size", 256.0f), 4.0f, 16384.0f);
+    const int samples = std::clamp(int(num("resolution", 257.0f)), Terrain::kMinSamples, std::min(maxSamples, Terrain::kMaxSamples));
+    auto t = std::make_unique<Terrain>(size, samples, place("pos", glm::vec3(0.0f)));
+    const float height = std::max(0.0f, num("height", 20.0f));
+    // The hills' settings are read (and kept in made) even for a flat land, so the editor can turn the hills on.
+    const bool flat = flag("flat", false);
+    Terrain::Noise n;
+    n.seed = uint32_t(num("seed", 1.0f));
+    n.height = height;
+    n.feature = num("feature", 0.0f);
+    n.octaves = int(num("octaves", 5.0f));
+    n.roughness = num("roughness", 0.5f);
+    n.ridged = flag("ridged", false);
+    n.island = std::clamp(num("island", 0.0f), 0.0f, 1.0f);
+    n.plain = std::clamp(num("plain", 0.0f), 0.0f, 0.9f);
+    n.plainHeight = std::max(0.0f, num("plainHeight", 0.0f));
+    n.rim = std::clamp(num("rim", 0.0f), 0.0f, 0.9f);
     const std::string image = ScriptVM::fieldString(L, 1, "image", "");
     const std::string saved = ScriptVM::fieldString(L, 1, "saved", "");
     if (!saved.empty()) {
@@ -898,18 +961,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
             lua_pushstring(L, err.c_str());
             return 2;
         }
-    } else if (!ScriptVM::fieldBool(L, 1, "flat", false)) {
-        Terrain::Noise n;
-        n.seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", 1.0f));
-        n.height = height;
-        n.feature = ScriptVM::fieldNumber(L, 1, "feature", 0.0f);
-        n.octaves = int(ScriptVM::fieldNumber(L, 1, "octaves", 5.0f));
-        n.roughness = ScriptVM::fieldNumber(L, 1, "roughness", 0.5f);
-        n.ridged = ScriptVM::fieldBool(L, 1, "ridged", false);
-        n.island = std::clamp(ScriptVM::fieldNumber(L, 1, "island", 0.0f), 0.0f, 1.0f);
-        n.plain = std::clamp(ScriptVM::fieldNumber(L, 1, "plain", 0.0f), 0.0f, 0.9f);
-        n.plainHeight = std::max(0.0f, ScriptVM::fieldNumber(L, 1, "plainHeight", 0.0f));
-        n.rim = std::clamp(ScriptVM::fieldNumber(L, 1, "rim", 0.0f), 0.0f, 0.9f);
+    } else if (!flat) {
         t->generate(n);
     }
     // The editor's brush work from last time (saveEdits) goes on top when it is the same land.
@@ -927,8 +979,13 @@ void ScriptTerrain::bind(ScriptVM& vm) {
             }
         }
     }
-    t->autoRock = ScriptVM::fieldBool(L, 1, "rock", t->autoRock);
-    t->rockSlope = std::clamp(ScriptVM::fieldNumber(L, 1, "rockSlope", t->rockSlope), 5.0f, 89.0f);
+    // A land from a picture has no hills to set, a saved one not even its size: the editor shows only what counts.
+    if (!saved.empty() || !image.empty())
+        for (const char* key : { "flat", "seed", "feature", "octaves", "roughness", "ridged", "island", "plain", "plainHeight", "rim" }) made.erase(key);
+    if (!saved.empty())
+        for (const char* key : { "pos", "size", "resolution", "height" }) made.erase(key);
+    t->autoRock = flag("rock", t->autoRock);
+    t->rockSlope = std::clamp(num("rockSlope", t->rockSlope), 5.0f, 89.0f);
     // What it is made of for sound (audio.materials(): footsteps and impacts on it; task 122).
     m_material = uint32_t(std::max(0.0f, ScriptVM::fieldNumber(L, 1, "material", 0.0f)));
     lua_getfield(L, 1, "layers");
@@ -946,6 +1003,9 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     m_terrain = std::move(t);
     ++m_made;
     m_owner = src;
+    m_madeWith = std::move(made);
+    m_given = std::move(given);
+    m_from = ScriptVM::fieldString(L, 1, "from", "");
     // Chunks of 32 cells, bigger on big terrains so there are never more than 16 x 16 to draw.
     const int cells = std::max(32, (m_terrain->samples() - 1 + 15) / 16);
     m_chunks = std::make_unique<TerrainChunks>(*m_terrain, cells, std::max(30.0f, m_terrain->spacing() * 48.0f));
@@ -1088,6 +1148,8 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     lua_setfield(L, -2, "centre");
     lua_pushstring(L, m_owner.c_str());
     lua_setfield(L, -2, "owner");
+    lua_pushstring(L, m_from.c_str()); // terrain.create's from = "data/land.json#/town1": where the game keeps its settings
+    lua_setfield(L, -2, "from");
     lua_pushinteger(L, lua_Integer(t.holeCount()));
     lua_setfield(L, -2, "holes");
     // The editor's saved brush work (terrain_editor.kkterrain) was put on this land when it was made: a script that

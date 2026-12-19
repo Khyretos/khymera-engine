@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <regex>
 #include <set>
 #include <sstream>
@@ -130,6 +131,52 @@ TEST(ScriptTerrain, InfoSaysWhenTheEditorsSavedWorkIsOnTheLand) {
         assert(terrain.create{ size = 64, resolution = 65, flat = true })
         assert(terrain.info().edited == false, "other land: the saved work is not put on it")
     )", "w.lua")) << lastError(vm);
+}
+
+// The Terrain row (Kees 19 Dec: "adjust some parameters, the position, the size, the mountains"): what terrain.create was
+// given is kept by setting, the editor's change wins the next time the land is made, and from = "data/...#/..." is kept.
+TEST(ScriptTerrain, TheEditorsSettingsWinTheNextTimeTheLandIsMade) {
+    khy::ScriptVM vm;
+    khy::ScriptTerrain st(nullptr, nullptr);
+    st.bind(vm);
+    std::map<std::string, std::vector<float>> changed;
+    st.settingsOverride = &changed;
+    const char* make = R"(
+        if terrain.exists() then terrain.remove() end
+        assert(terrain.create{ size = 64, resolution = 65, height = 12, seed = 7, pos = Vec(-32, 0, -32), flat = true,
+                               from = "data/land.json#/town1" })
+    )";
+    ASSERT_TRUE(vm.runString(make, "look.lua")) << lastError(vm);
+    ASSERT_EQ(st.madeWith().count("size"), 1u);
+    EXPECT_FLOAT_EQ(st.madeWith().at("size")[0], 64.0f);
+    EXPECT_EQ(st.madeWith().at("pos"), (std::vector<float>{ -32.0f, 0.0f, -32.0f }));
+    EXPECT_FLOAT_EQ(st.madeWith().at("flat")[0], 1.0f);
+    EXPECT_EQ(st.madeWith().count("seed"), 1u) << "a flat land keeps its hills' settings too, so the editor can turn them on";
+    EXPECT_EQ(st.from(), "data/land.json#/town1");
+    ASSERT_TRUE(vm.runString("assert(terrain.info().from == 'data/land.json#/town1')", "look.lua")) << lastError(vm);
+    changed["size"] = { 32.0f };
+    changed["pos"] = { 0.0f, 0.0f, 0.0f };
+    changed["height"] = { 1.0f, 2.0f }; // the wrong count: not used
+    ASSERT_TRUE(vm.runString(make, "look.lua")) << lastError(vm);
+    EXPECT_FLOAT_EQ(st.terrain()->size(), 32.0f);
+    EXPECT_FLOAT_EQ(st.madeWith().at("size")[0], 32.0f);
+    EXPECT_FLOAT_EQ(st.given().at("size")[0], 64.0f) << "the script's own number stays known: the reset arrow's";
+    EXPECT_FLOAT_EQ(st.madeWith().at("height")[0], 12.0f);
+    EXPECT_FLOAT_EQ(st.terrain()->corner().x, -16.0f); // pos is the land's middle
+    EXPECT_EQ(st.owner(), "look.lua");
+}
+
+// Every setting the Inspector shows is one of terrain.create's, once, with a sane range.
+TEST(ScriptTerrain, TheSettingsTableNamesEachFieldOnce) {
+    std::set<std::string> keys;
+    for (const khy::ScriptTerrain::Setting& s : khy::ScriptTerrain::settings()) {
+        EXPECT_TRUE(keys.insert(s.key).second) << s.key;
+        EXPECT_TRUE(s.count == 1 || s.count == 3) << s.key;
+        EXPECT_LE(s.min, s.max) << s.key;
+        EXPECT_FALSE(std::string(s.label).empty()) << s.key;
+        EXPECT_FALSE(std::string(s.tip).empty()) << s.key;
+    }
+    for (const char* k : { "pos", "size", "height", "seed", "flat", "plain", "rim" }) EXPECT_EQ(keys.count(k), 1u) << k;
 }
 
 TEST(ScriptTerrain, ErosionRiversAndBiomesFromLua) {

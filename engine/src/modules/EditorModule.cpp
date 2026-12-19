@@ -180,6 +180,7 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
     if (m_app) m_app->setGameInputBlocked(m_open && !m_gameInput);
     trackNotes();
     throttleWhenIdle();
+    terrainRemakeWhenDue(); // a Terrain row setting changed a moment ago (EditorTerrainUi.cpp)
     if (m_open) studioHookFrame(); // KHY_EDITOR_HOLD: opens the Studio for pictures
     if (m_app && !m_open) m_app->window().setTitleBarDrag(0); // the game's own top: no dragging there
     // Edit mode never keeps the mouse: a game that grabbed it (a click before the view was there, a menu closing, a
@@ -1494,7 +1495,11 @@ void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const 
                 if (const uint32_t of = scripts->bodyBreakable(b.id); of != 0 && breakableListed(of)) continue;
                 if (scripts->bodyInvisible(b.id)) name = "Invisible wall " + std::to_string(n) + " (collision only)";
             }
-            if (b.halfExtents.x > 500.0f && b.halfExtents.z > 500.0f) name = "Terrain ground " + std::to_string(n);
+            // The land a script made says so, and which script (Kees 19 Dec: "a script icon ... that says terrain").
+            if (const std::string owner = terrainOwnerOf(b.id); !owner.empty())
+                name = "Terrain (made by " + std::filesystem::path(owner).filename().string() + ")";
+            else if (b.halfExtents.x > 500.0f && b.halfExtents.z > 500.0f)
+                name = "Terrain ground " + std::to_string(n);
             out.push_back({ Item::Kind::Body, b.id, std::move(name) });
         }
     }
@@ -1508,6 +1513,7 @@ void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const 
 ui::Icon EditorModule::iconOf(const Item& item) {
     // One table for every panel (EditorShellUi.cpp kindIcon): the Scene tree, the Inspector and search show the same.
     if (item.kind == Item::Kind::Light && item.label == "Sun") return tb::Sun;
+    if (item.kind == Item::Kind::Body && item.label.rfind("Terrain", 0) == 0) return tb::Mountain; // the land (the row's name)
     return nodeKindIcon(item.kind);
 }
 
@@ -1786,6 +1792,8 @@ void EditorModule::inspectorPanel() {
             componentsInspector(m_selected);
             list = std::move(rest);
         }
+        // The land a script made: how it was made, changed here and made again (EditorTerrainUi.cpp), before its body rows.
+        if (m_selected.kind == Item::Kind::Body && !terrainOwnerOf(m_selected.id).empty()) terrainInspector();
         propertyGrid(list, title);
         // G140 (Kees 2026-11-28): the see-through is the game's own switch (a script's tune.flag on its Inspector page),
         // not an engine setting on the Camera page.

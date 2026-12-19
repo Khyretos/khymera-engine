@@ -129,6 +129,7 @@ TEST(EditorEdits, ModelsMovedIntoTheSceneReadBack) {
     out.removedBodies = { "1200,-25,300,300,25,2000," };
     out.bakedLights = { "town1.lua light@120,410,-50" };
     out.materialColours["editor#4"] = { { 0, glm::vec3(0.9f, 0.2f, 0.1f) }, { 2, glm::vec3(0.0f, 0.5f, 1.0f) } };
+    out.terrain = { { "size", { 300.0f } }, { "pos", { -150.0f, 0.0f, -150.0f } }, { "ridged", { 1.0f } } }; // the Terrain row
     std::string error;
     ASSERT_TRUE(out.save(file, &error)) << error;
     EditorOverrides in;
@@ -138,6 +139,7 @@ TEST(EditorEdits, ModelsMovedIntoTheSceneReadBack) {
     EXPECT_EQ(in.bakedLights, out.bakedLights);
     ASSERT_EQ(in.materialColours.count("editor#4"), 1u);
     EXPECT_EQ(in.materialColours["editor#4"], out.materialColours["editor#4"]);
+    EXPECT_EQ(in.terrain, out.terrain);
     std::ofstream(file) << R"({"models": {}})";
     EditorOverrides older;
     ASSERT_TRUE(older.load(file, &error)) << error;
@@ -146,6 +148,10 @@ TEST(EditorEdits, ModelsMovedIntoTheSceneReadBack) {
     std::ofstream(file) << R"({"materialColours": {"editor#4": {"body": [1, 0, 0]}}})";
     EditorOverrides bad;
     EXPECT_FALSE(bad.load(file, &error)) << "a material is a number";
+    std::ofstream(file) << R"({"terrain": {"size": "big"}})";
+    EditorOverrides badLand;
+    EXPECT_FALSE(badLand.load(file, &error)) << "a terrain setting is a number or [x, y, z]";
+    EXPECT_NE(error.find("terrain.size"), std::string::npos) << error;
     std::filesystem::remove_all(dir);
 }
 

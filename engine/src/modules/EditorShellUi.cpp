@@ -595,10 +595,22 @@ bool EditorModule::runCommand(const std::string& id) {
     if (id.rfind("house.", 0) == 0) return houseStep(id); // the House kit's changes by hand (G484 proof)
     if (id.rfind("health.open=", 0) == 0 || id == "health.fixids" || id.rfind("history.", 0) == 0) return projectStep(id);
     if (id.rfind("graph.addvar=", 0) == 0 || id.rfind("graph.newblock=", 0) == 0 || id.rfind("graph.addpin=", 0) == 0) return graphStep(id);
+    if (id.rfind("terrain.", 0) == 0) return terrainStep(id); // the Terrain row and brush without the mouse (EditorTerrainUi.cpp)
     // "select=crate": picks the first scene thing with those words in its name (as the live link's select).
     if (id.rfind("select=", 0) == 0) return select(id.substr(7));
     // "group=Town/Lamp 3": picks that group as a click on its folder row does (the Inspector shows it, the gizmo moves it all,
     // Del deletes it all); scene.hide/show/lock/unlock then act on everything in it.
+    // "group.put=Car/Headlamp": the picked model or script lamp filed in that group, as Put in group does ("group.put=" takes
+    // it out); one undo step, kept by Save.
+    if (id.rfind("group.put=", 0) == 0) {
+        if (!m_hasSelection) return false;
+        const std::string g = id.substr(10);
+        if (m_selected.kind == Kind::Model) setModelGroup(m_selected.id, g);
+        else if (auto* sm = m_app ? m_app->getModule<ScriptModule>() : nullptr; m_selected.kind == Kind::Light && sm && !sm->lightKey(int(m_selected.id)).empty())
+            setLightGroup(m_selected.id, g);
+        else return false; // (the sun, a mood's or the game's C++ light has no key to keep a group under)
+        return true;
+    }
     if (id.rfind("group=", 0) == 0) {
         const std::string g = id.substr(6);
         if (groupMembers(g).empty()) return false;
@@ -3278,7 +3290,8 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const bool canLock = item && (!lockKey(*item).empty() || (item->kind == Kind::Model && models) || kindHasLock(item->kind));
         Item script;
         std::string scriptTip;
-        const bool scripted = item && item->kind == Kind::Model && modelScript(item->id, script, scriptTip);
+        // (the land a script made too: "Terrain (made by look.lua)", Kees 19 Dec)
+        const bool scripted = item && ((item->kind == Kind::Model && modelScript(item->id, script, scriptTip)) || terrainScript(*item, script, scriptTip));
         const float buttonW = gui::frameHeight() + gui::style().itemSpacing.x;
         // A folder of models (a group, or copies of one file): its padlock and eye act on everything in it.
         std::vector<uint32_t> members;

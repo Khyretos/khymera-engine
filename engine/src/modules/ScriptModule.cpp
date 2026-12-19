@@ -446,6 +446,7 @@ void ScriptModule::init(Application& app) {
     }
 #endif
     m_terrain = std::make_unique<ScriptTerrain>(&app, world);
+    m_terrain->settingsOverride = &m_placed.terrain; // the editor's changes to its settings (the Terrain row; m_placed stays put)
     // terrain.create{image = ...}: next to the scripts, then in the game's folder.
     m_terrain->searchDirs.push_back(m_dir);
     // ...and the project's own folder and its assets/ (imported pictures: terrain.layer{texture = "synty/<Pack>/..."}).

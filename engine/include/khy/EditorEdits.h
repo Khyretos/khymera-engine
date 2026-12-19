@@ -132,6 +132,10 @@ struct EditorOverrides {
     // A copy's own material colours (models.color carried over by Move into Scene and Duplicate): material number -> colour,
     // by the keys above.
     std::map<std::string, std::map<int, glm::vec3>> materialColours;
+    // The generated terrain's settings changed in the editor (its Terrain row, 19 Dec): ScriptTerrain::Setting key -> its
+    // numbers (one, or three for "pos"; a flag 0 or 1), laid over what terrain.create was given. Saved as
+    // "terrain": {"size": 600, "pos": [-300, 0, -300], "ridged": 1}.
+    std::map<std::string, std::vector<float>> terrain;
     // Names given in the editor (F2 or double-click in the Scene tree, Kees 2026-11-24): "level.lua#3" -> "Big oak".
     // The tree shows the name instead of the file's; scripts find it with models.name(instance).
     std::map<std::string, std::string> names;

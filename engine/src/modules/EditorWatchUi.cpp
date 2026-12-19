@@ -1489,6 +1489,23 @@ bool EditorModule::modelScript(uint32_t id, Item& script, std::string& tip) cons
     return false;
 }
 
+// The Terrain row's script mark (19 Dec): the script that made the land (terrain.create), as modelScript does for a model.
+bool EditorModule::terrainScript(const Item& item, Item& script, std::string& tip) const {
+    if (item.kind != Kind::Body || !m_watchView) return false;
+    const std::string owner = terrainOwnerOf(item.id);
+    if (owner.empty()) return false;
+    const std::string file = fileName(owner);
+    const WatchViewState& w = *m_watchView;
+    for (size_t i = 0; i < w.scripts.size(); ++i)
+        if (w.scripts[i].path == owner || fileName(w.scripts[i].path) == file) {
+            script = Item{ Kind::Script, uint32_t(i), file };
+            tip = "This land is made by the script " + file + " (terrain.create). Click to see that script. Pick the row to change how "
+                  "it is made (its place, size and mountains) in the Inspector.";
+            return true;
+        }
+    return false;
+}
+
 // G331, a baked wreck: the game's breakables as they lie now written to <project>/levels/<name>.json (Bake wreck), and
 // put back from it (Load baked), so a wreck simulated once (KD's meteorite house) loads asleep in a moment instead.
 void EditorModule::breakableBakeExtras(const Item& item) {

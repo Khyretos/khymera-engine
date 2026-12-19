@@ -728,6 +728,16 @@ private:
     void terrainBegin(ScriptTerrain& st, float flattenHeight);
     void terrainDab(ScriptTerrain& st, const glm::vec3& at, float seconds);
     void terrainEnd(ScriptTerrain& st);
+    // The Terrain row (19 Dec, Kees: "a script icon that says terrain ... adjust some parameters, the position, the size,
+    // the mountains"). EditorTerrainUi.cpp.
+    std::string terrainOwnerOf(uint32_t body) const; // the script that made the land whose ground `body` is ("" none)
+    bool terrainScript(const Item& item, Item& script, std::string& tip) const; // the tree's script mark for that row
+    void terrainInspector();                          // its generator's settings in the Inspector, and Make again
+    bool terrainRemake(std::string* message = nullptr); // the land made again with the settings as they are now
+    void terrainRemakeWhenDue();                      // a while after the last change, once the mouse is up
+    // runCommand's terrain.set=size:300, terrain.clear=size|all, terrain.remake, terrain.brush=cuthole:x:z:radius[:strength
+    // [:layer]] (one stroke, the brush's own code), terrain.save: the same as the row and the panel, for BUILD's checks.
+    bool terrainStep(const std::string& step);
     void timelinePanel(); // EditorTimelineUi.cpp
     void timelineTick();
     ScriptTimeline* scriptTimelines() const;
@@ -1768,6 +1778,10 @@ private:
     glm::vec3 m_terrainBoxLo{ 1e9f }, m_terrainBoxHi{ -1e9f }; // the land the scripted strokes touched (for closeup)
     std::string m_terrainMsg;
     std::vector<std::string> m_terrainScript; // KHY_EDITOR_TERRAIN strokes still to make
+    double m_terrainRemakeAt = -1.0;          // when a changed setting makes the land again (-1 none waiting)
+    editor::DataEditor m_terrainData;         // the game's own data file of the land's settings (terrain.create from)
+    std::vector<editor::Prop> m_terrainDataProps; // its rows at that place, made again when it opens or is read again
+    std::string m_terrainDataFrom;            // the from those rows are for
     // The timeline panel (EditorTimelineUi.cpp).
     bool m_showTimeline = false, m_tlDirty = false, m_tlRecord = false, m_tlFitted = false, m_tlScrub = false;
     bool m_tlHookRead = false, m_tlHookPending = false, m_tlHookPlay = false, m_tlHookSelect = false, m_tlStepsRead = false;

@@ -13,6 +13,7 @@
 #include "khy/DevTools.h"
 #include "khy/Log.h"
 #include "khy/ProjectHistory.h"
+#include "khy/ScriptTerrain.h"
 #include "khy/ScriptVM.h"
 #if KHY_ENABLE_JOLT
 #include "khy/modules/RigidBodyModule.h"
@@ -362,6 +363,21 @@ std::string ScriptModule::lightBakeKey(int slot) const {
     for (const PlacedLight& p : m_placedLights)
         if (p.slot == slot) return bakedLightKey(std::filesystem::path(p.source).filename().string(), p.at);
     return {};
+}
+
+bool ScriptModule::remakeTerrain(std::string* why) {
+    const std::string owner = m_terrain && m_terrain->terrain() ? m_terrain->owner() : std::string();
+    if (owner.empty()) {
+        if (why) *why = "no script made a terrain";
+        return false;
+    }
+    // Unloading the owner releases its land (onUnload); running it again makes it with the editor's settings.
+    const bool ok = m_vm && m_vm->reloadFile(owner);
+    for (ScriptFile& f : m_files)
+        if (f.path == owner) f.ok = ok;
+    if (!ok && why) *why = "could not run " + owner + " again (see the error above)";
+    m_drawListsStale = true; // a paused editor draws the new land at once
+    return ok;
 }
 
 std::string ScriptModule::lightGroup(int slot) const {

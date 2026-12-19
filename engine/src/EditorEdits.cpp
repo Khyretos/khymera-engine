@@ -92,6 +92,7 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
     parents.clear();
     cameras.clear();
     viewCamera.clear();
+    terrain.clear();
     std::error_code ec;
     if (!std::filesystem::exists(file, ec)) return true;
     std::ifstream in(file, std::ios::binary);
@@ -261,6 +262,13 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
     if (j.contains("bakedLights") && j["bakedLights"].is_array())
         for (const auto& k : j["bakedLights"])
             if (k.is_string()) bakedLights.insert(k.get<std::string>());
+    if (j.contains("terrain") && j["terrain"].is_object())
+        for (const auto& [key, v] : j["terrain"].items()) {
+            if (v.is_number() || v.is_boolean()) terrain[key] = { v.is_boolean() ? (v.get<bool>() ? 1.0f : 0.0f) : v.get<float>() };
+            else if (v.is_array() && v.size() == 3 && v[0].is_number() && v[1].is_number() && v[2].is_number())
+                terrain[key] = { v[0].get<float>(), v[1].get<float>(), v[2].get<float>() };
+            else return fail("terrain." + key + " is not a number or [x, y, z]");
+        }
     if (j.contains("materialColours") && j["materialColours"].is_object())
         for (const auto& [key, mats] : j["materialColours"].items()) {
             if (!mats.is_object()) return fail("materialColours." + key + " is not {material: [r, g, b]}");
@@ -343,6 +351,10 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     if (!bakedLights.empty()) j["bakedLights"] = bakedLights;
     for (const auto& [key, mats] : materialColours)
         for (const auto& [mat, c] : mats) j["materialColours"][key][std::to_string(mat)] = { c.x, c.y, c.z };
+    for (const auto& [key, v] : terrain) {
+        if (v.size() == 1) j["terrain"][key] = v[0];
+        else j["terrain"][key] = v;
+    }
     if (!names.empty()) j["names"] = names;
     if (!icons.empty()) {
         nlohmann::json ic = nlohmann::json::object();

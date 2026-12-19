@@ -17,8 +17,10 @@
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
 #include "khy/EditorView.h"
+#include "khy/GameData.h"
 #include "khy/Log.h"
 #include "khy/Picking.h"
+#include "khy/ProjectHistory.h"
 #include "khy/GrassField.h"
 #include "khy/ScriptTerrain.h"
 #include "khy/TerrainBrush.h"
@@ -32,6 +34,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <sstream>
 #include <string>
 
@@ -346,6 +350,251 @@ void EditorModule::terrainPanel() {
                         m_terrainEdited ? ", changed since saved" : "");
     gui::textDisabled("work file: %s", st->editsFile().string().c_str());
     gui::end();
+}
+
+// ---- The Terrain row (19 Dec, Kees: "if terrain is generated ... a script icon that says terrain, so one can know that
+// the terrain has been generated from a script ... adjust some parameters, the position, the size, the mountains") ----
+
+std::string EditorModule::terrainOwnerOf(uint32_t body) const {
+    const ScriptTerrain* st = scriptTerrain();
+    return st && body != 0xffffffffu && st->collisionBody() == body ? st->owner() : std::string();
+}
+
+namespace {
+
+// The script file a terrain owner names, as a path the Code view opens ("" when it is not there).
+std::string terrainScriptPath(const ScriptModule& scripts, const std::string& owner) {
+    if (owner.empty()) return {};
+    std::error_code ec;
+    if (std::filesystem::exists(owner, ec)) return owner; // (the path the script was run from)
+    std::filesystem::path p(owner);
+    if (p.is_relative()) p = std::filesystem::path(scripts.scriptsDir()) / p;
+    return std::filesystem::exists(p, ec) ? p.string() : std::string();
+}
+
+// The line of terrain.create in a script (1 when it is not found): where Open script puts the view.
+int terrainCreateLine(const std::string& file) {
+    std::ifstream in(file);
+    std::string line;
+    for (int n = 1; std::getline(in, line); ++n)
+        if (line.find("terrain.create") != std::string::npos) return n;
+    return 1;
+}
+
+// terrain.create's from = "data/land.json#/town1" as the data name ("land") and the JSON pointer in it ("/town1").
+bool terrainFrom(const std::string& from, std::string& name, std::string& pointer) {
+    const size_t hash = from.find('#');
+    std::string file = from.substr(0, hash);
+    pointer = hash == std::string::npos ? std::string() : from.substr(hash + 1);
+    if (file.rfind("data/", 0) == 0) file = file.substr(5);
+    if (const size_t dot = file.rfind('.'); dot != std::string::npos && file.find('/', dot) == std::string::npos) file = file.substr(0, dot);
+    name = file;
+    return GameData::validName(name) && (pointer.empty() || pointer[0] == '/');
+}
+
+} // namespace
+
+bool EditorModule::terrainRemake(std::string* message) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const ScriptTerrain* st = scriptTerrain();
+    m_terrainRemakeAt = -1.0;
+    if (!scripts || !st) {
+        if (message) *message = "There is no land made by a script to make again.";
+        return false;
+    }
+    const uint32_t before = st->collisionBody();
+    const bool picked = m_hasSelection && m_selected.kind == Item::Kind::Body &&
+                        (m_selected.id == before || m_selected.label.rfind("Terrain (", 0) == 0);
+    std::string why;
+    const bool ok = scripts->remakeTerrain(&why);
+    // The land is a new body now: its row stays picked.
+    if (const ScriptTerrain* now = scriptTerrain(); ok && picked && now) m_selected.id = now->collisionBody();
+    if (message) *message = ok ? "The land was made again with its settings as they are now." : "Could not make the land again: " + why;
+    return ok;
+}
+
+void EditorModule::terrainRemakeWhenDue() {
+    if (m_terrainRemakeAt < 0.0 || gui::time() < m_terrainRemakeAt) return;
+    if (gui::isMouseDown(khy::MouseButton::Left)) return; // still dragging: once it is let go
+    std::string msg;
+    terrainRemake(&msg);
+    m_status = msg;
+    m_statusUntil = float(gui::time()) + 4.0f;
+}
+
+void EditorModule::terrainInspector() {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    ScriptTerrain* st = scriptTerrain();
+    if (!scripts || !st) return;
+    const std::string file = std::filesystem::path(st->owner()).filename().string();
+    const std::string summary = "made by " + file;
+    if (!ui::section(tb::Mountain, "Terrain generator", true,
+                     "How the script made this land (terrain.create): change a setting and the land is made again at once, with "
+                     "that change. It is kept with the scene (Save), or in the game's own data file when the script reads its "
+                     "settings from one.",
+                     summary.c_str()))
+        return;
+    const std::string path = terrainScriptPath(*scripts, st->owner());
+    ui::pushIconTint(ui::colour(ui::Colour::Orange)); // the tree's script mark, the same colour
+    gui::beginDisabled(path.empty());
+    if (ui::button(tb::FileCode, ("Made by " + file).c_str(),
+                   "Opens the script that makes this land in the Code view, at its terrain.create line: the place to change "
+                   "anything these rows don't show (its textures, grass, what is scattered on it)."))
+        showCodeAt(path, terrainCreateLine(path), 1);
+    gui::endDisabled();
+    ui::popIconTint();
+    gui::sameLine();
+    if (ui::button(tb::Refresh, "Make again", "Makes the land again now, from its script, with the settings below. Hand brush work "
+                                              "(the Terrain panel) stays when the land keeps its place, size and detail.")) {
+        std::string msg;
+        terrainRemake(&msg);
+        m_status = msg;
+        m_statusUntil = float(gui::time()) + 4.0f;
+    }
+    std::string dataName, pointer;
+    if (!st->from().empty() && terrainFrom(st->from(), dataName, pointer)) {
+        // The game keeps these settings in its own data (KD's data/land.json): the rows edit that file, and the game
+        // makes its land again when it reads the change.
+        GameData* store = scripts->gameData();
+        if (store && m_terrainDataFrom != st->from()) {
+            m_terrainDataFrom = st->from();
+            m_terrainDataProps.clear();
+            const std::filesystem::path folder = scripts->projectFolder();
+            m_terrainData.beforeFirstWrite = [folder](const std::filesystem::path& f) {
+                std::error_code ec;
+                const std::string rel = std::filesystem::relative(f, folder, ec).generic_string();
+                if (!ec && !rel.empty() && rel.rfind("..", 0) != 0) project::snapshots::keep(folder, rel, "before a Terrain change");
+            };
+            std::string why;
+            if (m_terrainData.open(*store, dataName, &why)) m_terrainDataProps = m_terrainData.props(pointer);
+            else m_status = "Terrain data: " + why;
+        } else if (store && m_terrainData.refresh()) {
+            m_terrainDataProps = m_terrainData.props(pointer);
+        }
+        gui::textDisabled("Its settings are in data/%s.json at %s.", dataName.c_str(), pointer.empty() ? "the top" : pointer.c_str());
+        if (m_terrainDataProps.empty()) ui::hint("No values there yet (or the file could not be read): the script's own numbers are used.");
+        else propertyGrid(m_terrainDataProps, "Terrain");
+        if (const std::string error = m_terrainData.lastError(); !error.empty()) m_status = "Terrain data not saved: " + error;
+        if (!scripts->terrainSettings().empty()) {
+            ui::hint("Older editor changes from the scene still win over that file.");
+            if (ui::button(tb::Eraser, "Drop the scene's changes", "Takes the scene's own changes to the land away, so the data file alone says how it is made."))
+                terrainStep("terrain.clear=all"); // (one undo step, made again a moment later)
+        }
+        ui::endSection();
+        return;
+    }
+    // Any other game: the settings terrain.create was given, each changed here and kept with the scene ("terrain" in
+    // editor_placed.json); the reset arrow goes back to the script's own number.
+    std::vector<editor::Prop> rows;
+    const auto& made = st->madeWith();
+    const auto& given = st->given();
+    for (const ScriptTerrain::Setting& set : ScriptTerrain::settings()) {
+        const auto m = made.find(set.key);
+        if (m == made.end() || m->second.size() != size_t(set.count)) continue; // (a picture's or saved land has fewer)
+        editor::Prop p;
+        p.section = "Made with";
+        p.name = set.label;
+        p.tip = std::string(set.tip) + " (terrain.create " + set.key + ")";
+        p.unit = set.unit;
+        p.min = set.min;
+        p.max = set.max;
+        p.kind = set.flag ? editor::PropKind::Bool : set.count == 3 ? editor::PropKind::Vec3 : set.whole ? editor::PropKind::Int : editor::PropKind::Float;
+        p.speed = set.whole ? 0.2f : std::max(0.01f, (set.max - set.min) / 500.0f);
+        p.kept = "Kept with the scene (Save); the land is made again a moment after the change.";
+        const std::string key = set.key;
+        const int count = set.count;
+        auto toValue = [kind = p.kind](const std::vector<float>& v) -> editor::PropValue {
+            if (kind == editor::PropKind::Bool) return v[0] != 0.0f;
+            if (kind == editor::PropKind::Vec3) return glm::vec3(v[0], v[1], v[2]);
+            if (kind == editor::PropKind::Int) return int(std::lround(v[0]));
+            return v[0];
+        };
+        p.get = [scripts, key, count, toValue, fallback = m->second] {
+            const auto& changed = scripts->terrainSettings();
+            const auto it = changed.find(key);
+            return toValue(it != changed.end() && it->second.size() == size_t(count) ? it->second : fallback);
+        };
+        std::vector<float> own = m->second;
+        if (const auto g = given.find(set.key); g != given.end() && g->second.size() == size_t(count)) own = g->second;
+        p.reset = toValue(own);
+        p.set = [this, scripts, key, own](const editor::PropValue& v) {
+            std::vector<float> values;
+            if (const bool* b = std::get_if<bool>(&v)) values = { *b ? 1.0f : 0.0f };
+            else if (const int* i = std::get_if<int>(&v)) values = { float(*i) };
+            else if (const float* f = std::get_if<float>(&v)) values = { *f };
+            else if (const glm::vec3* g = std::get_if<glm::vec3>(&v)) values = { g->x, g->y, g->z };
+            if (values.empty()) return;
+            scripts->setTerrainSetting(key, values == own ? std::vector<float>() : values); // back to the script's own: no change kept
+            m_terrainRemakeAt = gui::time() + 0.6;
+        };
+        rows.push_back(std::move(p));
+    }
+    if (rows.empty()) ui::hint("This land came from a picture or a saved terrain: the script's terrain.create line says how.");
+    else propertyGrid(rows, "Terrain");
+    ui::hint("A new place, size or detail makes a new land: brush work from the Terrain panel is left out of it.");
+    ui::endSection();
+}
+
+bool EditorModule::terrainStep(const std::string& step) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || !scriptTerrain()) return false;
+    const size_t eq = step.find('=');
+    const std::string what = step.substr(0, eq), arg = eq == std::string::npos ? std::string() : step.substr(eq + 1);
+    auto known = [](const std::string& key) -> const ScriptTerrain::Setting* {
+        for (const ScriptTerrain::Setting& s : ScriptTerrain::settings())
+            if (key == s.key) return &s;
+        return nullptr;
+    };
+    if (what == "terrain.set") { // terrain.set=size:300, terrain.set=pos:-150,0,-150
+        const size_t colon = arg.find(':');
+        const ScriptTerrain::Setting* s = colon == std::string::npos ? nullptr : known(arg.substr(0, colon));
+        if (!s) return false;
+        std::vector<float> values;
+        std::stringstream in(arg.substr(colon + 1));
+        for (std::string part; std::getline(in, part, ',');) values.push_back(float(khy::toDouble(part.c_str())));
+        if (values.size() != size_t(s->count)) return false;
+        const std::string key = s->key;
+        const auto& had = scripts->terrainSettings();
+        const auto was = had.find(key);
+        const std::vector<float> before = was == had.end() ? std::vector<float>() : was->second;
+        auto put = [this, key](const std::vector<float>& v) {
+            if (auto* sm = m_app->getModule<ScriptModule>()) sm->setTerrainSetting(key, v);
+            m_terrainRemakeAt = gui::time() + 0.6;
+        };
+        put(values);
+        m_undo.push({ std::string("Terrain: ") + s->label, [put, before] { put(before); }, [put, values] { put(values); } });
+        return true;
+    }
+    if (what == "terrain.clear") {
+        const std::map<std::string, std::vector<float>> before = scripts->terrainSettings();
+        auto put = [this](const std::map<std::string, std::vector<float>>& all) {
+            auto* sm = m_app->getModule<ScriptModule>();
+            if (!sm) return;
+            for (const ScriptTerrain::Setting& s : ScriptTerrain::settings()) {
+                const auto it = all.find(s.key);
+                sm->setTerrainSetting(s.key, it == all.end() ? std::vector<float>() : it->second);
+            }
+            m_terrainRemakeAt = gui::time() + 0.6;
+        };
+        std::map<std::string, std::vector<float>> after = before;
+        if (arg == "all") after.clear();
+        else if (known(arg)) after.erase(arg);
+        else return false;
+        put(after);
+        m_undo.push({ "Terrain: back to the script's settings", [put, before] { put(before); }, [put, after] { put(after); } });
+        return true;
+    }
+    if (what == "terrain.remake") return terrainRemake(&m_terrainMsg);
+    if (what == "terrain.save") return terrainSave(&m_terrainMsg);
+    if (what == "terrain.brush") { // the KHY_EDITOR_TERRAIN stroke, on the next frame (terrainPanel makes it)
+        TerrainBrushMode mode;
+        if (!terrainBrushFromName(arg.substr(0, arg.find(':')), mode) || std::count(arg.begin(), arg.end(), ':') < 3) return false;
+        m_terrainScript.push_back(arg);
+        m_terrainFrames = 21; // no wait for the land: it is there
+        m_showTerrain = true; // (the panel makes it, in the Scene view)
+        return true;
+    }
+    return false;
 }
 
 } // namespace khy

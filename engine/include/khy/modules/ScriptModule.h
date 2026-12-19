@@ -303,6 +303,17 @@ public:
     // Where a placed model looks from as a camera: its "view" part when it has one (+ Add > Camera), else itself; its
     // +z tipped by the camera's pitch. False when the key has no model now.
     bool sceneCameraShot(const std::string& key, glm::vec3& position, glm::vec3& target, float& fovDegrees) const;
+    // The Terrain row (19 Dec): the editor's changes to terrain.create's settings (ScriptTerrain::settings()), saved with
+    // the scene as "terrain". Empty values take the change away (the script's own number again). They count from the
+    // next time the script makes the land: remakeTerrain().
+    void setTerrainSetting(const std::string& key, const std::vector<float>& values) {
+        if (values.empty()) m_placed.terrain.erase(key);
+        else m_placed.terrain[key] = values;
+    }
+    const std::map<std::string, std::vector<float>>& terrainSettings() const { return m_placed.terrain; } // the changes kept now
+    // Runs the script that made the terrain again, so the land is made anew with the settings as they are now
+    // (only that script: the rest of the level stays). False with why when there is no terrain or it failed.
+    bool remakeTerrain(std::string* why = nullptr);
     // Every editor edit kept so far (models, lights, groups, names, added models).
     const EditorOverrides& placedOverrides() const { return m_placed; }
     // The scene's wires go into the scene file with the placed models (EditorOverrides::wires).

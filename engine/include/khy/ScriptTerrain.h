@@ -71,6 +71,30 @@ public:
     // the water's height near (x, z), false away from it. Returns how many things went.
     size_t waterAdded(const glm::vec2& lo, const glm::vec2& hi, float bank, const std::function<bool(const glm::vec2&, float&)>& level);
     const std::string& owner() const { return m_owner; }
+    // The generator's settings (the editor's Terrain row, 19 Dec: "be able to see the script ... and adjust some parameters,
+    // the position, the size, the mountains"): what terrain.create was given, each as numbers (a flag 0 or 1, the place
+    // three), and the editor's changes laid over them the next time the script makes the land.
+    struct Setting {
+        const char* key;   // terrain.create's field
+        const char* label; // the Inspector's name
+        const char* tip;
+        int count = 1;     // 3: a place
+        bool flag = false; // on or off
+        bool whole = false;
+        float min = 0.0f, max = 0.0f;
+        const char* unit = "";
+    };
+    static const std::vector<Setting>& settings(); // every one, in the Inspector's order
+    // What the land now standing was made with (after the editor's changes), by Setting::key. Empty before terrain.create.
+    const std::map<std::string, std::vector<float>>& madeWith() const { return m_madeWith; }
+    // What the script itself gave terrain.create (before the editor's changes): where a reset arrow goes back to.
+    const std::map<std::string, std::vector<float>>& given() const { return m_given; }
+    // terrain.create's from = "data/land.json#/town1": where the game keeps these settings itself ("" none). The editor
+    // then edits that data; without it, its changes are kept in editor_placed.json "terrain" (settingsOverride).
+    const std::string& from() const { return m_from; }
+    // The editor's changes (ScriptModule points this at editor_placed.json's "terrain"): each key here wins over the
+    // script's own value when terrain.create runs. Null or empty: the script's numbers.
+    const std::map<std::string, std::vector<float>>* settingsOverride = nullptr;
     // Grazing (docs/WILDLIFE.md): an animal eats the grass (terrain.grass) round
     // (x, z). Each tuft within `radius` loses `bite` of its height (it keeps at
     // least a stub, 15%) and grows back at grassRegrowth of its height a second.
@@ -196,6 +220,9 @@ private:
     std::vector<std::pair<glm::vec3, glm::vec3>> m_bounds;      // per chunk: world bounds of its mesh
     size_t m_drawnLastFrame = 0;
     std::string m_owner;
+    std::map<std::string, std::vector<float>> m_madeWith; // madeWith()
+    std::map<std::string, std::vector<float>> m_given;    // given()
+    std::string m_from;                                    // from()
     uint32_t m_body = 0xffffffffu;   // RigidWorld::kNoBody
     uint32_t m_material = 0;         // terrain.create{material}: what footsteps and impacts on it sound like
     bool m_collisionDirty = false;

@@ -78,6 +78,11 @@ Calling it again from the same script replaces the terrain.
   one beside the game. Everything sculpted and painted comes back; `rock`
   and `rockSlope` given to create still override what was saved.
 
+- Changed in the editor (19 Dec): the Scene tree's **Terrain (made by look.lua)** row shows `terrain.create`'s settings
+  (place, size, detail, mountains...) in the Inspector; a change makes the land again and is kept with the scene
+  (`editor_placed.json` "terrain"), winning over the script's numbers. `from = "data/land.json#/town1"` names the game's
+  own data for them instead: the row edits that file. `terrain.info().from` gives it back. docs/EDITOR.md "The Terrain row".
+
 **Worked examples:** the world algorithms showcase (`./khy demo worlds`, [demos/worlds_demo](../demos/worlds_demo/README.md)): `demos/worlds_demo/scripts/` scene_01_land.lua (noise, erosion, a river, biomes) and scene_05_farland.lua (terrain.stream).
 
 ## Erosion, rivers and biomes (ENG-F77, ENG-F83)

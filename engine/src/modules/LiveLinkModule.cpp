@@ -639,6 +639,14 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
                 json{ { "id", "workspace.scene|code|graph|procedural|animation|assets|ui" }, { "tip", "go to that view (also in the list above)" } },
                 json{ { "id", "scene.click=0.5:0.5" }, { "tip", "a left click in the scene view at that share of its width and height: picks what is there" } },
                 json{ { "id", "scene.frame" }, { "tip", "the camera frames the picked thing (F)" } },
+                json{ { "id", "group.put=Car/Headlamp" }, { "tip", "the picked model or script lamp into that group (empty: out of its group); one undo step" } },
+                json{ { "id", "group=Car/Headlamp" }, { "tip", "picks a group: scene.hide/show/lock/unlock and edit.delete then act on all of it" } },
+                json{ { "id", "terrain.set=size:300" }, { "tip", "a setting of the land a script made (pos takes x,y,z), as on its Terrain row; made again a moment later" } },
+                json{ { "id", "terrain.clear=size|all" }, { "tip", "back to the script's own number for that setting (all: every one)" } },
+                json{ { "id", "terrain.remake" }, { "tip", "the land made again now with its settings (the Terrain row's Make again)" } },
+                json{ { "id", "terrain.brush=cuthole:x:z:radius[:strength[:layer]]" },
+                      { "tip", "one Terrain panel stroke (raise, lower, smooth, flatten, paint, cuthole, fillhole) at x, z, two seconds held" } },
+                json{ { "id", "terrain.save" }, { "tip", "keeps the brush work (terrain_editor.kkterrain), as Save does" } },
                 json{ { "id", "asset.forward=+x|-x|+y|-y|+z|-z" }, { "tip", "the picked model's forward axis (Assets view), saved in interactions.json" } },
                 json{ { "id", "asset.up=+y" }, { "tip", "the picked model's up axis" } },
                 json{ { "id", "asset.addGrip" }, { "tip", "a grip (where a hand holds it) on the picked model" } },
@@ -659,7 +667,8 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         }
         // Steps runCommand knows that are not in the command list: scene.hide/show/lock/unlock answered "no command" (the
         // real KD check, 19 Dec), so they go through too.
-        const bool step = arg.find('=') != std::string::npos || arg.rfind("asset.", 0) == 0 || arg.rfind("code.", 0) == 0 || arg.rfind("scene.", 0) == 0;
+        const bool step = arg.find('=') != std::string::npos || arg.rfind("asset.", 0) == 0 || arg.rfind("code.", 0) == 0 || arg.rfind("scene.", 0) == 0 ||
+                          arg.rfind("terrain.", 0) == 0;
         if (!step && !editor->commands().find(arg)) return fail("no command '" + arg + "' (command list shows them; open the editor first)");
         if (!editor->runCommand(arg))
             return fail(arg.rfind("asset.", 0) == 0 ? "'" + arg + "' did not run: select a model first (select NAME)" : "'" + arg + "' did not run (is it enabled?)");
