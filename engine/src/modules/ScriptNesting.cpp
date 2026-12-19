@@ -324,6 +324,7 @@ void ScriptModule::bindNesting() {
         if (!models->instanceModel(character)) why = "models.hold: the character is not a model";
         else if (!models->instanceModel(item)) why = "models.hold: the item is not a model";
         const bool ok = why.empty() && holdIn(character, item, where, &why);
+        if (ok) m_drivenModels.insert(item); // G899: it rides a hand now
         lua_pushboolean(L, ok);
         if (ok) return 1;
         lua_pushstring(L, why.c_str());
@@ -347,6 +348,9 @@ void ScriptModule::bindNesting() {
         const std::string child = key(L, 1, "models.setParent");
         const std::string parent = lua_isnoneornil(L, 2) ? std::string() : key(L, 2, "models.setParent");
         const bool ok = setPlacedParent(child, parent);
+        if (ok)
+            for (const ModelInstance& m : m_models)
+                if (m.key == child || m.key == parent) m_drivenModels.insert(m.id); // G899: they move together now
         lua_pushboolean(L, ok);
         if (ok) return 1;
         lua_pushstring(L, "that would make a loop: the parent is the child or hangs under it");

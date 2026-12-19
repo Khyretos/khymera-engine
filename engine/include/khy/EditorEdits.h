@@ -7,6 +7,7 @@
 #include "khy/Wires.h"
 
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -122,6 +123,9 @@ struct EditorOverrides {
     std::set<std::string> removedBodies;
     std::set<std::string> hiddenBodies;                        // not drawn (bodies and breakables, by the same keys)
     std::map<std::string, std::array<float, 7>> movedBodies;  // a static body: position xyz, turn wxyz; a breakable: offset xyz
+    // Script models moved into the scene (G899, Move into Scene): not drawn, no collider, by ScriptModule::bakedModelKey (their
+    // script, model file and spawn place, not their spawn number). The scene holds the editor's copies.
+    std::set<std::string> bakedModels;
     // Names given in the editor (F2 or double-click in the Scene tree, Kees 2026-11-24): "level.lua#3" -> "Big oak".
     // The tree shows the name instead of the file's; scripts find it with models.name(instance).
     std::map<std::string, std::string> names;
@@ -180,6 +184,11 @@ struct EditorOverrides {
 // A placement matrix (translate * rotate about y * scale) taken apart.
 PlacedOverride decomposePlacement(const glm::mat4& m);
 glm::mat4 composePlacement(const PlacedOverride& p);
+// A matrix a placed copy can stand as: turned about +y only (no tilt or roll; any scale).
+bool uprightPlacement(const glm::mat4& m);
+// G899 (Move into Scene): a static box (its centre, half extents and turn) as a copy of a 1 m cube whose origin is the
+// middle of its bottom (the editor's + Add > Cube). False, and `out` untouched, when the box is tilted: a copy has a yaw only.
+bool boxCopyPlacement(const glm::vec3& centre, const glm::vec3& halfExtents, const glm::quat& turn, PlacedOverride& out);
 
 // What Play may change on screen and stopping Play puts back (G101: a script hid a thing in Play, and after F2 it
 // stayed hidden, its eye crossed out and Shown unticked, so the next Save kept it hidden). start() takes each thing's

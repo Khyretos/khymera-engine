@@ -32,6 +32,12 @@ table SceneObject {
   fracture_seed:uint;
   graph_json:string;     // NodeGraph as its own JSON (small; parsed when present)
   id:string;             // the object's UUID (task 234); absent in older files
+  // The editor's own fields (G899; format 2: format 1 left them out, so a shipped game lost its colours and hidden walls)
+  script:string;         // its own Lua file
+  label:string;          // the name the Scene tree shows
+  group:string;          // the editor group it is filed in
+  tint:Vec3;             // absent = 1, 1, 1
+  hidden:bool;
 }
 
 table SceneLight {

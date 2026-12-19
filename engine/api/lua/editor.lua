@@ -92,6 +92,12 @@ function editor.model(which, byPack) end
 ---@return string why Why not (only with false)
 function editor.move(inst, by, turnDegrees) end
 
+--- File > Move Script Content into Scene (G899). The editor places a copy of each model and static box the script made (boxes as the scene_box prefab, sized and tinted), and keeps the script's own unseen and without a collider, found again every run by where the script put them. What the script moves, shows or animates stays with it. With no file, the picked things (the Scene tree's Move into Scene). One undo step; Save keeps it.
+---@param file? string The script file, as "town1.lua"; nil for the picked things
+---@return integer moved How many copies were made
+---@return string note What moved, and what stayed with its maker and why
+function editor.moveIntoScene(file) end
+
 --- Opens or closes the editor and returns whether it is open.
 ---@param on? boolean Open (true) or close
 ---@return boolean open Open now

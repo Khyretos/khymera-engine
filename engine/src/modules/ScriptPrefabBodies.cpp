@@ -1022,6 +1022,9 @@ bool ScriptModule::scriptBody(uint32_t body, ScriptBodyInfo& out) const {
             out.line = b.line;
             out.sphere = b.shape == uint8_t(script_net::BodySpawn::Shape::Sphere);
             out.density = b.density;
+            out.box = b.shape == uint8_t(script_net::BodySpawn::Shape::Box);
+            out.color = b.color;
+            out.look = b.look;
             return true;
         }
     return false;

@@ -689,6 +689,13 @@ void ScriptModule::bindModels() {
         if (auto g = m_placed.groups.find(key); g != m_placed.groups.end()) models->setGroup(inst, g->second);
     if (auto nm = m_placed.names.find(key); nm != m_placed.names.end()) models->setName(inst, nm->second);
         applySurface(inst, key); // a texture chosen in the editor (task 158-7)
+        // G899: moved into the scene in the editor (Move into Scene): the scene's copy is drawn, this one is kept unseen.
+        m_spawnedAt[inst] = glm::vec3(t[3]);
+        if (!m_placed.bakedModels.empty() &&
+            m_placed.bakedModels.count(bakedModelKey(std::filesystem::path(src).filename().string(), std::filesystem::path(models->modelPath(model)).filename().string(), glm::vec3(t[3])))) {
+            models->setVisible(inst, false);
+            m_bakedAway.insert(inst);
+        }
         m_models.push_back({inst, src, key});
         lua_pushinteger(L, lua_Integer(inst));
         return 1;
@@ -728,6 +735,7 @@ void ScriptModule::bindModels() {
     });
     vm.registerFunction("models", "move", [this, owned](lua_State* L) {
         const auto inst = owned(L, 1, "models.move");
+        m_drivenModels.insert(inst); // G899: its script moves it
         moveWithChildren(inst, placement(ScriptVM::toVec3(L, 2), float(luaL_optnumber(L, 3, 0.0)),
                                          lua_istable(L, 4) ? ScriptVM::toVec3(L, 4, glm::vec3(1.0f)) : glm::vec3(float(luaL_optnumber(L, 4, 1.0))))); // E10: its children come along
         return 0;
@@ -736,6 +744,7 @@ void ScriptModule::bindModels() {
     // `up` (default straight up), any way round, not only a yaw: a chain link along its chain, a rope, a spear in flight.
     vm.registerFunction("models", "aim", [this, owned](lua_State* L) {
         const auto inst = owned(L, 1, "models.aim");
+        m_drivenModels.insert(inst);
         const glm::vec3 pos = ScriptVM::toVec3(L, 2);
         glm::vec3 fwd = ScriptVM::toVec3(L, 3, glm::vec3(0.0f, 0.0f, 1.0f));
         glm::vec3 up = lua_istable(L, 4) || lua_isuserdata(L, 4) ? ScriptVM::toVec3(L, 4, glm::vec3(0.0f, 1.0f, 0.0f)) : glm::vec3(0.0f, 1.0f, 0.0f);
@@ -1125,8 +1134,10 @@ void ScriptModule::bindModels() {
         }
         return 1;
     });
-    vm.registerFunction("models", "visible", [models, owned](lua_State* L) {
-        models->setVisible(owned(L, 1, "models.visible"), lua_toboolean(L, 2));
+    vm.registerFunction("models", "visible", [this, models, owned](lua_State* L) {
+        const auto inst = owned(L, 1, "models.visible");
+        m_drivenModels.insert(inst); // G899: its script shows and hides it
+        if (!m_bakedAway.count(inst)) models->setVisible(inst, lua_toboolean(L, 2)); // moved into the scene: its copy is the one seen
         return 0;
     });
     // A clip argument: its name, or its number (1-based) in models.clips();
@@ -1151,8 +1162,9 @@ void ScriptModule::bindModels() {
     };
     // models.play(instance, clip [, loop=true, speed=1]): clip by name, or
     // its number (1-based) in models.clips(); nil stops.
-    vm.registerFunction("models", "play", [models, owned, clipArg](lua_State* L) {
+    vm.registerFunction("models", "play", [this, models, owned, clipArg](lua_State* L) {
         const auto inst = owned(L, 1, "models.play");
+        m_drivenModels.insert(inst);
         const int clip = clipArg(L, 2, models->model(models->instanceModel(inst)), "models.play", true);
         models->playAnimation(inst, clip, lua_isnoneornil(L, 3) ? true : bool(lua_toboolean(L, 3)), float(luaL_optnumber(L, 4, 1.0)));
         return 0;
@@ -4609,6 +4621,9 @@ void ScriptModule::bindCreatures() {
 }
 
 void ScriptModule::forgetCreature(uint32_t instance) {
+    m_spawnedAt.erase(instance); // (G899) a removed model's bake place and marks go with it
+    m_bakedAway.erase(instance);
+    m_drivenModels.erase(instance);
     for (CrowdMember& c : m_crowdMembers)
         if (c.model == instance) c.model = 0; // the agent walks on without it
     m_ai->remove(instance);
@@ -4889,7 +4904,7 @@ bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     const std::filesystem::path file = EditorOverrides::fileIn(editsDir());
     if (where) *where = file.string();
     std::error_code ec;
-    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.names.empty() && m_placed.icons.empty() && m_placed.groupInfo.empty() && m_placed.added.empty() && m_placed.ids.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && m_placed.paints.empty() && m_placed.assetPaints.empty() && !m_placed.hasWires && m_placed.locked.empty() && m_placed.removedBodies.empty() && m_placed.hiddenBodies.empty() && m_placed.movedBodies.empty() && m_placed.scene.empty() && !std::filesystem::exists(file, ec))
+    if (m_placed.models.empty() && m_placed.lights.empty() && m_placed.groups.empty() && m_placed.names.empty() && m_placed.icons.empty() && m_placed.groupInfo.empty() && m_placed.added.empty() && m_placed.ids.empty() && m_placed.textures.empty() && m_placed.assetTextures.empty() && m_placed.paints.empty() && m_placed.assetPaints.empty() && !m_placed.hasWires && m_placed.locked.empty() && m_placed.removedBodies.empty() && m_placed.hiddenBodies.empty() && m_placed.movedBodies.empty() && m_placed.bakedModels.empty() && m_placed.scene.empty() && !std::filesystem::exists(file, ec))
         return true; // nothing placed, nothing to write
     // History (task 233): the file as it is now is kept first, so a bad edit can be taken back (khy history).
     const std::filesystem::path game = projectFolder();

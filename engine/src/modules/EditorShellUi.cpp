@@ -3577,6 +3577,34 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                     m_statusUntil = float(gui::time()) + 8.0f; // shown in the status bar (and kept in the notes)
                 }
             }
+            // G899: what a script made becomes the scene's own (copies you can delete, move and swap; the script's are baked away).
+            if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && models) {
+                std::vector<Item> moving;
+                if (item && (item->kind == Kind::Model || item->kind == Kind::Body) &&
+                    !(item->kind == Kind::Model && scripts->isEditorKey(scripts->placedKey(item->id)))) {
+                    const std::vector<Item> picked = pickedAll();
+                    const bool inPick = std::any_of(picked.begin(), picked.end(), [&](const Item& p) { return p.kind == item->kind && p.id == item->id; });
+                    moving = inPick ? picked : std::vector<Item>{ *item };
+                } else if (!item && n.folder) {
+                    if (const std::string prefix = "/" + nodes[0].label + "/" + kindGroup(Kind::Model) + "/"; path.rfind(prefix, 0) == 0) {
+                        const std::string group = path.substr(prefix.size());
+                        for (const Item* other : rowsItems)
+                            if (other->kind == Kind::Model && !scripts->isEditorKey(scripts->placedKey(other->id)) &&
+                                (models->group(other->id) == group || models->group(other->id).rfind(group + "/", 0) == 0))
+                                moving.push_back(*other);
+                    }
+                }
+                if (!moving.empty() &&
+                    ui::menuItem(tb::FileImport, moving.size() > 1 ? "Move into Scene" : "Move into Scene (this one)", nullptr, false,
+                                 "Makes what a script placed the scene's own: a copy of each model and static box that you can delete, move, "
+                                 "swap for another asset and save like anything placed here. The script's own are kept unseen (no collider), "
+                                 "so the script still works. What the script moves or animates stays with it. One undo step; Save keeps it.")) {
+                    std::string msg;
+                    moveIntoScene(moving, &msg);
+                    m_status = msg;
+                    m_statusUntil = float(gui::time()) + 12.0f;
+                }
+            }
             if (item && item->kind == Kind::Model)
                 if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && !scripts->placedKey(item->id).empty())
                     if (ui::menuItem(tb::Key, "Copy Script Key", nullptr, false, "Copy its key (script#n), the name editor_placed.json saves it under."))

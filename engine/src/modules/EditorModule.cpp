@@ -704,6 +704,18 @@ void EditorModule::bindLua() {
         lua_pushboolean(L, deleteSelection());
         return 1;
     });
+    // editor.moveIntoScene(file) -> how many moved, what happened (G899: File > Move Script Content into Scene, for one script
+    // file such as "town1.lua"; with no file, the picked things, as the Scene tree's Move into Scene).
+    vm.registerFunction("editor", "moveIntoScene", [this](lua_State* L) {
+        std::string note;
+        size_t n = 0;
+        if (lua_isnoneornil(L, 1)) n = m_hasSelection ? moveIntoScene(pickedAll(), &note) : 0;
+        else n = moveScriptIntoScene(luaL_checkstring(L, 1), &note);
+        if (note.empty()) note = "nothing is picked";
+        lua_pushinteger(L, lua_Integer(n));
+        lua_pushstring(L, note.c_str());
+        return 2;
+    });
     vm.registerFunction("editor", "drop", [this, pickModel](lua_State* L) {
         pickModel(L, "editor.drop");
         lua_pushboolean(L, dropSelectionToSurface());
@@ -1340,6 +1352,7 @@ void EditorModule::appendModelRows(std::vector<Item>& out) const {
     for (const watch::AnimatorEntry& w : watch::animators())
         if (w.instance && !w.name.empty()) shownNames.try_emplace(ModelModule::InstanceId(w.instance), w.name);
     for (ModelModule::InstanceId id : ids) {
+        if (scripts && scripts->modelBakedAway(id)) continue; // G899: moved into the scene, its copy there is the row
         auto [it, added] = names.try_emplace(uint32_t(models->instanceModel(id)));
         if (added) {
             // Its file's name, never an internal key (G708: "khy:grass:0.400:...", "ual#0.95,0.72,0.25", "1117").

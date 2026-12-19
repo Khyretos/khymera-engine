@@ -64,6 +64,12 @@ SceneFile everything() {
     a.position = {-15.0f, 0.0f, -13.0f};
     a.yaw = 90.0f;
     a.collision = SceneObject::Collision::Box;
+    // The editor's own fields (G899: format 1 left them out, so a shipped game lost its road colours and hidden walls).
+    a.script = "bell.lua";
+    a.label = "Big house";
+    a.group = "Town1/Street";
+    a.tint = {0.62f, 0.62f, 0.64f};
+    a.hidden = true;
     s.objects.push_back(a);
     SceneObject b;
     b.asset = "SM_Env_Grass_01";

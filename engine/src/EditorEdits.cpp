@@ -254,6 +254,9 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
     if (j.contains("hiddenBodies") && j["hiddenBodies"].is_array())
         for (const auto& k : j["hiddenBodies"])
             if (k.is_string()) hiddenBodies.insert(k.get<std::string>());
+    if (j.contains("bakedModels") && j["bakedModels"].is_array())
+        for (const auto& k : j["bakedModels"])
+            if (k.is_string()) bakedModels.insert(k.get<std::string>());
     if (j.contains("movedBodies") && j["movedBodies"].is_object())
         for (const auto& [k, v] : j["movedBodies"].items())
             if (v.is_array() && v.size() == 7 && std::all_of(v.begin(), v.end(), [](const auto& n) { return n.is_number(); }))
@@ -321,6 +324,7 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     if (!removedBodies.empty()) j["removedBodies"] = removedBodies;
     if (!hiddenBodies.empty()) j["hiddenBodies"] = hiddenBodies;
     if (!movedBodies.empty()) j["movedBodies"] = movedBodies;
+    if (!bakedModels.empty()) j["bakedModels"] = bakedModels;
     if (!names.empty()) j["names"] = names;
     if (!icons.empty()) {
         nlohmann::json ic = nlohmann::json::object();
@@ -396,6 +400,22 @@ glm::mat4 composePlacement(const PlacedOverride& p) {
     glm::mat4 m = glm::translate(glm::mat4(1.0f), p.position);
     m = glm::rotate(m, glm::radians(p.yawDegrees), glm::vec3(0, 1, 0));
     return glm::scale(m, p.scale);
+}
+
+bool uprightPlacement(const glm::mat4& m) {
+    const float up = glm::length(glm::vec3(m[1]));
+    return up > 1e-6f && m[1].y / up > 0.99999f; // within about a quarter of a degree of straight up
+}
+
+bool boxCopyPlacement(const glm::vec3& centre, const glm::vec3& halfExtents, const glm::quat& turn, PlacedOverride& out) {
+    const glm::quat q = glm::normalize(turn);
+    if ((q * glm::vec3(0.0f, 1.0f, 0.0f)).y < 0.99999f) return false;
+    const glm::vec3 ahead = q * glm::vec3(0.0f, 0.0f, 1.0f);
+    out = PlacedOverride{};
+    out.position = centre - glm::vec3(0.0f, halfExtents.y, 0.0f); // upright: its bottom is straight below its centre
+    out.yawDegrees = glm::degrees(std::atan2(ahead.x, ahead.z));
+    out.scale = halfExtents * 2.0f;
+    return true;
 }
 
 std::vector<std::pair<uint32_t, bool>> PlayRestore::stop(const std::function<bool(uint32_t, bool&)>& shownNow) {

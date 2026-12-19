@@ -158,7 +158,12 @@ struct SceneObject FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_BREAKABLE = 24,
     VT_FRACTURE_SEED = 26,
     VT_GRAPH_JSON = 28,
-    VT_ID = 30
+    VT_ID = 30,
+    VT_SCRIPT = 32,
+    VT_LABEL = 34,
+    VT_GROUP = 36,
+    VT_TINT = 38,
+    VT_HIDDEN = 40
   };
   const ::flatbuffers::String *asset() const {
     return GetPointer<const ::flatbuffers::String *>(VT_ASSET);
@@ -202,6 +207,21 @@ struct SceneObject FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::String *id() const {
     return GetPointer<const ::flatbuffers::String *>(VT_ID);
   }
+  const ::flatbuffers::String *script() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_SCRIPT);
+  }
+  const ::flatbuffers::String *label() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_LABEL);
+  }
+  const ::flatbuffers::String *group() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_GROUP);
+  }
+  const khy::baked::Vec3 *tint() const {
+    return GetStruct<const khy::baked::Vec3 *>(VT_TINT);
+  }
+  bool hidden() const {
+    return GetField<uint8_t>(VT_HIDDEN, 0) != 0;
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -225,6 +245,14 @@ struct SceneObject FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            verifier.VerifyString(graph_json()) &&
            VerifyOffset(verifier, VT_ID) &&
            verifier.VerifyString(id()) &&
+           VerifyOffset(verifier, VT_SCRIPT) &&
+           verifier.VerifyString(script()) &&
+           VerifyOffset(verifier, VT_LABEL) &&
+           verifier.VerifyString(label()) &&
+           VerifyOffset(verifier, VT_GROUP) &&
+           verifier.VerifyString(group()) &&
+           VerifyField<khy::baked::Vec3>(verifier, VT_TINT, 4) &&
+           VerifyField<uint8_t>(verifier, VT_HIDDEN, 1) &&
            verifier.EndTable();
   }
 };
@@ -275,6 +303,21 @@ struct SceneObjectBuilder {
   void add_id(::flatbuffers::Offset<::flatbuffers::String> id) {
     fbb_.AddOffset(SceneObject::VT_ID, id);
   }
+  void add_script(::flatbuffers::Offset<::flatbuffers::String> script) {
+    fbb_.AddOffset(SceneObject::VT_SCRIPT, script);
+  }
+  void add_label(::flatbuffers::Offset<::flatbuffers::String> label) {
+    fbb_.AddOffset(SceneObject::VT_LABEL, label);
+  }
+  void add_group(::flatbuffers::Offset<::flatbuffers::String> group) {
+    fbb_.AddOffset(SceneObject::VT_GROUP, group);
+  }
+  void add_tint(const khy::baked::Vec3 *tint) {
+    fbb_.AddStruct(SceneObject::VT_TINT, tint);
+  }
+  void add_hidden(bool hidden) {
+    fbb_.AddElement<uint8_t>(SceneObject::VT_HIDDEN, static_cast<uint8_t>(hidden), 0);
+  }
   explicit SceneObjectBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -301,8 +344,17 @@ inline ::flatbuffers::Offset<SceneObject> CreateSceneObject(
     ::flatbuffers::Offset<::flatbuffers::String> breakable = 0,
     uint32_t fracture_seed = 0,
     ::flatbuffers::Offset<::flatbuffers::String> graph_json = 0,
-    ::flatbuffers::Offset<::flatbuffers::String> id = 0) {
+    ::flatbuffers::Offset<::flatbuffers::String> id = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> script = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> label = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> group = 0,
+    const khy::baked::Vec3 *tint = nullptr,
+    bool hidden = false) {
   SceneObjectBuilder builder_(_fbb);
+  builder_.add_tint(tint);
+  builder_.add_group(group);
+  builder_.add_label(label);
+  builder_.add_script(script);
   builder_.add_id(id);
   builder_.add_graph_json(graph_json);
   builder_.add_fracture_seed(fracture_seed);
@@ -315,6 +367,7 @@ inline ::flatbuffers::Offset<SceneObject> CreateSceneObject(
   builder_.add_yaw(yaw);
   builder_.add_position(position);
   builder_.add_asset(asset);
+  builder_.add_hidden(hidden);
   builder_.add_pivot(pivot);
   builder_.add_collision(collision);
   return builder_.Finish();
@@ -335,13 +388,21 @@ inline ::flatbuffers::Offset<SceneObject> CreateSceneObjectDirect(
     const char *breakable = nullptr,
     uint32_t fracture_seed = 0,
     const char *graph_json = nullptr,
-    const char *id = nullptr) {
+    const char *id = nullptr,
+    const char *script = nullptr,
+    const char *label = nullptr,
+    const char *group = nullptr,
+    const khy::baked::Vec3 *tint = nullptr,
+    bool hidden = false) {
   auto asset__ = asset ? _fbb.CreateString(asset) : 0;
   auto pack__ = pack ? _fbb.CreateString(pack) : 0;
   auto texture__ = texture ? _fbb.CreateString(texture) : 0;
   auto breakable__ = breakable ? _fbb.CreateString(breakable) : 0;
   auto graph_json__ = graph_json ? _fbb.CreateString(graph_json) : 0;
   auto id__ = id ? _fbb.CreateString(id) : 0;
+  auto script__ = script ? _fbb.CreateString(script) : 0;
+  auto label__ = label ? _fbb.CreateString(label) : 0;
+  auto group__ = group ? _fbb.CreateString(group) : 0;
   return khy::baked::CreateSceneObject(
       _fbb,
       asset__,
@@ -357,7 +418,12 @@ inline ::flatbuffers::Offset<SceneObject> CreateSceneObjectDirect(
       breakable__,
       fracture_seed,
       graph_json__,
-      id__);
+      id__,
+      script__,
+      label__,
+      group__,
+      tint,
+      hidden);
 }
 
 struct SceneLight FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {

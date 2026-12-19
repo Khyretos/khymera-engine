@@ -589,3 +589,22 @@ TEST(EditorScenes, NewSaveAsAndTheSceneList) {
     const SceneFile back = SceneFile::load((p.dir / "scenes/level-2.scene.json").string());
     EXPECT_TRUE(back.objects.empty());
 }
+
+// G899 (Move into Scene): a script model is found again by its script, its file and where the script put it, to the
+// centimetre, so a script that spawns more or fewer things before it still finds the same one (its "#N" key would move).
+TEST(EditorScenes, AMovedScriptModelIsKnownByWhereItsScriptPutIt) {
+    const std::string key = ScriptModule::bakedModelKey("town1.lua", "SM_Env_Road_01.fbx", glm::vec3(120.344f, 0.02f, -53.1f));
+    EXPECT_EQ(key, "town1.lua SM_Env_Road_01.fbx@12034,2,-5310");
+    EXPECT_EQ(ScriptModule::bakedModelKey("town1.lua", "SM_Env_Road_01.fbx", glm::vec3(120.341f, 0.021f, -53.098f)), key)
+        << "float noise under half a centimetre is the same place";
+    EXPECT_NE(ScriptModule::bakedModelKey("town1.lua", "SM_Env_Road_01.fbx", glm::vec3(120.36f, 0.02f, -53.1f)), key) << "a tile 1.6 cm on";
+    EXPECT_NE(ScriptModule::bakedModelKey("yard.lua", "SM_Env_Road_01.fbx", glm::vec3(120.344f, 0.02f, -53.1f)), key) << "another script's";
+    EXPECT_NE(ScriptModule::bakedModelKey("town1.lua", "SM_Env_Road_02.fbx", glm::vec3(120.344f, 0.02f, -53.1f)), key) << "another model";
+    // With no game running there is nothing a script spawned.
+    TempProject p("baked_project");
+    put(p.dir / "scripts/game.lua", "");
+    ScriptModule scripts((p.dir / "scripts").string());
+    EXPECT_TRUE(scripts.bakeKeyOf(1).empty());
+    EXPECT_FALSE(scripts.modelBakedAway(1));
+    EXPECT_TRUE(scripts.scriptContent("town1.lua").models.empty());
+}

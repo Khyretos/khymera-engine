@@ -14,15 +14,23 @@
 #include "khy/Log.h"
 #include "khy/ProjectHistory.h"
 #include "khy/ScriptVM.h"
+#if KHY_ENABLE_JOLT
+#include "khy/modules/RigidBodyModule.h"
+#endif
 
 #include <lua.h>
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <cstdio>
 #include <filesystem>
+#include <map>
 #include <string>
+#include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace khy {
@@ -103,6 +111,10 @@ bool ScriptModule::openScene(const std::string& name, std::string* why) {
         if (!o.id.empty()) m_placed.ids[key] = o.id;
         if (!o.label.empty()) m_placed.names[key] = o.label;
         if (!o.group.empty()) m_placed.groups[key] = o.group;
+        // Its texture (G899: a road tile moved in from a script keeps its road picture): a path as Save Scene writes it,
+        // or a variant's file name in its pack (the sandbox's scenes).
+        if (!o.texture.empty())
+            m_placed.textures[key] = o.texture.find('/') != std::string::npos || o.pack.empty() ? o.texture : o.pack + "/Textures/" + o.texture;
         PlacedOverride at;
         at.position = o.position;
         at.yawDegrees = o.yaw;
@@ -115,6 +127,7 @@ bool ScriptModule::openScene(const std::string& name, std::string* why) {
             m_placed.ids.erase(key);
             m_placed.names.erase(key);
             m_placed.groups.erase(key);
+            m_placed.textures.erase(key);
             m_sceneRest.objects.push_back(o); // kept in the file: a save never drops what this PC could not show
             log::get("Scripts")->warn("scene {}: {} not placed: {}", name, joinAsset(o), addWhy);
         }
@@ -172,6 +185,7 @@ bool ScriptModule::saveOpenScene(std::string* where, std::string* why) {
         if (auto id = m_placed.ids.find(key); id != m_placed.ids.end()) o.id = id->second;
         if (auto n = m_placed.names.find(key); n != m_placed.names.end()) o.label = n->second;
         if (auto g = m_placed.groups.find(key); g != m_placed.groups.end()) o.group = g->second;
+        if (auto t = m_placed.textures.find(key); t != m_placed.textures.end()) o.texture = t->second; // kept with the scene (G899)
         placed.push_back(std::move(o));
     }
     sf.objects.insert(sf.objects.begin(), placed.begin(), placed.end());
@@ -228,6 +242,110 @@ bool ScriptModule::saveSceneAs(const std::string& name, std::string* where, std:
     std::string w2, e2;
     if (!savePlacedOverrides(&w2, &e2)) log::get("Scripts")->warn("scene {} saved, editor_placed.json not: {}", name, e2);
     return true;
+}
+
+// ---------------------------------------------------------------- G899: a script's level content moved into the scene
+
+std::string ScriptModule::bakedModelKey(const std::string& script, const std::string& modelFile, const glm::vec3& spawnedAt) {
+    std::string key = script + " " + modelFile + "@";
+    for (int i = 0; i < 3; ++i) key += std::to_string(std::lround(spawnedAt[i] * 100.0f)) + (i < 2 ? "," : "");
+    return key; // "town1.lua SM_Env_Road_01.fbx@12034,2,-5310"
+}
+
+std::string ScriptModule::bakeKeyOf(ModelModule::InstanceId instance) const {
+    for (const ModelInstance& m : m_models)
+        if (m.id == instance) return bakeKeyOf(m);
+    return {};
+}
+
+std::string ScriptModule::bakeKeyOf(const ModelInstance& m) const {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    const auto at = m_spawnedAt.find(m.id);
+    if (!models || at == m_spawnedAt.end() || m.source == "editor") return {};
+    return bakedModelKey(std::filesystem::path(m.source).filename().string(),
+                         std::filesystem::path(models->modelPath(models->instanceModel(m.id))).filename().string(), at->second);
+}
+
+void ScriptModule::setModelsBaked(const std::set<std::string>& keys, bool on) {
+    if (keys.empty()) return;
+    for (const std::string& key : keys) {
+        if (on) m_placed.bakedModels.insert(key);
+        else m_placed.bakedModels.erase(key);
+    }
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return;
+    for (const ModelInstance& m : m_models) { // one pass, however many keys (a town's thousand road tiles)
+        if (!keys.count(bakeKeyOf(m))) continue;
+        if (on) {
+            m_bakedAway.insert(m.id);
+            models->setVisible(m.id, false);
+        } else {
+            m_bakedAway.erase(m.id);
+            const auto edit = m_placed.models.find(m.key);
+            models->setVisible(m.id, edit == m_placed.models.end() || edit->second.visible);
+        }
+    }
+    m_assetBodiesCopies = SIZE_MAX; // its asset colliders (interactions.json "body" shapes) go or come back at once
+    syncAssetBodies();
+}
+
+void ScriptModule::setBodiesRemoved(const std::vector<std::string>& keys, bool on) {
+    if (keys.empty()) return;
+    if (on) {
+        m_placed.removedBodies.insert(keys.begin(), keys.end());
+        takeOutRemovedBodies(); // one pass over the bodies for them all
+        return;
+    }
+    for (const std::string& key : keys) setBodyRemoved(key, false);
+}
+
+void ScriptModule::giveSurfaceTo(ModelModule::InstanceId from, const std::string& key) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models || key.empty()) return;
+    const std::string was = placedKey(from);
+    if (auto t = m_placed.textures.find(was); !was.empty() && t != m_placed.textures.end()) m_placed.textures[key] = t->second;
+    else if (const std::string file = models->textureOverride(from); !file.empty()) m_placed.textures[key] = storedTexturePath(file);
+    if (auto p = m_placed.paints.find(was); !was.empty() && p != m_placed.paints.end()) m_placed.paints[key] = p->second;
+}
+
+namespace {
+// The script bodies standing still in the physics now (static, in the world).
+std::unordered_set<uint32_t> staticBodies(Application* app) {
+    std::unordered_set<uint32_t> out;
+#if KHY_ENABLE_JOLT
+    if (auto* rbm = app ? app->getModule<RigidBodyModule>() : nullptr) {
+        std::vector<RigidWorld::BodyBox> boxes;
+        rbm->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+        for (const RigidWorld::BodyBox& b : boxes)
+            if (b.motion == RigidWorld::Motion::Static) out.insert(b.id);
+    }
+#else
+    (void)app;
+#endif
+    return out;
+}
+} // namespace
+
+ScriptModule::ScriptContent ScriptModule::scriptContent(const std::string& file) const {
+    ScriptContent out;
+    auto mine = [&file](const std::string& source) { return !file.empty() && std::filesystem::path(source).filename().string() == file; };
+    for (const ModelInstance& m : m_models)
+        if (m.source != "editor" && mine(m.source) && !m_bakedAway.count(m.id)) out.models.push_back(m.id);
+    const std::unordered_set<uint32_t> still = staticBodies(m_app);
+    for (const Body& b : m_bodies)
+        if (mine(b.source) && still.count(b.id) && !bodyTakenOut(b.id)) out.bodies.push_back(b.id);
+    return out;
+}
+
+std::vector<std::pair<std::string, size_t>> ScriptModule::scriptsWithContent() const {
+    std::map<std::string, size_t> count;
+    for (const ModelInstance& m : m_models)
+        if (m.source != "editor" && !m_bakedAway.count(m.id)) ++count[std::filesystem::path(m.source).filename().string()];
+    const std::unordered_set<uint32_t> still = staticBodies(m_app);
+    for (const Body& b : m_bodies)
+        if (still.count(b.id) && !bodyTakenOut(b.id)) ++count[std::filesystem::path(b.source).filename().string()];
+    count.erase("");
+    return { count.begin(), count.end() };
 }
 
 void ScriptModule::runSceneSwitch() {

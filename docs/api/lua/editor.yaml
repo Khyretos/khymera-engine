@@ -31,6 +31,14 @@ functions:
   - {name: inst, type: InstanceId, doc: "The model"}
   returns: [{name: ok, type: boolean, doc: "It moved (or already rested there)"}]
   errors: ["not a model"]
+- name: moveIntoScene
+  tip: Makes a script's models and static boxes the scene's own, editable copies.
+  doc: File > Move Script Content into Scene (G899). The editor places a copy of each model and static box the script made (boxes as the scene_box prefab, sized and tinted), and keeps the script's own unseen and without a collider, found again every run by where the script put them. What the script moves, shows or animates stays with it. With no file, the picked things (the Scene tree's Move into Scene). One undo step; Save keeps it.
+  params:
+  - {name: file, type: string, optional: true, doc: "The script file, as \"town1.lua\"; nil for the picked things"}
+  returns:
+  - {name: moved, type: integer, doc: "How many copies were made"}
+  - {name: note, type: string, doc: "What moved, and what stayed with its maker and why"}
 - name: duplicate
   tip: Copies a model beside itself, as Ctrl+D does; kept by Save.
   doc: A copy one width to the right (snapped), in the same group. Models made in code (no file) can't be copied.

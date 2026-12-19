@@ -6,6 +6,7 @@
 #include "khy/EditorIcons.h"
 
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include <gtest/gtest.h>
 
 #include <filesystem>
@@ -87,6 +88,56 @@ TEST(EditorEdits, APlacementComesApartAndBackTogether) {
     EXPECT_NEAR(q.yawDegrees, 120.0f, 1e-3f);
     EXPECT_NEAR(q.scale.x, 2.0f, 1e-5f);
     EXPECT_NEAR(q.scale.z, 0.5f, 1e-5f);
+}
+
+// G899 (Move into Scene): a script's static box becomes a copy of a 1 m cube whose origin is the middle of its bottom.
+TEST(EditorEdits, AScriptBoxBecomesACubeCopyStandingWhereTheBoxStood) {
+    const glm::vec3 centre(10.0f, 0.25f, -4.0f), half(3.0f, 0.25f, 20.0f);
+    const glm::quat turn = glm::angleAxis(glm::radians(30.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+    PlacedOverride p;
+    ASSERT_TRUE(khy::boxCopyPlacement(centre, half, turn, p));
+    EXPECT_NEAR(p.position.y, 0.0f, 1e-5f) << "its bottom, half its height below the centre";
+    EXPECT_NEAR(p.yawDegrees, 30.0f, 1e-3f);
+    EXPECT_NEAR(p.scale.x, 6.0f, 1e-5f);
+    EXPECT_NEAR(p.scale.z, 40.0f, 1e-5f);
+    const glm::mat4 m = khy::composePlacement(p);
+    // The cube's middle and a top corner land where the box's are.
+    const glm::vec3 mid = glm::vec3(m * glm::vec4(0.0f, 0.5f, 0.0f, 1.0f));
+    const glm::vec3 corner = glm::vec3(m * glm::vec4(0.5f, 1.0f, 0.5f, 1.0f));
+    const glm::vec3 boxCorner = centre + turn * half;
+    for (int i = 0; i < 3; ++i) {
+        EXPECT_NEAR(mid[i], centre[i], 1e-4f);
+        EXPECT_NEAR(corner[i], boxCorner[i], 1e-4f);
+    }
+    EXPECT_TRUE(khy::uprightPlacement(m));
+    // A tilted box (the pond's ramp) can't stand as a copy with a yaw only: refused, and `out` left as it was.
+    PlacedOverride untouched;
+    untouched.position = { 7.0f, 7.0f, 7.0f };
+    const glm::quat ramp = glm::angleAxis(glm::radians(16.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+    EXPECT_FALSE(khy::boxCopyPlacement(centre, half, ramp, untouched));
+    EXPECT_FLOAT_EQ(untouched.position.x, 7.0f);
+    EXPECT_FALSE(khy::uprightPlacement(glm::rotate(glm::mat4(1.0f), glm::radians(5.0f), glm::vec3(0.0f, 0.0f, 1.0f))));
+}
+
+// G899: the script models moved into the scene are saved by their bake keys, and an older file has none.
+TEST(EditorEdits, ModelsMovedIntoTheSceneReadBack) {
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_editor_baked_test";
+    std::filesystem::remove_all(dir);
+    const std::filesystem::path file = EditorOverrides::fileIn(dir);
+    EditorOverrides out;
+    out.bakedModels = { "town1.lua SM_Env_Road_01.fbx@12034,2,-5310", "town1.lua SM_Env_Tree_02.fbx@-50,0,75" };
+    out.removedBodies = { "1200,-25,300,300,25,2000," };
+    std::string error;
+    ASSERT_TRUE(out.save(file, &error)) << error;
+    EditorOverrides in;
+    ASSERT_TRUE(in.load(file, &error)) << error;
+    EXPECT_EQ(in.bakedModels, out.bakedModels);
+    EXPECT_EQ(in.removedBodies, out.removedBodies);
+    std::ofstream(file) << R"({"models": {}})";
+    EditorOverrides older;
+    ASSERT_TRUE(older.load(file, &error)) << error;
+    EXPECT_TRUE(older.bakedModels.empty());
+    std::filesystem::remove_all(dir);
 }
 
 TEST(EditorEdits, SavedPlacementsReadBackAndABadFileIsRefused) {

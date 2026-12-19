@@ -44,11 +44,11 @@
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
-   "count": 19
+   "count": 20
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 132
+   "count": 133
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 630,
+ "count": 632,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1400,6 +1400,10 @@
   ],
   "G839": [
    "editor/count-list-room-in-the-rows-it-draws"
+  ],
+  "G899": [
+   "assets/baked-scenes-dropped-the-editors-fields",
+   "editor/a-scripts-level-moves-into-the-scene-by-place"
   ],
   "M2": [
    "feel/game-vision"
@@ -5098,6 +5102,36 @@
    "words": 245
   },
   {
+   "id": "assets/baked-scenes-dropped-the-editors-fields",
+   "title": "A baked scene (.kkb) dropped tint, hidden, name, group and script: format 2 keeps them",
+   "area": "assets",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "scene",
+    "bake",
+    "flatbuffers",
+    "editor",
+    "shipped-game"
+   ],
+   "what": "The editor saves each thing's tint, hidden, name, group and own script in scenes/*.scene.json, but engine/schemas/scene.fbs never had them. A shipped game reads only the .kkb, so tinted roads came out white and hidden invisible walls showed. Scenes also lost a copy's texture on Save Scene.",
+   "why": "G899 moves script levels (tinted road and pavement boxes, invisible walls) into scenes; a shipped KD would have shown them wrong.",
+   "how": "scene.fbs objects get script, label, group, tint, hidden at the table's end; SceneBake writes and reads them; kSceneBakeVersion 2 makes older bakes stale (the text is read). saveOpenScene writes m_placed.textures into o.texture, openScene reads it back, SceneLoader matches a texture by file name.",
+   "purpose": "Every field the text scene has must be in the bake; tests/test_scene_bake.cpp EveryFieldSurvives sets every field, editor ones too.",
+   "source": "EDITOR G899, 19 Dec",
+   "proof": [
+    "engine/schemas/scene.fbs",
+    "engine/src/SceneBake.cpp",
+    "tests/test_scene_bake.cpp"
+   ],
+   "path": "assets/baked-scenes-dropped-the-editors-fields.md",
+   "words": 43
+  },
+  {
    "id": "assets/city-offices-are-quarter-pieces",
    "title": "POLYGON City's office files are a quarter of the tower; four turned copies make it",
    "area": "assets",
@@ -8569,6 +8603,37 @@
    "how": "In the Assets view a click on a model that is in the scene picks that copy: the Asset panel shows it with its axes and grips at once. A model not in the scene shows its picture and Put one in the scene to set it up (placed in the middle of the view and picked; Ctrl+Z takes it away, the settings stay with the model).",
    "path": "editor/a-picked-asset-shows-its-model-and-grips.md",
    "words": 36
+  },
+  {
+   "id": "editor/a-scripts-level-moves-into-the-scene-by-place",
+   "title": "Move into Scene: a script's level becomes editor copies, found again by place",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "scene",
+    "level",
+    "bake",
+    "kreative-destruction"
+   ],
+   "what": "A level a script builds every run (KD town 1 roads, pavements, trees, tiles) could only be hidden in the editor. Move into Scene places an editor copy of each static model and box in the scene and keeps the script's own unseen with no collider, so the script still works. The originals are found each run by script, model file and spawn place in cm, not spawn number.",
+   "why": "Kees 19 Dec: everything in a level must be editable in the editor, level content in level files; he could not rebuild the KD street with more Synty.",
+   "how": "ScriptModule keeps where models.spawn put each model (m_spawnedAt) and editor_placed.json bakedModels keys \"town1.lua SM_Env_Road_01.fbx@x,y,z\" (cm); a spawn with such a key is hidden and skipped by asset colliders, the tree and models.visible. Static boxes go through removedBodies and become scene_box prefab copies (white 1 m cube, collider, scale = size, tint = colour, hidden = invisible wall). What the script moves, shows, animates, holds or nests (m_drivenModels), tilted boxes, glass and other shapes stay. Scenes now keep each copy's texture; .kkb format 2 keeps tint, hidden, name, group and script.",
+   "source": "EDITOR plan 19 Dec (editor level plan, part a2)",
+   "proof": [
+    "engine/src/modules/EditorScenesUi.cpp",
+    "engine/src/modules/ScriptEditorScenes.cpp",
+    "tests/test_editor_edits.cpp",
+    "tests/test_ids.cpp",
+    "tests/test_scene_bake.cpp"
+   ],
+   "path": "editor/a-scripts-level-moves-into-the-scene-by-place.md",
+   "words": 155
   },
   {
    "id": "editor/a-shortcut-the-menu-shows-is-bound",

@@ -191,7 +191,8 @@ LoadedScene place(const SceneFile& scene, const AssetCatalog& catalog, ModelModu
             const CatalogAsset* asset = findAsset(catalog, o, scene);
             if (const CatalogPack* pack = asset ? catalog.pack(asset->pack) : nullptr)
                 for (const std::string& v : pack->textureVariants)
-                    if (std::filesystem::path(v).filename() == o.texture) { texture = v; break; }
+                    // by its file name: the editor's Save Scene writes the path it keeps ("POLYGON_Town/Textures/x.png", G899)
+                    if (std::filesystem::path(v).filename() == std::filesystem::path(o.texture).filename()) { texture = v; break; }
             if (texture.empty())
                 log::get("Scene")->warn("scene '{}': texture '{}' for '{}' isn't in its pack; using the model's own", scene.name, o.texture, o.asset);
         }

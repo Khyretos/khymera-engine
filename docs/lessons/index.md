@@ -419,7 +419,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Wave Function Collapse builds worlds from kit pieces](world/wfc-builds-from-kit-pieces.md) | technique | 162 | Kees wants dungeons, town blocks, rooms and clutter made from Synty kit pieces, different every seed, without hand-placing them. |
 | [Wild animals that read as alive](world/wild-animals-that-read-as-alive.md) | technique | earlier | A few hundred animals round a town with a day, a reason for each move, grazing and kills. |
 
-### assets (19)
+### assets (20)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -428,6 +428,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A project names the pictures its models never name, so its own art copy has them](assets/a-project-names-the-pictures-its-models-never-name.md) | fix | G246 | Pet Companion drew every pet with the wrong pictures (G246). Its assets/ copy (and the farm demo's) was gathered on 22 Nov and holds the dog file and clips but not one POLYGON_Dogs picture. |
 | [Exports ran on stand-in blocks: their packs are in the runtime folder](assets/an-exports-packs-are-in-its-runtime-folder.md) | fix | 196c | Five exported games logged 'asset catalog: 0 assets' while their folders held the pack models; the dungeon ran on plain blocks. |
 | [Store weapons render grey: find renamed textures by their words, bake ID-mask colours](assets/bake-id-mask-materials-and-find-renamed-textures.md) | fix | 202b | The Polytope swords rendered plain grey in the spar. The FBX names 'PT_Medieval_Weapons_Texture_01_mask.png' in the author's old folder; the pack ships 'PT_Weapons_Texture_01_mask.png' in another, and that file is only an ID mask: the colours live in the material. |
+| [A baked scene (.kkb) dropped tint, hidden, name, group and script: format 2 keeps them](assets/baked-scenes-dropped-the-editors-fields.md) | fix | G899 | The editor saves each thing's tint, hidden, name, group and own script in scenes/*.scene.json, but engine/schemas/scene.fbs never had them. A shipped game reads only the .kkb, so tinted roads came out white and hidden invisible walls showed. Scenes also lost a copy's texture on Save Scene. |
 | [POLYGON City's office files are a quarter of the tower; four turned copies make it](assets/city-offices-are-quarter-pieces.md) | fix | 156h, 162b | The world builder's and the town's offices stood as two loose glass walls meeting at a right angle. Each POLYGON_City_SourceFiles office file (SM_Bld_OfficeSquare_01, SM_Bld_OfficeOld_Large_01, their Base, Floor and Roof) holds one quarter: two walls and a corner, from the pivot out to +x and -z, the pivot at the tower's middle. |
 | [A model finds its pack's Textures folder however deep it sits](assets/find-a-packs-textures-from-deep-in-it.md) | fix | 221 | Demos with Synty models logged 'texture not found': the FBX names the artist's drive (U:\Dropbox\SyntyStudios\...), and the loader only looked beside the model and one folder up, while a Synty pack keeps models in Models/<kind>/ and images in Textures/ (and Textures/<kind>/) at its root. |
 | [Find a pack's model by its name, numbers and variant letters included](assets/find-pack-models-by-name-with-their-variant-letters.md) | fix | 202 | After 175b the sparring hall still showed the Synty sword: Polytope's meshes are named PT_Sword_01_a (_b, _c), and unity:<pack>/PT_Sword only accepted digits after the name. |
@@ -443,7 +444,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (132)
+### editor (133)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -555,6 +556,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Where a tool hangs on the hip is dragged in the scene, not typed](editor/where-a-tool-hangs-is-dragged-in-the-scene.md) | fix | G293 | The Holding tab set a worn tool's belt loop only as two numbers (Loop below top, Out from hip). Kees wants to see and place where a tool sits when it is put away, like the grip, by eye in the scene. |
 | [The editor camera zooms by the real distance, and F works anywhere](editor/zoom-follows-what-you-look-at.md) | fix | 158 | Zoomed far out, the wheel barely moved the camera back in (it felt stuck); F only framed the pick while the mouse was over the scene view; the console was hard to read and its lines could not be copied; a pick from the scene did not put its row in the middle of the tree; the top level's guide line ran through its children's arrows and dashes ended at different gaps before icons. |
 | [A picked asset shows its model and grips in the Asset panel](editor/a-picked-asset-shows-its-model-and-grips.md) | technique | rule | Kees, 4 Dec (E10): selecting a prop in the asset viewer should show its 3D model with the grip settings editable right there, not only in Inspector > Interactions. |
+| [Move into Scene: a script's level becomes editor copies, found again by place](editor/a-scripts-level-moves-into-the-scene-by-place.md) | technique | G899 | A level a script builds every run (KD town 1 roads, pavements, trees, tiles) could only be hidden in the editor. Move into Scene places an editor copy of each static model and box in the scene and keeps the script's own unseen with no collider, so the script still works. The originals are found each run by script, model file and spawn place in cm, not spawn number. |
 | [A style's grip on the handle takes the gizmo in the Weapon Styles view](editor/a-styles-grip-takes-the-gizmo.md) | technique | rule | Kees's per-style grip (At and Turn under Grip on the handle) was typed numbers only, while the other hand, the free hand and the elbows already took the gizmo when their numbers were clicked. |
 | [The assistant's conversations are tabs under the model picker; a double-click names one](editor/assistant-conversations-are-tabs.md) | technique | rule | Kees, 4 Dec: conversation tabs under the AI picker, double-click a tab to rename it. Earlier conversations were only in the History list. |
 | [Data-driven picture blocks, and stale objects after a killed build](editor/data-driven-picture-blocks.md) | technique | earlier | Visual scripting blocks described by data; a killed build left stale objects. |

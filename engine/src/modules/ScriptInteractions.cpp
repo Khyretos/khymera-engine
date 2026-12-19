@@ -342,6 +342,7 @@ void ScriptModule::syncAssetBodies() {
             for (const ModelModule::InstanceId id : models->instanceIds()) {
                 const interact::Entry* e = interactionsOf(id);
                 if (!e || !e->firstOf(interact::ShapeKind::Body) || carried(glm::vec3(models->transform(id)[3]))) continue;
+                if (m_bakedAway.count(id)) continue; // G899: moved into the scene, its copy there has the colliders
                 AssetBodies a;
                 a.instance = id;
                 a.at = models->transform(id);

@@ -78,6 +78,14 @@ change that older bakes can't be read with, raise `kSceneBakeVersion` in
 `engine/src/SceneBake.cpp`. Every older bake then counts as stale, and the
 text is read until you bake again.
 
+Format 2 (G899) added the editor's own fields to each object: `script`,
+`label`, `group`, `tint` and `hidden`. Format 1 dropped them without a
+word, so a shipped game lost its tinted roads and showed its invisible
+walls. The format was raised so those bakes count as stale. The reader's new
+parts were written by hand, the way `flatc` writes them. Running
+`regen_schemas.sh` should change nothing; if it changes the reader, commit
+its output.
+
 ## Why FlatBuffers
 
 It reads in place (no parse step), verifies untrusted input, keeps old files

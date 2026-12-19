@@ -6,16 +6,33 @@
 
 #include "../ProjectList.h"
 #include "khy/Application.h"
+#include "khy/AssetIds.h"
+#include "khy/EditorEdits.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
 #include "khy/GameManifest.h"
 #include "khy/Gui.h"
 #include "khy/Log.h"
+#include "khy/Prefab.h"
+#include "khy/Uuid.h"
 #include "khy/Window.h"
+#include "khy/modules/ModelModule.h"
 #include "khy/modules/ScriptModule.h"
+#include "khy/net/ScriptSpawns.h"
+#if KHY_ENABLE_JOLT
+#include "khy/modules/RigidBodyModule.h"
+#endif
 
 #include <cstdio>
+#include <filesystem>
+#include <map>
+#include <memory>
+#include <set>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+#include <vector>
 
 namespace khy {
 
@@ -112,6 +129,25 @@ void EditorModule::sceneMenuItems() {
     if (ui::menuItem(tb::FileExport, "Save Scene As...", nullptr, false,
                      "Save what is placed now as a scene under a new name in scenes/. That scene is the open one from then on."))
         sceneRequest("saveas", "");
+    // G899: a script's whole level content (its models and static boxes) into the scene, to edit it there.
+    if (ui::beginMenu(tb::FileImport, "Move Script Content into Scene",
+                      "A script's models and static boxes become the scene's own things: delete, move and swap them like anything placed "
+                      "here (the script's own are kept unseen, so it still works). What a script moves or animates stays with it.")) {
+        const std::vector<std::pair<std::string, size_t>> files = scripts ? scripts->scriptsWithContent() : std::vector<std::pair<std::string, size_t>>{};
+        if (files.empty()) gui::textDisabled("No script has placed models or static boxes.");
+        for (const auto& [file, count] : files) {
+            const std::string label = file + " (" + std::to_string(count) + ")";
+            if (ui::menuItem(tb::FileCode, label.c_str(), nullptr, false,
+                             ("Move what " + file + " placed into the " + (open.empty() ? std::string("editor's placed things") : "scene " + open) +
+                              ". One undo step; Save (Ctrl+S) keeps it.").c_str())) {
+                std::string msg;
+                moveScriptIntoScene(file, &msg);
+                m_status = msg;
+                m_statusUntil = float(gui::time()) + 12.0f;
+            }
+        }
+        gui::endMenu();
+    }
     if (!open.empty()) {
         const std::string start = scripts ? currentProjectManifest(scripts->projectFolder()).startScene : std::string();
         if (ui::menuItem(tb::PlayerPlay, "Start the Game Here", nullptr, start == open,
@@ -213,6 +249,229 @@ void EditorModule::scenePopups() {
         if (ui::button(tb::X, "Cancel", "Close without a new scene.")) gui::closeCurrentPopup();
         gui::endPopup();
     }
+}
+
+// ---------------------------------------------------------------- G899: Move into Scene
+
+std::string EditorModule::sceneBoxPrefab(std::string* why) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || scripts->projectFolder().empty()) {
+        if (why) *why = "open a project first (File > Open Project): the scene's boxes are a prefab in its folder";
+        return {};
+    }
+    constexpr const char* kName = "scene_box";
+    prefab::Library& lib = scripts->prefabs();
+    lib.refresh();
+    if (lib.get(kName)) return std::string("prefab:") + kName;
+    prefab::Prefab p;
+    p.name = kName;
+    p.shape.kind = "cube";
+    p.shape.size = glm::vec3(1.0f);
+    p.shape.hasColour = true;
+    p.shape.colour = glm::vec3(1.0f); // white: each copy's tint is its colour
+    p.model = std::string("assets/shapes/") + kName + ".obj";
+    p.collider.on = true; // a collider alone: a static body (a road, a pavement, an invisible wall)
+    p.collider.shape = prefab::ColliderShape::Box;
+    p.collider.autoFit = true;
+    p.collider.halfSize = glm::vec3(0.5f);
+    p.collider.center = glm::vec3(0.0f, 0.5f, 0.0f);
+    p.about = "The boxes a script made (physics.box), moved into the scene with Move into Scene: a white 1 m cube with a collider, "
+              "its origin the middle of its bottom. Each copy is sized by its scale and coloured by its tint; a hidden copy is an "
+              "invisible wall that still collides.";
+    p.id = Uuid::make().str();
+    std::string err;
+    if (!scripts->writeShapeModel(p, &err) || !lib.save(p, &err)) {
+        if (why) *why = err;
+        return {};
+    }
+    if (!assetids::write(lib.fileOf(kName), *Uuid::parse(p.id))) log::get(name())->warn("could not write the id file beside {}", kName);
+    lib.refresh();
+    ++m_projectFilesSerial;
+    return std::string("prefab:") + kName;
+}
+
+size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* note) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto say = [note](const std::string& m) {
+        if (note) *note = m;
+        return size_t(0);
+    };
+    if (!scripts || !models) return say("Move into Scene needs the game's scripts and models running.");
+    // What stays with its maker, and why: counted for the note.
+    std::map<std::string, size_t> left;
+    // One copy to make: its key, asset and place, and what it stands for (a script model's bake key, a body's key).
+    struct Copy {
+        std::string asset, group;
+        PlacedOverride at;
+        std::string baked, body;              // the script model's bake key, or the static box's body key
+        ModelModule::InstanceId from = 0;     // the script model (its texture and name go to the copy)
+    };
+    std::vector<Copy> copies;
+    std::unordered_set<uint32_t> seenModels, seenBodies;
+    std::string boxAsset, boxWhy;
+#if KHY_ENABLE_JOLT
+    std::unordered_map<uint32_t, RigidWorld::BodyBox> boxes;
+    if (auto* rbm = m_app->getModule<RigidBodyModule>()) {
+        std::vector<RigidWorld::BodyBox> all;
+        rbm->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), all);
+        for (const RigidWorld::BodyBox& b : all) boxes[b.id] = b;
+    }
+#endif
+    for (const Item& it : items) {
+        if (it.kind == Item::Kind::Model) {
+            if (!seenModels.insert(it.id).second) continue;
+            const std::string key = scripts->placedKey(it.id);
+            if (key.empty()) { ++left["made by the game's C++"]; continue; }
+            if (scripts->isEditorKey(key)) continue; // the scene's already
+            const std::string bakeKey = scripts->bakeKeyOf(it.id);
+            const std::string asset = scripts->assetOf(it.id);
+            if (scripts->modelBakedAway(it.id)) continue;
+            if (bakeKey.empty()) { ++left["placed by a generator or a prefab"]; continue; }
+            if (scripts->prefabOf(it.id)) { ++left["placed by a generator or a prefab"]; continue; }
+            if (scripts->modelDriven(it.id) || !scripts->placedParent(key).empty()) { ++left["moved, shown or animated by its script"]; continue; }
+            if (!models->instanceVisible(it.id)) { ++left["hidden"]; continue; }
+            const glm::mat4 m = models->transform(it.id);
+            if (!uprightPlacement(m)) { ++left["tilted"]; continue; }
+            if (asset.empty()) { ++left["its file is not in the game's folder or a pack"]; continue; }
+            Copy c;
+            c.asset = asset;
+            c.at = decomposePlacement(m);
+            c.at.tint = models->instanceTint(it.id);
+            c.at.visible = true;
+            c.group = models->group(it.id);
+            c.baked = bakeKey;
+            c.from = it.id;
+            copies.push_back(std::move(c));
+        } else if (it.kind == Item::Kind::Body) {
+            if (!seenBodies.insert(it.id).second) continue;
+#if KHY_ENABLE_JOLT
+            ScriptModule::ScriptBodyInfo info;
+            const auto box = boxes.find(it.id);
+            if (!scripts->scriptBody(it.id, info)) { ++left["made by the game's C++"]; continue; }
+            if (box == boxes.end() || box->second.motion != RigidWorld::Motion::Static || scripts->bodyTakenOut(it.id)) { ++left["not standing still"]; continue; }
+            if (scripts->bodyBreakable(it.id)) { ++left["a breakable's piece"]; continue; }
+            if (!info.box) { ++left["a sphere, capsule or wedge"]; continue; }
+            if (info.look == script_net::BodySpawn::Glass) { ++left["glass"]; continue; }
+            auto* rbm = m_app->getModule<RigidBodyModule>();
+            if (rbm && rbm->world().surface(it.id).layers != 1u) { ++left["on a collision layer of its own"]; continue; }
+            Copy c;
+            if (!boxCopyPlacement(box->second.center, box->second.halfExtents, box->second.rotation, c.at)) { ++left["tilted"]; continue; }
+            if (boxAsset.empty() && boxWhy.empty()) boxAsset = sceneBoxPrefab(&boxWhy);
+            if (boxAsset.empty()) { ++left["no scene box prefab (" + boxWhy + ")"]; continue; }
+            c.asset = boxAsset;
+            c.at.tint = info.color;
+            c.body = scripts->bodyKey(it.id);
+            // an invisible wall stays one, and still collides; so does a box hidden in the editor
+            c.at.visible = info.look != script_net::BodySpawn::Hidden && !scripts->bodyHidden(c.body);
+            c.group = std::filesystem::path(info.source).filename().string() + " boxes";
+            copies.push_back(std::move(c));
+#else
+            ++left["physics is off in this build"];
+#endif
+        }
+    }
+    if (copies.empty()) {
+        std::string why;
+        for (const auto& [what, n] : left) why += (why.empty() ? "" : ", ") + std::to_string(n) + " " + what;
+        return say(why.empty() ? "Nothing to move: pick models or static boxes a script made (or use File > Move Script Content into Scene)."
+                               : "Nothing moved: " + why + ".");
+    }
+    // The copies, made one by one so each gets a key of its own; what they stand for is baked away.
+    struct Made {
+        std::string key, asset, group, baked, body;
+        PlacedOverride at;
+        std::string label; // the script model's name (models.name or one given in the tree)
+    };
+    auto made = std::make_shared<std::vector<Made>>();
+    size_t boxesMoved = 0, modelsMoved = 0;
+    for (const Copy& c : copies) {
+        const bool isBox = !c.body.empty();
+        Made m{ scripts->newEditorKey(), c.asset, c.group, c.baked, c.body, c.at, c.from ? models->name(c.from) : std::string() }; // one key each
+        if (!m.group.empty()) scripts->setPlacedGroup(m.key, m.group);
+        if (!m.label.empty()) scripts->setPlacedName(m.key, m.label);
+        if (c.from) scripts->giveSurfaceTo(c.from, m.key);
+        std::string why;
+        if (!scripts->addEditorModel(m.key, m.asset, m.at, &why)) {
+            scripts->setPlacedGroup(m.key, "");
+            scripts->setPlacedName(m.key, "");
+            ++left["not placed (" + why + ")"];
+            continue;
+        }
+        (isBox ? boxesMoved : modelsMoved) += 1;
+        made->push_back(std::move(m));
+    }
+    if (made->empty()) {
+        std::string why;
+        for (const auto& [what, n] : left) why += (why.empty() ? "" : ", ") + std::to_string(n) + " " + what;
+        return say("Nothing moved: " + why + ".");
+    }
+    // What they stand for goes all at once (one pass over the script's models and the physics, not one per copy).
+    auto bakedKeys = std::make_shared<std::set<std::string>>();
+    auto bodyKeys = std::make_shared<std::vector<std::string>>();
+    for (const Made& m : *made) {
+        if (!m.baked.empty()) bakedKeys->insert(m.baked);
+        if (!m.body.empty()) bodyKeys->push_back(m.body);
+    }
+    scripts->setModelsBaked(*bakedKeys, true);
+    scripts->setBodiesRemoved(*bodyKeys, true);
+    m_hasSelection = false;
+    m_alsoPicked.clear();
+    m_frameItemsValid = false;
+    auto undo = [this, made, bakedKeys, bodyKeys] {
+        auto* s = m_app->getModule<ScriptModule>();
+        if (!s) return;
+        for (const Made& m : *made) {
+            s->removeEditorModel(m.key);
+            s->setPlacedName(m.key, "");
+        }
+        s->setModelsBaked(*bakedKeys, false);
+        s->setBodiesRemoved(*bodyKeys, false);
+        m_hasSelection = false;
+        m_frameItemsValid = false;
+    };
+    auto redo = [this, made, bakedKeys, bodyKeys] {
+        auto* s = m_app->getModule<ScriptModule>();
+        if (!s) return;
+        for (const Made& m : *made) {
+            if (!m.group.empty()) s->setPlacedGroup(m.key, m.group);
+            if (!m.label.empty()) s->setPlacedName(m.key, m.label);
+            s->addEditorModel(m.key, m.asset, m.at);
+        }
+        s->setModelsBaked(*bakedKeys, true);
+        s->setBodiesRemoved(*bodyKeys, true);
+        m_hasSelection = false;
+        m_frameItemsValid = false;
+    };
+    m_undo.push({ "Move " + std::to_string(made->size()) + " things into the scene", undo, redo });
+    std::string msg = "Moved " + std::to_string(modelsMoved) + " model(s) and " + std::to_string(boxesMoved) + " box(es) into " +
+                      (scripts->openSceneName().empty() ? std::string("the editor's placed things (File > Save Scene As puts them in a scene file)")
+                                                        : "the scene " + scripts->openSceneName()) +
+                      ": delete, move and swap them like anything placed here; Save (Ctrl+S) keeps it, Ctrl+Z takes it back.";
+    std::string stays;
+    for (const auto& [what, n] : left) stays += (stays.empty() ? "" : ", ") + std::to_string(n) + " " + what;
+    if (!stays.empty()) msg += " Left with their maker: " + stays + ".";
+    log::get(name())->info("move into scene: {}", msg);
+    if (note) *note = msg;
+    return made->size();
+}
+
+size_t EditorModule::moveScriptIntoScene(const std::string& file, std::string* note) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) {
+        if (note) *note = "Move into Scene needs the game's scripts running.";
+        return 0;
+    }
+    const ScriptModule::ScriptContent c = scripts->scriptContent(file);
+    std::vector<Item> items;
+    items.reserve(c.models.size() + c.bodies.size());
+    for (const ModelModule::InstanceId id : c.models) items.push_back({ Item::Kind::Model, uint32_t(id), {} });
+    for (const uint32_t id : c.bodies) items.push_back({ Item::Kind::Body, id, {} });
+    if (items.empty()) {
+        if (note) *note = file + " has made no models or static boxes that are still in the scene.";
+        return 0;
+    }
+    return moveIntoScene(items, note);
 }
 
 } // namespace khy

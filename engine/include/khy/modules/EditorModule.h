@@ -569,6 +569,13 @@ private:
     void sceneRequest(const std::string& action, const std::string& target, bool keepStart = false); // "open", "new", "saveas"; keepStart: game.json's startScene stays
     void sceneRun();                   // the asked open, new or save as, now
     void sceneChangedUnderUs();        // another scene opened: the undo steps and the selection go
+    // G899 Move into Scene (EditorScenesUi.cpp): a script's models and static boxes become the scene's own things (editor
+    // copies: delete, move, swap and save them like anything placed here), and the script's own are baked away (unseen, no
+    // collider, kept for the script). One undo step. What the script drives (moves, shows, animates), tilted boxes, glass,
+    // other shapes and the game's C++ models stay with their maker; `note` says how many and why. Returns how many moved.
+    size_t moveIntoScene(const std::vector<Item>& items, std::string* note);
+    size_t moveScriptIntoScene(const std::string& file, std::string* note); // everything one script file ("town1.lua") made
+    std::string sceneBoxPrefab(std::string* why);                          // "prefab:scene_box", made once: a white 1 m cube with a collider
     std::string m_sceneAction, m_sceneTarget, m_sceneProblem, m_scenePopup, m_sceneSeen, m_gameTitle, m_titleShown;
     bool m_sceneKeepStart = false; // the asked open leaves game.json's startScene alone (a Studio interaction scene is for trying, not the game's start)
     char m_sceneName[64] = {};

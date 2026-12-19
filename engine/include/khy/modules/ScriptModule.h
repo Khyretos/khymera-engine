@@ -382,6 +382,29 @@ public:
     std::filesystem::path sceneFileOf(const std::string& name) const;   // <project>/scenes/<name>.scene.json
     std::vector<std::string> projectScenes() const;                     // the project's scenes, by name, A to Z
     static bool validSceneName(const std::string& name);                // letters, digits, _ and -; not empty
+    // A script's level content moved into the scene (G899, the editor's Move into Scene, EditorSceneMove.cpp): the editor
+    // places its own copy of a script's model, and the script's model is "baked away": not drawn, no collider, its id kept
+    // so the script still works. Found again on every run by its script, model file and where the script put it (cm), not
+    // by spawn order: a script that spawns more or fewer things before it still finds the same model. Saved in
+    // editor_placed.json "bakedModels". A script's static boxes go the same way through setBodyRemoved.
+    static std::string bakedModelKey(const std::string& script, const std::string& modelFile, const glm::vec3& spawnedAt);
+    std::string bakeKeyOf(ModelModule::InstanceId instance) const; // "" for a model no script spawned with models.spawn
+    void setModelsBaked(const std::set<std::string>& keys, bool on); // every script model with one of these keys: away (on) or back
+    bool modelBakedAway(ModelModule::InstanceId instance) const { return m_bakedAway.count(instance) != 0; } // its copy is in the scene now
+    // A script model its script moved, showed, hid, animated, held or nested after spawning it (models.move, aim, visible,
+    // play, hold, setParent): its script drives it, so a copy in the scene would not follow. Move into Scene leaves it.
+    bool modelDriven(ModelModule::InstanceId instance) const { return m_drivenModels.count(instance) != 0; }
+    // What one script file ("town1.lua") made that Move into Scene can take: its models and its static bodies, and the files
+    // that made any, A to Z, with how many things each.
+    struct ScriptContent {
+        std::vector<ModelModule::InstanceId> models;
+        std::vector<uint32_t> bodies;
+    };
+    ScriptContent scriptContent(const std::string& file) const;               // what that file made, still in the scene
+    std::vector<std::pair<std::string, size_t>> scriptsWithContent() const;   // the files that made any, with how many things
+    // A script model's look for the scene's copy under `key`, before it is placed: its texture (models.texture, or one chosen
+    // in Surfaces) and the paint chosen for it. Material colours a script set (models.color) are not carried over yet.
+    void giveSurfaceTo(ModelModule::InstanceId from, const std::string& key);
     // Writes the things (things.json) and remembers it, so the live reload does not take the editor's own save for an outside edit.
     [[nodiscard]] bool saveThings(std::string* error);
     // One building model (task 158-9, khy/Blueprint.h, ScriptGenPlace.cpp): a world gen.place put down keeps
@@ -464,6 +487,9 @@ public:
         int line = 0;       // the line that called physics.box, 0 when unknown
         bool sphere = false;
         float density = 0.0f;
+        bool box = false;           // physics.box (not a sphere, capsule, wedge or hull)
+        glm::vec3 color{ 0.8f };    // the colour it is drawn in
+        uint8_t look = 0;           // script_net::BodySpawn::Look: solid, glass, hidden
     };
     // Fills out which script line made a physics body; false when no script made it.
     bool scriptBody(uint32_t body, ScriptBodyInfo& out) const;
@@ -534,6 +560,7 @@ public:
     static std::string removedBodyKey(const glm::vec3& centre, const glm::vec3& halfExtents);
     // Deletes it (on) or brings it back: now, and after Save on every run.
     void setBodyRemoved(const std::string& key, bool on);
+    void setBodiesRemoved(const std::vector<std::string>& keys, bool on); // many at once (G899 Move into Scene: a town's roads)
     // The editor's hide and move of a static body or a breakable, by key; saved with the other edits.
     bool bodyTakenOut(uint32_t body) const {
         for (const auto& [key, ids] : m_takenOut)
@@ -1094,6 +1121,12 @@ private:
     // Makes model things (with no zone) wire things, so show, hide and toggle set the part's visible; only when the things changed.
     void syncPartWires();
     std::map<std::string, int> m_spawnCount;        // models.spawn calls per script since it (re)loaded
+    // G899 Move into Scene (ScriptEditorScenes.cpp): where models.spawn put each script model (its bake key's place), the
+    // ones baked away into the scene, and the ones their script drives after spawning them.
+    std::unordered_map<ModelModule::InstanceId, glm::vec3> m_spawnedAt;
+    std::unordered_set<ModelModule::InstanceId> m_bakedAway;
+    std::unordered_set<ModelModule::InstanceId> m_drivenModels;
+    std::string bakeKeyOf(const ModelInstance& m) const; // (the public one finds m first)
     std::map<std::string, size_t> m_modelLimit;     // models.limit per script (else maxModelsPerScript)
     std::map<std::string, int> m_lightCount;        // and light.point calls
     // A light the editor placed: its lighting slot, the script that owns it, and its editor key.
