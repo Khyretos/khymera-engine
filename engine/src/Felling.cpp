@@ -196,8 +196,9 @@ Trunk fitTrunk(const ModelData& model, const FellingWood& wood) {
 float TreeFelling::segmentArea(float r, float depth) {
     if (r <= 0.0f) return 0.0f;
     const float d = std::clamp(depth, 0.0f, 2.0f * r);
+    if (d <= 0.0f) return 0.0f; // exactly none (float acos near 1 left -8e-6, kireserver gate)
     const float a = r - d; // the chord's distance from the middle (negative past it)
-    return r * r * std::acos(std::clamp(a / r, -1.0f, 1.0f)) - a * std::sqrt(std::max(0.0f, r * r - a * a));
+    return std::max(0.0f, r * r * std::acos(std::clamp(a / r, -1.0f, 1.0f)) - a * std::sqrt(std::max(0.0f, r * r - a * a)));
 }
 
 TreeFelling::TreeFelling(const Trunk& trunk, const FellingWood& wood) : m_trunk(trunk), m_wood(wood) {}

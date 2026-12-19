@@ -102,7 +102,8 @@ TEST(Felling, TheTrunkIsFittedToTheTreesModel) {
 }
 
 TEST(Felling, ChopsCutANotchAndItFallsOnTheWoodLeft) {
-    EXPECT_FLOAT_EQ(khy::TreeFelling::segmentArea(0.2f, 0.0f), 0.0f);
+    EXPECT_NEAR(khy::TreeFelling::segmentArea(0.2f, 0.0f), 0.0f, 1e-5f);
+    EXPECT_GE(khy::TreeFelling::segmentArea(0.2f, 1e-4f), 0.0f) << "never below none";
     EXPECT_NEAR(khy::TreeFelling::segmentArea(0.2f, 0.2f), 0.5f * kPi * 0.04f, 1e-5f);
     EXPECT_NEAR(khy::TreeFelling::segmentArea(0.2f, 0.4f), kPi * 0.04f, 1e-5f);
     const khy::Trunk trunk = khy::fitTrunk(treeModel());
@@ -255,7 +256,7 @@ TEST(Felling, TheCrownComesApartIntoBranchesAndTheTrunkStaysALog) {
     EXPECT_FALSE(p2.branches.empty());
     for (const khy::ModelMesh& m : p2.log.meshes)
         for (const khy::ModelVertex& v : m.vertices)
-            if (m.name != "cut") EXPECT_LT(glm::length(glm::vec2(v.position.x, v.position.z)), 0.5f);
+            if (m.name != "cut") { EXPECT_LT(glm::length(glm::vec2(v.position.x, v.position.z)), 0.5f); }
 }
 
 TEST(Felling, ALyingLogIsBuckedByChopsAcrossIt) {

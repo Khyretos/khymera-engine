@@ -122,8 +122,8 @@ TEST(VehicleFlex, ABodyIsCutFinerOnlyWhereItIsDentedAndStaysClosed) {
         for (size_t i = 0; i < body.positions[p].size(); ++i) {
             const glm::vec3 now = body.positions[p][i], was = body.rest[p][i].position;
             deepest = std::max(deepest, glm::dot(now - was, in));
-            if (glm::length(was - hit) > 0.4f + 1e-4f) EXPECT_EQ(now, was) << "outside the dent nothing moves";
-            if (glm::length(was - hit) < 0.15f) EXPECT_NEAR(glm::dot(now - was, in), 0.05f, 1e-4f) << "its flat bottom";
+            if (glm::length(was - hit) > 0.4f + 1e-4f) { EXPECT_EQ(now, was) << "outside the dent nothing moves"; }
+            if (glm::length(was - hit) < 0.15f) { EXPECT_NEAR(glm::dot(now - was, in), 0.05f, 1e-4f) << "its flat bottom"; }
         }
     EXPECT_NEAR(deepest, 0.05f, 1e-4f);
     // On the dent's slope the faces turned with it; far away they face as made.
@@ -135,7 +135,7 @@ TEST(VehicleFlex, ABodyIsCutFinerOnlyWhereItIsDentedAndStaysClosed) {
             EXPECT_NEAR(glm::length(n), 1.0f, 1e-4f);
             if (d > 0.2f && d < 0.35f && std::fabs(body.rest[p][i].position.x - size.x) < 1e-4f && (std::fabs(n.y) > 0.05f || std::fabs(n.z) > 0.05f))
                 tilted = true;
-            if (d > 1.0f) EXPECT_EQ(n, body.rest[p][i].normal);
+            if (d > 1.0f) { EXPECT_EQ(n, body.rest[p][i].normal); }
         }
     EXPECT_TRUE(tilted) << "the dent's slope catches the light";
     // The same place hit again: no more cut there, deeper, but never past the metal's limit.
@@ -195,8 +195,8 @@ TEST(VehicleFlex, ASquashedTyreIsFlatOnTheRoadBulgesAtItsSidesAndKeepsItsRim) {
         const glm::vec3 was = m.vertices[i].position, now = squashed[0][i];
         lowest = std::min(lowest, now.y);
         const float r = std::sqrt(was.y * was.y + was.z * was.z);
-        if (r < 0.68f * 0.33f) EXPECT_EQ(now, was) << "the rim keeps its shape";
-        if (was.y > 0.0f) EXPECT_EQ(now, was) << "its top half is as made";
+        if (r < 0.68f * 0.33f) { EXPECT_EQ(now, was) << "the rim keeps its shape"; }
+        if (was.y > 0.0f) { EXPECT_EQ(now, was) << "its top half is as made"; }
     }
     EXPECT_NEAR(lowest, -0.31f, 1e-5f) << "nothing of it below the road, the patch on it";
     // The tread's bottom corner sits on the road; the sidewall's, halfway up it, bulges out.

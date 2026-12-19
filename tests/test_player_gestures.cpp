@@ -353,7 +353,7 @@ TEST(PlayerGestures, ReachWithAPalmLaysTheHandFlatOnTheWall) {
     auto palmAngle = [&](const glm::vec3& point, const glm::vec3& into, bool withPalm, std::optional<glm::vec3> fingers = std::nullopt) {
         khy::CharacterIk ik(b.rig, &b.rig);
         Gestures g(b.rig);
-        if (withPalm) EXPECT_TRUE(g.reach(point, -1, 1.0f, 1.0f, into, fingers));
+        if (withPalm) { EXPECT_TRUE(g.reach(point, -1, 1.0f, 1.0f, into, fingers)); }
         else EXPECT_TRUE(g.reach(point, -1, 1.0f, 1.0f));
         const khy::Pose p = run(g, ik, corridor(0.0f), 0.9f, 0.0f);
         const std::vector<glm::mat4> w = khy::poseToModel(b.rig, p);
