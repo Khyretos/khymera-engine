@@ -185,6 +185,7 @@ TEST(StreetPlan, ALotsFrameIsWhereItsGroundStandsAndReadsBack) {
     lotFromFrame(lotFrame(origin, { -3.0f, 7.25f }, 270.0f), origin, pos, yaw);
     EXPECT_NEAR(yaw, 270.0f, 0.05f) << "a turn past 180 reads 0..360, as the file writes it";
     EXPECT_FLOAT_EQ(pos.y, 7.25f);
+}
 
 TEST(StreetPlan, AGeneratedTownIsAllLivableWithCrossStreetsAndTheMixAsked) {
     GenerateParams g;
