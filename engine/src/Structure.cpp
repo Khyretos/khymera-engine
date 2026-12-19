@@ -50,6 +50,10 @@ bool structureMaterial(const MaterialInfo& m, RigidFracture::Material& out) {
     out.poisson = m.poisson;
     out.crushEnergy = m.crushEnergy * 1e6f;
     out.cellSpread = m.cellSpread;
+    out.friction = m.rubbleFriction;
+    out.restitution = m.rubbleBounce;
+    out.spinLoss = m.rubbleSpinLoss;
+    out.weight = m.rubbleWeight;
     out.burst = m.breaks == BreakStyle::Burst;
     out.grain = m.breaks == BreakStyle::Splinter ? std::max(1.0f, m.grain) : 1.0f;
     out.laminated = m.breaks == BreakStyle::Crack;

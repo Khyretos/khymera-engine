@@ -7,8 +7,10 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
+#include <cstdlib>
 #include <iterator>
 #include <limits>
 #include <map>
@@ -71,6 +73,27 @@ uint64_t RigidBreakables::nextHullSerial() {
 }
 
 namespace {
+// G542: loose pieces move as their material says (MaterialInfo::rubble*). KHY_RUBBLE_FEEL=0: as before (every piece
+// the breakable's own friction and bounce, spin loss automatic).
+bool rubbleFeel() {
+    static const bool on = [] {
+        const char* e = std::getenv("KHY_RUBBLE_FEEL");
+        return !(e && e[0] == '0' && e[1] == '\0');
+    }();
+    return on;
+}
+// The material most of `chunks` are made of (index into fracture.materials).
+size_t mainMaterial(const RigidFracture& f, const std::vector<uint32_t>& chunks) {
+    if (f.materials.size() <= 1 || chunks.empty()) return 0;
+    if (chunks.size() == 1) return std::min<size_t>(f.chunks[chunks[0]].material, f.materials.size() - 1);
+    std::array<uint32_t, 256> count{};
+    size_t best = 0;
+    for (const uint32_t c : chunks) {
+        const size_t m = std::min<size_t>(f.chunks[c].material, f.materials.size() - 1);
+        if (++count[m] > count[best]) best = m;
+    }
+    return best;
+}
 constexpr float kHullRadius = 0.005f; // every piece's hull's rounded corners (m): one value, so a piece's hull is found again by key
 float pointBoxDistance(const glm::vec3& p, const glm::vec3& lo, const glm::vec3& hi) { return glm::length(glm::max(glm::max(lo - p, p - hi), glm::vec3(0.0f))); }
 } // namespace
@@ -89,6 +112,14 @@ RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::ve
     d.restitution = o.options.restitution;
     d.material = o.options.material;
     d.gravity = o.options.gravity * s_pieceGravity;
+    if (!o.fracture.materials.empty() && rubbleFeel()) {
+        // Its material's rubble (G542: concrete thuds down, grips and stops tumbling instead of bouncing like plastic).
+        const RigidFracture::Material& m = o.fracture.materials[mainMaterial(o.fracture, chunks)];
+        if (m.friction >= 0.0f) d.friction = m.friction;
+        if (m.restitution >= 0.0f) d.restitution = m.restitution;
+        if (m.spinLoss >= 0.0f) d.spinLoss = m.spinLoss;
+        d.gravity *= m.weight;
+    }
     d.hullRadius = kHullRadius;
     if (chunks.size() == 1) {
         d.shape = RigidWorld::Shape::ConvexHull;

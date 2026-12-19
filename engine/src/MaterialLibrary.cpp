@@ -42,6 +42,9 @@ stone:
   roughness: 0.85
   sound: stone
   particles: stone_chips
+  rubble_friction: 0.9
+  rubble_bounce: 0.02
+  rubble_spin_loss: 0.8
 concrete:
   label: Concrete
   crack_strength: 3
@@ -64,6 +67,9 @@ concrete:
   roughness: 0.9
   sound: stone
   particles: dust
+  rubble_friction: 0.9
+  rubble_bounce: 0.02
+  rubble_spin_loss: 0.8
 brick:
   label: Brick
   crack_strength: 2
@@ -86,6 +92,9 @@ brick:
   roughness: 0.9
   sound: stone
   particles: dust
+  rubble_friction: 0.85
+  rubble_bounce: 0.03
+  rubble_spin_loss: 0.7
 wood:
   label: Wood
   crack_strength: 10
@@ -108,6 +117,9 @@ wood:
   roughness: 0.75
   sound: wood
   particles: wood_chips
+  rubble_friction: 0.7
+  rubble_bounce: 0.08
+  rubble_spin_loss: 0.4
 steel:
   label: Steel
   tear_strain: 0.2
@@ -336,6 +348,7 @@ constexpr const char* kStyleNames[kBreakStyleCount] = { "shatter", "burst", "cra
 
 const char* kFields[] = { "label", "about", "like", "density", "compression", "tension", "shear", "hit_strength", "young", "poisson", "crush_energy",
                           "breaks", "piece", "grain", "dent", "stretch", "crease", "fold_give", "shell", "bullet_resistance", "bullet_limit", "ricochet", "crack_strength", "crack_run", "tear_strain", "contact_time", "bend_strength", "cell_spread", "color", "metallic", "roughness", "sound", "particles",
+                          "rubble_friction", "rubble_bounce", "rubble_spin_loss", "rubble_weight",
                           "texture", "texture_size", "texture_tint" };
 
 std::string sentence(std::string s) {
@@ -532,6 +545,10 @@ bool MaterialLibrary::parseOne(const std::string& id, const nlohmann::json& v, c
     if (!number("tear_strain", out.tearStrain, 0.0f, 10.0f)) return fail("tear_strain must be 0 to 10");
     if (!number("contact_time", out.contactTime, 1.0e-5f, 1.0f)) return fail("contact_time must be 0.00001 to 1 s");
     if (!number("bend_strength", out.bendStrength, 0.0f, 1.0e13f)) return fail("bend_strength must be 0 to 1e13 N s per m2");
+    if (!number("rubble_friction", out.rubbleFriction, -1.0f, 2.0f)) return fail("rubble_friction must be 0 to 2 (-1: the breakable's own)");
+    if (!number("rubble_bounce", out.rubbleBounce, -1.0f, 1.0f)) return fail("rubble_bounce must be 0 to 1 (-1: the breakable's own)");
+    if (!number("rubble_spin_loss", out.rubbleSpinLoss, -1.0f, 50.0f)) return fail("rubble_spin_loss must be 0 to 50 per second (-1: automatic)");
+    if (!number("rubble_weight", out.rubbleWeight, 0.2f, 5.0f)) return fail("rubble_weight must be 0.2 to 5 (1: as the breakable says)");
     if (!number("metallic", out.metallic, 0.0f, 1.0f)) return fail("metallic must be 0 to 1");
     if (!number("roughness", out.roughness, 0.0f, 1.0f)) return fail("roughness must be 0 to 1");
     if (auto f = v.find("breaks"); f != v.end())
@@ -672,6 +689,7 @@ nlohmann::json MaterialLibrary::toJson(const MaterialInfo& m) {
         { "bullet_limit", m.bulletLimit }, { "ricochet", m.ricochet },
         { "crack_strength", m.crackStrength }, { "crack_run", m.crackRun }, { "tear_strain", m.tearStrain }, { "contact_time", m.contactTime }, { "bend_strength", m.bendStrength },
         { "cell_spread", m.cellSpread },
+        { "rubble_friction", m.rubbleFriction }, { "rubble_bounce", m.rubbleBounce }, { "rubble_spin_loss", m.rubbleSpinLoss }, { "rubble_weight", m.rubbleWeight },
         { "color", { m.color.r, m.color.g, m.color.b } }, { "metallic", m.metallic }, { "roughness", m.roughness },
         { "sound", m.sound },       { "particles", m.particles },
         { "texture", m.texture },   { "texture_size", m.textureSize },

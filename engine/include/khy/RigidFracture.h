@@ -86,6 +86,15 @@ struct RigidFracture {
         // hinge that resists like the bent beam would (Options::bendSection), so the beam kinks and sags but holds
         // until bent past Options::bendGive. 0 = it breaks as usual.
         float bend = 0.0f;
+        // G542: how its loose pieces move (MaterialInfo::rubbleFriction, rubbleBounce, rubbleSpinLoss, rubbleWeight). Below
+        // 0 = the breakable's own (RigidBreakables::Options friction, restitution; spin loss automatic); weight 1 = as is.
+        float friction = -1.0f;
+        // Bounce of its loose pieces (below 0: the breakable's own).
+        float restitution = -1.0f;
+        // 1/s its loose pieces' spin dies out (below 0: automatic).
+        float spinLoss = -1.0f;
+        // Gravity times this for its loose pieces, on top of the breakable's own.
+        float weight = 1.0f;
     };
     std::vector<Material> materials;
     std::vector<Chunk> chunks;

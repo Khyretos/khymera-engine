@@ -939,6 +939,14 @@ void EditorModule::materialLibraryProps(const std::string& made, std::vector<Pro
         { "Bullets", "Resistance", "What a bullet loses per metre of it (wood 4000, brick 15000).", &MaterialInfo::bulletResistance, "J/m", 0.0f, 1.0e7f, 50.0f },
         { "Bullets", "Stops below", "A sheet as thick as the bullet is wide stops anything slower (steel 700, cardboard 6). 0: Resistance is used instead.",
           &MaterialInfo::bulletLimit, "m/s", 0.0f, 5000.0f, 1.0f },
+        { "Rubble", "Friction", "How its loose pieces grip the ground and each other (concrete 0.9: rubble stops where it lands). -1: the breakable's own.",
+          &MaterialInfo::rubbleFriction, "", -1.0f, 2.0f, 0.01f },
+        { "Rubble", "Bounce", "How its loose pieces bounce (concrete 0.02: they thud down, not bounce like plastic). -1: the breakable's own.",
+          &MaterialInfo::rubbleBounce, "", -1.0f, 1.0f, 0.005f },
+        { "Rubble", "Spin loss", "How fast its loose pieces stop tumbling, per second (concrete 0.8). -1: automatic.", &MaterialInfo::rubbleSpinLoss, "1/s",
+          -1.0f, 50.0f, 0.01f },
+        { "Rubble", "Weight", "Gravity times this for its loose pieces, on top of the breakable's own: above 1 reads heavier.", &MaterialInfo::rubbleWeight, "x",
+          0.2f, 5.0f, 0.01f },
         { "Bullets", "Ricochet under", "A bullet this close to the surface bounces off (steel 30). 0 = never.", &MaterialInfo::ricochet, "deg", 0.0f, 90.0f, 0.5f },
     };
     for (const Num& n : more)

@@ -21,7 +21,7 @@ function materials.define(materials) end
 --- The fields: id, label, about, sign (the short text the destruction demo shows), density,
 --- compression, tension, shear, hit_strength, young, poisson, crush_energy, breaks, cell_spread, piece,
 --- grain, dent, stretch, crease, fold_give, shell, bullet_resistance, bullet_limit, ricochet, crack_strength, crack_run,
---- tear_strain, contact_time, bend_strength, color, texture, texture_size, texture_tint, metallic, roughness,
+--- tear_strain, contact_time, bend_strength, rubble_friction, rubble_bounce, rubble_spin_loss, rubble_weight, color, texture, texture_size, texture_tint, metallic, roughness,
 --- sound, particles and indestructible.
 ---@param id string The material, such as "brick"
 ---@return table material Its fields, or nil

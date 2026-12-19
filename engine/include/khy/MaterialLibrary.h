@@ -110,6 +110,18 @@ struct MaterialInfo {
     /// Per-cell strength: each fracture cell is up to this share stronger or weaker than the rest (0..0.9), so a
     /// wall gives at its weak spots first instead of all at once.
     float cellSpread = 0.0f;
+    // G542 (Kees 10 Dec: "it feels very plastic-y how it breaks. It should break like actual concrete"): how its broken
+    // pieces move once loose. Below 0 = the breakable's own (RigidBreakables::Options; before G542).
+    /// Friction of its loose pieces on the ground and on each other (concrete 0.9: rubble stops where it lands).
+    float rubbleFriction = -1.0f;
+    /// Bounce of its loose pieces, 0..1 (concrete 0.02: chunks thud down instead of bouncing like plastic).
+    float rubbleBounce = -1.0f;
+    /// 1/s: how fast its loose pieces stop spinning (RigidWorld::BodyDesc::spinLoss; concrete 0.8: chunks tumble once
+    /// and lie down, not roll on like toys). Below 0 = automatic.
+    float rubbleSpinLoss = -1.0f;
+    /// Gravity times this for its loose pieces, on top of the breakable's own (RigidBreakables::Options::gravity):
+    /// above 1 reads heavier at a game's camera distance. 1 = as the breakable says.
+    float rubbleWeight = 1.0f;
     glm::vec3 color{ 0.55f, 0.53f, 0.5f }; ///< sRGB
     float metallic = 0.0f;
     float roughness = 0.7f;

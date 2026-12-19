@@ -122,6 +122,10 @@ void pushMaterial(lua_State* L, const MaterialInfo& m) {
     number("tear_strain", m.tearStrain);
     number("contact_time", m.contactTime);
     number("bend_strength", m.bendStrength);
+    number("rubble_friction", m.rubbleFriction);
+    number("rubble_bounce", m.rubbleBounce);
+    number("rubble_spin_loss", m.rubbleSpinLoss);
+    number("rubble_weight", m.rubbleWeight);
     ScriptVM::pushVec3(L, m.color);
     lua_setfield(L, -2, "color");
     text("texture", m.texture);
@@ -1507,6 +1511,12 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     for (RigidFracture::Material& m : fracture.materials) {
         m.name = lookName;
         m.density = look.density * densityScale;
+        if (info) { // its loose pieces move as the material says (G542)
+            m.friction = info->rubbleFriction;
+            m.restitution = info->rubbleBounce;
+            m.spinLoss = info->rubbleSpinLoss;
+            m.weight = info->rubbleWeight;
+        }
     }
     RigidBreakables::Options ro;
     ro.density = look.density * densityScale;

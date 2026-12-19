@@ -127,6 +127,56 @@ TEST(MaterialLibrary, GamesAddAndChangeMaterialsAsData) {
     EXPECT_EQ(MaterialLibrary::toJson(*again.find("copy")), MaterialLibrary::toJson(*lib.find("kevlar")));
 }
 
+// G542 (Kees 10 Dec: "it feels very plastic-y how it breaks. It should break like actual concrete"): concrete, stone,
+// brick and wood rubble grips, thuds down and stops tumbling as its material says; a material that says nothing (plastic)
+// keeps the breakable's own friction and bounce, as before.
+TEST(MaterialLibrary, RubbleMovesAsItsMaterialSays) {
+    MaterialLibrary lib;
+    const MaterialInfo concrete = *lib.find("concrete");
+    EXPECT_GE(concrete.rubbleFriction, 0.8f);
+    EXPECT_GE(concrete.rubbleBounce, 0.0f);
+    EXPECT_LE(concrete.rubbleBounce, 0.05f);
+    EXPECT_GT(concrete.rubbleSpinLoss, 0.05f) << "more than the automatic spin loss";
+    EXPECT_FLOAT_EQ(concrete.rubbleWeight, 1.0f) << "the game's own piece gravity stays as it is";
+    for (const char* heavy : { "stone", "brick", "wood" }) EXPECT_GE(lib.find(heavy)->rubbleFriction, 0.0f) << heavy;
+    EXPECT_LT(lib.find("plastic")->rubbleBounce, 0.0f) << "plastic says nothing: the breakable's own";
+    std::string error;
+    EXPECT_FALSE(lib.add(nlohmann::json::parse(R"({ "x": { "rubble_bounce": 2 } })"), &error));
+    EXPECT_NE(error.find("rubble_bounce"), std::string::npos) << error;
+    ASSERT_TRUE(lib.add(nlohmann::json::parse(R"({ "heavy": { "like": "concrete", "rubble_weight": 1.5 } })"), &error)) << error;
+    EXPECT_FLOAT_EQ(lib.find("heavy")->rubbleWeight, 1.5f);
+    EXPECT_FLOAT_EQ(lib.find("heavy")->rubbleFriction, concrete.rubbleFriction) << "like = concrete keeps its rubble";
+    RigidFracture::Material m;
+    ASSERT_TRUE(structureMaterial(concrete, m));
+    EXPECT_FLOAT_EQ(m.friction, concrete.rubbleFriction);
+    EXPECT_FLOAT_EQ(m.restitution, concrete.rubbleBounce);
+    EXPECT_FLOAT_EQ(m.spinLoss, concrete.rubbleSpinLoss);
+    EXPECT_FLOAT_EQ(m.weight, 1.0f);
+
+    // The bodies: a concrete wall's has concrete's friction and bounce, the same wall of plastic the breakable's own.
+    RigidWorld w;
+    float x = 0.0f;
+    for (const char* name : { "concrete", "plastic" }) {
+        std::vector<RigidFracture::Material> mats(1);
+        ASSERT_TRUE(structureMaterial(*lib.find(name), mats[0])) << name;
+        StructurePart wall;
+        wall.centre = glm::vec3(0.0f, 0.5f, 0.0f);
+        wall.size = glm::vec3(1.0f, 1.0f, 0.2f);
+        wall.chunk = 0.5f;
+        RigidBreakables br(w);
+        RigidBreakables::Options o;
+        o.friction = 0.6f;
+        o.restitution = 0.1f;
+        const auto id = br.add(makeStructure({ wall }, mats, StructureOptions{}), glm::vec3(x, 0.0f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), o);
+        x += 5.0f;
+        ASSERT_NE(id, 0u) << name;
+        const RigidWorld::Surface s = w.surface(br.bodyOf(id, 0));
+        const bool rubble = std::string(name) == "concrete";
+        EXPECT_NEAR(s.friction, rubble ? concrete.rubbleFriction : 0.6f, 1e-4f) << name;
+        EXPECT_NEAR(s.restitution, rubble ? concrete.rubbleBounce : 0.1f, 1e-4f) << name;
+    }
+}
+
 TEST(MaterialLibrary, CellsOfAWallAreNotAllAlikeStrong) {
     std::vector<RigidFracture::Material> mats(1);
     ASSERT_TRUE(structureMaterial("brick", mats[0]));
