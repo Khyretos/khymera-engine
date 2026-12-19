@@ -21,6 +21,8 @@
 #include "khy/modules/DebugDrawModule.h"
 #include "khy/modules/ScriptModule.h"
 
+#include <unordered_set>
+#include <unordered_map>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include "khy/Gui.h"
@@ -422,6 +424,7 @@ bool EditorModule::pickAt(float x, float y) {
     const glm::vec2 local((x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
     const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
     const std::vector<Item>& items = frameItems();
+    m_underMouse.clear();
     // Lights first, by their icon: a lamp inside a room is picked by clicking its bulb.
     const glm::mat4 viewProj = proj * view;
     const glm::vec4 rect = m_sceneUi;
@@ -479,15 +482,90 @@ bool EditorModule::pickAt(float x, float y) {
         // floors are physics bodies with big boxes (a turned wall's box covers the corridor), so a model the ray meets
         // wins over any body; a body is picked only where no model is.
         add(Kind::Model);
-        if (const int model = editor::pickNearest(ray, boxes); model >= 0) best = owners[size_t(model)];
-        if (!best) {
-            owners.clear();
-            boxes.clear();
-            add(Kind::Body);
-            add(Kind::Soft);
-            const int hit = editor::pickNearest(ray, boxes);
-            if (hit >= 0) best = owners[size_t(hit)];
+        float modelAt = -1.0f;
+        std::pair<glm::vec3, glm::vec3> modelBox;
+        if (const int model = editor::pickNearest(ray, boxes); model >= 0) {
+            best = owners[size_t(model)];
+            modelBox = boxes[size_t(model)];
+            modelAt = rayAabb(ray, modelBox.first, modelBox.second);
         }
+        // Bodies and breakables by how near the ray meets them (Kees 2026-12-16: a click on a pavement picked a model
+        // far behind it, so roads and walls couldn't be picked at all). A body by its turned box, so a turned wall
+        // doesn't cover the corridor (2026-11-29).
+        std::vector<std::pair<float, const Item*>> hits;
+        for (size_t i = 0; i < boxes.size(); ++i)
+            if (const float t = rayAabb(ray, boxes[i].first, boxes[i].second); t > 0.0f) hits.emplace_back(t, owners[i]);
+        const Item* solid = nullptr;
+        float solidAt = std::numeric_limits<float>::max();
+        std::pair<glm::vec3, glm::vec3> solidBox;
+        auto* scripts = m_app->getModule<ScriptModule>();
+        std::unordered_map<uint32_t, RigidWorld::BodyBox> bodyBoxes;
+        if (auto* rb = m_app->getModule<RigidBodyModule>()) {
+            std::vector<RigidWorld::BodyBox> all;
+            rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), all);
+            for (const RigidWorld::BodyBox& one : all) bodyBoxes.emplace(one.id, one);
+        }
+        auto pieceHit = [&](const RigidWorld::BodyBox& one) {
+            const glm::quat back = glm::inverse(one.rotation);
+            Ray local;
+            local.origin = back * (ray.origin - one.center);
+            local.direction = back * ray.direction;
+            return rayAabb(local, -one.halfExtents, one.halfExtents);
+        };
+        std::unordered_map<uint32_t, float> pieceAt; // breakable -> how near its nearest piece is met
+        std::unordered_set<uint32_t> hasPieces;
+        if (scripts)
+            for (const auto& [id, one] : bodyBoxes)
+                if (const uint32_t of = scripts->bodyBreakable(id); of != 0) {
+                    hasPieces.insert(of);
+                    if (const float t = pieceHit(one); t > 0.0f) {
+                        const auto [at, added] = pieceAt.emplace(of, t);
+                        if (!added) at->second = std::min(at->second, t);
+                    }
+                }
+        for (const Item& it : items) {
+            if ((it.kind != Kind::Body && it.kind != Kind::Soft) || itemLocked(it) || itemHidden(it)) continue;
+            glm::vec3 lo, hi;
+            float t = -1.0f;
+            if (it.kind == Kind::Body) {
+                const auto found = bodyBoxes.find(it.id);
+                if (found == bodyBoxes.end() || (scripts && scripts->bodyUnseen(it.id))) continue;
+                const RigidWorld::BodyBox& one = found->second;
+                if (one.halfExtents.x > 500.0f && one.halfExtents.z > 500.0f) continue; // the terrain
+                const glm::quat back = glm::inverse(one.rotation);
+                Ray local;
+                local.origin = back * (ray.origin - one.center);
+                local.direction = back * ray.direction;
+                t = rayAabb(local, -one.halfExtents, one.halfExtents);
+                const glm::mat4 m = glm::translate(glm::mat4(1.0f), one.center) * glm::mat4_cast(one.rotation);
+                transformAabb(-one.halfExtents, one.halfExtents, m, lo, hi);
+            } else {
+                if (!selectionBounds(it, lo, hi)) continue;
+                const uint32_t of = breakableObject(it.id);
+                if (of != 0 && hasPieces.count(of)) {
+                    const auto at = pieceAt.find(of);
+                    t = at == pieceAt.end() ? -1.0f : at->second;
+                } else {
+                    t = rayAabb(ray, lo, hi);
+                }
+            }
+            if (t <= 0.0f || partOfLocked(lo, hi)) continue;
+            hits.emplace_back(t, &it);
+            if (t >= solidAt) continue;
+            solid = &it;
+            solidAt = t;
+            solidBox = { lo, hi };
+        }
+        if (solid) {
+            // A model's own collision body sits in its box: the model is the thing picked then.
+            const glm::vec3 mid = (solidBox.first + solidBox.second) * 0.5f;
+            const bool itsBody = best && glm::all(glm::greaterThanEqual(mid, modelBox.first - 0.05f)) && glm::all(glm::lessThanEqual(mid, modelBox.second + 0.05f));
+            if (!best || modelAt <= 0.0f || (solidAt < modelAt - 0.3f && !itsBody)) best = solid;
+        }
+        std::stable_sort(hits.begin(), hits.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        if (best) m_underMouse.push_back(*best);
+        for (const auto& [t, it] : hits)
+            if (it != best) m_underMouse.push_back(*it);
         if (!best) { // then the meshes modules draw themselves (cloth, water...): their boxes are big, so only when nothing else is hit
             owners.clear();
             boxes.clear();
@@ -651,14 +729,35 @@ bool EditorModule::gizmoTarget(const Item& item, GizmoTarget& out) {
                 out.allowed = kTranslate | kRotate;
                 out.fallback = kTranslate;
                 const RigidWorld::BodyId id = b.id;
-                out.set = [rb, id](const glm::mat4& m) {
+                auto* scripts = m_app->getModule<ScriptModule>();
+                const std::string key = scripts ? scripts->bodyKey(id) : std::string();
+                out.set = [this, rb, id, key](const glm::mat4& m) {
                     glm::mat3 r(m);
                     for (int i = 0; i < 3; ++i) r[i] = glm::normalize(r[i]);
-                    rb->world().setTransform(id, glm::vec3(m[3]), glm::normalize(glm::quat_cast(r)));
+                    const glm::quat turn = glm::normalize(glm::quat_cast(r));
+                    auto* s = m_app->getModule<ScriptModule>();
+                    if (s && !key.empty()) s->moveBody(key, id, glm::vec3(m[3]), turn); // static: saved
+                    else rb->world().setTransform(id, glm::vec3(m[3]), turn);
+                    m_frameItemsValid = false;
                 };
                 return true;
             }
         return false;
+    }
+    case Kind::Soft: {
+        const std::string key = editKey(item);
+        auto* scripts = m_app->getModule<ScriptModule>();
+        glm::vec3 lo, hi;
+        if (key.empty() || !scripts || !selectionBounds(item, lo, hi)) return false;
+        const glm::vec3 centre = (lo + hi) * 0.5f, was = scripts->breakableShift(key);
+        out.matrix = glm::translate(glm::mat4(1.0f), centre);
+        out.allowed = out.fallback = gui::gizmo::Translate;
+        const glm::vec3 home = centre - was; // where its middle was when it was made
+        out.set = [this, key, home](const glm::mat4& m) {
+            if (auto* s = m_app->getModule<ScriptModule>()) s->shiftBreakable(key, glm::vec3(m[3]) - home);
+            m_frameItemsValid = false;
+        };
+        return true;
     }
     case Kind::Effect:
     case Kind::Sound: return watchGizmo(item, out); // EditorWatchUi.cpp: move it, live
@@ -1033,6 +1132,9 @@ void EditorModule::sceneOverlay() {
     if (m_prefs.showOutlines && m_hovered && !(m_hasSelection && m_hovered->kind == m_selected.kind && m_hovered->id == m_selected.id) && selectionBounds(*m_hovered, lo, hi))
         box(lo, hi, ui::colour(ui::Colour::Lilac, 0.45f), 1.0f);
     if (m_prefs.showOutlines && m_hasSelection && !(m_selected.kind != Kind::Model && itemHidden(m_selected)) && selectionBounds(m_selected, lo, hi)) box(lo, hi, ui::colour(ui::Colour::Orange, 0.95f), 1.5f);
+    if (m_prefs.showOutlines && !pickedAll().empty())
+        for (const Item& it : m_alsoPicked)
+            if (selectionBounds(it, lo, hi)) box(lo, hi, ui::colour(ui::Colour::Orange, 0.95f), 1.5f);
 
     // The clip viewer's bones over its character (a click on a joint picks the bone).
     m_boneHandleShown = false;
@@ -1075,7 +1177,7 @@ void EditorModule::sceneOverlay() {
     const bool handles = !m_gameInput && (placing || (!m_boneHandleShown && m_tool != Tool::Select));
     if (handles &&
         (placing ? studioPlaceGizmo(target)
-                 : (studioItemGizmo(target) || studioWornGizmo(target) || weaponStyleGizmo(target) || (m_hasSelection && gizmoTarget(m_selected, target)))) &&
+                 : (studioItemGizmo(target) || studioWornGizmo(target) || weaponStyleGizmo(target) || severalGizmo(target) || (m_hasSelection && m_alsoPicked.empty() && gizmoTarget(m_selected, target)) || (!m_hasSelection && !m_inspectGroup.empty() && groupGizmo(target)))) &&
         target.set) {
         unsigned wanted = m_tool == Tool::Move ? kTranslate : m_tool == Tool::Rotate ? kRotate : kScale;
         // A target that turns about up only (a model a script placed upright) gets the one ring:
@@ -1145,7 +1247,24 @@ void EditorModule::sceneOverlay() {
     if (viewCubeOverlay(dl, view, rect)) m_click.reset(); // the view cube's click looks from a side, it picks nothing
     // A click that wasn't on a handle picks.
     if (m_click) {
+        const bool also = gui::keyCtrl() || gui::keyShift();
+        const std::vector<Item> before = also ? pickedAll() : std::vector<Item>();
+        const bool had = m_hasSelection;
+        const Item was = m_selected;
         const bool picked = !overHandle && pickAt(m_click->x, m_click->y);
+        if (picked) { // the same spot again: the next thing under the mouse (not a double click, which opens a model)
+            const double at = gui::time();
+            if (!also && had && glm::distance(*m_click, m_lastPickPos) < 4.0f && at - m_lastPickAt >= 0.4)
+                for (size_t i = 0; i < m_underMouse.size(); ++i)
+                    if (m_underMouse[i].kind == was.kind && m_underMouse[i].id == was.id) {
+                        m_selected = m_underMouse[(i + 1) % m_underMouse.size()];
+                        break;
+                    }
+            m_lastPickPos = *m_click;
+            m_lastPickAt = at;
+        }
+        if (picked && also) pickAlso(before, Item(m_selected));
+        else if (picked) m_alsoPicked.clear();
         if (picked) jointPartAt(m_click->x, m_click->y); // a structure: the piece hit, so only its joints show
         if (picked && m_selected.kind == Kind::Model) {
             // The same model twice in a row, quickly: look at it as an asset (its axes, forward, grips).

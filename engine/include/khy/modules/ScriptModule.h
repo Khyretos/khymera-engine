@@ -528,6 +528,26 @@ public:
     std::vector<std::filesystem::path> assetFiles(const std::string& name) const;
     // The editor's lock (Scene tree padlock): a locked model or light can't be
     // picked in the view or moved by the handles; kept by Save.
+    // A static body deleted in the editor: its place and size in cm (the script makes it again every run).
+    static std::string removedBodyKey(const glm::vec3& centre, const glm::vec3& halfExtents);
+    // Deletes it (on) or brings it back: now, and after Save on every run.
+    void setBodyRemoved(const std::string& key, bool on);
+    // The editor's hide and move of a static body or a breakable, by key; saved with the other edits.
+    bool bodyTakenOut(uint32_t body) const {
+        for (const auto& [key, ids] : m_takenOut)
+            for (const uint32_t id : ids)
+                if (id == body) return true;
+        return false;
+    }
+    uint32_t bodyBreakable(uint32_t body) const;             // the breakable this body is a piece of, 0 for none
+    bool bodyInvisible(uint32_t body) const;                 // a script body made with visible = false
+    std::string bodyKey(uint32_t body);                      // "" when it isn't a static body
+    bool bodyHidden(const std::string& key) const { return m_placed.hiddenBodies.count(key) > 0; }
+    void setBodyHidden(const std::string& key, bool hidden);
+    void moveBody(const std::string& key, uint32_t body, const glm::vec3& position, const glm::quat& rotation);
+    glm::vec3 breakableShift(const std::string& key) const;
+    void shiftBreakable(const std::string& key, const glm::vec3& shift);
+    bool bodyUnseen(uint32_t body) const;                     // a script body that is never drawn
     bool placedLocked(const std::string& key) const { return !key.empty() && m_placed.locked.count(key) != 0; }
     // Locks or unlocks the model or light placed under `key`.
     void setPlacedLocked(const std::string& key, bool on) {
@@ -815,6 +835,11 @@ private:
     // rider's hips go (body space).
     struct ScriptVehicle {
         int id = 0;
+        // Drawn between its last two physics ticks (CB 16 Dec, "the truck stutters back and forth when accelerating"):
+        // it was drawn where the last tick left it, so on a screen faster than the 60 Hz tick it stood still for a frame
+        // and jumped the next (characters already were: RigidWorld::characterDrawPosition). vehicleDrawn() keeps these.
+        mutable glm::mat4 tickFrom{1.0f}, tickTo{1.0f};
+        mutable bool tickSeen = false;
         std::string source;
         uint32_t vehicle = 0;
         ModelModule::InstanceId body = 0;
@@ -891,6 +916,9 @@ private:
     int m_nextScriptVehicle = 1;
     std::vector<int> m_vehiclesWoke; // vehicle.woke(): the parked ones that woke this frame (script ids, G451)
     const ScriptVehicle* scriptVehicle(int id) const;
+    // Where a vehicle's body is drawn this frame: between its last two physics ticks by the frame's fixed alpha
+    // (KHY_VEHICLE_LERP=0: at the last tick, as before 16 Dec). The rider's seat and the wheels use it too.
+    glm::mat4 vehicleDrawn(const ScriptVehicle& v) const;
     glm::vec3 vehicleHitchPoint(const ScriptVehicle& v); // its "hitch" shape, else the guess (model space)
     // Gives a page its ui.scale factor (only when it changed).
     void applyDocumentScale(Document& d) const;
@@ -1001,6 +1029,11 @@ private:
     storage::Store* m_sharedStore = nullptr;
     std::string m_dir;
     EditorOverrides m_placed;                       // editor_placed.json
+    void takeOutRemovedBodies(); // and hides and moves: every saved edit of bodies and breakables
+    std::map<uint32_t, std::string> m_bodyHome;          // a static body -> its key, taken before any move
+    std::set<uint32_t> m_hiddenBodyIds;
+    std::map<std::string, std::vector<uint32_t>> m_takenOut; // removed-body key -> the bodies out of the world
+    float m_takeOutIn = 0.0f;                                 // s until the next look for newly made ones
     // A placed thing held in a hand: by whom and where.
     struct Hold {
         ModelModule::InstanceId character = 0;

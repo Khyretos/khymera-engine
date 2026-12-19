@@ -722,6 +722,179 @@ void EditorModule::bindLua() {
     });
 }
 
+bool EditorModule::groupAllHidden(const std::vector<uint32_t>& members) const {
+    auto* models = m_app->getModule<ModelModule>();
+    return models && !members.empty() && std::none_of(members.begin(), members.end(), [&](uint32_t id) { return models->instanceVisible(id); });
+}
+
+bool EditorModule::groupAllLocked(const std::vector<uint32_t>& members) const {
+    auto* models = m_app->getModule<ModelModule>();
+    auto* scripts = m_app->getModule<ScriptModule>();
+    return models && !members.empty() && std::all_of(members.begin(), members.end(), [&](uint32_t id) {
+        const std::string key = scripts ? scripts->placedKey(id) : std::string();
+        return key.empty() ? models->locked(id) : scripts->placedLocked(key);
+    });
+}
+
+void EditorModule::setGroupHidden(const std::vector<uint32_t>& members, bool hidden) {
+    auto* models = m_app->getModule<ModelModule>();
+    auto* scripts = m_app->getModule<ScriptModule>();
+    if (!models || !scripts) return;
+    struct Was { std::string key; uint32_t id; bool visible; };
+    auto was = std::make_shared<std::vector<Was>>();
+    for (const uint32_t id : members) was->push_back({ scripts->placedKey(id), id, models->instanceVisible(id) });
+    auto apply = [this, was](bool restore, bool hide) {
+        auto* m = m_app->getModule<ModelModule>();
+        auto* s = m_app->getModule<ScriptModule>();
+        if (!m || !s) return;
+        for (const Was& w : *was) {
+            const bool visible = restore ? w.visible : !hide;
+            const uint32_t id = w.key.empty() ? w.id : s->placedInstance(w.key);
+            if (!id) continue;
+            if (w.key.empty()) {
+                m->setVisible(id, visible);
+                continue;
+            }
+            PlacedOverride p = decomposePlacement(m->transform(id));
+            p.tint = m->instanceTint(id);
+            p.visible = visible;
+            applyPlacement(w.key, p);
+        }
+    };
+    apply(false, hidden);
+    m_undo.push({ hidden ? "Hide group" : "Show group", [apply, hidden] { apply(true, hidden); }, [apply, hidden] { apply(false, hidden); } });
+}
+
+void EditorModule::setGroupLocked(const std::vector<uint32_t>& members, bool locked) {
+    auto* models = m_app->getModule<ModelModule>();
+    auto* scripts = m_app->getModule<ScriptModule>();
+    if (!models || !scripts) return;
+    struct Was { std::string key; uint32_t id; bool locked; };
+    auto was = std::make_shared<std::vector<Was>>();
+    for (const uint32_t id : members) {
+        const std::string key = scripts->placedKey(id);
+        was->push_back({ key, id, key.empty() ? models->locked(id) : scripts->placedLocked(key) });
+    }
+    auto apply = [this, was](bool restore, bool lock) {
+        auto* m = m_app->getModule<ModelModule>();
+        auto* s = m_app->getModule<ScriptModule>();
+        if (!m || !s) return;
+        for (const Was& w : *was) {
+            const bool on = restore ? w.locked : lock;
+            if (w.key.empty()) m->setLocked(w.id, on);
+            else s->setPlacedLocked(w.key, on);
+        }
+    };
+    apply(false, locked);
+    m_undo.push({ locked ? "Lock group" : "Unlock group", [apply, locked] { apply(true, locked); }, [apply, locked] { apply(false, locked); } });
+}
+
+bool EditorModule::hidePicked(const Item& clicked, bool hidden) {
+    if (!inPicked(clicked) || m_alsoPicked.empty()) return setItemHidden(clicked, hidden);
+    const std::vector<Item> all = pickedAll();
+    const size_t from = m_undo.mark();
+    bool any = false;
+    for (const Item& it : all)
+        if (itemHidden(it) != hidden) any = setItemHidden(it, hidden) || any;
+    m_undo.mergeFrom(from, (hidden ? "Hide " : "Show ") + std::to_string(all.size()) + " things");
+    return any;
+}
+
+bool EditorModule::severalGizmo(GizmoTarget& out) {
+    const std::vector<Item> all = pickedAll();
+    if (all.size() < 2) return false;
+    std::vector<Item> moving;
+    glm::vec3 centre(0.0f);
+    for (const Item& it : all) {
+        GizmoTarget t;
+        if (!gizmoTarget(it, t) || !t.set || !(t.allowed & gui::gizmo::Translate)) continue;
+        moving.push_back(it);
+        centre += glm::vec3(t.matrix[3]);
+    }
+    if (moving.empty()) return false;
+    out.matrix = glm::translate(glm::mat4(1.0f), centre / float(moving.size()));
+    out.allowed = out.fallback = gui::gizmo::Translate;
+    out.label = std::to_string(moving.size()) + " things";
+    out.set = [this, moving](const glm::mat4& to) {
+        std::vector<GizmoTarget> targets;
+        glm::vec3 now(0.0f);
+        for (const Item& it : moving) {
+            GizmoTarget t;
+            if (!gizmoTarget(it, t) || !t.set) continue;
+            now += glm::vec3(t.matrix[3]);
+            targets.push_back(std::move(t));
+        }
+        if (targets.empty()) return;
+        const glm::vec3 delta = glm::vec3(to[3]) - now / float(targets.size());
+        if (glm::dot(delta, delta) < 1e-10f) return;
+        for (GizmoTarget& t : targets) {
+            glm::mat4 m = t.matrix;
+            m[3] += glm::vec4(delta, 0.0f);
+            t.set(m);
+        }
+    };
+    return true;
+}
+
+std::string EditorModule::editKey(const Item& item) const {
+#if KHY_ENABLE_JOLT
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return {};
+    if (item.kind == Item::Kind::Body) return scripts->bodyKey(item.id);
+    if (item.kind == Item::Kind::Soft) return breakableKey(item.id);
+#endif
+    return {};
+}
+
+bool EditorModule::groupGizmo(GizmoTarget& out) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!models || !scripts || m_inspectGroup.empty()) return false;
+    const std::vector<uint32_t> all = models->inGroup(m_inspectGroup);
+    std::set<std::string> keys;
+    for (const uint32_t id : all)
+        if (const std::string key = scripts->placedKey(id); !key.empty()) keys.insert(key);
+    // The ones that move: unlocked, and not hung under another of the group (that one brings it along).
+    std::vector<std::pair<std::string, uint32_t>> moving;
+    glm::vec3 centre(0.0f);
+    for (const uint32_t id : all) {
+        const std::string key = scripts->placedKey(id);
+        if (key.empty() ? models->locked(id) : scripts->placedLocked(key)) continue;
+        if (!key.empty() && keys.count(scripts->placedParent(key))) continue;
+        moving.emplace_back(key, id);
+        centre += glm::vec3(models->transform(id)[3]);
+    }
+    if (moving.empty()) return false;
+    out.matrix = glm::translate(glm::mat4(1.0f), centre / float(moving.size()));
+    out.allowed = out.fallback = gui::gizmo::Translate;
+    out.label = "Group " + m_inspectGroup;
+    out.set = [this, moving](const glm::mat4& to) {
+        auto* m = m_app->getModule<ModelModule>();
+        auto* s = m_app->getModule<ScriptModule>();
+        if (!m || !s) return;
+        auto now = [&](const std::pair<std::string, uint32_t>& one) { return one.first.empty() ? one.second : s->placedInstance(one.first); };
+        glm::vec3 at(0.0f);
+        for (const auto& one : moving) at += glm::vec3(m->transform(now(one))[3]);
+        const glm::vec3 delta = glm::vec3(to[3]) - at / float(moving.size());
+        if (glm::dot(delta, delta) < 1e-10f) return;
+        for (const auto& one : moving) {
+            const uint32_t id = now(one);
+            if (!id) continue;
+            glm::mat4 t = m->transform(id);
+            t[3] += glm::vec4(delta, 0.0f);
+            if (one.first.empty()) {
+                m->setTransform(id, t);
+                continue;
+            }
+            PlacedOverride p = decomposePlacement(t);
+            p.tint = m->instanceTint(id);
+            p.visible = m->instanceVisible(id);
+            applyPlacement(one.first, p);
+        }
+    };
+    return true;
+}
+
 void EditorModule::applyPlacement(const std::string& key, const PlacedOverride& p) {
     auto* models = m_app->getModule<ModelModule>();
     auto* scripts = m_app->getModule<ScriptModule>();
@@ -969,6 +1142,7 @@ Light* lightSlotPtr(Application& app, uint32_t slot) {
 
 bool EditorModule::itemHidden(const Item& item) const {
     if (!m_app) return false;
+    if (const std::string key = editKey(item); !key.empty()) return m_app->getModule<ScriptModule>()->bodyHidden(key);
     if (item.kind == Item::Kind::Light) {
         const Light* l = lightSlotPtr(*m_app, item.id);
         return l && !l->enabled;
@@ -982,6 +1156,17 @@ bool EditorModule::itemHidden(const Item& item) const {
 bool EditorModule::setItemHidden(const Item& item, bool hidden) {
     m_builderNote.clear();
     if (!m_app) return false;
+    if (const std::string key = editKey(item); !key.empty()) {
+        if (itemHidden(item) == hidden) return true;
+        auto apply = [this, key](bool h) {
+            if (auto* s = m_app->getModule<ScriptModule>()) s->setBodyHidden(key, h);
+            m_frameItemsValid = false;
+        };
+        apply(hidden);
+        m_undo.push({ (hidden ? "Hide " : "Show ") + item.label, [apply, hidden] { apply(!hidden); }, [apply, hidden] { apply(hidden); } });
+        m_builderNote = hidden ? "Hidden: not drawn. Save keeps it." : "Shown again.";
+        return true;
+    }
     if (item.kind == Item::Kind::Light) return setLightHidden(item, hidden);
     if (item.kind == Item::Kind::Effect || item.kind == Item::Kind::Sound) {
         if (itemHidden(item) == hidden) return true;
@@ -1191,12 +1376,24 @@ void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const 
     if (auto* rb = app.getModule<RigidBodyModule>()) {
         std::vector<RigidWorld::BodyBox> boxes;
         rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+        // By id, not the search tree's order: that changes when anything moves, so rows jumped and numbers changed.
+        std::sort(boxes.begin(), boxes.end(), [](const RigidWorld::BodyBox& a, const RigidWorld::BodyBox& c) { return a.id < c.id; });
         size_t n = 0; // counted from 1, not the physics library's own body number (8388608 means nothing to a person)
         for (const RigidWorld::BodyBox& b : boxes) {
             const char* m = b.motion == RigidWorld::Motion::Static ? "static" : b.motion == RigidWorld::Motion::Kinematic ? "kinematic" : "dynamic";
             // What it is made of too when the game says (task 220): "Body 12 (static, steel)".
             const std::string made = MaterialLibrary::shared().madeOf(b.id);
-            out.push_back({ Item::Kind::Body, b.id, "Body " + std::to_string(++n) + " (" + m + (made.empty() ? "" : ", " + made) + ")" });
+            ++n; // a deleted one keeps its number, so the others don't change theirs
+            if (auto* scripts = app.getModule<ScriptModule>(); scripts && scripts->bodyTakenOut(b.id)) continue;
+            std::string name = "Body " + std::to_string(n) + " (" + m + (made.empty() ? "" : ", " + made) + ")";
+            if (auto* scripts = app.getModule<ScriptModule>()) {
+                // A breakable's pieces draw as the breakable: its own row hides, moves and deletes it (Kees 2026-12-16:
+                // hide on a wall piece's body changed nothing on screen).
+                if (const uint32_t of = scripts->bodyBreakable(b.id); of != 0 && breakableListed(of)) continue;
+                if (scripts->bodyInvisible(b.id)) name = "Invisible wall " + std::to_string(n) + " (collision only)";
+            }
+            if (b.halfExtents.x > 500.0f && b.halfExtents.z > 500.0f) name = "Terrain ground " + std::to_string(n);
+            out.push_back({ Item::Kind::Body, b.id, std::move(name) });
         }
     }
     if (!app.lightProbes().empty()) out.push_back({ Item::Kind::Probes, 0, "Light probes" });

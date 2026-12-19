@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "khy/Isolation.h"
 #include "khy/EditorEdits.h"
 
@@ -26,6 +27,17 @@ void UndoStack::push(Step step) {
         --m_next;
         m_savedAt = m_savedAt == 0 || m_savedAt == SIZE_MAX ? SIZE_MAX : m_savedAt - 1;
     }
+}
+
+void UndoStack::mergeFrom(size_t from, std::string label) {
+    if (m_next <= from + 1 || m_next > m_steps.size()) return;
+    std::vector<Step> parts(m_steps.begin() + std::ptrdiff_t(from), m_steps.begin() + std::ptrdiff_t(m_next));
+    m_steps.erase(m_steps.begin() + std::ptrdiff_t(from), m_steps.end());
+    if (m_savedAt != SIZE_MAX && m_savedAt > from) m_savedAt = SIZE_MAX;
+    m_steps.push_back({ std::move(label),
+                        [parts] { for (auto it = parts.rbegin(); it != parts.rend(); ++it) it->undo(); },
+                        [parts] { for (const Step& s : parts) s.redo(); } });
+    m_next = m_steps.size();
 }
 
 bool UndoStack::undo() {
@@ -239,6 +251,20 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
             locked.insert(k.get<std::string>());
         }
     }
+    if (j.contains("hiddenBodies") && j["hiddenBodies"].is_array())
+        for (const auto& k : j["hiddenBodies"])
+            if (k.is_string()) hiddenBodies.insert(k.get<std::string>());
+    if (j.contains("movedBodies") && j["movedBodies"].is_object())
+        for (const auto& [k, v] : j["movedBodies"].items())
+            if (v.is_array() && v.size() == 7 && std::all_of(v.begin(), v.end(), [](const auto& n) { return n.is_number(); }))
+                for (size_t i = 0; i < 7; ++i) movedBodies[k][i] = v[i].template get<float>();
+    if (j.contains("removedBodies")) {
+        if (!j["removedBodies"].is_array()) return fail("\"removedBodies\" is not a list of keys");
+        for (const auto& k : j["removedBodies"]) {
+            if (!k.is_string()) return fail("\"removedBodies\" holds something that is not a key");
+            removedBodies.insert(k.get<std::string>());
+        }
+    }
     if (j.contains("wires")) {
         WireSet set;
         nlohmann::json holder;
@@ -292,6 +318,9 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
         j[name] = ps;
     }
     if (!locked.empty()) j["locked"] = locked;
+    if (!removedBodies.empty()) j["removedBodies"] = removedBodies;
+    if (!hiddenBodies.empty()) j["hiddenBodies"] = hiddenBodies;
+    if (!movedBodies.empty()) j["movedBodies"] = movedBodies;
     if (!names.empty()) j["names"] = names;
     if (!icons.empty()) {
         nlohmann::json ic = nlohmann::json::object();

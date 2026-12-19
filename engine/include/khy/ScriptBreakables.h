@@ -15,6 +15,9 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <array>
+#include <map>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -113,6 +116,16 @@ public:
     uint32_t makeStructure(RigidFracture fracture, const glm::vec3& position, const RigidBreakables::Options& options, std::vector<glm::vec3> chunkColors,
                            const std::string& source);
     void remove(uint32_t id);
+
+    // The editor's Delete: every breakable whose key (keyOf) is in `keys` is taken out of the world (not drawn, not
+    // hit, not listed) and one no longer in it comes back. The breakable itself stays, so scripts keep their ids.
+    void setRemoved(const std::set<std::string>& keys);
+    // Deleted and hidden ones are out of the world and not drawn (a hidden one stays listed); `moved` shifts one
+    // by its first three numbers from where it was made.
+    void setEdits(const std::set<std::string>& removed, const std::set<std::string>& hidden, const std::map<std::string, std::array<float, 7>>& moved);
+    uint32_t idOfKey(const std::string& key) const;
+    // The same breakable again after a restart: the script that made it, where it was made and how many pieces it has.
+    std::string keyOf(uint32_t id) const;
     // A piece breaks into smaller ones where it is (a brick hit hard, a
     // lump landing from high up): the piece goes (RigidBreakables::takeChunk)
     // and pieces about `pieceSize` wide take its place: its hull cut along
@@ -292,6 +305,10 @@ private:
     struct Item {
         uint32_t id = 0;
         std::string source;
+        std::string home;                   // keyOf: fixed when it was made
+        bool takenOut = false;              // setEdits
+        bool gone = false;                  // deleted: not listed either
+        glm::vec3 shifted{0.0f};            // the move already applied
         glm::vec3 color{1.0f};
         bool glass = false;
         bool broken = false;
@@ -324,6 +341,7 @@ private:
     void offer(Item& item);
     // How burnt a piece is (0..1), its parent's when it was cut after the charring.
     float charOf(const Item& item, const RigidFracture& f, uint32_t chunk) const;
+    static std::string homeKey(const std::string& source, const glm::vec3& at, const RigidFracture* f);
     RigidBreakables m_rigid;
     std::unique_ptr<Fasteners> m_fasteners;
     std::vector<Item> m_items;

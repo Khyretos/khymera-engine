@@ -1526,6 +1526,7 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     Item fresh;
     fresh.id = id;
     fresh.source = source;
+    fresh.home = homeKey(source, d.position, m_rigid.fracture(id));
     fresh.color = look.color;
     fresh.glass = look.glass;
     if (!standing) fresh.netDesc = script_net::encode(d);
@@ -1619,6 +1620,7 @@ uint32_t ScriptBreakables::makeStructure(RigidFracture fracture, const glm::vec3
     Item item;
     item.id = id;
     item.source = source;
+    item.home = homeKey(source, position, m_rigid.fracture(id));
     item.color = chunkColors.empty() ? glm::vec3(0.55f) : chunkColors.front();
     item.chunkColors = std::move(chunkColors);
     m_items.push_back(std::move(item)); // no network description: not offered
@@ -2143,6 +2145,14 @@ unsigned ScriptBreakables::refreshMeshes() const {
             m_drawn.items[n] = { item.id, version };
         }
         if (!f) continue;
+        if (item.takenOut) { // deleted in the editor: its pictures go; put back, they are made again from nothing
+            if (const auto it = m_meshes.find(item.id); it != m_meshes.end()) {
+                markAll(item.id, it->second.at.size());
+                m_meshes.erase(it);
+                dirty = kAllLists;
+            }
+            continue;
+        }
         ItemMesh& im = m_meshes[item.id];
         if (im.at.size() != f->chunks.size()) {
             // Pieces are only ever added (real fracture cuts new ones): keep what was drawn.
@@ -2657,10 +2667,66 @@ std::vector<std::string> ScriptBreakables::materialsOfBody(RigidWorld::BodyId bo
     return it == m_made.end() ? std::vector<std::string>() : it->second;
 }
 
+std::string ScriptBreakables::homeKey(const std::string& source, const glm::vec3& at, const RigidFracture* f) {
+    const auto cm = [](float v) { return std::to_string(std::lround(v * 100.0f)); };
+    return "break:" + source.substr(source.find_last_of("/\\") + 1) + "@" + cm(at.x) + "," + cm(at.y) + "," + cm(at.z) + ":" +
+           std::to_string(f ? f->chunks.size() : 0);
+}
+
+std::string ScriptBreakables::keyOf(uint32_t id) const {
+    for (const Item& i : m_items)
+        if (i.id == id) return i.home;
+    return {};
+}
+
+uint32_t ScriptBreakables::idOfKey(const std::string& key) const {
+    for (const Item& i : m_items)
+        if (!key.empty() && i.home == key) return i.id;
+    return 0;
+}
+
+void ScriptBreakables::setRemoved(const std::set<std::string>& keys) { setEdits(keys, {}, {}); }
+
+void ScriptBreakables::setEdits(const std::set<std::string>& removed, const std::set<std::string>& hidden,
+                                const std::map<std::string, std::array<float, 7>>& moved) {
+    RigidWorld& world = m_rigid.world();
+    for (Item& i : m_items) {
+        if (i.home.empty()) continue;
+        const bool gone = removed.count(i.home) > 0, out = gone || hidden.count(i.home) > 0;
+        const auto to = moved.find(i.home);
+        const glm::vec3 shift = to == moved.end() ? glm::vec3(0.0f) : glm::vec3(to->second[0], to->second[1], to->second[2]);
+        const glm::vec3 step = shift - i.shifted;
+        const bool moving = glm::dot(step, step) > 1e-8f;
+        i.gone = gone;
+        if (!out && !i.takenOut && !moving) continue;
+        if (const RigidFracture* f = m_rigid.fracture(i.id)) {
+            std::set<RigidWorld::BodyId> bodies; // several pieces share one body
+            for (uint32_t c = 0; c < f->chunks.size(); ++c)
+                if (const RigidWorld::BodyId b = m_rigid.bodyOf(i.id, c); b != RigidWorld::kNoBody) bodies.insert(b);
+            for (const RigidWorld::BodyId b : bodies) {
+                if (moving) world.setTransform(b, world.position(b) + step, world.rotation(b));
+                world.setInWorld(b, !out);
+            }
+            if (moving) m_rigid.sleep(i.id); // or its own loose pieces fall on the moved ones and break them
+        }
+        if (out != i.takenOut || moving) { // its pictures are made again (or dropped)
+            for (uint8_t l = 0; l < kLists; ++l)
+                if (const auto it = m_meshes.find(i.id); it != m_meshes.end())
+                    for (size_t c = 0; c < it->second.at.size(); c += kBucketPieces)
+                        for (size_t t = 0; t <= m_textures.size(); ++t) m_bucketDirty.insert(bucketKey(i.id, l, uint32_t(c), uint8_t(t)));
+            m_meshes.erase(i.id);
+            m_drawn.fresh = true;
+        }
+        i.takenOut = out;
+        i.shifted = shift;
+    }
+}
+
 std::vector<uint32_t> ScriptBreakables::ids() const {
     std::vector<uint32_t> out;
     out.reserve(m_items.size());
-    for (const Item& i : m_items) out.push_back(i.id);
+    for (const Item& i : m_items)
+        if (!i.gone) out.push_back(i.id);
     return out;
 }
 

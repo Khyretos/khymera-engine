@@ -1518,6 +1518,47 @@ void EditorModule::breakableBakeExtras(const Item& item) {
     gui::endDisabled();
 }
 
+bool EditorModule::breakableListed(uint32_t object) const {
+    if (!m_watchView) return false;
+    for (const WatchViewState::BreakableView& b : m_watchView->breakables)
+        if (b.object == object) return true;
+    return false;
+}
+
+uint32_t EditorModule::breakableObject(uint32_t row) const {
+    if (!m_watchView || !isBreakableRow(row)) return 0;
+    for (const WatchViewState::BreakableView& b : m_watchView->breakables)
+        if (b.id == row && row == breakableRowId((row >> 24) & 0x3Fu, b.object)) return b.object;
+    return 0;
+}
+
+std::string EditorModule::breakableKey(uint32_t row) const {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    ScriptBreakables* sb = scripts ? scripts->rigidBreakables() : nullptr;
+    if (!sb || !m_watchView || !isBreakableRow(row)) return {};
+    for (const WatchViewState::BreakableView& b : m_watchView->breakables)
+        if (b.id == row && row == breakableRowId((row >> 24) & 0x3Fu, b.object)) return sb->keyOf(b.object);
+    return {};
+}
+
+bool EditorModule::deleteBreakable() {
+    const std::string key = breakableKey(m_selected.id);
+    if (key.empty()) {
+        m_builderNote = "Delete works on a breakable a Lua script made; this one can't be deleted here.";
+        return false;
+    }
+    auto set = [this, key](bool on) {
+        if (auto* s = m_app->getModule<ScriptModule>()) s->setBodyRemoved(key, on);
+        m_hasSelection = false;
+        m_frameItemsValid = false;
+    };
+    const std::string label = m_selected.label;
+    set(true);
+    m_undo.push({ "Delete " + label, [set] { set(false); }, [set] { set(true); } });
+    m_builderNote = "Deleted " + label + ". Ctrl+Z brings it back; Save keeps it deleted.";
+    return true;
+}
+
 void EditorModule::watchInspectorExtras(const Item& item) {
     if (!m_app || !m_watchView) return;
     // No gap: the sections below stack on the ones above like one drawer (Kees 2026-11-30).

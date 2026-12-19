@@ -2589,6 +2589,116 @@ struct SlowScriptFrame {
 
 } // namespace
 
+std::string ScriptModule::removedBodyKey(const glm::vec3& centre, const glm::vec3& halfExtents) {
+    std::string key;
+    for (const float v : { centre.x, centre.y, centre.z, halfExtents.x, halfExtents.y, halfExtents.z })
+        key += std::to_string(std::lround(v * 100.0f)) + ",";
+    return key;
+}
+
+void ScriptModule::takeOutRemovedBodies() {
+#if KHY_ENABLE_JOLT
+    if (m_rigidBreakables) m_rigidBreakables->setEdits(m_placed.removedBodies, m_placed.hiddenBodies, m_placed.movedBodies);
+    auto* rbm = m_app->getModule<RigidBodyModule>();
+    if (!rbm) return;
+    std::vector<RigidWorld::BodyBox> boxes;
+    rbm->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+    std::set<uint32_t> hidden;
+    for (const RigidWorld::BodyBox& b : boxes) {
+        if (b.motion != RigidWorld::Motion::Static) continue;
+        const auto known = m_bodyHome.find(b.id);
+        const std::string key = known != m_bodyHome.end() ? known->second : removedBodyKey(b.center, b.halfExtents);
+        if (const auto to = m_placed.movedBodies.find(key); to != m_placed.movedBodies.end()) {
+            const auto& v = to->second;
+            const glm::vec3 at(v[0], v[1], v[2]);
+            const glm::quat turn(v[3], v[4], v[5], v[6]);
+            m_bodyHome[b.id] = key;
+            if (glm::distance(at, b.center) > 1e-3f || std::abs(glm::dot(turn, b.rotation)) < 0.99999f) rbm->world().setTransform(b.id, at, turn);
+        }
+        if (m_placed.hiddenBodies.count(key)) {
+            m_bodyHome[b.id] = key;
+            hidden.insert(b.id);
+        }
+        if (m_placed.removedBodies.count(key) && rbm->world().setInWorld(b.id, false)) {
+            m_bodyHome[b.id] = key;
+            m_takenOut[key].push_back(b.id);
+        }
+    }
+    m_hiddenBodyIds = std::move(hidden);
+#endif
+}
+
+uint32_t ScriptModule::bodyBreakable(uint32_t body) const {
+#if KHY_ENABLE_JOLT
+    if (m_rigidBreakables) return uint32_t(m_rigidBreakables->rigid().ownerOf(body));
+#endif
+    return 0;
+}
+
+bool ScriptModule::bodyInvisible(uint32_t body) const {
+    for (const Body& b : m_bodies)
+        if (b.id == body) return b.look == script_net::BodySpawn::Hidden;
+    return false;
+}
+
+std::string ScriptModule::bodyKey(uint32_t body) {
+#if KHY_ENABLE_JOLT
+    if (const auto known = m_bodyHome.find(body); known != m_bodyHome.end()) return known->second;
+    if (auto* rbm = m_app->getModule<RigidBodyModule>()) {
+        std::vector<RigidWorld::BodyBox> boxes;
+        rbm->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+        for (const RigidWorld::BodyBox& b : boxes)
+            if (b.id == body && b.motion == RigidWorld::Motion::Static) return m_bodyHome[body] = removedBodyKey(b.center, b.halfExtents);
+    }
+#endif
+    return {};
+}
+
+void ScriptModule::setBodyHidden(const std::string& key, bool hidden) {
+    if (hidden) m_placed.hiddenBodies.insert(key);
+    else m_placed.hiddenBodies.erase(key);
+    takeOutRemovedBodies();
+}
+
+void ScriptModule::moveBody(const std::string& key, uint32_t body, const glm::vec3& position, const glm::quat& rotation) {
+#if KHY_ENABLE_JOLT
+    m_placed.movedBodies[key] = { position.x, position.y, position.z, rotation.w, rotation.x, rotation.y, rotation.z };
+    m_bodyHome[body] = key;
+    if (auto* rbm = m_app->getModule<RigidBodyModule>()) rbm->world().setTransform(body, position, rotation);
+#endif
+}
+
+glm::vec3 ScriptModule::breakableShift(const std::string& key) const {
+    const auto at = m_placed.movedBodies.find(key);
+    return at == m_placed.movedBodies.end() ? glm::vec3(0.0f) : glm::vec3(at->second[0], at->second[1], at->second[2]);
+}
+
+void ScriptModule::shiftBreakable(const std::string& key, const glm::vec3& shift) {
+    m_placed.movedBodies[key] = { shift.x, shift.y, shift.z, 1.0f, 0.0f, 0.0f, 0.0f };
+    takeOutRemovedBodies();
+}
+
+bool ScriptModule::bodyUnseen(uint32_t body) const {
+    for (const Body& b : m_bodies)
+        if (b.id == body) return b.look == script_net::BodySpawn::Hidden && !m_showHidden;
+    return false;
+}
+
+void ScriptModule::setBodyRemoved(const std::string& key, bool on) {
+    if (on) {
+        m_placed.removedBodies.insert(key);
+        takeOutRemovedBodies();
+        return;
+    }
+    m_placed.removedBodies.erase(key);
+#if KHY_ENABLE_JOLT
+    if (auto* rbm = m_app->getModule<RigidBodyModule>())
+        for (const uint32_t id : m_takenOut[key]) rbm->world().setInWorld(id, true);
+#endif
+    m_takenOut.erase(key);
+    takeOutRemovedBodies();
+}
+
 void ScriptModule::update(const UpdateContext& ctx) {
     const SlowScriptFrame slowFrame(m_vm.get());
     updateFlashes(ctx.dt);
@@ -2602,6 +2712,10 @@ void ScriptModule::update(const UpdateContext& ctx) {
     if (!m_inited) {
         m_inited = true;
         m_vm->callHook("Init");
+    }
+    if (!(m_placed.removedBodies.empty() && m_placed.hiddenBodies.empty() && m_placed.movedBodies.empty()) && (m_takeOutIn -= ctx.dt) <= 0.0f) {
+        m_takeOutIn = 0.5f;
+        takeOutRemovedBodies();
     }
     // The models placed in the editor (the level builder), once the game's own scripts have run.
     if (!m_addedPlaced) {
@@ -2906,6 +3020,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
     if (auto* rbm = m_app->getModule<RigidBodyModule>()) {
         for (const Body& b : m_bodies) {
             if (b.look == script_net::BodySpawn::Hidden && !m_showHidden) continue;
+            if (!rbm->world().exists(b.id) || m_hiddenBodyIds.count(b.id)) continue; // deleted or hidden in the editor
             const glm::mat4 t = rbm->world().transform(b.id);
             const bool glass = b.look != script_net::BodySpawn::Solid;
             // Shown hidden bodies: faint cyan glass, so they read as "not really there".
@@ -2937,7 +3052,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         // Load bed sides a vehicle's art doesn't have (vehicle.spawn bedColor), riding with its body.
         for (const ScriptVehicle& sv0 : m_scriptVehicles) {
             if (sv0.shownWalls.empty() && sv0.ramp.length <= 0.0f) continue;
-            const glm::mat4 t = rbm->world().transform(rbm->world().vehicleBody(sv0.vehicle));
+            const glm::mat4 t = vehicleDrawn(sv0); // (drawn with the body, between its ticks)
             const glm::mat4 gate = sv0.ramp.length > 0.0f ? t * sv0.ramp.gate(sv0.ramp.t) : t; // the tailgate folds onto the ramp
             const glm::mat4 tray = sv0.tray.tilt > 0.0f ? t * vehicleTrayTurn(sv0.tray.parts, sv0.tray.angle) : t; // turned up (vehicle.tip)
             for (const ScriptVehicle::ShownBox& w : sv0.shownWalls)

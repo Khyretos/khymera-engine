@@ -533,12 +533,95 @@ bool EditorModule::pasteClipboard() {
     return true;
 }
 
+std::vector<EditorModule::Item> EditorModule::pickedAll() {
+    if (!m_hasSelection) {
+        m_alsoPicked.clear();
+        return {};
+    }
+    if (m_selected.kind != m_alsoFor.kind || m_selected.id != m_alsoFor.id) m_alsoPicked.clear();
+    std::vector<Item> all{ m_selected };
+    all.insert(all.end(), m_alsoPicked.begin(), m_alsoPicked.end());
+    return all;
+}
+
+bool EditorModule::inPicked(const Item& item) {
+    for (const Item& it : pickedAll())
+        if (it.kind == item.kind && it.id == item.id) return true;
+    return false;
+}
+
+void EditorModule::pickWith(const std::vector<Item>& others, const Item& primary) {
+    m_selected = m_alsoFor = primary;
+    m_hasSelection = true;
+    m_alsoPicked.clear();
+    for (const Item& it : others)
+        if (it.kind != primary.kind || it.id != primary.id) m_alsoPicked.push_back(it);
+}
+
+void EditorModule::pickAlso(const std::vector<Item>& before, const Item& clicked) {
+    std::vector<Item> rest;
+    bool had = false;
+    for (const Item& it : before)
+        if (it.kind == clicked.kind && it.id == clicked.id) had = true;
+        else rest.push_back(it);
+    if (!had) return pickWith(rest, clicked);
+    if (rest.empty()) {
+        m_hasSelection = false;
+        m_alsoPicked.clear();
+        return;
+    }
+    pickWith(rest, rest.front());
+}
+
 bool EditorModule::deleteSelection() {
+    const std::vector<Item> all = pickedAll();
+    if (all.size() < 2) return deleteOne();
+    const size_t from = m_undo.mark();
+    size_t done = 0;
+    for (const Item& it : all) {
+        m_selected = m_alsoFor = it;
+        m_hasSelection = true;
+        done += deleteOne() ? 1 : 0;
+    }
+    m_alsoPicked.clear();
+    m_hasSelection = false;
+    m_frameItemsValid = false;
+    m_undo.mergeFrom(from, "Delete " + std::to_string(done) + " things");
+    m_builderNote = "Deleted " + std::to_string(done) + " of " + std::to_string(all.size()) + " picked. Ctrl+Z brings them back.";
+    return done > 0;
+}
+
+bool EditorModule::deleteOne() {
     m_builderNote.clear();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+#if KHY_ENABLE_JOLT
+    if (auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr; rbm && scripts && m_hasSelection && m_selected.kind == Kind::Body) {
+        std::vector<RigidWorld::BodyBox> boxes;
+        rbm->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+        for (const RigidWorld::BodyBox& b : boxes) {
+            if (b.id != m_selected.id) continue;
+            if (b.motion != RigidWorld::Motion::Static) {
+                m_builderNote = "Delete works on static bodies; this one moves (the script that makes it decides).";
+                return false;
+            }
+            const std::string key = scripts->bodyKey(b.id);
+            auto set = [this, key](bool on) {
+                if (auto* s = m_app->getModule<ScriptModule>()) s->setBodyRemoved(key, on);
+                m_hasSelection = false;
+                m_frameItemsValid = false;
+            };
+            const std::string label = m_selected.label;
+            set(true);
+            m_undo.push({ "Delete " + label, [set] { set(false); }, [set] { set(true); } });
+            m_builderNote = "Deleted " + label + ". Ctrl+Z brings it back; Save keeps it deleted.";
+            return true;
+        }
+    }
+#endif
+    if (m_hasSelection && m_selected.kind == Kind::Soft) return deleteBreakable();
     if (!m_hasSelection || m_selected.kind != Kind::Model || !models) {
-        m_builderNote = "Delete works on a model (pick one in the scene or the tree).";
+        m_builderNote = "Delete works on a model or a static body (pick one in the scene or the tree).";
         return false;
     }
     const uint32_t id = m_selected.id;

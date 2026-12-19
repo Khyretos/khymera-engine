@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <array>
 #include <set>
 #include <string>
 #include <utility>
@@ -36,6 +37,9 @@ public:
     explicit UndoStack(size_t limit = 256) : m_limit(limit) {}
     // Adds a step.
     void push(Step step);
+    // Where the next step goes, and every step since `from` made into one (several things changed by one action).
+    size_t mark() const { return m_next; }
+    void mergeFrom(size_t from, std::string label);
     // Adds a step that opens something (a level) rather than changes it: undo still brings back what was open, but a
     // saved scene stays saved, as in other editors where opening a file is no unsaved change (G602).
     void pushOpened(Step step) {
@@ -114,6 +118,10 @@ struct EditorOverrides {
     // Locked in the editor (the lock next to the eye in the Scene tree, Kees 2026-11-24): a locked model can't be
     // picked in the scene view or moved, so it stays put while you work around it. By the keys above.
     std::set<std::string> locked;
+    // Static physics bodies deleted in the editor, by where they stand (ScriptModule::removedBodyKey).
+    std::set<std::string> removedBodies;
+    std::set<std::string> hiddenBodies;                        // not drawn (bodies and breakables, by the same keys)
+    std::map<std::string, std::array<float, 7>> movedBodies;  // a static body: position xyz, turn wxyz; a breakable: offset xyz
     // Names given in the editor (F2 or double-click in the Scene tree, Kees 2026-11-24): "level.lua#3" -> "Big oak".
     // The tree shows the name instead of the file's; scripts find it with models.name(instance).
     std::map<std::string, std::string> names;

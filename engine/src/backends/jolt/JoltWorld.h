@@ -20,6 +20,7 @@ public:
     BodyId add(const BodyDesc& desc) override;
     void remove(BodyId body) override;
     void removeWithoutWaking(BodyId body) override;
+    bool setInWorld(BodyId body, bool in) override;
     void remove(std::span<const BodyId> bodies) override;
     size_t bodyCount() const override;
     void setOverlapAllowed(float metres) override;

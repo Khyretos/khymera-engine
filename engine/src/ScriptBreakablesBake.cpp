@@ -82,6 +82,7 @@ std::vector<uint32_t> ScriptBreakables::unbake(const std::vector<BakedBreakable>
         Item item;
         item.id = id;
         item.source = source;
+        item.home = "break:" + (bakedFrom.empty() ? source.substr(source.find_last_of("/\\") + 1) : bakedFrom) + "@baked" + std::to_string(k);
         item.color = b.color;
         item.glass = b.glass;
         item.crumbs = b.crumbs;

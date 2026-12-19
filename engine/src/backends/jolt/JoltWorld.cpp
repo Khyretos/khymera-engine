@@ -438,6 +438,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         float maxLean = 0.0f;      // rad
         float fallImpulse = 600.0f, leanRate = 8.0f;
         float wheelbase = 1.4f;    // m between the wheels' contact points
+        float arcadeGrip = 0.0f;   // a car's: VehicleDesc::arcadeGrip (carBeforeStep)
         float lastRollRateSet = 0.0f; // rad/s about its forward the arcade hold set before the last step
         float lean = 0.0f;         // rad, + to its right (after the last step)
         float uprightLeft = 0.0f, uprightTime = 0.0f; // uprightVehicle: s still to go, s in all
@@ -446,6 +447,8 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     };
     // G541: an arcade bike's lean set for the coming step, a knock that tips it, uprightVehicle's turn back.
     void bikeBeforeStep(Vehicle& v, float dt);
+    // An arcade car's grip (VehicleDesc::arcadeGrip): its sideways slide taken away and its turn held to what its wheels ask.
+    void carBeforeStep(Vehicle& v, float dt);
     void updateTyres(Vehicle& v, float dt);
     // G451: park / wake one vehicle (the step listener and the constraint go out / come back).
     void park(Vehicle& v);
@@ -472,6 +475,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     };
     static constexpr float kJoltWindow = 0.1f;
     std::unordered_map<BodyId, Load> loads;
+    std::unordered_set<uint32_t> takenOut; // setInWorld(false): made, but not in the world
     std::unordered_map<uint32_t, BodyId> loadedIn; // body (index and sequence) -> its carrier
     void carryLoads(float dt);                      // after each step
     void scaleMass(const JPH::BodyID& id, float addKg);
@@ -1117,14 +1121,36 @@ static void wakeIn(JoltWorld::Impl& w, const JPH::AABox& box) {
 
 void JoltWorld::remove(BodyId body) {
     JPH::BodyID id(body);
+    if (body != kNoBody && m->takenOut.count(body)) return removeWithoutWaking(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
     const JPH::AABox around = restedOn(*m, id);
     removeWithoutWaking(body);
     wakeIn(*m, around);
 }
 
+bool JoltWorld::setInWorld(BodyId body, bool in) {
+    const JPH::BodyID id(body);
+    if (body == kNoBody) return false;
+    if (in) {
+        if (!m->takenOut.erase(body)) return false;
+        m->bodies().AddBody(id, JPH::EActivation::DontActivate);
+        wakeIn(*m, restedOn(*m, id));
+        return true;
+    }
+    if (!m->bodies().IsAdded(id)) return false;
+    const JPH::AABox around = restedOn(*m, id);
+    m->bodies().RemoveBody(id);
+    m->takenOut.insert(body);
+    wakeIn(*m, around);
+    return true;
+}
+
 void JoltWorld::removeWithoutWaking(BodyId body) {
     JPH::BodyID id(body);
+    if (body != kNoBody && m->takenOut.erase(body)) {
+        m->bodies().DestroyBody(id);
+        return;
+    }
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
     if (!m->loadedIn.empty() || !m->loads.empty()) m->forgetLoaded(id);
     if (!m->joints.empty()) m->removeJointsOf(body);
@@ -1143,6 +1169,10 @@ void JoltWorld::remove(std::span<const BodyId> bodies) {
     ids.reserve(bodies.size());
     for (BodyId body : bodies) {
         JPH::BodyID id(body);
+        if (body != kNoBody && m->takenOut.erase(body)) {
+            m->bodies().DestroyBody(id);
+            continue;
+        }
         if (body == kNoBody || !m->bodies().IsAdded(id)) continue;
         ids.push_back(id);
     }
@@ -2852,6 +2882,7 @@ void JoltWorld::step(float dt) {
         if (m->settings.stillPartsRest) m->letGoAhead(dt);
         for (auto& [id, v] : m->vehicles)
             if ((v.bike || v.uprightLeft > 0.0f) && !v.parked) m->bikeBeforeStep(v, dt);
+            else if (v.arcadeGrip > 0.0f && !v.parked) m->carBeforeStep(v, dt);
         if (m->timedJobs) m->timedJobs->beginStep();
         m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
         parts.updateWaitMs = m->timedJobs ? m->timedJobs->waitedMs() : 0.0;
@@ -3063,6 +3094,12 @@ RigidWorld::VehicleId JoltWorld::addVehicle(const VehicleDesc& d) {
     v.groundMaterial.assign(d.wheels.size(), 0);
     v.mass = std::max(1.0f, d.mass);
     v.nominalLoad = v.mass * 9.81f / static_cast<float>(d.wheels.size());
+    if (!bike && d.arcadeGrip > 0.0f && d.wheels.size() >= 2) {
+        v.arcadeGrip = std::min(d.arcadeGrip, 60.0f);
+        float zMin = d.wheels[0].position.z, zMax = zMin;
+        for (const auto& w : d.wheels) zMin = std::min(zMin, w.position.z), zMax = std::max(zMax, w.position.z);
+        v.wheelbase = std::max(0.5f, zMax - zMin);
+    }
     if (bike) {
         v.bike = true;
         v.arcade = d.arcade;
@@ -3488,6 +3525,44 @@ void JoltWorld::Impl::bikeBeforeStep(Vehicle& v, float dt) {
     const float want = glm::clamp((target - v.lean) * v.leanRate, -3.0f, 3.0f);
     bi.SetAngularVelocity(id, w + f * (want - rollRate));
     v.lastRollRateSet = want;
+}
+
+void JoltWorld::Impl::carBeforeStep(Vehicle& v, float dt) {
+    if (dt <= 0.0f || v.fallen) return;
+    const auto& wheels = v.constraint->GetWheels();
+    bool ground = false;
+    float steer = 0.0f;
+    for (const JPH::Wheel* w : wheels) {
+        ground = ground || w->HasContact();
+        if (std::abs(w->GetSteerAngle()) > std::abs(steer)) steer = w->GetSteerAngle();
+    }
+    if (!ground) return; // in the air it flies as it flies
+    JPH::BodyInterface& bi = bodies();
+    const JPH::BodyID id(v.body);
+    const JPH::Quat q = bi.GetRotation(id);
+    const JPH::Vec3 f = q * JPH::Vec3::sAxisZ(), r = q * JPH::Vec3::sAxisX(), up = q * JPH::Vec3::sAxisY();
+    if (up.GetY() < 0.5f) return; // on its side or roof: no grip to give
+    const float k = std::min(1.0f, v.arcadeGrip * dt);
+    JPH::Vec3 vel = bi.GetLinearVelocity(id);
+    const float side = vel.Dot(r);
+    vel -= r * (side * k); // the slide dies
+    const float speed = vel.Dot(f);
+    // The turn its wheels ask for (a bicycle model, signed: Jolt's steer angle and the yaw about up are both + to the
+    // left, and backing up turns the other way), no sharper than kArcadeSideAccel allows at this speed. Over it, or
+    // the wrong way (a spin), it is pulled to it at once; under it, gently toward it (tight, arcade).
+    // BUILD 16 Dec r3: the old cap (|yaw| <= |speed| tan(steer) / wheelbase) let a full-lock LEFT turn at 17.6 m/s spin
+    // 235 deg at 166 deg/s while the right turn held (the cap allowed ~200 deg/s at that speed, so only the tyres
+    // decided, and they were not the same both ways) [theory for the asymmetry: an off-centre mass].
+    constexpr float kArcadeSideAccel = 14.0f; // m/s2, about 1.4 g: tighter than a real truck (arcade)
+    float want = speed * std::tan(std::clamp(steer, -1.2f, 1.2f)) / v.wheelbase;
+    const float limit = kArcadeSideAccel / std::max(std::abs(speed), 1.0f) + 0.1f;
+    want = std::clamp(want, -limit, limit);
+    JPH::Vec3 w = bi.GetAngularVelocity(id);
+    const float yaw = w.Dot(up);
+    const bool over = std::abs(yaw) > std::abs(want) + 0.05f || (yaw * want < 0.0f && std::abs(yaw) > 0.1f);
+    w += up * ((want - yaw) * (over ? std::max(k, 0.5f) : k * 0.5f));
+    bi.SetLinearVelocity(id, vel);
+    bi.SetAngularVelocity(id, w);
 }
 
 bool JoltWorld::uprightVehicle(VehicleId id, float seconds) {

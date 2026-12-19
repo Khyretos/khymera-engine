@@ -604,7 +604,7 @@ bool EditorModule::runCommand(const std::string& id) {
         return true;
     }
     // "scene.hide" / "scene.show": the Scene tree's eye on the picked thing.
-    if (id == "scene.hide" || id == "scene.show") return m_hasSelection && setItemHidden(m_selected, id == "scene.hide");
+    if (id == "scene.hide" || id == "scene.show") return m_hasSelection && hidePicked(Item(m_selected), id == "scene.hide");
     // "scene.click=0.42:0.6": a left click in the scene view at that share of its width and height (tests and pictures).
     if (id.rfind("scene.click=", 0) == 0) {
         const std::string arg = id.substr(12);
@@ -1200,7 +1200,7 @@ void EditorModule::registerCommands() {
         [this, said] { pasteClipboard(); said(); });
     add("edit.delete", "Edit", "Delete", "Del", tb::Trash,
         "Removes a model placed in the editor; one a script or the game's code makes is hidden instead (the script would make it again).",
-        [this, said] { deleteSelection(); said(); }, modelPicked);
+        [this, said] { deleteSelection(); said(); }, [this] { return m_hasSelection && (m_selected.kind == Kind::Model || m_selected.kind == Kind::Body || m_selected.kind == Kind::Soft); });
     add("edit.dropToSurface", "Edit", "Drop to Surface", "End", tb::ArrowDown, "Moves the picked thing straight down until it rests on what is under it.",
         [this, said] { dropSelectionToSurface(); said(); }, [this] { return m_hasSelection; });
     add("view.assets", "View", "Show Assets", "Ctrl+Shift+A", tb::Package,
@@ -3017,6 +3017,8 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         builtRows = rows;
         builtRoot = root;
     }
+    m_rowOrder.swap(m_rowOrderNext); // last frame's rows, for Shift click
+    m_rowOrderNext.clear();
     const std::string filter = lowerCase(m_filter);
     auto matches = [&](const editor::TreeNode& n) { return filter.empty() || lowerCase(n.label).find(filter) != std::string::npos; };
     // Each node's path ("/Game/Models/Crate.fbx"): the key it is opened and closed by.
@@ -3118,7 +3120,8 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const float midY = std::round(start.y + rowH * 0.5f);
         gui::pushId(path.c_str());
         const bool groupShown = !item && n.folder && !m_hasSelection && !m_inspectGroup.empty() && modelGroupOf(path) == m_inspectGroup;
-        const bool selected = (item && selectable(*item)) || groupShown;
+        if (item) m_rowOrderNext.push_back(*item);
+        const bool selected = (item && (selectable(*item) || inPicked(*item))) || groupShown;
         const bool clicked = gui::selectable("##row", selected, gui::SelectableFlags::AllowOverlap | gui::SelectableFlags::AllowDoubleClick, glm::vec2(0.0f, rowH));
         // The row's own right-click (b35 mouse test: on a model row the menu never opened, because a context menu takes the
         // last control drawn, which on such a row is its padlock or eye button, not the row).
@@ -3235,7 +3238,15 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         std::string scriptTip;
         const bool scripted = item && item->kind == Kind::Model && modelScript(item->id, script, scriptTip);
         const float buttonW = gui::frameHeight() + gui::style().itemSpacing.x;
-        const float clipRight = rowHi.x - (eye ? buttonW : 0.0f) - (lockable ? buttonW : 0.0f) - (scripted ? buttonW : 0.0f);
+        // A folder of models (a group, or copies of one file): its padlock and eye act on everything in it.
+        std::vector<uint32_t> members;
+        if (!item && n.folder && models) {
+            if (const std::string g = modelGroupOf(path); !g.empty()) members = models->inGroup(g);
+            else
+                for (const int c : n.children)
+                    if (const int r = nodes[size_t(c)].row; r >= 0 && rowsItems[size_t(r)]->kind == Kind::Model) members.push_back(rowsItems[size_t(r)]->id);
+        }
+        const float clipRight = rowHi.x - (eye || !members.empty() ? buttonW : 0.0f) - (lockable || !members.empty() ? buttonW : 0.0f) - (scripted ? buttonW : 0.0f);
         char count[24] = {};
         if (!item && hasKids && i != 0) {
             size_t shownCount = n.children.size();
@@ -3337,7 +3348,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                                                            : (shown ? "Hide it in the editor: no outline and no pick in the scene view (the game still has "
                                                                       "it; this run)." : "Show it in the editor again.");
             gui::beginDisabled(!canHide);
-            if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye", why)) setItemHidden(*item, shown);
+            if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye", why)) hidePicked(*item, shown);
             gui::endDisabled();
             gui::popStyleColor();
         } else if (eye) {
@@ -3354,7 +3365,9 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                                             : shown ? "Hide this model for this run (one undo step). The game's code makes it, so Save doesn't keep "
                                                       "this, and the game may show it again."
                                                     : "Show this model again.")) {
-                if (scriptPlaced) {
+                if (inPicked(*item) && !m_alsoPicked.empty()) {
+                    hidePicked(*item, shown);
+                } else if (scriptPlaced) {
                     PlacedOverride p = decomposePlacement(models->transform(item->id));
                     p.tint = models->instanceTint(item->id);
                     p.visible = !shown;
@@ -3362,6 +3375,25 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 } else {
                     setItemHidden(*item, shown);
                 }
+            }
+            gui::popStyleColor();
+        }
+        if (!members.empty()) {
+            const float side = gui::frameHeight();
+            const bool locked = groupAllLocked(members), shown = !groupAllHidden(members);
+            gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
+            {
+                gui::sameLine(ui::contentRight() - side - buttonW);
+                const Tint tint(locked ? ui::Colour::Orange : ui::Colour::Muted);
+                if (ui::iconButton(locked ? tb::Lock : tb::LockOpen, "lock",
+                                   locked ? "Unlock everything in it (one undo step)." : "Lock everything in it: not picked in the view or moved (one undo step)."))
+                    setGroupLocked(members, !locked);
+            }
+            {
+                gui::sameLine(ui::contentRight() - side);
+                const Tint tint(shown ? ui::Colour::Mist : ui::Colour::Muted);
+                if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye", shown ? "Hide everything in it (one undo step)." : "Show everything in it."))
+                    setGroupHidden(members, shown);
             }
             gui::popStyleColor();
         }
@@ -3375,8 +3407,24 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         } else if (clicked) {
             m_inspectGroup.clear();
             if (item) {
-                m_selected = *item;
-                m_hasSelection = true;
+                if (gui::keyShift() && m_hasSelection) { // every row from the primary pick to this one
+                    int from = -1, to = -1;
+                    for (size_t r = 0; r < m_rowOrder.size(); ++r) {
+                        if (m_rowOrder[r].kind == m_selected.kind && m_rowOrder[r].id == m_selected.id) from = int(r);
+                        if (m_rowOrder[r].kind == item->kind && m_rowOrder[r].id == item->id) to = int(r);
+                    }
+                    std::vector<Item> range = pickedAll();
+                    if (from >= 0 && to >= 0)
+                        for (int r = std::min(from, to); r <= std::max(from, to); ++r)
+                            if (!inPicked(m_rowOrder[size_t(r)])) range.push_back(m_rowOrder[size_t(r)]);
+                    pickWith(range, *item);
+                } else if (gui::keyCtrl()) {
+                    pickAlso(pickedAll(), *item);
+                } else {
+                    m_selected = *item;
+                    m_hasSelection = true;
+                    m_alsoPicked.clear();
+                }
                 m_treeSeen = true; // picked here: it is in view already
                 m_treeSeenKind = item->kind;
                 m_treeSeenId = item->id;
@@ -3516,7 +3564,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                     }
                 }
             // Save as prefab (lessons gap G44): a model or a script's physics body becomes a prefab file the Inspector edits.
-            if (item && (item->kind == Kind::Model || item->kind == Kind::Body)) {
+            if (item && (item->kind == Kind::Model || item->kind == Kind::Body || item->kind == Kind::Soft)) {
                 auto* scripts = m_app->getModule<ScriptModule>();
                 const bool already = item->kind == Kind::Model && scripts && scripts->prefabOf(item->id);
                 if (!already && ui::menuItem(tb::Packages, "Save as Prefab", nullptr, false,

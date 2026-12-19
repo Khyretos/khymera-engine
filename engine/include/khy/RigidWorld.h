@@ -352,6 +352,9 @@ public:
     // splits, whose new bodies wake whatever they touch) or a resting crumb trimmed to keep a debris budget. remove() wakes the slab over the body's top so nothing is
     // left asleep in mid-air; doing that at every split kept a hammered street far more awake (Demolition test).
     void removeWithoutWaking(BodyId body);
+    // Takes a body out of the world but keeps it (in = false), or puts it back (true): nothing hits it while it is
+    // out, and exists() says false. False when there is nothing to change.
+    bool setInWorld(BodyId body, bool in);
     // Many at once (a level taken down): one pass in the physics engine instead of one per body.
     // Unknown ids and repeats are skipped.
     void remove(std::span<const BodyId> bodies);

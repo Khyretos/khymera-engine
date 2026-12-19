@@ -934,6 +934,11 @@ private:
     void shortcuts();
     void bindLua();
     void applyPlacement(const std::string& key, const PlacedOverride& p);
+    // A group row of the Scene tree: its eye, padlock and move handle act on every model in it.
+    bool groupAllHidden(const std::vector<uint32_t>& members) const;
+    bool groupAllLocked(const std::vector<uint32_t>& members) const;
+    void setGroupHidden(const std::vector<uint32_t>& members, bool hidden);
+    void setGroupLocked(const std::vector<uint32_t>& members, bool locked);
     void applyLight(const std::string& key, const LightOverride& o);
     // The scene view (EditorViewport.cpp).
     struct GizmoTarget {
@@ -948,6 +953,7 @@ private:
         std::function<void(const std::string&)> load;
     };
     bool gizmoTarget(const Item& item, GizmoTarget& out);
+    bool groupGizmo(GizmoTarget& out); // the picked group (m_inspectGroup)
     bool weaponStyleGizmo(GizmoTarget& out); // the scene's gizmo on the point the view picked (a hand, a hand bone)
     bool watchGizmo(const Item& item, GizmoTarget& out); // an emitter or a sound: move it (live)
     bool claimEvent(const InputEvent& e);
@@ -1158,7 +1164,27 @@ public:
     // Duplicates the picked model beside it (one undo step); false and a note when nothing is picked.
     bool duplicateSelection();
     // Deletes the picked model (one undo step); false and a note when no model is picked.
+    bool deleteBreakable();   // the picked breakable (EditorWatchUi.cpp)
     bool deleteSelection();
+    bool deleteOne();                       // the primary pick alone
+    // Several things picked (Ctrl or Shift click): the primary one (m_selected) and the others.
+    std::vector<Item> m_alsoPicked;
+    Item m_alsoFor;                          // the primary they were gathered under: another pick drops them
+    std::vector<Item> m_rowOrder, m_rowOrderNext; // the Scene tree's item rows as drawn (Shift click takes a range)
+    std::vector<Item> pickedAll();
+    bool inPicked(const Item& item);
+    void pickWith(const std::vector<Item>& others, const Item& primary);
+    void pickAlso(const std::vector<Item>& before, const Item& clicked); // adds it, or takes it out again
+    bool severalGizmo(GizmoTarget& out);
+    // Everything the last pick's ray met, the picked one first: clicking the same spot again takes the next one.
+    std::vector<Item> m_underMouse;
+    glm::vec2 m_lastPickPos{ -100.0f };
+    double m_lastPickAt = -1.0;
+    bool hidePicked(const Item& clicked, bool hidden);
+    std::string editKey(const Item& item) const; // a static body's or breakable's saved key, "" for other things
+    bool breakableListed(uint32_t object) const;  // it has a row in the tree
+    uint32_t breakableObject(uint32_t row) const; // the breakable a tree row shows, 0 for none
+    std::string breakableKey(uint32_t row) const; // EditorWatchUi.cpp
     // Copy, Cut and Paste of models (Kees 2026-11-24: "undo, redo, copy, paste and cut must be flawless"): the clipboard
     // holds the picked model as text (JSON with "khy_models"), so a paste works in another game or another editor window
     // too. Paste places each beside where it was copied (or at the view's centre in another game), as one undo step, and
