@@ -6,7 +6,8 @@ set(GAME_NAME kreative_destruction)
 khy_add_game(${GAME_NAME} src/main.cpp src/CarryModule.cpp src/CartModule.cpp)
 target_link_libraries(${GAME_NAME} PRIVATE khy_player khy_engine)
 # KD's carry and cart C++ also as a hot library (src/hot/KdGameplay.cpp, docs/HOT_RELOAD.md): run the game with
-# KHY_KD_HOT=1 and `cmake --build build --target kd_gameplay` swaps a change in while it runs (the level restarts).
+# KHY_KD_HOT=1 and `cmake --build build --target kd_gameplay` swaps a change in while it runs (the held piece and
+# the barrows carry on, G898; KHY_OPTION_KD_HOT_RESTART=1 starts the level again).
 # The game keeps its own copy (the default); the library's classes are starter::hot (src/KdCode.h), so it runs its own code.
 khy_add_hot_module(kd_gameplay src/hot/KdGameplay.cpp src/CarryModule.cpp src/CartModule.cpp)
 if(TARGET kd_gameplay)

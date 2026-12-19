@@ -2,6 +2,7 @@
 #include "PlayerModule.h"
 #include "PlayerBody.h"
 #include "CartModule.h"
+#include "KdHotState.h"
 
 #include "khy/Application.h"
 #include "khy/Log.h"
@@ -193,6 +194,51 @@ void CarryModule::releaseForReload() {
     update(khy::UpdateContext{ 0.0f, 0.0f }); // the let-go path: debris flag, guards, arms, crouch and the capsule's ignore back
     if (m_scripts && m_scripts->hasVm()) m_scripts->vm().releaseFunctions("carry");
 }
+
+void CarryModule::detachForReload() {
+    if (m_scripts && m_scripts->hasVm()) m_scripts->vm().releaseFunctions("carry");
+}
+
+// G898: every field that says what the hands hold and how (not this frame's scratch: the drawn faces, the log clock).
+#define KD_CARRY_HELD(F)                                                                                               \
+    F(m_held) F(m_guarded) F(m_heldObject) F(m_heldChunks) F(m_dir) F(m_dirSet) F(m_lastMidAt) F(m_lastMidSet)         \
+    F(m_carrierAt) F(m_carrierSet) F(m_hands) F(m_chestSet) F(m_chestMean) F(m_autoGrip) F(m_gripChosen)               \
+    F(m_chestStand) F(m_chestStandSet) F(m_along) F(m_grip) F(m_side) F(m_armsOn) F(m_pin) F(m_thrown) F(m_thrownFor) \
+    F(m_pickT) F(m_pickFrom) F(m_pickRot) F(m_pickTurn) F(m_pickUp) F(m_pickHeld) F(m_pickWaitLogged) F(m_pickFlip)   \
+    F(m_pickApproach) F(m_pickLow) F(m_pickSpot) F(m_pickFace) F(m_pickBend) F(m_pickBent) F(m_placedSet)            \
+    F(m_placedMid) F(m_placedVel) F(m_ghost) F(m_ghostWas) F(m_worstGap) F(m_lastGap) F(m_gapFrames) F(m_gapOver)     \
+    F(m_lastDrawnGap) F(m_worstDrawnGap)
+// The tunables carry.tune and carry.lift set (the public fields).
+#define KD_CARRY_TUNED(F)                                                                                              \
+    F(ahead) F(chestUp) F(oneSide) F(oneHandY) F(oneAhead) F(guard) F(underUp) F(gripTopY) F(gripTopAhead) F(gripBackY) \
+    F(gripBackBehind) F(gripArmY) F(gripArmOut) F(gripArmAhead) F(gripSide) F(chestFollow) F(maxSpeed) F(followMax)    \
+    F(teleportJump) F(letGoAt) F(pinIn) F(caughtAt) F(maxTilt) F(turnRate) F(turnTime) F(holdStiff) F(pickLow)         \
+    F(pickBend) F(pickRise) F(lift)
+
+nlohmann::json CarryModule::saveState() const {
+    nlohmann::json s = nlohmann::json::object();
+    CarryModule fresh; // this build's defaults: a tunable equal to its default is left for the next build's own
+#define KD_PUT_HELD(f) kdhot::put(s, #f, f);
+#define KD_PUT_TUNED(f) kdhot::putTuned(s, #f, f, fresh.f);
+    KD_CARRY_HELD(KD_PUT_HELD)
+    KD_CARRY_TUNED(KD_PUT_TUNED)
+#undef KD_PUT_HELD
+#undef KD_PUT_TUNED
+    return s;
+}
+
+void CarryModule::loadState(const nlohmann::json& s) {
+    if (!s.is_object()) return;
+#define KD_TAKE(f) kdhot::take(s, #f, f);
+    KD_CARRY_HELD(KD_TAKE)
+    KD_CARRY_TUNED(KD_TAKE)
+#undef KD_TAKE
+    // A piece that went from the world in between is let go at the first update, as one taken by a script is.
+    if (m_held != RigidWorld::kNoBody)
+        khy::log::get("Carry")->info("carry: the new build has the held piece {} in the hands (hot reload)", m_held);
+}
+#undef KD_CARRY_HELD
+#undef KD_CARRY_TUNED
 
 khy::RigidBreakables* CarryModule::breakables() {
     khy::ScriptBreakables* sb = m_scripts ? m_scripts->rigidBreakables() : nullptr;

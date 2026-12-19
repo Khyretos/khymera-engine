@@ -60,8 +60,15 @@ void shutdown() override {
 ## Kreative Destruction's own C++
 KD's carry and cart modules (games/kreative_destruction/src) are built as the hot library `kd_gameplay` too. Run the
 game with `KHY_KD_HOT=1` in a hot-reload build and `cmake --build build --target kd_gameplay` swaps a change in while it
-runs. The level then starts again, as the menu's Play does (progress is kept). Without the variable, or when the library
-does not load, the game's own copy runs. The library's classes are `starter::hot::...` (src/KdCode.h): if they had the
+runs. The game carries on from the same frame (G898): the piece in your hands stays there, and so do the barrow you
+push, its tip and the pieces riding in it. The old build writes all of that (and the tunables a script set with
+`carry.tune` / `cart.tune`) to JSON in `hotSave()` and only takes its own code out of Lua and the player in `shutdown()`
+(`detachForReload`): the bodies, their guards and the player's arms stay in the world as they are, and the new build
+reads the state back (`loadState`) and puts the hands back on the handles. A tunable still at the old build's default
+is not written, so a default you changed in the code shows at once. With `KHY_OPTION_KD_HOT_RESTART=1` the level starts
+again after a reload instead, as the menu's Play does (progress is kept; the first version). When the game ends, the
+piece is let go and the carts are taken away as before. Without `KHY_KD_HOT`, or when the library does not load, the
+game's own copy runs. The library's classes are `starter::hot::...` (src/KdCode.h): if they had the
 game's names, the library would call the game's old copy of them instead of its own new code.
 
 ## Limits

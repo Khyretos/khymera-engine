@@ -6,6 +6,7 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
+#include <nlohmann/json_fwd.hpp>
 
 #include <vector>
 
@@ -43,6 +44,13 @@ public:
     // Before this build's code goes (a hot reload, or the game ends with the hot library): every cart is let go and taken
     // out of the world, as cart.clear does, and cart.* is handed back to Lua.
     void releaseForReload();
+    // G898, a hot reload that keeps the game going: saveState() is every cart (its body, shape, push and tip, the load
+    // riding in it) and the tunables cart.tune set, for the next build's loadState(), which puts the hands back on the
+    // pushed one's handles; detachForReload() only takes this build's code out of Lua and the player (cart.*, the hands'
+    // grip finder) and leaves the carts in the world as they are.
+    nlohmann::json saveState() const;
+    void loadState(const nlohmann::json& state);
+    void detachForReload();
 
     struct Shape {
         glm::vec3 tray{0.66f, 0.03f, 0.90f}; // the floor: width, thickness, length
@@ -79,6 +87,8 @@ private:
     };
     Cart* find(int id);
     void registerLua();
+    // The player's hands go to the pushed cart's handles (PlayerModule::handsOn), as cart.push does.
+    void handsOnHandles();
     void placePushed(Cart& c, float dt);
     void letGo(Cart& c);
     void stepOff(khy::RigidWorld::BodyId body);

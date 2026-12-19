@@ -4,9 +4,11 @@
 // in while the game runs.
 //
 // One library holds both modules (the carry asks the cart module which barrow is pushed; a module inside a hot library
-// can't be found by its type). This first version restarts the level after a reload, as the menu's Play does: the old
-// build lets go of the held piece and takes its carts away, the new one starts fresh and the scripts build the level
-// again (progress is kept by save.lua). Keeping the held piece and the barrow across a reload is a later row.
+// can't be found by its type). G898: a reload keeps the game going. The old build writes what it holds (the held piece
+// and how it is held, every barrow with its push, tip and the load riding in it, the tunables a script set) and takes
+// only its own code out of Lua and the player; the bodies, their guards and the player stay as they are in the world,
+// and the new build takes the state back and carries on from the same frame. KHY_OPTION_KD_HOT_RESTART=1: the level
+// starts again after a reload instead, as the menu's Play does (the first version, before G898).
 #include "khy/HotModule.h"
 
 #include "khy/Application.h"
@@ -18,6 +20,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <cstdlib>
 #include <vector>
 
 namespace starter {
@@ -44,14 +47,32 @@ public:
         m_carry.update(ctx);
         m_cart.update(ctx);
     }
-    // Before this build's code is unloaded (and when the game ends): nothing of it may stay behind in Lua or the world.
+    // Before this build's code is unloaded (a reload, after hotSave) or the game ends (no hotSave): nothing of its code
+    // may stay behind in Lua or the player. On a reload that keeps the game going, the piece stays in the hands and the
+    // carts in the world; at the end (or KHY_OPTION_KD_HOT_RESTART=1) they are let go and taken away.
     void shutdown() override {
+        if (m_handingOver) {
+            m_carry.detachForReload();
+            m_cart.detachForReload();
+            return;
+        }
         m_carry.releaseForReload();
         m_cart.releaseForReload();
     }
-    nlohmann::json hotSave() const override { return { { "restartLevel", true } }; }
-    // The new build: the level is built again at its first update (not inside the frame start that loaded it).
-    void hotLoad(const nlohmann::json& state) override { m_restart = state.value("restartLevel", false); }
+    nlohmann::json hotSave() const override {
+        if (restartOnReload()) return { { "restartLevel", true } };
+        m_handingOver = true;
+        return { { "carry", m_carry.saveState() }, { "cart", m_cart.saveState() } };
+    }
+    // The new build: the old one's carry and carts (G898), or (an old build's state, or the option) the level built again
+    // at its first update (not inside the frame start that loaded it).
+    void hotLoad(const nlohmann::json& state) override {
+        m_restart = state.value("restartLevel", false);
+        if (m_restart) return;
+        if (auto it = state.find("carry"); it != state.end()) m_carry.loadState(*it);
+        if (auto it = state.find("cart"); it != state.end()) m_cart.loadState(*it);
+        khy::log::get("KdGameplay")->info("KD code reloaded: the held piece and the barrows carry on");
+    }
 
 private:
     void restartLevel() {
@@ -63,10 +84,17 @@ private:
         scripts->reloadAll();
     }
 
+    // KHY_OPTION_KD_HOT_RESTART=1: a reload starts the level again (before G898).
+    static bool restartOnReload() {
+        const char* v = std::getenv("KHY_OPTION_KD_HOT_RESTART");
+        return v && v[0] == '1';
+    }
+
     khy::Application* m_app = nullptr;
     CarryModule m_carry;
     CartModule m_cart;
     bool m_restart = false;
+    mutable bool m_handingOver = false; // hotSave was asked: the next shutdown hands over to a new build
 };
 
 KD_CODE_END

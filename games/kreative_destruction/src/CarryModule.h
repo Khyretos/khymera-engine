@@ -4,6 +4,8 @@
 #include "khy/Module.h"
 #include "khy/RigidWorld.h"
 
+#include <nlohmann/json_fwd.hpp>
+
 #include <string>
 #include <vector>
 
@@ -41,6 +43,12 @@ public:
     // Before this build's code goes (a hot reload, or the game ends with the hot library): the held piece is let go as
     // carry.drop does, with its guards, the arms and the capsule's ignore put back, and carry.* is handed back to Lua.
     void releaseForReload();
+    // G898, a hot reload that keeps the game going: saveState() is what this build holds (the piece and how it is held,
+    // a pick-up under way, the tunables a script set) for the next build's loadState(); detachForReload() only hands
+    // carry.* back to Lua and leaves the piece in the hands (its guards, debris flag and the arms stay as they are).
+    nlohmann::json saveState() const;
+    void loadState(const nlohmann::json& state);
+    void detachForReload();
     // Runs on the GL tier too: moves bodies and models: no drawing of its own.
     bool drawsOnGlTier() const override { return true; }
     std::vector<khy::ModuleDependency> dependencies() const override;

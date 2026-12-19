@@ -1,7 +1,9 @@
 #include "CartModule.h"
 #include "PlayerModule.h"
+#include "KdHotState.h"
 
 #include "khy/Application.h"
+#include "khy/Log.h"
 #include "khy/LuaAux.h"
 #include "khy/RigidBreakables.h"
 #include "khy/ScriptBreakables.h"
@@ -82,6 +84,115 @@ void CartModule::releaseForReload() {
     m_carts.clear();
     if (m_scripts && m_scripts->hasVm()) m_scripts->vm().releaseFunctions("cart");
 }
+
+void CartModule::handsOnHandles() {
+    PlayerModule* player = m_app ? m_app->getModule<PlayerModule>() : nullptr;
+    if (!player) return;
+    player->handsOn([this](glm::vec3& l, glm::vec3& r) {
+        for (const Cart& p : m_carts)
+            if (p.pushing && m_world->exists(p.body)) {
+                const glm::vec3 at = m_world->position(p.body);
+                const glm::quat turn = m_world->rotation(p.body);
+                l = at + turn * gripLocal(p.shape, -1);
+                r = at + turn * gripLocal(p.shape, 1);
+                return true;
+            }
+        return false;
+    });
+}
+
+void CartModule::detachForReload() {
+    // The hands' grip finder is this build's code: it may not outlive the library (the new build sets its own).
+    if (pushedBodyNow() != RigidWorld::kNoBody)
+        if (PlayerModule* player = m_app ? m_app->getModule<PlayerModule>() : nullptr) player->handsOn(nullptr);
+    if (m_scripts && m_scripts->hasVm()) m_scripts->vm().releaseFunctions("cart");
+}
+
+// G898: a cart's fields, its shape's and the module's (not m_near: this step's scratch).
+#define KD_CART_FIELDS(F)                                                                                              \
+    F(id) F(body) F(pushing) F(guarded) F(tip) F(tipSlick) F(tipGround) F(tipWheel) F(tipWalk) F(heading) F(spin)       \
+    F(lastAxle) F(lastAxleSet) F(lastPos) F(speed) F(lift) F(liftFrom)
+#define KD_CART_SHAPE(F)                                                                                               \
+    F(tray) F(side) F(wall) F(floorY) F(trayAhead) F(wheelR) F(wheelAhead) F(legsX) F(legsAt) F(gripX) F(gripY)         \
+    F(gripAt) F(density) F(friction) F(frontLean) F(tipFriction)
+#define KD_CART_TUNED(F) F(m_handleUp) F(m_handleAhead) F(m_tipUp) F(m_turn) F(m_tipReach)
+
+nlohmann::json CartModule::saveState() const {
+    nlohmann::json s = nlohmann::json::object();
+    nlohmann::json carts = nlohmann::json::array();
+    for (const Cart& c : m_carts) {
+        nlohmann::json one = nlohmann::json::object(), shape = nlohmann::json::object();
+#define KD_PUT_CART(f) kdhot::put(one, #f, c.f);
+#define KD_PUT_SHAPE(f) kdhot::put(shape, #f, c.shape.f);
+        KD_CART_FIELDS(KD_PUT_CART)
+        KD_CART_SHAPE(KD_PUT_SHAPE)
+#undef KD_PUT_CART
+#undef KD_PUT_SHAPE
+        one["shape"] = std::move(shape);
+        carts.push_back(std::move(one));
+    }
+    s["carts"] = std::move(carts);
+    nlohmann::json riders = nlohmann::json::array();
+    for (const Rider& r : m_riders) {
+        nlohmann::json one = nlohmann::json::object();
+        kdhot::put(one, "body", r.body);
+        kdhot::put(one, "at", r.at);
+        kdhot::put(one, "turn", r.turn);
+        riders.push_back(std::move(one));
+    }
+    s["riders"] = std::move(riders);
+    kdhot::put(s, "stepOff", m_stepOff);
+    kdhot::put(s, "stepOffFor", m_stepOffFor);
+    kdhot::put(s, "nextId", m_nextId);
+    CartModule fresh; // this build's defaults: a tunable equal to its default is left for the next build's own
+#define KD_PUT_TUNED(f) kdhot::putTuned(s, #f, f, fresh.f);
+    KD_CART_TUNED(KD_PUT_TUNED)
+#undef KD_PUT_TUNED
+    return s;
+}
+
+void CartModule::loadState(const nlohmann::json& s) {
+    if (!s.is_object()) return;
+    m_carts.clear();
+    m_riders.clear();
+    if (auto it = s.find("carts"); it != s.end() && it->is_array())
+        for (const nlohmann::json& one : *it) {
+            if (!one.is_object()) continue;
+            Cart c;
+#define KD_TAKE_CART(f) kdhot::take(one, #f, c.f);
+            KD_CART_FIELDS(KD_TAKE_CART)
+#undef KD_TAKE_CART
+            if (auto sh = one.find("shape"); sh != one.end() && sh->is_object()) {
+#define KD_TAKE_SHAPE(f) kdhot::take(*sh, #f, c.shape.f);
+                KD_CART_SHAPE(KD_TAKE_SHAPE)
+#undef KD_TAKE_SHAPE
+            }
+            if (c.id > 0 && m_world && m_world->exists(c.body)) m_carts.push_back(c);
+        }
+    if (auto it = s.find("riders"); it != s.end() && it->is_array())
+        for (const nlohmann::json& one : *it) {
+            if (!one.is_object()) continue;
+            Rider r;
+            kdhot::take(one, "body", r.body);
+            kdhot::take(one, "at", r.at);
+            kdhot::take(one, "turn", r.turn);
+            if (m_world && m_world->exists(r.body)) m_riders.push_back(r);
+        }
+    kdhot::take(s, "stepOff", m_stepOff);
+    kdhot::take(s, "stepOffFor", m_stepOffFor);
+    kdhot::take(s, "nextId", m_nextId);
+#define KD_TAKE_TUNED(f) kdhot::take(s, #f, f);
+    KD_CART_TUNED(KD_TAKE_TUNED)
+#undef KD_TAKE_TUNED
+    for (const Cart& c : m_carts) m_nextId = std::max(m_nextId, c.id + 1);
+    // The pushed one: the hands go back on its handles (the old build's grip finder went with it).
+    if (pushedBodyNow() != RigidWorld::kNoBody) handsOnHandles();
+    khy::log::get("Cart")->info("cart: the new build has {} cart(s), {} piece(s) riding (hot reload)", m_carts.size(),
+                                m_riders.size());
+}
+#undef KD_CART_FIELDS
+#undef KD_CART_SHAPE
+#undef KD_CART_TUNED
 
 glm::vec3 CartModule::axleLocal(const Shape& s) { return { 0.0f, s.wheelR - s.floorY, s.wheelAhead - s.trayAhead }; }
 
@@ -521,17 +632,7 @@ void CartModule::registerLua() {
             m_stepOff = RigidWorld::kNoBody;
             if (player) {
                 player->limitTurn(m_turn * kBodyTurn);
-                player->handsOn([this](glm::vec3& l, glm::vec3& r) {
-                    for (const Cart& p : m_carts)
-                        if (p.pushing && m_world->exists(p.body)) {
-                            const glm::vec3 at = m_world->position(p.body);
-                            const glm::quat turn = m_world->rotation(p.body);
-                            l = at + turn * gripLocal(p.shape, -1);
-                            r = at + turn * gripLocal(p.shape, 1);
-                            return true;
-                        }
-                    return false;
-                });
+                handsOnHandles();
             }
         } else if (!on && c->pushing) {
             const glm::vec3 v = m_world->velocity(c->body);
