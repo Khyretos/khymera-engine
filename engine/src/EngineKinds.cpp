@@ -7,6 +7,7 @@
 #include "khy/MaterialLibrary.h"
 #include "khy/ModelAsset.h"
 #include "khy/Mood.h"
+#include "khy/Wires.h"
 #include "khy/Zones.h"
 
 #include <algorithm>
@@ -687,6 +688,54 @@ bool zoneUsesField(const ZoneDesc& zone, std::string_view field) {
     if (field == "radius") return zone.shape != S::Box;
     if (field == "height") return zone.shape == S::Capsule;
     return zoneKind().find(std::string(field)) >= 0;
+}
+
+const KindDesc& wireKind() {
+    static const KindDesc kind = [] {
+        using FT = FieldType;
+        const Wire d;
+        KindDesc k;
+        k.name = "wire";
+        k.tip = "A wire (docs/WIRES.md): when one thing fires an output, another is sent an input.";
+        k.fields = {
+            described("from", "Thing", FT::String, d.from, "The thing that fires.", 0.0, 0.0, "", 0.0, "When"),
+            described("output", "Output", FT::String, d.output, "What it fires.", 0.0, 0.0, "", 0.0, "When"),
+            described("to", "Thing", FT::String, d.to, "The thing that is driven.", 0.0, 0.0, "", 0.0, "Send"),
+            described("input", "Input", FT::String, d.input, "What it is sent.", 0.0, 0.0, "", 0.0, "Send"),
+            described("arg", "Argument", FT::String, d.arg, "Sent along with the input when the output gives none.", 0.0, 0.0, "", 0.0, "Send"),
+            described("delay", "Delay", FT::Float, double(d.delay), "Seconds between the output firing and the input being sent.", 0.0, 600.0, "s",
+                      0.01, "Send"),
+            described("once", "Once", FT::Bool, d.once, "Works one time only.", 0.0, 0.0, "", 0.0, "Send"),
+        };
+        return k;
+    }();
+    return kind;
+}
+
+Value wireValue(const Wire& wire, std::string_view field) {
+    if (field == "from") return wire.from;
+    if (field == "output") return wire.output;
+    if (field == "to") return wire.to;
+    if (field == "input") return wire.input;
+    if (field == "arg") return wire.arg;
+    if (field == "delay") return double(wire.delay);
+    if (field == "once") return wire.once;
+    return std::string();
+}
+
+bool setWireValue(Wire& wire, std::string_view field, const Value& value) {
+    const KindDesc& k = wireKind();
+    const int at = k.find(std::string(field));
+    Value v;
+    if (at < 0 || !fitValue(k.fields[size_t(at)], value, v)) return false;
+    if (field == "from") wire.from = std::get<std::string>(v);
+    else if (field == "output") wire.output = std::get<std::string>(v);
+    else if (field == "to") wire.to = std::get<std::string>(v);
+    else if (field == "input") wire.input = std::get<std::string>(v);
+    else if (field == "arg") wire.arg = std::get<std::string>(v);
+    else if (field == "delay") wire.delay = num(v);
+    else wire.once = std::get<bool>(v); // once: the last field described
+    return true;
 }
 
 } // namespace khy::parts

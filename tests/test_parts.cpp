@@ -13,6 +13,7 @@
 #include "khy/PartSync.h"
 #include "khy/Parts.h"
 #include "khy/ToneMap.h"
+#include "khy/Wires.h"
 #include "khy/Zones.h"
 
 #include <algorithm>
@@ -611,6 +612,44 @@ TEST(EngineKinds, AZonesRowsAreDescribedAndFollowItsShape) {
     EXPECT_DOUBLE_EQ(turn.step, 0.5);
     EXPECT_EQ(k.fields[size_t(k.find("who"))].label, "Counts");
     EXPECT_EQ(k.fields.front().options, (std::vector<std::string>{ "box", "sphere", "capsule" }));
+}
+
+TEST(EngineKinds, AWiresRowsAreDescribedUnderWhenAndSend) {
+    using namespace khy::parts;
+    khy::Wire w;
+    EXPECT_TRUE(setWireValue(w, "from", std::string("button")));
+    EXPECT_TRUE(setWireValue(w, "output", std::string("onEnter")));
+    EXPECT_TRUE(setWireValue(w, "to", std::string("door")));
+    EXPECT_TRUE(setWireValue(w, "input", std::string("enable")));
+    EXPECT_TRUE(setWireValue(w, "arg", std::string("open")));
+    EXPECT_TRUE(setWireValue(w, "delay", 900.0));
+    EXPECT_TRUE(setWireValue(w, "once", true));
+    EXPECT_EQ(w.from, "button");
+    EXPECT_EQ(w.output, "onEnter");
+    EXPECT_EQ(w.to, "door");
+    EXPECT_EQ(w.input, "enable");
+    EXPECT_EQ(w.arg, "open");
+    EXPECT_FLOAT_EQ(w.delay, 600.0f) << "kept to 0..600 s";
+    EXPECT_TRUE(w.once);
+    EXPECT_EQ(std::get<std::string>(wireValue(w, "to")), "door");
+    EXPECT_DOUBLE_EQ(std::get<double>(wireValue(w, "delay")), 600.0);
+    EXPECT_TRUE(std::get<bool>(wireValue(w, "once")));
+    EXPECT_EQ(std::get<std::string>(wireValue(w, "colour")), "") << "not a described field";
+    EXPECT_FALSE(setWireValue(w, "delay", std::string("soon"))) << "a word can't be a delay";
+    EXPECT_FALSE(setWireValue(w, "colour", 1.0));
+
+    // The panel's two sections: the thing that fires and its output under When, the rest under Send, in this order.
+    std::vector<std::string> when, send;
+    for (const FieldDesc& f : wireKind().fields) (f.group == "When" ? when : send).push_back(f.name);
+    EXPECT_EQ(when, (std::vector<std::string>{ "from", "output" }));
+    EXPECT_EQ(send, (std::vector<std::string>{ "to", "input", "arg", "delay", "once" }));
+    const KindDesc& k = wireKind();
+    const FieldDesc& delay = k.fields[size_t(k.find("delay"))];
+    EXPECT_EQ(delay.label, "Delay");
+    EXPECT_EQ(delay.unit, "s");
+    EXPECT_DOUBLE_EQ(delay.step, 0.01);
+    EXPECT_EQ(k.fields[size_t(k.find("from"))].label, "Thing");
+    EXPECT_EQ(k.fields[size_t(k.find("to"))].label, "Thing");
 }
 
 TEST(EngineKinds, AnInspectorRowIsMadeFromAFieldDescription) {

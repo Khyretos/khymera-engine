@@ -22,6 +22,7 @@ struct MaterialInfo;
 struct MaterialLook;
 struct ModelData;
 struct Mood;
+struct Wire;
 struct ZoneDesc;
 } // namespace khy
 
@@ -124,5 +125,14 @@ Value zoneValue(const ZoneDesc& zone, std::string_view field);
 bool setZoneValue(ZoneDesc& zone, std::string_view field, const Value& value);
 // Does the zone's shape use `field`? Size and turn are a box's, radius a sphere's and a capsule's, height a capsule's.
 bool zoneUsesField(const ZoneDesc& zone, std::string_view field);
+
+// A wire (G696; khy/Wires.h, the editor's Wires panel): under "When" the thing that fires and its output, under "Send" the
+// thing it drives, its input, the argument sent along, the delay and whether it works once. The four names are words here;
+// which names exist is the running game's (WireBus), so the panel offers them as a list.
+const KindDesc& wireKind();
+// The wire's value of `field`; an empty string for a name wireKind() doesn't describe.
+Value wireValue(const Wire& wire, std::string_view field);
+// Sets the wire's `field` to `value` made to fit. False: no such field, or it can't fit.
+bool setWireValue(Wire& wire, std::string_view field, const Value& value);
 
 } // namespace khy::parts

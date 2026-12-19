@@ -11,7 +11,7 @@ labels, and the Editor settings rows. Each name gets the command that opens its 
 EditorTimelineUi.cpp; the table below for the rest), so picking a search result opens the panel and ui::reveal
 outlines the control. Only string literals are read: a name built at run time is found by the live part of the search
 (the controls the panels drew this session). A panel whose rows come from an engine description (G696: the Zones panel
-draws parts::zoneKind()) gets the described labels and tips from engine/src/EngineKinds.cpp (DESCRIBED below).
+draws parts::zoneKind(), the Wires panel parts::wireKind()) gets the described labels and tips from engine/src/EngineKinds.cpp (DESCRIBED below).
 
 The idea is IntelliJ's "Search Everywhere" and VS Code's settings search: one box that finds actions, settings and
 the place they live (https://www.jetbrains.com/help/idea/searching-everywhere.html,
@@ -41,7 +41,7 @@ CALLS = [
 ]
 # Panels drawing their rows from a kind described in engine/src/EngineKinds.cpp: panel stem -> the kind's function.
 # Each described("name", "Label", type, default, "tip", ...) in that function is a row of the panel.
-DESCRIBED = {"Zones": "zoneKind"}
+DESCRIBED = {"Zones": "zoneKind", "Wires": "wireKind"}
 KINDS = ROOT / "engine" / "src" / "EngineKinds.cpp"
 SETTINGS_ROW = (r"\brow", 0, 1)  # EditorShellUi.cpp's Editor settings rows
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')

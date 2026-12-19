@@ -3,16 +3,17 @@
 // lists, set a delay, test-fire an output, see the Lua a wire means, and Save (into the scene file).
 #include "khy/modules/EditorModule.h"
 
+#include "EditorFieldRow.h"
 #include "EditorWindows.h"
 #include "khy/Application.h"
 #include "khy/DevTools.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
 #include "khy/EditorView.h"
+#include "khy/EngineKinds.h"
 #include "khy/Log.h"
 #include "khy/modules/ScriptModule.h"
 
-#include <cstdio>
 #include <glm/glm.hpp>
 #include "khy/Gui.h"
 
@@ -254,39 +255,39 @@ void EditorModule::wiresPanel() {
     } else {
         Wire w = set.wires[size_t(v.picked)];
         bool changed = false;
-        if (ui::section(tb::Hierarchy2, "When", true, "What fires.")) {
-            if (ui::beginProps("##wFrom")) {
-                ui::prop("Thing", "The thing that fires.");
-                changed |= nameCombo("##wfromThing", w.from, things, "The thing that fires.");
-                std::vector<std::string> outs;
-                if (const WireThing* t = bus.thing(w.from)) outs = t->outputs;
-                ui::prop("Output", "What it fires.");
-                changed |= nameCombo("##wfromOut", w.output, outs, "What it fires.");
-                ui::endProps();
+        // G696: every row comes from the wire's description (parts::wireKind): its label, tip, range, unit, step and section.
+        // The four names are picked from what the running game offers (WireBus): its things, and the chosen thing's outputs
+        // or inputs.
+        std::vector<std::string> ends; // the outputs or inputs of the thing as picked so far (a thing picked just now offers its own)
+        const auto namesFor = [&](const std::string& field) -> const std::vector<std::string>* {
+            if (field == "from" || field == "to") return &things;
+            if (field != "output" && field != "input") return nullptr;
+            const WireThing* t = bus.thing(field == "output" ? w.from : w.to);
+            ends = !t ? std::vector<std::string>() : field == "output" ? t->outputs : t->inputs;
+            return &ends;
+        };
+        const auto rows = [&](const char* group, const char* propsId) {
+            if (!ui::beginProps(propsId)) return;
+            for (const parts::FieldDesc& f : parts::wireKind().fields) {
+                if (f.group != group) continue;
+                ui::prop(f.label.c_str(), f.tip.c_str());
+                const std::string id = "##w" + f.name;
+                if (const std::vector<std::string>* names = namesFor(f.name)) {
+                    std::string word = std::get<std::string>(parts::wireValue(w, f.name));
+                    if (nameCombo(id.c_str(), word, *names, f.tip.c_str())) changed |= parts::setWireValue(w, f.name, word);
+                } else {
+                    parts::Value value = parts::wireValue(w, f.name);
+                    if (drawDescribedValue(f, value, "w" + f.name)) changed |= parts::setWireValue(w, f.name, value);
+                }
             }
+            ui::endProps();
+        };
+        if (ui::section(tb::Hierarchy2, "When", true, "What fires.")) {
+            rows("When", "##wFrom");
             ui::endSection();
         }
         if (ui::section(tb::ArrowRight, "Send", true, "What is driven.")) {
-            if (ui::beginProps("##wTo")) {
-                ui::prop("Thing", "The thing that is driven.");
-                changed |= nameCombo("##wtoThing", w.to, things, "The thing that is driven.");
-                std::vector<std::string> ins;
-                if (const WireThing* t = bus.thing(w.to)) ins = t->inputs;
-                ui::prop("Input", "What it is sent.");
-                changed |= nameCombo("##wtoIn", w.input, ins, "What it is sent.");
-                char arg[96];
-                std::snprintf(arg, sizeof arg, "%s", w.arg.c_str());
-                ui::prop("Argument", "Sent along with the input when the output gives none.");
-                if (gui::inputTextWithHint("##warg", "none", arg, sizeof arg)) {
-                    w.arg = arg;
-                    changed = true;
-                }
-                ui::prop("Delay", "Seconds between the output firing and the input being sent.");
-                changed |= gui::dragFloat("##wdelay", &w.delay, 0.01f, 0.0f, 600.0f, "%.2f s");
-                ui::prop("Once", "Works one time only.");
-                changed |= gui::checkbox("##wonce", &w.once);
-                ui::endProps();
-            }
+            rows("Send", "##wTo");
             ui::endSection();
         }
         if (changed) {

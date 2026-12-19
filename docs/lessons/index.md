@@ -444,7 +444,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (144)
+### editor (145)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -564,6 +564,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [UI view styles were bare text boxes and its source could not be edited](editor/ui-view-style-fields-drag-and-pick.md) | fix | G545 | Every style (left, width, font-weight, text-align ...) was a text box to type in; the Source was grey text with no colours and no way to edit. |
 | [The UI view's Style list was one row high with the bottom panel open](editor/ui-view-style-list-keeps-room.md) | fix | G760 | BUILD on 1bad4bd02: with the bottom panel open, the picked element's Style list showed one row under the box model; after Ctrl+J the guide card also left the game frame. |
 | [Where a tool hangs on the hip is dragged in the scene, not typed](editor/where-a-tool-hangs-is-dragged-in-the-scene.md) | fix | G293 | The Holding tab set a worn tool's belt loop only as two numbers (Loop below top, Out from hip). Kees wants to see and place where a tool sits when it is put away, like the grip, by eye in the scene. |
+| [G696: the Wires panel's rows come from the wire's description](editor/wires-panel-rows-come-from-a-description.md) | fix | G696 | The Wires panel wrote each row by hand (Thing, Output, Thing, Input, Argument, Delay, Once) with its own range, step and tips. |
 | [G696: the Zones panel's rows come from the zone's description](editor/zones-panel-rows-come-from-a-description.md) | fix | G696 | The Zones panel wrote each row by hand (shape list, position, size, turn, radius, height, counts), with its own ranges, drag steps and the degrees/radians conversion typed inline. |
 | [The editor camera zooms by the real distance, and F works anywhere](editor/zoom-follows-what-you-look-at.md) | fix | 158 | Zoomed far out, the wheel barely moved the camera back in (it felt stuck); F only framed the pick while the mouse was over the scene view; the console was hard to read and its lines could not be copied; a pick from the scene did not put its row in the middle of the tree; the top level's guide line ran through its children's arrows and dashes ended at different gaps before icons. |
 | [A picked asset shows its model and grips in the Asset panel](editor/a-picked-asset-shows-its-model-and-grips.md) | technique | rule | Kees, 4 Dec (E10): selecting a prop in the asset viewer should show its 3D model with the grip settings editable right there, not only in Inspector > Interactions. |

@@ -2663,6 +2663,7 @@ A bottom tab of the **Scene** view: the scene's wires (docs/WIRES.md). A wire jo
 **input** ("when `button` fires `onEnter`, send `door` the input `disable`"), with a delay and a once flag. A named zone is a
 thing (outputs onEnter, onLeave; inputs enable, disable); scripts make more with `wire.thing{...}`. **Wire** adds one: pick the
 thing and output, the thing and input from the lists (a wire to a thing that is not there is shown in yellow and waits).
+Its rows come from the wire's description (`parts::wireKind()`, docs/PARTS.md).
 **Test fire** fires the output now; the *Sent* column counts what each wire has sent. **Draw** puts a line with an arrow in
 the scene view from each wire's thing to the one it drives (bright for a second after it sent). **Lua** shows the script
 the wires mean. **Save** (Ctrl+S too) writes the wires into the scene file (`editor_placed.json`) with the placed models; they load again with the game. Wires a prefab carries show for each copy (the copy and its parts are things).
