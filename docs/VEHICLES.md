@@ -199,8 +199,28 @@ frame for one vehicle, `KHY_VEHICLE_STATS=1` logs it); a few floats and at most 
 - `vehicle.repair(id [, amount])` mends (1 = all); wheels straighten twice as fast; full health clears dents and drowning.
 - `vehicle.hit(id, speed [, pos [, push]])` is a hit from a script (a falling load, a meteor). `vehicle.hits()` lists the
   frame's hits `{id, speed, hurt, pos}` for sparks and sounds.
-- A bent wheel is drawn toed out. `KHY_VEHICLE_DENTS=1` presses the dents into the drawn body (experimental: the body
-  disappears in the cloud renderer, not fixed yet).
+- A bent wheel is drawn toed out. The dents are pressed into the drawn body (on by default since 16 Dec;
+  `KHY_VEHICLE_DENTS=0` off), like metal: see the next section.
+
+## Metal that dents, tyres that flex (task 200)
+
+Step 1, the version that runs on every device (khy/VehicleFlex.h). The later step puts a FEMFX cage under the body so
+dents come from the crash's own forces and doors and bumpers come off (TASKS 200's plan).
+
+- **Metal.** A Synty car is low-poly: a door can be four corners, so pushing its own vertices showed no dent. Each dent
+  now first cuts the body finer where it lands (edges there at most 7 cm; an edge two faces share, also two mesh parts
+  such as paint and trim, is cut alike on both, so a dent never opens a seam), then pushes it in: a flat bottom over the
+  inner 40% of the dent and a steep rim (`khy::metalDentShape`), never more than 25 cm from where the panel was made.
+  The faces' normals turn with the metal, so the dent catches the light. Only dented places grow (a few hundred
+  triangles a dent; at most 40,000 for a body), and the body is uploaded only when a dent lands.
+  `KHY_VEHICLE_METAL=0` dents the model's own vertices as before (the "before" film); `KHY_VEHICLE_STATS=1` logs
+  "vehicle N: K dent(s) pressed in, body T triangles (was U)".
+- **Tyres.** A loaded tyre squashes where it meets the road: `khy::tyreDeflection` = load / (carcass 30 kN/m + 200 kN/m
+  x pressure / 2.2 bar), so a car's 4 kN corner squashes ~1.7 cm, a soft tyre more, a flat one down to its sidewalls
+  (at most 45% of them). The drawn wheel's tread is flattened there, its sidewalls bulge out along the axle, the rim
+  (inside 68% of the radius) keeps its shape, and the wheel is drawn lower by the squash so the flat patch sits on the
+  road (the physics wheel stays a rigid circle). Redrawn while it rolls or its load changes; a wheel in the air or on
+  its rim is drawn as made. `KHY_TYRE_FLEX=0` off, `KHY_TYRE_FLEX=3` three times the squash (to see it).
 
 ## Parked vehicles (G451)
 

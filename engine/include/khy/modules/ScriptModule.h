@@ -18,6 +18,7 @@
 #include "khy/Module.h"
 #include "khy/Uuid.h"
 #include "khy/Vehicle.h"
+#include "khy/VehicleFlex.h"
 #include "khy/SceneLoader.h"
 #include "khy/ScriptBehavior.h"
 #include "khy/ScriptStateMachine.h"
@@ -1012,7 +1013,19 @@ private:
         int gateBox = -1;
         VehicleDamage damage; // vehicle.damage (G438): off until a script turns it on
         std::vector<std::vector<glm::vec3>> dented; // its body's vertices with the dents pressed in (model space), per mesh part
-        int dentsApplied = 0;                       // of damage.hits, how many are in `dented`
+        int dentsApplied = 0;                       // of damage.hits, how many are in `dented` (or `metal`)
+        // Task 200: its body cut finer where it was dented and the dents pressed in like metal (khy/VehicleFlex.h);
+        // KHY_VEHICLE_METAL=0 dents its own vertices as before (`dented`).
+        std::shared_ptr<DentedBody> metal;
+        // Task 200: each wheel's tyre as drawn, squashed under its load (KHY_TYRE_FLEX=0 off, a number scales it).
+        struct TyreDrawn {
+            WheelShape shape;                            // the wheel model's measure (model units)
+            bool measured = false;
+            float squash = 0.0f;                         // model units it is drawn squashed (0: as made)
+            glm::vec3 down{ 0.0f };                      // the way to the road then (wheel model space)
+            std::vector<std::vector<glm::vec3>> positions; // the squashed vertices, per mesh part
+        };
+        std::vector<TyreDrawn> tyres;
     };
     std::vector<ScriptVehicle> m_scriptVehicles;
     /// One hit that cost a vehicle health (vehicle.hits).
@@ -1390,6 +1403,8 @@ private:
     // The vehicle goes, and the model it was made from shows again.
     void dropVehicle(const ScriptVehicle& v);
     void stepRamp(ScriptVehicle& v, RigidBodyModule& rb); // vehicle.ramp on its way (ScriptVehicles.cpp)
+    // Task 200: wheel `wheel`'s tyre drawn squashed under its load; the turn that lowers it onto the road (ScriptVehicles.cpp).
+    glm::mat4 drawTyre(ScriptVehicle& v, size_t wheel, const VehicleWheelState& ws, const glm::mat4& wheelAt, const glm::mat4& tickToDrawn);
     // Takes out the vehicles a script made (null: every one).
     void releaseVehicles(const std::string* source);
     void bindInteractables(); // interact.add / set / remove / focus / look (task 208, ScriptInteractions.cpp)

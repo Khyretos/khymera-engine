@@ -191,6 +191,7 @@ set(ENGINE_SOURCES
     src/ImpactFracture.cpp
     src/StressSolver.cpp
     src/Dents.cpp
+    src/VehicleFlex.cpp
     src/Structure.cpp
     src/FractureModes.cpp
     src/MaterialLibrary.cpp

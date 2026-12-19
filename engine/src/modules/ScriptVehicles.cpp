@@ -306,7 +306,33 @@ void ScriptModule::updateVehicles(float dt) {
         // ON since 16 Dec (CB, Kees: hitting trees and lamps "should deform the vehicle"); KHY_VEHICLE_DENTS=0 off. It was off
         // because the drawn body disappeared in the cloud (llvmpipe; the deformed draw not reached) [PC check owed].
         static const bool kDents = [] { const char* e = std::getenv("KHY_VEHICLE_DENTS"); return !(e && e[0] == '0'); }();
-        if (kDents && (v.damage.on || !v.dented.empty())) {
+        // Task 200: the body cut finer where a dent lands and pressed in like metal (khy/VehicleFlex.h): a Synty car's
+        // big flat panels have too few corners to show a dent of their own. KHY_VEHICLE_METAL=0: the old way below.
+        static const bool kMetal = [] { const char* e = std::getenv("KHY_VEHICLE_METAL"); return !(e && e[0] == '0'); }();
+        if (kDents && kMetal && (v.damage.on || v.metal)) {
+            const ModelData* md = models->model(models->instanceModel(v.body));
+            if (md && v.damage.dents.empty() && v.metal) {
+                models->setDeformedVertices(v.body, {}, {}); // repaired: the new body again (its finer cut goes too)
+                v.metal.reset();
+                v.dentsApplied = 0;
+            } else if (md && v.damage.hits > v.dentsApplied && !v.damage.dents.empty()) {
+                if (!v.metal) v.metal = std::make_shared<DentedBody>(makeDentedBody(*md));
+                const size_t had = v.metal->triangles();
+                const float s = std::max(v.scale, 1e-3f); // dents are in metres, body space; the model is drawn `scale` times
+                const size_t fresh = std::min(size_t(v.damage.hits - v.dentsApplied), v.damage.dents.size());
+                for (size_t k = v.damage.dents.size() - fresh; k < v.damage.dents.size(); ++k) {
+                    const VehicleDamage::Dent& d = v.damage.dents[k];
+                    const float radius = 0.35f + d.depth * 2.5f;
+                    dentMetal(*v.metal, d.at / s, d.dir, d.depth / s, radius / s, 0.25f / s, 0.07f / s);
+                }
+                v.dentsApplied = v.damage.hits;
+                // A finer cut is new geometry for the drawn body; the same cut only moves its corners.
+                if (v.metal->triangles() != had || !models->isDeformed(v.body)) models->setDeformedTopology(v.body, v.metal->rest);
+                models->setDeformedVertices(v.body, v.metal->positions, v.metal->normals, true);
+                if (std::getenv("KHY_VEHICLE_STATS"))
+                    log::get("Scripts")->info("vehicle {}: {} dent(s) pressed in, body {} triangles (was {})", v.id, fresh, v.metal->triangles(), had);
+            }
+        } else if (kDents && (v.damage.on || !v.dented.empty())) {
             const ModelData* md = models->model(models->instanceModel(v.body));
             if (md && v.damage.dents.empty() && !v.dented.empty()) {
                 models->setDeformedVertices(v.body, {}, {}); // repaired: the new body again
@@ -358,9 +384,68 @@ void ScriptModule::updateVehicles(float dt) {
             // A bent wheel (G438) toes out as far as it is bent (about 20 degrees at most).
             const float bend = i < size_t(VehicleDamage::kMaxWheels) ? v.damage.bent[i] : 0.0f;
             const glm::mat4 bent = bend > 0.0f ? glm::rotate(glm::mat4(1.0f), bend * 0.35f, glm::vec3(0.0f, 1.0f, 0.0f)) : glm::mat4(1.0f);
-            models->setTransform(v.wheels[i], tickToDrawn * state.wheels[i].transform * bent * drawn);
+            const glm::mat4 wheelAt = tickToDrawn * state.wheels[i].transform * bent * drawn;
+            models->setTransform(v.wheels[i], wheelAt * drawTyre(v, i, state.wheels[i], wheelAt, tickToDrawn));
         }
     }
+}
+
+// Task 200: a tyre drawn squashed under its load (khy/VehicleFlex.h): its tread flattened where it meets the road and its
+// sidewalls bulged, the wheel lowered so the flat patch sits on the road (the physics wheel is a rigid circle). Returns
+// the lowering, in the wheel model's own space (identity when it is drawn as made). KHY_TYRE_FLEX=0 off, a number
+// scales the squash. Only while it touches the ground and turns or its squash changes; a tyre that's gone isn't.
+glm::mat4 ScriptModule::drawTyre(ScriptVehicle& v, size_t wheel, const VehicleWheelState& ws, const glm::mat4& wheelAt, const glm::mat4& tickToDrawn) {
+    static const float kFlex = [] {
+        const char* e = std::getenv("KHY_TYRE_FLEX");
+        return e && *e ? std::max(0.0f, float(std::atof(e))) : 1.0f;
+    }();
+    auto* models = m_app->getModule<ModelModule>();
+    if (!models || wheel >= v.wheels.size()) return glm::mat4(1.0f);
+    if (v.tyres.size() < v.wheels.size()) v.tyres.resize(v.wheels.size());
+    ScriptVehicle::TyreDrawn& tyre = v.tyres[wheel];
+    const ModelData* wm = models->model(models->instanceModel(v.wheels[wheel]));
+    if (!wm) return glm::mat4(1.0f);
+    if (!tyre.measured) {
+        tyre.shape = measureWheel(*wm);
+        tyre.measured = true;
+    }
+    const float s = std::max(v.scale, 1e-3f);
+    const float art = tyre.shape.radius * s; // m: the drawn tyre's radius
+    float squash = 0.0f; // m
+    float lower = 0.0f;  // m the wheel is drawn lower
+    glm::vec3 downWorld(0.0f);
+    if (kFlex > 0.0f && ws.contact && ws.condition != TyreCondition::Rim && art > 0.0f) {
+        TyreFlex flex;
+        flex.scale = kFlex;
+        squash = tyreDeflection(flex, ws.load, ws.pressure, art);
+        // A flat tyre: the physics wheel already sits lower (its radius now); the drawn one is squashed down to it.
+        if (ws.condition == TyreCondition::Flat) squash = std::max(squash, std::min(art - ws.radius, 0.6f * art));
+        downWorld = glm::vec3(tickToDrawn * glm::vec4(ws.contactPoint, 1.0f)) - glm::vec3(wheelAt[3]);
+        if (glm::length(downWorld) < 1e-4f) squash = 0.0f;
+        else downWorld = glm::normalize(downWorld);
+        // The centre is the physics wheel's radius over the road: lower it until the flat patch meets the road.
+        lower = std::clamp(ws.radius - (art - squash), 0.0f, squash);
+    }
+    if (squash < 5e-4f) {
+        if (tyre.squash > 0.0f) models->setDeformedVertices(v.wheels[wheel], {}, {}); // drawn as made again
+        tyre.squash = 0.0f;
+        return glm::mat4(1.0f);
+    }
+    const glm::mat3 toWheel = glm::inverse(glm::mat3(wheelAt)); // world -> the wheel model's space (its scale too)
+    const glm::vec3 down = toWheel * downWorld;
+    const float model = squash / s;
+    // The tyre turns under its squash as the wheel rolls: draw it again once the patch has moved a little round it or
+    // the load has changed a few tenths of a millimetre.
+    const float dl = glm::length(down);
+    const bool moved = tyre.squash <= 0.0f || std::fabs(model - tyre.squash) > 3e-4f / s ||
+                       (dl > 1e-6f && glm::length(tyre.down) > 1e-6f && glm::dot(down / dl, glm::normalize(tyre.down)) < 0.9995f);
+    if (moved && flexTyre(*wm, tyre.shape, TyreFlex{}, down, model, tyre.positions)) {
+        models->setDeformedVertices(v.wheels[wheel], tyre.positions, {}, true);
+        tyre.squash = model;
+        tyre.down = down;
+    }
+    const glm::vec3 downUnit = dl > 1e-6f ? down / dl : glm::vec3(0.0f);
+    return glm::translate(glm::mat4(1.0f), downUnit * (lower / s)); // model units: the wheel is drawn `scale` times
 }
 
 // The ramp on its way (vehicle.ramp): the tailgate's box leaves the chassis as it starts out and comes back once it is

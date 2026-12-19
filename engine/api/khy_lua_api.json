@@ -51686,7 +51686,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1253"
+      "engine/src/modules/ScriptVehicles.cpp:1338"
      ],
      "stability": "stable",
      "examples": [
@@ -51756,7 +51756,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1100"
+      "engine/src/modules/ScriptVehicles.cpp:1185"
      ],
      "stability": "stable",
      "errors": [
@@ -51795,7 +51795,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:824"
+      "engine/src/modules/ScriptVehicles.cpp:909"
      ],
      "stability": "stable",
      "errors": [
@@ -51866,7 +51866,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:951"
+      "engine/src/modules/ScriptVehicles.cpp:1036"
      ],
      "stability": "stable",
      "example": "vehicle.follow(id, Vec(0, 0.5, 0), Vec(0, 0, 1), Vec(0, 1, 0), Vec(0, 0, 4))",
@@ -51888,7 +51888,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1292"
+      "engine/src/modules/ScriptVehicles.cpp:1377"
      ],
      "stability": "stable",
      "examples": [
@@ -51942,7 +51942,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:990"
+      "engine/src/modules/ScriptVehicles.cpp:1075"
      ],
      "stability": "stable",
      "example": "local car = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Pickup_01\", Vec(0, 0.5, 0))\nlocal cart = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Trailer_01\", Vec(0, 0.5, -6), {bed = 2.2})\nvehicle.hitch(car, cart)\n",
@@ -51971,7 +51971,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1334"
+      "engine/src/modules/ScriptVehicles.cpp:1419"
      ],
      "stability": "stable",
      "examples": [
@@ -52021,7 +52021,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1201"
+      "engine/src/modules/ScriptVehicles.cpp:1286"
      ],
      "stability": "stable",
      "example": "local pieces = shared.pickup.load()\nlocal taken, kg = vehicle.load(truck, pieces)\nprint((\"%d pieces, %.0f kg ride as one\"):format(taken, kg))\n",
@@ -52068,7 +52068,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1236"
+      "engine/src/modules/ScriptVehicles.cpp:1321"
      ],
      "stability": "stable",
      "example": "vehicle.paint(truck, {main = Vec(0.1, 0.3, 0.8), tertiary = false})",
@@ -52131,7 +52131,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1193"
+      "engine/src/modules/ScriptVehicles.cpp:1278"
      ],
      "stability": "stable",
      "example": "for _, id in ipairs(myCars) do vehicle.park(id, true) end\nhook.Add(\"Think\", \"cars.wake\", function()\n  for _, id in ipairs(vehicle.woke()) do print(\"car \" .. id .. \" woke\") end\nend)\n",
@@ -52199,7 +52199,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1160"
+      "engine/src/modules/ScriptVehicles.cpp:1245"
      ],
      "stability": "stable",
      "example": "vehicle.ramp(cart, true) -- E at its back: down it comes\n",
@@ -52238,7 +52238,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1391"
+      "engine/src/modules/ScriptVehicles.cpp:1476"
      ],
      "stability": "stable",
      "errors": [
@@ -52274,7 +52274,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1317"
+      "engine/src/modules/ScriptVehicles.cpp:1402"
      ],
      "stability": "stable",
      "examples": [
@@ -52318,7 +52318,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:974"
+      "engine/src/modules/ScriptVehicles.cpp:1059"
      ],
      "stability": "stable",
      "errors": [
@@ -52362,7 +52362,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1354"
+      "engine/src/modules/ScriptVehicles.cpp:1439"
      ],
      "stability": "stable",
      "examples": [
@@ -52417,7 +52417,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:462"
+      "engine/src/modules/ScriptVehicles.cpp:547"
      ],
      "stability": "stable",
      "example": "local bike = vehicle.spawn(\"POLYGON_Street_Racer/SM_Veh_Motorbike_01\", Vec(3, 0.5, 0))\nplayer.ride(bike)\n",
@@ -52471,7 +52471,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:836"
+      "engine/src/modules/ScriptVehicles.cpp:921"
      ],
      "stability": "stable",
      "errors": [
@@ -52538,7 +52538,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1059"
+      "engine/src/modules/ScriptVehicles.cpp:1144"
      ],
      "stability": "experimental",
      "example": "if (vehicle.state(loader).pos - deck):length() < 0.5 then vehicle.strap(loader, trailer) end",
@@ -52586,7 +52586,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1180"
+      "engine/src/modules/ScriptVehicles.cpp:1265"
      ],
      "stability": "stable",
      "example": "local id = vehicle.spawn(\"SK_Veh_Truck_01_DumpTray_01\", at, { bed = 3.6, tray = { tilt = 50 } })\nvehicle.tip(id, true) -- at the bin: up it goes, the load slides out\n",
@@ -52621,7 +52621,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1046"
+      "engine/src/modules/ScriptVehicles.cpp:1131"
      ],
      "stability": "stable",
      "errors": [
@@ -52671,7 +52671,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1228"
+      "engine/src/modules/ScriptVehicles.cpp:1313"
      ],
      "stability": "stable",
      "errors": [
@@ -52715,7 +52715,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:940"
+      "engine/src/modules/ScriptVehicles.cpp:1025"
      ],
      "stability": "stable",
      "errors": [
@@ -52745,7 +52745,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1241"
+      "engine/src/modules/ScriptVehicles.cpp:1326"
      ],
      "stability": "stable",
      "examples": [
