@@ -418,3 +418,128 @@ TEST(Wildlife, TheShippedAnimalsAreTheFarmOnes) {
     }
     EXPECT_EQ(manifest().assets, "unity-store"); // the developer's own packs
 }
+
+// Row 32: rain and storms send the wild to shelter. Heavy rain at midday: those that shelter bed down at their dens
+// (the burrowers underground), the huddlers lie low where they are, the ones that ignore it carry on; a drizzle
+// brings them out again; a storm counts whatever the rain; the off-switch (KHY_OPTION_WILD_WEATHER=off) changes nothing.
+TEST(Wildlife, RainSendsThemToShelter) {
+    const WildManifest m = manifest();
+    Wildlife w;
+    w.setKinds(kindsFor(m), m);
+    w.setGround(hills);
+    w.populate(makeWildEdge(m, 105.0f, 8), 8, 13.0f);
+    auto run = [&w](float seconds) {
+        for (const float t : khy::stepsBelow<float>(0.0f, seconds, 0.1f)) w.step(0.1f, 13.0f + t / 3600.0f, {});
+    };
+    struct Look {
+        int grown = 0, outOfRain = 0, sheltering = 0, ignoring = 0, hidden = 0, cows = 0, cowsLow = 0;
+        float home = 0.0f; // mean metres from the den of the grown ones that shelter
+    };
+    auto look = [&w, &m]() {
+        Look l;
+        int homes = 0;
+        for (const Wildlife::Animal& a : w.animals()) {
+            if (a.dead) continue;
+            const khy::ai::Agent* ag = w.ai().agent(a.id);
+            if (!ag) continue;
+            const WildSpeciesDef& d = m.species[static_cast<size_t>(a.kind)];
+            const std::string act = w.ai().actionName(a.id);
+            const bool rainAct = act == "shelter" || act == "huddle";
+            l.sheltering += rainAct;
+            l.hidden += a.hidden;
+            if (d.rain == WildSpeciesDef::Rain::Ignore) {
+                l.ignoring += rainAct; // never: it has no such action
+                continue;
+            }
+            if (a.age < 1.0f || a.dragging) continue; // the young follow their mothers, a hunter drags its kill
+            ++l.grown;
+            l.outOfRain += rainAct || act == "sleep"; // asleep at its time is out of the rain too
+            if (d.id == "cow") {
+                ++l.cows;
+                l.cowsLow += act == "huddle";
+            }
+            if (d.rain != WildSpeciesDef::Rain::Huddle) {
+                l.home += glm::length(glm::vec2(ag->position.x - ag->home.x, ag->position.z - ag->home.z));
+                ++homes;
+            }
+        }
+        if (homes) l.home /= static_cast<float>(homes);
+        return l;
+    };
+    // The species file says who does what: the beaver ignores it, cows huddle, rabbits burrow, deer shelter.
+    for (const WildSpeciesDef& d : m.species) {
+        if (d.id == "beaver" || d.id == "goose") EXPECT_EQ(d.rain, WildSpeciesDef::Rain::Ignore) << d.id;
+        if (d.id == "cow") EXPECT_EQ(d.rain, WildSpeciesDef::Rain::Huddle);
+        if (d.id == "rabbit") EXPECT_EQ(d.rain, WildSpeciesDef::Rain::Burrow);
+        if (d.id == "deer") EXPECT_EQ(d.rain, WildSpeciesDef::Rain::Shelter);
+    }
+
+    run(60.0f);
+    const Look dry = look();
+    EXPECT_EQ(dry.sheltering, 0) << "no rain, no sheltering";
+    EXPECT_FALSE(w.sheltering());
+
+    w.setWeather(0.3f, false); // a drizzle: nothing yet
+    EXPECT_FALSE(w.sheltering());
+    w.setWeather(0.6f, false); // the engine's "rain"
+    EXPECT_TRUE(w.sheltering());
+    EXPECT_FLOAT_EQ(w.rainFelt(), 0.75f);
+    ASSERT_FALSE(w.chronicle().empty());
+    EXPECT_NE(w.chronicle().front().find("shelter"), std::string::npos) << w.chronicle().front();
+    run(180.0f);
+    const Look wet = look();
+    std::printf("[ wildlife ] dry: %d of %d grown out of the rain, %.0f m from their dens, %d underground; rain: %d of %d, %.0f m, %d underground, %d of %d cows lying low\n",
+                dry.outOfRain, dry.grown, static_cast<double>(dry.home), dry.hidden, wet.outOfRain, wet.grown, static_cast<double>(wet.home), wet.hidden,
+                wet.cowsLow, wet.cows);
+    for (const std::string& line : w.census()) std::printf("   %s\n", line.c_str());
+    EXPECT_GT(wet.sheltering, 0);
+    EXPECT_EQ(wet.ignoring, 0);
+    // Most of the grown ones are out of the rain (the rest: starving, hunting, or running from something).
+    EXPECT_GE(wet.outOfRain * 10, wet.grown * 6) << wet.outOfRain << " of " << wet.grown;
+    EXPECT_GT(wet.outOfRain, dry.outOfRain);
+    EXPECT_LT(wet.home, dry.home) << "they went home";
+    EXPECT_GE(wet.hidden, dry.hidden) << "the burrowers went underground";
+    EXPECT_GE(wet.cowsLow * 2, wet.cows) << "the cows lie low where they are";
+    // What the follow panel says about one sheltering.
+    bool said = false;
+    for (size_t i = 0; i < w.animals().size() && !said; ++i)
+        for (const std::string& line : w.describe(i)) said = said || line.find("till the rain stops") != std::string::npos;
+    EXPECT_TRUE(said);
+
+    // Still raining a little (above 0.2): they stay put. A drizzle: they come out.
+    w.setWeather(0.25f, false);
+    EXPECT_TRUE(w.sheltering());
+    w.setWeather(0.1f, false);
+    EXPECT_FALSE(w.sheltering());
+    EXPECT_NE(w.chronicle().front().find("come out"), std::string::npos) << w.chronicle().front();
+    run(30.0f);
+    EXPECT_EQ(look().sheltering, 0) << "the rain is over";
+
+    // A storm is a storm however light its rain.
+    w.setWeather(0.0f, true);
+    EXPECT_FLOAT_EQ(w.rainFelt(), 1.0f);
+    EXPECT_NE(w.chronicle().front().find("storm"), std::string::npos) << w.chronicle().front();
+
+    // Off: no rain action at all, setWeather does nothing (the animals as before row 32).
+    Wildlife off;
+    off.settings().weather = false;
+    off.setKinds(kindsFor(m), m);
+    off.setGround(hills);
+    off.populate(makeWildEdge(m, 105.0f, 8), 8, 13.0f);
+    off.setWeather(1.0f, true);
+    EXPECT_FALSE(off.sheltering());
+    for (const WildSpeciesDef& d : m.species)
+        if (const khy::ai::Species* s = off.ai().species(d.id))
+            for (const khy::ai::UtilityAction& a : s->actions) EXPECT_TRUE(a.name != "shelter" && a.name != "huddle") << d.id;
+    // A species file with a wrong rain is an error.
+    const std::string bad = (khy_test::tempRoot() / "khy_wild_bad_rain.json").string();
+    {
+        std::ofstream o(bad);
+        o << R"({"species":[{"id":"x","rain":"umbrella"}]})";
+    }
+    WildManifest out;
+    std::string error;
+    EXPECT_FALSE(loadWildManifest(bad, out, &error));
+    EXPECT_NE(error.find("umbrella"), std::string::npos);
+    std::filesystem::remove(bad);
+}

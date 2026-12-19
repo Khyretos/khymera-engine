@@ -49,6 +49,11 @@ struct WildSpeciesDef {
     // "upperLegs", "lowerLegs", "feet" (front left, front right, back left, back right), "tail"}; what it leaves
     // out keeps the Quaternius farm animals' names, khy::QuadrupedBones).
     khy::QuadrupedBones ragdollBones;
+    // What it does in rain and storms ("rain": "shelter" | "burrow" | "huddle" | "ignore"; row 32): shelter beds down
+    // at its den (the farm's in the barn), burrow the same underground (a burrower's den), huddle lies down where it
+    // is, ignore carries on. Left out: burrow for a burrower, shelter for the rest.
+    enum class Rain : uint8_t { Shelter, Burrow, Huddle, Ignore };
+    Rain rain = Rain::Shelter;
 };
 
 struct WildManifest {
@@ -128,6 +133,7 @@ public:
         bool hunting = true;   // predators kill (off: they chase and give up)
         float carcassSeconds = 180.0f;
         bool drag = true;      // a hunter drags its kill home to its den (its young eat there)
+        bool weather = true;   // rain and storms send them to shelter (setWeather; off: they don't notice, as before row 32)
     };
     // The grass under the meadows (khy::ScriptTerrain::graze and grassAt): unset, nothing is eaten.
     struct Grazing {
@@ -178,6 +184,15 @@ public:
     void setGrazing(Grazing grazing) { m_grazing = std::move(grazing); }
     float grassEaten() const { return m_eaten; } // tufts' worth, since populate
     int meadowsOpen() const;                     // meadows with grass left to eat
+
+    // The weather now: `rain` 0..1 (khy::WeatherState::rainFall), `storm` thunder or a gale. Heavy rain (0.35 and
+    // up) or a storm sends them to shelter (each species as its "rain" says) until it is down to a drizzle (under
+    // 0.2) with no storm; a starving one still goes out to eat, a hunter with prey in reach still hunts, and
+    // anything that frightens it still makes it run. Before populate is fine (it is kept).
+    void setWeather(float rain, bool storm);
+    bool sheltering() const { return m_rainFelt > 0.0f; }
+    // The rain as the animals feel it (0 dry or a drizzle, 0.75 rain, 1 a storm): their "rain" input.
+    float rainFelt() const { return m_rainFelt; }
 
     // Everyone at their dens, the places and obstacles of the ring in the AI.
     void populate(const WildEdge& edge, uint64_t seed, float hour);
@@ -239,6 +254,7 @@ private:
     float m_lastHour = 12.0f;
     Grazing m_grazing;
     float m_eaten = 0.0f, m_meadowClock = 0.0f;
+    float m_rainFelt = 0.0f; // setWeather's: what every animal's "rain" input holds
     struct Meadow {
         glm::vec3 at{ 0.0f }; // x, z, radius
         uint32_t place = 0;   // its "grass" place while it has grass

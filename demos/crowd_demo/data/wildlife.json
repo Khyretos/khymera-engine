@@ -1,5 +1,5 @@
 {
-  "_doc": "The animals of the crowd demo's edge (docs/WILDLIFE.md). Paths are under assets/unity-store (Kees's Unity Asset Store packs, never in the repo). Each species: its khy::ai species id, how many, in how many groups (herds, packs), where it lives, the model, the clip files (globs, each with its .khy-clips.json), colour variants (textures on the model's UVs), standing height in metres, and per crowd action the clip names tried in order. Edit freely: a species whose files are missing is left out.",
+  "_doc": "The animals of the crowd demo's edge (docs/WILDLIFE.md). Paths are under assets/unity-store (Kees's Unity Asset Store packs, never in the repo). Each species: its khy::ai species id, how many, in how many groups (herds, packs), where it lives, the model, the clip files (globs, each with its .khy-clips.json), colour variants (textures on the model's UVs), standing height in metres, per crowd action the clip names tried in order, and what it does in rain and storms (rain: shelter at its den, burrow (a burrower's default), huddle where it is, or ignore; left out: shelter). Edit freely: a species whose files are missing is left out.",
   "forest": "Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack",
   "polyperfect": "Low Poly Animated Animals/Assets/polyperfect/Low Poly Animated Animals",
   "species": [
@@ -15,7 +15,7 @@
       "speeds": { "walk": 1.3, "trot": 3.5, "run": 9.0, "swim": 1.2 }
     },
     {
-      "id": "moose", "count": 4, "groups": 4, "lives": "lake", "height": 2.3,
+      "id": "moose", "count": 4, "groups": 4, "lives": "lake", "height": 2.3, "rain": "huddle",
       "model": "{forest}/Moose/Models/Poly Art/Moose.FBX",
       "clips": [ "{forest}/Moose/Anims/*.FBX" ],
       "textures": [ "{forest}/Moose/Materials/PolyArt/Moose Common.psd", "{forest}/Moose/Materials/PolyArt/Moose Common 2.psd", "{forest}/Moose/Materials/PolyArt/Moose Black.psd" ],
@@ -111,7 +111,7 @@
       "speeds": { "walk": 0.9, "run": 6.0 }
     },
     {
-      "id": "beaver", "count": 4, "groups": 1, "lives": "lake", "height": 0.4,
+      "id": "beaver", "count": 4, "groups": 1, "lives": "lake", "height": 0.4, "rain": "ignore",
       "model": "{polyperfect}/Meshes/Animals/Beaver/SKM_Beaver_Animations.fbx",
       "clips": [],
       "textures": [ "{polyperfect}/Textures/Atlas_COL_1k_LPAA.png" ],
@@ -126,7 +126,7 @@
       "speeds": { "walk": 1.1, "run": 5.5 }
     },
     {
-      "id": "cow", "count": 8, "groups": 1, "lives": "farm", "height": 1.5,
+      "id": "cow", "count": 8, "groups": 1, "lives": "farm", "height": 1.5, "rain": "huddle",
       "model": "{polyperfect}/Meshes/Animals/Cow/SKM_Cow_Animations.fbx", "clips": [], "textures": [ "{polyperfect}/Textures/Atlas_COL_1k_LPAA.png" ],
       "actions": { "idle": [ "Cow_Idle1" ], "walk": [ "Cow_Walk" ], "run": [ "Cow_Run" ], "eat": [ "Cow_Eat" ], "sleep": [ "Cow_Sleep" ], "rest": [ "Cow_Sleep_Stand" ],
                    "look": [ "Cow_Idle_2" ], "attack": [ "Cow_Attack" ], "die": [ "Cow_Death" ] },
@@ -140,7 +140,7 @@
       "speeds": { "walk": 0.9, "run": 3.5 }
     },
     {
-      "id": "horse", "count": 4, "groups": 1, "lives": "farm", "height": 1.8,
+      "id": "horse", "count": 4, "groups": 1, "lives": "farm", "height": 1.8, "rain": "huddle",
       "model": "{polyperfect}/Meshes/Animals/Horse/SKM_Horse_Rig.fbx", "clips": [ "{polyperfect}/Meshes/Animals/Horse/SKM_Horse_Animations.fbx" ], "textures": [ "{polyperfect}/Textures/Atlas_COL_1k_LPAA.png" ],
       "actions": { "idle": [ "Horse_Idle" ], "walk": [ "Horse_Walk" ], "run": [ "Horse_Run" ], "eat": [ "Horse_Eating" ], "sleep": [ "Horse_Sleeping" ], "rest": [ "Horse_Sleep_Stand" ],
                    "attack": [ "Horse_Attack" ], "die": [ "Horse_Death" ] },
@@ -154,7 +154,7 @@
       "speeds": { "walk": 0.6, "run": 3.0 }
     },
     {
-      "id": "goose", "count": 6, "groups": 1, "lives": "farm", "height": 0.8,
+      "id": "goose", "count": 6, "groups": 1, "lives": "farm", "height": 0.8, "rain": "ignore",
       "model": "{polyperfect}/Meshes/Animals/Goose/SKM_Goose_Animations.fbx", "clips": [], "textures": [ "{polyperfect}/Textures/Atlas_COL_1k_LPAA.png" ],
       "actions": { "idle": [ "Goose_Idle" ], "walk": [ "Goose_Walk" ], "run": [ "Goose_Run" ], "eat": [ "Goose_Eat" ], "sleep": [ "Goose_Sleep" ], "rest": [ "Goose_Sleep_Stand" ],
                    "look": [ "Goose_Idle_2" ], "attack": [ "Goose_Attack" ], "die": [ "Goose_Death" ] },

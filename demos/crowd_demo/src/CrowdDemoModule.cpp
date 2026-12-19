@@ -30,6 +30,7 @@
 #include "khy/modules/ScriptModule.h"
 #include "khy/ScriptTerrain.h"
 #include "khy/ScriptVM.h"
+#include "khy/ScriptWeather.h"
 #include "khy/Terrain.h"
 #include "khy/storage/SqliteStore.h"
 
@@ -1478,6 +1479,8 @@ void CrowdDemoModule::init(khy::Application& app) {
     // KHY_TOWN_LAMP_FADE=0: street lamps light their whole reach evenly, the pools before task 133f (to compare).
     if (const char* v = std::getenv("KHY_TOWN_LAMP_FADE"); v && *v) m_lampFade = khy::toInt(v) != 0;
     if (const char* v = std::getenv("KHY_WILD_DENSITY"); v && *v) m_wildDensity = std::clamp(khy::toInt(v), 0, 400);
+    // KHY_OPTION_WILD_WEATHER=off: the animals don't notice rain or storms (as before row 32).
+    if (const char* v = std::getenv("KHY_OPTION_WILD_WEATHER"); v && (std::string(v) == "off" || std::string(v) == "0")) m_wild.settings().weather = false;
     // Off the town's square (the trails to the cottages and the farm) the walkers keep to the island's ground.
     m_town.setGround([this](float x, float z, float& y) {
         const float half = m_layout.extent * 0.5f + 1.0f;
@@ -2671,6 +2674,11 @@ void CrowdDemoModule::stepWild(float dt) {
     for (size_t i = 0; i < m_town.size() && i < m_agents.size() && m_nearEdge.size() < 48; ++i) {
         const glm::vec3 p(m_agents[i].posYaw);
         if (!m_town.hidden(i) && std::max(std::fabs(p.x), std::fabs(p.z)) > edge) m_nearEdge.push_back(p);
+    }
+    // Rain and storms send them to shelter (row 32): the engine's weather, as the sky shows it.
+    if (m_scripts && m_wild.settings().weather) {
+        const khy::WeatherState& w = m_scripts->weather().weather().state();
+        m_wild.setWeather(w.rainFall, w.lightning > 0.5f || w.windSpeed > 15.0f);
     }
     // determinism: ok (measures the wild's step for the panel)
     const auto start = std::chrono::steady_clock::now();

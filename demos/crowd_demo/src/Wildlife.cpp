@@ -155,6 +155,18 @@ bool loadWildManifest(const std::string& file, WildManifest& out, std::string* e
                     if (t.is_string()) b.tail.push_back(t.get<std::string>());
             }
         }
+        d.rain = d.burrows ? WildSpeciesDef::Rain::Burrow : WildSpeciesDef::Rain::Shelter;
+        if (e.contains("rain")) {
+            const std::string r = e["rain"].is_string() ? e["rain"].get<std::string>() : std::string();
+            if (r == "shelter") d.rain = WildSpeciesDef::Rain::Shelter;
+            else if (r == "burrow") d.rain = WildSpeciesDef::Rain::Burrow;
+            else if (r == "huddle") d.rain = WildSpeciesDef::Rain::Huddle;
+            else if (r == "ignore") d.rain = WildSpeciesDef::Rain::Ignore;
+            else {
+                if (error) *error = d.id + ": unknown rain \"" + r + "\" (shelter, burrow, huddle or ignore)";
+                return false;
+            }
+        }
         out.species.push_back(std::move(d));
     }
     return true;
@@ -327,6 +339,29 @@ void Wildlife::populate(const WildEdge& edge, uint64_t seed, float hour) {
             f.actions.clear(); // made again with the sleep action
             m_ai.defineSpecies(std::move(f));
         }
+    // Rain and storms (row 32): one more thing each species can do, scored by the "rain" input setWeather gives
+    // every animal (0 when dry: never chosen). Shelter and burrow bed down at the den ("sleep" walks there and
+    // lies down; a burrower lying at home is underground), huddle lies down where it is ("rest"). It beats
+    // grazing, drinking, resting and wandering, not hunting, fighting or running away; starving, it goes out.
+    if (m_settings.weather)
+        for (const WildSpeciesDef& d : m_defs) {
+            const khy::ai::Species* s = d.rain == WildSpeciesDef::Rain::Ignore ? nullptr : m_ai.species(d.id);
+            if (!s) continue;
+            khy::ai::Species w = *s;
+            if (w.actions.empty()) w.actions = khy::ai::defaultActions(w);
+            const bool huddle = d.rain == WildSpeciesDef::Rain::Huddle;
+            const char* name = huddle ? "huddle" : "shelter";
+            if (std::any_of(w.actions.begin(), w.actions.end(), [](const khy::ai::UtilityAction& a) { return a.name == "shelter" || a.name == "huddle"; }))
+                continue;
+            khy::ai::UtilityAction a;
+            a.name = name;
+            a.behavior = huddle ? "rest" : "sleep";
+            a.weight = 1.4f;
+            a.considerations = { { "rain", khy::ai::Curve::linear() }, { "hunger", khy::ai::Curve::logistic(0.85f, 16.0f, true) } };
+            a.momentum = 0.5f;
+            w.actions.push_back(std::move(a));
+            m_ai.defineSpecies(std::move(w));
+        }
     m_ai.hour = hour;
     m_ai.groundHeight = [this](float x, float z, float& y) {
         if (!m_ground) return false;
@@ -386,6 +421,7 @@ void Wildlife::spawn(int kind, int group, const glm::vec3& at, bool young, float
     m_ai.setNeed(id, "hunger", rng.range(0.0f, 0.5f));
     m_ai.setNeed(id, "thirst", rng.range(0.0f, 0.4f));
     m_ai.setNeed(id, "tiredness", rng.range(0.0f, 0.3f));
+    if (m_settings.weather) m_ai.setInput(id, "rain", m_rainFelt); // born in the rain: shelters with the rest
     Animal an;
     an.id = id;
     an.kind = kind;
@@ -422,6 +458,23 @@ size_t Wildlife::indexOf(uint32_t aiId) const {
     // Ids rise with the list (spawned in order, removed without reordering).
     auto it = std::lower_bound(m_animals.begin(), m_animals.end(), aiId, [](const Animal& a, uint32_t id) { return a.id < id; });
     return it != m_animals.end() && it->id == aiId ? static_cast<size_t>(it - m_animals.begin()) : SIZE_MAX;
+}
+
+void Wildlife::setWeather(float rain, bool storm) {
+    if (!m_settings.weather) return;
+    rain = std::isfinite(rain) ? std::clamp(rain, 0.0f, 1.0f) : 0.0f;
+    // Heavy rain or a storm starts it, a drizzle or less with no storm ends it (between: as it was, no flicker).
+    const bool was = m_rainFelt > 0.0f;
+    const bool on = storm || rain >= 0.35f || (was && rain >= 0.2f);
+    const float felt = !on ? 0.0f : storm ? 1.0f : 0.75f;
+    if (felt == m_rainFelt) return;
+    m_rainFelt = felt;
+    for (const Animal& a : m_animals)
+        if (!a.dead) m_ai.setInput(a.id, "rain", felt);
+    if (m_animals.empty()) return;
+    if (!was) note(storm ? "a storm: the wild takes cover" : "rain: the animals head for shelter");
+    else if (!on) note("the rain eases; the animals come out again");
+    else if (storm) note("the rain turns to a storm");
 }
 
 void Wildlife::note(const std::string& line) {
@@ -775,6 +828,8 @@ std::vector<std::string> Wildlife::describe(size_t i) const {
         out.push_back("Young, " + percent(a.age) + " grown" + (a.mother && a.age < 0.6f ? std::string(", keeping to its mother") : std::string()));
     if (a.dragging) out.push_back("Dragging its kill home to the den");
     if (a.hidden) out.push_back("Underground in its burrow");
+    if (const std::string act = m_ai.actionName(a.id); act == "shelter" || act == "huddle")
+        out.push_back(act == "huddle" ? "Lying low where it is till the rain stops" : "Sheltering at its den till the rain stops");
     // Feelings, strongest first.
     std::vector<std::pair<float, khy::ai::Emotion>> feel;
     feel.reserve(static_cast<size_t>(khy::ai::kEmotions));
@@ -805,12 +860,16 @@ std::vector<std::string> Wildlife::census() const {
         const Kind& kind = m_kinds[k];
         const khy::ai::Species* s = m_ai.species(kind.id);
         if (!s || kind.target == 0) continue;
-        int asleep = 0;
+        int asleep = 0, sheltering = 0;
         for (const Animal& a : m_animals)
-            if (a.kind == static_cast<int>(k) && !a.dead)
-                if (const khy::ai::Agent* ag = m_ai.agent(a.id); ag && ag->anim == "sleep") ++asleep;
+            if (a.kind == static_cast<int>(k) && !a.dead) {
+                const std::string act = m_ai.actionName(a.id);
+                if (act == "shelter" || act == "huddle") ++sheltering;
+                else if (const khy::ai::Agent* ag = m_ai.agent(a.id); ag && ag->anim == "sleep") ++asleep;
+            }
         std::string line = s->label + " " + std::to_string(kind.alive);
         if (asleep) line += " (" + std::to_string(asleep) + " asleep)";
+        if (sheltering) line += " (" + std::to_string(sheltering) + " out of the rain)";
         if (kind.killed) line += ", " + std::to_string(kind.killed) + " killed";
         if (kind.born) line += ", " + std::to_string(kind.born) + " born";
         if (kind.body < 0) line += " [not drawn: pack missing]";

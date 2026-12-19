@@ -69,6 +69,16 @@ with its colour variants as texture layers.
   Every species has a death clip, so a kill falls as the pack animates it.
 - **Burrows.** Rabbits and foxes go underground: asleep in the den, or
   bolting into it when scared close to home. Underground they aren't drawn.
+- **Rain and storms.** Heavy rain (the engine weather's rain, 0.35 and up)
+  or a storm (lightning or a gale) sends the wild out of it, each species as
+  its `"rain"` in `data/wildlife.json` says: *shelter* beds down at its den
+  (the farm's animals in the barn), *burrow* the same underground (rabbits and
+  foxes), *huddle* lies low where it is (moose, cows, horses), *ignore* carries
+  on (the beaver, the geese). A starving animal still goes out to eat, a
+  hunter with prey in reach still hunts, and anything that frightens it still
+  makes it run. They come out again when it is down to a drizzle (under 0.2).
+  The census counts those "out of the rain"; `KHY_OPTION_WILD_WEATHER=off`
+  turns it off.
 - **Births** at dawn bring each species back up to its number, a quarter at
   a time, at its den. Herds and packs start with young among them too.
 - **Young** are drawn smaller (45% of their parents' size when born) and grow
