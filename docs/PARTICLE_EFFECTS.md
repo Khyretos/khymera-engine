@@ -151,6 +151,36 @@ effect has a steady stream (start it) or only bursts (play it).
 | `dust_devil` | a whirl of dust and leaves spinning up round its spot |
 | `fireflies` | fireflies drifting on turbulent air round their spot: `start()` it |
 | `spark_shower` | a stream of welding sparks bouncing off whatever is on screen |
+| `bubbles` | bubbles wobbling up and popping: `start()` it |
+| `goo_splat` | green goo blobs flying out and a stain ring (toy-safe hits) |
+| `cartoon_poof` | round white puffs and a few stars: something appears or vanishes |
+| `stunned` | stars circling over a dazed head: `start()` it |
+| `ui_sparkle` | a small twinkle on something to notice |
+| `electric` | blue-white sparks snapping out of a broken cable: `start()` it |
+| `lightning_strike` | a white flash, blue sparks, a scorch ring and smoke |
+| `flies` | flies buzzing round a bin: `start()` it |
+| `ground_fog` | low fog creeping over the ground: `start()` it |
+| `ground_slam` | a heavy hit on the ground: a ring of force, chunks and a wall of dust |
+| `laser_hit` | a laser bolt hitting a surface: red flash, sparks, ring |
+| `impact_bullet` | a bullet hitting a wall: flash, a jet of grit, a puff of dust |
+| `pollen` | pollen drifting in warm light: `start()` it |
+| `loot_beam` | a beam of sparkles over loot with a ring at its foot: `start()` it |
+| `pickup_collect` | a flash, sparkles bursting up and a ring when something is picked up |
+| `poison_cloud` | a low green cloud with bubbles: `start()` it |
+| `crystal_shatter` | glowing blue shards and a cold flash |
+| `slash_hit` | a blade hit: a fan of white streaks and a spark |
+| `steam_vent` | a hissing jet of steam along the normal: `start()` it |
+| `glow_orb` | a floating orb of light with a soft pulse: `start()` and `move()` it |
+| `swirl` | sparkles spiralling in (charging a spell): `start()` it |
+| `portal` | a standing ring of light with sparks drawn in and mist at its foot: `start()` it |
+| `sparkle_trail` | sparkles left behind something moving: `start()` and `move()` it |
+| `water_drip` | drops from a leak, each a `splash_small` where it lands: `start()` it |
+| `splash_small` | a few droplets and a ripple |
+| `wind_gust` | faint streaks and blown leaves along the normal: `start()` it |
+| `nuke` | a huge blast: flash, rising fireball, mushroom of smoke, shockwave (scale it) |
+| `fire_blue` | a blue magic flame: `start()` it |
+| `bonfire` | tall flames, a rush of embers and a smoke plume: `start()` it |
+| `smoke_puff` | a quick grey puff |
 | `magic_ribbon` | a ribbon of light winding up round its spot, sparkles trailing off it: `start()` it |
 
 `ParticleLibrary::builtInYaml()` is the whole set as YAML: the best
@@ -275,7 +305,12 @@ weather, confetti, coins, hearts, portals). The pack's Unity effect
 setups aren't in its source files, so the effects are our own; its
 meshes (shards, chips, coins) and textures can't be shipped in the
 public repo anyway (docs/ASSETS.md), and flakes draw those shapes
-themselves.
+themselves. G887 (Dec 2026) filled the rest of the pack's 36 categories
+(bubbles, cartoon, stunned, UI, electricity, lightning, bugs, fog, ground,
+laser, impact, nature, loot, pickup, poison, shard, slash, steam, light,
+swirl, trail, water, wind, nuke, more fire and smoke) with the 30 effects
+from `bubbles` to `smoke_puff` in the table above. The pack's gore is left
+out on purpose (our games are toy-like); `goo_splat` stands in for it.
 
 ### Flames
 

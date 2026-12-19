@@ -258,6 +258,205 @@ spark_shower:
   layers:
     - { kind: spark, gpu: true, rate: 600, speed: [3, 6], spread: 50, colors: [[9, 4.5, 1.2], [8, 6, 2]], radius: [0.008, 0.014],
         life: [1.2, 2], drag: 0.3, rise: -9.81, stretch: 0.03, collide: true }
+# G887 (Kees voice note 14 Dec: replicate the Synty POLYGON Particle FX pack): one or two effects for each of the pack's
+# categories that the set above had no effect for (Synty's own setups are Unity prefabs, so these are ours, made to match).
+bubbles:
+  description: "Bubbles wobbling up and popping (a fish tank, a potion, a diver) (start() it)"
+  layers:
+    - { kind: flake, rate: 10, up: true, spread: 8, speed: [0.4, 0.8], box: [0.25, 0.05, 0.25], colors: [[0.75, 0.9, 1]],
+        radius: [0.025, 0.06], opacity: 0.55, life: [1.6, 2.4], drag: 0.8, rise: 0.6, flutter: 0.35, shape: disc,
+        sizeOverLife: [0.6, 1, 1.15], opacityOverLife: [0, 1, 1, 0] }
+    - { kind: glow, rate: 4, up: true, spread: 8, speed: [0.4, 0.8], box: [0.25, 0.05, 0.25], colors: [[1.2, 1.6, 2]],
+        radius: [0.008, 0.012], life: [1.6, 2.2], drag: 0.8, rise: 0.6 }
+goo_splat:
+  description: "A splat of green goo: blobs flying out and a stain ring (toy-safe, for slime and paint hits)"
+  layers:
+    - { kind: flake, collide: true, count: 26, speed: [2, 5], spread: 60, colors: [[0.35, 0.8, 0.2], [0.25, 0.65, 0.15]], radius: [0.03, 0.07],
+        life: [1.2, 2], drag: 0.4, rise: -9.81, flip: [-6, 6], shape: disc }
+    - { kind: ring, count: 1, speed: [0, 0], flat: true, colors: [[0.6, 1.6, 0.4]], radius: [0.1, 0.1], growth: 1.2, life: [0.5, 0.5], thickness: 0.3 }
+cartoon_poof:
+  description: "A cartoon poof: round white puffs bursting out and a few stars (something appears or vanishes)"
+  layers:
+    - { kind: smoke, count: 14, speed: [1.5, 3], spread: 180, jitter: 0.1, colors: [[0.97, 0.97, 0.97]], radius: [0.2, 0.3], growth: 0.6,
+        opacity: 0.9, life: [0.5, 0.8], drag: 5, sizeOverLife: [0.5, 1.2, 1.3], opacityOverLife: [1, 1, 0] }
+    - { kind: glow, count: 6, speed: [2, 3.5], spread: 180, colors: [[6, 5, 1.5]], radius: [0.05, 0.07], life: [0.4, 0.6], drag: 3 }
+stunned:
+  description: "Stars circling over a dazed head (start() it at the head)"
+  layers:
+    - { kind: glow, rate: 6, speed: [0, 0], box: [0.25, 0.02, 0.25], colors: [[6, 5, 1.2], [5, 5, 5]], radius: [0.05, 0.07],
+        life: [1.2, 1.2], drag: 0, rise: 0, vortex: 2.2, attract: 0.4, trail: 0.15, trailWidth: 0.6 }
+ui_sparkle:
+  description: "A small twinkle of light, for something to notice (an item to pick up, a button in the world)"
+  layers:
+    - { kind: glow, rate: 6, speed: [0, 0.1], spread: 180, jitter: 0.25, colors: [[6, 6, 5]], radius: [0.03, 0.05], life: [0.3, 0.5],
+        drag: 2, sizeOverLife: [0, 1.6, 0] }
+electric:
+  description: "Electric crackle: blue-white sparks snapping out and a flickering glow (a broken cable, a shock) (start() it)"
+  layers:
+    - { kind: spark, rate: 60, speed: [2, 6], spread: 180, colors: [[4, 6, 12], [8, 9, 12]], radius: [0.006, 0.01], life: [0.05, 0.12],
+        drag: 1, stretch: 0.06 }
+    - { kind: glow, rate: 20, speed: [0, 0], colors: [[2, 3, 8]], brightness: 0.6, radius: [0.12, 0.22], life: [0.04, 0.08] }
+lightning_strike:
+  description: "A lightning strike on the ground: a white flash, a burst of blue sparks, a scorch ring and smoke"
+  layers:
+    - { kind: glow, count: 1, speed: [0, 0], colors: [[20, 22, 30]], radius: [1.5, 1.5], life: [0.1, 0.1] }
+    - { kind: spark, collide: true, count: 40, speed: [4, 10], spread: 70, colors: [[6, 8, 14]], radius: [0.01, 0.02], life: [0.3, 0.7],
+        drag: 0.6, rise: -9.81, stretch: 0.05 }
+    - { kind: ring, count: 1, speed: [0, 0], flat: true, colors: [[3, 4, 9]], radius: [0.2, 0.2], growth: 6, life: [0.35, 0.35], thickness: 0.15 }
+    - { kind: smoke, count: 10, delay: 0.05, speed: [0.5, 1.5], spread: 60, colors: [[0.25, 0.25, 0.27]], radius: [0.2, 0.35], growth: 0.8,
+        opacity: 0.5, life: [1.5, 2.5], drag: 2, rise: 0.6 }
+flies:
+  description: "Flies buzzing round their spot (a bin, a carcass) (start() it)"
+  layers:
+    - { kind: flake, rate: 6, speed: [0.5, 1], spread: 180, box: [0.4, 0.3, 0.4], colors: [[0.05, 0.05, 0.05]], radius: [0.008, 0.012],
+        life: [3, 5], drag: 0.5, rise: 0, flutter: 0.2, shape: disc, turbulence: 1.8, turbulenceSize: 0.6, attract: 1.5 }
+ground_fog:
+  description: "Low fog creeping over the ground round its spot (start() it)"
+  layers:
+    - { kind: smoke, gpu: true, rate: 12, speed: [0.05, 0.2], spread: 90, box: [5, 0.1, 5], colors: [[0.82, 0.84, 0.88]], radius: [0.9, 1.4],
+        growth: 0.2, opacity: 0.18, life: [8, 12], drag: 0.4, rise: 0, turbulence: 0.25, turbulenceSize: 6 }
+ground_slam:
+  description: "A heavy hit on the ground: a ring of force, chunks of earth and a wall of dust"
+  layers:
+    - { kind: ring, count: 1, speed: [0, 0], flat: true, colors: [[2, 1.8, 1.4]], radius: [0.3, 0.3], growth: 7, life: [0.45, 0.45], thickness: 0.25 }
+    - { kind: flake, collide: true, count: 24, speed: [3, 7], spread: 40, up: true, colors: [[0.4, 0.31, 0.22], [0.5, 0.45, 0.38]],
+        radius: [0.04, 0.1], life: [1.5, 2.5], drag: 0.3, rise: -9.81, spin: [-8, 8], flip: [-10, 10], shape: shard }
+    - { kind: smoke, count: 30, speed: [2.5, 4.5], spread: 88, up: true, colors: [[0.6, 0.53, 0.44]], brightness: 0.1, radius: [0.25, 0.4],
+        growth: 1, opacity: 0.45, life: [1.2, 2], drag: 3, rise: 0.2 }
+laser_hit:
+  description: "A laser bolt hitting a surface: a hot red flash, sparks along the normal and a glowing ring"
+  layers:
+    - { kind: glow, count: 2, speed: [0, 0.3], colors: [[12, 1.5, 1]], radius: [0.15, 0.25], life: [0.08, 0.12] }
+    - { kind: spark, count: 20, speed: [3, 7], spread: 40, colors: [[10, 2.5, 1.2]], radius: [0.008, 0.014], life: [0.15, 0.35],
+        drag: 1, rise: -6, stretch: 0.04 }
+    - { kind: ring, count: 1, speed: [0, 0], colors: [[6, 1, 0.6]], radius: [0.05, 0.05], growth: 2, life: [0.2, 0.2], thickness: 0.15 }
+impact_bullet:
+  description: "A bullet hitting a wall: a small flash, a jet of grit along the normal and a puff of dust"
+  layers:
+    - { kind: glow, count: 1, speed: [0, 0], colors: [[8, 5, 2]], radius: [0.06, 0.06], life: [0.04, 0.04] }
+    - { kind: flake, collide: true, count: 12, speed: [3, 6], spread: 20, colors: [[0.5, 0.47, 0.42]], radius: [0.008, 0.02],
+        life: [0.8, 1.4], drag: 0.4, rise: -9.81, spin: [-10, 10], flip: [-14, 14], shape: shard }
+    - { kind: smoke, count: 5, speed: [1, 2.5], spread: 15, colors: [[0.68, 0.65, 0.6]], radius: [0.06, 0.1], growth: 0.5,
+        opacity: 0.45, life: [0.6, 1], drag: 3 }
+pollen:
+  description: "Pollen and seeds drifting in warm light round their spot (start() it)"
+  layers:
+    - { kind: glow, gpu: true, rate: 20, speed: [0.05, 0.15], spread: 180, box: [3, 1, 3], colors: [[1.6, 1.5, 0.9]], radius: [0.012, 0.02],
+        life: [6, 9], drag: 0.6, rise: 0.02, turbulence: 0.5, turbulenceSize: 2.5 }
+loot_beam:
+  description: "A beam of light over loot on the ground, sparkles rising in it and a ring at its foot (start() it)"
+  layers:
+    - { kind: glow, rate: 30, up: true, spread: 0, speed: [1.5, 2.5], box: [0.15, 0.05, 0.15], colors: [[4, 3.2, 1]], colorEnd: [1.5, 0.8, 0.2],
+        radius: [0.03, 0.05], life: [1, 1.6], drag: 0.2, stretch: 0.2, trail: 0.25, trailWidth: 0.6 }
+    - { kind: ring, rate: 0.8, speed: [0, 0], flat: true, colors: [[3, 2.4, 0.8]], radius: [0.15, 0.15], growth: 0.6, life: [1.2, 1.2], thickness: 0.12 }
+pickup_collect:
+  description: "Something picked up: a burst of sparkles upward, a ring and a soft flash"
+  layers:
+    - { kind: glow, count: 1, speed: [0, 0], colors: [[4, 4, 3]], radius: [0.35, 0.35], life: [0.15, 0.15], sizeOverLife: [0.6, 1.4] }
+    - { kind: glow, count: 24, up: true, spread: 50, speed: [1.5, 3.5], colors: [[5, 4.5, 1.4], [3, 4.5, 6]], radius: [0.025, 0.045],
+        life: [0.5, 0.9], drag: 2, rise: 1, trail: 0.15, trailWidth: 0.6 }
+    - { kind: ring, count: 1, speed: [0, 0], flat: true, colors: [[3, 3, 2]], radius: [0.1, 0.1], growth: 2.5, life: [0.4, 0.4], thickness: 0.12 }
+poison_cloud:
+  description: "A green poison cloud bubbling and hanging low round its spot (start() it)"
+  layers:
+    - { kind: smoke, rate: 8, up: true, spread: 60, speed: [0.2, 0.5], jitter: 0.6, colors: [[0.35, 0.6, 0.2], [0.45, 0.7, 0.25]],
+        radius: [0.35, 0.55], growth: 0.25, opacity: 0.35, life: [2.5, 3.5], drag: 1.5, rise: 0.1, turbulence: 0.3 }
+    - { kind: flake, rate: 6, up: true, spread: 20, speed: [0.3, 0.6], jitter: 0.5, colors: [[0.55, 0.95, 0.3]], radius: [0.02, 0.04],
+        opacity: 0.7, life: [0.8, 1.3], drag: 1, rise: 0.4, shape: disc, sizeOverLife: [0.4, 1, 1.4] }
+crystal_shatter:
+  description: "A crystal bursting into glowing blue shards and a cold flash"
+  layers:
+    - { kind: glow, count: 1, speed: [0, 0], colors: [[3, 6, 10]], radius: [0.5, 0.5], life: [0.12, 0.12] }
+    - { kind: flake, collide: true, count: 30, speed: [3, 7], spread: 180, colors: [[0.45, 0.75, 1], [0.7, 0.9, 1], [0.35, 0.55, 0.95]],
+        radius: [0.03, 0.07], opacity: 0.9, life: [1.5, 2.5], drag: 0.4, rise: -9.81, spin: [-12, 12], flip: [-16, 16], shape: shard }
+    - { kind: glow, count: 14, speed: [1, 3], spread: 180, colors: [[2, 4, 8]], radius: [0.02, 0.04], life: [0.4, 0.8], drag: 2 }
+slash_hit:
+  description: "A blade hit: a fan of white streaks along the cut and a bright spark at the contact"
+  layers:
+    - { kind: spark, count: 18, speed: [5, 10], spread: 25, colors: [[6, 6, 7]], radius: [0.012, 0.02], life: [0.08, 0.16],
+        drag: 4, stretch: 0.12 }
+    - { kind: glow, count: 2, speed: [0, 0], colors: [[8, 8, 9]], radius: [0.1, 0.16], life: [0.05, 0.08] }
+steam_vent:
+  description: "A hissing jet of steam out of a pipe or vent, along the normal (start() it)"
+  layers:
+    - { kind: smoke, rate: 40, speed: [4, 6], spread: 6, colors: [[0.96, 0.96, 0.98]], radius: [0.05, 0.08], growth: 0.9,
+        opacity: 0.4, life: [0.8, 1.2], drag: 2.2, rise: 1.2 }
+glow_orb:
+  description: "A floating orb of light with a soft pulse (a wisp, a lamp spirit) (start() and move() it)"
+  layers:
+    - { kind: glow, rate: 12, speed: [0, 0], follow: 1, colors: [[3, 4, 6]], radius: [0.12, 0.16], life: [0.4, 0.4],
+        sizeOverLife: [0.8, 1.1, 0.8] }
+    - { kind: glow, rate: 10, speed: [0.1, 0.3], spread: 180, colors: [[2, 3, 5]], radius: [0.015, 0.025], life: [0.6, 1], drag: 1, rise: 0.3 }
+swirl:
+  description: "Sparkles spiralling in toward their spot (charging up a spell) (start() it)"
+  layers:
+    - { kind: glow, rate: 40, speed: [0, 0.2], box: [0.8, 0.4, 0.8], colors: [[3, 2, 7], [2, 4, 7]], radius: [0.025, 0.04], life: [0.8, 1.2],
+        drag: 0.5, vortex: 4, attract: 4, trail: 0.2, trailWidth: 0.6 }
+portal:
+  description: "A swirling portal standing on its spot: a ring of light, sparks drawn into its middle, mist at its foot (start() it)"
+  layers:
+    - { kind: ring, rate: 2, speed: [0, 0], colors: [[2.5, 1.5, 6]], radius: [0.9, 0.9], growth: -0.6, life: [1, 1], thickness: 0.08 }
+    - { kind: glow, rate: 60, speed: [0, 0.1], box: [0.9, 0.9, 0.05], colors: [[3, 1.6, 7], [1.6, 2.5, 7]], radius: [0.02, 0.035],
+        life: [0.8, 1.1], drag: 0.6, vortex: 3, attract: 3 }
+    - { kind: smoke, rate: 5, up: true, spread: 40, speed: [0.1, 0.3], box: [0.6, 0.05, 0.2], colors: [[0.45, 0.35, 0.7]], radius: [0.3, 0.45],
+        growth: 0.2, opacity: 0.25, life: [2, 3], drag: 1, rise: 0.1 }
+sparkle_trail:
+  description: "Sparkles left behind something moving (a wand, a pickup flying to the HUD): start() it and move() it along"
+  layers:
+    - { kind: glow, rate: 50, speed: [0, 0.3], spread: 180, colors: [[5, 4.5, 2], [3, 4, 6]], radius: [0.02, 0.035], life: [0.4, 0.8],
+        drag: 1.5, rise: -0.6, sizeOverLife: [1, 0.6, 0] }
+water_drip:
+  description: "Drops falling from a leak, each splashing where it lands (start() it under the leak)"
+  layers:
+    - { kind: flake, rate: 2, speed: [0, 0.05], colors: [[0.7, 0.82, 0.95]], radius: [0.012, 0.016], opacity: 0.8, life: [0.6, 0.6],
+        drag: 0, rise: -9.81, shape: disc, onDeath: splash_small }
+splash_small:
+  description: "A small splash: a few droplets and a ripple (a drip landing, a footstep in a puddle)"
+  layers:
+    - { kind: flake, count: 8, up: true, speed: [0.8, 1.6], spread: 35, colors: [[0.75, 0.85, 0.95]], radius: [0.006, 0.012],
+        opacity: 0.75, life: [0.3, 0.5], drag: 0.2, rise: -9.81, shape: disc }
+    - { kind: ring, count: 1, speed: [0, 0], flat: true, colors: [[0.4, 0.5, 0.6]], radius: [0.02, 0.02], growth: 0.5, life: [0.5, 0.5], thickness: 0.15 }
+wind_gust:
+  description: "A gust of wind: faint streaks and a few leaves blown along the normal across the spot (start() it)"
+  layers:
+    - { kind: spark, rate: 14, speed: [6, 9], spread: 4, box: [0.1, 1, 2], colors: [[0.5, 0.52, 0.55]], radius: [0.01, 0.016], life: [0.4, 0.7],
+        drag: 0, rise: 0, stretch: 0.25, opacityOverLife: [0, 1, 0] }
+    - { kind: flake, rate: 2, speed: [4, 6], spread: 10, box: [0.1, 0.8, 2], colors: [[0.5, 0.55, 0.2], [0.7, 0.45, 0.15]], radius: [0.03, 0.05],
+        life: [1, 1.6], drag: 0.6, rise: -1, spin: [-4, 4], flip: [-8, 8], flutter: 0.6, shape: shard }
+nuke:
+  description: "A huge blast: a white flash, a fireball rising into a mushroom of smoke, and a shockwave along the ground (scale it)"
+  layers:
+    - { kind: glow, count: 1, speed: [0, 0], colors: [[30, 28, 22]], radius: [6, 6], life: [0.25, 0.25] }
+    - { kind: glow, count: 30, up: true, spread: 25, speed: [3, 6], jitter: 1.5, colors: [[10, 5, 1.6]], colorEnd: [2, 0.4, 0.06],
+        radius: [1.5, 2.5], growth: 1, life: [1.2, 2], drag: 1, rise: 3 }
+    - { kind: ring, count: 1, speed: [0, 0], flat: true, colors: [[5, 4, 3]], radius: [1, 1], growth: 30, life: [1, 1], thickness: 0.2 }
+    - { kind: smoke, count: 40, delay: 0.3, up: true, spread: 20, speed: [4, 8], jitter: 1.5, colors: [[0.3, 0.27, 0.25]], colorEnd: [0.55, 0.53, 0.5],
+        radius: [1.5, 2.5], growth: 1.5, opacity: 0.7, life: [6, 9], drag: 0.6, rise: 0.4 }
+    - { kind: smoke, count: 30, delay: 0.1, speed: [8, 14], spread: 88, up: true, colors: [[0.55, 0.5, 0.45]], radius: [1, 1.8], growth: 1.5,
+        opacity: 0.5, life: [2.5, 4], drag: 1.2, rise: 0.1 }
+fire_blue:
+  description: "A blue magic flame that keeps burning (start() it)"
+  layers:
+    - { kind: glow, flame: 1.9, rate: 18, speed: [0.1, 0.4], spread: 18, up: true, jitter: 0.1,
+        colors: [[0.12, 0.35, 0.95]], colorEnd: [0.05, 0.08, 0.4], radius: [0.11, 0.18], growth: -0.08, life: [0.5, 0.8], drag: 2.5, rise: 1.2 }
+    - { kind: glow, rate: 4, speed: [0.5, 1.2], spread: 25, up: true, jitter: 0.1, colors: [[1.5, 3, 8]], radius: [0.01, 0.016],
+        life: [0.8, 1.4], drag: 0.5, rise: 1 }
+bonfire:
+  description: "A big bonfire: tall flames, a rush of embers and a thick smoke plume (start() it)"
+  layers:
+    - { kind: glow, flame: 2.2, rate: 30, speed: [0.3, 0.8], spread: 20, up: true, jitter: 0.45,
+        colors: [[0.8, 0.3, 0.06]], colorEnd: [0.4, 0.07, 0.01], radius: [0.35, 0.55], growth: -0.15, life: [0.7, 1.1], drag: 2, rise: 1.8 }
+    - { kind: glow, flame: 1.5, rate: 14, speed: [0, 0.1], spread: 10, up: true, jitter: 0.4,
+        colors: [[0.65, 0.26, 0.05]], colorEnd: [0.44, 0.14, 0.02], radius: [0.4, 0.55], life: [0.3, 0.5], drag: 4, rise: 0.3 }
+    - { kind: spark, rate: 14, speed: [1.5, 3], spread: 30, up: true, jitter: 0.4, colors: [[5, 1.6, 0.3]], radius: [0.01, 0.018],
+        life: [1.5, 2.8], drag: 0.4, rise: 1.5, stretch: 0.05, turbulence: 0.8 }
+    - { kind: smoke, rate: 6, delay: 0.5, speed: [0.8, 1.4], spread: 15, up: true, jitter: 0.3, colors: [[0.22, 0.21, 0.2]], colorEnd: [0.45, 0.45, 0.45],
+        radius: [0.4, 0.6], growth: 0.7, opacity: 0.45, life: [4, 6], drag: 0.8, rise: 0.8 }
+smoke_puff:
+  description: "A quick grey puff (an engine starting, a chimney cough, a door slammed on dust)"
+  layers:
+    - { kind: smoke, count: 8, speed: [0.6, 1.4], spread: 30, colors: [[0.55, 0.55, 0.56]], radius: [0.15, 0.25], growth: 0.6,
+        opacity: 0.55, life: [1, 1.6], drag: 2.5, rise: 0.5 }
 )YAML";
 
 ParticleEffects::Kind kindOf(const std::string& s, bool& ok) {

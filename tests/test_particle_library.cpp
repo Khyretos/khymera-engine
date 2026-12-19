@@ -295,3 +295,31 @@ TEST(ParticleLibrary, SetEffectChecksFirst) {
     EXPECT_FALSE(khy::ParticleLibrary::edits()->contains("puff"));
     khy::ParticleLibrary::setEdits(nullptr);
 }
+
+// G887: the Synty POLYGON Particle FX pack's categories each have an effect of ours, every one a valid built-in with a
+// description, the looping ones startable and the bursts playable; the drip's splash is there for its onDeath.
+TEST(ParticleLibrary, EveryCategoryOfTheSyntyPackHasAnEffect) {
+    khy::ParticleSim sim;
+    khy::ParticleLibrary lib(sim);
+    const char* added[] = { "bubbles", "goo_splat", "cartoon_poof", "stunned", "ui_sparkle", "electric", "lightning_strike", "flies",
+                            "ground_fog", "ground_slam", "laser_hit", "impact_bullet", "pollen", "loot_beam", "pickup_collect",
+                            "poison_cloud", "crystal_shatter", "slash_hit", "steam_vent", "glow_orb", "swirl", "portal",
+                            "sparkle_trail", "water_drip", "splash_small", "wind_gust", "nuke", "fire_blue", "bonfire", "smoke_puff" };
+    for (const char* name : added) {
+        ASSERT_TRUE(lib.has(name)) << name;
+        EXPECT_FALSE(lib.description(name).empty()) << name;
+        const khy::ParticleLibrary::Spot spot{ glm::vec3(0.0f, 1.0f, 0.0f) };
+        if (lib.looping(name)) {
+            const auto id = lib.start(name, spot);
+            EXPECT_NE(id, 0u) << name;
+            lib.update(0.5f, glm::vec3(0.0f));
+            lib.stop(id);
+        } else {
+            EXPECT_TRUE(lib.play(name, spot)) << name;
+            lib.update(0.1f, glm::vec3(0.0f));
+        }
+    }
+    EXPECT_TRUE(lib.looping("water_drip"));
+    EXPECT_EQ(lib.effect("water_drip")->layers[0].onDeath, "splash_small");
+    EXPECT_FALSE(lib.looping("nuke"));
+}
