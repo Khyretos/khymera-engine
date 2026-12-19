@@ -65,9 +65,8 @@ void FluidSprayRenderer::draw(const RenderContext& ctx, const std::vector<Drop>&
         GpuInstance g;
         g.center = d.center;
         g.color = s.tint;
-        // A fixed seed per drop (the index's golden-ratio fraction): no flicker frame to frame.
-        const float seed = std::fmod(static_cast<float>(i) * 0.6180339887f, 1.0f);
-        g.params = glm::vec4(radius, opacity * (0.4f + 0.6f * spread), 0.0f, seed);
+        // w: the refraction share (effect_spray.frag; the quad shader leaves w alone, and the spray had no use for a seed).
+        g.params = glm::vec4(radius, opacity * (0.4f + 0.6f * spread), 0.0f, std::clamp(s.refract, 0.0f, 1.0f));
         g.streak = streak;
         g.extra = glm::vec2(0.0f, mist);
         m_scratch.push_back(g);

@@ -15,7 +15,7 @@
 // what is behind it, mist hides more. Soft falloff from the shape itself,
 // no noise textures (docs/RENDERING_PRINCIPLES.md).
 layout(location = 0) in vec3 fragColor;  // the mist's colour, sRGB
-layout(location = 1) in vec4 fragParams; // radius, opacity, spin, seed
+layout(location = 1) in vec4 fragParams; // radius, opacity, spin (0), w = how much a clear drop shows what it refracts (FluidSprayRenderer::Settings::refract)
 layout(location = 2) in vec2 fragUV;     // across (x) and along (y: -1 tail .. 1 head); a round drop: the sprite
 layout(location = 3) in vec3 fragWorld;
 layout(location = 4) in vec2 fragExtra;  // y = mist 0..1
@@ -57,8 +57,19 @@ void main() {
     float wrap = dot(N, L) * 0.5 + 0.5;
     vec3 mistLight = albedo * (ambientIrradiance(N) + sun * (0.3 + 0.7 * wrap * wrap) / PI);
 
+    // 140b: in front of a light wall a clear drop that only adds light and hides a quarter of the wall vanished. A real drop is a
+    // lens: it shows what it bends towards (more of the ground and the sky than of the wall straight behind), and its rim bends
+    // light from far off-axis, so it reads as a darker outline with a bright core. Its body shows the refracted environment
+    // (darkened a little: absorbed and spread), and its cover grows towards the rim. refract 0 = the drop as before.
+    float refr = clamp(fragParams.w, 0.0, 1.0);
+    float rim = (1.0 - NdotV) * (1.0 - NdotV);
+    vec3 T = refract(-V, N, 1.0 / 1.33);
+    if (dot(T, T) < 1e-4) T = reflect(-V, N);
+    clearLight += refr * skyReflection(T, 0.35) * 0.7 * (1.0 - fresnel);
+    float coverClear = 0.25 + refr * (0.35 + 0.4 * rim);
+
     vec3 lit = mix(clearLight, mistLight + clearLight * 0.5, mist);
     lit = applyFog(lit, fragWorld);
-    float cover = mix(0.25, 0.85, mist);
+    float cover = mix(coverClear, 0.85, mist);
     outColor = vec4(lit * alpha, alpha * cover);
 }

@@ -103,7 +103,8 @@ void WaterDemoModule::init(khy::Application& app) {
     for (const auto& [name, field] : { std::pair<const char*, float*>{ "KHY_WATER_SPRAY_OPACITY", &m_spray->settings().opacity },
                                        { "KHY_WATER_SPRAY_MIST", &m_spray->settings().mist },
                                        { "KHY_WATER_SPRAY_SIZE", &m_spray->settings().size },
-                                       { "KHY_WATER_SPRAY_STRETCH", &m_spray->settings().stretch } })
+                                       { "KHY_WATER_SPRAY_STRETCH", &m_spray->settings().stretch },
+                                       { "KHY_WATER_SPRAY_REFRACT", &m_spray->settings().refract } })
         if (const char* e = std::getenv(name)) *field = std::max(0.0f, static_cast<float>(khy::toDouble(e)));
     m_tank = std::make_unique<khy::DynamicMeshRenderer>(app);
     m_cube = std::make_unique<khy::DynamicMeshRenderer>(app);
@@ -703,6 +704,9 @@ void WaterDemoModule::buildPanel() {
         .showIf(streaks);
     s.slider("Spray mist (clear drops .. white)", khy::DemoPanelModule::Ref<float>([this] { return &m_spray->settings().mist; }), 0.0f, 1.0f,
              "%.2f", {}, 0.05f)
+        .showIf(streaks);
+    s.slider("Spray lens (clear drops show what they bend, darker rim; 0: the old look)",
+             khy::DemoPanelModule::Ref<float>([this] { return &m_spray->settings().refract; }), 0.0f, 1.0f, "%.2f", {}, 0.05f)
         .showIf(streaks);
     s.slider("Spray from (slower lone water is a film)", &m_sprayMinSpeed, 0.0f, 3.0f, "%.1f m/s", {}, 0.1f).showIf(streaks);
     s.slider("Thin film joins up", &m_filmSpread, 1.0f, 2.5f, "%.2fx", {}, 0.05f).showIf(streaks);

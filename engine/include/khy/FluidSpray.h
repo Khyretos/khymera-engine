@@ -60,6 +60,7 @@ public:
         float maxStretch = 0.12f;  // metres: the longest streak (a very fast drop stays a streak, not a line)
         float mist = 0.6f;         // 0 = clear drops (glints and the sky) .. 1 = white mist; 0.6 from the 140b sweep: 0.35 dark sticks on dark walls, 0.85 snowy
         glm::vec3 tint{ 0.82f, 0.9f, 0.95f }; // sRGB: the mist's colour
+        float refract = 0.5f;      // 0..1: how much a clear drop shows what it bends light from (body) and darkens at its rim; 0 = the look before 140b (vanishes against a light wall)
     };
     // The settings, to change.
     Settings& settings() { return m_settings; }
