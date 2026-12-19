@@ -1651,26 +1651,57 @@ function(khy_add_game TARGET)
 endfunction()
 
 # khy_hot_host_program(<target>): the program exports the engine's names, so the hot modules it loads call the engine
-# inside it (khy/HotModule.h). Windows exports only the engine's own names, from a list: a program can export at most
-# 65535.
+# inside it (khy/HotModule.h). Windows exports only what a hot module calls, from a list: a program can export at most
+# 65535. A program that links the shared player module (khy_player) exports its names too (G876: KD's gameplay module
+# calls starter::PlayerModule); which list is decided once every target is known (cmake_language DEFER).
 function(khy_hot_host_program TARGET)
     if(WIN32)
-        khy_hot_host_exports()
-        target_link_options(${TARGET} PRIVATE ${KHY_HOT_HOST_DEF})
-        set_property(TARGET ${TARGET} APPEND PROPERTY LINK_DEPENDS ${KHY_HOT_HOST_DEF})
-        add_dependencies(${TARGET} khy_hot_host)
+        # A deferred call reads its variables when it runs, at the end of the top directory, where TARGET is long gone
+        # (Windows PC, cmake 4.4.4: "Function invoked with incorrect arguments"): EVAL puts the names in now.
+        cmake_language(EVAL CODE "cmake_language(DEFER DIRECTORY [[${CMAKE_SOURCE_DIR}]] CALL _khy_hot_host_link_program [[${TARGET}]])")
     else()
         set_target_properties(${TARGET} PROPERTIES ENABLE_EXPORTS ON)
     endif()
 endfunction()
 
+# The deferred half of khy_hot_host_program on Windows: the engine's list, or the engine's and the player module's.
+function(_khy_hot_host_link_program TARGET)
+    get_target_property(_khy_links ${TARGET} LINK_LIBRARIES)
+    if(TARGET khy_player AND "khy_player" IN_LIST _khy_links)
+        khy_hot_host_exports(PLAYER)
+        set(_khy_def ${KHY_HOT_HOST_PLAYER_DEF})
+        set(_khy_target khy_hot_host_player)
+    else()
+        khy_hot_host_exports()
+        set(_khy_def ${KHY_HOT_HOST_DEF})
+        set(_khy_target khy_hot_host)
+    endif()
+    set_property(TARGET ${TARGET} APPEND PROPERTY LINK_OPTIONS ${_khy_def})
+    set_property(TARGET ${TARGET} APPEND PROPERTY LINK_DEPENDS ${_khy_def})
+    add_dependencies(${TARGET} ${_khy_target})
+endfunction()
+
 # Windows hot reload (task 74c): the engine's export list (tools/hot/host_exports.py) and an import library for it under
 # the stand-in program name khy::kHotHostStandIn (khy/HotPe.h). Each copy of a hot module gets the running game's
-# name in its place before it loads, so one hot module works with any game.
+# name in its place before it loads, so one hot module works with any game. The list holds the engine's khy:: names and
+# Lua's API (G876); a static spdlog's names too (a shared spdlog is linked by the hot module: one copy either way).
+# khy_hot_host_exports(PLAYER): the same plus the player module's names (khy_player), in a list of its own.
 set(KHY_HOT_HOST_DEF ${KHY_BIN_DIR}/hot/khy_host.def)
 set(KHY_HOT_HOST_LIB ${KHY_BIN_DIR}/hot/libkhy_host.a)
+set(KHY_HOT_HOST_PLAYER_DEF ${KHY_BIN_DIR}/hot/khy_host_player.def)
+set(KHY_HOT_HOST_PLAYER_LIB ${KHY_BIN_DIR}/hot/libkhy_host_player.a)
 function(khy_hot_host_exports)
-    if(TARGET khy_hot_host)
+    cmake_parse_arguments(PARSE_ARGV 0 _khy "PLAYER" "" "")
+    if(_khy_PLAYER)
+        set(_khy_target khy_hot_host_player)
+        set(_khy_def ${KHY_HOT_HOST_PLAYER_DEF})
+        set(_khy_lib ${KHY_HOT_HOST_PLAYER_LIB})
+    else()
+        set(_khy_target khy_hot_host)
+        set(_khy_def ${KHY_HOT_HOST_DEF})
+        set(_khy_lib ${KHY_HOT_HOST_LIB})
+    endif()
+    if(TARGET ${_khy_target})
         return()
     endif()
     if(NOT Python3_EXECUTABLE)
@@ -1679,37 +1710,83 @@ function(khy_hot_host_exports)
     find_program(KHY_DLLTOOL NAMES ${CMAKE_DLLTOOL} x86_64-w64-mingw32-dlltool dlltool REQUIRED)
     file(STRINGS ${CMAKE_SOURCE_DIR}/engine/include/khy/HotPe.h _khy_stand_in REGEX "kHotHostStandIn = \"")
     string(REGEX REPLACE ".*kHotHostStandIn = \"([^\"]+)\".*" "\\1" _khy_stand_in "${_khy_stand_in}")
-    add_custom_command(OUTPUT ${KHY_HOT_HOST_DEF} ${KHY_HOT_HOST_LIB}
+    set(_khy_more)
+    set(_khy_deps khy_engine)
+    if(TARGET lua_lib)
+        list(APPEND _khy_more --lua $<TARGET_FILE:lua_lib>)
+        list(APPEND _khy_deps lua_lib)
+    endif()
+    if(TARGET spdlog)
+        get_target_property(_khy_spdlog_type spdlog TYPE)
+        if(_khy_spdlog_type STREQUAL "STATIC_LIBRARY")
+            list(APPEND _khy_more --cxx $<TARGET_FILE:spdlog>)
+            list(APPEND _khy_deps spdlog)
+        endif()
+    endif()
+    if(_khy_PLAYER)
+        list(APPEND _khy_more --cxx $<TARGET_FILE:khy_player>)
+        list(APPEND _khy_deps khy_player)
+    endif()
+    add_custom_command(OUTPUT ${_khy_def} ${_khy_lib}
         COMMAND ${CMAKE_COMMAND} -E make_directory ${KHY_BIN_DIR}/hot
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/hot/host_exports.py ${CMAKE_NM} $<TARGET_FILE:khy_engine> ${KHY_HOT_HOST_DEF}
-        COMMAND ${KHY_DLLTOOL} --input-def ${KHY_HOT_HOST_DEF} --dllname ${_khy_stand_in} --output-lib ${KHY_HOT_HOST_LIB}
-        DEPENDS khy_engine ${CMAKE_SOURCE_DIR}/tools/hot/host_exports.py ${CMAKE_SOURCE_DIR}/engine/include/khy/HotPe.h
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/hot/host_exports.py ${CMAKE_NM} $<TARGET_FILE:khy_engine> ${_khy_def} ${_khy_more}
+        COMMAND ${KHY_DLLTOOL} --input-def ${_khy_def} --dllname ${_khy_stand_in} --output-lib ${_khy_lib}
+        DEPENDS ${_khy_deps} ${CMAKE_SOURCE_DIR}/tools/hot/host_exports.py ${CMAKE_SOURCE_DIR}/engine/include/khy/HotPe.h
         COMMENT "Engine names for Windows hot modules (docs/HOT_RELOAD.md)" VERBATIM)
-    add_custom_target(khy_hot_host DEPENDS ${KHY_HOT_HOST_DEF} ${KHY_HOT_HOST_LIB})
+    add_custom_target(${_khy_target} DEPENDS ${_khy_def} ${_khy_lib})
 endfunction()
 
-# khy_add_hot_module(<target> <sources...>): game code as a library the running game reloads when it is rebuilt
+# khy_add_hot_module(<target> [PLAYER] <sources...>): game code as a library the running game reloads when it is rebuilt
 # (khy/HotModule.h, docs/HOT_RELOAD.md). It compiles against the engine's headers and calls the engine inside the game,
 # so it links nothing (on Windows: the engine's export list); it lands in bin/hot/lib<target>.so (.dll). Load it with KHY_HOT_MODULES=hot/lib<target>.so or
-# app.addModule<khy::HotModuleHost>(...).
+# app.addModule<khy::HotModuleHost>(...). PLAYER: it calls the shared player module (khy_player) too, which the game
+# links; on Windows it then links the list with the player's names (G876).
 function(khy_add_hot_module TARGET)
     if(NOT KHY_HOT_RELOAD)
         return()
     endif()
-    add_library(${TARGET} MODULE ${ARGN})
+    cmake_parse_arguments(PARSE_ARGV 1 _khy "PLAYER" "" "")
+    add_library(${TARGET} MODULE ${_khy_UNPARSED_ARGUMENTS})
     target_include_directories(${TARGET} PRIVATE $<TARGET_PROPERTY:khy_engine,INTERFACE_INCLUDE_DIRECTORIES>)
     target_compile_definitions(${TARGET} PRIVATE $<TARGET_PROPERTY:khy_engine,INTERFACE_COMPILE_DEFINITIONS>)
     target_compile_features(${TARGET} PRIVATE cxx_std_20)
     # No LTO: the library must keep calling the game's copies of the engine's functions. -fno-gnu-unique: an old build
     # can really be unloaded.
     set_target_properties(${TARGET} PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF LIBRARY_OUTPUT_DIRECTORY ${KHY_BIN_DIR}/hot)
+    if(_khy_PLAYER)
+        target_include_directories(${TARGET} PRIVATE $<TARGET_PROPERTY:khy_player,INTERFACE_INCLUDE_DIRECTORIES>)
+    endif()
     if(WIN32)
-        # Windows: the engine's names come from the game through the stand-in import (khy_hot_host_exports).
+        # Windows: the engine's names come from the game through the stand-in import (khy_hot_host_exports), once
+        # every target is known (the player module may be added after this game).
+        # The names put in now (see khy_hot_host_program).
+        cmake_language(EVAL CODE "cmake_language(DEFER DIRECTORY [[${CMAKE_SOURCE_DIR}]] CALL _khy_hot_link_module [[${TARGET}]] [[${_khy_PLAYER}]])")
+        # A shared spdlog (this build's: the RmlUi BUILD_SHARED_LIBS cache) is a DLL of its own: its import library
+        # (G876: 186 undefined names on Windows, spdlog's and fmt's __imp_ ones among them). Still one spdlog in the game.
+        if(TARGET spdlog)
+            get_target_property(_khy_spdlog_type spdlog TYPE)
+            if(_khy_spdlog_type STREQUAL "SHARED_LIBRARY")
+                target_link_libraries(${TARGET} PRIVATE spdlog::spdlog)
+            endif()
+        endif()
+    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        target_compile_options(${TARGET} PRIVATE -fno-gnu-unique)
+    endif()
+endfunction()
+
+# The deferred half of khy_add_hot_module on Windows: the import library of the engine's list, or of the player's.
+function(_khy_hot_link_module TARGET PLAYER)
+    if(PLAYER)
+        if(NOT TARGET khy_player)
+            message(FATAL_ERROR "khy_add_hot_module(${TARGET} PLAYER): no khy_player library in this build")
+        endif()
+        khy_hot_host_exports(PLAYER)
+        add_dependencies(${TARGET} khy_hot_host_player)
+        target_link_libraries(${TARGET} PRIVATE ${KHY_HOT_HOST_PLAYER_LIB})
+    else()
         khy_hot_host_exports()
         add_dependencies(${TARGET} khy_hot_host)
         target_link_libraries(${TARGET} PRIVATE ${KHY_HOT_HOST_LIB})
-    elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-        target_compile_options(${TARGET} PRIVATE -fno-gnu-unique)
     endif()
 endfunction()
 

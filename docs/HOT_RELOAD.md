@@ -86,11 +86,20 @@ game's names, the library would call the game's old copy of them instead of its 
 ## Windows
 Windows needs three extra steps, all done by the build and the host (task 74c):
 1. **The game exports the engine's own names.** A Windows program can export at most 65535 names, and the engine
-   with its libraries has more. So `tools/hot/host_exports.py` lists only the names in namespace `khy` that the engine
-   library defines (about 9,000) in `bin/hot/khy_host.def`, and every game links with that list.
+   with its libraries has more. So `tools/hot/host_exports.py` lists only what a module calls: the names in namespace
+   `khy` that the engine library defines (about 9,000) and Lua's API (`lua_*`, `luaL_*`, `luaopen_*`; the engine
+   compiles Lua as C++), in `bin/hot/khy_host.def`, and every game links with that list. A game that links the
+   shared player module (`khy_player`) links `bin/hot/khy_host_player.def` instead: the same names plus the player
+   module's (`starter::PlayerModule` and the rest). A module that calls the player module says so:
+   `khy_add_hot_module(<target> PLAYER <sources>)`.
+   spdlog is a DLL of its own in this build (`BUILD_SHARED_LIBS`), so a module links its import library; a static
+   spdlog's names would go on the list instead. Either way the game has one logger and one Lua.
+   G876 (Windows PC, 19 Dec): with the engine's names only, KD's `libkd_gameplay.dll` had 186 undefined names: Lua's,
+   spdlog's and fmt's `__imp_` ones, and `starter::PlayerModule`'s. A PE library must resolve every name when it is
+   linked, where a Linux one finds them in the game when it loads.
    Unlike on Linux, a module can then call any engine function, even one the game itself never uses.
 2. **Hot modules import those names under a stand-in program name.** `khy_add_hot_module` links each module with
-   `bin/hot/libkhy_host.a`, an import library made by `dlltool` from the same list, under the long name
+   `bin/hot/libkhy_host.a` (with `PLAYER`: `libkhy_host_player.a`), an import library made by `dlltool` from the same list, under the long name
    `khy::kHotHostStandIn`. So one hot module works with any game.
 3. **The host fixes each copy before it loads it** (`khy/HotPe.h`):
    - It writes the running game's file name in place of the stand-in. Windows then binds the imports to the game

@@ -9,7 +9,7 @@ target_link_libraries(${GAME_NAME} PRIVATE khy_player khy_engine)
 # KHY_KD_HOT=1 and `cmake --build build --target kd_gameplay` swaps a change in while it runs (the held piece and
 # the barrows carry on, G898; KHY_OPTION_KD_HOT_RESTART=1 starts the level again).
 # The game keeps its own copy (the default); the library's classes are starter::hot (src/KdCode.h), so it runs its own code.
-khy_add_hot_module(kd_gameplay src/hot/KdGameplay.cpp src/CarryModule.cpp src/CartModule.cpp)
+khy_add_hot_module(kd_gameplay PLAYER src/hot/KdGameplay.cpp src/CarryModule.cpp src/CartModule.cpp)
 if(TARGET kd_gameplay)
     target_compile_definitions(kd_gameplay PRIVATE KHY_KD_HOT_COPY=1)
     target_include_directories(kd_gameplay PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/animation
