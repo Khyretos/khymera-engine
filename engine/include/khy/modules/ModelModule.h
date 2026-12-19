@@ -7,6 +7,7 @@
 #include "khy/FaceRig.h"
 #include "khy/GeometryArena.h"
 #include "khy/GpuCulling.h"
+#include "khy/Lightmap.h"
 #include "khy/LodChain.h"
 #include "khy/Module.h"
 #include "khy/rhi/Device.h"
@@ -425,6 +426,34 @@ public:
     // vertex given here. Clearing the deformation clears this too.
     void setDeformedTopology(InstanceId instance, const std::vector<std::vector<ModelVertex>>& vertices);
 
+    // Lightmaps for still things (task 87, docs/LIGHTMAPS.md): draws this copy with its parts cut along a lightmap
+    // atlas's seams (khy::lightmappedParts) and the baked mask in `maskFile` (khy::writeLightmaskPng): the live sun's
+    // shadow on it is never lighter than the baked one, and its sky light is the baked share of the sky. Its shadow map
+    // and live lamps stay as they were, so moving things still shade it. One part per model mesh part, in order; a
+    // model with skinned parts (it moves) or a mask that won't load is refused (false). The copy is then drawn on its
+    // own (no instancing, no levels of detail) and counts as deformed in model space: setDeformedVertices with
+    // nothing, or clearLightmap, takes it back to the model's own mesh.
+    bool setLightmap(InstanceId instance, const std::vector<LightmappedPart>& parts, const std::string& maskFile);
+    // Back to the model's own mesh and live light only (as setDeformedVertices with nothing).
+    void clearLightmap(InstanceId instance);
+    // The mask file it is drawn with ("" when none).
+    std::string lightmapOf(InstanceId instance) const;
+    // What bakeLightmaps bakes, and where to.
+    struct LightmapBakeRequest {
+        std::string maskFile;                // e.g. "lightmaps/park.png", beside the level
+        glm::vec3 sunDirection{ 0.3f, 1.0f, 0.2f };
+        LightmapLayoutOptions layout;
+        LightmapBakeOptions bake;
+        int dilate = 4;                      // texels the light spreads into each chart's padding
+        // Load the mask baked before instead of baking (a shipped level): the same copies in the same order and
+        // places, and the same layout options (the unwrap comes out the same every time).
+        bool reuse = false;
+    };
+    // Bakes one atlas for all of `instances` (still models, each where it stands now) and draws them with it: the
+    // lightmap meshes, the unwrap, the mask (sun from `sunDirection`, toward the sun), dilation, the PNG in `maskFile`,
+    // then setLightmap on each. Returns "" or what went wrong.
+    std::string bakeLightmaps(const std::vector<InstanceId>& instances, const LightmapBakeRequest& request);
+
     // Blend shapes (ENG-F25, docs/FACIAL_ANIMATION.md): the weight of every morph target called
     // `name`, on every skinned part of this instance that has one (glTF morph targets, 0 = rest,
     // 1 = fully applied, more or less is allowed). The parts are morphed first and then skinned, so
@@ -764,6 +793,16 @@ private:
         GpuSkinState& operator=(const GpuSkinState&) = delete;
         ~GpuSkinState();
     };
+    // setLightmap's masks, by file: loaded once, replaced when baked again (bakeLightmaps).
+    struct LightmapTexture {
+        rhi::Device* gpu = nullptr;
+        std::unique_ptr<Texture> texture;
+        rhi::BindGroup set{};
+        ~LightmapTexture();
+    };
+    std::unordered_map<std::string, std::shared_ptr<LightmapTexture>> m_lightmaps;
+    // The mask's set for `file`, loaded on first use; reload: read it again (frames in flight keep the old one).
+    rhi::BindGroup lightmapSetFor(const std::string& file, bool reload);
     // One copy of a model in the world: its place, look, pose, clip and skinning state.
     struct Instance {
         InstanceId id = 0;
@@ -826,6 +865,8 @@ private:
         std::vector<SkinnedBuffers> skinned; // one per skinned mesh of the model
         std::vector<SkinnedBuffers> deformed; // one per mesh part while setDeformedVertices is active
         bool deformedInModelSpace = false;    // setDeformedVertices(..., modelSpace): drawn with `transform`
+        rhi::BindGroup lightmapSet{};         // setLightmap: the baked mask (set 3 while it is drawn), {} = none
+        std::string lightmapFile;
         uint64_t deformVersion = 0;
         uint64_t deformUploaded[Renderer::kMaxFramesInFlight] = {};
         int clip = -1;

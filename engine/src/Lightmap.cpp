@@ -25,6 +25,8 @@ LightmapMesh lightmapMesh(const ModelData& model, const glm::mat4& transform) {
     LightmapMesh out;
     const glm::mat3 normalMatrix = glm::transpose(glm::inverse(glm::mat3(transform)));
     for (const ModelMesh& mesh : model.meshes) {
+        out.partVertexStart.push_back(static_cast<uint32_t>(out.positions.size()));
+        out.partIndexStart.push_back(static_cast<uint32_t>(out.indices.size()));
         if (mesh.skinned) continue; // it moves
         const uint32_t base = static_cast<uint32_t>(out.positions.size());
         for (const ModelVertex& v : mesh.vertices) {
@@ -35,6 +37,8 @@ LightmapMesh lightmapMesh(const ModelData& model, const glm::mat4& transform) {
         }
         for (uint32_t i : mesh.indices) out.indices.push_back(base + i);
     }
+    out.partVertexStart.push_back(static_cast<uint32_t>(out.positions.size()));
+    out.partIndexStart.push_back(static_cast<uint32_t>(out.indices.size()));
     return out;
 }
 
@@ -201,6 +205,53 @@ void rasterize(const std::vector<LightmapMesh>& meshes, const LightmapLayout& la
         if (!texels[at].covered) texels[at] = t;
 }
 
+// Everything that can be in the way: every mesh, in one BVH.
+CompressedBvh sceneBvh(const std::vector<LightmapMesh>& meshes) {
+    std::vector<glm::vec3> positions;
+    std::vector<uint32_t> indices;
+    for (const LightmapMesh& mesh : meshes) {
+        const uint32_t base = static_cast<uint32_t>(positions.size());
+        positions.insert(positions.end(), mesh.positions.begin(), mesh.positions.end());
+        for (uint32_t i : mesh.indices) indices.push_back(base + i);
+    }
+    return buildCompressedBvh(positions, indices);
+}
+
+// Runs `texel(i)` for every texel, rows in turn across threads. Each texel depends only on itself, so any split gives
+// the same picture.
+template <typename F> void everyTexel(uint32_t width, uint32_t height, int threadCount, const F& texel) {
+    const unsigned threads = threadCount > 0 ? unsigned(threadCount) : std::max(1u, std::thread::hardware_concurrency());
+    std::atomic<uint32_t> nextRow{ 0 };
+    auto work = [&] {
+        for (uint32_t y = nextRow++; y < height; y = nextRow++)
+            for (uint32_t x = 0; x < width; ++x) texel(size_t(y) * width + x);
+    };
+    if (threads <= 1) {
+        work();
+        return;
+    }
+    std::vector<std::thread> pool;
+    for (unsigned k = 0; k < threads; ++k) pool.emplace_back(work);
+    for (std::thread& t : pool) t.join();
+}
+
+// The share of `rays` cosine-weighted directions round `t.normal` that get out within `reach` (a ray under the
+// texel's own triangle counts as blocked).
+float skyShare(const CompressedBvh& bvh, const Texel& t, const glm::vec3& origin, int rays, float reach, uint32_t seed, uint32_t texel) {
+    constexpr float kTwoPi = 6.28318530718f;
+    glm::vec3 tx, bx;
+    frameOf(t.normal, tx, bx);
+    int open = 0;
+    for (int s = 0; s < rays; ++s) {
+        const float u1 = unitRandom(seed, texel, uint32_t(2 * s)), u2 = unitRandom(seed, texel, uint32_t(2 * s + 1));
+        const float r = std::sqrt(u1), phi = kTwoPi * u2;
+        const glm::vec3 dir = tx * (r * std::cos(phi)) + bx * (r * std::sin(phi)) + t.normal * std::sqrt(std::max(0.0f, 1.0f - u1));
+        if (glm::dot(dir, t.face) <= 0.0f) continue; // under its own triangle
+        if (!compressedBvhOccluded(bvh, origin, dir, reach)) ++open;
+    }
+    return rays > 0 ? float(open) / float(rays) : 1.0f;
+}
+
 } // namespace
 
 LightmapImage bakeLightmap(const std::vector<LightmapMesh>& meshes, const LightmapLayout& layout, const LightmapLights& lights,
@@ -213,15 +264,7 @@ LightmapImage bakeLightmap(const std::vector<LightmapMesh>& meshes, const Lightm
     image.texels.assign(count, glm::vec3(0.0f));
     image.covered.assign(count, 0);
 
-    // Everything that can be in the way: every mesh, in one BVH.
-    std::vector<glm::vec3> positions;
-    std::vector<uint32_t> indices;
-    for (const LightmapMesh& mesh : meshes) {
-        const uint32_t base = static_cast<uint32_t>(positions.size());
-        positions.insert(positions.end(), mesh.positions.begin(), mesh.positions.end());
-        for (uint32_t i : mesh.indices) indices.push_back(base + i);
-    }
-    const CompressedBvh bvh = buildCompressedBvh(positions, indices);
+    const CompressedBvh bvh = sceneBvh(meshes);
 
     std::vector<Texel> texels(count);
     rasterize(meshes, layout, texels);
@@ -229,7 +272,6 @@ LightmapImage bakeLightmap(const std::vector<LightmapMesh>& meshes, const Lightm
     const glm::vec3 toSun = glm::length(lights.sunDirection) > 1e-6f ? glm::normalize(lights.sunDirection) : glm::vec3(0.0f, 1.0f, 0.0f);
     const bool sun = glm::dot(lights.sunColor, lights.sunColor) > 0.0f;
     const bool sky = options.skyRays > 0 && glm::dot(lights.skyColor, lights.skyColor) > 0.0f;
-    constexpr float kTwoPi = 6.28318530718f;
     auto bakeTexel = [&](size_t i) {
         const Texel& t = texels[i];
         if (!t.covered) return;
@@ -251,37 +293,56 @@ LightmapImage bakeLightmap(const std::vector<LightmapMesh>& meshes, const Lightm
             if (compressedBvhOccluded(bvh, origin, (lamp.position - origin) / std::max(reach, 1e-6f), std::max(0.0f, reach - options.bias))) continue;
             light += lamp.color * (facing * lampFalloff(dist, lamp.range, lamp.inverseSquare));
         }
-        if (sky) {
-            glm::vec3 tx, bx;
-            frameOf(t.normal, tx, bx);
-            int open = 0;
-            for (int s = 0; s < options.skyRays; ++s) {
-                const float u1 = unitRandom(options.seed, uint32_t(i), uint32_t(2 * s)), u2 = unitRandom(options.seed, uint32_t(i), uint32_t(2 * s + 1));
-                const float r = std::sqrt(u1), phi = kTwoPi * u2;
-                const glm::vec3 dir = tx * (r * std::cos(phi)) + bx * (r * std::sin(phi)) + t.normal * std::sqrt(std::max(0.0f, 1.0f - u1));
-                if (glm::dot(dir, t.face) <= 0.0f) continue; // under its own triangle
-                if (!compressedBvhOccluded(bvh, origin, dir, options.skyReach)) ++open;
-            }
-            // Cosine-weighted: the share of rays that get out is the share of the sky's light that arrives.
-            light += lights.skyColor * (float(open) / float(options.skyRays));
-        }
+        // Cosine-weighted: the share of rays that get out is the share of the sky's light that arrives.
+        if (sky) light += lights.skyColor * skyShare(bvh, t, origin, options.skyRays, options.skyReach, options.seed, uint32_t(i));
         image.texels[i] = light;
     };
+    everyTexel(layout.width, layout.height, options.threads, bakeTexel);
+    return image;
+}
 
-    // Rows in turn across threads; each texel depends only on itself, so any split gives the same picture.
-    const unsigned threads = options.threads > 0 ? unsigned(options.threads) : std::max(1u, std::thread::hardware_concurrency());
-    std::atomic<uint32_t> nextRow{ 0 };
-    auto work = [&] {
-        for (uint32_t y = nextRow++; y < layout.height; y = nextRow++)
-            for (uint32_t x = 0; x < layout.width; ++x) bakeTexel(size_t(y) * layout.width + x);
-    };
-    if (threads <= 1) {
-        work();
-    } else {
-        std::vector<std::thread> pool;
-        for (unsigned k = 0; k < threads; ++k) pool.emplace_back(work);
-        for (std::thread& t : pool) t.join();
-    }
+LightmapImage bakeLightmask(const std::vector<LightmapMesh>& meshes, const LightmapLayout& layout, const glm::vec3& sunDirection,
+                            const LightmapBakeOptions& options) {
+    LightmapImage image;
+    if (layout.width == 0 || layout.height == 0 || layout.meshes.size() != meshes.size()) return image;
+    image.width = layout.width;
+    image.height = layout.height;
+    const size_t count = size_t(layout.width) * layout.height;
+    image.texels.assign(count, glm::vec3(0.0f));
+    image.covered.assign(count, 0);
+    const CompressedBvh bvh = sceneBvh(meshes);
+    std::vector<Texel> texels(count);
+    rasterize(meshes, layout, texels);
+    const glm::vec3 toSun = glm::length(sunDirection) > 1e-6f ? glm::normalize(sunDirection) : glm::vec3(0.0f, 1.0f, 0.0f);
+    glm::vec3 sunX, sunY;
+    frameOf(toSun, sunX, sunY);
+    const float rim = std::tan(glm::radians(std::clamp(options.sunAngle, 0.0f, 20.0f)));
+    const int sunRays = std::max(1, options.sunRays);
+    constexpr float kTwoPi = 6.28318530718f;
+    everyTexel(layout.width, layout.height, options.threads, [&](size_t i) {
+        const Texel& t = texels[i];
+        if (!t.covered) return;
+        image.covered[i] = 1;
+        const glm::vec3 origin = t.position + t.face * options.bias;
+        float sun = 0.0f;
+        if (glm::dot(t.face, toSun) > 0.0f) {
+            // The sun's disc: the first ray at its middle, the rest spread over it (uniform in area), so one ray is the
+            // plain shadow ray and more soften the edge as the real sun does.
+            int seen = 0;
+            for (int s = 0; s < sunRays; ++s) {
+                glm::vec3 dir = toSun;
+                if (s > 0 && rim > 0.0f) {
+                    const float r = rim * std::sqrt(unitRandom(options.seed ^ 0x5u, uint32_t(i), uint32_t(2 * s)));
+                    const float phi = kTwoPi * unitRandom(options.seed ^ 0x5u, uint32_t(i), uint32_t(2 * s + 1));
+                    dir = glm::normalize(toSun + sunX * (r * std::cos(phi)) + sunY * (r * std::sin(phi)));
+                }
+                if (glm::dot(dir, t.face) > 0.0f && !compressedBvhOccluded(bvh, origin, dir, 1e4f)) ++seen;
+            }
+            sun = float(seen) / float(sunRays);
+        }
+        const float sky = skyShare(bvh, t, origin, options.skyRays, options.skyReach, options.seed, uint32_t(i));
+        image.texels[i] = glm::vec3(sun, sky, 0.0f);
+    });
     return image;
 }
 
@@ -316,6 +377,49 @@ void dilateLightmap(LightmapImage& image, int passes) {
         filled = std::move(next);
         if (!grew) break;
     }
+}
+
+bool writeLightmaskPng(const LightmapImage& image, const std::filesystem::path& file) {
+    if (image.width == 0 || image.height == 0 || image.texels.size() != size_t(image.width) * image.height) return false;
+    auto encode = [](float v) { return static_cast<uint8_t>(std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f)); };
+    std::vector<uint8_t> rgba(size_t(image.width) * image.height * 4);
+    for (size_t i = 0; i < image.texels.size(); ++i) {
+        rgba[i * 4 + 0] = encode(image.texels[i].r);
+        rgba[i * 4 + 1] = encode(image.texels[i].g);
+        rgba[i * 4 + 2] = encode(image.texels[i].b);
+        rgba[i * 4 + 3] = 255;
+    }
+    std::error_code ec;
+    if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), ec);
+    return stbi_write_png(file.string().c_str(), int(image.width), int(image.height), 4, rgba.data(), int(image.width) * 4) != 0;
+}
+
+std::vector<LightmappedPart> lightmappedParts(const ModelData& model, const LightmapMesh& mesh, const LightmapLayout::Placed& placed) {
+    std::vector<LightmappedPart> parts;
+    const size_t n = model.meshes.size();
+    if (mesh.partVertexStart.size() != n + 1 || mesh.partIndexStart.size() != n + 1 || placed.indices.size() != mesh.indices.size() ||
+        placed.uv.size() != placed.from.size())
+        return parts;
+    parts.resize(n);
+    for (size_t p = 0; p < n; ++p) {
+        const ModelMesh& src = model.meshes[p];
+        const uint32_t firstVertex = mesh.partVertexStart[p], vertexEnd = mesh.partVertexStart[p + 1];
+        if (vertexEnd - firstVertex != (src.skinned ? 0u : src.vertices.size())) return {};
+        LightmappedPart& out = parts[p];
+        // xatlas keeps the triangles in order: this part's are its index range; its vertices are the split ones they use.
+        std::vector<uint32_t> remap(placed.from.size(), ~0u);
+        for (uint32_t i = mesh.partIndexStart[p]; i < mesh.partIndexStart[p + 1]; ++i) {
+            const uint32_t v = placed.indices[i];
+            if (v >= placed.from.size() || placed.from[v] < firstVertex || placed.from[v] >= vertexEnd) return {};
+            if (remap[v] == ~0u) {
+                remap[v] = static_cast<uint32_t>(out.vertices.size());
+                out.vertices.push_back(src.vertices[placed.from[v] - firstVertex]);
+                out.lightmapUv.push_back(placed.uv[v]);
+            }
+            out.indices.push_back(remap[v]);
+        }
+    }
+    return parts;
 }
 
 bool writeLightmapHdr(const LightmapImage& image, const std::filesystem::path& file) {

@@ -1061,6 +1061,62 @@ void ScriptModule::bindModels() {
         models->setSeeThrough(id, lua_toboolean(L, 2) != 0);
         return 0;
     });
+    // models.lightmap({inst, ...}, opts): bakes one lightmap for still model copies and draws them with it (task 87,
+    // docs/LIGHTMAPS.md), or loads the one baked before (opts.bake = false). True, or nil and why.
+    vm.registerFunction("models", "lightmap", [this, models](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        std::vector<ModelModule::InstanceId> ids;
+        const lua_Integer count = luaL_len(L, 1);
+        for (lua_Integer i = 1; i <= count; ++i) {
+            lua_rawgeti(L, 1, i);
+            ids.push_back(ModelModule::InstanceId(checkId(L, -1, "models.lightmap")));
+            lua_pop(L, 1);
+        }
+        ModelModule::LightmapBakeRequest request;
+        std::string file = "lightmaps/level.png";
+        // The sun as it stands: the key light (light 0) when it is a sun.
+        if (const Light& key = m_app->lighting().lights[0]; key.enabled && key.isDirectional && glm::length(key.direction) > 1e-6f)
+            request.sunDirection = -glm::normalize(key.direction);
+        if (lua_istable(L, 2)) {
+            auto number = [&](const char* name, float lo, float hi, float& out) {
+                lua_getfield(L, 2, name);
+                if (lua_isnumber(L, -1)) out = std::clamp(float(lua_tonumber(L, -1)), lo, hi);
+                lua_pop(L, 1);
+            };
+            lua_getfield(L, 2, "file");
+            if (lua_isstring(L, -1)) file = lua_tostring(L, -1);
+            lua_pop(L, 1);
+            lua_getfield(L, 2, "bake");
+            if (lua_isboolean(L, -1)) request.reuse = !lua_toboolean(L, -1);
+            lua_pop(L, 1);
+            lua_getfield(L, 2, "sun");
+            if (lua_istable(L, -1)) request.sunDirection = ScriptVM::toVec3(L, lua_gettop(L));
+            lua_pop(L, 1);
+            number("texelsPerMeter", 0.25f, 64.0f, request.layout.texelsPerMeter);
+            float size = float(request.layout.maxSize), sky = float(request.bake.skyRays), sunRays = float(request.bake.sunRays);
+            float dilate = float(request.dilate);
+            number("maxSize", 64.0f, 8192.0f, size);
+            number("sky", 1.0f, 1024.0f, sky);
+            number("sunRays", 1.0f, 64.0f, sunRays);
+            number("sunAngle", 0.0f, 20.0f, request.bake.sunAngle);
+            number("dilate", 0.0f, 16.0f, dilate);
+            request.layout.maxSize = uint32_t(size);
+            request.bake.skyRays = int(sky);
+            request.bake.sunRays = int(sunRays);
+            request.dilate = int(dilate);
+        }
+        if (file.empty() || std::filesystem::path(file).is_absolute() || file.find("..") != std::string::npos)
+            return luaL_error(L, "models.lightmap: file is a path inside the game's folder, like \"lightmaps/park.png\"");
+        request.maskFile = (std::filesystem::path(gameFolder()) / file).string();
+        const std::string error = models->bakeLightmaps(ids, request);
+        if (!error.empty()) {
+            lua_pushnil(L);
+            lua_pushstring(L, ("models.lightmap: " + error).c_str());
+            return 2;
+        }
+        lua_pushboolean(L, 1);
+        return 1;
+    });
     vm.registerFunction("models", "texture", [this, models, owned](lua_State* L) {
         const auto inst = owned(L, 1, "models.texture");
         const std::string file = lua_isstring(L, 2) ? lua_tostring(L, 2) : "";

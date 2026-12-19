@@ -43,7 +43,8 @@ void main() {
     // glued to the object. Scaled to metres by the object's own scale.
     vec3 scale = pc.tint.w > 0.0 ? vec3(pc.tint.w)
                                  : vec3(length(pc.model[0].xyz), length(pc.model[1].xyz), length(pc.model[2].xyz));
-    fragOverlayPos = inColor * scale;
+    // material.z < 0: a lightmapped copy (ModelModule::setLightmap), whose colour slot holds its lightmap uv instead.
+    fragOverlayPos = pc.material.z < 0.0 ? inColor : inColor * scale;
     fragOverlayNormal = inNormal; // model space for rigid meshes; deformed parts pass their current one (close enough for the blend weights)
     fragPosWorld = worldPos.xyz;
     fragNormalWorld = normalize(mat3(pc.model) * inNormal);

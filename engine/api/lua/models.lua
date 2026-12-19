@@ -187,6 +187,17 @@ function models.keepBones(instance, bone) end
 ---@param item InstanceId The held model
 function models.letGo(item) end
 
+--- For things that never move (a park, a fixed indoor map; docs/LIGHTMAPS.md): one atlas for all of them, baked on
+--- the CPU (sun shadows from the key light as it stands, and how much of the sky each spot sees) and saved as a PNG
+--- in the game's folder. Each copy is then drawn with it: still things' shadows come baked, moving things still
+--- shade them live. bake = false loads the file baked before instead (the same copies in the same order and
+--- places, the same options). An option: live light stays the default.
+---@param insts table The still model copies, {inst, ...} (no skinned models)
+---@param opts? {file?: string, bake?: boolean, sun?: Vec, texelsPerMeter?: number, maxSize?: integer, sky?: integer, sunRays?: integer, sunAngle?: number, dilate?: integer} Where and how
+---@return boolean|nil ok True when they are drawn with it
+---@return string|nil reason A skinned model, no file baked yet, or the file could not be written
+function models.lightmap(insts, opts) end
+
 --- Each script may own maxModelsPerScript models (2000), so a runaway spawn loop can't take the game
 --- down. A script that places a generated town, forest or level may need more: models.limit(8000)
 --- lets it own 8000 (at most 50000). Copies of the same model are drawn instanced, so many copies are

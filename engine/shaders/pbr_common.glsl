@@ -231,6 +231,11 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
 // materials (model.frag) sets it before shading; shadeSurfaceAA adds it to the lit colour before
 // the fog, so a far neon sign fades into the haze like everything else.
 vec3 surfaceEmissive = vec3(0.0);
+// A lightmapped still copy (task 87, khy::ModelModule::setLightmap, docs/LIGHTMAPS.md): the baked share of the sun's
+// disc and of the sky this point sees, set before shading. The key light's live shadow is never lighter than bakedSun;
+// the sky light is times bakedSky. bakedSun < 0: no lightmap (everything else).
+float bakedSun = -1.0;
+float bakedSky = 1.0;
 #endif
 
 // What a lit opaque surface writes as its alpha (ENG-F02): 2 + smoothness.
@@ -425,6 +430,9 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
             // Ray-traced sun shadows (ENG-F07): last frame's ray where there is one.
             float rayShadow = lighting.ambient.a > 0.5 ? shadowRayAt(fragPosWorld) : -1.0;
             if (rayShadow >= 0.0) thisLightShadow = rayShadow;
+            // A lightmapped surface: still things' shadows come baked (sharp at any distance, no cascade edges);
+            // moving things still shade it through the live map.
+            if (bakedSun >= 0.0) thisLightShadow = min(thisLightShadow, bakedSun);
             thisLightShadow *= clouds; // the clouds' shadows drifting over the ground (their own setting)
             // Contact shadows (ENG-F16): the small ones the map is too coarse for, from last frame's depth;
             // they also ground things when the shadow map is off (their own switch).
@@ -521,7 +529,7 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
         reflected = mix(reflected, scene.rgb, scene.a * (1.0 - roughness / lighting.refl.w));
         if (lighting.gi.w > 1.5) return scene.rgb * scene.a; // KHY_GI_VIEW=2: smooth surfaces show what they reflect, alone
     }
-    vec3 ambient = (ambientAt(fragPosWorld, N, clouds) * gi.a + gi.rgb) * albedo * (vec3(1.0) - envSpecular) * (1.0 - metallic)
+    vec3 ambient = (ambientAt(fragPosWorld, N, clouds) * gi.a * bakedSky + gi.rgb) * albedo * (vec3(1.0) - envSpecular) * (1.0 - metallic)
                  + reflected * envSpecular;
     if (lighting.gi.w > 0.5) return vec3(gi.a); // KHY_GI_VIEW=1: the visibility alone (grey: no light to bounce)
 

@@ -9,7 +9,7 @@ showroom. Live light and the light probes stay the default, because most Khymera
 (digging, building, destruction, day and night), and baked surface light is wrong as soon as anything moves.
 See [Rendering and looks](RENDERING_PRINCIPLES.md), section 6, for why.
 
-## Step 1: the baker (this change)
+## Step 1: the baker
 
 `khy/Lightmap.h`, all on the CPU:
 
@@ -47,12 +47,61 @@ khy::writeLightmapHdr(light, "lightmaps/park.hdr");
 What is baked is the light that **arrives** (no bounce yet): the lit shader will multiply it by the surface's own
 colour. One bounce is a later step, if the A/B asks for it.
 
+## Step 2: drawing with it
+
+What the lit shader draws with is not the baked light itself but a **mask**: how much of the light gets through.
+`khy::bakeLightmask(meshes, layout, sunDirection, options)` bakes, per texel,
+
+- **red**: the share of the sun's disc the spot sees (`sunRays` rays spread over `sunAngle` degrees round the sun,
+  so shadow edges are soft as under the real sun; 0 where the surface faces away);
+- **green**: the share of the sky it sees (`skyRays` cosine-weighted rays, as in step 1).
+
+`khy::writeLightmaskPng` saves it as an 8-bit PNG, the shares stored as they are (the engine loads it as data, not as
+a colour picture). So the live sun keeps its colour and strength, the sky keeps its own, day and night can still
+change both; only where the sun **is** is baked.
+
+`khy::lightmappedParts(model, mesh, placed)` cuts each part of a model along the atlas's seams (xatlas adds
+vertices there) and gives each vertex its place in the atlas. `ModelModule::setLightmap(instance, parts, maskFile)`
+draws that copy with them:
+
+- the copy's own vertex buffers carry the lightmap uv in the slot the grid overlay uses (a lightmapped copy draws no
+  overlay), and its mask is bound where the overlay picture goes; `material.z = -1` tells `model.vert` and
+  `model_main.glsl` so;
+- in `pbr_common.glsl` the key light's shadow is `min(live, baked)`: still things' shadows come baked (sharp at any
+  distance, no cascade edges), and moving things (players, a ball) still cast theirs through the live shadow map;
+- the sky's light is times the baked sky share (dark under benches and stands, in corners).
+
+Live lamps stay live. A lightmapped copy is drawn on its own (no instancing, no levels of detail) and counts as
+deformed in model space; `clearLightmap` (or `setDeformedVertices` with nothing) takes it back. Skinned models are
+refused: they move. Leave out models with cut-out materials (leaves, fences drawn as cards): the bake's rays see their
+cards as solid, and a lightmapped copy's live shadow is drawn without the cut-out.
+
+**One call:** `ModelModule::bakeLightmaps(instances, request)` does all of it for a set of still copies where they
+stand: the meshes, one atlas, the mask, dilation, the PNG, `setLightmap` on each. `request.reuse = true` loads the
+PNG baked before instead (a shipped level: the unwrap comes out the same for the same copies and options). Baking
+again under the same file name moves every copy over to the new picture.
+
+From Lua:
+
+```lua
+-- bake once (in the editor or a dev run); the sun is the key light as it stands
+models.lightmap({court, standNorth, standSouth, benches}, {file = "lightmaps/park.png", texelsPerMeter = 8})
+-- in the game: load what was baked
+models.lightmap({court, standNorth, standSouth, benches}, {file = "lightmaps/park.png", bake = false})
+```
+
+**Where it saves time.** The sun's shadow map still holds every caster (moving things standing in a stand's shade
+stay shaded); what a lightmap wins is the look (sharp far shadows, sky occlusion the probes are too coarse for) and
+it makes the next step possible: leaving still casters out of the shadow map's far cascades. The tennis-park A/B
+measures both.
+
 ## Not yet (the steps after)
 
-- Drawing with it: the second UV set stored in the model, the lit shaders reading the lightmap in place of
-  live sun shadow and sky ambient for meshes that have one.
 - The editor: a Bake button for a level's still things, and the setting that turns it on per level.
-- The proof: an A/B on the tennis park on the PC (frame time against 16.7 ms, and stills side by side), and a look by eye.
+- Still casters out of the shadow map (far cascades first), if the A/B shows the frame time needs it.
+- The proof: an A/B on the tennis park on the PC (frame time against 16.7 ms, and stills side by side), and a look
+  by eye.
+- The GL tier draws the mask too (same shaders); not checked there yet.
 
 ## Cost
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "khy/ModelAsset.h"
+
 #include <glm/glm.hpp>
 
 #include <cstdint>
@@ -8,8 +10,6 @@
 #include <vector>
 
 namespace khy {
-
-struct ModelData;
 
 // Learned from:
 //   - xatlas (Jonathan Young, MIT, https://github.com/jpcy/xatlas): the lightmap unwrap, charts packed into one atlas.
@@ -26,14 +26,17 @@ struct ModelData;
 //   khy::dilateLightmap(light, 4);                                                          // no dark seams when filtered
 //   khy::writeLightmapHdr(light, "lightmaps/park.hdr");
 //
-// Step 1 is the baker and its file; drawing a model with its lightmap (a second UV set in the model, the lit shaders
-// reading it) and the editor's Bake button are the steps after it.
+// Step 1 is the baker and its file. Step 2 draws with it: bakeLightmask + lightmappedParts, then
+// khy::ModelModule::setLightmap (or bakeLightmaps, Lua models.lightmap, for all of it in one call).
 
 // One mesh that never moves, in world space (its matrix applied).
 struct LightmapMesh {
     std::vector<glm::vec3> positions;
     std::vector<glm::vec3> normals;   // one per position; empty: each triangle's own facing
     std::vector<uint32_t> indices;    // three per triangle
+    // Made by lightmapMesh(): where each of the model's mesh parts starts in `positions` and in `indices`, one entry
+    // per part plus the end (a skinned part has none of either). Empty for a mesh made by hand.
+    std::vector<uint32_t> partVertexStart, partIndexStart;
 };
 // A model's static meshes (skinned ones are left out: they move) as one LightmapMesh, placed by `transform`.
 LightmapMesh lightmapMesh(const ModelData& model, const glm::mat4& transform);
@@ -47,6 +50,7 @@ struct LightmapLayoutOptions {
 // Where each mesh lies in the atlas. xatlas splits vertices along chart seams, so each mesh gets its own (longer)
 // vertex list: `from` says which input vertex each one copies.
 struct LightmapLayout {
+    // One mesh, placed in the atlas.
     struct Placed {
         std::vector<uint32_t> from;     // per output vertex: its input vertex
         std::vector<glm::vec2> uv;      // per output vertex: 0..1 across the atlas (texel centres at (i + 0.5) / size)
@@ -81,6 +85,8 @@ struct LightmapLights {
 // How the bake samples.
 struct LightmapBakeOptions {
     int skyRays = 64;       // rays per texel for the sky (cosine weighted over its hemisphere)
+    int sunRays = 4;        // bakeLightmask: rays per texel toward the sun, spread over its disc (soft edges)
+    float sunAngle = 0.5f;  // bakeLightmask: degrees from the sun's middle to its rim
     float bias = 0.002f;    // m a ray starts off the surface, so it does not hit its own triangle
     float skyReach = 50.0f; // m a sky ray looks for something in the way
     uint32_t seed = 1;      // the same seed bakes the same picture
@@ -105,5 +111,26 @@ LightmapImage bakeLightmap(const std::vector<LightmapMesh>& meshes, const Lightm
 void dilateLightmap(LightmapImage& image, int passes);
 // Writes the light as a Radiance .hdr (RGBE, linear). False when the file could not be written.
 bool writeLightmapHdr(const LightmapImage& image, const std::filesystem::path& file);
+
+// Step 2: what the lit shader draws with (docs/LIGHTMAPS.md "Drawing"). Not the light itself but how much of it gets
+// through, so the live sun keeps its colour and strength (and the sky its own) while the shadows of still things come
+// baked: red = the share of the sun's disc seen from the texel (0 where it faces away), green = the share of the sky
+// seen (cosine weighted), blue 0. The sun is `sunDirection` (toward the sun), as it stands while the level is played.
+LightmapImage bakeLightmask(const std::vector<LightmapMesh>& meshes, const LightmapLayout& layout, const glm::vec3& sunDirection,
+                            const LightmapBakeOptions& options = {});
+// Writes a mask as an 8-bit PNG, the shares stored as they are (linear: ModelModule loads it as data, not colour).
+// False when the file could not be written.
+bool writeLightmaskPng(const LightmapImage& image, const std::filesystem::path& file);
+
+// One mesh part of a model, cut along the atlas's seams: what khy::ModelModule::setLightmap draws in place of the
+// part. Vertices in the model's own space, copied from the part's (uv, normal and all); `lightmapUv` one per vertex.
+struct LightmappedPart {
+    std::vector<ModelVertex> vertices;
+    std::vector<uint32_t> indices;
+    std::vector<glm::vec2> lightmapUv;
+};
+// Every mesh part of `model` laid out in `placed` (its entry in a layout of meshes made by lightmapMesh(model, ...)):
+// one per part, in ModelData::meshes order. Empty when `mesh` has no part ranges or they don't match the model.
+std::vector<LightmappedPart> lightmappedParts(const ModelData& model, const LightmapMesh& mesh, const LightmapLayout::Placed& placed);
 
 } // namespace khy

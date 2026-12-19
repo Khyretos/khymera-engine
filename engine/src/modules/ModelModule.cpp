@@ -56,6 +56,10 @@
 #include <chrono>
 #include <iterator>
 #include <utility>
+#include <filesystem>
+#include <memory>
+#include <system_error>
+#include <vector>
 
 namespace khy {
 
@@ -2210,6 +2214,8 @@ void ModelModule::setDeformedVertices(InstanceId id, const std::vector<std::vect
             m_app->retire(std::shared_ptr<void>(std::make_shared<std::vector<SkinnedBuffers>>(std::move(inst.deformed))));
         inst.deformed.clear();
         inst.deformedInModelSpace = false;
+        inst.lightmapSet = {};
+        inst.lightmapFile.clear();
         refreshDrawEntry(inst);
         reassignPose(id, inst);
         return;
@@ -2244,6 +2250,132 @@ void ModelModule::setDeformedVertices(InstanceId id, const std::vector<std::vect
     ++inst.deformVersion;
     refreshDrawEntry(inst);
     reassignPose(id, inst);
+}
+
+bool ModelModule::setLightmap(InstanceId id, const std::vector<LightmappedPart>& parts, const std::string& maskFile) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end() || !m_app) return false;
+    Instance& inst = it->second;
+    const LoadedModel& lm = *m_models[inst.model];
+    if (parts.size() != lm.data.meshes.size()) return false;
+    for (const ModelMesh& mesh : lm.data.meshes)
+        if (mesh.skinned) return false; // it moves: baked light would be wrong as soon as it does
+    for (const LightmappedPart& part : parts)
+        if (part.lightmapUv.size() != part.vertices.size()) return false;
+    const rhi::BindGroup mask = lightmapSetFor(maskFile, false);
+    if (!mask) return false;
+    if (!inst.deformed.empty()) setDeformedVertices(id, {}, {}); // its own deformation goes (frames in flight keep theirs)
+    for (const LightmappedPart& part : parts) {
+        SkinnedBuffers sb;
+        sb.cpu.reserve(part.vertices.size());
+        // The colour slot carries the lightmap uv here (model.vert passes it on when material.z < 0, see
+        // drawInstanceParts), not the overlay's rest position: a lightmapped copy draws no grid overlay.
+        for (size_t v = 0; v < part.vertices.size(); ++v) {
+            Vertex out = toVertex(part.vertices[v]);
+            out.color = glm::vec3(part.lightmapUv[v], 0.0f);
+            sb.cpu.push_back(out);
+        }
+        for (auto& vb : sb.vertices)
+            vb = m_app->gpu().createBuffer({ sizeof(Vertex) * std::max<size_t>(1, sb.cpu.size()), rhi::kVertexBuffer, rhi::Memory::Upload });
+        sb.indices = m_app->gpu().createBuffer({ std::max<size_t>(1, part.indices.size()) * sizeof(uint32_t), rhi::kIndexBuffer, rhi::Memory::Device },
+                                               part.indices.data());
+        sb.indexCount = static_cast<uint32_t>(part.indices.size());
+        inst.deformed.push_back(std::move(sb));
+    }
+    inst.deformedInModelSpace = true;
+    inst.lightmapSet = mask;
+    inst.lightmapFile = maskFile;
+    ++inst.deformVersion;
+    refreshDrawEntry(inst);
+    reassignPose(id, inst);
+    return true;
+}
+
+void ModelModule::clearLightmap(InstanceId id) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end() || !it->second.lightmapSet) return;
+    setDeformedVertices(id, {}, {});
+}
+
+ModelModule::LightmapTexture::~LightmapTexture() {
+    if (gpu && set.handle) gpu->releaseBindGroup(set);
+}
+
+rhi::BindGroup ModelModule::lightmapSetFor(const std::string& file, bool reload) {
+    auto it = m_lightmaps.find(file);
+    if (it != m_lightmaps.end() && !reload) return it->second->set;
+    auto entry = std::make_shared<LightmapTexture>();
+    try {
+        // Linear data: the mask holds shares (0..1), not colours (khy::writeLightmaskPng).
+        entry->texture = std::make_unique<Texture>(m_app->gpu(), file, Texture::LinearData{});
+        entry->set = m_app->gpu().createBindGroup(m_app->materialTextureLayout());
+        if (!entry->set.handle) return {};
+        entry->gpu = &m_app->gpu();
+        const rhi::BindingWrite write{ .binding = 0, .texture = entry->texture->ref() };
+        m_app->gpu().writeBindGroup(entry->set, m_app->materialTextureLayout(), { &write, 1 });
+    } catch (const std::exception& e) {
+        log::get("Models")->warn("lightmap '{}' failed to load ({})", file, e.what());
+        return {};
+    }
+    if (it != m_lightmaps.end()) {
+        // Frames in flight may still draw with the old one: it goes once they are done. Every copy on it moves over.
+        const rhi::BindGroup old = it->second->set;
+        m_app->retire(std::shared_ptr<void>(it->second));
+        for (auto& [id, inst] : m_instances)
+            if (inst.lightmapSet == old) inst.lightmapSet = entry->set;
+        it->second = entry;
+    } else {
+        m_lightmaps.emplace(file, entry);
+    }
+    return entry->set;
+}
+
+std::string ModelModule::lightmapOf(InstanceId id) const {
+    auto it = m_instances.find(id);
+    return it == m_instances.end() ? std::string() : it->second.lightmapFile;
+}
+
+std::string ModelModule::bakeLightmaps(const std::vector<InstanceId>& ids, const LightmapBakeRequest& request) {
+    if (ids.empty()) return "no models to bake";
+    if (request.maskFile.empty()) return "no file to write the lightmap to";
+    std::vector<LightmapMesh> meshes;
+    std::vector<const ModelData*> models;
+    for (InstanceId id : ids) {
+        auto it = m_instances.find(id);
+        if (it == m_instances.end()) return "no model copy " + std::to_string(id);
+        const ModelData& data = m_models[it->second.model]->data;
+        for (const ModelMesh& mesh : data.meshes)
+            if (mesh.skinned) return "model copy " + std::to_string(id) + " has skinned parts: it moves, so it is not baked";
+        meshes.push_back(lightmapMesh(data, it->second.transform));
+        models.push_back(&data);
+    }
+    const LightmapLayout layout = layoutLightmap(meshes, request.layout);
+    if (!layout.error.empty()) return layout.error;
+    if (request.reuse) {
+        std::error_code ec;
+        if (!std::filesystem::is_regular_file(request.maskFile, ec)) return "no lightmap " + request.maskFile + " baked yet";
+    } else {
+        LightmapImage mask = bakeLightmask(meshes, layout, request.sunDirection, request.bake);
+        dilateLightmap(mask, request.dilate);
+        if (!writeLightmaskPng(mask, request.maskFile)) return "could not write " + request.maskFile;
+    }
+    std::vector<std::vector<LightmappedPart>> parts(ids.size());
+    for (size_t k = 0; k < ids.size(); ++k) {
+        parts[k] = lightmappedParts(*models[k], meshes[k], layout.meshes[k]);
+        if (parts[k].empty()) return "model copy " + std::to_string(ids[k]) + ": its parts did not come back from the unwrap";
+    }
+    // A mask baked again under the same name: the copies baked before with it (not in this bake) go back to their own
+    // meshes, as their place in the old atlas is gone; then the new picture replaces the old one.
+    std::vector<InstanceId> stale;
+    for (const auto& [id, inst] : m_instances)
+        if (inst.lightmapFile == request.maskFile && std::find(ids.begin(), ids.end(), id) == ids.end()) stale.push_back(id);
+    for (InstanceId id : stale) clearLightmap(id);
+    if (!lightmapSetFor(request.maskFile, true)) return "the new " + request.maskFile + " did not load";
+    for (size_t k = 0; k < ids.size(); ++k)
+        if (!setLightmap(ids[k], parts[k], request.maskFile)) return "model copy " + std::to_string(ids[k]) + ": the mask did not load";
+    log::get("Models")->info("lightmap: {} copies {} {} ({} x {} texels, {:.1f} a metre)", ids.size(), request.reuse ? "drawn with" : "baked into",
+                             request.maskFile, layout.width, layout.height, layout.texelsPerMeter);
+    return "";
 }
 
 void ModelModule::setDeformedTopology(InstanceId id, const std::vector<std::vector<ModelVertex>>& parts) {
@@ -3555,6 +3687,10 @@ void ModelModule::drawInstanceParts(const RenderContext& ctx, Instance& inst, Pi
     const LoadedModel& lm = *m_models[inst.model];
     const bool deformed = !inst.deformed.empty();
     const bool worldSpace = deformed && !inst.deformedInModelSpace;
+    // setLightmap: its baked mask in set 3 (where the overlay is) and material.z -1 tells the shaders so (model.vert,
+    // model_main.glsl); not for an outline or toon pass. The overlay goes back after it.
+    const bool baked = inst.lightmapSet && deformed && outline <= 0.0f && !inst.toon;
+    if (baked) ctx.list->bindGroups(pipe, 3, std::span<const rhi::BindGroup>(&inst.lightmapSet, 1));
     size_t si = 0;
     for (const GpuMesh& gm : lm.meshes) {
         const GpuMaterial& mat = lm.materials[gm.material];
@@ -3575,7 +3711,7 @@ void ModelModule::drawInstanceParts(const RenderContext& ctx, Instance& inst, Pi
             ctx.list->bindGroups(pipe, 2, std::span<const rhi::BindGroup>(&tex, 1));
             boundTexture = tex;
         }
-        float tile = inst.overlay && !inst.toon ? m_overlayTile : 0.0f;
+        float tile = baked ? -1.0f : inst.overlay && !inst.toon ? m_overlayTile : 0.0f;
         // Deformed parts are already in world space (identity
         // model matrix) but their overlay positions are in model
         // space: overlayScale carries the object's scale for them.
@@ -3603,6 +3739,10 @@ void ModelModule::drawInstanceParts(const RenderContext& ctx, Instance& inst, Pi
             drawStatic(*ctx.list, gm, lod, 1);
         }
         ++m_drawCalls;
+    }
+    if (baked) {
+        const rhi::BindGroup overlay = m_overlaySet ? m_overlaySet : ctx.defaultMaterialGroup;
+        ctx.list->bindGroups(pipe, 3, std::span<const rhi::BindGroup>(&overlay, 1));
     }
 }
 
@@ -3902,6 +4042,7 @@ void ModelModule::shutdown() {
     m_models.clear();
     for (const auto& [key, set] : m_surfaceSets) m_app->gpu().releaseBindGroup(set);
     m_surfaceSets.clear();
+    m_lightmaps.clear(); // each releases its set (LightmapTexture's destructor), while the device is still here
     m_streamSurfaces.clear();
     m_feedbackBySet.clear();
     if (m_streamListener) m_app->textureStreamer().onReplaced[m_streamListener - 1] = nullptr; // never set on GL

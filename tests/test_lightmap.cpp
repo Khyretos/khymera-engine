@@ -6,13 +6,17 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <gtest/gtest.h>
 
+#include <stb_image.h>
+
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <algorithm>
 #include <cstdio>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -274,4 +278,136 @@ TEST(Lightmap, TheBakeIsWrittenAsARadianceHdrFile) {
     in.read(head.data(), 10);
     EXPECT_EQ(head, "#?RADIANCE");
     std::filesystem::remove_all(file.parent_path());
+}
+
+// Step 2: the mask the lit shader draws with (docs/LIGHTMAPS.md "Drawing").
+
+TEST(Lightmap, TheMaskSaysHowMuchOfTheSunAndTheSkyEachSpotSees) {
+    Scene s;
+    const khy::LightmapLayout layout = khy::layoutLightmap(s.meshes, { .texelsPerMeter = 8.0f });
+    ASSERT_EQ(layout.error, "");
+    khy::LightmapBakeOptions options;
+    options.sunRays = 1; // the plain shadow ray: 0 or 1
+    const khy::LightmapImage mask = khy::bakeLightmask(s.meshes, layout, { 0.0f, 1.0f, 0.0f }, options);
+    ASSERT_EQ(mask.width, layout.width);
+    const auto under = uvAt(s.meshes, layout, 0, { 0.1f, 0.0f, 0.1f });
+    const auto open = uvAt(s.meshes, layout, 0, { 4.1f, 0.0f, 4.1f });
+    ASSERT_TRUE(under && open);
+    const glm::vec3 u = lightAt(mask, *under), o = lightAt(mask, *open);
+    std::printf("lightmask: under the block sun %.2f sky %.2f, open ground sun %.2f sky %.2f\n", u.r, u.g, o.r, o.g);
+    EXPECT_EQ(u.r, 0.0f) << "the block hides the sun";
+    EXPECT_EQ(o.r, 1.0f);
+    EXPECT_LT(u.g, 0.4f) << "the block hides most of the sky straight above (about 0.2)";
+    EXPECT_GT(u.g, 0.05f);
+    EXPECT_GT(o.g, 0.85f) << "the block, 4 m off, hides a little of it";
+    size_t partial = 0;
+    for (size_t i = 0; i < mask.texels.size(); ++i) {
+        EXPECT_EQ(mask.texels[i].b, 0.0f);
+        if (mask.covered[i] && mask.texels[i].r > 0.0f && mask.texels[i].r < 1.0f) ++partial;
+    }
+    EXPECT_EQ(partial, 0u) << "one sun ray: lit or not";
+}
+
+TEST(Lightmap, MoreSunRaysSoftenTheShadowsEdge) {
+    Scene s;
+    const khy::LightmapLayout layout = khy::layoutLightmap(s.meshes, { .texelsPerMeter = 8.0f });
+    ASSERT_EQ(layout.error, "");
+    khy::LightmapBakeOptions options;
+    options.sunRays = 16;
+    options.sunAngle = 10.0f; // a wide sun: the block's shadow on the ground (0.5 m below it) has a ~9 cm soft rim
+    options.skyRays = 1;
+    const khy::LightmapImage mask = khy::bakeLightmask(s.meshes, layout, { 0.0f, 1.0f, 0.0f }, options);
+    size_t partial = 0;
+    for (size_t i = 0; i < mask.texels.size(); ++i)
+        if (mask.covered[i] && mask.texels[i].r > 0.0f && mask.texels[i].r < 1.0f) ++partial;
+    EXPECT_GT(partial, 0u);
+    const auto middle = uvAt(s.meshes, layout, 0, { 0.1f, 0.0f, 0.1f });
+    ASSERT_TRUE(middle);
+    EXPECT_EQ(lightAt(mask, *middle).r, 0.0f) << "the middle of the shadow stays dark";
+}
+
+TEST(Lightmap, TheMaskPngHoldsTheSharesAsTheyAre) {
+    khy::LightmapImage mask;
+    mask.width = 2;
+    mask.height = 1;
+    mask.texels = { glm::vec3(0.5f, 0.25f, 0.0f), glm::vec3(1.0f, 2.0f, -1.0f) };
+    mask.covered = { 1, 1 };
+    const std::filesystem::path file = khy_test::ownTemp("lightmask") / "mask.png";
+    ASSERT_TRUE(khy::writeLightmaskPng(mask, file));
+    int w = 0, h = 0, n = 0;
+    stbi_uc* px = stbi_load(file.string().c_str(), &w, &h, &n, 4);
+    ASSERT_NE(px, nullptr);
+    EXPECT_EQ(w, 2);
+    EXPECT_EQ(h, 1);
+    EXPECT_EQ(px[0], 128) << "0.5 stored linear, not sRGB-encoded (the engine loads it as data)";
+    EXPECT_EQ(px[1], 64);
+    EXPECT_EQ(px[2], 0);
+    EXPECT_EQ(px[4], 255);
+    EXPECT_EQ(px[5], 255) << "clamped to 1";
+    EXPECT_EQ(px[6], 0) << "clamped to 0";
+    stbi_image_free(px);
+    std::filesystem::remove_all(file.parent_path());
+}
+
+TEST(Lightmap, AModelsPartsComeBackCutAlongTheSeamsWithTheirOwnVertices) {
+    // One model, two parts: the ground and the block, so each part's triangles are a range of the lightmap mesh.
+    khy::ModelData model;
+    for (const khy::LightmapMesh& from : { ground(4), box({ -1.0f, 0.5f, -1.0f }, { 1.0f, 2.5f, 1.0f }) }) {
+        khy::ModelMesh part;
+        for (size_t v = 0; v < from.positions.size(); ++v) {
+            khy::ModelVertex vertex;
+            vertex.position = from.positions[v];
+            vertex.normal = from.normals[v];
+            vertex.uv = glm::vec2(float(v), 0.5f); // each its own, so the copies can be traced back
+            part.vertices.push_back(vertex);
+        }
+        part.indices = from.indices;
+        model.meshes.push_back(std::move(part));
+    }
+    const glm::mat4 place = glm::translate(glm::mat4(1.0f), { 10.0f, 0.0f, 0.0f });
+    const khy::LightmapMesh mesh = khy::lightmapMesh(model, place);
+    ASSERT_EQ(mesh.partVertexStart.size(), 3u);
+    ASSERT_EQ(mesh.partIndexStart.size(), 3u);
+    EXPECT_EQ(mesh.partIndexStart[1], model.meshes[0].indices.size());
+    const khy::LightmapLayout layout = khy::layoutLightmap({ mesh });
+    ASSERT_EQ(layout.error, "");
+    const std::vector<khy::LightmappedPart> parts = khy::lightmappedParts(model, mesh, layout.meshes[0]);
+    ASSERT_EQ(parts.size(), 2u);
+    for (size_t p = 0; p < 2; ++p) {
+        const khy::LightmappedPart& part = parts[p];
+        const khy::ModelMesh& src = model.meshes[p];
+        EXPECT_EQ(part.indices.size(), src.indices.size()) << "part " << p << " keeps its triangles";
+        EXPECT_GE(part.vertices.size(), src.vertices.size()) << "seams only add vertices";
+        ASSERT_EQ(part.lightmapUv.size(), part.vertices.size());
+        for (size_t v = 0; v < part.vertices.size(); ++v) {
+            const size_t original = size_t(part.vertices[v].uv.x);
+            ASSERT_LT(original, src.vertices.size());
+            EXPECT_EQ(part.vertices[v].position, src.vertices[original].position) << "in the model's own space, not placed";
+            EXPECT_GE(part.lightmapUv[v].x, 0.0f);
+            EXPECT_LE(part.lightmapUv[v].x, 1.0f);
+        }
+        // Triangle by triangle, the same corners as the model's own.
+        for (size_t i = 0; i < part.indices.size(); ++i) {
+            ASSERT_LT(part.indices[i], part.vertices.size());
+            EXPECT_EQ(part.vertices[part.indices[i]].position, src.vertices[src.indices[i]].position);
+        }
+    }
+    khy::LightmapMesh handMade = mesh;
+    handMade.partVertexStart.clear();
+    EXPECT_TRUE(khy::lightmappedParts(model, handMade, layout.meshes[0]).empty()) << "no part ranges: nothing to cut";
+}
+
+TEST(Lightmap, TheLitShadersReadTheMaskOnlyForALightmappedCopy) {
+    // The drawing half has no GPU in the tests: the shader text is checked for the pieces docs/LIGHTMAPS.md describes.
+    auto read = [](const char* name) {
+        std::ifstream in(std::filesystem::path(KHY_SOURCE_DIR) / "engine" / "shaders" / name);
+        return std::string(std::istreambuf_iterator<char>(in), {});
+    };
+    const std::string pbr = read("pbr_common.glsl"), main = read("model_main.glsl"), vert = read("model.vert");
+    ASSERT_FALSE(pbr.empty() || main.empty() || vert.empty());
+    EXPECT_NE(pbr.find("float bakedSun = -1.0;"), std::string::npos) << "off unless a copy sets it";
+    EXPECT_NE(pbr.find("thisLightShadow = min(thisLightShadow, bakedSun)"), std::string::npos) << "never lighter than baked";
+    EXPECT_NE(pbr.find("* bakedSky"), std::string::npos);
+    EXPECT_NE(main.find("if (cellSize < 0.0)"), std::string::npos) << "material.z -1 marks a lightmapped copy";
+    EXPECT_NE(vert.find("pc.material.z < 0.0 ? inColor"), std::string::npos) << "the uv passes through unscaled";
 }
