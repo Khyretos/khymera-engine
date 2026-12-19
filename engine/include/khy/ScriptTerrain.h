@@ -199,6 +199,7 @@ private:
     uint32_t m_body = 0xffffffffu;   // RigidWorld::kNoBody
     uint32_t m_material = 0;         // terrain.create{material}: what footsteps and impacts on it sound like
     bool m_collisionDirty = false;
+    bool m_editsLoaded = false; // terrain_editor.kkterrain went on this land (terrain.info().edited)
     float m_sinceEdit = 0.0f, m_dirtyFor = 0.0f;
     size_t m_chunksBuilt = 0;
     size_t m_freshAt = 0; // m_chunksBuilt when the terrain was made

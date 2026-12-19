@@ -913,6 +913,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         t->generate(n);
     }
     // The editor's brush work from last time (saveEdits) goes on top when it is the same land.
+    m_editsLoaded = false;
     {
         std::error_code ec;
         const std::filesystem::path edits = editsFile();
@@ -922,6 +923,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
                 Terrain::Rect all;
                 all.x1 = all.z1 = t->samples() - 1;
                 t->putPatch(e->copyPatch(all));
+                m_editsLoaded = true; // terrain.info().edited: scripts leave the saved brush work alone
             }
         }
     }
@@ -1070,7 +1072,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     lua_pushboolean(L, m_terrain != nullptr);
     return 1;
     });
-    // terrain.info() -> {size, resolution, spacing, corner, centre, owner}
+    // terrain.info() -> {size, resolution, spacing, corner, centre, owner, holes, edited}
     vm.registerFunction("terrain", "info", [this, need](lua_State* L) {
     const Terrain& t = need(L, "terrain.info");
     lua_newtable(L);
@@ -1088,6 +1090,10 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     lua_setfield(L, -2, "owner");
     lua_pushinteger(L, lua_Integer(t.holeCount()));
     lua_setfield(L, -2, "holes");
+    // The editor's saved brush work (terrain_editor.kkterrain) was put on this land when it was made: a script that
+    // paints, flattens or cuts the land on every run should not do it again over what was edited by hand.
+    lua_pushboolean(L, m_editsLoaded ? 1 : 0);
+    lua_setfield(L, -2, "edited");
     return 1;
     });
     // terrain.height(x, z) or (pos) -> y, on (false past the edge: the edge's height)

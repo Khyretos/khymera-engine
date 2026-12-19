@@ -88,8 +88,8 @@ function terrain.height(x, z) end
 ---@return integer holes Hole samples now
 function terrain.hole(pos, radius, cut) end
 
---- Any script can read it.
----@return table info {size, resolution, spacing, corner, centre, owner, holes}
+--- Any script can read it. edited is true when the editor's saved brush work (terrain_editor.kkterrain) was put on this land when it was made; a script that paints, flattens or cuts the land on every run should leave it alone then.
+---@return table info {size, resolution, spacing, corner, centre, owner, holes, edited}
 function terrain.info() end
 
 --- At x, z or a point.

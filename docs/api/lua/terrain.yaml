@@ -217,13 +217,14 @@ functions:
     type: boolean
     doc: There is one
 - name: info
-  tip: The terrain's size, resolution, spacing, corner, centre, owner and holes.
-  doc: Any script can read it.
+  tip: The terrain's size, spacing, corner, owner, holes, and whether editor work is on it.
+  doc: Any script can read it. edited is true when the editor's saved brush work (terrain_editor.kkterrain) was put on
+    this land when it was made; a script that paints, flattens or cuts the land on every run should leave it alone then.
   params: []
   returns:
   - name: info
     type: table
-    doc: '{size, resolution, spacing, corner, centre, owner, holes}'
+    doc: '{size, resolution, spacing, corner, centre, owner, holes, edited}'
   errors: &id001
   - there is no terrain (make one with terrain.create)
 - name: height
