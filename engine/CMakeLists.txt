@@ -277,6 +277,7 @@ set(ENGINE_SOURCES
     src/HardwareTarget.cpp
     src/DeviceProfile.cpp
     src/CrashGuard.cpp
+    src/EditorOpenLock.cpp
     src/UiProfile.cpp
     src/FrameStats.cpp
     src/Viewports.cpp

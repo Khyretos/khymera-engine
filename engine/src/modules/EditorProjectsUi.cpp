@@ -14,9 +14,11 @@
 
 #include "khy/Application.h"
 #include "khy/EditorIcons.h"
+#include "khy/EditorOpenLock.h"
 #include "khy/EditorUi.h"
 #include "khy/Log.h"
 #include "khy/RuntimeFolder.h"
+#include "khy/Window.h"
 
 #include "khy/Gui.h"
 
@@ -25,6 +27,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -45,6 +48,11 @@ struct ProjectsState {
     std::string status;
     char newName[64] = {};  // the New game window's name
     std::string newProblem; // why that name won't do, or why making it failed
+    // Row 33 (Open in editor started a second editor, the first left running with unsaved work): the project to ask
+    // about on the next frame, the one being asked about, and why Save and switch could not save.
+    int askOpen = -1;
+    int asking = -1;
+    std::string askWhy;
 };
 
 ProjectsState& state() {
@@ -143,18 +151,95 @@ void EditorModule::projectsPage() {
     }
     gui::separator();
 
-    auto openSelected = [&] {
-        if (s.selected < 0) return;
-        const projects::Project& p = s.list[size_t(s.selected)];
+    // Starts the project's program; `closeThis`: this editor closes once it has started (Switch).
+    auto launch = [&](const projects::Project& p, bool closeThis) {
         std::string error;
         if (projects::open(p, &error)) {
-            log::get(name())->info("opened {} ({})", p.name, p.program.string());
+            log::get(name())->info("opened {} ({}){}", p.name, p.program.string(), closeThis ? ", closing this editor" : "");
             s.status = "Opened " + p.title + ".";
+            if (closeThis && m_app) m_app->window().requestClose();
         } else {
             log::get(name())->warn("can't open {}: {}", p.name, error);
             s.status = error;
         }
     };
+    // Row 33: the game open here is not started again; with a game open here, or the project open in another editor,
+    // it asks first (Switch, Open beside, Cancel). The launcher with nothing open starts it at once, as before.
+    auto openSelected = [&] {
+        if (s.selected < 0) return;
+        const projects::Project& p = s.list[size_t(s.selected)];
+        const fs::path here = currentProjectFolder();
+        std::error_code ec;
+        if (!here.empty() && fs::equivalent(here, p.dir, ec)) {
+            s.status = p.title + " is open in this editor already.";
+            return;
+        }
+        if (here.empty() && editorlock::heldBy(p.dir) == 0) launch(p, false);
+        else s.askOpen = s.selected;
+    };
+    static constexpr const char* kAskOpen = "Open another project";
+    if (s.askOpen >= 0) {
+        s.asking = s.askOpen;
+        s.askOpen = -1;
+        s.askWhy.clear();
+        gui::openPopup(kAskOpen);
+    }
+    gui::setNextWindowSize(glm::vec2(fs * 34.0f, 0.0f));
+    if (gui::beginPopupModal(kAskOpen, nullptr, gui::WindowFlags::AlwaysAutoResize)) {
+        if (s.asking < 0 || s.asking >= int(s.list.size())) {
+            gui::closeCurrentPopup();
+        } else {
+            const projects::Project p = s.list[size_t(s.asking)]; // a copy: Reload may change the list under it
+            const long other = editorlock::heldBy(p.dir);
+            const bool gameHere = !currentProjectFolder().empty();
+            std::string unsaved;
+            if (gameHere) {
+                if (m_undo.dirty()) unsaved = "scene";
+                if (const std::string more = unsavedWork(); !more.empty()) unsaved += (unsaved.empty() ? "" : ", ") + more;
+            }
+            gui::pushTextWrapPos(fs * 33.0f);
+            if (other != 0)
+                gui::textWrapped("%s is open in another editor already (process %ld). Two editors on one game overwrite each other's saves: "
+                                 "go to that window, or open it anyway.",
+                                 p.title.c_str(), other);
+            if (gameHere) gui::textWrapped("Switch closes this editor and opens %s in its place. Open beside keeps both open.", p.title.c_str());
+            if (!unsaved.empty()) gui::textWrapped("This editor has unsaved changes (%s).", unsaved.c_str());
+            if (!s.askWhy.empty()) gui::textWrapped("Not saved: %s", s.askWhy.c_str());
+            gui::popTextWrapPos();
+            gui::separator();
+            bool go = false, closeThis = false;
+            if (gameHere) {
+                if (unsaved.empty()) {
+                    if (ui::button(tb::ArrowsExchange, "Switch", "Opens it and closes this editor.")) go = closeThis = true;
+                } else {
+                    ui::pushIconTint(ui::colour(ui::Colour::Orange));
+                    const bool keep = ui::button(tb::DeviceFloppy, "Save and switch", "Saves every change here, opens it and closes this editor.");
+                    ui::popIconTint();
+                    if (keep) {
+                        std::string why;
+                        const bool saved = (!m_undo.dirty() || save(&why)) && saveAllCode(&why);
+                        const std::string left = unsavedWork();
+                        if (saved && left.empty()) go = closeThis = true;
+                        else s.askWhy = !why.empty() ? why : "save your " + left + " in its own panel first.";
+                    }
+                    gui::sameLine();
+                    if (ui::button(tb::X, "Switch without saving", "Opens it and closes this editor. The changes since the last save are lost."))
+                        go = closeThis = true;
+                }
+                gui::sameLine();
+                if (ui::button(tb::AppWindow, "Open beside", "Opens it in a window of its own; this editor stays open.")) go = true;
+            } else if (ui::button(tb::PlayerPlay, "Open anyway", "Opens it in a window of its own, next to the editor that has it.")) {
+                go = true;
+            }
+            gui::sameLine();
+            if (ui::button(tb::ArrowBack, "Cancel", "Opens nothing.") || gui::isKeyPressed(khy::Key::Escape, false)) gui::closeCurrentPopup();
+            if (go) {
+                gui::closeCurrentPopup();
+                launch(p, closeThis);
+            }
+        }
+        gui::endPopup();
+    }
 
     const float listWidth = std::max(fs * 22.0f, gui::contentRegionAvail().x * 0.42f);
     gui::beginChild("##projectList", glm::vec2(listWidth, 0.0f), gui::ChildFlags::Borders);

@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 156
+   "count": 161
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 659,
+ "count": 664,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1422,12 +1422,14 @@
   ],
   "G899": [
    "assets/baked-scenes-dropped-the-editors-fields",
+   "editor/a-flat-piece-lands-over-the-surface-and-names-stay",
    "editor/a-group-and-every-row-move-hide-and-delete-as-one",
    "editor/a-made-land-shows-its-maker-and-its-settings",
    "editor/a-model-is-made-solid-from-its-inspector",
    "editor/a-new-editor-save-goes-through-the-write-guard",
    "editor/a-panels-scroll-bar-sits-on-its-edge",
    "editor/a-paused-edit-is-drawn-at-once",
+   "editor/a-placed-prop-tilts-about-every-axis-and-keeps-it",
    "editor/a-road-is-its-box-and-the-tiles-on-it",
    "editor/a-scratch-scene-leaves-the-game-as-it-was",
    "editor/a-scripts-level-moves-into-the-scene-by-place",
@@ -1435,6 +1437,9 @@
    "editor/every-border-one-pixel-every-tree-its-lines",
    "editor/hide-is-only-the-picture-and-a-cut-away-shows-inside",
    "editor/move-into-scene-takes-lights-colours-and-friction",
+   "editor/open-in-editor-asks-before-a-second-editor",
+   "editor/the-asset-grid-stays-put-and-names-show-their-end",
+   "editor/the-click-that-focuses-the-window-acts",
    "editor/the-games-levels-are-listed-by-name-with-play-from-here",
    "editor/the-open-scene-shows-on-its-tab"
   ],
@@ -8344,6 +8349,35 @@
    "words": 56
   },
   {
+   "id": "editor/a-flat-piece-lands-over-the-surface-and-names-stay",
+   "title": "A placed tile lands 2 cm over the surface; body numbers stay; plans pick breakables",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "placing",
+    "bodies",
+    "blueprint",
+    "usability"
+   ],
+   "what": "A road tile placed on the road's box sat in its top face and vanished (z-fight); deleting a body renumbered the others (numbers came from counting the bodies still in the world); a click on a breakable's piece in the Blueprint plans picked nothing (pieces have no row of their own).",
+   "why": "Tester usability log 19 Dec rows 14, 39, 48 (editor-usability-1219.md).",
+   "how": "placeAsset lifts a flat piece (under 15 cm high, over 30 cm wide) 2 cm and says where it went; buildOutline gives each body a number once (m_bodyNumber); the plan pick maps a piece's body to its breakable's row (bodyBreakable, breakableObject).",
+   "purpose": "What you place shows, what you delete leaves the rest as they were named, and what you see you can click.",
+   "source": "EDITOR, tester usability log 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorBuilderUi.cpp",
+    "engine/src/modules/EditorModule.cpp"
+   ],
+   "path": "editor/a-flat-piece-lands-over-the-surface-and-names-stay.md",
+   "words": 10
+  },
+  {
    "id": "editor/a-games-switches-sit-on-its-script",
    "title": "A game's own switch sits on its script's Inspector page, not in the engine's bars",
    "area": "editor",
@@ -8904,6 +8938,36 @@
    "how": "In the Assets view a click on a model that is in the scene picks that copy: the Asset panel shows it with its axes and grips at once. A model not in the scene shows its picture and Put one in the scene to set it up (placed in the middle of the view and picked; Ctrl+Z takes it away, the settings stay with the model).",
    "path": "editor/a-picked-asset-shows-its-model-and-grips.md",
    "words": 36
+  },
+  {
+   "id": "editor/a-placed-prop-tilts-about-every-axis-and-keeps-it",
+   "title": "A placed prop tilts about every axis and its scene keeps the tilt",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "gizmo",
+    "rotate",
+    "scenes",
+    "usability"
+   ],
+   "what": "Models a script or the editor placed turned about the up axis only: a sign could not lean on a wall or a plank tip onto a step. Placements, scene files and .kkb bakes kept a yaw only, so any tilt was flattened on the next edit, and Move into Scene skipped tilted models and ramps.",
+   "why": "Tester usability log 19 Dec row 22.",
+   "how": "PlacedOverride, SceneObject and scene.fbs gain pitch and roll (Ry * Rx * Rz, as a prefab part; left out when 0). The gizmo allows all rings; the Inspector shows Rotation (pitch, yaw, roll). Bake format 4.",
+   "purpose": "Props can be posed as in real streets, and a saved tilt comes back the same.",
+   "source": "EDITOR, tester usability log 19 Dec",
+   "proof": [
+    "engine/src/EditorEdits.cpp",
+    "engine/src/SceneFile.cpp",
+    "tests/test_editor_edits.cpp"
+   ],
+   "path": "editor/a-placed-prop-tilts-about-every-axis-and-keeps-it.md",
+   "words": 15
   },
   {
    "id": "editor/a-road-is-its-box-and-the-tiles-on-it",
@@ -11073,6 +11137,35 @@
    "words": 228
   },
   {
+   "id": "editor/open-in-editor-asks-before-a-second-editor",
+   "title": "Open in editor asks before starting a second editor on a game",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "projects",
+    "saves",
+    "usability"
+   ],
+   "what": "Projects > Open in editor always started another editor window: the first stayed open with its unsaved changes and no question, and two editors on one game folder could overwrite each other's saves.",
+   "why": "Tester usability log 19 Dec row 33.",
+   "how": "khy/EditorOpenLock.h: an editor notes its game in <game>/.khy/editor-open.json (process number, dead ones count as free). The Projects page asks: Switch (Save and switch / without saving), Open beside, Cancel; the game open here is not started again.",
+   "purpose": "Changing project never loses work by surprise, and one game is edited in one window.",
+   "source": "EDITOR, tester usability log 19 Dec",
+   "proof": [
+    "engine/src/EditorOpenLock.cpp",
+    "engine/src/modules/EditorProjectsUi.cpp",
+    "tests/test_editor_open_lock.cpp"
+   ],
+   "path": "editor/open-in-editor-asks-before-a-second-editor.md",
+   "words": 12
+  },
+  {
    "id": "editor/opening-a-level-is-no-unsaved-change",
    "title": "Opening a level marked the editor as having an unsaved change",
    "area": "editor",
@@ -11951,6 +12044,33 @@
    "words": 48
   },
   {
+   "id": "editor/the-asset-grid-stays-put-and-names-show-their-end",
+   "title": "The asset grid keeps its order and shows the end of long names",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "assets",
+    "grid",
+    "usability"
+   ],
+   "what": "The grid put the models the game uses first, so placing one moved it to the front and the grid shifted under the mouse: a drag or Place took the wrong model. Long names were cut at their start, so 30 road tiles all read SM_Env_Road_l.",
+   "why": "Tester usability log 19 Dec rows 15, 21, 28, 41.",
+   "how": "EditorBuilderUi: the grid takes the pack rows only (the list view keeps its In this game heading); a tile name too wide loses its pack prefix (SM_Env_), then shows '..' and its end.",
+   "purpose": "What is under the mouse stays under the mouse, and look-alike assets can be told apart at a glance.",
+   "source": "EDITOR, tester usability log 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorBuilderUi.cpp"
+   ],
+   "path": "editor/the-asset-grid-stays-put-and-names-show-their-end.md",
+   "words": 10
+  },
+  {
    "id": "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor",
    "title": "The assistant sends small pictures and saves as it goes; Quit returns to the editor",
    "area": "editor",
@@ -12063,6 +12183,40 @@
    "purpose": "Every proof picture of the editor shows its build and the game's name, both readable.",
    "path": "editor/the-build-line-goes-in-the-status-bar.md",
    "words": 25
+  },
+  {
+   "id": "editor/the-click-that-focuses-the-window-acts",
+   "title": "The click that focuses the editor acts; Esc closes dropdowns; the brush needs its tab",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "input",
+    "sdl",
+    "usability",
+    "undo",
+    "groups",
+    "terrain"
+   ],
+   "what": "The first click often did nothing: SDL drops the click that focuses a window unless SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH. Also Esc left dropdowns open (ImGui needs keyboard nav for it), the terrain brush worked with its tab hidden, Put in group took one of the pick, the filter missed groups, the delete banner stayed after undo.",
+   "why": "Editor usability log rows 1, 4, 8, 17, 18, 36, 37, 42, 45, 46 (tester on the KD editor, 19 Dec).",
+   "how": "Window.cpp sets the click-through hint; DebugUi closes the top non-modal popup on Esc and locks the key for the frame; m_terrainTabShown gates the brush, Esc over the view puts it down; groupPicked; filter by group name; Edit > Undo History; undo/redo write the banner; a picked body's turned box drawn thick; a note when Outlines are off.",
+   "purpose": "A click, a key or a pick always does what it shows, the first time.",
+   "source": "EDITOR, tester usability log 19 Dec (editor-usability-1219.md)",
+   "proof": [
+    "engine/src/backends/sdl/Window.cpp",
+    "engine/src/backends/imgui/DebugUi.cpp",
+    "engine/src/modules/EditorTerrainUi.cpp",
+    "engine/src/modules/EditorShellUi.cpp",
+    "engine/src/modules/EditorViewport.cpp"
+   ],
+   "path": "editor/the-click-that-focuses-the-window-acts.md",
+   "words": 10
   },
   {
    "id": "editor/the-editor-opens-at-1080p",

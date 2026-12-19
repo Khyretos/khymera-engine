@@ -1492,6 +1492,9 @@ private:
     bool m_saveIntoEngine = false;               // the person picked "Save into the engine's files"
     bool m_ownCopyAsked = false, m_askOwnCopy = false;
     bool m_askClose = false; // the close question opens on the next frame
+    // The game this editor has open, claimed for it (khy/EditorOpenLock.h, row 33): Projects > Open in editor in another
+    // editor asks before opening it a second time. Let go at shutdown; empty when none was claimed.
+    std::filesystem::path m_claimedGame;
     std::string m_closeWhy; // why Save and close could not close
     // Sound preview and the .csv table (EditorMediaUi.cpp): the Files list opens them by what a file is.
     bool previewSound(const std::string& path, std::string* error = nullptr);

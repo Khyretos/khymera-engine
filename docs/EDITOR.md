@@ -101,6 +101,16 @@ tab in every project too (File: Projects, **Ctrl+Shift+O**).
 way also has the live link on, so an AI agent can work in it beside you
 ([AGENT_TOOLS.md](AGENT_TOOLS.md)).
 
+Opening a project from an editor that already has a game open asks first:
+**Switch** closes this editor and opens the other in its place (**Save and
+switch** or **Switch without saving** when you have unsaved changes), **Open
+beside** keeps both open, **Cancel** opens nothing. The game this editor has
+open is not started a second time. Each editor notes the game it has open in
+`<game>/.khy/editor-open.json`; opening a game another editor has open says
+so and asks (**Open anyway** or Cancel), because two editors on one game
+overwrite each other's saves. A note left by an editor that crashed counts as
+free.
+
 **New game** (next to the search box) makes a new game from the starter
 template: type a name (lower-case letters, digits and _, like `my_racer`)
 and press **Make**. It copies `games/template` to `games/<name>`, names the

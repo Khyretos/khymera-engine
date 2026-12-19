@@ -1,5 +1,6 @@
 // Credit: see khy/EditorShell.h.
 #include "khy/Isolation.h"
+#include "khy/EditorOpenLock.h"
 #include "khy/modules/EditorModule.h"
 #include "khy/MaterialLibrary.h"
 #include "khy/RuntimeFolder.h"
@@ -93,6 +94,8 @@ void EditorModule::init(Application& app) {
 
 void EditorModule::shutdown() {
     if (!m_app) return;
+    if (!m_claimedGame.empty()) editorlock::release(m_claimedGame);
+    m_claimedGame.clear();
     m_app->window().setCloseGuard({});
     if (m_menuHooked) sourceControlOnClose(); // G151: the session's work kept as a restore point (Git off)
     if (m_menuHooked) {
@@ -1394,6 +1397,10 @@ void EditorModule::setOpen(bool open) {
         m_viewHidden.clear();
     }
     m_open = open;
+    if (open && m_claimedGame.empty()) { // row 33: another editor asks before opening this game too
+        const std::filesystem::path game = currentProjectFolder();
+        if (!game.empty() && editorlock::claim(game)) m_claimedGame = game;
+    }
     studioPlayCheck(); // Play: the Animation Studio's copy is never in the game
     if (!open && wasOpen && m_app) m_app->debugUi().setVisible(m_debugWasVisible);
     if (!open && m_app) {
