@@ -8,7 +8,8 @@
 // true/false a tick box, a whole number or a number a drag, words a text box, {"x","y","z"} three numbers. A change is
 // written to the file at once; the running game's data.load table takes it in (ScriptModule's file watch).
 //
-// <name>.schema.json beside the file, optional, says more per value, by JSON pointer with * for any list item:
+// <name>.schema.json beside the file, optional, says more per value, by JSON pointer with * for any list item (or any
+// part: "/vehicles/*/model" for every vehicle by name):
 //   { "/tools/*/price": { "label": "Price", "tip": "What the shop asks", "min": 0, "max": 500, "unit": "$" },
 //     "/tools/*/model": { "kind": "model" },                     -- a text box that takes a model from the asset browser
 //     "/look/sky":      { "kind": "colour" },                    -- {"x","y","z"} as a colour swatch
@@ -50,6 +51,9 @@ public:
 
     // A JSON pointer with each list index as * ("/tools/2/price" -> "/tools/*/price"), as schema keys are written.
     static std::string schemaKey(const std::string& pointer);
+    // A value's entry in a schema: the key schemaKey gives, else the most exact key whose * stand for any part, so
+    // "/vehicles/*/model" covers every named vehicle too; null for none.
+    static const nlohmann::json* schemaFor(const nlohmann::json& schema, const std::string& pointer);
 
 private:
     struct State {

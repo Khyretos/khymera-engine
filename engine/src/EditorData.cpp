@@ -67,7 +67,45 @@ std::string dataItemName(const nlohmann::json& item, size_t index) {
     return "#" + std::to_string(index + 1);
 }
 
+// Splits a JSON pointer into its parts ("/a/b" -> a, b).
+std::vector<std::string> dataParts(const std::string& pointer) {
+    std::vector<std::string> out;
+    size_t at = 0;
+    while (at < pointer.size()) {
+        const size_t next = pointer.find('/', at + 1);
+        out.push_back(pointer.substr(at + 1, next == std::string::npos ? std::string::npos : next - at - 1));
+        if (next == std::string::npos) break;
+        at = next;
+    }
+    return out;
+}
+
 } // namespace
+
+const nlohmann::json* DataEditor::schemaFor(const nlohmann::json& schema, const std::string& pointer) {
+    if (!schema.is_object()) return nullptr;
+    if (const auto it = schema.find(schemaKey(pointer)); it != schema.end() && it->is_object()) return &*it;
+    // Else the most exact key whose * stand for any part ("/vehicles/*/model" for "/vehicles/Roller/model").
+    const std::vector<std::string> parts = dataParts(pointer);
+    const nlohmann::json* best = nullptr;
+    size_t bestStars = parts.size() + 1;
+    for (const auto& [key, value] : schema.items()) {
+        if (!value.is_object() || key.empty() || key[0] != '/') continue;
+        const std::vector<std::string> pattern = dataParts(key);
+        if (pattern.size() != parts.size()) continue;
+        size_t stars = 0;
+        bool match = true;
+        for (size_t i = 0; i < parts.size() && match; ++i) {
+            if (pattern[i] == "*") ++stars;
+            else match = pattern[i] == parts[i];
+        }
+        if (match && stars < bestStars) {
+            best = &value;
+            bestStars = stars;
+        }
+    }
+    return best;
+}
 
 std::string DataEditor::schemaKey(const std::string& pointer) {
     std::string out;
@@ -161,8 +199,7 @@ std::vector<Prop> DataEditor::props() const {
 
     auto leaf = [&](const std::string& section, const std::string& key, const std::string& pointer, const nlohmann::json& value,
                     const std::string& note) {
-        const nlohmann::json* s = nullptr;
-        if (const auto it = st->schema.find(schemaKey(pointer)); it != st->schema.end() && it->is_object()) s = &*it;
+        const nlohmann::json* s = schemaFor(st->schema, pointer);
         auto field = [&](const char* k) -> const nlohmann::json* {
             if (!s) return nullptr;
             const auto it = s->find(k);

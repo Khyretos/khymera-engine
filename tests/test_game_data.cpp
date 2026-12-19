@@ -106,6 +106,10 @@ TEST(GameData, EditorRowsEditTheFile) {
     };
     ASSERT_TRUE(ed.open(store, "balance"));
     EXPECT_EQ(editor::DataEditor::schemaKey("/tools/12/price"), "/tools/*/price");
+    const nlohmann::json named = nlohmann::json::parse(R"({ "/v/*/model": { "kind": "model" }, "/v/Roller/model": { "label": "R" } })");
+    ASSERT_NE(editor::DataEditor::schemaFor(named, "/v/Bulldozer/model"), nullptr) << "* stands for a name too";
+    EXPECT_EQ(editor::DataEditor::schemaFor(named, "/v/Roller/model")->value("label", ""), "R") << "the exact key first";
+    EXPECT_EQ(editor::DataEditor::schemaFor(named, "/v/Roller/mass"), nullptr);
     std::vector<editor::Prop> rows = ed.props();
     auto row = [&](const std::string& section, const std::string& name) -> editor::Prop* {
         const auto it = std::find_if(rows.begin(), rows.end(), [&](const editor::Prop& p) { return p.section == section && p.name == name; });
