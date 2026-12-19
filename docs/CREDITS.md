@@ -160,7 +160,6 @@ the head. y = b0 x + b1 x[-1] - a1 y[-1].
 ## `engine/include/khy/AutoRig.h`
 
 ```text
-pragma once
 Credit: original (task 60: no source found in the code, docs or notes, so written here): skin weights from the nearest bone segments, smoothed over the surface. Related, not
 the source: Baran and Popovic 2007, "Automatic Rigging and Animation of 3D Characters" (Pinocchio), a fuller method.
 ```
@@ -184,7 +183,6 @@ Frame times, fps, hitches and the per-second rows stay wall time.
 ## `engine/include/khy/BigCrowd.h`
 
 ```text
-pragma once
 Credit: original for the goals, the neighbour grid on the GPU and the rest (task 60: no source found in the code,
 docs or notes, so written here). Related, not known as the source: the uniform-grid neighbour search of Green 2008,
 "Particle Simulation using CUDA" (NVIDIA). The shortest-path tree over the links is Dijkstra's (credit in Hearing.cpp).
@@ -207,7 +205,6 @@ carried between frames (docs/RENDERING_PRINCIPLES.md §1).
 ## `engine/include/khy/BodyClipping.h`
 
 ```text
-pragma once
 Learned from (idea only, no code): capsule physics assets as Unreal's Physics Asset Editor and Unity's Ragdoll Wizard
 make them; closest points of two segments: Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9.
 ```
@@ -215,14 +212,12 @@ make them; closest points of two segments: Ericson 2005, "Real-Time Collision De
 ## `engine/include/khy/BodyShape.h`
 
 ```text
-pragma once
 Credit: idea only (a product feature, no code taken): the Physics Asset capsules of Unreal Engine (Epic Games).
 ```
 
 ## `engine/include/khy/BoneCut.h`
 
 ```text
-pragma once
 A limb cut off, drawn on a skinned body (task 177): the cut bone and everything under it shrink to the cut bone's
 joint, so the skin there closes into the stump (the vertices weighted to the cut bones meet at the joint; those
 shared with the bone above taper into it). The loose piece is a second copy of the same model drawn the other way
@@ -239,14 +234,12 @@ source taken).
 ## `engine/include/khy/BreakGraph.h`
 
 ```text
-pragma once
 Credit: idea only (no code taken): the support graph of NVIDIA Blast (https://github.com/NVIDIAGameWorks/Blast, its own licence) and Unreal Chaos geometry collections.
 ```
 
 ## `engine/include/khy/BreakableBake.h`
 
 ```text
-pragma once
 Credit: original (written here for G331; no outside source: the file keeps the engine's own breakable state).
 BreakableBake: a baked wreck, breakables kept in a file as they lie and rebuilt from it (G331, Kees's KD house:
 the meteorite's aftermath was simulated at every start; now the editor's "Bake wreck" or Lua breakable.save
@@ -255,8 +248,6 @@ writes it once and breakable.load puts it back, asleep, piece for piece).
 The file is JSON (levels/<name>.json by default): a list of breakables, each with its pieces and every cut made
 since (RigidFracture, hulls and faces as base64 floats), each bond's health, the bodies its pieces are in and where
 they are, which the world holds, the joints still holding and how it is drawn (colours, model pictures).
-include "khy/RigidBreakables.h"
-include "khy/ScriptBreakables.h"
 ```
 
 ## `engine/include/khy/BreakablePin.h`
@@ -277,7 +268,6 @@ breakable.pin / breakable.pinned / breakable.unpin (ScriptBreakables.cpp).
 ## `engine/include/khy/CameraRig.h`
 
 ```text
-pragma once
 Learned from, written anew (nothing copied):
 - Catmull, Rom 1974, "A Class of Local Interpolating Splines" (Computer Aided Geometric Design, Academic Press): the
   Catmull-Rom spline for camera paths and hair curves.
@@ -307,7 +297,6 @@ model-space way the body walks (unit, flat; zero = the model's forward).
 ## `engine/include/khy/ChargedStrike.h`
 
 ```text
-pragma once
 A charged strike (Kees 2026-11-28: "the longer you hold it, the farther it goes behind ... you release on the sweet
 spot, which means extra damage, or else you release it just with a lot of force"): hold the button to charge, the
 arm or the tool winds back further the longer it is held, and letting go strikes with a force that grows with the
@@ -435,7 +424,6 @@ in memory (10752 cells of 128 entries: 5.5 MB of light lists instead of 9.4 MB).
 ## `engine/include/khy/CombatTargeting.h`
 
 ```text
-pragma once
 Credit: idea only (the freeflow combat of the Batman: Arkham games, where the stick picks the next enemy and the hero steps to them; the lock-on
 of the Souls games). Our own rule, written from the description, nothing taken from either game (task 184).
 
@@ -448,13 +436,11 @@ and a test all use the same rule (docs/COMBAT.md "Targeting").
     next enemy in that direction.
   - approach(): the turn and the step to the chosen enemy, within the body: it turns no faster than turnRate and steps no faster than
     stepSpeed, and an enemy out of reach is only faced (no teleport, no sliding past a person's running speed).
-include "khy/Combat.h"
 ```
 
 ## `engine/include/khy/ConvexPieces.h`
 
 ```text
-pragma once
 A concave mesh cut into a few convex pieces for a moving body's collision (a hollow container, a vase): each piece is
 the points of one group of the mesh's triangles, and the physics wraps each in a convex hull
 (RigidWorld::Shape::Compound). A simple, fast stand-in for V-HACD / CoACD: the biggest piece is cut in two along its
@@ -464,19 +450,16 @@ at the top stays open. Collision benchmark (Kees 2026-11-28, "why collision shap
 Credit (idea only, nothing copied): approximate convex decomposition, Mamou & Ghorbel 2009 (V-HACD,
 https://github.com/kmammou/v-hacd) and Wei et al. 2022 (CoACD, https://github.com/SarahWeiii/CoACD); this keeps only
 "several hulls instead of one" and cuts by bounding boxes, not by a concavity measure.
-include <glm/glm.hpp>
 ```
 
 ## `engine/include/khy/Csg.h`
 
 ```text
-pragma once
 Solid modelling with polygons (task 158-39): join, cut and overlap closed shapes, the way a blockout carves a door out
 of a wall. A solid is a list of flat convex polygons facing out. The cut uses BSP trees built from the polygons: the
 method of Thibault and Naylor, "Set operations on polyhedra using binary space partitioning trees" (SIGGRAPH 1987), in
 the compact form of Evan Wallace's csg.js (MIT licence, github.com/evanw/csg.js); this is our own C++ of it.
 Pure maths: no renderer.
-include <glm/glm.hpp>
 ```
 
 ## `engine/include/khy/DepGraph.h`
@@ -611,7 +594,6 @@ descriptions; no code is taken from anywhere.
 ## `engine/include/khy/DroneCamera.h`
 
 ```text
-pragma once
 Learned from, written anew (nothing copied): Fiedler 2004, "Fix Your Timestep!" (https://gafferongames.com/post/fix_your_timestep/).
 ```
 
@@ -687,7 +669,6 @@ as lock-and-key graphs, the "Zelda dungeon" shapes) and Ron Gilbert's puzzle dep
 ## `engine/include/khy/DungeonTheme.h`
 
 ```text
-pragma once
 Credit: the idea of five corridor cell types (dead end, hallway, corner, junction, all-way) that a
 theme maps to pieces is catprisbrey/timchi_maze_generation (MIT, github.com/catprisbrey); the idea
 that a generator emits abstract markers (ground, wall, door, corridor straight/corner/T/cross, light,
@@ -701,7 +682,6 @@ Gumin 2016).
 ## `engine/include/khy/EditorEdits.h`
 
 ```text
-pragma once
 Learned from (ideas only, no code copied): Godot's node tree and Camera3D.current
 (https://docs.godotengine.org/en/stable/classes/class_node3d.html,
 https://docs.godotengine.org/en/stable/classes/class_camera3d.html): nesting and the scene's camera kept with the scene.
@@ -710,14 +690,12 @@ https://docs.godotengine.org/en/stable/classes/class_camera3d.html): nesting and
 ## `engine/include/khy/EditorShell.h`
 
 ```text
-pragma once
 Credit: idea only (no code taken): the editor's look and layout follow Godot Engine's editor (https://godotengine.org, MIT): scene tree, inspector sections, project list.
 ```
 
 ## `engine/include/khy/EnemyBrain.h`
 
 ```text
-pragma once
 Credit: idea only (the "attack token" rule of crowd combat games, where only one or two enemies strike at once while the rest circle; the
 patrol / alert / chase / flee loop of stealth and action games). Our own state machine, written from the description (task 185).
 
@@ -732,13 +710,11 @@ sets of numbers, and difficulty is how fast it reads a swing and how often it re
   comes back; without a leg it crawls away
 
 AttackTokens: only a few enemies of a team strike at once (default 2); the rest circle until a token is free.
-include "khy/Combat.h"
 ```
 
 ## `engine/include/khy/EnvMap.h`
 
 ```text
-pragma once
 Learned from, written anew (nothing copied):
 - Karis 2013, "Real Shading in Unreal Engine 4" (SIGGRAPH 2013, Physically Based Shading course): GGX importance
   sampling of the half vector, prefiltered environment levels per roughness.
@@ -748,7 +724,6 @@ Learned from, written anew (nothing copied):
 ## `engine/include/khy/FaceRig.h`
 
 ```text
-pragma once
 Credit: original for the lip-sync rule (the jaw follows loudness, a new vowel about every 110 ms;
 task 60: no source found in the code, docs or notes, so written here).
 The expression names follow Apple ARKit's blend shapes, VRM 1.0 (MIT) and the Oculus visemes: names only, no code.
@@ -757,7 +732,6 @@ The expression names follow Apple ARKit's blend shapes, VRM 1.0 (MIT) and the Oc
 ## `engine/include/khy/Felling.h`
 
 ```text
-pragma once
 Credit: original (written here for task 180). The hinge holds while the bending stress it can take, strength * I / c
 (I the second moment of area of the wood left, c its reach from the bending axis), meets the tree's weight times its
 lean: plain beam bending, as in Gere and Timoshenko 1997, "Mechanics of Materials". The notch and hinge follow how
@@ -775,13 +749,11 @@ stays ... each is just a determined amount of volume"). Plan: research/souls-dun
   if (r.falls) { const khy::FallStart f = tree.fall(); ... }       // a hinge at f.pivot about f.axis
 
 khy/FellingWorld.h puts this into a physics world and the model module; Lua: felling.* (docs/api/lua/felling.yaml).
-include "khy/ModelAsset.h"
 ```
 
 ## `engine/include/khy/FellingWorld.h`
 
 ```text
-pragma once
 Credit: original (written here for task 180; no outside source). The physics: khy/Felling.h.
 Trees that can be felled in a game (task 180 step 1): khy/Felling.h's notch and hinge, with the tree's own model
 cut into a stump and a top drawn in its place, and the top falling in the physics world on a hinge that tears.
@@ -793,8 +765,6 @@ cut into a stump and a top drawn in its place, and the top falling in the physic
 
 The tree's own collider (if its game gave it one) is the game's: take it away when the tree falls (onFall).
 Lua: felling.* (khy/ScriptFelling.h).
-include "khy/Felling.h"
-include "khy/RigidWorld.h"
 ```
 
 ## `engine/include/khy/FluidSpray.h`
@@ -872,7 +842,6 @@ How the depth is smoothed (engine/shaders/fluid_blur.comp).
 ## `engine/include/khy/FractureModes.h`
 
 ```text
-pragma once
 Learned from Sellán, Luong, Mattos Da Silva, Ramakrishnan, Yang and Jacobson, "Breaking Good: Fracture Modes for
 Realtime Destruction" (ACM TOG 42(1), 2023; arXiv 2111.05249), written anew (their code: libigl/gpytoolbox; idea
 only, nothing copied). What is the same: the fracture modes of an object are its lowest-energy ways of coming apart,
@@ -890,7 +859,6 @@ weak; the projection wears down the bonds across the faults (RigidFracture::dama
 ## `engine/include/khy/GameRules.h`
 
 ```text
-pragma once
 Credit: original (no outside source): a table of plain comparisons of named numbers that a server checks a client's claims against
 (docs/ANTI_CHEAT.md "Game rules"); our own design.
 ```
@@ -1010,7 +978,6 @@ Hierarchical Z: Greene, Kass and Miller, "Hierarchical Z-Buffer Visibility" (SIG
 ## `engine/include/khy/Hitboxes.h`
 
 ```text
-pragma once
 Learned from (textbook): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9: closest points of two segments. Idea only, no code taken.
 ```
 
@@ -1031,7 +998,6 @@ kind of hit, so each game tunes its own (Chaos Buddies goofy and loud, Kreative 
 ## `engine/include/khy/ImpactFracture.h`
 
 ```text
-pragma once
 ImpactFracture: pieces cut where an object is hit, at run time (task 144,
 docs/BREAKABLES.md "Real fracture: cut where it is hit").
 
@@ -1052,7 +1018,6 @@ Learned from, written anew (nothing copied):
   don't fracture again. Their boundary-element solve itself takes
   seconds a hit, far over a game's frame, so only these estimates are
   used here: they size and turn the pattern.
-include <glm/glm.hpp>
 ```
 
 ```text
@@ -1129,14 +1094,12 @@ bone and frame, no allocations after the first frame.
 ## `engine/include/khy/InteriorColor.h`
 
 ```text
-pragma once
 Credit: idea only (a product feature, no code taken): the "inner material" of RayFire's fracture tools.
 ```
 
 ## `engine/include/khy/Isosurface.h`
 
 ```text
-pragma once
 Isosurface: turns one chunk of a khy::voxel::Field into triangles
 (docs/VOXELS.md, docs/PROCEDURAL_WORLDS.md phase P1, task 164). Four
 meshers, one per look; each reads the chunk's points plus two on every
@@ -1163,13 +1126,11 @@ side, so two chunks build the same vertices where they meet, bit for bit
 
 Pure functions of the samples (no renderer, no physics): tested headless
 in tests/test_voxels.cpp.
-include "khy/VoxelField.h"
 ```
 
 ## `engine/include/khy/JigglePhysics.h`
 
 ```text
-pragma once
 Learned from, written anew (nothing copied):
 - Jakobsen 2001, "Advanced Character Physics" (GDC 2001, IO Interactive): Verlet points kept by distance constraints.
 - Mueller, Heidelberger, Teschner, Gross 2005, "Meshless Deformations Based on Shape Matching" (SIGGRAPH 2005):
@@ -1185,7 +1146,6 @@ started from `q`. Exposed for tests.
 ## `engine/include/khy/JumpArms.h`
 
 ```text
-pragma once
 Arms in the air (G108, task 241): the free mannequin's jump clips (UAL 1 Jump_Start, Jump_Loop) hold both arms
 straight out to the side at shoulder height (measured: the hand 0.48 m out from the shoulder and level with it),
 which reads as a T-pose while the character is off the ground. lowerArmsInAir turns each upper arm down about the
@@ -1193,8 +1153,6 @@ body's forward axis until the hand is at least `downDegrees` below the shoulder'
 and wrist; an arm already lower is left as it is. 52 degrees: Chaos Buddies' own jump arms (38 degrees from hanging down).
 
 Credit: original.
-include "khy/AnimRig.h"
-include "khy/ModelAsset.h"
 ```
 
 ## `engine/include/khy/LdtkMap.h`
@@ -1224,7 +1182,6 @@ Credit: idea only (no code taken): Valve's Hammer func_instance with $ replace f
 ## `engine/include/khy/LightProbes.h`
 
 ```text
-pragma once
 Learned from, written anew (nothing copied):
 - Majercik, Guertin, Nowrouzezahrai, McGuire 2019, "Dynamic Diffuse Global Illumination with Ray-Traced Irradiance
   Fields" (JCGT 8(2)): probes that keep how far their rays went, the visibility weighting of the eight nearest probes.
@@ -1344,7 +1301,6 @@ on (a roof), when there is room; 0 = no stepping off at the top. A ladder stood 
 ## `engine/include/khy/LowGap.h`
 
 ```text
-pragma once
 Low gaps (task G120, Kees 2026-11-26): how a character gets through an opening lower than itself.
 
 Kees's design: forward rays from the front of the head, the middle of the torso, the hips and the knees
@@ -1390,7 +1346,6 @@ one around (the editor does) rather than making one per check.
 ## `engine/include/khy/MachineDoc.h`
 
 ```text
-pragma once
 Credit: hierarchical states, parallel (orthogonal) regions and history are D. Harel 1987, "Statecharts: a
 visual formalism for complex systems" (Science of Computer Programming 8(3), doi:10.1016/0167-6423(87)90035-9);
 the behaviour tree conditions and blackboard are M. Colledanchise and P. Ogren 2018, "Behavior Trees in Robotics
@@ -1401,7 +1356,6 @@ The State Machine panel shows machines that are running; this is the other half:
 state by state and transition by transition, checks after every edit and saves. Every edit is validated by
 building the machine; one that would make it invalid is refused with the reason and changes nothing.
 No ImGui here, so it is tested by itself (tests/test_machine_doc.cpp).
-include "khy/StateMachine.h"
 ```
 
 ## `engine/include/khy/Mantle.h`
@@ -1426,7 +1380,6 @@ load and save. Pure math, deterministic, no GPU: tests/test_mantle.cpp.
 ## `engine/include/khy/MaterialGraph.h`
 
 ```text
-pragma once
 Material graph (task 220b, docs/MATERIAL_GRAPH.md): a surface's look built from nodes on the editor's node graph, in
 the way of Substance Designer, Blender's shader nodes or Unreal's material editor, saved as data and baked to the
 texture maps the engine's PBR shading already reads (albedo, normal, roughness, metallic, emission).
@@ -1448,13 +1401,11 @@ fade curve; Steven Worley, "A Cellular Texture Basis Function" (SIGGRAPH 1996) f
 tileable-noise idea (wrapping the lattice at the period) as in Inigo Quilez's articles (iquilezles.org); Mark Jarzynski
 and Marc Olano, "Hash Functions for GPU Rendering" (JCGT 2020) for the PCG hash; the Sobel operator for normals from
 height, as in every normal-map tool; Wavefront MTL's PBR extension (Clara.io, 2015) for the .mtl keys.
-include "khy/NodeGraph.h"
 ```
 
 ## `engine/include/khy/MediaInfo.h`
 
 ```text
-pragma once
 What a sound or picture file is, read from its header alone (nothing decoded): the editor's Inspector tables for a
 sound (codec, sample rate, channels, bit rate, length, file type) and a picture (format, size, bit depth, alpha,
 mip levels), E4 of Kees's b68 editor review.
@@ -1472,9 +1423,6 @@ headers and the Xing/Info tag (http://www.mp3-tech.org/programmer/frame_header.h
 (https://registry.khronos.org/KTX/specs/2.0/ktxspec.v2.html), DDS (Microsoft DDS_HEADER), PSD (Adobe Photoshop File
 Formats Specification), TIFF 6.0 and OpenEXR (https://openexr.com/en/latest/OpenEXRFileLayout.html); and Unity's and
 Godot's import inspectors, which show the same facts beside the preview.
-include <cstdint>
-include <string>
-include <vector>
 ```
 
 ## `engine/include/khy/MissionGrammar.h`
@@ -1550,14 +1498,12 @@ When a check fails the next seed is tried. Pure CPU, no GPU, no window.
 ## `engine/include/khy/Mocap.h`
 
 ```text
-pragma once
 Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
 ```
 
 ## `engine/include/khy/ModelFaceCut.h`
 
 ```text
-pragma once
 Cutting faces out of a model's material into a material of their own (a car's windows painted into the body's
 atlas): the faces whose texture corners all lie in a rectangle of the atlas (and, when given, whose middle is in a
 box in the model's space) move to a new mesh part with a new material, a copy of the one they came from under a
@@ -1578,13 +1524,11 @@ probeUvCells lists where a material's faces sit on the atlas, to find the window
 (KHY_UV_PROBE=<part of the model's name> logs it as the model loads).
 Learned from: Unity's and Godot's submesh-per-material import, and selecting faces by UV island in Blender's UV
 editor. Credit: idea only (nothing copied).
-include "khy/ModelAsset.h"
 ```
 
 ## `engine/include/khy/ModelMaterialOverrides.h`
 
 ```text
-pragma once
 A game's own changes to the materials inside its model files (the Material Editor, docs/EDITOR.md "The Material
 Editor"): colour, metallic, roughness, glow, the texture maps, alpha test and opaque, per model and material name,
 kept in model_materials.json in the game's folder. The model file itself is never written: the change is laid over
@@ -1600,7 +1544,6 @@ Learned from (ideas only, no code copied): Godot's external materials for an imp
 "Use External", https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_3d_scenes/import_configuration.html)
 and Unity's material remapping on a model importer (https://docs.unity3d.com/Manual/FBXImporter-Materials.html):
 the source file stays as it came, the game keeps what it changed beside it, by material name.
-include "khy/ModelAsset.h"
 ```
 
 ## `engine/include/khy/MotionBlur.h`
@@ -1665,7 +1608,6 @@ quaternion log/exp per limited bone a frame. tests/test_motion_limits.cpp.
 ## `engine/include/khy/MotionMatching.h`
 
 ```text
-pragma once
 Motion matching (task 46d, docs/MOTION_MATCHING.md): instead of a graph of states and blends that says which clip plays
 when, every frame of a set of clips goes into a database with a few numbers that describe it: where the feet are and
 how fast they move, how fast the hips move, and where the character will be (and face) a third, two thirds and one
@@ -1686,14 +1628,11 @@ The learned part of Holden et al. (networks that replace the database) is not us
 search directly (a few thousand frames, well under a tenth of a millisecond).
 
 Pure CPU and deterministic, like khy::AnimPlayer: no clocks, no randomness, so it runs in replays and on a server.
-include "khy/Animator.h"
-include "khy/Inertialization.h"
 ```
 
 ## `engine/include/khy/MotionVerifier.h`
 
 ```text
-pragma once
 Credit: original (no outside source): the checks are written from Kees's request (2026-11-23, quoted below); the numbers they test
 are the engine's own limits (khy/AnimEdits.h, khy/MotionLimits.h).
 Procedural animation verifier (Kees 2026-11-23: "a verification tool of testing the situation it is
@@ -1725,7 +1664,6 @@ and through runLocomotionScenario below; engine/src/animation/procedural/README.
 ## `engine/include/khy/MotionWarp.h`
 
 ```text
-pragma once
 Credit: idea only (a product feature, no code taken): Unreal Engine's Motion Warping and its Game Animation Sample (Epic Games).
 ```
 
@@ -1825,7 +1763,6 @@ tests/test_particle_fluid.cpp.
 ## `engine/include/khy/PathTrace.h`
 
 ```text
-pragma once
 The path-traced reference view (task 68b, docs/PATH_TRACE.md): a developer switch that replaces the real-time picture
 with a path-traced one of the same scene, built up over frames while the camera holds still, as ground truth for
 look checks ("is the real-time light right?"). Never for games: it is slow on purpose and only the editor and
@@ -1846,7 +1783,6 @@ for the PCG hash that seeds each pixel's random numbers.
 ## `engine/include/khy/PlayBlocks.h`
 
 ```text
-pragma once
 Credit: original (no outside source): the Simple mode palette and the bat, from Kees's play-to-make design (docs/PLAY_TO_MAKE.md); pure
 logic with no outside technique.
 ```
@@ -1854,7 +1790,6 @@ logic with no outside technique.
 ## `engine/include/khy/PoseCheck.h`
 
 ```text
-pragma once
 Credit: original (no outside source): the checks are written from Kees's request (D-51, 2026-11-18, quoted below); the numbers they
 test are the engine's own khy::ArmLimits.
 ```
@@ -1862,7 +1797,6 @@ test are the engine's own khy::ArmLimits.
 ## `engine/include/khy/PoweredRagdoll.h`
 
 ```text
-pragma once
 A powered ragdoll for a fighter (task 196): hits land on the body part they touch, a
 balance controller decides what the whole body does, a limp body keeps some muscle tone,
 and a fallen body gets up by itself. Pure CPU, physics-agnostic: it says what to drive
@@ -1913,8 +1847,6 @@ body lies (face up: toward the feet; face down: toward the head); the targets ea
 lying bodies to it over riseSeconds while the muscles come back from tone to full and the
 pelvis and chest are lifted (the balance assist). The bodies keep colliding with the floor,
 so nothing goes through it.
-include "khy/ProceduralAnim.h"
-include "khy/Ragdoll.h"
 ```
 
 ## `engine/include/khy/ProbeTransfer.h`
@@ -2035,7 +1967,6 @@ research (docs: research/impact-physics.md 8.3): 9 mm through a 2 mm container w
 ## `engine/include/khy/Ragdoll.h`
 
 ```text
-pragma once
 Credit: original (task 60: no source found in the code, docs or notes, so written here). The joint limits (back 25/15/15 degrees, neck 45/35/20, legs mostly forward and back)
 and the spring-driven joints were set by hand from how far a body bends. Related, not known as the source: the
 ragdoll sample of Jolt Physics (MIT, https://github.com/jrouwe/JoltPhysics) uses limits of the same kind.
@@ -2044,7 +1975,6 @@ ragdoll sample of Jolt Physics (MIT, https://github.com/jrouwe/JoltPhysics) uses
 ## `engine/include/khy/Random.h`
 
 ```text
-pragma once
 Learned from, written anew (nothing copied):
 - Steele, Lea, Flood 2014, "Fast Splittable Pseudorandom Number Generators" (OOPSLA 2014): splitmix64.
 - O'Neill 2014, "PCG: A Family of Simple Fast Space-Efficient Statistically Good Algorithms for Random Number Generation"
@@ -2146,7 +2076,6 @@ crack faces, hulls that overlap a little).
 ## `engine/include/khy/RigidWorld.h`
 
 ```text
-pragma once
 Credit: uses Jolt Physics as a library (https://github.com/jrouwe/JoltPhysics, MIT), which Horizon Forbidden West and Godot 4 use too.
 ```
 
@@ -2315,7 +2244,6 @@ every frame. This is the CPU copy and the tests' reference; the shader
 ## `engine/include/khy/ScriptRagdoll.h`
 
 ```text
-pragma once
 Credit: original (no outside source): the Lua binding of khy::PoweredRagdoll (its credits are in khy/PoweredRagdoll.h) and of the
 ragdoll physics interface; plain glue, no technique of its own.
 ScriptRagdoll: powered ragdolls for Lua, ragdoll.* (task 196, khy/PoweredRagdoll.h).
@@ -2331,28 +2259,21 @@ motors). Every frame (after Think) each physical body is driven toward its clip 
 stepped, laid limp with muscle tone or got up, and skinned from the bodies. Joint tuning (rest
 bend, tone, stiffness, limits) comes from assets/ragdoll/<name>.ragdoll.json (the editor's
 Ragdoll panel writes it) and ragdoll.setJoint. docs/COMBAT.md "Hit reactions".
-include "khy/Equipment.h"
-include "khy/PoweredRagdoll.h"
-include "khy/Ragdoll.h"
-include "khy/RagdollBumps.h"
 ```
 
 ## `engine/include/khy/ScriptStateMachine.h`
 
 ```text
-pragma once
 Credit: hierarchical states, parallel (orthogonal) regions and history are D. Harel 1987, "Statecharts: a
 visual formalism for complex systems" (Science of Computer Programming 8(3), doi:10.1016/0167-6423(87)90035-9);
 the behaviour tree conditions and blackboard are M. Colledanchise and P. Ogren 2018, "Behavior Trees in Robotics
 and AI: An Introduction" (arXiv:1709.00084). Idea only, nothing copied.
 ScriptStateMachine: the state machines Lua scripts and node graphs run with fsm.* (docs/STATE_MACHINES.md).
-include "khy/StateMachine.h"
 ```
 
 ## `engine/include/khy/ShaderInfo.h`
 
 ```text
-pragma once
 What a GLSL shader takes, read from its source (the Material Editor's Shaders tab, docs/EDITOR.md): its stage, the
 files it includes, and every parameter with its set and binding: push constants and uniform blocks with their
 fields, storage buffers, samplers and images, inputs and outputs by location, and specialisation constants. Each
@@ -2365,9 +2286,6 @@ is listed once per branch.
 Learned from (ideas only): Godot's shader editor, which lists a shader's uniforms as editable parameters
 (https://docs.godotengine.org/en/stable/tutorials/shaders/shader_reference/shading_language.html#uniforms), and
 Unity's shader Inspector, which shows a shader's properties (https://docs.unity3d.com/Manual/class-Shader.html).
-include <string>
-include <utility>
-include <vector>
 ```
 
 ## `engine/include/khy/ShadingRate.h`
@@ -2385,7 +2303,6 @@ never. Strength does not change it: an edge shows at any strength.
 ## `engine/include/khy/ShadowMap.h`
 
 ```text
-pragma once
 Learned from, written anew (nothing copied):
 - Reeves, Salesin, Cook 1987, "Rendering Antialiased Shadows with Depth Maps" (SIGGRAPH 1987): percentage-closer filtering.
 - Engel 2006, "Cascaded Shadow Maps" (ShaderX5, chapter 4.1) and Dimitrov 2007, "Cascaded Shadow Maps"
@@ -2395,7 +2312,6 @@ Learned from, written anew (nothing copied):
 ## `engine/include/khy/ShapeFit.h`
 
 ```text
-pragma once
 Credit: A. Ganeshan, M. Gadelha, T. Groueix, Z. Chen, S. Chaudhuri, V. Kim, W. Yifan, D. Ritchie (2025), "Residual Primitive Fitting of 3D Shapes
 with SuperFrusta" (and its supplementary): the primitive (a rounded cross-section that tapers along an axis, with a dilation) and the "fit one, take it
 away, fit what is left" loop. The rounded-rectangle distance is the usual 2D rounded box (Inigo Quilez, "2D distance functions", 2018; idea only, written here). Learned and reimplemented, not copied: this is a plain voxel search, with no learned part (task 183).
@@ -2413,14 +2329,11 @@ How it works: the mesh is filled into a grid (a ray through each column counts t
 seeds a part: its region's main axes give the box, then a coordinate search moves, sizes, turns, rounds and tapers it to cover the solid and spill
 as little as possible. Its voxels are taken away and the next seed is looked for in what is left, until enough is covered. A mesh with holes or
 open sides is filled from the outside instead (khy::SolidGrid, G815): what the faces shut in is its solid. Pure maths: no renderer, no physics (tests/test_shape_fit.cpp).
-include <glm/glm.hpp>
-include <glm/gtc/quaternion.hpp>
 ```
 
 ## `engine/include/khy/ShellTets.h`
 
 ```text
-pragma once
 ShellTets: a hollow thing's wall as tetrahedra, cut into flat pieces along its surface (a cardboard box, a vase, a
 plastic barrel), for khy::makeRigidFracture. Physics research 8.2: shell fracture is a pattern on the surface pushed
 through the wall, not a block of voxels (whose 3 cm steps showed on cardboard as slats).
@@ -2435,7 +2348,6 @@ nearest seed, borders smoothed so they don't zig-zag.
 
   khy::ShellCut cut = khy::shellTets(points, indices, 0.005f, 0.15f, 60, 1);
   auto fracture = khy::makeRigidFracture(cut.mesh, cut.chunkOfTet, 400.0f, 0.001f);
-include "khy/TetMeshAsset.h"
 ```
 
 ## `engine/include/khy/Sky.h`
@@ -2566,7 +2478,6 @@ tests pass and the stairs proof has 868 squat frames (927 before the rework).
 ## `engine/include/khy/StateMachine.h`
 
 ```text
-pragma once
 Credit: hierarchical states, parallel (orthogonal) regions and history are D. Harel 1987, "Statecharts: a
 visual formalism for complex systems" (Science of Computer Programming 8(3), doi:10.1016/0167-6423(87)90035-9);
 the behaviour tree conditions and blackboard are M. Colledanchise and P. Ogren 2018, "Behavior Trees in Robotics
@@ -2576,7 +2487,6 @@ and AI: An Introduction" (arXiv:1709.00084). Idea only, nothing copied.
 ## `engine/include/khy/SteamAudioSpatializer.h`
 
 ```text
-pragma once
 Learned from, uses as a library:
 - Steam Audio (Valve, https://github.com/ValveSoftware/steam-audio, Apache-2.0): HRTF rendering, loaded at run time; the
   Intel IPP inside the binary is under Intel's own licence (docs/DEPENDENCIES.md).
@@ -2619,7 +2529,6 @@ Give solve() a budget per frame and keep calling until converged.
 ## `engine/include/khy/SwordForm.h`
 
 ```text
-pragma once
 The sword form: a one-handed sword's guard and cuts as hand paths, for a body whose clips swing a
 sword badly (Kees 2026-11-26, the dungeon spar: the guard held the sword inward, "if somebody kicks the
 person, he could cut himself"; the cuts made "some weird backhand swing" and "a very strange double
@@ -2642,15 +2551,11 @@ out) and turns the hand so the blade points along the key and its edge leads the
 Credit: original. The guard and the cut lines follow the common names of the longsword's and the
 one-handed sword's basic guards and cuts (middle guard; the forehand diagonal, the reverse cut, the
 vertical cut and the thrust); no source's numbers are copied.
-include "khy/AnimRig.h"
-include "khy/Combat.h"
-include "khy/ModelAsset.h"
 ```
 
 ## `engine/include/khy/Taa.h`
 
 ```text
-pragma once
 Learned from, written anew (nothing copied):
 - Karis 2014, "High Quality Temporal Supersampling" (SIGGRAPH 2014, Advances in Real-Time Rendering in Games):
   jittered projection, reprojection through the depth, history clipped to the neighbourhood in YCoCg.
@@ -2725,7 +2630,6 @@ docs/ASSETS.md): their mips are already made. Others load whole, as before.
 ## `engine/include/khy/TextureStyle.h`
 
 ```text
-pragma once
 Stylised textures (docs/RENDERING_PRINCIPLES.md "Stylised textures"): photo textures (CC0 scans) made flatter and
 more cartoony so they sit with low-poly art (Synty). Kees 2026-11-29: "a little bit cel-shaded or cartoony, a
 little bit flatter". Done once when a picture is loaded, so it costs nothing per frame and works for every shader
@@ -2739,7 +2643,6 @@ with the original.
 
 Credit: Kuwahara filter, M. Kuwahara et al. 1976, https://en.wikipedia.org/wiki/Kuwahara_filter (learned from the
 description, our own code); posterise and tint are the usual image-editor operations.
-include <glm/glm.hpp>
 ```
 
 ## `engine/include/khy/TiledMap.h`
@@ -2758,7 +2661,6 @@ image and group layers; properties; tile animations.
 ## `engine/include/khy/ToneMap.h`
 
 ```text
-pragma once
 Learned from, written anew (nothing copied):
 - Narkowicz 2016, "ACES Filmic Tone Mapping Curve" (https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/, published as a formula, no licence stated).
 - Reinhard, Stark, Shirley, Ferwerda 2002, "Photographic Tone Reproduction for Digital Images" (SIGGRAPH 2002).
@@ -2768,7 +2670,6 @@ Learned from, written anew (nothing copied):
 ## `engine/include/khy/TreeGrowth.h`
 
 ```text
-pragma once
 Trees grown, not copied (Kees 2026-12-05: "check if any of these tips help with algorithms" for world building).
 
 Space colonisation: points marking free space fill the crown; each step every point pulls the tree node nearest to it
@@ -2780,7 +2681,6 @@ cross-sections of everything above it, r^n = r1^n + r2^n.
 Learned from, written anew (nothing copied): Runions, Lane and Prusinkiewicz, "Modeling Trees with a Space
 Colonization Algorithm", Eurographics Workshop on Natural Phenomena 2007; Shinozaki, Yoda, Hozumi and Kira, "A
 quantitative analysis of plant form: the pipe model theory", Japanese Journal of Ecology 14 (1964). Both shared by Kees.
-include "khy/ModelAsset.h"
 ```
 
 ## `engine/include/khy/TwoHandTool.h`
@@ -2824,7 +2724,6 @@ ignored, and Jolt's motorcycle controller keeps it upright and leans it into tur
 ## `engine/include/khy/VehicleCage.h`
 
 ```text
-pragma once
 A car body on a cage that bends like sheet metal (task 200, step 2; step 1 is khy/VehicleFlex.h). Kees 2026-11-15:
 "crashes do not dent like metal". Step 1 pressed each dent into the drawn body by itself; here the body rides on a
 coarse cage of tetrahedra filling it (khy::voxelizeToTets, 0.3 m cells), and a hit pushes the cage: the push spreads
@@ -2872,7 +2771,6 @@ through (a, transmittance). The CPU copy of engine/shaders/volumetric_integrate.
 ## `engine/include/khy/VoronoiFracture.h`
 
 ```text
-pragma once
 Learned from, written anew (nothing copied):
 - Voronoi 1908, "Nouvelles applications des parametres continus a la theorie des formes quadratiques"
   (Journal fuer die reine und angewandte Mathematik 133): the diagram itself.
@@ -2884,7 +2782,6 @@ Learned from, written anew (nothing copied):
 ## `engine/include/khy/VoxelLod.h`
 
 ```text
-pragma once
 VoxelLod: smooth voxel ground meshed coarser far away, without cracks where a coarse block meets a
 finer one (docs/PROCEDURAL_WORLDS.md phase P2, docs/VOXELS.md "Far ground").
 
@@ -2898,8 +2795,6 @@ pulled in by `transitionWidth` to make room (his section 4.4). Two blocks that m
 vertex bit for bit, the same as Isosurface's chunks do.
 
 Pure function of the field's samples (no renderer, no physics): tests/test_voxel_lod.cpp.
-include "khy/Isosurface.h"
-include "khy/VoxelField.h"
 ```
 
 ## `engine/include/khy/VoxelTets.h`
@@ -2945,7 +2840,6 @@ and pathway costs) and the grown-obstacle walkable grid of navmesh builders (Mon
 ## `engine/include/khy/WeaponForm.h`
 
 ```text
-pragma once
 The weapon form: a weapon style's ready stance and its four basic attacks (thrust, overhead, from the
 left, from the right) as data, aimed where the fighter points, on the whole body: both hands on the
 weapon, the chest wound up and unwound, the feet in a fighting stance that steps with the cut.
@@ -2973,10 +2867,6 @@ from guard to guard through the long point, the weapon moving before the body ("
 the edge in the plane of the cut, the passing step on the side the cut comes from. The numbers are our
 own, measured from the videos (docs/WEAPON_FORMS.md); no source's text or code is copied.
 Hips before chest: the proximal-to-distal sequence (Leenen et al. 2022), as khy/TwoHandTool.h.
-include "khy/AnimRig.h"
-include "khy/BodyContact.h"
-include "khy/Combat.h"
-include "khy/ModelAsset.h"
 ```
 
 ## `engine/include/khy/Wfc.h`
@@ -3054,7 +2944,6 @@ postQuit and a terminal's Ctrl+C are not asked.
 ## `engine/include/khy/WorldSigns.h`
 
 ```text
-pragma once
 Credit: original (no outside source): signs that hang at a point, face the camera and fade with distance, drawn with the UI; no
 outside technique.
 Signs in the world (task 220): a title and a line of text that hang at a point in the scene, face the camera and
@@ -3068,7 +2957,6 @@ Drawn with the players' UI (RmlUi, UiModule) in every build, in the style of the
 
 In Lua: sign.add{pos, title, text, reach} -> id, sign.text(id, title, text), sign.move(id, pos), sign.remove(id),
 sign.count(). A script's signs go when it is reloaded.
-include "khy/ui/Element.h"
 ```
 
 ## `engine/include/khy/WorldStream.h`
@@ -3080,7 +2968,6 @@ Non-positive threshold or step falls back to the defaults (2000 and 1000).
 ## `engine/include/khy/Wounds.h`
 
 ```text
-pragma once
 Vital points and wounds (task 186): what a hit does to the body beyond its health. A thrust into the neck or the head
 kills at once; an edge that has cut deep enough into a limb takes it off (and everything further out on it); a lost
 weapon arm drops the weapon and puts the fighter in pain; a lost leg puts it on the ground, crawling; the neck cut
@@ -3157,14 +3044,12 @@ deterministic (tests/test_ai.cpp "Emotions").
 ## `engine/include/khy/ai/NavMesh.h`
 
 ```text
-pragma once
 Learned from, uses as a library: Mononen, Recast and Detour (https://github.com/recastnavigation/recastnavigation, zlib).
 ```
 
 ## `engine/include/khy/ai/Perception.h`
 
 ```text
-pragma once
 Learned from, written anew (nothing copied):
 - Leonard 2003, "Building an AI Sensory System: Examining the Design of Thief: The Dark Project" (GDC 2003): awareness
   as a stimulus strength that rises and falls, not a trigger.
@@ -3207,7 +3092,6 @@ order stands. Unit-tested in tests/test_ai.cpp.
 ## `engine/include/khy/modules/GameShellModule.h`
 
 ```text
-pragma once
 Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html)
 and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
 ```
@@ -3215,7 +3099,6 @@ and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles 
 ## `engine/include/khy/modules/LobbyModule.h`
 
 ```text
-pragma once
 Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html)
 and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
 ```
@@ -3237,7 +3120,6 @@ idea only.
 ## `engine/include/khy/net/BitStream.h`
 
 ```text
-pragma once
 Learned from, written anew (nothing copied): Fiedler, the `serialize` library (https://github.com/mas-bandwidth/serialize, BSD-3-Clause).
 ```
 
@@ -3331,7 +3213,6 @@ servers (use a counter, which is atomic on the server, for that).
 ## `engine/include/khy/ui/Element.h`
 
 ```text
-pragma once
 Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html)
 and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
 ```
@@ -3347,8 +3228,6 @@ so one lost packet is rebuilt from the next. Built with KHY_ENABLE_VOICE.
 ## `engine/shaders/anime.frag`
 
 ```text
-version 450
-extension GL_GOOGLE_include_directive : require
 Credit: idea only (a material specification, no code taken): MToon, the toon material of VRM (VRM Consortium,
 from Dwango's MToon). We changed it towards a gacha look (docs/ANIME.md): a face lit as one shape, an angel ring.
 khy::AnimeRenderer: MToon (VRM's toon material) pushed towards the
@@ -3361,8 +3240,6 @@ emission on top. The sun (light 0) and its shadow, the sky's light.
 ## `engine/shaders/camera_cutout.glsl`
 
 ```text
-ifndef KHY_CAMERA_CUTOUT_GLSL
-define KHY_CAMERA_CUTOUT_GLSL
 The camera's see-through (Kees 2026-11-25 23:21: the camera never moves on its own, "make the wall invisible or
 draw a circle around the player"; 2026-11-26: "restore 80% of the visibility", and only what is between the
 camera and the player, never anything else). Off unless a game turns it on (khy::CameraRig::Settings::seeThrough,
@@ -3394,8 +3271,6 @@ thingy"): model copies are never cut here at all; ModelModule blends a copy in t
 ## `engine/shaders/cloth.frag`
 
 ```text
-version 450
-extension GL_GOOGLE_include_directive : require
 Fabric: what makes silk look like silk and denim like denim. Drawn with
 cube.vert by khy::DynamicMeshRenderer::drawCloth (khy/Cloth.h Fabric).
  - Two-sided: the back of a flag is lit as its own side.
@@ -3423,17 +3298,8 @@ Modeling: A Procedural Approach", ch. 2 (antialiasing procedural textures).
 ## `engine/shaders/clouds.comp`
 
 ```text
-version 450
 Learned from, written anew (nothing copied): Jimenez 2014, "Next Generation Post Processing in Call of Duty: Advanced Warfare"
 (SIGGRAPH 2014, Advances in Real-Time Rendering in Games): interleaved gradient noise.
-extension GL_GOOGLE_include_directive : require
-The volumetric clouds at half resolution (khy::CloudPass): each texel marches the view ray
-through the 2x2 pixels it stands for (clouds_volume.glsl), starting a different fraction of
-a step in each frame, and keeps cloudImage.w of what the last frames found along the same
-direction (the clouds are kilometres off: a direction is enough to find them again after
-the camera turns). The sky (sky.frag) reads the result with linear filtering.
-Temporal accumulation as UE's and HDRP's volumetric clouds do it, here without the
-per-frame sub-pixel pattern: half the rays, smooth by averaging the jittered frames.
 ```
 
 ## `engine/shaders/clouds_volume.glsl`
@@ -3453,7 +3319,6 @@ Returns the light the clouds send this way (rgb) and how much of what is behind 
 ## `engine/shaders/cmaa.comp`
 
 ```text
-version 450
 Morphological edge smoothing in one compute pass (PF10, an option beside SMAA and FXAA).
 The idea is CMAA (Intel, "Conservative Morphological Anti-Aliasing", Filip Strugar, 2014/2018): find the colour edges,
 follow each edge along its run, look at how the run ends (a step up, a step down), and blend each pixel by the area a
@@ -3475,8 +3340,6 @@ three constants. Idea only, nothing copied.
 ## `engine/shaders/effect_flame.glsl`
 
 ```text
-ifndef KHY_EFFECT_FLAME_GLSL
-define KHY_EFFECT_FLAME_GLSL
 Task 203: one tongue of flame (khy::ParticleEffects, a glow with Particle::flame), shared by
 effect_glow.frag (its light) and effect_haze.frag (the air it heats). Procedural, no texture:
 a teardrop whose outline is torn by two octaves of value noise scrolling up through it, so
@@ -3498,8 +3361,6 @@ x = phase (seconds of flicker so far, from the particle's seed and age), y = how
 ## `engine/shaders/effect_haze.frag`
 
 ```text
-version 450
-extension GL_GOOGLE_include_directive : require
 Task 203: heat haze over a flame (khy::ParticleEffects::FlameLook::haze). Drawn before the
 flames, on a card over each tongue (effect_quad.glsl's flame card, made taller and wider), it
 shows the scene behind (khy::BehindPass, lighting_ubo.glsl behindImage) a few pixels off, pushed
@@ -3512,7 +3373,6 @@ the frame has no behind image (lighting.behind.w = 0).
 ## `engine/shaders/fluid_blur.comp`
 
 ```text
-version 450
 Screen-space fluid, pass 2: separable smoothing of linear depth, a fixed
 size in *world* units (wider on screen when close), so the surface's
 smoothness doesn't change with distance. Empty pixels (0) are skipped.
@@ -3559,7 +3419,6 @@ ray and the speck flashed sky-bright or dark.
 ## `engine/shaders/fxaa.comp`
 
 ```text
-version 450
 Fast approximate anti-aliasing (PF10, an option beside SMAA): one pass over the finished scene image, before the tone map.
 The idea is FXAA (Timothy Lottes, NVIDIA, 2009): find edges from the brightness of the 3x3 pixels round one, and blend
 along the edge. This is our own short version of it (no search along the edge), written from that idea.
@@ -3569,8 +3428,6 @@ Credit: Lottes, "FXAA", NVIDIA 2009; the one-pass edge blend. Cheaper and softer
 ## `engine/shaders/grass.vert`
 
 ```text
-version 450
-extension GL_GOOGLE_include_directive : require
 Grass blades (khy::GrassField). Learned from, written anew (nothing copied): Eric Wohllaib, "Procedural Grass in
 Ghost of Tsushima" (GDC 2021): a blade is a cubic Bezier from its root, its tip tilted and its middle bent; the
 clump's facing and height come with it; the wind bends it as it passes; far away fewer, wider blades.
@@ -3586,24 +3443,15 @@ Every vertex of a blade carries the same root and data; the shader makes the sha
 ## `engine/shaders/hair.frag`
 
 ```text
-version 450
 Learned from, written anew (nothing copied):
 - Kajiya, Kay 1989, "Rendering Fur with Three Dimensional Textures" (SIGGRAPH 1989): the diffuse and tangent highlight.
 - Marschner, Jensen, Cammarano, Worley, Hanrahan 2003, "Light Scattering from Human Hair Fibers" (SIGGRAPH 2003) and
   Scheuermann 2004, "Hair Rendering and Shading" (GDC 2004): the two shifted highlights R and TRT.
-extension GL_GOOGLE_include_directive : require
-Hair: each ribbon is shaded as a round fibre (the normal turns across
-it) with the Kajiya-Kay diffuse and two shifted highlights of
-Marschner's model as Scheuermann made them practical: R, the white
-glint off the cuticle, shifted towards the tip, and TRT, the coloured
-one that went through the hair and back, shifted towards the root.
-Roots are darker (light reaches them through the rest of the hair).
 ```
 
 ## `engine/shaders/hiz_build.comp`
 
 ```text
-version 450
 PF7 (GPU occlusion, khy::HiZOcclusion): the depth pyramid gpu_cull.comp tests copies against. Level 0 is
 the occluders' depth as it is; each level after it holds the farthest depth of the 2x2 texels under it
 (3 when the level above has an odd width or height, on its last row or column), so a box whose nearest
@@ -3628,7 +3476,6 @@ coverage map is a slow slice of the shape noise, the tops lean with the wind,
 the shapes boil upwards as cloudLife.x moves on, storms build tall towers.
 Not on the GL tier (KHY_GL_TIER: two more texture units than GLES 3.0's 16 allow, and
 the noise is made for Vulkan only): there the clouds stay the flat layer.
-ifndef KHY_GL_TIER
 ```
 
 ## `engine/shaders/model_main.glsl`
@@ -3655,8 +3502,6 @@ Interleaved gradient noise (Jimenez 2014) shifts the samples per pixel and frame
 ## `engine/shaders/mpm_p2g_tiled.comp`
 
 ```text
-version 450
-extension GL_GOOGLE_include_directive : require
 khy::MpmWater on the GPU, pass 1 of 4 a substep, the fast way: particles
 -> grid through shared memory. The particles are sorted by grid block
 once a step (mpm_sort_*.comp), so the kChunk particles a workgroup takes
@@ -3676,8 +3521,6 @@ the last bit.
 ## `engine/shaders/mpm_sort_count.comp`
 
 ```text
-version 450
-extension GL_GOOGLE_include_directive : require
 khy::MpmWater on the GPU, sorting step 1 of 3 (once a step, before the
 substeps): how many particles each grid block holds. One thread a
 particle. The sort is a counting sort (Satish, Harris and Garland,
@@ -3688,13 +3531,7 @@ count, scan, scatter.
 ## `engine/shaders/ocean.frag`
 
 ```text
-version 450
 Learned from, written anew (nothing copied): Quilez, "More Noise" value noise with derivatives (https://iquilezles.org/articles/morenoise/, MIT as the author states).
-extension GL_GOOGLE_include_directive : require
-Stylised-but-physical sea: Fresnel mix of a sky reflection and the
-water's own deep colour, sun glint, and foam on the highest crests.
-Opaque on purpose (no refraction pass): cheap on every GPU, and what
-many shipped games do for open ocean.
 ```
 
 ## `engine/shaders/ocean.vert`
@@ -3706,8 +3543,6 @@ Analytic Gerstner normal (GPU Gems 1, ch. 1).
 ## `engine/shaders/path_trace.comp`
 
 ```text
-version 460
-extension GL_GOOGLE_include_directive : require
 The path-traced reference view (task 68b, khy/PathTrace.h, docs/PATH_TRACE.md): one path per pixel per frame through
 the frame's ray scene (classic: the full meshes), added to the running sum in `accum`; the average is written over the
 scene's light before the tone map. Lambert surfaces only, lit the way the real-time shaders light them
@@ -3729,9 +3564,6 @@ dim one. Standard formulation, e.g. https://learnopengl.com/PBR/Theory
 Toon light (khy::Lighting::Toon): a light's share on a surface (its angle times its shadow, 0..1) in flat bands
 with soft edges, for the kinds of draw it is on for. A shader says its kind before including this file
 (KHY_TOON_KIND 1 terrain, 2 boxes and breakables; everything else 4).
-ifndef KHY_TOON_KIND
-define KHY_TOON_KIND 4
-endif
 ```
 
 ```text
@@ -3758,7 +3590,6 @@ copied; ours is a plain fixed-step march, not their DDA march.
 ## `engine/shaders/screen_gi.glsl`
 
 ```text
-ifdef SHADE_ONLY
 AO-B "shade only (fast)", after CORTAO (MIT, Daniel Isheden, 2026): each depth sample is a small disc (a ball with the
 pixel's footprint as radius) that blocks the rays of the 16 it covers; the blocked bits are OR-ed, shade = bits / 16.
 Fixed spiral, same for every pixel and frame: no noise. No bounce light (no scene-light read), bounce = 0.
@@ -3767,7 +3598,6 @@ Fixed spiral, same for every pixel and frame: no noise. No bounce light (no scen
 ## `engine/shaders/shading_rate.comp`
 
 ```text
-version 450
 Credit: original rules (task 60: no source found in the code, docs or notes, so written here). Related, not known as the source: Yang et al. 2019
 (Intel VALAR, a rate per tile from its brightness steps) and AMD FidelityFX Variable Shading (MIT).
 Variable-rate shading (ENG-F06, khy::ShadingRatePass): one workgroup per
@@ -3839,20 +3669,6 @@ vec4 terrainVertexWeights instead of reading the control map. The push block:
 Learned from, written anew (nothing copied):
 - Narkowicz 2016, "ACES Filmic Tone Mapping Curve" (https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/, published as a formula, no licence stated).
 - Reinhard, Stark, Shirley, Ferwerda 2002, "Photographic Tone Reproduction for Digital Images" (SIGGRAPH 2002).
-ifndef KHY_TONEMAP_GLSL
-define KHY_TONEMAP_GLSL
-Tone mapping: scene light (unbounded, linear) -> displayable 0..1
-(linear; the sRGB swapchain encodes it). Shared by every lit shader so
-they can't drift apart. The operator and exposure come from the lighting
-UBO's toneParams (khy::Lighting::toneMapper / exposure):
-  0 = AgX (default): hue-preserving, highlights desaturate towards white
-      the way film and eyes do, instead of skewing (bright red going
-      orange, blue going purple).
-  1 = ACES (Narkowicz's fitted curve): more contrast, the "movie" look;
-      shifts some saturated hues.
-  2 = Reinhard, per channel: the engine's original curve.
-Per pixel, spatial only: no dithering, nothing temporal
-(docs/RENDERING_PRINCIPLES.md §7).
 ```
 
 ```text
@@ -3899,7 +3715,6 @@ mirror of the tap weight (tests). #include after the uScene sampler.
 ## `engine/shaders/volumetric_integrate.comp`
 
 ```text
-version 450
 Learned from, written anew (nothing copied): Hillaire 2015, "Physically Based and Unified Volumetric Rendering in Frostbite"
 (SIGGRAPH 2015, Advances in Real-Time Rendering in Games): the energy-conserving integration along a view ray.
 Volumetric fog, step 2 of 2 (ENG-F03, khy::VolumetricFogPass): each column
@@ -3912,7 +3727,6 @@ khy::integrateFogColumn. Lit shaders read the result (lighting_ubo.glsl fogAlong
 ## `engine/shaders/vt_pack_bc3.comp`
 
 ```text
-version 450
 Packs freshly made virtual texture pages into BC3 blocks (ENG-F09,
 khy::VirtualTexture with compressed pages): BC1 for the colour, BC4 for the
 roughness in alpha. The fast bounding-box encoder of J.M.P. van Waveren's
@@ -3941,16 +3755,12 @@ Clip edits kept beside a model file: trims, bone fixes and the events placed on 
 Events learned from (ideas only, no code copied): Unity's Animation Events
 (https://docs.unity3d.com/Manual/script-AnimationWindowEvent.html) and Godot's method tracks on an Animation
 (https://docs.godotengine.org/en/stable/tutorials/animation/animation_track_types.html).
-include "khy/Isolation.h"
-include "khy/AnimEdits.h"
 ```
 
 ## `engine/src/AnimRig.cpp`
 
 ```text
 Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
-include "khy/AnimRig.h"
-include "khy/Index.h"
 ```
 
 ## `engine/src/BigCrowdGl.cpp`
@@ -3964,7 +3774,6 @@ processor does what the culling pass does on Vulkan (who is in view, how fine, w
 instance a person; engine/shaders/crowd_gl.glsl poses them from the bodies' palette in a texture. At most
 kMaxDrawn people (the nearest) in the picture and kMaxShadows in the sun's shadows; no cards, point-light shadows or
 motion vectors. The stress plane's walkers are moved on the processor, at most kMaxPlane of them.
-include "BigCrowdGl.h"
 ```
 
 ## `engine/src/Bloom.cpp`
@@ -3973,15 +3782,12 @@ include "BigCrowdGl.h"
 Learned from, written anew (nothing copied):
 - Jimenez 2014, "Next Generation Post Processing in Call of Duty: Advanced Warfare" (SIGGRAPH 2014, Advances in Real-Time
   Rendering in Games): the 13-tap downsample and the Karis average (weights 1 / (1 + luma)) against fireflies; the tent upsample.
-include "khy/Bloom.h"
 ```
 
 ## `engine/src/BodyShape.cpp`
 
 ```text
 Learned from (textbook): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9: closest points of two segments. Idea only, no code taken.
-include "khy/BodyShape.h"
-include "khy/Steps.h"
 ```
 
 ## `engine/src/CameraRig.cpp`
@@ -3990,7 +3796,6 @@ include "khy/Steps.h"
 Learned from (textbook formula): Rodrigues 1840, "Des lois geometriques qui regissent les deplacements d'un systeme solide
 dans l'espace" (J. Math. Pures Appl. 5): turning a vector about a unit axis. Idea only, no code taken;
 https://en.wikipedia.org/wiki/Rodrigues%27_rotation_formula
-include "khy/CameraRig.h"
 ```
 
 ## `engine/src/ClimbWall.cpp`
@@ -4001,8 +3806,6 @@ Marsaglia's xorshift generators, scrambled", ACM TOMS, arXiv:1402.6246: shifts 1
 the multiplier 0x2545F4914F6CDD1D). The route finder is a plain breadth-first search over the
 holds within reach (textbook; the code is original). The constants of hash3 below are of
 unrecorded origin.
-include "khy/ClimbWall.h"
-include "khy/Steps.h"
 ```
 
 ## `engine/src/ClothGpu.cpp`
@@ -4023,7 +3826,6 @@ The tetrahedron of the cell's six that holds f (Kasson et al. 1995), by the orde
 Solids joined and cut with BSP trees (khy/Csg.h): Thibault and Naylor 1987, in the compact form of Evan Wallace's
 csg.js (MIT). Every operation is built from two steps: clip one solid's faces to the inside or outside of the other,
 and turn a solid inside out.
-include "khy/Csg.h"
 ```
 
 ## `engine/src/Dents.cpp`
@@ -4080,7 +3882,6 @@ Credit: hierarchical states, parallel (orthogonal) regions and history are D. Ha
 visual formalism for complex systems" (Science of Computer Programming 8(3), doi:10.1016/0167-6423(87)90035-9);
 the behaviour tree conditions and blackboard are M. Colledanchise and P. Ogren 2018, "Behavior Trees in Robotics
 and AI: An Introduction" (arXiv:1709.00084). Idea only, nothing copied.
-include "khy/EditorMachine.h"
 ```
 
 ## `engine/src/EnvMap.cpp`
@@ -4114,7 +3915,6 @@ Learned from, written anew (nothing copied):
 
 ```text
 Learned from, written anew (nothing copied): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9, closest points of two segments.
-include "khy/FloatingBodies.h"
 ```
 
 ## `engine/src/FractureModes.cpp`
@@ -4130,9 +3930,6 @@ inverse subspace iteration with deterministic starts.
 Learned from, written anew (nothing copied):
 - Bowyer 1981, "Computing Dirichlet tessellations" (The Computer Journal 24(2)) and Watson 1981, "Computing the n-dimensional
   Delaunay tessellation with application to Voronoi polytopes" (The Computer Journal 24(2)): the incremental Delaunay triangulation.
-include "khy/Garment.h"
-include "khy/AnimRig.h"
-include "khy/Steps.h"
 ```
 
 ## `engine/src/GenDungeon.cpp`
@@ -4217,7 +4014,6 @@ Credit: original set-up (task 60: no source found in the code, docs or notes, so
 Pieces cut where an object is hit (khy/ImpactFracture.h, task 144).
 Learned from Müller et al. 2013 and Hahn and Wojtan 2016 (see the
 header); written anew.
-include "khy/ImpactFracture.h"
 ```
 
 ```text
@@ -4241,7 +4037,6 @@ Learned from, written anew (nothing copied):
 - Holden 2021, "Spring-It-On: The Game Developer's Spring-Roll-Call" (https://theorangeduck.com/page/spring-roll-call):
   the critically damped spring in its half-life form.
 - Bollo 2018, "Inertialization: High-Performance Animation Transitions in Gears of War" (GDC 2018): see khy/Inertialization.h.
-include "khy/Inertialization.h"
 ```
 
 ## `engine/src/JsonForm.cpp`
@@ -4250,7 +4045,6 @@ include "khy/Inertialization.h"
 A JSON file as a form: a small reader that keeps where each value sits in
 the text, so the editor can change one number without rewriting the file
 (khy/JsonForm.h). Grammar after RFC 8259 (https://www.rfc-editor.org/rfc/rfc8259).
-include "khy/JsonForm.h"
 ```
 
 ## `engine/src/Level.cpp`
@@ -4264,7 +4058,6 @@ Learned from: Fowler, Noll, Vo, the FNV-1a hash (http://www.isthe.com/chongo/tec
 ```text
 Learned from (textbook): Bayer 1973, "An optimum method for two-level rendition of continuous-tone pictures"
 (IEEE International Conference on Communications 1973): the ordered-dither matrix. Idea only, no code taken.
-include "khy/LodChain.h"
 ```
 
 ## `engine/src/Mantle.cpp`
@@ -4273,8 +4066,6 @@ include "khy/LodChain.h"
 ALS-style mantling. The motion (MantleMotion) follows ALS-Community's
 UALSMantleComponent::MantleStart / MantleUpdate (MIT, copyright 2020
 Doğa Can Yanıkoğlu & LongmireLocomotion); see khy/Mantle.h.
-include "khy/Mantle.h"
-include "khy/Index.h"
 ```
 
 ## `engine/src/MeltVolume.cpp`
@@ -4315,8 +4106,6 @@ same with its sorted entry arrays.
 
 ```text
 Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
-include <glm/gtc/constants.hpp>
-include "khy/PoweredRagdoll.h"
 ```
 
 ## `engine/src/ProceduralAnim.cpp`
@@ -4325,7 +4114,6 @@ include "khy/PoweredRagdoll.h"
 Learned from, written anew (nothing copied):
 - Aristidou, Lasenby 2011, "FABRIK: A fast, iterative solver for the Inverse Kinematics problem"
   (Graphical Models 73(5)).
-include "khy/ProceduralAnim.h"
 ```
 
 ## `engine/src/Process.cpp`
@@ -4344,7 +4132,6 @@ The same list with when each was opened (seconds since 1970; 0 for an entry writ
 
 ```text
 Credit: original (reading what a prop is made of from the words the art packs name it with).
-include "khy/PropMaterials.h"
 ```
 
 ## `engine/src/RigidBreakablesFracture.cpp`
@@ -4354,8 +4141,6 @@ Real fracture for RigidBreakables (Options::fracture, task 144): the
 pieces round a hit are cut with a pattern placed on the hit
 (khy/ImpactFracture.h; Müller et al. 2013), sized by the hit (Hahn and
 Wojtan 2016), and bonded where they touch.
-include "khy/RigidBreakables.h"
-include "khy/Profiler.h"
 ```
 
 ```text
@@ -4382,7 +4167,6 @@ wall at -z with no turn (a model faces +z, its back to -z), at -x turned a quart
 ```text
 Learned from (textbook): Peterson, Brown 1961, "Cyclic Codes for Error Detection" (Proceedings of the IRE 49(1)): the
 CRC-32 checksum (the IEEE 802.3 polynomial). Idea only, no code taken.
-include "khy/SaveSlots.h"
 ```
 
 ## `engine/src/ScriptTerrain.cpp`
@@ -4402,9 +4186,6 @@ Voronoi clumps follow Wohllaib, GDC 2021 (credited in khy/GrassField.h).
 Project tilemaps: the atlases and tilemaps a person makes in the editor's 2D panel (no script needed), kept in twod_project.json
 beside the scripts and made again by every run of the game. docs/TWO_D.md "Project tilemaps".
 Credit: original (the data shape follows the editor's own tilemap_edits.json, ScriptTwoD.cpp).
-include "AssetImage.h"
-include "khy/Isolation.h"
-include "khy/ScriptTwoD.h"
 ```
 
 ## `engine/src/SettingsReference.cpp`
@@ -4419,7 +4200,6 @@ Credit (idea only, nothing copied): Godot writes its class reference from the en
 https://docs.godotengine.org/en/stable/contributing/documentation/updating_the_class_reference.html); one entry per
 setting with its default and range follows Godot's ProjectSettings page and Unity's Quality settings manual
 (https://docs.unity3d.com/Manual/class-QualitySettings.html).
-include "khy/SettingsCatalog.h"
 ```
 
 ## `engine/src/ShapeCook.cpp`
@@ -4448,12 +4228,6 @@ squaring the disc", 2014): smooth, keeps the grid's orientation.
 tinybvh (MIT, third_party/tinybvh/KHY_VENDORED.md): scalar, single-threaded,
 float only, so the same build runs on every CPU we ship to. This is the
 one file that compiles its implementation.
-define TINYBVH_IMPLEMENTATION
-define TINYBVH_NO_SIMD
-define NO_THREADED_BUILDS
-define NO_DOUBLE_PRECISION_SUPPORT
-define CWBVH_COMPRESSED_TRIS // tinybvh 1.9.2 turned this off by default; the GPU traversal reads the compressed triangle layout
-include "tiny_bvh.h"
 ```
 
 ```text
@@ -4467,7 +4241,6 @@ Credit: hierarchical states, parallel (orthogonal) regions and history are D. Ha
 visual formalism for complex systems" (Science of Computer Programming 8(3), doi:10.1016/0167-6423(87)90035-9);
 the behaviour tree conditions and blackboard are M. Colledanchise and P. Ogren 2018, "Behavior Trees in Robotics
 and AI: An Introduction" (arXiv:1709.00084). Idea only, nothing copied.
-include "khy/StateMachine.h"
 ```
 
 ## `engine/src/Structure.cpp`
@@ -4539,8 +4312,6 @@ Each node half way to its parent: smaller branching angles, a smoother line (Run
 Credit: original (turns about the body's axes applied in each bone's parent frame; no source needed).
 The two-handed tool's body moves and hand targets, shared by every game (Kees 2026-11-25: one shared
 sledgehammer animation set); moved here from games/kreative_destruction/animation/PlayerBody.cpp.
-include "khy/TwoHandBody.h"
-include "khy/AnimRig.h"
 ```
 
 ## `engine/src/VehicleCage.cpp`
@@ -4559,7 +4330,6 @@ Learned from, written anew (nothing copied):
 
 ```text
 Credit: original (finding a vehicle's wheels by the part names the art packs use).
-include "khy/VehicleModel.h"
 ```
 
 ## `engine/src/VehicleParts.cpp`
@@ -4586,8 +4356,6 @@ noise octaves, so one 3D noise term turns slopes into ledges and
 overhangs. Tunnels are the places where two independent noise fields are
 both near zero (the zero sets of two smooth fields cross along curves).
 Learned from those ideas and reimplemented here; no code copied.
-include "khy/VoxelField.h"
-include "khy/Index.h"
 ```
 
 ## `engine/src/VrmClothes.cpp`
@@ -4602,8 +4370,6 @@ Credit: original set-up (task 60: no source found in the code, docs or notes, so
 Wave Function Collapse solver (khy/Wfc.h, docs/WFC.md, task 162).
 Learned from Gumin's WaveFunctionCollapse (2016, MIT) and Boris the
 Brave's DeBroglie (MIT) and "WFC tips and tricks" (2020); written anew.
-include "khy/Wfc.h"
-include "khy/Index.h"
 ```
 
 ## `engine/src/WorldBlueprint.cpp`
@@ -4611,14 +4377,12 @@ include "khy/Index.h"
 ```text
 Credit: original (no outside source): a view of this engine's own generated layout (graph, grid plan, 3D boxes); no outside technique.
 The World Blueprint view's data (task 174): khy/WorldBlueprint.h.
-include "khy/WorldBlueprint.h"
 ```
 
 ## `engine/src/Zones.cpp`
 
 ```text
 Learned from, written anew (nothing copied): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.9, closest points of two segments.
-include "khy/Zones.h"
 ```
 
 ```text
@@ -4645,18 +4409,14 @@ Learned from: J. Perry & J. M. Burnfield, "Gait Analysis: Normal and Pathologica
 2nd ed., SLACK 2010 (the standing knee's 15-20 degrees at loading response, 5 at mid-stance);
 D. A. Winter, "Biomechanics and Motor Control of Human Movement", Wiley, 4th ed. 2009 (the
 centre of mass over the base of support). The rules themselves are Kees's (bug 218-34).
-include "Balance.h"
 ```
 
 ## `engine/src/animation/procedural/CharacterIk.cpp`
 
 ```text
-include <cstdio>
-include <cstdlib>
 Learned from, written anew (nothing copied):
 - Holden 2021, "Spring-It-On: The Game Developer's Spring-Roll-Call" (https://theorangeduck.com/page/spring-roll-call):
   the critically damped spring in its half-life form.
-include "khy/CharacterIk.h"
 ```
 
 ```text
@@ -4672,7 +4432,6 @@ knee 16 cm forward, calf 600 m/s^2 past the limit. (Standing legs stay inside 97
 Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
 FootPlacer (khy/AnimRig.h): the feet on the ground under them, the hips as low as a standing foot needs, footstep
 planning onto one tread. Part of the procedural body layers: see README.md in this folder.
-include "khy/AnimRig.h"
 ```
 
 ## `engine/src/animation/procedural/HeldArm.cpp`
@@ -4693,7 +4452,6 @@ Held items (bug 218-34). Kees (2026-11-23): "you don't sway the arm that is hold
 Credit: original (two-pass exponential smoothing, the lever rule for the weight shift).
 
 Settings and their defaults: CharacterIk::Settings::Steady (khy/CharacterIk.h), and README.md here.
-include "khy/CharacterIk.h"
 ```
 
 ## `engine/src/animation/procedural/MotionScenario.cpp`
@@ -4702,8 +4460,6 @@ include "khy/CharacterIk.h"
 Headless locomotion scenarios for the verifier (khy/MotionVerifier.h runLocomotionScenario):
 the starter player's layers (CharacterIk, stand tall, the stair gait) over the UAL clips, the
 ground a kerb or a flight of stairs, every frame checked. Credit: original.
-include "khy/AnimPlayer.h"
-include "khy/MotionVerifier.h"
 ```
 
 ## `engine/src/animation/procedural/MotionVerifier.cpp`
@@ -4717,7 +4473,6 @@ J. Biomechanics 38 (2005), doi 10.1016/j.jbiomech.2004.03.025 (standing: the cen
 the base of support; walking is a controlled fall, so moving bodies get the both-feet rules);
 D. A. Winter, "Biomechanics and Motor Control of Human Movement" (segment masses for the centre
 of mass, here by capsule volume).
-include "khy/MotionVerifier.h"
 ```
 
 ## `engine/src/animation/procedural/SwordForm.cpp`
@@ -4725,7 +4480,6 @@ include "khy/MotionVerifier.h"
 ```text
 The sword form (khy/SwordForm.h): a one-handed sword's middle guard and cuts as hand paths about the
 shoulder, each cut starting where the blade is. Credit: original (see the header).
-include "khy/SwordForm.h"
 ```
 
 ## `engine/src/animation/procedural/WeaponForm.cpp`
@@ -4733,7 +4487,6 @@ include "khy/SwordForm.h"
 ```text
 The weapon form (khy/WeaponForm.h): a weapon style's stance, guard and four attacks as data, aimed, on the
 whole body. Credit: original; the principles and the sources are in the header and docs/WEAPON_FORMS.md.
-include "khy/WeaponForm.h"
 ```
 
 ## `engine/src/backends/femfx/FemfxTissue.cpp`
@@ -4772,8 +4525,6 @@ Credit: the scenes are built on AMD FEMFX, the finite-element soft body library 
 https://gpuopen.com/femfx/), vendored with our changes (docs/DEPENDENCIES.md,
 third_party/FEMFX/KHY_FORK.md); the scene recipes (people, shields, swords, collision groups)
 are original (no outside source).
-include "FemfxTypes.h"
-include "khy/SoftBodyLabScene.h"
 ```
 
 ## `engine/src/backends/imgui/EditorUi.cpp`
@@ -4919,7 +4670,6 @@ Spatial hash of items by cell (counting sort, Teschner et al. 2003).
 ## `engine/src/backends/jolt/JoltDistanceMap.cpp`
 
 ```text
-endif
 A ray walks through the map in steps of the distance it reads there (sphere tracing, Hart 1996) until it is on the
 surface or out of the box.
 ```
@@ -4933,20 +4683,6 @@ Credit: the wrapper is original (task 60: no source found in the code, docs or n
 Learned from (ideas only, no code copied): Godot's CharacterBody3D floor_constant_speed
 (https://docs.godotengine.org/en/stable/classes/class_characterbody3d.html): a walk up a slope or over a step's
 edge keeps its speed across (stepCharacter, RigidWorld::CharacterDesc::constantFloorSpeed).
-include "JoltWorld.h"
-include "JoltDistanceMap.h"
-include "khy/DistanceMap.h"
-include "JoltLayerFilter.h"
-include "khy/RigidWorld.h"
-include "khy/Profiler.h"
-include "khy/KinematicDriver.h"
-include "khy/BenchRecorder.h"
-include "khy/ClothEdits.h"
-include "khy/HairEdits.h"
-include "khy/LiveWatch.h"
-include "khy/DevTools.h"
-include "khy/Log.h"
-include "khy/Platform.h"
 ```
 
 ## `engine/src/backends/render/vulkan/VirtualTexture.h`
@@ -5036,14 +4772,6 @@ change is saved to the file at once and is one undo step.
 Learned from (ideas only, no code copied): Godot's Add Child Node
 (https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html): a new node made under
 the picked one.
-include "khy/RuntimeFolder.h"
-include "khy/Layers.h"
-include "khy/Isolation.h"
-include "khy/modules/AudioModule.h"
-include "khy/modules/DayNightModule.h"
-include "khy/modules/UiModule.h"
-include "khy/modules/EditorModule.h"
-include "khy/UpscalerPlugins.h"
 ```
 
 ## `engine/src/modules/EditorAiUi.cpp`
@@ -5058,7 +4786,6 @@ The lists are filled by the live link, the khy commands and MCP (khy/AiTools.h);
   - code highlights are drawn by the Code view itself (EditorCodeUi.cpp), under the text.
 Learned from continue.dev's editor actions (Ctrl+I edit with an accept or reject diff, Ctrl+L add the selection to
 the chat): https://docs.continue.dev (2025). Written anew for this editor.
-include "khy/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorBehaviourUi.cpp`
@@ -5077,8 +4804,6 @@ rename:1.2:name, set:key:value (a number, true, false or text), erase:key, freez
 
 Learned from, written anew: M. Colledanchise and P. Ogren, "Behavior Trees in Robotics and AI: An Introduction" (CRC Press,
 2018, arXiv:1709.00084), for what a node's success, failure and running mean.
-include "khy/modules/EditorModule.h"
-include "khy/Parse.h"
 ```
 
 ## `engine/src/modules/EditorExportUi.cpp`
@@ -5102,7 +4827,6 @@ Each is read once per file and again only when the file changes.
 Learned from (ideas only, no code copied): Unity's import inspectors (https://docs.unity3d.com/Manual/class-AudioClip.html,
 https://docs.unity3d.com/Manual/class-TextureImporter.html) and Godot's Import dock
 (https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/import_process.html): a file's facts beside its preview.
-include "khy/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorFilesUi.cpp`
@@ -5122,11 +4846,6 @@ Inspector, you should be able to easily drag it into the scene ... and its own r
 Learned from, written anew (nothing copied): Godot's FileSystem dock (docs.godotengine.org, "Using the FileSystem dock")
 and Unity's Project window (docs.unity3d.com/Manual/ProjectView.html): thumbnails with a size slider, a preview on
 hover, the Inspector on a picked file, drag into the scene.
-include "khy/modules/EditorModule.h"
-include "khy/Video.h"
-include "khy/Isolation.h"
-include "khy/AssetIds.h"
-include "khy/EditorShell.h"
 ```
 
 ## `engine/src/modules/EditorLsp.h`
@@ -5157,9 +4876,6 @@ Learned from, written anew (nothing copied): Godot's GraphEdit
 (https://docs.godotengine.org/en/stable/classes/class_graphedit.html) and Unity's Animator window
 (https://docs.unity3d.com/Manual/AnimatorWindow.html): while a graph panel has focus, undo, redo and save act on the
 graph, not on the scene.
-include "khy/Isolation.h"
-include "khy/modules/EditorModule.h"
-include "khy/Steps.h"
 ```
 
 ## `engine/src/modules/EditorMediaUi.cpp`
@@ -5173,8 +4889,6 @@ and columns to, and save (khy/Csv.h).
 The sound player learned from (ideas only, no code copied): Unity's AudioClip preview in the Inspector
 (https://docs.unity3d.com/Manual/class-AudioClip.html) and Godot's AudioStream player in the Inspector
 (https://docs.godotengine.org/en/stable/classes/class_audiostream.html): play, pause and a time bar beside the file's facts.
-include "khy/Isolation.h"
-include "khy/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorOwnCopyUi.cpp`
@@ -5197,7 +4911,6 @@ ringed green and the tokens pulse. Kids mode: big shapes, few words, and a way t
 is refused with the reason. The diagram is the truth; the places are only a view.
 Ideas from: OMG, "Business Process Model and Notation 2.0" (2011): which shape means event, task or
 gateway; no shape or code from a diagram library.
-include "khy/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorSearchUi.cpp`
@@ -5207,7 +4920,6 @@ Search Everything (task 158-40i, docs/EDITOR.md "Search everything"): one fuzzy 
 knows, used by the big search box (the command centre, Ctrl+P, Shift twice) and the Search side bar. The idea is
 IntelliJ's Search Everywhere (one box for actions, settings, files and symbols, https://www.jetbrains.com/help/idea/
 searching-everywhere.html) and VS Code's settings search, which takes you to the setting it found.
-include "khy/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorStartUi.cpp`
@@ -5227,9 +4939,6 @@ Learned from, written anew (nothing copied): the layout of the start pages of Vi
 page", https://code.visualstudio.com/docs/getstarted/userinterface) and Godot's Project Manager (Godot Engine
 contributors, https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html): recent first, a scan
 folder of projects, open a folder, make a new one with a name, an icon per project.
-include "khy/Isolation.h"
-include "khy/modules/EditorModule.h"
-include "khy/modules/ScriptModule.h"
 ```
 
 ## `engine/src/modules/EditorTwoDTools.cpp`
@@ -5242,7 +4951,6 @@ The 2D panel's tools for starting from nothing (docs/EDITOR.md "The 2D panel", t
 Both go through ScriptTwoD's project calls (ScriptTwoDProject.cpp), so a game with no script at all can have tilemaps: they are kept
 in twod_project.json by the panel's Save and made again by every run. Each Add and Make is one undo step.
 Credit: original.
-include "khy/modules/EditorModule.h"
 ```
 
 ## `engine/src/modules/EditorWeaponStyleUi.cpp`
@@ -5282,7 +4990,6 @@ to the scene's spawn point. Like Unity's scenes and Godot's scene files, minus t
 
 Learned from, written anew (nothing copied): Godot's scene files and SceneTree.change_scene_to_file
 (https://docs.godotengine.org, "Change scenes manually") and Unity's SceneManager.LoadScene (https://docs.unity3d.com).
-include "khy/modules/ScriptModule.h"
 ```
 
 ## `engine/src/modules/ScriptNesting.cpp`
@@ -5298,12 +5005,6 @@ Nesting and scene cameras for placed models (E9 and E10 of Kees's b68 editor rev
 Learned from (ideas only, no code copied): Godot's Node3D parenting and Camera3D.current
 (https://docs.godotengine.org/en/stable/classes/class_node3d.html, https://docs.godotengine.org/en/stable/classes/class_camera3d.html)
 and Unity's Transform.SetParent (https://docs.unity3d.com/ScriptReference/Transform.SetParent.html).
-include "khy/AnimRig.h"
-include "khy/Equipment.h"
-include "khy/Interactions.h"
-include "khy/LuaAux.h"
-include "khy/modules/ScriptModule.h"
-include "khy/Application.h"
 ```
 
 ## `engine/src/modules/ScriptSlots.cpp`
@@ -5321,7 +5022,6 @@ Credit (idea only, nothing copied): Unreal's skeletal mesh sockets, a named fram
 (https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-sockets-in-unreal-engine), and Godot's
 BoneAttachment3D (https://docs.godotengine.org/en/stable/classes/class_boneattachment3d.html). Here the data lives
 with the asset's other interaction shapes so one editor and one file hold them.
-include "khy/modules/ScriptModule.h"
 ```
 
 ## `engine/src/modules/ScriptVehicles.cpp`
@@ -5333,7 +5033,6 @@ player module (khy/VehicleRider.h).
 
 Learned from (idea only, nothing copied): Godot's VehicleBody3D, where a script sets throttle, brake and steering and
 seats the character itself (https://docs.godotengine.org/en/stable/classes/class_vehiclebody3d.html).
-include "khy/modules/ScriptModule.h"
 ```
 
 ## `engine/src/rhi/GlShaderCross.h`
@@ -5363,7 +5062,6 @@ What changes on the way:
 Learned from (idea only, nothing copied): the usual way to draw an anti-aliased stroke without multisampling, as in
 Dear ImGui's AddPolyline (https://github.com/ocornut/imgui, imgui_draw.cpp): a band of full colour with a thin fringe
 on each side that fades to transparent.
-include "khy/ui/Ring.h"
 ```
 
 ## Files that use an idea credited elsewhere
