@@ -1456,6 +1456,44 @@ void PlayerBody::setLean(bool on) {
 
 const khy::ModelData* PlayerBody::skinned() const { return m_models && m_model ? m_models->model(m_model) : nullptr; }
 
+const std::vector<std::string>& PlayerBody::syncNames() {
+    // The base layer's states that walk, run, crouch, charge, jump, fall and land (load(): the mixers by their keys,
+    // the clips by their names). Never reordered: an index is what is sent.
+    static const std::vector<std::string> names = { "move", "strafe", "crouch", "jumpcharge", "Jump_Start", "Jump_Loop", "Jump_Land" };
+    return names;
+}
+
+khy::net::AnimSync& PlayerBody::animSync() {
+    if (!m_animSync) m_animSync = std::make_unique<khy::net::AnimSync>(syncNames());
+    return *m_animSync;
+}
+
+std::vector<uint8_t> PlayerBody::captureAnim(double clock) {
+    if (!m_player) return {};
+    khy::net::AnimSyncState s = animSync().capture(*m_player, clock);
+    // The base layer only: the arms' layer (strikes, gestures, carrying) is posed on each machine from what it is told.
+    s.layers.erase(std::remove_if(s.layers.begin(), s.layers.end(), [](const khy::net::AnimSyncLayer& l) { return l.layer != 0; }), s.layers.end());
+    s.parameters.clear();
+    if (s.layers.empty()) return {};
+    return animSync().write(s);
+}
+
+void PlayerBody::showRemoteAnim(const std::vector<uint8_t>& bytes, double clock) {
+    m_remoteAnimOn = !bytes.empty() && animSync().read(bytes, clock, m_remoteAnim);
+    m_remoteAnimClock = clock;
+}
+
+void PlayerBody::syncRemoteAnim(float dt) {
+    const khy::AnimState* cur = m_player->layer(0).current();
+    if (!cur) return;
+    const std::vector<std::string>& names = syncNames();
+    khy::net::AnimSyncState same;
+    for (const khy::net::AnimSyncLayer& l : m_remoteAnim.layers)
+        if (l.layer == 0 && l.state < names.size() && cur->key() == names[l.state]) same.layers.push_back(l);
+    // A state this machine hasn't switched to yet (or left already) is not forced on it: the next frames agree.
+    if (!same.layers.empty()) animSync().apply(*m_player, same, m_remoteAnimClock, dt);
+}
+
 khy::AnimState* PlayerBody::clip(const char* name, bool loop) {
     const int c = m_player->findClip(name);
     if (c < 0) return nullptr;
@@ -2010,6 +2048,7 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
     // Task 175: a swing that has played out hands the arms back to the walk.
     if (m_strike && m_strike->isFinished()) endStrike(0.15f);
     arms();
+    if (m_remoteAnimOn && (st == State::Ground || st == State::Air)) syncRemoteAnim(dt);
     m_player->update(dt);
     g_bodyTiming.mark(1);
     m_pushMoved = capsuleMoved;

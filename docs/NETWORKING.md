@@ -922,8 +922,14 @@ theirAnimator.update(dt);
 `NetConfig::interpolationDelay`). A state's place follows from its start on the clock, so a lost packet changes
 nothing and lag only delays a change: at 100 ms lag and 5% loss the remote copy plays the same clip at the same
 place within one frame (test `AnimSync.TwoMachinesShowTheSameClipWithinAFrameAt100msLagAnd5PercentLoss`). A
-change seen a packet late is caught up over a tenth of a second instead of jumping. Climb Race's and the
-locomotion's own replays move onto it next.
+change seen a packet late is caught up over a tenth of a second instead of jumping.
+
+The shared player body (`games/template/animation/PlayerBody.h`) uses it for remote players: `captureAnim(net.sharedTime())`
+into `NetPlayerState::anim`, and on every other machine `showRemoteAnim(state.anim, net.remoteDrawTime())` each frame
+before `update()`. The base layer's walk, run, crouch, jump and fall (`PlayerBody::syncNames()`) then play at the sender's
+place and speed wherever the copy plays the same state; the copy still picks its states from the Locomotion state it is
+shown, and the arms, vaults, climbs, hangs and IK stay local. Climb Race sends and applies it (row 82 step 2). A
+player from an older build sends no `anim` and is animated as before.
 
 ## Many players on one server (row 81)
 

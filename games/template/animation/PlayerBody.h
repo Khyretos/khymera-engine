@@ -21,6 +21,7 @@
 #include "khy/TwoHandBody.h"
 #include "khy/TwoHandTool.h"
 #include "khy/modules/ModelModule.h"
+#include "khy/net/AnimSync.h"
 
 #include "CarryClear.h"
 #include "CarryKnees.h"
@@ -102,6 +103,19 @@ public:
     // (RigidWorld::characterDrawPosition), `visible` false in first person.
     void update(const khy::Locomotion& loco, khy::RigidWorld& world, khy::RigidWorld::CharacterId id, const glm::vec3& feet, bool visible,
                 float dt);
+
+    // Row 82 step 2: another machine's player in step with what its animator shows (khy::net::AnimSync). A remote copy
+    // picks its clips from the Locomotion state it is shown, as before, but counted its walk's and jump's time from when
+    // that state reached this machine, so its feet drifted from the sender's. syncNames(): the base layer's walk, jump
+    // and fall states, the same list on every machine. captureAnim(): ours at the shared clock, for NetPlayerState::anim
+    // (a few bytes; empty before load()). showRemoteAnim(): the remote player's bytes with the clock remote players are
+    // drawn at (NetModule::remoteDrawTime), every frame before update(); where the base layer plays the same state as
+    // the sender's, update() puts it at the sender's place and speed (a small difference is caught up over 0.1 s). Its
+    // own choice of state, the arms, vaults, climbs, hangs and the IK stay local. Empty bytes (an older build): off.
+    static const std::vector<std::string>& syncNames();
+    std::vector<uint8_t> captureAnim(double clock);
+    void showRemoteAnim(const std::vector<uint8_t>& bytes, double clock);
+    bool remoteAnimOn() const { return m_remoteAnimOn; }
 
     // Something carried up in the right hand, the way a torch is (task 133c,
     // khy/Equipment.h): `model` held by its handle, `grip` the handle's frame
@@ -805,6 +819,12 @@ private:
     khy::ModelData m_rig; // UAL1's bones with every clip we use (UAL2's appended by bone name)
     std::unique_ptr<khy::AnimationSet> m_set;
     std::unique_ptr<khy::AnimPlayer> m_player;
+    std::unique_ptr<khy::net::AnimSync> m_animSync; // row 82: made on first use, from syncNames()
+    khy::net::AnimSyncState m_remoteAnim;           // showRemoteAnim(): the sender's base layer
+    double m_remoteAnimClock = 0.0;
+    bool m_remoteAnimOn = false;
+    khy::net::AnimSync& animSync();
+    void syncRemoteAnim(float dt); // update(): the base layer at the sender's place, where it plays the same state
     std::shared_ptr<const khy::MantleSet> m_mantles;
     khy::CharacterIk m_ik;
     std::vector<SoleView> m_soleView;

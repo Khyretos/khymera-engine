@@ -474,7 +474,10 @@ void ClimbRaceModule::updateNet(float dt) {
         r.outfit = outfitOfCharacter(it->character, r.tint);
         r.person = personOfCharacter(it->character);
         dress(r);
-        if (!it->hasState || m_phase == Phase::Lobby) continue; // in the menu the line-up places them
+        if (!it->hasState || m_phase == Phase::Lobby) { // in the menu the line-up places them
+            if (r.body) r.body->showRemoteAnim({}, 0.0); // and its own clips play
+            continue;
+        }
         const netrace::Pose p = netrace::fromState(it->state);
         using LS = khy::Locomotion::State;
         const bool air = !p.climbing && p.loco == static_cast<uint8_t>(LS::Air);
@@ -485,6 +488,8 @@ void ClimbRaceModule::updateNet(float dt) {
         r.netStateTime = p.loco == r.netLoco && p.climbing == r.net.climbing ? r.netStateTime + dt : 0.0f;
         r.netLoco = p.loco;
         r.net = p;
+        // Row 82 step 2: the walk, jump and fall at the sender's place on the shared clock (PlayerBody::showRemoteAnim).
+        if (r.body) r.body->showRemoteAnim(it->state.anim, m_net->remoteDrawTime());
         w.moveCharacter(r.id, p.feet);
     }
 }
@@ -499,7 +504,9 @@ void ClimbRaceModule::sendNet() {
         for (int s = 0; s < khy::NetModule::kMaxLocalPlayers; ++s)
             if (m_net->localPlayerId(s) == r.netId && (s == 0 || r.netId != 0)) slot = s;
         if (slot < 0) continue;
-        m_net->setLocalPlayer(slot, netrace::toState(poseOf(r)));
+        khy::net::NetPlayerState s = netrace::toState(poseOf(r));
+        if (r.body) s.anim = r.body->captureAnim(m_net->sharedTime()); // row 82: what its animator shows
+        m_net->setLocalPlayer(slot, s);
     }
 }
 

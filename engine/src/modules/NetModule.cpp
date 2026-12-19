@@ -107,6 +107,8 @@ double NetModule::sharedTime() const {
     return m_app ? m_app->replayTime() : now();
 }
 
+double NetModule::remoteDrawTime() const { return sharedTime() - m_config.interpolationDelay; }
+
 namespace {
 constexpr const char* kNetStream = net::kReplayNetStream; // the replay's stream (Application::recordReplayData)
 }

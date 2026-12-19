@@ -3,6 +3,7 @@
 #include "khy/AnimPlayer.h"
 #include "khy/net/AnimSync.h"
 #include "khy/net/Protocol.h"
+#include "khy/modules/NetModule.h"
 
 #include <gtest/gtest.h>
 
@@ -238,4 +239,15 @@ TEST(AnimSync, ParametersAndUpperLayersFollow) {
     EXPECT_EQ(remote.layer(1).current()->key(), "Sweep");
     EXPECT_NEAR(remote.layer(1).weight(), 0.4f, 0.01f);
     EXPECT_NEAR(remote.parameter("speed"), 4.25f, 1.0f / 64.0f);
+}
+
+// Step 2: the clock a remote player's animator is applied at (Climb Race, PlayerBody::showRemoteAnim) is the one its
+// state is drawn at: the shared clock less the interpolation delay.
+TEST(AnimSync, RemotePlayersAreAnimatedAtTheClockTheyAreDrawnAt) {
+    khy::net::NetConfig config;
+    config.interpolationDelay = 0.25;
+    khy::NetModule net(config);
+    const double shared = net.sharedTime();
+    const double drawn = net.remoteDrawTime();
+    EXPECT_NEAR(shared - drawn, 0.25, 0.01);
 }

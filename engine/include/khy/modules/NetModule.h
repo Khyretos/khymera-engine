@@ -325,6 +325,9 @@ public:
     // game's own time. Everyone in a session reads (nearly) the same number at the same moment, so things computed
     // from it alone (surf waves, khy/SurfWave.h) need nothing sent. Lua net.time().
     double sharedTime() const;
+    // The shared clock other players are drawn at: sharedTime() less NetConfig::interpolationDelay (remotePlayers()'
+    // states are from then). What khy::net::AnimSync::apply and read take for a remote player (row 82).
+    double remoteDrawTime() const;
 
     // --- fog of war (host; khy/net/Visibility.h, docs/ANTI_CHEAT.md): a
     // client is only sent the players its player could see (through the
