@@ -60,27 +60,30 @@ public:
     // asked (it took another path than the recording). The first one, or "".
     const std::string& mismatch() const { return m_mismatch; }
 
-    bool host(uint16_t port, size_t maxPeers, std::string* error = nullptr) override;
-    PeerId connect(const std::string& address, uint16_t port, std::string* error = nullptr) override;
-    void send(PeerId peer, Channel channel, const uint8_t* data, size_t size) override;
-    void disconnect(PeerId peer) override;
-    void poll(std::vector<NetEvent>& out) override;
-    PeerStats stats(PeerId peer) const override;
+    // The ITransport calls. Recording: passed to the inner transport, the answers written.
+    // Playing: answered from the tape; the game's sends and disconnects go nowhere.
+    bool host(uint16_t port, size_t maxPeers, std::string* error = nullptr) override;                 // the recorded answer
+    PeerId connect(const std::string& address, uint16_t port, std::string* error = nullptr) override; // the recorded peer
+    void send(PeerId peer, Channel channel, const uint8_t* data, size_t size) override;               // playing: nowhere
+    void disconnect(PeerId peer) override;                                                            // playing: nothing
+    void poll(std::vector<NetEvent>& out) override;  // playing: the events this poll number had
+    PeerStats stats(PeerId peer) const override;     // playing: all zero
     std::string address(PeerId peer) const override; // playing: "" (not recorded)
-    uint16_t port() const override;
-    void close() override;
-    const char* backendName() const override { return playing() ? "replay" : m_inner->backendName(); }
+    uint16_t port() const override;                  // playing: the port host() was given
+    void close() override;                           // playing: nothing
+    const char* backendName() const override { return playing() ? "replay" : m_inner->backendName(); } // "replay" while playing
 
     // The line formats, for tests and tools.
     static std::string eventLine(uint64_t poll, const NetEvent& e);
     // nullopt for a line that isn't an event line.
     [[nodiscard]] static std::optional<NetEvent> parseEventLine(const std::string& line, uint64_t& poll);
-    static std::string base64(const uint8_t* data, size_t size);
-    static bool unbase64(const std::string& text, std::vector<uint8_t>& out);
+    static std::string base64(const uint8_t* data, size_t size);              // "-" for no bytes
+    static bool unbase64(const std::string& text, std::vector<uint8_t>& out); // false: not base64
 
 private:
+    // Lines are written now: recording, with somewhere to write, and the replay records.
     [[nodiscard]] bool recordingNow() const { return m_inner && m_io.write && (!m_io.recording || m_io.recording()); }
-    void wrong(const std::string& what);
+    void wrong(const std::string& what); // keeps (and logs) the first mismatch
 
     ITransport* m_inner = nullptr;
     TapeIo m_io;

@@ -56,7 +56,7 @@ public:
         glm::vec3 tint{ 1.0f };     // multiplies every material's lit colour
     };
 
-    explicit AnimeRenderer(Application& app);
+    explicit AnimeRenderer(Application& app); // nothing drawn until build()
     ~AnimeRenderer();
     AnimeRenderer(const AnimeRenderer&) = delete;
     AnimeRenderer& operator=(const AnimeRenderer&) = delete;
@@ -73,8 +73,8 @@ public:
     // posed: VrmAvatar::pose's output (model space); figure: model -> world;
     // head: the head bone's model-space transform (for the face's sphere).
     void update(const std::vector<std::vector<ModelVertex>>& posed, const glm::mat4& figure, const glm::mat4& head);
-    void setVisible(bool visible) { m_visible = visible; }
-    bool visible() const { return m_visible; }
+    void setVisible(bool visible) { m_visible = visible; } // hidden: draw and drawShadow do nothing
+    bool visible() const { return m_visible; }             // drawn when built
 
     // Draws the avatar.
     void draw(const RenderContext& ctx);
@@ -82,13 +82,22 @@ public:
     void drawShadow(const ShadowRenderContext& ctx);
 
 private:
-    enum class Kind : uint8_t { Other = 0, Face = 1, Hair = 2, Eye = 3, FacePart = 4 };
+    // What a material is, from its name (the shader reads it from rim2.w).
+    enum class Kind : uint8_t {
+        Other = 0,   // everything else (body, clothes)
+        Face = 1,    // the face skin (lit as one shape)
+        Hair = 2,    // gets the angel ring
+        Eye = 3,     // never outlined
+        FacePart = 4 // the face's other materials (brows, lashes, mouth): never outlined
+    };
+    // One mesh primitive: its material and index buffer, and where its vertices start.
     struct Part {
         uint32_t mesh = 0, material = 0;
         uint32_t indexCount = 0;
         std::unique_ptr<rhi::Buffer> indices;
         uint64_t vertexOffset = 0; // bytes into the frame's vertex buffer
     };
+    // A material's MToon settings, kind, tint and its GPU parameters.
     struct Material {
         VrmToon toon;
         Kind kind = Kind::Other;
@@ -96,14 +105,15 @@ private:
         std::unique_ptr<rhi::Buffer> params;
         rhi::BindGroup set{};
     };
+    // One frame in flight's vertex buffer, and which update it holds.
     struct FrameData {
         std::unique_ptr<rhi::Buffer> vertices;
         size_t capacity = 0;
         uint64_t version = 0;
     };
     struct Shared;
-    void writeParams(Material& m);
-    void upload(uint32_t frame);
+    void writeParams(Material& m); // the material's GPU parameters from its toon settings, tint and the look
+    void upload(uint32_t frame);   // this update's vertices into frame `frame`'s buffer (grown as needed), once
 
     Application& m_app;
     std::shared_ptr<Shared> m_shared;

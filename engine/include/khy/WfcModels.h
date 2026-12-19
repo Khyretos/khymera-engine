@@ -35,7 +35,7 @@ enum class Symmetry : uint8_t {
     RotateFlip, // every turn and its mirror image differ: 8 copies (12 on hex)
 };
 Symmetry symmetryFromName(const std::string& name, bool* ok = nullptr); // "X", "I", "L", "T", "F", "\\", "half", ...
-const char* symmetryName(Symmetry s);
+const char* symmetryName(Symmetry s); // "X", "half", "rotate" or "rotateflip"
 
 // A tile: its name, weight and symmetry.
 struct TileDef {
@@ -64,7 +64,7 @@ struct Variant {
 // A set of tiles and how their sides fit.
 class TileSet {
 public:
-    explicit TileSet(Grid grid);
+    explicit TileSet(Grid grid); // empty, for square, hex or cube cells
     // The grid type.
     Grid grid() const { return m_grid; }
     // How many directions the grid has.
@@ -72,8 +72,8 @@ public:
 
     // Adds a piece and its copies; returns the piece's index.
     int add(TileDef def);
-    int tileCount() const { return static_cast<int>(m_defs.size()); }
-    const TileDef& tile(int index) const { return m_defs[static_cast<size_t>(index)]; }
+    int tileCount() const { return static_cast<int>(m_defs.size()); }                    // pieces added (not copies)
+    const TileDef& tile(int index) const { return m_defs[static_cast<size_t>(index)]; } // a piece by its index
     int findTile(const std::string& name) const; // -1 if unknown
 
     // The copies: the solver's tiles are these.
@@ -81,13 +81,13 @@ public:
     int variantOf(int tile, int turn = 0, bool flip = false) const; // -1 when the symmetry has no such copy
     // "name", "name@1", "name@2f" (turn, f = mirrored), and back (-1 if unknown).
     std::string variantName(int variant) const;
-    int findVariant(const std::string& name) const;
+    int findVariant(const std::string& name) const; // variantName's index (-1 if unknown)
     // Every copy of a piece.
     std::vector<int> variantsOf(int tile) const;
 
     // Rules beyond the sides, by copy: b may sit in `dir` from a.
     void allow(int variantA, int dir, int variantB);
-    void ban(int variantA, int dir, int variantB);
+    void ban(int variantA, int dir, int variantB); // b may NOT sit in `dir` from a, whatever the sides say
     // The same relation for every turn of both (Gumin's neighbour lists):
     // allowTurned(a, +x, b) also allows a@1 next to b@1 in +y, and so on.
     void allowTurned(int variantA, int dir, int variantB);
@@ -101,11 +101,12 @@ public:
     int turnDir(int dir, int turn) const;
 
 private:
-    int ringSize() const { return m_grid == Grid::Hex ? 6 : 4; }
+    int ringSize() const { return m_grid == Grid::Hex ? 6 : 4; } // the directions round a cell (no top and bottom)
     int ringIndex(int dir) const; // -1 for top/bottom
     Grid m_grid;
     std::vector<TileDef> m_defs;
     std::vector<Variant> m_variants;
+    // An allow() or ban() rule.
     struct Extra {
         int a, dir, b;
         bool allow;
@@ -162,8 +163,8 @@ private:
 class CountConstraint final : public Constraint {
 public:
     CountConstraint(std::vector<int> tiles, int min, int max);
-    const char* name() const override { return "count"; }
-    bool apply(Solver& solver) override;
+    const char* name() const override { return "count"; } // for logs
+    bool apply(Solver& solver) override; // bans the tiles where the count is full; forces them where it can only just be reached
 
 private:
     std::vector<uint8_t> m_in;
@@ -181,11 +182,11 @@ private:
 class PathConstraint final : public Constraint {
 public:
     PathConstraint(std::vector<int> tiles, std::vector<int> ends = {}, std::vector<uint32_t> exits = {});
-    const char* name() const override { return "path"; }
-    bool apply(Solver& solver) override;
+    const char* name() const override { return "path"; } // for logs
+    bool apply(Solver& solver) override; // false when the path tiles can no longer join up
 
 private:
-    [[nodiscard]] bool connects(const Solver& s, int cell, int dir) const;
+    [[nodiscard]] bool connects(const Solver& s, int cell, int dir) const; // a path could run from `cell` to its neighbour in `dir`
     std::vector<int> m_tiles;
     std::vector<uint8_t> m_in;
     std::vector<int> m_ends;

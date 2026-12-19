@@ -163,9 +163,9 @@ public:
     // One resident per walker of `town` (populated already): homes, jobs and
     // today's plans, everyone where their plan says at `hour` on day `day`.
     void populate(CrowdTown& town, uint64_t seed, int day = 0, float hour = 7.0f);
-    void clear() { m_people.clear(); }
-    size_t size() const { return m_people.size(); }
-    const std::vector<LifeResident>& residents() const { return m_people; }
+    void clear() { m_people.clear(); }                                        // nobody lives here any more
+    size_t size() const { return m_people.size(); }                           // how many residents
+    const std::vector<LifeResident>& residents() const { return m_people; } // one per town walker, in its order
 
     // Moves the clock by `dt` real seconds and sends people on: call before each town step.
     void step(float dt, CrowdTown& town);
@@ -173,7 +173,7 @@ public:
     void jumpTo(float hour, CrowdTown& town);
 
     double minutes() const { return m_minutes; } // since day 0's midnight
-    int day() const { return static_cast<int>(m_minutes / kLifeDay); }
+    int day() const { return static_cast<int>(m_minutes / kLifeDay); } // days since day 0 (its weekday is day % 7)
     float hour() const;                          // 0..24
     std::string clockText() const;               // "Tuesday 07:42"
 
@@ -181,7 +181,7 @@ public:
     LifeCensus census() const;
     // People inside a place now (homes, shops, offices).
     int inside(int place) const;
-    std::string name(size_t person) const;
+    std::string name(size_t person) const; // "First Last" ("" past the last resident)
     // A few lines about someone: job, home, work, what they're doing now and why.
     std::vector<std::string> describe(size_t person) const;
     // Their plan for today, a line a step ("07:10-08:30 at home").
@@ -191,23 +191,25 @@ public:
     // and must be the same when loading); load also puts the town's walkers
     // where the people are.
     std::string save() const;
-    [[nodiscard]] bool load(const std::string& data, CrowdTown& town, std::string* error = nullptr);
-    uint64_t stateHash() const;
+    [[nodiscard]] bool load(const std::string& data, CrowdTown& town, std::string* error = nullptr); // false (and why) for another format
+    uint64_t stateHash() const; // a hash of the clock and everyone's plan and place (two runs agree when it matches)
 
 private:
-    void assign(uint64_t seed);
-    void makePlan(size_t i, int day);
+    void assign(uint64_t seed);       // names, nature, homes (households in the flats) and jobs for everyone, from the seed
+    void makePlan(size_t i, int day); // person i's plan for `day` (work days, weekend, their nature), the same for the same seed
     int planMinute() const; // minutes since this plan day's start
     int planDay() const;    // the day whose plan is running (it starts at kLifeDayStart)
-    void settle(size_t i, CrowdTown& town);
-    void begin(size_t i, CrowdTown& town);
-    void arrive(size_t i, CrowdTown& town);
+    void settle(size_t i, CrowdTown& town); // straight to where the plan says now, without walking (start, jump, load)
+    void begin(size_t i, CrowdTown& town);  // person i's current plan step starts: off toward its place (picked now if open)
+    void arrive(size_t i, CrowdTown& town); // there: in through the door, or to a seat or a stroll outdoors
     // In through place p's door for `what`: to a bed, a seat or the counter when it's furnished, else out of sight.
     bool goIn(size_t i, CrowdTown& town, int p, LifeActivity what, bool hideIfFull = true);
+    // A place of that kind open at minute `openAt` (-1: any time): the nearest along the walkways of a few picked
+    // at random (-1: none). Moves `rng` on.
     int pick(LifePlaceKind kind, int nearNode, uint64_t& rng, int openAt, CrowdTown& town) const;
     // A plan step's place: as it is, or (-2 - activity) "somewhere for that" picked near nearNode, open at `minute`.
     int resolve(int place, int nearNode, uint64_t& seed, int minute, CrowdTown& town) const;
-    float walkMinutes(size_t i, int place, const CrowdTown& town) const;
+    float walkMinutes(size_t i, int place, const CrowdTown& town) const; // game minutes for person i to walk there (crossings included)
     int nodeOf(size_t i) const; // where it is now, as a node
 
     std::vector<LifePlace> m_places;
