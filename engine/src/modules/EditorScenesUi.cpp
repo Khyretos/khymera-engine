@@ -205,8 +205,10 @@ void EditorModule::sceneRun() {
         m_status = "Saved the scene as scenes/" + m_sceneTarget + ".scene.json";
     } else {
         sceneChangedUnderUs(); // the things the undo steps name are gone
-        std::string w, e;
-        if (!scripts->savePlacedOverrides(&w, &e)) // editor_placed.json names the open scene: the editor reopens it next time
+        std::string e;
+        // editor_placed.json names the open scene, so the editor reopens it next time. Only that: after Don't Save the
+        // unsaved edits must stay out of the file (Scenes 3: a script tile's change was written at the tab switch).
+        if (!scripts->rememberOpenScene(&e))
             log::get("Editor")->warn("scene {}: the open scene not remembered: {}", m_sceneTarget, e);
         if (m_sceneAction == "new") {
             m_status = "New scene " + m_sceneTarget + ": empty. + Add or drag models in, then Save (Ctrl+S).";
@@ -370,6 +372,11 @@ void EditorModule::scenePopups() {
         gui::sameLine();
         if (ui::button(tb::Trash, "Don't Save", "Leave the changes out and open the other scene. The scene's file stays as it was last saved.")) {
             gui::closeCurrentPopup();
+            // The changes are taken back first: a script's model or box edited here is kept for every scene, so left in
+            // place it would come along into the next one and go out with its next Save.
+            if (!m_undo.revertToSaved())
+                log::get("Editor")->warn("scene {}: Don't Save could not take every change back (the undo history is shorter); the files keep the last save",
+                                         scripts->openSceneName());
             sceneRun();
         }
         gui::sameLine();
@@ -388,7 +395,9 @@ void EditorModule::scenePopups() {
         gui::text(m_sceneAction == "new" ? "New scene" : "Save the scene as");
         const std::string openNow = scripts->openSceneName();
         gui::textDisabled("Open now: %s", openNow.empty() ? "no scene file (the editor's placed things)" : (openNow + ".scene.json").c_str());
+        gui::pushTextWrapPos(0.0f); // a long folder wraps at the window's edge, not past it (shadow desktop 19 Dec)
         gui::textDisabled("Saved in: %s", scripts->sceneFileOf("x").parent_path().string().c_str());
+        gui::popTextWrapPos();
         if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
         gui::setNextItemWidth(-1.0f);
         const bool enter = gui::inputTextWithHint("##sceneNameText", "level_2", m_sceneName, sizeof m_sceneName, gui::InputTextFlags::EnterReturnsTrue);

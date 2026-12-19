@@ -553,6 +553,11 @@ void EditorModule::physicsInspector(const Item& item) {
                     summary);
     const bool makeGround = m_makeGround == item.id; // Kind > Static ground (row 35): done here even with the section closed
     if (!sec && !makeGround) return;
+    // The file has a fault: say so here too, where "not solid" would otherwise be the only word (Physics 8).
+    if (const std::string& fault = scripts->interactions().problem(); sec && !fault.empty())
+        ui::message(ui::Colour::Bad, ("interactions.json has a fault, so these colliders may not be the file's: " + fault +
+                                      ". Fix the file (the Problems panel names it); Save colliders waits until then.")
+                                         .c_str());
     if (key.empty()) {
         if (makeGround) {
             m_makeGround = 0;

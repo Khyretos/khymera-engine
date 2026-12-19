@@ -173,6 +173,9 @@ TEST(Interactions, TheTableReadsTheFileSeesChangesAndSaves) {
     EXPECT_TRUE(table.refresh());
     EXPECT_FALSE(table.problem().empty());
     EXPECT_NE(table.get("models/torch.obj"), nullptr); // a typo mid-edit does not empty the game
+    std::string why;
+    EXPECT_FALSE(table.save(&why)) << "saving over a file with a fault would lose what it holds"; // shadow desktop 19 Dec, Physics 8
+    EXPECT_NE(why.find("has a fault"), std::string::npos) << why;
     table.put("models/torch.obj", interact::Entry{}); // an empty entry goes
     EXPECT_EQ(table.get("models/torch.obj"), nullptr);
     std::filesystem::remove_all(dir);

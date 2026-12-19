@@ -26,6 +26,7 @@
 #include <cctype>
 #include <cstdio>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -53,6 +54,9 @@ struct ProjectsState {
     int askOpen = -1;
     int asking = -1;
     std::string askWhy;
+    // Each game folder this page started an editor on, and when: that editor claims the game a few seconds later, and a
+    // second Open before then started another editor on the same game (row 33, shadow desktop 19 Dec).
+    std::map<std::string, double> started;
 };
 
 ProjectsState& state() {
@@ -157,6 +161,7 @@ void EditorModule::projectsPage() {
         if (projects::open(p, &error)) {
             log::get(name())->info("opened {} ({}){}", p.name, p.program.string(), closeThis ? ", closing this editor" : "");
             s.status = "Opened " + p.title + ".";
+            s.started[p.dir.string()] = gui::time();
             if (closeThis && m_app) m_app->window().requestClose();
         } else {
             log::get(name())->warn("can't open {}: {}", p.name, error);
@@ -165,8 +170,15 @@ void EditorModule::projectsPage() {
     };
     // Row 33: the game open here is not started again; with a game open here, or the project open in another editor,
     // it asks first (Switch, Open beside, Cancel). The launcher with nothing open starts it at once, as before.
+    // Seconds since this page started an editor on `p` that has not claimed the game yet (still starting); below 0: none.
+    auto startingFor = [&](const projects::Project& p) {
+        const auto at = s.started.find(p.dir.string());
+        if (at == s.started.end()) return -1.0;
+        const double since = gui::time() - at->second;
+        return since < 60.0 && editorlock::heldBy(p.dir) == 0 ? since : -1.0;
+    };
     auto openSelected = [&] {
-        if (s.selected < 0) return;
+        if (s.selected < 0 || !matches(s.list[size_t(s.selected)], s.filter)) return; // hidden by the filter: nothing to open
         const projects::Project& p = s.list[size_t(s.selected)];
         const fs::path here = currentProjectFolder();
         std::error_code ec;
@@ -174,7 +186,7 @@ void EditorModule::projectsPage() {
             s.status = p.title + " is open in this editor already.";
             return;
         }
-        if (here.empty() && editorlock::heldBy(p.dir) == 0) launch(p, false);
+        if (here.empty() && editorlock::heldBy(p.dir) == 0 && startingFor(p) < 0.0) launch(p, false);
         else s.askOpen = s.selected;
     };
     static constexpr const char* kAskOpen = "Open another project";
@@ -198,6 +210,10 @@ void EditorModule::projectsPage() {
                 if (const std::string more = unsavedWork(); !more.empty()) unsaved += (unsaved.empty() ? "" : ", ") + more;
             }
             gui::pushTextWrapPos(fs * 33.0f);
+            if (const double since = startingFor(p); other == 0 && since >= 0.0)
+                gui::textWrapped("%s was opened from here %.0f s ago and its editor is still starting. Opening it again starts a second "
+                                 "editor on the same game, and two editors overwrite each other's saves.",
+                                 p.title.c_str(), since);
             if (other != 0)
                 gui::textWrapped("%s is open in another editor already (process %ld). Two editors on one game overwrite each other's saves: "
                                  "go to that window, or open it anyway.",
@@ -222,16 +238,17 @@ void EditorModule::projectsPage() {
                         if (saved && left.empty()) go = closeThis = true;
                         else s.askWhy = !why.empty() ? why : "save your " + left + " in its own panel first.";
                     }
-                    gui::sameLine();
+                    ui::sameLineIfFits(ui::buttonWidth(tb::X, "Switch without saving"));
                     if (ui::button(tb::X, "Switch without saving", "Opens it and closes this editor. The changes since the last save are lost."))
                         go = closeThis = true;
                 }
-                gui::sameLine();
+                ui::sameLineIfFits(ui::buttonWidth(tb::AppWindow, "Open beside"));
                 if (ui::button(tb::AppWindow, "Open beside", "Opens it in a window of its own; this editor stays open.")) go = true;
             } else if (ui::button(tb::PlayerPlay, "Open anyway", "Opens it in a window of its own, next to the editor that has it.")) {
                 go = true;
             }
-            gui::sameLine();
+            // Each button on the row while it fits, else on the next (row 33: with four, Cancel was cut off at the edge).
+            ui::sameLineIfFits(ui::buttonWidth(tb::ArrowBack, "Cancel"));
             if (ui::button(tb::ArrowBack, "Cancel", "Opens nothing.") || gui::isKeyPressed(khy::Key::Escape, false)) gui::closeCurrentPopup();
             if (go) {
                 gui::closeCurrentPopup();
@@ -285,7 +302,10 @@ void EditorModule::projectsPage() {
     gui::sameLine();
 
     gui::beginChild("##projectInfo", glm::vec2(0.0f, 0.0f));
-    if (s.selected >= 0 && s.selected < int(s.list.size())) {
+    // A picked project the filter hides shows nothing here, so its Open in editor button can't open what the list doesn't
+    // show (shadow desktop 19 Dec).
+    const bool pickedShown = s.selected >= 0 && s.selected < int(s.list.size()) && matches(s.list[size_t(s.selected)], filter);
+    if (pickedShown) {
         const projects::Project& p = s.list[size_t(s.selected)];
         ui::pushFont(ui::font(ui::Font::Heading));
         gui::textUnformatted(p.title.c_str());
@@ -346,7 +366,10 @@ void EditorModule::projectsPage() {
         }
         ui::endSection();
     } else {
-        ui::emptyState(tb::LayoutKanban, "No project picked", "Pick a demo or game on the left to see what it is, what it is made of and its notes.");
+        if (s.selected >= 0 && s.selected < int(s.list.size()))
+            ui::emptyState(tb::Filter, "The filter hides the picked project", "Clear the filter, or pick one of the projects it shows.");
+        else
+            ui::emptyState(tb::LayoutKanban, "No project picked", "Pick a demo or game on the left to see what it is, what it is made of and its notes.");
     }
     gui::endChild();
 }

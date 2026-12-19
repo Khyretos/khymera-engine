@@ -621,7 +621,8 @@ What scripts place, and your changes to it, are kept in `scripts/editor_placed.j
   unsaved changes, and Ctrl+S saves them. "[no scene file]" means the game builds its world from scripts alone.
   File > Save Scene As makes the first scene.
 - **Scenes as tabs:** each scene you open gets a tab over the toolbar. Click a tab to open that scene. If the open scene
-  has changes, you're asked first: Save, Don't Save or Cancel. Use + to open another scene in a new tab or make a new
+  has changes, you're asked first: Save, Don't Save or Cancel. Don't Save takes the changes back first (also those
+  to what scripts placed, which every scene shares) and writes nothing. Use + to open another scene in a new tab or make a new
   one. A tab's x closes it, and closing the open scene's tab opens its neighbour. Tabs are remembered per game, in
   `.khy/scene_tabs.json`.
 - **Opening a scene:** in the Project panel, double-click a scene file, or right-click it and pick Open (current tab)
@@ -1011,6 +1012,9 @@ For a floor, road tile or pavement, **Components > Kind > Static ground
 | A part's row | Click: its handles in the scene view (W moves, E turns, R sizes it). Double-click: the camera goes to it too. The picked row shows its **Shape** (change it any time), **Size** and **Middle** in metres, and **Remove this part**. Every change is one undo step. |
 | Not solid | Takes every part off. |
 | Save colliders | Writes `interactions.json` (Ctrl+S does too). |
+
+A fault in `interactions.json` (a typo, an unknown `"collider"` such as `"blob"`) is an error in the Problems panel and
+a red line in Physics; until it is fixed the editor keeps the shapes it read before and won't save over the file.
 
 The parts are kept per asset in `interactions.json` (`"kind": "body"`, with
 `"collider": "sphere" / "capsule" / "convex" / "exact"`; a box writes

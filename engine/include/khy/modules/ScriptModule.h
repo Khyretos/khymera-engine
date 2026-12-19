@@ -385,6 +385,9 @@ public:
     size_t generatedCount(const std::string& fingerprint) const;          // pieces of that world still standing
     // Writes the editor's edits to editor_placed.json in the scripts folder (keeping the old file in the history); `where` gets the file.
     [[nodiscard]] bool savePlacedOverrides(std::string* where, std::string* error);
+    // Writes only which scene is open into editor_placed.json, the rest of the file as it is on disk: opening another
+    // scene after Don't Save must not write the unsaved edits (shadow desktop 19 Dec, Scenes 3).
+    [[nodiscard]] bool rememberOpenScene(std::string* error);
     // Scenes made in the editor (ScriptEditorScenes.cpp; File > New / Open / Save Scene, game.json "startScene", Lua
     // scene.switch): the things placed in the editor belong to the open scene and are saved in
     // <project>/scenes/<name>.scene.json; what scripts place stays in editor_placed.json for every scene.
@@ -1337,6 +1340,7 @@ private:
     // Interactions (ScriptInteractions.cpp).
     interact::Table m_interactions;
     double m_interactScan = 0.0;
+    std::string m_interactionsSaid; // the interactions.json fault last logged (each fault is logged once, as an error)
     std::unordered_map<uint32_t, std::string> m_assetKeys; // model id -> asset key (assetOfModel)
     // The asset key of a model file (its pack asset when the catalog has the same file), empty when none.
     std::string findAssetKey(const std::string& path);

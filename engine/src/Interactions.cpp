@@ -1117,6 +1117,12 @@ bool Table::save(std::string* error) {
         return false;
     }
     std::error_code ec;
+    // The file on disk has a fault (a typo, "collider": "blob"): writing now would replace every entry it holds with only
+    // the ones read before the fault, or none (shadow desktop 19 Dec, Physics 8). It is fixed in the file first.
+    if (!m_problem.empty() && std::filesystem::is_regular_file(m_file, ec)) {
+        if (error) *error = m_file.filename().string() + " has a fault, so saving would overwrite it: " + m_problem + ". Fix the file first.";
+        return false;
+    }
     if (m_file.has_parent_path()) khy::isolation::makeFolders(m_file.parent_path(), ec);
     {
         khy::isolation::ofstream out(m_file, std::ios::binary | std::ios::trunc);

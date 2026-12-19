@@ -7597,7 +7597,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1157"
+      "engine/src/modules/ScriptInteractions.cpp:1168"
      ],
      "stability": "stable",
      "examples": [
@@ -7647,7 +7647,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1163"
+      "engine/src/modules/ScriptInteractions.cpp:1174"
      ],
      "stability": "stable"
     },
@@ -7744,7 +7744,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1131"
+      "engine/src/modules/ScriptInteractions.cpp:1142"
      ],
      "stability": "stable",
      "example": "callout.show(\"crate\", { pos = crate.pos, name = \"Supply crate\", condition = 0.26, label = \"Grab\" })",
@@ -21723,7 +21723,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1054"
+      "engine/src/modules/ScriptInteractions.cpp:1065"
      ],
      "stability": "stable",
      "errors": [
@@ -21773,7 +21773,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:493"
+      "engine/src/modules/ScriptInteractions.cpp:504"
      ],
      "stability": "stable",
      "errors": [
@@ -21824,7 +21824,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:641"
+      "engine/src/modules/ScriptInteractions.cpp:652"
      ],
      "stability": "stable",
      "errors": [
@@ -21869,7 +21869,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:657"
+      "engine/src/modules/ScriptInteractions.cpp:668"
      ],
      "stability": "stable",
      "errors": [
@@ -21909,7 +21909,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1116"
+      "engine/src/modules/ScriptInteractions.cpp:1127"
      ],
      "stability": "stable",
      "examples": [
@@ -21947,7 +21947,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:447"
+      "engine/src/modules/ScriptInteractions.cpp:458"
      ],
      "stability": "stable",
      "errors": [
@@ -21983,7 +21983,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:585"
+      "engine/src/modules/ScriptInteractions.cpp:596"
      ],
      "stability": "stable",
      "errors": [
@@ -22029,7 +22029,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:885"
+      "engine/src/modules/ScriptInteractions.cpp:896"
      ],
      "stability": "stable",
      "errors": [
@@ -22061,7 +22061,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1182"
+      "engine/src/modules/ScriptInteractions.cpp:1193"
      ],
      "stability": "stable"
     },
@@ -22098,7 +22098,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:689"
+      "engine/src/modules/ScriptInteractions.cpp:700"
      ],
      "stability": "stable",
      "errors": [
@@ -22146,7 +22146,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:897"
+      "engine/src/modules/ScriptInteractions.cpp:908"
      ],
      "stability": "stable",
      "examples": [
@@ -22183,7 +22183,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:816"
+      "engine/src/modules/ScriptInteractions.cpp:827"
      ],
      "stability": "stable",
      "errors": [
@@ -22230,7 +22230,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:455"
+      "engine/src/modules/ScriptInteractions.cpp:466"
      ],
      "stability": "stable",
      "errors": [
@@ -22278,7 +22278,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:483"
+      "engine/src/modules/ScriptInteractions.cpp:494"
      ],
      "stability": "stable",
      "errors": [
@@ -22313,7 +22313,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:574"
+      "engine/src/modules/ScriptInteractions.cpp:585"
      ],
      "stability": "stable",
      "errors": [
@@ -22349,7 +22349,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:846"
+      "engine/src/modules/ScriptInteractions.cpp:857"
      ],
      "stability": "stable",
      "errors": [
@@ -22391,7 +22391,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:630"
+      "engine/src/modules/ScriptInteractions.cpp:641"
      ],
      "stability": "stable",
      "errors": [
@@ -22421,7 +22421,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:602"
+      "engine/src/modules/ScriptInteractions.cpp:613"
      ],
      "stability": "stable",
      "errors": [
@@ -22451,7 +22451,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1107"
+      "engine/src/modules/ScriptInteractions.cpp:1118"
      ],
      "stability": "stable",
      "errors": [
@@ -22492,7 +22492,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:777"
+      "engine/src/modules/ScriptInteractions.cpp:788"
      ],
      "stability": "stable",
      "example": "local s = interact.rig(digger, { left_y = 1, right_y = 1, boom = 0.5 }, 1 / 60)\nprint(s.speed, s.turn, s.joints.boom)\n",
@@ -22524,7 +22524,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1098"
+      "engine/src/modules/ScriptInteractions.cpp:1109"
      ],
      "stability": "stable",
      "errors": [
@@ -22554,7 +22554,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:477"
+      "engine/src/modules/ScriptInteractions.cpp:488"
      ],
      "stability": "stable",
      "errors": [
@@ -22584,7 +22584,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:437"
+      "engine/src/modules/ScriptInteractions.cpp:448"
      ],
      "stability": "stable",
      "errors": [
@@ -22614,7 +22614,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:701"
+      "engine/src/modules/ScriptInteractions.cpp:712"
      ],
      "stability": "stable",
      "errors": [

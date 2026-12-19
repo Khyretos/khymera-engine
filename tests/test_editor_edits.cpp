@@ -73,6 +73,33 @@ TEST(EditorEdits, OpeningSomethingKeepsASavedSceneSavedButCanBeUndone) {
     EXPECT_TRUE(undo.dirty()) << "an unsaved change before the open stays unsaved";
 }
 
+// Shadow desktop 19 Dec (Scenes 3): Don't Save left a script tile's change in place, and it was written at the tab switch.
+// revertToSaved takes every change since the save back (or brings back undone ones), and says when the save is gone.
+TEST(EditorEdits, DontSaveTakesTheChangesBackToTheSave) {
+    UndoStack undo;
+    int tile = 0;
+    const auto step = [&](int from, int to) { return UndoStack::Step{ "tile", [&tile, from] { tile = from; }, [&tile, to] { tile = to; } }; };
+    tile = 1;
+    undo.push(step(0, 1));
+    undo.markSaved(); // saved with the tile at 1
+    tile = 2;
+    undo.push(step(1, 2));
+    tile = 3;
+    undo.push(step(2, 3));
+    EXPECT_TRUE(undo.revertToSaved());
+    EXPECT_EQ(tile, 1);
+    EXPECT_FALSE(undo.dirty());
+    undo.undo(); // before the save: Don't Save brings the saved step back
+    EXPECT_EQ(tile, 0);
+    EXPECT_TRUE(undo.revertToSaved());
+    EXPECT_EQ(tile, 1);
+    undo.undo();
+    tile = 5;
+    undo.push(step(0, 5)); // the saved state can't come back now: as far back as it goes
+    EXPECT_FALSE(undo.revertToSaved());
+    EXPECT_EQ(tile, 0);
+}
+
 TEST(EditorEdits, TheStackKeepsItsLimit) {
     UndoStack undo(3);
     for (int i = 0; i < 10; ++i) undo.push({ std::to_string(i), nullptr, nullptr });

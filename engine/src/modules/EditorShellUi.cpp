@@ -4249,8 +4249,19 @@ void EditorModule::filesView() {
                 relPath = std::filesystem::relative(f.path, root, relEc).generic_string();
                 if (!relEc && !relPath.empty()) shownPath = relPath.c_str();
             }
+            // A scene or a level opens as itself on a double-click (openByKind), not as node graphs (shadow desktop 19 Dec).
+            const std::string_view fileName = std::string_view(f.path).substr(std::min(f.path.size(), f.path.find_last_of("/\\") + 1));
+            const bool sceneFile = !f.folder && (fileName.ends_with(".scene.json") || fileName.ends_with(".scene.yml") || fileName.ends_with(".scene.yaml"));
+            const bool levelFile = !f.folder && fileName.ends_with(".level.json");
             if (f.folder)
                 std::snprintf(tip, sizeof tip, "Folder %s: click it to show or hide the files inside it.", shownPath);
+            else if (sceneFile || levelFile)
+                std::snprintf(tip, sizeof tip,
+                              sceneFile ? "%s, %s. A scene: click shows it in the Inspector; double-click opens it in the scene view; right-click to open "
+                                          "it in a new tab, or as text."
+                                        : "%s, %s. A level: click shows it in the Inspector; double-click opens it in the Level panel; right-click to open it "
+                                          "as text.",
+                              shownPath, sizeText(f.bytes).c_str());
             else
                 std::snprintf(tip, sizeof tip,
                               graphs ? "%s, %s. Click shows it in the Inspector; double-click opens its node graphs in the Node Graph tab; right-click for more."

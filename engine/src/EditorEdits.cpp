@@ -56,6 +56,14 @@ bool UndoStack::redo() {
     return true;
 }
 
+bool UndoStack::revertToSaved() {
+    const bool reachable = m_savedAt != SIZE_MAX && m_savedAt <= m_steps.size();
+    const size_t to = reachable ? m_savedAt : 0;
+    while (m_next > to) undo();
+    while (m_next < to) redo();
+    return reachable;
+}
+
 void UndoStack::clear() {
     m_steps.clear();
     m_next = 0;

@@ -4938,6 +4938,15 @@ bool ScriptModule::savePlacedOverrides(std::string* where, std::string* error) {
     return ok;
 }
 
+bool ScriptModule::rememberOpenScene(std::string* error) {
+    const std::filesystem::path file = EditorOverrides::fileIn(editsDir());
+    EditorOverrides onDisk;
+    if (!onDisk.load(file, error)) return false;
+    if (onDisk.scene == m_placed.scene) return true; // nothing to write (no file and no scene: none is made)
+    onDisk.scene = m_placed.scene;
+    return onDisk.save(file, error);
+}
+
 void ScriptModule::releaseScript(const std::string& source) {
     m_spawnCount.erase(source); // run again, it counts its spawns from 1
     m_modelLimit.erase(source);

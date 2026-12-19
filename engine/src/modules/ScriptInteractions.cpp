@@ -41,6 +41,15 @@ glm::vec3 unit(const glm::vec3& v, const glm::vec3& fallback) {
     const float l2 = glm::dot(v, v);
     return l2 > 1e-12f ? v / std::sqrt(l2) : fallback;
 }
+// A fault in interactions.json goes to the log as an error once (so the Problems panel lists it), and its end once it is
+// fixed: Physics 8 on the shadow desktop, "collider": "blob" made every model "not solid" with no word anywhere.
+void sayInteractionsFault(const interact::Table& table, std::string& said) {
+    if (table.problem() == said) return;
+    if (table.problem().empty()) log::get("Scripts")->info("{} loads again", table.file().filename().string());
+    else log::get("Scripts")->error("{}: {} (until it is fixed, its shapes are the ones read before, and the editor won't save over it)",
+                                    table.file().string(), table.problem());
+    said = table.problem();
+}
 } // namespace
 
 interact::Table& ScriptModule::interactions() {
@@ -48,6 +57,7 @@ interact::Table& ScriptModule::interactions() {
     m_interactions.setFile(folder.empty() ? std::filesystem::path() : std::filesystem::path(folder) / "interactions.json");
     if (m_interactions.all().empty() && m_interactions.problem().empty() && m_interactScan <= 0.0) {
         m_interactions.refresh();
+        sayInteractionsFault(m_interactions, m_interactionsSaid);
         m_interactScan = 0.5;
     }
     return m_interactions;
@@ -94,6 +104,7 @@ void ScriptModule::updateInteractions(float dt) {
     if ((m_interactScan -= double(dt)) > 0.0) return;
     m_interactScan = 0.5;
     m_interactions.refresh();
+    sayInteractionsFault(m_interactions, m_interactionsSaid);
 }
 
 interact::ObjectKey ScriptModule::objectKey(ModelModule::InstanceId instance, glm::vec3* pivot) {
