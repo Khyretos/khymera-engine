@@ -10,15 +10,18 @@
 #include "khy/Application.h"
 #include "khy/AssetCatalog.h"
 #include "khy/DevTools.h"
+#include "khy/EditorEdits.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
 #include "khy/Hlod.h"
+#include "khy/Interactions.h"
 #include "khy/Level.h"
 #include "khy/Log.h"
 #include "khy/ModelAsset.h"
 #include "khy/ScriptLevel.h"
 #include "EditorJointsUi.h"
 #include "khy/ScriptBreakables.h"
+#include "khy/modules/ModelModule.h"
 #include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
@@ -67,6 +70,11 @@ struct LevelViewState {
     std::string dragPoint;   // the picked entity's point value being pulled ("to" of a fence_line), "" none
     int handle = -1;         // a face of the picked brush being pulled: axis * 2 + (0 minus side, 1 plus side)
     bool dragChanged = false; // the drag moved or resized something (one undo step when it ends)
+    // G934: Shift on a face's square pulls a new brush out of that face (extrude) instead of resizing: the brush it comes
+    // from, and the new one once the drag has made it (-1 none yet).
+    int extrudeFrom = -1;
+    int extruded = -1;
+    bool snapPieces = true;  // moving and resizing also snap onto the edges of placed models and prop entities near it
     Level dragBefore;        // the level when the drag began
     struct Cam { glm::vec2 centre{ 0.0f }; float ppm = 24.0f; } cam[3];
     std::vector<LevelProblem> problems;
@@ -222,6 +230,8 @@ struct PropShape {
     bool ready = false;
     std::string why;               // why it can't show ("" while loading or when it shows)
     std::map<std::string, std::vector<glm::vec2>> outlines; // yaw|scale|view -> the outline on that view's plane
+    bool boxed = false;            // lo/hi worked out (G934: brushes snap onto the prop's box)
+    glm::vec3 lo{ 0.0f }, hi{ 0.0f }; // the model's own box, before the entity's turn and scale
 };
 
 std::map<std::string, std::shared_ptr<PropShape>>& propShapes() {
@@ -417,7 +427,95 @@ bool EditorModule::bakeLevelMesh(std::string* message) {
     return ok;
 }
 
-// KHY_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,fix,problems,save,bake,edges,big,entity:<n>,import:<file>,level:<name>,
+bool EditorModule::bakeLevelIntoScene(std::string* message) {
+    LevelViewState& v = levelView();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto say = [&](const std::string& msg, bool ok) {
+        v.note = msg;
+        m_status = msg;
+        m_statusUntil = float(gui::time()) + 8.0f;
+        if (ok) log::get(name())->info("{}", msg);
+        else log::get(name())->warn("{}", msg);
+        if (message) *message = msg;
+        return ok;
+    };
+    if (!scripts || !models) return say("Not baked into the scene: this game has no scripts or models module to keep it.", false);
+    std::string baked;
+    if (!bakeLevelMesh(&baked)) return say(baked, false);
+    const std::string asset = "levels/" + v.name + ".obj"; // where bakeLevelMesh wrote it, in the game's folder
+    // An earlier bake's copies (kept by their keys and places), and the old mesh let go so the new file is read.
+    struct Copy {
+        std::string key;
+        PlacedOverride at;
+    };
+    std::vector<Copy> before;
+    for (const ModelModule::InstanceId inst : models->instanceIds())
+        if (scripts->assetOf(inst) == asset) before.push_back({ scripts->placedKey(inst), decomposePlacement(models->transform(inst)) });
+    for (const Copy& c : before) scripts->removeEditorModel(c.key);
+    const std::string tail = "levels/" + v.name + ".obj";
+    bool oldMeshKept = false; // the old mesh is still in use somewhere (a script's copy): it can't be let go yet
+    for (const std::string& k : models->modelKeys())
+        if (k.size() >= tail.size() && k.compare(k.size() - tail.size(), tail.size(), tail) == 0)
+            if (const ModelModule::ModelId old = models->find(k); old && !models->unload(old)) oldMeshKept = true;
+    // Solid with its own triangles (walk its floors, through its cut doors): an Exact body unless one is set already.
+    const interact::Entry* had = scripts->interactions().get(asset);
+    const interact::Entry entryBefore = had ? *had : interact::Entry();
+    interact::Entry entryAfter = entryBefore;
+    const bool solid = std::any_of(entryAfter.shapes.begin(), entryAfter.shapes.end(), [](const interact::Shape& sh) { return sh.kind == interact::ShapeKind::Body; });
+    if (!solid) {
+        const ModelData model = bakeLevel(v.level);
+        interact::Shape body;
+        body.kind = interact::ShapeKind::Body;
+        body.name = entryAfter.uniqueName(interact::defaultName(body.kind));
+        interact::placeDefault(body, model.boundsMin, model.boundsMax, false);
+        body.halfSize = glm::max((model.boundsMax - model.boundsMin) * 0.5f, glm::vec3(0.01f));
+        body.bodyForm = interact::BodyForm::Exact;
+        entryAfter.shapes.push_back(body);
+        scripts->interactions().put(asset, entryAfter);
+        m_interactDirty = true;
+    }
+    // In the scene where its brushes stand (or where the earlier copy was moved to), under the earlier copy's key.
+    const std::string key = before.empty() ? scripts->newEditorKey() : before.front().key;
+    const PlacedOverride at = before.empty() ? PlacedOverride() : before.front().at;
+    const std::string label = "Level " + v.name;
+    scripts->setPlacedName(key, label);
+    std::string why;
+    const uint32_t inst = scripts->addEditorModel(key, asset, at, &why);
+    if (!inst) return say("Baked, but not put in the scene: " + (why.empty() ? std::string("the model did not load") : why), false);
+    for (size_t i = 1; i < before.size(); ++i) // more than one copy: the others come back as they were
+        scripts->addEditorModel(before[i].key, asset, before[i].at);
+    m_undo.push({ "Bake level " + v.name + " into the scene",
+                  [this, key, asset, before, entryBefore, solid] {
+                      auto* s = m_app->getModule<ScriptModule>();
+                      if (!s) return;
+                      s->removeEditorModel(key);
+                      for (size_t i = 1; i < before.size(); ++i) s->removeEditorModel(before[i].key);
+                      if (!solid) {
+                          s->interactions().put(asset, entryBefore);
+                          m_interactDirty = true;
+                      }
+                      for (const auto& c : before) s->addEditorModel(c.key, asset, c.at);
+                  },
+                  [this, key, asset, at, before, entryAfter, solid] {
+                      auto* s = m_app->getModule<ScriptModule>();
+                      if (!s) return;
+                      for (const auto& c : before) s->removeEditorModel(c.key);
+                      if (!solid) {
+                          s->interactions().put(asset, entryAfter);
+                          m_interactDirty = true;
+                      }
+                      s->addEditorModel(key, asset, at);
+                      for (size_t i = 1; i < before.size(); ++i) s->addEditorModel(before[i].key, asset, before[i].at);
+                  } });
+    pickModelItem(inst);
+    return say(std::string(before.empty() ? "Baked into the scene: " : "Baked again, the scene's copy swapped: ") + label + " (" + asset +
+                   ", solid with its exact shape; Save Scene keeps it). " + baked +
+                   (oldMeshKept ? " The old mesh is still drawn by another copy of it: the new one shows after the scene is opened again." : ""),
+               true);
+}
+
+// KHY_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,fix,problems,save,bake,scene,extrude,edges,big,entity:<n>,import:<file>,level:<name>,
 // pick:<words>,move:<dx dy dz>: one every 60 frames once the game's scripts are up.
 void EditorModule::levelStep(LevelViewState& v) {
     if (!v.stepsRead) {
@@ -465,6 +563,16 @@ void EditorModule::levelStep(LevelViewState& v) {
         v.dirty = v.problemsStale = v.bakedStale = true;
     } else if (s == "bake") {
         bakeLevelMesh();
+    } else if (s == "scene") { // G934: Bake into scene (the room stands in the open scene, solid)
+        bakeLevelIntoScene();
+    } else if (s == "extrude") { // G934: the floor pulled 3 m out past the door (+z), as Shift on its side's square would
+        for (size_t i = 0; i < v.level.brushes.size(); ++i)
+            if (v.level.brushes[i].name == "floor") {
+                v.level.brushes.push_back(extrudeBrushFace(v.level.brushes[i], 2, 1.0f, 3.0f, v.level.grid));
+                v.sel = int(v.level.brushes.size()) - 1;
+                v.dirty = v.problemsStale = true;
+                break;
+            }
     } else if (s == "edges") {
         v.solid = false;
     } else if (s == "big") {
@@ -704,6 +812,17 @@ void EditorModule::levelPanel() {
     ui::tip("The 3D view shows the level baked: brushes joined and cuts carved out. Off shows only the edges.");
     ui::sameLineIfFits(fs * 10.0f);
     if (ui::button(tb::Package, "Bake mesh##level", "Joins the brushes, carves the cuts and writes the model to <game>/levels/<name>.obj (one part per material) for a game to load.")) bakeLevelMesh();
+    ui::sameLineIfFits(fs * 12.0f);
+    if (ui::button(tb::Box, "Bake into scene##level",
+                   "Bakes the level (as Bake mesh) and puts it in the open scene where its brushes stand, solid with its exact "
+                   "shape: you walk on its floors and through its cut doors in Play. Baking again swaps the scene's copy for the "
+                   "new one. One undo step."))
+        bakeLevelIntoScene();
+    ui::sameLineIfFits(fs * 10.0f);
+    gui::checkbox("Snap to pieces##level", &v.snapPieces);
+    ui::tip("Moving or resizing a shape also snaps its sides onto the sides of the models placed in the scene and the "
+            "props in the level near it (a Synty wall, a kerb), as onto the grid. Shift on a side's square pulls a new "
+            "shape out of that side (extrude).");
     ui::sameLineIfFits(fs * 16.0f);
     gui::setNextItemWidth(fs * 16.0f);
     gui::inputTextWithHint("##map", "a TrenchBroom .map file", v.mapPath, sizeof v.mapPath);
@@ -775,6 +894,47 @@ void EditorModule::levelPanel() {
     };
     lookShapes();
     const std::vector<LevelBrush> placed = instanceBrushes(level, levelGame);
+    // G934: the boxes a shape snaps onto: the scene's models near it (not this level's own baked copy) and the level's
+    // prop entities, each the box around it in the world.
+    auto pieceBoxes = [&](const LevelBrush& b) {
+        std::vector<LevelSnapBox> out;
+        glm::vec3 blo, bhi;
+        brushBounds(b, blo, bhi);
+        const glm::vec3 pad(3.0f);
+        auto nearIt = [&](const glm::vec3& lo, const glm::vec3& hi) { return glm::all(glm::lessThanEqual(lo, bhi + pad)) && glm::all(glm::greaterThanEqual(hi, blo - pad)); };
+        if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr)
+            for (const ModelModule::InstanceId inst : models->instanceIds()) {
+                LevelSnapBox box;
+                if (!models->instanceVisible(inst) || !models->instanceBounds(inst, box.lo, box.hi) || !nearIt(box.lo, box.hi)) continue;
+                if (levelScripts && levelScripts->assetOf(inst).rfind("levels/", 0) == 0) continue; // a level baked into the scene
+                out.push_back(box);
+            }
+        for (size_t i = 0; i < level.entities.size() && i < shapeOf.size(); ++i) {
+            PropShape* shape = shapeOf[i];
+            if (!shape) continue;
+            if (!shape->boxed) {
+                shape->lo = glm::vec3(1e30f);
+                shape->hi = glm::vec3(-1e30f);
+                for (const glm::vec3& p : shape->points) {
+                    shape->lo = glm::min(shape->lo, p);
+                    shape->hi = glm::max(shape->hi, p);
+                }
+                shape->boxed = true;
+            }
+            const LevelEntity& e = level.entities[i];
+            const float sc = entityScale(e), rad = e.yaw * 0.017453292f, cs = std::cos(rad), sn = std::sin(rad);
+            LevelSnapBox box{ glm::vec3(1e30f), glm::vec3(-1e30f) };
+            for (int k = 0; k < 8; ++k) {
+                const glm::vec3 l = glm::vec3((k & 1) ? shape->hi.x : shape->lo.x, (k & 2) ? shape->hi.y : shape->lo.y, (k & 4) ? shape->hi.z : shape->lo.z) * sc;
+                const glm::vec3 w = e.position + glm::vec3(l.x * cs + l.z * sn, l.y, -l.x * sn + l.z * cs);
+                box.lo = glm::min(box.lo, w);
+                box.hi = glm::max(box.hi, w);
+            }
+            if (nearIt(box.lo, box.hi)) out.push_back(box);
+        }
+        return out;
+    };
+    const float pieceReach = std::max(0.05f, level.grid > 0.0f ? level.grid * 0.4f : 0.2f); // m: within this a side snaps onto a piece
     for (int vi = 0; vi < 4; ++vi) {
         if (shapeOf.size() != level.entities.size()) lookShapes();
         Canvas c;
@@ -1037,6 +1197,8 @@ void EditorModule::levelPanel() {
             v.dragging = -1;
             v.dragBefore = level;
             v.dragChanged = false;
+            v.extrudeFrom = gui::keyShift() ? v.sel : -1; // G934: Shift pulls a new shape out of the side
+            v.extruded = -1;
         } else if (gui::isMouseClicked(khy::MouseButton::Left)) {
             // Ctrl+click always places, on top of the shape under the mouse in the Top view (a box on the floor).
             const bool place = gui::keyCtrl();
@@ -1082,7 +1244,39 @@ void EditorModule::levelPanel() {
             const float sign = (v.handle & 1) ? 1.0f : -1.0f;
             const glm::vec3 m = worldAt(vi == 0 ? b.position.y : vi == 1 ? b.position.z : b.position.x);
             const float t = glm::dot(m - b.position, axisDir(b, axis)) * sign; // how far out the mouse is on that side
-            if (resizeBrushFace(b, axis, sign, t, level.grid)) v.dirty = v.problemsStale = v.dragChanged = true;
+            if (v.extrudeFrom == v.sel) {
+                // G934 extrude: a new shape from that side, as deep as the mouse is past it (made at the first step out).
+                const float out = t - b.size[axis] * 0.5f;
+                const float step = level.grid > 0.0f ? level.grid : 0.25f;
+                if (v.extruded < 0 && out >= step * 0.5f) {
+                    level.brushes.push_back(extrudeBrushFace(b, axis, sign, out, level.grid));
+                    v.extruded = int(level.brushes.size()) - 1;
+                    v.dirty = v.problemsStale = v.dragChanged = true;
+                } else if (v.extruded >= 0 && size_t(v.extruded) < level.brushes.size()) {
+                    const LevelBrush made = extrudeBrushFace(b, axis, sign, out, level.grid);
+                    LevelBrush& e = level.brushes[size_t(v.extruded)];
+                    if (made.size != e.size || made.position != e.position) {
+                        e.size = made.size;
+                        e.position = made.position;
+                        v.dirty = v.problemsStale = v.dragChanged = true;
+                    }
+                }
+            } else {
+                // Onto a piece's side when one is within reach (a turned shape only along its own square axes).
+                bool onPiece = false;
+                float reachTo = t;
+                const glm::vec3 dir = axisDir(b, axis) * sign;
+                const int wa = std::abs(dir.x) > 0.999f ? 0 : std::abs(dir.y) > 0.999f ? 1 : std::abs(dir.z) > 0.999f ? 2 : -1;
+                if (v.snapPieces && wa >= 0) {
+                    std::vector<float> reaches;
+                    for (const LevelSnapBox& box : pieceBoxes(b))
+                        for (float edge : { box.lo[wa], box.hi[wa] }) reaches.push_back((edge - b.position[wa]) * dir[wa]);
+                    reachTo = snapToEdges(t, reaches, pieceReach, &onPiece);
+                }
+                const float minSize = level.grid > 0.0f ? level.grid : 0.25f;
+                if (onPiece ? resizeBrushFaceTo(b, axis, sign, reachTo, minSize) : resizeBrushFace(b, axis, sign, t, level.grid))
+                    v.dirty = v.problemsStale = v.dragChanged = true;
+            }
         } else if (!v.dragPoint.empty() && gui::isMouseDragging(khy::MouseButton::Left, 1.0f) && v.selEntity >= 0 && size_t(v.selEntity) < level.entities.size()) {
             // Pull a second point (a fence's end): the two coordinates this view shows, snapped; the third stays.
             LevelEntity& e = level.entities[size_t(v.selEntity)];
@@ -1122,6 +1316,12 @@ void EditorModule::levelPanel() {
             if (vi == 0) { np.x = g.x; np.z = g.z; }
             else if (vi == 1) { np.x = g.x; np.y = g.y; }
             else { np.z = g.z; np.y = g.y; }
+            if (v.snapPieces) { // G934: a side onto a nearby piece's side, on the two axes this view moves
+                LevelBrush at = b;
+                at.position = np;
+                const glm::bvec3 axes(vi != 2, vi != 0, vi != 1);
+                np += snapBrushToBoxes(at, pieceBoxes(at), pieceReach, axes);
+            }
             if (np != b.position) {
                 b.position = np;
                 v.dirty = v.problemsStale = v.dragChanged = true;
@@ -1136,7 +1336,7 @@ void EditorModule::levelPanel() {
     if (gui::isMouseReleased(khy::MouseButton::Left)) {
         if (v.dragChanged) { // the whole drag is one undo step
             const Level before = v.dragBefore, after = level;
-            m_undo.push({ !v.dragPoint.empty() ? "Move " + v.dragPoint + " point" : v.handle >= 0 ? "Resize brush" : v.dragEntity >= 0 ? "Move entity" : "Move brush", [this, before] { levelView().level = before; levelView().dirty = levelView().problemsStale = true; },
+            m_undo.push({ !v.dragPoint.empty() ? "Move " + v.dragPoint + " point" : v.extruded >= 0 ? "Extrude face" : v.handle >= 0 ? "Resize brush" : v.dragEntity >= 0 ? "Move entity" : "Move brush", [this, before] { levelView().level = before; levelView().dirty = levelView().problemsStale = true; },
                           [this, after] { levelView().level = after; levelView().dirty = levelView().problemsStale = true; } });
         }
         v.dragChanged = false;
@@ -1144,6 +1344,8 @@ void EditorModule::levelPanel() {
         v.dragEntity = -1;
         v.dragPoint.clear();
         v.handle = -1;
+        if (v.extruded >= 0) v.sel = v.extruded; // the new shape is the picked one, to pull on
+        v.extrudeFrom = v.extruded = -1;
     }
     gui::endChild();
     gui::sameLine();

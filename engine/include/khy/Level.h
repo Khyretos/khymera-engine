@@ -97,6 +97,29 @@ float snapToGrid(float value, float grid);
 // and is never under one grid step. True when the brush changed.
 bool resizeBrushFace(LevelBrush& brush, int axis, float sign, float reach, float grid);
 glm::vec3 snapToGrid(const glm::vec3& value, float grid);
+// Like resizeBrushFace, but the face goes to exactly `reach` (no grid): a face snapped onto another thing's edge (G934).
+// Never under `minSize`. True when the brush changed.
+bool resizeBrushFaceTo(LevelBrush& brush, int axis, float sign, float reach, float minSize);
+// G934 face extrude (other engines' brush tools pull a face out into a new brush): a new brush standing on one face of
+// `from` (axis and sign as resizeBrushFace), as wide and high as that face, `reach` m out from it (snapped to the grid,
+// at least one step). A box, or a cylinder pulled up or down, keeps its shape; any other face (a wedge's, stairs', a
+// cylinder's side) gives a box over it. It keeps the turn, the material, the layers and the cut flag (a door cut pulled
+// deeper stays a cut); its name is "<name> extruded" and it has no id yet (Level::ensureIds).
+LevelBrush extrudeBrushFace(const LevelBrush& from, int axis, float sign, float reach, float grid);
+// The brush's box in the world: the box around its turned corners.
+void brushBounds(const LevelBrush& brush, glm::vec3& lo, glm::vec3& hi);
+// The value among `edges` nearest `value` within `reach`, else `value` itself; `snapped` says which (G934: a face or a
+// corner snaps onto a Synty piece's edge as it does onto the grid).
+float snapToEdges(float value, const std::vector<float>& edges, float reach, bool* snapped = nullptr);
+// A box in the world (a placed model's bounds, a prop entity's) that brushes snap onto.
+struct LevelSnapBox {
+    glm::vec3 lo{ 0.0f }; // its least corner
+    glm::vec3 hi{ 0.0f }; // its greatest corner
+};
+// How far to move a brush so that one of its faces lies on a face of a box near it (a Synty wall, a kerb): per world axis
+// that `axes` turns on, the smallest such move within `reach` (either face of the brush onto either face of the box), else
+// 0. Only boxes within `reach` of the brush on the other two axes count.
+glm::vec3 snapBrushToBoxes(const LevelBrush& brush, const std::vector<LevelSnapBox>& boxes, float reach, const glm::bvec3& axes);
 
 // Is the point inside the brush (turned about its centre; a wedge slopes up toward +z of the brush, stairs rise toward +z)?
 bool brushContains(const LevelBrush& brush, const glm::vec3& point);

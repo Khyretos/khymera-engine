@@ -900,6 +900,9 @@ private:
     bool importLevelMap(const std::string& path);
     // The Level panel's Bake mesh: the level joined and cut (khy::bakeLevel) written to <game>/levels/<name>.obj.
     bool bakeLevelMesh(std::string* message = nullptr);
+    // G934 Bake into scene: Bake mesh, then the open scene gets the baked model where the brushes stand (a placed model
+    // named "Level <name>", solid with its exact shape in interactions.json), replacing the copy an earlier bake put there.
+    bool bakeLevelIntoScene(std::string* message = nullptr);
     void thingsPanel();
     void thingsStep(ThingsViewState& v, ScriptModule& scripts); // KHY_EDITOR_THINGS_STEP (EditorThingsUi.cpp)
     ThingsViewState& thingsView() const;

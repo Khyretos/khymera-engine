@@ -58,6 +58,94 @@ bool resizeBrushFace(LevelBrush& b, int axis, float sign, float reach, float gri
 glm::vec3 snapToGrid(const glm::vec3& v, float grid) { return { snapToGrid(v.x, grid), snapToGrid(v.y, grid), snapToGrid(v.z, grid) }; }
 
 namespace {
+// A brush's own axis (0 width, 1 height, 2 depth) in the world, turned by its yaw.
+glm::vec3 brushAxis(const LevelBrush& b, int axis) {
+    const float rad = b.yaw * 0.017453292f, cs = std::cos(rad), sn = std::sin(rad);
+    return axis == 0 ? glm::vec3(cs, 0, -sn) : axis == 1 ? glm::vec3(0, 1, 0) : glm::vec3(sn, 0, cs);
+}
+} // namespace
+
+bool resizeBrushFaceTo(LevelBrush& b, int axis, float sign, float reach, float minSize) {
+    if (axis < 0 || axis > 2) return false;
+    const float newSize = std::max(std::max(minSize, 1e-3f), reach + b.size[axis] * 0.5f);
+    if (std::abs(newSize - b.size[axis]) <= 1e-5f) return false;
+    b.position += brushAxis(b, axis) * (sign * (newSize - b.size[axis]) * 0.5f);
+    b.size[axis] = newSize;
+    return true;
+}
+
+LevelBrush extrudeBrushFace(const LevelBrush& from, int axis, float sign, float reach, float grid) {
+    LevelBrush b = from;
+    b.id.clear();
+    b.name = (from.name.empty() ? std::string(levelShapeName(from.shape)) : from.name) + " extruded";
+    if (axis < 0 || axis > 2) axis = 1;
+    sign = sign < 0.0f ? -1.0f : 1.0f;
+    const bool keeps = from.shape == LevelShape::Box || (from.shape == LevelShape::Cylinder && axis == 1);
+    if (!keeps) b.shape = LevelShape::Box;
+    const float g = grid > 0.0f ? grid : 0.25f;
+    const float depth = std::max(g, snapToGrid(reach, g));
+    b.size[axis] = depth;
+    // From the face outward: the face lies from.size/2 from the old centre, the new centre depth/2 beyond it.
+    b.position = from.position + brushAxis(from, axis) * (sign * (from.size[axis] * 0.5f + depth * 0.5f));
+    return b;
+}
+
+void brushBounds(const LevelBrush& b, glm::vec3& lo, glm::vec3& hi) {
+    lo = glm::vec3(1e30f);
+    hi = glm::vec3(-1e30f);
+    const glm::vec3 h = b.size * 0.5f;
+    const glm::vec3 ax = brushAxis(b, 0), az = brushAxis(b, 2);
+    for (int i = 0; i < 8; ++i) {
+        const glm::vec3 l((i & 1) ? h.x : -h.x, (i & 2) ? h.y : -h.y, (i & 4) ? h.z : -h.z);
+        const glm::vec3 w = b.position + ax * l.x + glm::vec3(0.0f, l.y, 0.0f) + az * l.z;
+        lo = glm::min(lo, w);
+        hi = glm::max(hi, w);
+    }
+}
+
+float snapToEdges(float value, const std::vector<float>& edges, float reach, bool* snapped) {
+    float best = value, bestGap = reach;
+    bool found = false;
+    for (float e : edges) {
+        const float gap = std::abs(e - value);
+        if (gap <= bestGap) {
+            bestGap = gap;
+            best = e;
+            found = true;
+        }
+    }
+    if (snapped) *snapped = found;
+    return best;
+}
+
+glm::vec3 snapBrushToBoxes(const LevelBrush& brush, const std::vector<LevelSnapBox>& boxes, float reach, const glm::bvec3& axes) {
+    glm::vec3 lo, hi;
+    brushBounds(brush, lo, hi);
+    glm::vec3 move(0.0f);
+    for (int a = 0; a < 3; ++a) {
+        if (!axes[a]) continue;
+        float best = reach;
+        bool found = false;
+        for (const LevelSnapBox& box : boxes) {
+            bool close = true;
+            for (int o = 0; o < 3 && close; ++o)
+                if (o != a) close = box.lo[o] <= hi[o] + reach && box.hi[o] >= lo[o] - reach;
+            if (!close) continue;
+            for (float edge : { box.lo[a], box.hi[a] })
+                for (float face : { lo[a], hi[a] }) {
+                    const float d = edge - face;
+                    if (std::abs(d) <= std::abs(best) && (!found || std::abs(d) < std::abs(best))) {
+                        best = d;
+                        found = true;
+                    }
+                }
+        }
+        if (found) move[a] = best;
+    }
+    return move;
+}
+
+namespace {
 
 std::string fixUp(std::string text, const std::map<std::string, std::string>& fix) {
     for (const auto& [key, value] : fix) {

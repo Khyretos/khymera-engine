@@ -19,12 +19,24 @@ mesh, and a script builds it with `physics.box`. Code: `khy/Level.h`, `khy/Csg.h
 - **Size**, **Floor** (the height a shape placed in the top view stands on) and **Depth** (how far along the view a
   shape placed in the front or side view sits) decide what the next click makes. The side panel edits the picked shape
   (name, shape, position, size, turn, material, cut), duplicates and deletes it.
+- **Extrude** (G934): hold **Shift** and pull one of the small squares: a new shape grows out of that side instead of the
+  shape getting bigger (a porch off a floor, a wall pulled up from a kerb). It is as wide and high as that side, as deep
+  as you pull (snapped to the grid), and keeps the material, the turn and the cut flag. A box, or a cylinder pulled up or
+  down, keeps its shape; any other side gives a box. When you let go, the new shape is the picked one. One undo step.
+- **Snap to pieces** (G934, toolbar, on by default): moving or resizing a shape also snaps its sides onto the sides of the
+  models placed in the scene (Synty walls, kerbs, floor tiles) and of the level's prop entities within 3 m, when one is
+  closer than 0.4 of a grid step. A resized side can then end off the grid, exactly on the piece.
 - **Cut** (toolbar: the next shape; side panel: the picked one) makes a brush carve instead of add. Cuts draw cyan.
   Order matters: a cut carves only the brushes placed before it, so a pillar placed after a cut stands in the hole.
 - **Solid** (on by default) shows the baked level in the 3D view: brushes joined, faces inside walls gone, cuts carved
   out, coloured by material (brick, steel, wood, stone, concrete, grass, glass; others grey). It rebakes on every edit.
 - **Bake mesh** writes `levels/<name>.obj` (and `.mtl`), one part per material, flat normals, texture coordinates one
   per metre. A cut face gets the cut's material (a door's sides are wood when the door cut is wood).
+- **Bake into scene** (G934) bakes the mesh as Bake mesh does, then puts it in the open scene where the brushes stand: a
+  placed model named "Level <name>" that you pick, move, hide and delete like any other, solid with its exact triangles
+  (an Exact collider in `interactions.json`, the Inspector's Physics section), so you walk on its floors and through its
+  cut doorways in Play. Bake into scene again after an edit and the scene's copy is swapped for the new mesh where it
+  stands. Save Scene keeps it. One undo step.
 - **Problems** is the list below: red brushes in the views are the ones with an error.
   - **LEAK**: the space around the player start is open to the outside, so the level is not a closed room.
   - No player start; a start inside a wall; a brush with a side of 0; two brushes in the same place; a brush off the grid (info); a cut that touches no brush before it (it cuts nothing).

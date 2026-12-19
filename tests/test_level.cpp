@@ -125,6 +125,72 @@ TEST(Level, PullingAFaceKeepsTheOppositeFaceStill) {
     EXPECT_NEAR(r.position.z, -0.5f, 1e-4f) << "local x of a brush turned 90 degrees runs along -z";
 }
 
+// G934: Shift on a side's square pulls a new shape out of that side; the old one is left as it was.
+TEST(Level, ExtrudingAFaceMakesANewBrushOnThatFace) {
+    LevelBrush wall;
+    wall.name = "wall";
+    wall.position = glm::vec3(0, 1.5f, 0);
+    wall.size = glm::vec3(4, 3, 0.5f);
+    wall.material = "brick";
+    // pull the +z face 1.1 m out: 1.0 m deep on a 0.5 grid, standing on that face
+    const LevelBrush e = extrudeBrushFace(wall, 2, 1.0f, 1.1f, 0.5f);
+    EXPECT_EQ(e.shape, LevelShape::Box);
+    EXPECT_EQ(e.material, "brick");
+    EXPECT_EQ(e.name, "wall extruded");
+    EXPECT_TRUE(e.id.empty()) << "Level::ensureIds gives it its own id";
+    EXPECT_FLOAT_EQ(e.size.x, 4.0f);
+    EXPECT_FLOAT_EQ(e.size.y, 3.0f);
+    EXPECT_FLOAT_EQ(e.size.z, 1.0f);
+    EXPECT_FLOAT_EQ(e.position.z - e.size.z * 0.5f, 0.25f) << "its near side is the wall's face";
+    // never thinner than one grid step; a wedge's face gives a box; a cut stays a cut
+    LevelBrush ramp = wall;
+    ramp.shape = LevelShape::Wedge;
+    ramp.subtract = true;
+    const LevelBrush thin = extrudeBrushFace(ramp, 1, -1.0f, 0.05f, 0.5f);
+    EXPECT_EQ(thin.shape, LevelShape::Box);
+    EXPECT_TRUE(thin.subtract);
+    EXPECT_FLOAT_EQ(thin.size.y, 0.5f);
+    EXPECT_FLOAT_EQ(thin.position.y + thin.size.y * 0.5f, 0.0f) << "under the -y face, touching it";
+    // a cylinder pulled up stays a cylinder; a turned brush extrudes along its own axis
+    LevelBrush post;
+    post.shape = LevelShape::Cylinder;
+    post.size = glm::vec3(1, 2, 1);
+    post.yaw = 90.0f;
+    EXPECT_EQ(extrudeBrushFace(post, 1, 1.0f, 1.0f, 0.5f).shape, LevelShape::Cylinder);
+    const LevelBrush side = extrudeBrushFace(post, 0, 1.0f, 1.0f, 0.5f);
+    EXPECT_EQ(side.shape, LevelShape::Box);
+    EXPECT_NEAR(side.position.z, -1.0f, 1e-4f) << "local x of a brush turned 90 degrees runs along -z";
+}
+
+// G934: a side snaps onto a nearby piece's side (a Synty wall), as onto the grid.
+TEST(Level, ABrushSnapsOntoTheSidesOfPiecesNearIt) {
+    bool snapped = false;
+    EXPECT_FLOAT_EQ(snapToEdges(2.07f, { 0.0f, 2.0f, 5.0f }, 0.2f, &snapped), 2.0f);
+    EXPECT_TRUE(snapped);
+    EXPECT_FLOAT_EQ(snapToEdges(3.0f, { 0.0f, 2.0f, 5.0f }, 0.2f, &snapped), 3.0f);
+    EXPECT_FALSE(snapped);
+
+    LevelBrush b;
+    b.position = glm::vec3(0.0f, 1.0f, 0.0f);
+    b.size = glm::vec3(2.0f, 2.0f, 2.0f); // x from -1 to 1
+    LevelSnapBox wall{ glm::vec3(1.12f, 0.0f, -2.0f), glm::vec3(1.4f, 3.0f, 2.0f) }; // a wall 12 cm to its right
+    LevelSnapBox away{ glm::vec3(10.0f, 0.0f, 10.0f), glm::vec3(11.0f, 1.0f, 11.0f) };
+    const glm::vec3 move = snapBrushToBoxes(b, { away, wall }, 0.2f, glm::bvec3(true, false, true));
+    EXPECT_NEAR(move.x, 0.12f, 1e-5f) << "its +x side onto the wall's near side";
+    EXPECT_FLOAT_EQ(move.y, 0.0f) << "y was not asked for";
+    EXPECT_FLOAT_EQ(move.z, 0.0f) << "no side within reach along z (the wall runs 1 m past both sides)";
+    EXPECT_EQ(snapBrushToBoxes(b, { away }, 0.2f, glm::bvec3(true)), glm::vec3(0.0f)) << "a piece far away is not a snap";
+
+    // a side resized onto exactly a piece's edge, off the grid
+    ASSERT_TRUE(resizeBrushFaceTo(b, 0, 1.0f, 1.12f, 0.5f));
+    EXPECT_NEAR(b.position.x + b.size.x * 0.5f, 1.12f, 1e-5f);
+    EXPECT_NEAR(b.position.x - b.size.x * 0.5f, -1.0f, 1e-5f) << "the other side stays";
+    glm::vec3 lo, hi;
+    brushBounds(b, lo, hi);
+    EXPECT_NEAR(hi.x, 1.12f, 1e-5f);
+    EXPECT_NEAR(lo.y, 0.0f, 1e-5f);
+}
+
 TEST(Level, ShapesKnowWhatIsInsideThem) {
     LevelBrush b = box("b", { 0, 1, 0 }, { 2, 2, 2 });
     EXPECT_TRUE(brushContains(b, { 0.9f, 1.9f, 0.9f }));
