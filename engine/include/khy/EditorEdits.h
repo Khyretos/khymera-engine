@@ -130,6 +130,7 @@ struct EditorOverrides {
     std::set<std::string> removedBodies;
     std::set<std::string> hiddenBodies;                        // not drawn (bodies and breakables, by the same keys)
     std::map<std::string, std::array<float, 7>> movedBodies;  // a static body: position xyz, turn wxyz; a breakable: offset xyz
+    std::map<std::string, std::array<float, 3>> sizedBodies;  // a static script box: its half size xyz (G930: the editor's size handles)
     // Script models moved into the scene (G899, Move into Scene): not drawn, no collider, by ScriptModule::bakedModelKey (their
     // script, model file and spawn place, not their spawn number). The scene holds the editor's copies.
     std::set<std::string> bakedModels;
@@ -214,6 +215,11 @@ std::array<glm::vec3, 8> boxCorners(const glm::vec3& lo, const glm::vec3& hi, co
 // The move that puts one of `moving` on the nearest of `others`, when that pair is within `reach` metres; false (and
 // `move` left alone) when no pair is that close. `at` gets the corner it lands on.
 bool cornerSnap(const std::vector<glm::vec3>& moving, const std::vector<glm::vec3>& others, float reach, glm::vec3& move, glm::vec3* at = nullptr);
+
+// What an invisible collider is, from its shape (G930: "Invisible wall 1" was a 120 m floor slab): "Floor" or "Ceiling"
+// for a flat slab (under or over `middle`, the middle of the level's invisible colliders), "Wall north" / "south" / "east"
+// / "west" for an upright one on that side of `middle` (north is -z, east +x), "Block" for anything not thin.
+std::string colliderName(const glm::vec3& centre, const glm::quat& turn, const glm::vec3& halfExtents, const glm::vec3& middle);
 
 // What Play may change on screen and stopping Play puts back (G101: a script hid a thing in Play, and after F2 it
 // stayed hidden, its eye crossed out and Shown unticked, so the next Save kept it hidden). start() takes each thing's

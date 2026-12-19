@@ -661,7 +661,8 @@ picture go to the scene (picking, the handles, flying), as before.
 
 | Toolbar | What it does |
 |---|---|
-| Outlines (the box button) | Shows or hides the orange box round the picked thing, the faint box under the mouse and the picked copy's collider lines: off, a body posed on a bike has no bike box across it. Kept in the editor's settings. |
+| Outlines (the box button) | Shows or hides the orange box round the picked thing, the faint box under the mouse and the picked copy's collider lines: off, a body posed on a bike has no bike box across it. A picked physics box shows its thick cyan box either way. Kept in the editor's settings. |
+| Show colliders + invisible walls (the boxes button) | Every physics box within 150 m of the camera drawn as lines: solid ones in cyan, invisible walls and floors in magenta. With it on, invisible walls can be clicked in the view. An invisible collider's row says what it is: "Floor (invisible wall 1)", "Wall north (invisible wall 4)" (north is -z, by the side of the level's middle it stands on), "Ceiling" or "Block". A static box a script made (a road's box, an invisible wall) takes the Scale tool's handles, and its Centre and Half size can be typed in the Inspector; both are kept by Save (editor_placed.json "sizedBodies" and "movedBodies"). Kept in the editor's settings. |
 
 **The view cube** (Kees 2026-12-09, Blender's and Unity's corner gizmo) sits in the scene view's top-right
 corner: the world's axes as balls, X red, Y green, Z blue (the lettered ones are +, the hollow ones -). Click a ball

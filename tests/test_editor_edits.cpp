@@ -426,3 +426,41 @@ TEST(EditorEdits, HeldInAHandReadsBackAndAnEmptyOneIsDropped) {
     EXPECT_FALSE(in.load(file, &error));
     std::filesystem::remove_all(dir);
 }
+
+// G930: an invisible collider is named for what it is: a 120 m slab is a floor, an upright one a wall on its side of
+// the level's middle (north is -z), a turned slab by where its thin side faces, and a chunky one a block.
+TEST(EditorEdits, AnInvisibleColliderIsNamedForWhatItIs) {
+    const glm::quat none(1.0f, 0.0f, 0.0f, 0.0f);
+    const glm::vec3 middle(0.0f, 2.0f, 0.0f);
+    EXPECT_EQ(khy::colliderName(glm::vec3(0.0f, -0.25f, 0.0f), none, glm::vec3(60.0f, 0.25f, 60.0f), middle), "Floor");
+    EXPECT_EQ(khy::colliderName(glm::vec3(0.0f, 8.0f, 0.0f), none, glm::vec3(60.0f, 0.25f, 60.0f), middle), "Ceiling");
+    EXPECT_EQ(khy::colliderName(glm::vec3(0.0f, 2.0f, -60.0f), none, glm::vec3(60.0f, 4.0f, 0.5f), middle), "Wall north");
+    EXPECT_EQ(khy::colliderName(glm::vec3(0.0f, 2.0f, 60.0f), none, glm::vec3(60.0f, 4.0f, 0.5f), middle), "Wall south");
+    EXPECT_EQ(khy::colliderName(glm::vec3(60.0f, 2.0f, 0.0f), none, glm::vec3(0.5f, 4.0f, 60.0f), middle), "Wall east");
+    EXPECT_EQ(khy::colliderName(glm::vec3(-60.0f, 2.0f, 0.0f), none, glm::vec3(0.5f, 4.0f, 60.0f), middle), "Wall west");
+    // A wall made thin along z, turned a quarter about up: its thin side faces x now.
+    const glm::quat quarter = glm::angleAxis(glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+    EXPECT_EQ(khy::colliderName(glm::vec3(-60.0f, 2.0f, 0.0f), quarter, glm::vec3(60.0f, 4.0f, 0.5f), middle), "Wall west");
+    EXPECT_EQ(khy::colliderName(glm::vec3(5.0f, 1.0f, 5.0f), none, glm::vec3(1.0f, 1.0f, 0.8f), middle), "Block");
+}
+
+// G930: a script's static box made bigger in the editor keeps its size (by the box's key) through Save and load; a
+// size that is not above 0 is left out.
+TEST(EditorEdits, ABoxMadeBiggerInTheEditorReadsBack) {
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_editor_sized_test";
+    std::filesystem::remove_all(dir);
+    const std::filesystem::path file = EditorOverrides::fileIn(dir);
+    EditorOverrides out;
+    out.sizedBodies["0,-25,0,6000,25,6000,"] = { 30.0f, 0.25f, 30.0f };
+    std::string error;
+    ASSERT_TRUE(out.save(file, &error)) << error;
+    EditorOverrides in;
+    ASSERT_TRUE(in.load(file, &error)) << error;
+    EXPECT_EQ(in.sizedBodies, out.sizedBodies);
+    std::ofstream(file) << R"({"sizedBodies": {"a": [1, 0, 1], "b": [1, 2], "c": [0.5, 0.5, 0.5]}})";
+    EditorOverrides bad;
+    ASSERT_TRUE(bad.load(file, &error)) << error;
+    ASSERT_EQ(bad.sizedBodies.size(), 1u);
+    EXPECT_EQ(bad.sizedBodies.count("c"), 1u);
+    std::filesystem::remove_all(dir);
+}

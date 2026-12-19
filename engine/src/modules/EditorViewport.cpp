@@ -555,7 +555,7 @@ bool EditorModule::pickAt(float x, float y) {
             float t = -1.0f;
             if (it.kind == Kind::Body) {
                 const auto found = bodyBoxes.find(it.id);
-                if (found == bodyBoxes.end() || (scripts && scripts->bodyUnseen(it.id))) continue;
+                if (found == bodyBoxes.end() || (scripts && scripts->bodyUnseen(it.id) && !m_prefs.showColliders)) continue; // invisible walls: when shown (G930)
                 const RigidWorld::BodyBox& one = found->second;
                 if (one.halfExtents.x > 500.0f && one.halfExtents.z > 500.0f) continue; // the terrain
                 if (const ScriptTerrain* land = scriptTerrain(); land && it.id == land->collisionBody()) continue; // met by a ray below
@@ -819,11 +819,24 @@ bool EditorModule::gizmoTarget(const Item& item, GizmoTarget& out) {
                             worn.push_back({ std::move(k), models->transform(inst), look });
                         }
                 const glm::mat4 start = out.matrix;
-                out.set = [this, rb, id, key, worn, start](const glm::mat4& m) {
+                // A static box a script made takes the size handles too (G930: an invisible wall's size could not be
+                // changed): the handles' matrix carries its whole size, so a drag sets the size, not a factor of it.
+                ScriptModule::ScriptBodyInfo info;
+                const bool sized = scripts && !key.empty() && scripts->scriptBody(id, info) && info.box && terrainOwnerOf(id).empty();
+                if (sized) {
+                    out.allowed |= kScale;
+                    out.matrix = start * glm::scale(glm::mat4(1.0f), b.halfExtents * 2.0f);
+                }
+                out.set = [this, rb, id, key, worn, start, sized](const glm::mat4& m) {
                     glm::mat3 r(m);
-                    for (int i = 0; i < 3; ++i) r[i] = glm::normalize(r[i]);
+                    glm::vec3 size(0.0f);
+                    for (int i = 0; i < 3; ++i) {
+                        size[i] = glm::length(r[i]);
+                        r[i] = glm::normalize(r[i]);
+                    }
                     const glm::quat turn = glm::normalize(glm::quat_cast(r));
                     auto* s = m_app->getModule<ScriptModule>();
+                    if (s && sized) s->sizeBody(key, id, size * 0.5f); // the same size (a move): nothing happens
                     if (s && !key.empty()) s->moveBody(key, id, glm::vec3(m[3]), turn); // static: saved
                     else rb->world().setTransform(id, glm::vec3(m[3]), turn);
                     const glm::mat4 by = (glm::translate(glm::mat4(1.0f), glm::vec3(m[3])) * glm::mat4_cast(turn)) * glm::inverse(start);
@@ -971,7 +984,12 @@ void EditorModule::sceneToolbar() {
     gui::sameLine();
     if (ui::toggle(tb::BoxModel2, "##outlines", &m_prefs.showOutlines, "Outlines",
                    "The orange box round the picked thing, the faint one round what the mouse is over, and the picked copy's collider lines. "
-                   "Off: none of them, to see a body you pose on a bike without the bike's box across it."))
+                   "Off: none of them, to see a body you pose on a bike without the bike's box across it. A picked physics box shows either way."))
+        editor::savePrefs(m_prefs);
+    gui::sameLine();
+    if (ui::toggle(tb::BoxMultiple, "##colliders", &m_prefs.showColliders, "Show colliders + invisible walls",
+                   "Every physics box near the camera as lines: solid ones in cyan, invisible walls and floors in magenta, so you see where "
+                   "the level stops you. Click one to pick it; a box a script made takes the size handles (Scale tool) and Half size in the Inspector."))
         editor::savePrefs(m_prefs);
     gui::sameLine();
     // See inside (Kees 19 Dec: "the items inside the house are hard to reach"): breakable pieces over a height are not
@@ -1345,9 +1363,32 @@ void EditorModule::sceneOverlay() {
     if (m_prefs.showOutlines && !pickedAll().empty())
         for (const Item& it : m_alsoPicked)
             if (selectionBounds(it, lo, hi)) box(lo, hi, ui::colour(ui::Colour::Orange, 0.95f), 1.5f);
+    // Show colliders (G930: no way to see where the invisible walls are): every box near the camera, turned as it is.
+    if (m_prefs.showColliders)
+        if (auto* rb = m_app->getModule<RigidBodyModule>()) {
+            constexpr float kReach = 150.0f; // metres round the camera: a town has thousands
+            std::vector<RigidWorld::BodyBox> around;
+            rb->world().bodiesInBox(cam.position - glm::vec3(kReach), cam.position + glm::vec3(kReach), around);
+            auto* scripts = m_app->getModule<ScriptModule>();
+            size_t drawn = 0;
+            for (const RigidWorld::BodyBox& one : around) {
+                if (one.motion == RigidWorld::Motion::Dynamic || (one.halfExtents.x > 500.0f && one.halfExtents.z > 500.0f)) continue; // moving things, the land
+                if (!terrainOwnerOf(one.id).empty()) continue;
+                if (scripts && (scripts->bodyBreakable(one.id) != 0 || scripts->bodyTakenOut(one.id))) continue; // a house's pieces: its own row
+                if (++drawn > 2000) break;
+                const bool unseen = scripts && scripts->bodyInvisible(one.id);
+                const glm::mat4 m = glm::translate(glm::mat4(1.0f), one.center) * glm::mat4_cast(one.rotation);
+                for (const auto& e : editor::boxEdges()) {
+                    const glm::vec3 a(m * glm::vec4(editor::boxCorner(-one.halfExtents, one.halfExtents, e[0]), 1.0f));
+                    const glm::vec3 b(m * glm::vec4(editor::boxCorner(-one.halfExtents, one.halfExtents, e[1]), 1.0f));
+                    line(a, b, unseen ? ui::colour(ui::Colour::Magenta, 0.9f) : ui::colour(ui::Colour::Cyan, 0.55f), unseen ? 2.5f : 1.5f);
+                }
+            }
+        }
     // A picked physics box (a road's box, an invisible wall or floor): its own turned box, thick, so its place and size
-    // read at a glance, also on a grey road (editor usability log 19 Dec rows 5, 38, 45: a 1-px line, or nothing).
-    if (m_prefs.showOutlines && m_hasSelection && m_selected.kind == Kind::Body && !itemHidden(m_selected))
+    // read at a glance, also on a grey road (editor usability log 19 Dec rows 5, 38, 45: a 1-px line, or nothing). Drawn
+    // with Outlines off too (G930: off from an earlier posing session, a picked wall showed nothing).
+    if (m_hasSelection && m_selected.kind == Kind::Body && !itemHidden(m_selected))
         if (auto* rb = m_app->getModule<RigidBodyModule>()) {
             std::vector<RigidWorld::BodyBox> boxesNow;
             rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxesNow);

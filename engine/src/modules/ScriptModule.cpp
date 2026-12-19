@@ -2729,6 +2729,16 @@ void ScriptModule::takeOutRemovedBodies() {
             m_bodyHome[b.id] = key;
             if (glm::distance(at, b.center) > 1e-3f || std::abs(glm::dot(turn, b.rotation)) < 0.99999f) rbm->world().setTransform(b.id, at, turn);
         }
+        if (const auto to = m_placed.sizedBodies.find(key); to != m_placed.sizedBodies.end()) {
+            const glm::vec3 half(to->second[0], to->second[1], to->second[2]);
+            m_bodyHome[b.id] = key;
+            if (glm::distance(half, b.halfExtents) > 1e-3f && rbm->world().setBoxHalfExtents(b.id, half))
+                for (Body& drawn : m_bodies)
+                    if (drawn.id == b.id) {
+                        drawn.half = half;
+                        bodyLookChanged(drawn);
+                    }
+        }
         if (m_placed.hiddenBodies.count(key)) {
             m_bodyHome[b.id] = key;
             hidden.insert(b.id);
@@ -2793,6 +2803,30 @@ void ScriptModule::moveBody(const std::string& key, uint32_t body, const glm::ve
     m_bodyHome[body] = key;
     m_drawListsStale = true;
     if (auto* rbm = m_app->getModule<RigidBodyModule>()) rbm->world().setTransform(body, position, rotation);
+#endif
+}
+
+bool ScriptModule::sizeBody(const std::string& key, uint32_t body, const glm::vec3& halfExtents) {
+#if KHY_ENABLE_JOLT
+    auto* rbm = m_app->getModule<RigidBodyModule>();
+    const glm::vec3 half = glm::max(halfExtents, glm::vec3(0.01f));
+    for (const Body& b : m_bodies)
+        if (b.id == body && glm::distance(b.half, half) < 1e-4f) return true; // already that size (the handles moved it only)
+    if (!rbm || !rbm->world().setBoxHalfExtents(body, half)) return false;
+    m_placed.sizedBodies[key] = { half.x, half.y, half.z };
+    m_bodyHome[body] = key;
+    m_drawListsStale = true;
+    for (Body& b : m_bodies)
+        if (b.id == body) {
+            b.half = half;
+            bodyLookChanged(b);
+        }
+    return true;
+#else
+    (void)key;
+    (void)body;
+    (void)halfExtents;
+    return false;
 #endif
 }
 
@@ -3009,7 +3043,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         m_inited = true;
         m_vm->callHook("Init");
     }
-    if (!(m_placed.removedBodies.empty() && m_placed.hiddenBodies.empty() && m_placed.movedBodies.empty()) && (m_takeOutIn -= ctx.dt) <= 0.0f) {
+    if (!(m_placed.removedBodies.empty() && m_placed.hiddenBodies.empty() && m_placed.movedBodies.empty() && m_placed.sizedBodies.empty()) && (m_takeOutIn -= ctx.dt) <= 0.0f) {
         m_takeOutIn = 0.5f;
         takeOutRemovedBodies();
     }

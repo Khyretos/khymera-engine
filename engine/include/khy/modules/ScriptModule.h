@@ -615,6 +615,9 @@ public:
     void setBodyHidden(const std::string& key, bool hidden); // shuts or opens that eye; a hidden one is not drawn (its physics stays, nothing wakes)
     void setBreakableCut(bool on, float y);                  // the editor's cut-away: breakable pieces higher than y are not drawn (their physics stays)
     void moveBody(const std::string& key, uint32_t body, const glm::vec3& position, const glm::quat& rotation); // a static body moved in the editor, kept by Save
+    // A static script box made this big in the editor (G930: the Inspector's Half size, the size handles), kept by Save;
+    // false when it is not a box.
+    bool sizeBody(const std::string& key, uint32_t body, const glm::vec3& halfExtents);
     glm::vec3 breakableShift(const std::string& key) const; // how far the editor moved a breakable from where it was made (0: not moved)
     void shiftBreakable(const std::string& key, const glm::vec3& shift); // moves a breakable that far from where it was made, kept by Save
     bool bodyUnseen(uint32_t body) const;                     // a script body that is never drawn

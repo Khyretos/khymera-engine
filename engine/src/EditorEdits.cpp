@@ -284,6 +284,10 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
         for (const auto& [k, v] : j["movedBodies"].items())
             if (v.is_array() && v.size() == 7 && std::all_of(v.begin(), v.end(), [](const auto& n) { return n.is_number(); }))
                 for (size_t i = 0; i < 7; ++i) movedBodies[k][i] = v[i].template get<float>();
+    if (j.contains("sizedBodies") && j["sizedBodies"].is_object())
+        for (const auto& [k, v] : j["sizedBodies"].items())
+            if (v.is_array() && v.size() == 3 && std::all_of(v.begin(), v.end(), [](const auto& n) { return n.is_number() && n.template get<float>() > 0.0f; }))
+                for (size_t i = 0; i < 3; ++i) sizedBodies[k][i] = v[i].template get<float>();
     if (j.contains("removedBodies")) {
         if (!j["removedBodies"].is_array()) return fail("\"removedBodies\" is not a list of keys");
         for (const auto& k : j["removedBodies"]) {
@@ -356,6 +360,7 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     if (!removedBodies.empty()) j["removedBodies"] = removedBodies;
     if (!hiddenBodies.empty()) j["hiddenBodies"] = hiddenBodies;
     if (!movedBodies.empty()) j["movedBodies"] = movedBodies;
+    if (!sizedBodies.empty()) j["sizedBodies"] = sizedBodies;
     if (!bakedModels.empty()) j["bakedModels"] = bakedModels;
     if (!bakedLights.empty()) j["bakedLights"] = bakedLights;
     for (const auto& [key, mats] : materialColours)
@@ -508,6 +513,22 @@ std::vector<std::pair<uint32_t, bool>> PlayRestore::stop(const std::function<boo
     m_shown.clear();
     m_playing = false;
     return back;
+}
+
+std::string colliderName(const glm::vec3& centre, const glm::quat& turn, const glm::vec3& halfExtents, const glm::vec3& middle) {
+    int thin = 0;
+    for (int i = 1; i < 3; ++i)
+        if (halfExtents[i] < halfExtents[thin]) thin = i;
+    float other = 1e30f;
+    for (int i = 0; i < 3; ++i)
+        if (i != thin) other = std::min(other, halfExtents[i]);
+    if (halfExtents[thin] * 2.0f > other) return "Block"; // not a slab: as thick as it is wide, near enough
+    glm::vec3 axis(0.0f);
+    axis[thin] = 1.0f;
+    const glm::vec3 across = turn * axis; // the slab's thin way, in the world
+    if (std::abs(across.y) >= std::max(std::abs(across.x), std::abs(across.z))) return centre.y <= middle.y ? "Floor" : "Ceiling";
+    if (std::abs(across.x) >= std::abs(across.z)) return centre.x >= middle.x ? "Wall east" : "Wall west";
+    return centre.z >= middle.z ? "Wall south" : "Wall north";
 }
 
 } // namespace khy

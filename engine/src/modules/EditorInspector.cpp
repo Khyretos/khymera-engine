@@ -870,9 +870,27 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         constexpr const char* why = "The physics world moves it; the Move and Rotate handles in the scene view can put it somewhere else (live only). Its shape and mass come from the line that made it (View source), or Save as prefab to edit them here.";
         // Made from the body's description (G627, khy/EngineKinds.h bodyKind): its state is the physics world's (read only)...
         auto world = [rb]() -> RigidWorld& { return rb->world(); };
-        describedProps(parts::bodyKind(), { "moves", "centre", "halfSize", "velocity", "spin", "mass" }, "Physics body",
-                       [box, world, id](const parts::FieldDesc& f) { return propValue(f, parts::bodyValue(box(), world().surface(id), f.name)); }, {},
-                       "", out, false, why);
+        auto read = [box, world, id](const parts::FieldDesc& f) { return propValue(f, parts::bodyValue(box(), world().surface(id), f.name)); };
+        // A static box a script made (a road's box, an invisible wall or floor): its middle and size are the editor's to
+        // change, kept by Save (G930: they were greyed, so a 120 m "wall" that was really a floor could not be fixed).
+        auto* scriptsNow = app->getModule<ScriptModule>();
+        ScriptModule::ScriptBodyInfo made;
+        const std::string key = scriptsNow ? scriptsNow->bodyKey(id) : std::string();
+        const bool editable = !key.empty() && scriptsNow->scriptBody(id, made) && made.box && terrainOwnerOf(id).empty();
+        describedProps(parts::bodyKind(), { "moves" }, "Physics body", read, {}, "", out, false, why);
+        if (editable)
+            describedProps(parts::bodyKind(), { "centre", "halfSize" }, "Physics body", read,
+                           [app, box, key, id](const parts::FieldDesc& f, const PropValue& v) {
+                               auto* s = app->getModule<ScriptModule>();
+                               const RigidWorld::BodyBox now = box();
+                               if (!s || now.id != id) return;
+                               if (std::string(f.name) == "centre") s->moveBody(key, id, asVec(v), now.rotation);
+                               else s->sizeBody(key, id, glm::max(asVec(v), glm::vec3(0.01f)));
+                           },
+                           kPlacedKept, out, false);
+        else
+            describedProps(parts::bodyKind(), { "centre", "halfSize" }, "Physics body", read, {}, "", out, false, why);
+        describedProps(parts::bodyKind(), { "velocity", "spin", "mass" }, "Physics body", read, {}, "", out, false, why);
         // Its surface and layers change while the game runs (lessons gap G41); its shape and density come from the line
         // that made it (View source below), or Save as prefab makes it a file the Inspector edits for good.
         constexpr const char* surfaceKept = "Live only: the script makes it again from its own line when it reloads. View source changes it "

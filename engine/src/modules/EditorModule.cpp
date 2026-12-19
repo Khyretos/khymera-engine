@@ -1525,6 +1525,17 @@ void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const 
         rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
         // By id, not the search tree's order: that changes when anything moves, so rows jumped and numbers changed.
         std::sort(boxes.begin(), boxes.end(), [](const RigidWorld::BodyBox& a, const RigidWorld::BodyBox& c) { return a.id < c.id; });
+        // The middle of the level's invisible colliders: a wall is named by the side of it that it stands on (G930).
+        glm::vec3 unseenMiddle(0.0f);
+        if (auto* scripts = app.getModule<ScriptModule>()) {
+            int unseen = 0;
+            for (const RigidWorld::BodyBox& b : boxes)
+                if (scripts->bodyInvisible(b.id)) {
+                    unseenMiddle += b.center;
+                    ++unseen;
+                }
+            if (unseen > 0) unseenMiddle /= float(unseen);
+        }
         for (const RigidWorld::BodyBox& b : boxes) {
             const char* m = b.motion == RigidWorld::Motion::Static ? "static" : b.motion == RigidWorld::Motion::Kinematic ? "kinematic" : "dynamic";
             // What it is made of too when the game says (task 220): "Body 12 (static, steel)".
@@ -1541,7 +1552,10 @@ void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const 
                 // A breakable's pieces draw as the breakable: its own row hides, moves and deletes it (Kees 2026-12-16:
                 // hide on a wall piece's body changed nothing on screen).
                 if (const uint32_t of = scripts->bodyBreakable(b.id); of != 0 && breakableListed(of)) continue;
-                if (scripts->bodyInvisible(b.id)) name = "Invisible wall " + std::to_string(n) + " (collision only)";
+                // Named for what it is (G930: "Invisible wall 1" was a 120 m floor): "Floor (invisible wall 1)",
+                // "Wall north (invisible wall 4)"; the number stays the row's own.
+                if (scripts->bodyInvisible(b.id))
+                    name = colliderName(b.center, b.rotation, b.halfExtents, unseenMiddle) + " (invisible wall " + std::to_string(n) + ")";
             }
             // The land a script made says so, and which script (Kees 19 Dec: "a script icon ... that says terrain").
             if (const std::string owner = terrainOwnerOf(b.id); !owner.empty())
