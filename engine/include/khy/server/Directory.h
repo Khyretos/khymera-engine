@@ -50,13 +50,13 @@ public:
     std::string heartbeat(DirectoryEntry e, const std::string& sourceAddress, double now);
     // A server stopping: gone at once (only from its own address).
     bool bye(const std::string& sourceAddress, uint16_t port);
-    void expire(double now);
+    void expire(double now); // drops servers with no heartbeat for kDirectoryTimeoutSeconds
     // Servers of `game` ("" = every game), in a stable order.
     std::vector<DirectoryEntry> list(const std::string& game) const;
-    size_t size() const { return m_entries.size(); }
+    size_t size() const { return m_entries.size(); } // servers listed
 
 private:
-    struct Live { DirectoryEntry entry; double lastSeen = 0; };
+    struct Live { DirectoryEntry entry; double lastSeen = 0; }; // a listed server and its last heartbeat
     std::map<std::string, Live> m_entries; // "address:port"
 };
 
@@ -68,7 +68,7 @@ public:
     bool allow(const std::string& address, double now);
 
 private:
-    struct Bucket { double tokens = 0, last = 0; };
+    struct Bucket { double tokens = 0, last = 0; }; // one address's tokens and when they were last topped up
     std::map<std::string, Bucket> m_buckets;
     double m_burst, m_rate;
 };

@@ -25,21 +25,33 @@ public:
 
     // Makes the file (and its folder) if needed.
     [[nodiscard]] bool open(const std::string& path, std::string* error = nullptr);
+    // Closes the file (open() again to reuse the store).
     void close();
-    const std::string& path() const { return m_path; }
+    const std::string& path() const { return m_path; } // the file open() was given
 
+    // The backend's name, "sqlite".
     const char* backendName() const override { return "sqlite"; }
+    // Inserts the row, or updates its value when the key is there.
     bool put(const std::string& collection, const std::string& key, const std::string& value) override;
+    // The row's value, or nullopt.
     std::optional<std::string> get(const std::string& collection, const std::string& key) override;
+    // Deletes the row.
     bool erase(const std::string& collection, const std::string& key) override;
+    // Keys starting with `prefix`, in key order, at most `limit`.
     std::vector<Item> list(const std::string& collection, const std::string& prefix = {}, size_t limit = 1000) override;
+    // Reads, adds and writes in one transaction.
     std::optional<int64_t> increment(const std::string& collection, const std::string& key, int64_t delta) override;
+    // BEGIN IMMEDIATE; a nested one is a savepoint.
     bool transaction(const std::function<bool()>& fn) override;
+    // VACUUM INTO a temporary file, then renamed over `path`.
     bool backup(const std::string& path) override;
+    // Yes: backup() works.
     bool canBackup() const override { return true; }
 
 private:
+    // Runs SQL with no parameters; false (lastError set) when it fails.
     bool exec(const char* sql);
+    // Sets lastError to `what` and SQLite's message; returns false.
     bool fail(const char* what);
     std::recursive_mutex m_mutex;
     sqlite3* m_db = nullptr;

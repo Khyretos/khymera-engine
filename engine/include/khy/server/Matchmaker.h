@@ -30,8 +30,8 @@ namespace khy::server {
 
 // The relay's matchmaker: it pairs waiting players by rating.
 class Matchmaker {
-// The window of rating, how fast it widens and the size of a match.
 public:
+    // The window of rating, how fast it widens, timeouts and limits.
     struct Settings {
         double window = 100.0;          // rating difference accepted at once
         double widenPerSecond = 50.0;   // ...plus this per second waited
@@ -43,8 +43,8 @@ public:
         size_t maxTickets = 20000;
     };
 
-    explicit Matchmaker(Settings settings) : m_settings(settings) {}
-    Matchmaker() : Matchmaker(Settings{}) {}
+    explicit Matchmaker(Settings settings) : m_settings(settings) {} // with these settings
+    Matchmaker() : Matchmaker(Settings{}) {}                          // with the default settings
 
     // A player joins the queue.
     void onQueue(const std::string& host, uint16_t port, const net::relay::Queue& q, double now);
@@ -58,12 +58,13 @@ public:
     std::function<void(const std::string& line)> log;
 
     size_t searching() const;     // tickets in a queue
-    size_t matches() const { return m_matches.size(); }
-    uint64_t matchesMade() const { return m_made; }
-    const Settings& settings() const { return m_settings; }
+    size_t matches() const { return m_matches.size(); }     // matches made and still kept
+    uint64_t matchesMade() const { return m_made; }          // matches made since start
+    const Settings& settings() const { return m_settings; } // the settings it runs with
 
 private:
     using Token = net::relay::Token;
+    // One player waiting: where to answer, what they want, their rating and match seat.
     struct Ticket {
         Token id{};
         std::string host;
@@ -75,15 +76,21 @@ private:
         Token match{};
         int seat = 0;
     };
+    // A match made: its tickets by seat, and the join code seat 0 reported.
     struct Match {
         Token id{};
         std::vector<Token> tickets; // by seat
         std::string code;
         double madeAt = 0, codeAt = 0;
     };
+    // The rating difference the ticket accepts now: window + widenPerSecond * waited, at most maxWindow.
     double windowOf(const Ticket& t, double now) const;
+    // Tells the player where they stand: Matched (seat, names, code) or Queued (how many search, how long waited).
     void answer(const Ticket& t);
+    // Breaks a match up; its players (but `without`) wait again, keeping their place in line.
     void undo(const Token& match, const Token* without);
+    // Oldest ticket first: fills a match with players of the same game, mode
+    // and size whose ratings are inside both windows.
     void tryMatch(double now);
 
     Settings m_settings;

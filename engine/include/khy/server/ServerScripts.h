@@ -118,14 +118,16 @@ public:
     //                   players built during play) are rebuilt for their
     //                   script, which gets the Restore(id, kind, key) hook.
     std::string saveWorld() const;
-    [[nodiscard]] bool restoreWorld(const std::string& json, std::string* error = nullptr);
-    size_t restoredCount() const { return m_restoredCount; }
+    [[nodiscard]] bool restoreWorld(const std::string& json, std::string* error = nullptr); // false: not a world save
+    size_t restoredCount() const { return m_restoredCount; } // spawns that took their saved state
 
     // From the server: a player came or went; a script message or call
     // arrived (kinds script_net::kScriptEvent, kScriptCall, and the synced
     // tables' net::kTableSubscribe / kTableUnsubscribe).
     void playerJoined(uint8_t id, const std::string& name);
+    // Drops the player's watches and capsule, then runs PlayerLeave(id, name).
     void playerLeft(uint8_t id);
+    // Routes a call or table message; a script message (name \0 value) waits for the NetMessage hook.
     void netMessage(const net::GameEventMsg& e);
 
     // Console: "scripts" (their state), "reload [file]", "lua <code>".
@@ -147,6 +149,7 @@ public:
     std::vector<std::string> scripts() const; // loaded file names
 
 private:
+    // A body a script spawned: who made it, its net id, save key and spawn description.
     struct Body {
         uint32_t id;
         std::string source;
@@ -156,13 +159,17 @@ private:
         std::vector<uint8_t> desc;    // script_net::BodySpawn
         uint16_t group = 0;
     };
+    // Adds the body to the world (its saved state when the key is in the
+    // save) and spawns it on every client; 0 when it can't.
     uint32_t spawnBody(const script_net::BodySpawn& d, uint16_t group, const std::string& source, const std::string& key);
+    // The save key of the script's next spawn: "<file>#<count>".
     std::string nextKey(const std::string& source);
+    // Gives a body or breakable box its saved state (place and speed; broken bonds), once.
     void applySaved(uint32_t boxOrBody, bool box, const std::string& key);
     void rebuildRestLeft();                  // after Init: saved objects no script spawned again
-    void bind();
-    void bindPhysics();
-    void bindBreakables();
+    void bind();           // khy.log/time/dt, net.* and server.*
+    void bindPhysics();    // physics.* and character.* (needs the world)
+    void bindBreakables(); // breakable.*, its boxes spawned and saved like bodies
     void sendBreaks();                       // borders the server's boxes broke since last time
     void release(const std::string& source); // everything `source` made
     // Runs a net.call handler all or nothing (ScriptCalls::Link::atomically).
@@ -170,8 +177,10 @@ private:
     // What a script does to the world outside: now, or, inside a call,
     // once the call succeeded.
     void effect(std::function<void()> f);
+    // A kinematic capsule follows each solid player, so script bodies bump into them.
     void syncCapsules(float dt);
     void report();                           // new VM errors -> warn
+    // A free spawn id from 0x8000 up (wraps, skipping ids in use); 0 when all are taken.
     uint16_t nextNetId();
 
     std::string m_folder;
@@ -203,7 +212,7 @@ private:
     size_t maxCharactersPerScript = 64; // budget: a spawn loop can't take down the server
     std::map<uint8_t, std::string> m_names;   // players here
     std::map<uint8_t, uint32_t> m_capsules;   // player -> kinematic capsule body
-    struct Message { std::string name, data; uint8_t from; };
+    struct Message { std::string name, data; uint8_t from; }; // a script message waiting for NetMessage
     std::vector<Message> m_inbox;
     uint16_t m_nextNet = 0x8000;              // spawn ids, as NetModule::kFirstSpawnId
     size_t m_errorsSeen = 0;

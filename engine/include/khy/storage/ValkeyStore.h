@@ -34,19 +34,28 @@ public:
     // Disconnects.
     void close();
 
+    // The backend's name, "valkey".
     const char* backendName() const override { return "valkey"; }
+    // HSET + ZADD in one MULTI/EXEC; held back inside a transaction.
     bool put(const std::string& collection, const std::string& key, const std::string& value) override;
+    // A held-back write of the open transaction, else HGET.
     std::optional<std::string> get(const std::string& collection, const std::string& key) override;
+    // HDEL + ZREM in one MULTI/EXEC; held back inside a transaction.
     bool erase(const std::string& collection, const std::string& key) override;
+    // Keys starting with `prefix` from the sorted set (ZRANGE BYLEX), at most `limit`.
     std::vector<Item> list(const std::string& collection, const std::string& prefix = {}, size_t limit = 1000) override;
+    // HINCRBY, atomic on the server (inside a transaction: computed here, written with the rest).
     std::optional<int64_t> increment(const std::string& collection, const std::string& key, int64_t delta) override;
+    // Holds the writes back and sends them as one MULTI/EXEC.
     bool transaction(const std::function<bool()>& fn) override;
 
 private:
     using Args = std::vector<std::string>;
     // One command; the reply (freed by the caller via Reply), or null with lastError set.
     redisReply* command(const Args& args);
+    // (Re)connects, with a 5 s timeout, then AUTH and SELECT as the URL says.
     [[nodiscard]] bool connect();
+    // A write the open transaction holds back: a value, or an erase.
     struct Pending { bool erase; std::string value; };
 
     std::recursive_mutex m_mutex;

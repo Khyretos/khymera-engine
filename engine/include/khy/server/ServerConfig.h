@@ -65,6 +65,7 @@ struct ServerConfig {
     // what it couldn't use; what it could use is applied either way.
     [[nodiscard]] bool loadJson(const std::string& text, std::vector<std::string>& errors);
     bool loadFile(const std::string& path, std::vector<std::string>& errors); // a missing file is fine: defaults
+    // KHY_SERVER_NAME, _GAME, _PORT, _MAX_PLAYERS ... from `getenv` (empty = unset).
     bool applyEnv(const std::function<const char*(const char*)>& getenv, std::vector<std::string>& errors);
     // argv without the program name: --name X --port N --max-players N
     // --password X --game X --roles a,b --scene X --save-dir X --public

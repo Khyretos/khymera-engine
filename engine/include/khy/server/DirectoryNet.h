@@ -22,11 +22,11 @@ public:
     UdpSocket(const UdpSocket&) = delete;
     UdpSocket& operator=(const UdpSocket&) = delete;
 
-    // port 0 = any free port.
+    // Opens on `port` (0 = any free port); false (and `error`) when it can't.
     [[nodiscard]] bool open(uint16_t port, std::string* error = nullptr);
-    void close();
-    bool isOpen() const { return m_socket != kNone; }
-    uint16_t port() const { return m_port; }
+    void close();                                     // closes it (open() again to reuse)
+    bool isOpen() const { return m_socket != kNone; } // open() succeeded and close() hasn't run
+    uint16_t port() const { return m_port; }          // the port it is bound to (0 when closed)
     // `host`: an IPv4 address or a name (looked up, which can block).
     bool send(const std::string& host, uint16_t port, const std::vector<uint8_t>& data);
     // Every datagram waiting, then returns.
@@ -47,12 +47,14 @@ public:
     // UDP `port`; browsers ask on TCP with the same number unless `browsers`
     // is false (a TCP port that's taken only costs the browsers: see webError()).
     [[nodiscard]] bool start(uint16_t port, std::string* error = nullptr, bool browsers = true);
-    void stop();
-    bool running() const { return m_socket.isOpen(); }
-    bool takesBrowsers() const { return m_web && m_web->running(); }
-    const std::string& webError() const { return m_webError; }
+    void stop();                                                      // closes the UDP socket and the browsers' port
+    bool running() const { return m_socket.isOpen(); }                // the UDP side is open
+    bool takesBrowsers() const { return m_web && m_web->running(); } // browsers' TCP port is open
+    const std::string& webError() const { return m_webError; }       // why the browsers' port didn't open
+    // Takes heartbeats and byes (rate limited per address), answers queries
+    // a page at a time, serves the browsers, and drops servers that went quiet.
     void update(double now);
-    const DirectoryRegistry& registry() const { return m_registry; }
+    const DirectoryRegistry& registry() const { return m_registry; } // the servers it lists
     size_t refused() const { return m_refused; } // heartbeats turned away, queries over the limit, junk
     std::function<void(const std::string& line)> log;
 
@@ -73,8 +75,8 @@ public:
     ~DirectoryPublisher() { stop(); }
     [[nodiscard]] bool start(const std::vector<std::string>& directories, std::string* error = nullptr); // "host:port" each
     void stop(); // says bye
-    void setEntry(const DirectoryEntry& e) { m_entry = e; }
-    void update(double now);
+    void setEntry(const DirectoryEntry& e) { m_entry = e; } // what the heartbeats say about this server
+    void update(double now);                                 // sends a heartbeat to each directory when one is due
 
 private:
     UdpSocket m_socket;
@@ -86,10 +88,11 @@ private:
 // A game (or a tool) asking a directory for its server list.
 class DirectoryBrowser {
 public:
+    // Asks the directory for `game`'s servers ("" = all), starting over; false when it can't be reached.
     bool query(const std::string& host, uint16_t port, const std::string& game, std::string* error = nullptr);
     void update(); // collects answers, asks for the next page
-    const std::vector<DirectoryEntry>& servers() const { return m_servers; }
-    bool done() const { return m_done; }
+    const std::vector<DirectoryEntry>& servers() const { return m_servers; } // the servers found so far
+    bool done() const { return m_done; }                                     // the last page came
 
 private:
     UdpSocket m_socket;

@@ -29,6 +29,7 @@ namespace khy::storage {
 // throws. A Store is safe to use from several threads.
 class Store {
 public:
+    // One key and its value, as list() gives them.
     struct Item {
         std::string key, value;
     };
@@ -44,6 +45,7 @@ public:
     virtual bool put(const std::string& collection, const std::string& key, const std::string& value) = 0;
     // nullopt: not there (lastError() empty) or it couldn't be read (lastError() says why).
     [[nodiscard]] virtual std::optional<std::string> get(const std::string& collection, const std::string& key) = 0;
+    // Removes the key's value; true when it is gone (also when it wasn't there).
     virtual bool erase(const std::string& collection, const std::string& key) = 0;
     // Keys starting with `prefix`, in key order, at most `limit`.
     virtual std::vector<Item> list(const std::string& collection, const std::string& prefix = {}, size_t limit = 1000) = 0;
@@ -59,7 +61,7 @@ public:
     // can; a Valkey or PostgreSQL server is backed up with its own tools
     // (RDB snapshots, pg_dump), and this says so in lastError().
     virtual bool backup(const std::string& path);
-    virtual bool canBackup() const { return false; }
+    virtual bool canBackup() const { return false; } // whether backup() works for this backend
 
     // The last failure's reason ("" after a success), for this store.
     std::string lastError() const;
@@ -69,9 +71,10 @@ public:
 
     // Collections: 1-64 of a-z 0-9 _ - . ; keys: 1-256 bytes; values: up to 16 MiB.
     static bool validCollection(const std::string& c);
-    static bool validKey(const std::string& k);
+    static bool validKey(const std::string& k); // 1-256 bytes, any bytes
 
 protected:
+    // Sets lastError() ("" clears it); safe from any thread.
     void setError(std::string e) const;
     // Checks names and sizes; false (with lastError set) when a call can't go ahead.
     bool check(const std::string& collection, const std::string& key, size_t valueSize = 0) const;

@@ -38,20 +38,23 @@ struct CrashResult {
 
 // A report file, cut into the parts to send (empty when it is too big to send at all).
 std::vector<CrashUpload> splitCrash(const std::string& file, uint32_t upload, const std::string& contents);
-std::vector<uint8_t> encode(const CrashUpload& m);
-std::vector<uint8_t> encode(const CrashResult& m);
+std::vector<uint8_t> encode(const CrashUpload& m); // one part as an event payload
+std::vector<uint8_t> encode(const CrashResult& m); // an answer as an event payload
+// Reads a part; nullopt when the payload is malformed (it comes off the network).
 [[nodiscard]] std::optional<CrashUpload> decodeCrashUpload(const std::vector<uint8_t>& payload);
+// Reads an answer; nullopt when the payload is malformed.
 [[nodiscard]] std::optional<CrashResult> decodeCrashResult(const std::vector<uint8_t>& payload);
 
 // Where the server keeps what it was sent, and how much it takes. Plain file
 // work, no networking: DedicatedServer feeds it, tests call it directly.
 class CrashInbox {
 public:
+    // How big one file and the whole folder may get.
     struct Limits {
         size_t maxFileKB = 4096;   // one file (a Windows minidump is usually 100-500 KB)
         size_t maxTotalMB = 1024;  // the whole folder: past it, new reports are refused until someone clears it
     };
-    CrashInbox(std::string folder, Limits limits);
+    CrashInbox(std::string folder, Limits limits); // keeps reports under `folder`
 
     // Only what a game's reporter writes: crash-<digits>-<digits>.txt or .dmp.
     static bool validFileName(const std::string& file);
@@ -61,7 +64,7 @@ public:
     std::string store(const std::string& player, const std::string& file, const std::string& contents, uint64_t unixTime, std::string* why = nullptr);
     // Bytes in the folder now (counted once, then kept up to date by store()).
     size_t bytesStored() const;
-    const std::string& folder() const { return m_folder; }
+    const std::string& folder() const { return m_folder; } // where the reports go
 
 private:
     std::string m_folder;
