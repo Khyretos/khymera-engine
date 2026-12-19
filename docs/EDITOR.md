@@ -2900,7 +2900,9 @@ Every edit is one undo step: **Ctrl+Z** undoes, **Ctrl+Y** (or
 Ctrl+Shift+Z) redoes, and the arrows in the menu bar do the same and say
 what they would undo. **Edit > Undo History** lists every step, newest on
 top (what Ctrl+Z undoes next is marked); a click goes back, or forward, to
-just after that step. The Terrain panel's strokes are steps in the same list.
+just after that step. The Terrain panel's strokes are steps in the same list;
+the panel's own Undo and Redo take back only the land's steps (greyed, with
+the step's name in the tip, when the next one is something else).
 **Ctrl+S** (or the disk, or File > Save) saves everything: the open scene's
 file (or `editor_placed.json` with no scene open), `interactions.json`, the
 mood and the terrain; an orange dot means there is something unsaved.

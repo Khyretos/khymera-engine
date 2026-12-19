@@ -308,12 +308,23 @@ void EditorModule::terrainPanel() {
         ui::itemTip("The world height Flatten levels to. Each stroke takes the height under its first spot.");
     }
     gui::separator();
-    gui::beginDisabled(!m_undo.canUndo()); // greyed with nothing to take back (U3 sweep b54)
-    if (ui::button(tb::ArrowBackUp, "Undo", m_undo.canUndo() ? "Undoes the last change (Ctrl+Z)." : "Greyed: no change to take back yet.")) undo();
+    // Only the land's own steps (G925: this Undo took back a move made elsewhere, as it shared Ctrl+Z's list): greyed when
+    // the next step is something else, and its tip says what that is.
+    auto landStep = [](const std::string& label) { return label.rfind("Terrain", 0) == 0; };
+    const std::string undoNext = m_undo.undoLabel(), redoNext = m_undo.redoLabel();
+    const bool canUndoLand = m_undo.canUndo() && landStep(undoNext), canRedoLand = m_undo.canRedo() && landStep(redoNext);
+    const std::string undoTip = canUndoLand          ? "Takes back " + undoNext + " (Ctrl+Z does the same)."
+                                : m_undo.canUndo() ? "Greyed: the last change was \"" + undoNext + "\", not the land. Edit > Undo (Ctrl+Z) takes that back."
+                                                   : std::string("Greyed: no change to take back yet.");
+    const std::string redoTip = canRedoLand          ? "Does " + redoNext + " again (Ctrl+Y does the same)."
+                                : m_undo.canRedo() ? "Greyed: the next step to redo is \"" + redoNext + "\", not the land. Edit > Redo (Ctrl+Y) does it."
+                                                   : std::string("Greyed: Undo has taken nothing back to put back.");
+    gui::beginDisabled(!canUndoLand); // greyed with nothing of the land's to take back (U3 sweep b54)
+    if (ui::button(tb::ArrowBackUp, "Undo", undoTip.c_str())) undo();
     gui::endDisabled();
     gui::sameLine();
-    gui::beginDisabled(!m_undo.canRedo());
-    if (ui::button(tb::ArrowForwardUp, "Redo", m_undo.canRedo() ? "Does the undone change again (Ctrl+Y)." : "Greyed: Undo has taken nothing back to put back.")) redo();
+    gui::beginDisabled(!canRedoLand);
+    if (ui::button(tb::ArrowForwardUp, "Redo", redoTip.c_str())) redo();
     gui::endDisabled();
     gui::sameLine();
     if (ui::button(tb::DeviceFloppy, "Save terrain", "Keeps the heights, paint and holes in terrain_editor.kkterrain in the game's folder. terrain.create puts them back next run.")) {
