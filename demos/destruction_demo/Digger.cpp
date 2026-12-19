@@ -1,20 +1,23 @@
 // Row 24: the excavator breaker you drive. Synty's mini excavator (POLYGON_Construction SK_Veh_Excavator_02) with its
-// hydraulic breaker (SK_Veh_Excavator_02_Breaker_01) where the bucket goes, parked beside the jackhammer street: walk up
-// and press interact to get in, the move stick drives it on its tracks (up/down forward and back, left/right turns it on
-// the spot), fire held hammers the road under the chisel, aim held lifts the arm off it. The camera goes round the machine
+// hydraulic breaker (SK_Veh_Excavator_02_Breaker_01) where the bucket goes, beside the jackhammer street: walk up and
+// press interact to get in, the move stick drives it on its tracks (up/down forward and back, left/right turns it on the
+// spot), fire held hammers the road under the chisel, aim held lifts the arm off it. The camera goes round the machine
 // as round the crane (the mouse turns it, the wheel brings it in). The blows are the hand breaker's (hammerBlow) at
 // m_diggerPower times its work, straight down the chisel. The tracks stay on what is under them (rays at the four corners
 // of the tracks, the highest wins), so it climbs onto the street and stands on it.
 // While you drive, you stand where you got in (as in the crane's cab); getting out puts you beside the machine. It has no
 // body in the physics yet: rubble doesn't push it and it doesn't push rubble; a wall stops it (more than 0.4 m up).
-// Step 1 of the row: the arm is one piece with the machine (Synty's model has no bones); its boom, stick and slew as
-// joints of a vehicle rig (interactions.json, Animation Studio > Object > Vehicle) come once the model's parts are named.
-// Without POLYGON_Construction: nothing to drive (logged). Off: KHY_DESTRUCT_DIGGER=0.
+// Step 2 (Kees 19 Dec: only terrain from scripts): the machine is no longer placed here. It is an editor-placed copy
+// (scripts/editor_placed.json; move, turn or delete it in the editor) of a model whose interactions entry is tagged
+// "breaker" (interactions.json: its vehicle rig, its seat and sticks, its arm's joints and "tool_mount"); this code finds it
+// on the street, hangs the breaker on it and drives it. Hidden off the street. None placed: nothing to drive (logged).
+// Off: KHY_DESTRUCT_DIGGER=0.
 
 #include "DestructionDemoModule.h"
 #include "PlayerModule.h"
 
 #include "khy/Application.h"
+#include "khy/Interactions.h"
 #include "khy/Log.h"
 #include "khy/ParticleEffects.h"
 #include "khy/ScriptBreakables.h"
@@ -54,28 +57,44 @@ glm::mat4 DestructionDemoModule::diggerPlace() const {
 }
 
 void DestructionDemoModule::removeDigger() {
+    removeDiggerRider();
     auto* models = m_app ? m_app->getModule<khy::ModelModule>() : nullptr;
     if (models) {
-        if (m_digger.bodyInst) models->remove(m_digger.bodyInst);
         if (m_digger.toolInst) models->remove(m_digger.toolInst);
+        if (m_digger.bodyInst) models->setVisible(m_digger.bodyInst, false); // the editor's copy stays; off the street it is hidden
     }
     m_digger.bodyInst = m_digger.toolInst = 0;
-    removeDiggerRider();
 }
 
-// The machine beside the street (its front toward it), once its models are loaded: on the street scene's load.
+// The editor-placed excavator: the first copy whose interactions entry is tagged "breaker".
+khy::ModelModule::InstanceId DestructionDemoModule::findPlacedDigger() {
+    auto* models = m_app->getModule<khy::ModelModule>();
+    auto* scripts = m_app->getModule<khy::ScriptModule>();
+    if (!models || !scripts) return 0;
+    for (const khy::ModelModule::InstanceId id : models->instanceIds()) {
+        const khy::interact::Entry* e = scripts->interactionsOf(id);
+        if (e && e->hasTag("breaker")) return id;
+    }
+    return 0;
+}
+
+// The placed machine on the street's load (and looked for again while there is none: the scripts place it).
 void DestructionDemoModule::placeDigger() {
     removeDigger();
     if (!m_diggerOn || m_scene != kStreet) return;
     auto* models = m_app->getModule<khy::ModelModule>();
     auto* scripts = m_app->getModule<khy::ScriptModule>();
     if (!models || !scripts) return;
+    const khy::ModelModule::InstanceId found = findPlacedDigger();
+    if (!found) {
+        if (!m_digger.told) khy::log::get(name())->info("digger: no excavator placed (the editor: place POLYGON_Construction/SK_Veh_Excavator_02, "
+                                                        "its interactions tagged \"breaker\"): nothing to drive");
+        m_digger.told = true;
+        return;
+    }
     if (!m_digger.tried) {
         m_digger.tried = true;
         std::string why;
-        m_digger.body = scripts->loadAsset("POLYGON_Construction/SK_Veh_Excavator_02", &why);
-        if (!m_digger.body) khy::log::get(name())->info("digger: POLYGON_Construction/SK_Veh_Excavator_02 not loaded ({}): no excavator on the street", why);
-        why.clear();
         m_digger.tool = scripts->loadAsset("POLYGON_Construction/SK_Veh_Excavator_02_Breaker_01", &why);
         if (!m_digger.tool) khy::log::get(name())->info("digger: the breaker SK_Veh_Excavator_02_Breaker_01 not loaded ({}): the excavator hammers with no breaker drawn", why);
         // The breaker's mount (the middle of its top) and its chisel's point (its lowest point), from its mesh.
@@ -90,12 +109,19 @@ void DestructionDemoModule::placeDigger() {
             }
         }
     }
-    if (!m_digger.body) return;
-    // 4 m to the street's left, facing it (+X along +x).
-    m_digger.yaw = 0.0f;
-    m_digger.pos = m_streetCentre + glm::vec3(-4.2f, 0.0f, 0.0f);
+    m_digger.bodyInst = found;
+    models->setVisible(found, true);
+    // Where the editor put it: its place, and its turn from its front (+x).
+    const glm::mat4 at = models->transform(found);
+    const glm::vec3 front(at[0]);
+    m_digger.yaw = glm::degrees(std::atan2(-front.z, front.x));
+    m_digger.pos = glm::vec3(at[3]);
     m_digger.pos.y = diggerGround(m_digger.pos, m_digger.yaw);
-    m_digger.bodyInst = models->spawn(m_digger.body);
+    // Its breaker's mount from its entry (the editor moves it there), else the stick's end.
+    if (const khy::interact::Entry* e = scripts->interactionsOf(found)) {
+        const int mount = e->find("tool_mount");
+        if (mount >= 0) m_diggerTip = e->shapes[size_t(mount)].position;
+    }
     if (m_digger.tool) m_digger.toolInst = models->spawn(m_digger.tool);
     m_digger.blows = m_digger.hits = 0;
     m_digger.broken = 0;
@@ -103,6 +129,8 @@ void DestructionDemoModule::placeDigger() {
     m_digger.tipY = diggerTipGround();
     m_digger.camYaw = -90.0f;
     placeDiggerModels();
+    khy::log::get(name())->info("digger: the placed excavator at {:.1f} {:.1f} {:.1f}, turned {:.0f} degrees", double(m_digger.pos.x), double(m_digger.pos.y),
+                                double(m_digger.pos.z), double(m_digger.yaw));
 }
 
 // The highest ground under the four corners of the tracks at `at` turned `yaw`: what the machine stands on.
@@ -147,7 +175,29 @@ void DestructionDemoModule::placeDiggerModels() {
 }
 
 void DestructionDemoModule::updateDigger(float dt) {
-    if (!m_digger.bodyInst || m_scene != kStreet) return;
+    auto* models = m_app->getModule<khy::ModelModule>();
+    if (!models) return;
+    if (m_scene != kStreet || !m_diggerOn) {
+        // The editor's copy belongs to the street: hidden everywhere else (looked for now and then: the scripts place it).
+        m_digger.lookFor -= dt;
+        if (m_digger.lookFor <= 0.0f) {
+            m_digger.lookFor = 1.0f;
+            if (const khy::ModelModule::InstanceId id = findPlacedDigger()) models->setVisible(id, false);
+        }
+        return;
+    }
+    if (m_digger.bodyInst && !models->instanceModel(m_digger.bodyInst)) { // deleted in the editor
+        m_digger.bodyInst = 0;
+        removeDigger();
+        m_digger.told = false;
+    }
+    if (!m_digger.bodyInst) { // the scripts place the editor's copy: look again now and then
+        m_digger.lookFor -= dt;
+        if (m_digger.lookFor > 0.0f) return;
+        m_digger.lookFor = 1.0f;
+        placeDigger();
+        if (!m_digger.bodyInst) return;
+    }
     // KHY_DESTRUCT_DIGGER=drive: headless films: in from the start, forward onto the street for 2.5 s, then hammering,
     // turning a little.
     static const bool autoDrive = [] { const char* e = std::getenv("KHY_DESTRUCT_DIGGER"); return e && std::string(e) == "drive"; }();

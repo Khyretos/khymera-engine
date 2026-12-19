@@ -1,0 +1,21 @@
+{
+  "about": "Edits made in the live editor (F2) to models and lights that scripts place, by script and spawn number. Applied when the script places them.",
+  "added": {
+    "editor#1": "POLYGON_Construction/SK_Veh_Excavator_02"
+  },
+  "ids": {
+    "editor#1": "b7f14eb9-a201-47e3-aeea-4d7431465813"
+  },
+  "models": {
+    "editor#1": {
+      "position": [-4.2, 0.0, 4.2],
+      "scale": [1.0, 1.0, 1.0],
+      "tint": [1.0, 1.0, 1.0],
+      "visible": true,
+      "yaw": 0.0
+    }
+  },
+  "names": {
+    "editor#1": "Excavator with breaker"
+  }
+}

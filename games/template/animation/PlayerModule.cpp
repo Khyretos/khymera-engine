@@ -2907,6 +2907,33 @@ bool PlayerModule::sitIn(int vehicle, std::string* why) {
     return true;
 }
 
+bool PlayerModule::driveRig(khy::ModelModule::InstanceId thing, std::string* why) {
+    auto* scripts = m_app ? m_app->getModule<khy::ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<khy::ModelModule>() : nullptr;
+    if (!scripts || !models || !m_rigid || !m_player) {
+        if (why) *why = "this game can't seat the player";
+        return false;
+    }
+    const khy::interact::Entry* e = models->instanceModel(thing) ? scripts->interactionsOf(thing) : nullptr;
+    if (!e || e->vehicle.empty()) {
+        if (why) *why = "this thing has no vehicle rig (Animation Studio, Object tab, Vehicle)";
+        return false;
+    }
+    if (m_ride.riding()) stopRiding();
+    if (!m_ride.startRig(*scripts, *models, thing, bodyInstance(), why)) return false;
+    // Looking the way the cockpit looks (as player.ride).
+    glm::vec3 eye, look, chase;
+    if (m_ride.rigCameras(*scripts, *models, eye, look, chase)) {
+        m_rig.yaw = glm::degrees(std::atan2(look.x, -look.z));
+        m_rig.pitch = glm::degrees(std::asin(std::clamp(look.y, -1.0f, 1.0f)));
+    }
+    m_ride.drives = true;
+    m_rideArm = 0.0f;
+    m_ridePivot = 0.0f;
+    m_rigid->world().setCharacterKinematic(m_player, true); // carried by the seat
+    return true;
+}
+
 void PlayerModule::stopRiding() {
     if (!m_ride.riding()) return;
     auto* scripts = m_app->getModule<khy::ScriptModule>();

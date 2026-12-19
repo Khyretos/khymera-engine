@@ -438,9 +438,13 @@ private:
     // street. {interact} gets in and out, {move} drives it on its tracks, {fire} hammers the road under the chisel, {aim}
     // lifts the arm. KHY_DESTRUCT_DIGGER=0: not there (as before); =drive: headless runs drive onto the street and hammer.
     struct Digger {
-        khy::ModelModule::ModelId body = 0, tool = 0;   // SK_Veh_Excavator_02 and its _Breaker_01
+        khy::ModelModule::ModelId tool = 0;             // SK_Veh_Excavator_02_Breaker_01 (the machine's gear, hung on its arm)
+        // The excavator itself is placed in the editor (row 24 step 2: scripts/editor_placed.json, any model whose
+        // interactions entry is tagged "breaker"); this is that copy once found on the street, not ours to remove.
         khy::ModelModule::InstanceId bodyInst = 0, toolInst = 0;
-        bool tried = false;                             // the models were looked for
+        bool tried = false;                             // the breaker's model was looked for
+        bool told = false;                              // "none placed" logged
+        float lookFor = 0.0f;                           // s to the next look for a placed one
         bool in = false;                                // driving it: the sticks are its
         glm::vec3 pos{ 0.0f };                          // under its middle, on the ground
         float yaw = 0.0f;                               // degrees; 0: its front (the arm) along +x
@@ -457,9 +461,10 @@ private:
     float m_diggerRate = 6.0f;   // blows per second
     float m_diggerPower = 4.0f;  // x the hand breaker's work a second (a machine's breaker is heavier)
     // Where the breaker hangs, in the excavator's own space (+x ahead): over the ground ahead of it (only x and z count; the
-    // chisel rests on what is under it). [theory] from the model's bounds (3.2 m long, the arm at its front); measured
-    // once its parts are named.
-    glm::vec3 m_diggerTip{ 2.7f, 1.0f, 0.0f };
+    // chisel rests on what is under it). The placed model's "tool_mount" shape (interactions.json) when it has one; else
+    // the stick's lower end from BUILD's parts dump (SK_Veh_Excavator_02_Arm_02: x 2.70..3.19, y 0.75..2.09).
+    glm::vec3 m_diggerTip{ 2.95f, 0.8f, 0.0f };
+    khy::ModelModule::InstanceId findPlacedDigger();
     glm::mat4 diggerPlace() const;
     glm::vec3 diggerMount() const;
     float diggerGround(const glm::vec3& at, float yaw) const;

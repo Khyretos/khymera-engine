@@ -10,7 +10,9 @@
 #include "khy/modules/ScriptModule.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <set>
+#include <string>
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -129,10 +131,17 @@ void VehicleRider::driveRig(ScriptModule& scripts, ModelModule& models, const In
     if (!state) return;
     m_controls = state->controls;
     for (const auto& [name, degrees] : state->joints) m_controls[name] = degrees;
-    // The thing moves with its drive: forward along its +z, turning about up (plus is right, toward +x).
+    // The thing moves with its drive: forward along the way its entry says it points (interactions "forward": Synty's
+    // excavator has its arm along +x), else its +z; turning about up (plus is right). KHY_OPTION_RIG_FORWARD=off: +z always.
     if (state->speed != 0.0f || state->turn != 0.0f) {
+        static const bool useForward = [] {
+            const char* o = std::getenv("KHY_OPTION_RIG_FORWARD");
+            return !(o && (std::string(o) == "off" || std::string(o) == "0"));
+        }();
+        glm::vec3 ahead(0.0f, 0.0f, 1.0f);
+        if (useForward && glm::length(glm::vec2(e->forward.x, e->forward.z)) > 1e-3f) ahead = glm::normalize(glm::vec3(e->forward.x, 0.0f, e->forward.z));
         glm::mat4 at = models.transform(m_thing);
-        at = glm::translate(at, glm::vec3(0.0f, 0.0f, state->speed * dt));
+        at = glm::translate(at, ahead * (state->speed * dt));
         at = glm::rotate(at, glm::radians(state->turn * dt), glm::vec3(0.0f, 1.0f, 0.0f)); // +z toward +x
         models.setTransform(m_thing, at);
     }

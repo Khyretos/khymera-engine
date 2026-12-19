@@ -186,6 +186,10 @@ public:
     // Seated on a vehicle.spawn vehicle as passenger (drives = false: the seat carries it, nothing steers), as Lua
     // player.ride(id, {drive = false}); a friend's body on another PC sits where they drive (CB online, Online.cpp).
     bool sitIn(int vehicle, std::string* why = nullptr);
+    // Into the driver's seat of a placed model with a vehicle rig (interactions.json "vehicle", Animation Studio > Object >
+    // Vehicle), driving it, as Lua player.ride(instance): its drive, sticks and arm joints from the controls, the view
+    // its cockpit's. False (with `why`) when it has no rig. Row 24 step 2: the destruction demo's excavator from C++.
+    bool driveRig(khy::ModelModule::InstanceId thing, std::string* why = nullptr);
     void getOff() { stopRiding(); }                          // off, standing beside it (nothing when not riding)
     bool isRiding() const { return m_ride.riding(); }
 

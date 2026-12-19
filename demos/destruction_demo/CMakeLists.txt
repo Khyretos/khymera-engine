@@ -14,6 +14,8 @@ target_compile_definitions(${GAME_NAME} PRIVATE
     GAME_SCRIPTS_INSTALLED="games/${GAME_NAME}/scripts")
 
 engine_copy_runtime_file(${GAME_NAME} ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/${GAME_NAME}/game.json)
+# What things are for: the excavator's vehicle rig, seat, sticks, arm joints and breaker mount (row 24 step 2).
+engine_copy_runtime_file(${GAME_NAME} ${CMAKE_CURRENT_SOURCE_DIR}/interactions.json games/${GAME_NAME}/interactions.json)
 file(GLOB GAME_SCRIPT_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/scripts/*)
 foreach(f ${GAME_SCRIPT_FILES})
     get_filename_component(fname ${f} NAME)
