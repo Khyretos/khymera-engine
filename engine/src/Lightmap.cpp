@@ -3,6 +3,7 @@
 // Credit: see khy/Lightmap.h (xatlas for the unwrap; cosine-weighted hemisphere samples).
 
 #include "khy/LightProbes.h"
+#include "khy/Mesh.h"
 #include "khy/ModelAsset.h"
 #include "khy/SoftwareBvh.h"
 
@@ -40,6 +41,33 @@ LightmapMesh lightmapMesh(const ModelData& model, const glm::mat4& transform) {
     out.partVertexStart.push_back(static_cast<uint32_t>(out.positions.size()));
     out.partIndexStart.push_back(static_cast<uint32_t>(out.indices.size()));
     return out;
+}
+
+LightmapMesh lightmapMesh(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, const glm::mat4& transform) {
+    LightmapMesh out;
+    const glm::mat3 normalMatrix = glm::transpose(glm::inverse(glm::mat3(transform)));
+    out.positions.reserve(vertices.size());
+    out.normals.reserve(vertices.size());
+    for (const Vertex& v : vertices) {
+        out.positions.push_back(glm::vec3(transform * glm::vec4(v.position, 1.0f)));
+        const glm::vec3 n = normalMatrix * v.normal;
+        const float len = glm::length(n);
+        out.normals.push_back(len > 1e-12f ? n / len : glm::vec3(0.0f, 1.0f, 0.0f));
+    }
+    out.indices = indices;
+    return out;
+}
+
+void lightmappedVertices(const std::vector<Vertex>& vertices, const LightmapLayout::Placed& placed, std::vector<Vertex>& outVertices,
+                         std::vector<uint32_t>& outIndices) {
+    outVertices.clear();
+    outIndices = placed.indices;
+    outVertices.reserve(placed.from.size());
+    for (size_t v = 0; v < placed.from.size() && v < placed.uv.size(); ++v) {
+        Vertex out = placed.from[v] < vertices.size() ? vertices[placed.from[v]] : Vertex{};
+        out.uv = placed.uv[v];
+        outVertices.push_back(out);
+    }
 }
 
 LightmapLayout layoutLightmap(const std::vector<LightmapMesh>& meshes, const LightmapLayoutOptions& options) {

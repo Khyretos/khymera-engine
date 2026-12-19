@@ -9,6 +9,7 @@
 
 #include <glm/glm.hpp>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace khy {
@@ -87,6 +88,13 @@ public:
     uint32_t indexTotal() const { return static_cast<uint32_t>(m_indices.size()); }
     // A picture for draw(): the vertex colours times it at uv (Application::textureSet), uv no longer glow; {} = none.
     void setTexture(rhi::BindGroup texture) { m_texture = texture; }
+    // A baked lightmap for draw() (task 87, docs/LIGHTMAPS.md): a still mesh whose uv is its place in the mask file
+    // (khy::writeLightmaskPng). The key light's live shadow on it is never lighter than the baked one and its sky light
+    // is the baked share; no glow, no picture. Loaded once per file for every mesh, again when the file changed (a new
+    // bake). "" = none (as before). False when the file won't load (then none).
+    bool setLightmap(const std::string& maskFile);
+    // The mask file draw() uses ("" = none).
+    const std::string& lightmap() const { return m_lightmapFile; }
     // Hidden by the editor's eye on its Scene tree row (19 Dec: every row can be made invisible): nothing drawn, shadow
     // included, while its owner keeps uploading it; shown again with false.
     void setHidden(bool hidden) { m_hidden = hidden; }
@@ -196,6 +204,10 @@ private:
     FrameBuffers m_frames[Renderer::kMaxFramesInFlight];
     std::vector<Vertex> m_vertices;
     std::shared_ptr<Pipeline> m_texturedPipeline; // draw() with setTexture
+    std::shared_ptr<Pipeline> m_lightmapPipeline; // draw() with setLightmap (lightmapped.frag), made on first use
+    struct Lightmask;                             // a mask file's texture and set, shared by the meshes on it
+    std::shared_ptr<Lightmask> m_lightmask;
+    std::string m_lightmapFile;
     std::shared_ptr<Pipeline> m_culledPipelines[2][2]; // [textured][back=0, front=1], setFaceCull
     int m_faceCull = 0;
     // The culled lit pipeline for setFaceCull, made on first use.

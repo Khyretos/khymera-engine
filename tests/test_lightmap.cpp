@@ -1,6 +1,7 @@
 // The lightmap baker for still levels (khy/Lightmap.h, task 87 step 1).
 #include "TestEnv.h"
 #include "khy/Lightmap.h"
+#include "khy/Mesh.h"
 #include "khy/ModelAsset.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -410,4 +411,34 @@ TEST(Lightmap, TheLitShadersReadTheMaskOnlyForALightmappedCopy) {
     EXPECT_NE(pbr.find("* bakedSky"), std::string::npos);
     EXPECT_NE(main.find("if (cellSize < 0.0)"), std::string::npos) << "material.z -1 marks a lightmapped copy";
     EXPECT_NE(vert.find("pc.material.z < 0.0 ? inColor"), std::string::npos) << "the uv passes through unscaled";
+}
+
+TEST(Lightmap, AMeshOfVerticesComesBackWithItsAtlasPlaceAsUvAndItsOwnColours) {
+    // A level built in code (the tennis park): khy::Vertex meshes drawn by khy::DynamicMeshRenderer.
+    std::vector<khy::Vertex> vertices;
+    std::vector<uint32_t> indices;
+    khy::appendBox(vertices, indices, glm::vec3(0.0f, -0.25f, 0.0f), glm::vec3(5.0f, 0.25f, 5.0f), glm::vec3(0.5f, 0.4f, 0.3f));
+    khy::appendBox(vertices, indices, glm::vec3(0.0f, 1.5f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.9f, 0.1f, 0.1f));
+    const khy::LightmapMesh mesh = khy::lightmapMesh(vertices, indices);
+    ASSERT_EQ(mesh.positions.size(), vertices.size());
+    EXPECT_TRUE(mesh.partVertexStart.empty()) << "no model parts";
+    const khy::LightmapLayout layout = khy::layoutLightmap({ mesh }, { .texelsPerMeter = 4.0f });
+    ASSERT_EQ(layout.error, "");
+    std::vector<khy::Vertex> out;
+    std::vector<uint32_t> outIndices;
+    khy::lightmappedVertices(vertices, layout.meshes[0], out, outIndices);
+    ASSERT_EQ(outIndices.size(), indices.size());
+    ASSERT_EQ(out.size(), layout.meshes[0].from.size());
+    for (size_t i = 0; i < outIndices.size(); ++i) {
+        ASSERT_LT(outIndices[i], out.size());
+        const khy::Vertex& a = out[outIndices[i]];
+        const khy::Vertex& b = vertices[indices[i]];
+        EXPECT_EQ(a.position, b.position);
+        EXPECT_EQ(a.color, b.color) << "its own colour, so the lit shader draws the same surface";
+        EXPECT_EQ(a.normal, b.normal);
+        EXPECT_GE(a.uv.x, 0.0f);
+        EXPECT_LE(a.uv.x, 1.0f);
+        EXPECT_GE(a.uv.y, 0.0f);
+        EXPECT_LE(a.uv.y, 1.0f);
+    }
 }

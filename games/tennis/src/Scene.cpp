@@ -5,6 +5,7 @@
 #include "TennisModule.h"
 #include "khy/Steps.h"
 
+#include "khy/Lightmap.h"
 #include "khy/Log.h"
 #include "khy/Profiler.h"
 #include "khy/TaskPool.h"
@@ -16,6 +17,7 @@
 #include "khy/modules/RigidBodyModule.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -286,8 +288,9 @@ void TennisModule::buildWorld() {
         solid(world, { x, 1.0f, hallC.z }, { 0.25f, 1.0f, hallH.z });
     }
     m_courtMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
-    m_courtMesh->upload(cv, ci);
     m_standMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
+    lightmapPark(cv, ci, sv, si); // KHY_TENNIS_LIGHTMAP only: the meshes cut along the atlas's seams, uv = their place in it
+    m_courtMesh->upload(cv, ci);
     m_standMesh->upload(sv, si);
     m_fenceMesh = std::make_unique<khy::DynamicMeshRenderer>(*m_app);
     m_fenceMesh->upload(tv, ti);
@@ -310,6 +313,54 @@ void TennisModule::buildWorld() {
     m_physics->setExternalBoxes(femfxBoxes);
     khy::log::get(name())->info("sport center: {} courts, {} FEMFX walls and nets for the balls, {} Jolt bodies", SportCenter::kCourts,
                                 femfxBoxes.size(), m_statics.size());
+}
+
+void TennisModule::lightmapPark(Verts& court, Indices& courtIndices, Verts& stands, Indices& standIndices) {
+    const char* mode = std::getenv("KHY_TENNIS_LIGHTMAP");
+    if (!mode || !*mode || std::string(mode) == "0") return;
+    const bool load = std::string(mode) == "load";
+    const char* fileSetting = std::getenv("KHY_TENNIS_LIGHTMAP_FILE"); // R7 allowed: a file named in a setting (the A/B's)
+    const std::string file = fileSetting && *fileSetting ? fileSetting : "lightmaps/tennis-park.png";
+    const char* texels = std::getenv("KHY_TENNIS_LIGHTMAP_TEXELS");
+    khy::LightmapLayoutOptions options;
+    options.texelsPerMeter = texels && *texels ? std::clamp(static_cast<float>(std::atof(texels)), 0.25f, 32.0f) : 4.0f;
+    // The ground and the stands (walls, benches): still, and what shades the courts. The wires are too thin to bake
+    // (their shadow stays live), the fences are see-through.
+    const std::vector<khy::LightmapMesh> meshes = { khy::lightmapMesh(court, courtIndices), khy::lightmapMesh(stands, standIndices) };
+    const auto started = std::chrono::steady_clock::now();
+    const khy::LightmapLayout layout = khy::layoutLightmap(meshes, options);
+    if (!layout.error.empty()) {
+        khy::log::get(name())->warn("lightmap: no atlas ({}); live light", layout.error);
+        return;
+    }
+    if (!load) {
+        glm::vec3 sun(0.3f, 1.0f, 0.2f);
+        const khy::Light& key = m_app->lighting().lights[0];
+        if (key.enabled && key.isDirectional && glm::length(key.direction) > 1e-6f) sun = -glm::normalize(key.direction);
+        khy::LightmapImage mask = khy::bakeLightmask(meshes, layout, sun);
+        khy::dilateLightmap(mask, 4);
+        if (!khy::writeLightmaskPng(mask, file)) {
+            khy::log::get(name())->warn("lightmap: could not write {}; live light", file);
+            return;
+        }
+    }
+    Verts cv, sv;
+    Indices ci, si;
+    khy::lightmappedVertices(court, layout.meshes[0], cv, ci);
+    khy::lightmappedVertices(stands, layout.meshes[1], sv, si);
+    if (!m_courtMesh->setLightmap(file) || !m_standMesh->setLightmap(file)) {
+        m_courtMesh->setLightmap("");
+        m_standMesh->setLightmap("");
+        khy::log::get(name())->warn("lightmap: {} did not load; live light", file);
+        return;
+    }
+    court = std::move(cv);
+    courtIndices = std::move(ci);
+    stands = std::move(sv);
+    standIndices = std::move(si);
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+    khy::log::get(name())->info("lightmap: the park {} {} ({} x {} texels, {:.1f} a metre) in {:.0f} ms", load ? "drawn with" : "baked into",
+                                file, layout.width, layout.height, layout.texelsPerMeter, ms);
 }
 
 void TennisModule::rebuildNets() {

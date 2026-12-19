@@ -90,6 +90,18 @@ models.lightmap({court, standNorth, standSouth, benches}, {file = "lightmaps/par
 models.lightmap({court, standNorth, standSouth, benches}, {file = "lightmaps/park.png", bake = false})
 ```
 
+**Levels built in code** (meshes of `khy::Vertex` drawn by `khy::DynamicMeshRenderer`, as the tennis park is):
+`khy::lightmapMesh(vertices, indices)` makes the lightmap mesh, `khy::lightmappedVertices(vertices, placed, out,
+outIndices)` cuts it along the seams (each vertex keeps its colour and normal; its uv becomes its place in the atlas),
+and `DynamicMeshRenderer::setLightmap(maskFile)` draws it with `lightmapped.frag` (cube.vert's vertices, the mask as
+set 2). Every mesh on the same file shares one copy of the picture; a newer file (a new bake) is loaded anew.
+
+**The tennis park A/B.** `KHY_TENNIS_LIGHTMAP=1` bakes the ground and the stands at start (the key light as the sun)
+into `KHY_TENNIS_LIGHTMAP_FILE` (default `lightmaps/tennis-park.png`) at `KHY_TENNIS_LIGHTMAP_TEXELS` a metre
+(default 4) and draws them with it; `KHY_TENNIS_LIGHTMAP=load` draws with the file baked before; unset is live light
+as before. The log says `lightmap: the park baked into ... (W x H texels, N a metre) in T ms`. The wires (too thin)
+and the fences (see-through) stay live.
+
 **Where it saves time.** The sun's shadow map still holds every caster (moving things standing in a stand's shade
 stay shaded); what a lightmap wins is the look (sharp far shadows, sky occlusion the probes are too coarse for) and
 it makes the next step possible: leaving still casters out of the shadow map's far cascades. The tennis-park A/B
@@ -97,7 +109,8 @@ measures both.
 
 ## Not yet (the steps after)
 
-- The editor: a Bake button for a level's still things, and the setting that turns it on per level.
+- The editor: a Bake button for a level's still things (models and code-built meshes), and the setting that turns it
+  on per level.
 - Still casters out of the shadow map (far cascades first), if the A/B shows the frame time needs it.
 - The proof: an A/B on the tennis park on the PC (frame time against 16.7 ms, and stills side by side), and a look
   by eye.

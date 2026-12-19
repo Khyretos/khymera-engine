@@ -11,6 +11,8 @@
 
 namespace khy {
 
+struct Vertex; // khy/Mesh.h
+
 // Learned from:
 //   - xatlas (Jonathan Young, MIT, https://github.com/jpcy/xatlas): the lightmap unwrap, charts packed into one atlas.
 //   - Cosine-weighted hemisphere samples (Malley's method: a disc sample lifted onto the hemisphere), as in Pharr, Jakob
@@ -121,6 +123,14 @@ LightmapImage bakeLightmask(const std::vector<LightmapMesh>& meshes, const Light
 // Writes a mask as an 8-bit PNG, the shares stored as they are (linear: ModelModule loads it as data, not colour).
 // False when the file could not be written.
 bool writeLightmaskPng(const LightmapImage& image, const std::filesystem::path& file);
+
+// A mesh of khy::Vertex (a khy::DynamicMeshRenderer's, a level built in code) as a LightmapMesh, placed by `transform`.
+LightmapMesh lightmapMesh(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices,
+                          const glm::mat4& transform = glm::mat4(1.0f));
+// That mesh cut along the atlas's seams for DynamicMeshRenderer::setLightmap: each vertex a copy of its input one
+// (position, colour, normal) with its uv set to its place in the atlas. `placed` is the mesh's entry in the layout.
+void lightmappedVertices(const std::vector<Vertex>& vertices, const LightmapLayout::Placed& placed, std::vector<Vertex>& outVertices,
+                         std::vector<uint32_t>& outIndices);
 
 // One mesh part of a model, cut along the atlas's seams: what khy::ModelModule::setLightmap draws in place of the
 // part. Vertices in the model's own space, copied from the part's (uv, normal and all); `lightmapUv` one per vertex.
