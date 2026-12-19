@@ -90,7 +90,11 @@ bool GameData::set(const std::string& name, const std::string& pointer, const nl
     }
     const fs::path file = fileOf(name);
     if (!datafile::saveFile(file, doc, error)) return false;
-    if (!had) m_seen.erase(name); // never loaded by the game: nothing to tell it
+    // Loaded by the game: changed() must report this write. Its time can equal the one noted before it (a file
+    // system's clock ticks every few ms; the test wrote the file and the panel changed it within one tick), so the
+    // name is marked rather than trusted to the time.
+    if (had) m_seen[name] = fs::file_time_type::min();
+    else m_seen.erase(name); // never loaded by the game: nothing to tell it
     return true;
 }
 

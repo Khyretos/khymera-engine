@@ -241,7 +241,9 @@ TEST(GameData, LuaTablesStayTheSameTablesWhenTheFileChanges) {
       heard = {}
       hook.Add("DataChanged", "t", function(name) heard[#heard + 1] = name end)
     )";
-    ASSERT_TRUE(vm.runString(first, "first.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    // One script name for every chunk: each script has its own globals (ScriptVM::pushEnv), and B is shared between them.
+    const std::string script = "data_test.lua";
+    ASSERT_TRUE(vm.runString(first, script)) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
 
     writeLater(file, R"({ "// why": "a note for people", "cart": { "spot": { "x": 4, "y": 5, "z": 6 }, "slow": 0.5 },
                           "tools": [ { "id": "claw", "price": 15, "// price": "in coins" } ] })");
@@ -256,7 +258,7 @@ TEST(GameData, LuaTablesStayTheSameTablesWhenTheFileChanges) {
       B.cart.slow = 0.25
       assert(data.save("balance"))
     )";
-    ASSERT_TRUE(vm.runString(after, "after.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    ASSERT_TRUE(vm.runString(after, script)) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
     EXPECT_TRUE(lua.sync().empty()) << "the game's own save is not a change";
     nlohmann::json j;
     ASSERT_TRUE(store.load("balance", j));
@@ -269,7 +271,7 @@ TEST(GameData, LuaTablesStayTheSameTablesWhenTheFileChanges) {
     // A half-typed file keeps what the table had.
     writeLater(file, R"({ "cart": )");
     EXPECT_TRUE(lua.sync().empty());
-    ASSERT_TRUE(vm.runString("assert(B.cart.slow == 0.25)", "kept.lua"));
+    ASSERT_TRUE(vm.runString("assert(B.cart.slow == 0.25)", script));
 
     // A missing or broken file: nil and why, never an error.
     write(game / "data" / "teams.yml", "red: { main: 3 }\n");
@@ -280,7 +282,7 @@ TEST(GameData, LuaTablesStayTheSameTablesWhenTheFileChanges) {
       assert(t == B, "a broken file after a good load: the table it had")
       assert(data.load("teams").red.main == 3, "a .yml file too")
     )";
-    ASSERT_TRUE(vm.runString(missing, "missing.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    ASSERT_TRUE(vm.runString(missing, script)) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
 
     // A new round (khy.restart, every script again) reads the files afresh: new tables.
     writeLater(file, R"({ "cart": { "slow": 0.7 } })");
@@ -289,7 +291,7 @@ TEST(GameData, LuaTablesStayTheSameTablesWhenTheFileChanges) {
       local fresh = data.load("balance")
       assert(fresh ~= B and fresh.cart.slow == 0.7, "a new round: a new table from the file")
     )";
-    ASSERT_TRUE(vm.runString(round, "round.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    ASSERT_TRUE(vm.runString(round, script)) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
 
     // "like": data.load fills the entry, data.save writes back only what differs.
     write(game / "data" / "tools.json", R"([ { "id": "claw", "price": 12, "reach": 1.5 }, { "id": "hammer", "like": "claw", "price": 0 } ])");
@@ -299,7 +301,7 @@ TEST(GameData, LuaTablesStayTheSameTablesWhenTheFileChanges) {
       T[2].price = 3
       assert(data.save("tools"))
     )";
-    ASSERT_TRUE(vm.runString(like, "like.lua")) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
+    ASSERT_TRUE(vm.runString(like, script)) << (vm.errors().empty() ? std::string() : vm.errors().back().message);
     nlohmann::json tools;
     ASSERT_TRUE(store.load("tools", tools));
     EXPECT_EQ(tools[1], (nlohmann::json{ { "id", "hammer" }, { "like", "claw" }, { "price", 3 } })) << tools.dump();
