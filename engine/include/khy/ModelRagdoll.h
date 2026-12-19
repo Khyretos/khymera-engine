@@ -9,7 +9,7 @@
 //
 // The bodies are built from the instance's pose right now (khy/Ragdoll.h: buildQuadrupedRagdoll, else
 // buildHumanoidRagdoll), its skeleton follows them every update (ModelModule::setBoneWorldOverride), and a pull is a
-// velocity change on that one body each update (IRagdollPhysics::pushRagdollBody): towards the target, no faster than
+// velocity change on that body each update (IRagdollPhysics::pushRagdollBody; the others get a share): towards the target, no faster than
 // maxSpeed, its own speed taken from how it moved since the last update. The same code the sandbox's animals tumble
 // with (games/sandbox), in one place for any game.
 #include "khy/Ragdoll.h"
@@ -18,6 +18,7 @@
 #include <glm/glm.hpp>
 
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace khy {
@@ -29,6 +30,7 @@ struct RagdollPull {
     float response = 0.25f; // s: it wants to close the gap this fast (the rope's give)
     float gain = 12.0f;     // per s: how much of the wanted change of speed it gets a second (1/gain s to catch up)
     float maxSpeed = 4.0f;  // m/s at most towards the target
+    float others = 0.4f;    // every other body gets this much of the same change (0: the joints alone bring a heavy body along)
 };
 // The velocity change that pulls a body at `pos`, moving at `velocity`, towards `target` over `dt` seconds.
 glm::vec3 ragdollPullChange(const glm::vec3& pos, const glm::vec3& velocity, const glm::vec3& target, float dt, const RagdollPull& pull = {});
@@ -49,6 +51,8 @@ public:
     // when the model has no skeleton either builder knows, or the physics made no ragdoll.
     bool start(ModelModule& models, IRagdollPhysics& physics, ModelModule::InstanceId instance, float mass, Kind kind = Kind::Auto,
                const glm::vec3& velocity = glm::vec3(0.0f), std::string* why = nullptr);
+    // The animal's bone names for the next start() (another rig than the Quaternius farm animals'; khy/Ragdoll.h).
+    void setQuadrupedBones(QuadrupedBones bones) { m_bones = std::move(bones); }
     // Its skeleton follows the bodies; a pull set with pull() acts. Once a frame.
     void update(float dt);
     // Pulls the body called `body` ("neck", "head", "pelvis"; khy/Ragdoll.h's names) towards `target` from now on
@@ -77,6 +81,7 @@ private:
     glm::vec3 m_target{ 0.0f }, m_last{ 0.0f };
     bool m_lastSet = false;
     RagdollPull m_pull;
+    QuadrupedBones m_bones;
 };
 
 } // namespace khy

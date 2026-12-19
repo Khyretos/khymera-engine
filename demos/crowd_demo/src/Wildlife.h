@@ -17,6 +17,7 @@
 
 #include "khy/BigCrowd.h"
 #include "khy/ModelAsset.h"
+#include "khy/Ragdoll.h"
 #include "khy/ai/AiWorld.h"
 
 #include <glm/glm.hpp>
@@ -44,6 +45,10 @@ struct WildSpeciesDef {
     std::vector<std::string> textures; // colour variants on the model's UVs
     std::array<std::vector<std::string>, khy::kCrowdActions> actions{}; // clip names per crowd action
     std::array<float, khy::kCrowdActions> speeds{};                     // metres a second per moving action
+    // Its bones as a limp kill's ragdoll names them ("ragdoll": {"hips", "torso", "shoulders", "neck", "head",
+    // "upperLegs", "lowerLegs", "feet" (front left, front right, back left, back right), "tail"}; what it leaves
+    // out keeps the Quaternius farm animals' names, khy::QuadrupedBones).
+    khy::QuadrupedBones ragdollBones;
 };
 
 struct WildManifest {
@@ -154,6 +159,7 @@ public:
         uint32_t dragging = 0;   // the kill it is dragging home (its id)
         uint32_t draggedBy = 0;  // dead and being dragged by this one
         float dragFor = 0.0f, grazeClock = 0.0f;
+        bool limp = false;       // dead and drawn as a ragdoll (CrowdDemoModule's LimpKills), not by the crowd
         float age = 1.0f;        // 0 newborn .. 1 grown: drawn 45% to full size
         uint32_t mother = 0;     // a young one's mother (its id), followed until it is grown
         float scale() const { return 0.45f + 0.55f * age; }
@@ -184,8 +190,14 @@ public:
     // `dt` real seconds at `hour` o'clock; `people` are walkers near the
     // edge (feet), seen by the wild as people.
     void step(float dt, float hour, const std::vector<glm::vec3>& people);
-    // Appends every animal to the crowd's people (CrowdTown::write's list).
+    // Appends every animal to the crowd's people (CrowdTown::write's list); a limp one is drawn by its ragdoll instead.
     void write(std::vector<khy::CrowdAgentGpu>& out) const;
+    // A dead one drawn as a ragdoll from now on (on), or by the crowd again (off).
+    void setLimp(size_t animal, bool on) {
+        if (animal < m_animals.size()) m_animals[animal].limp = on && m_animals[animal].dead;
+    }
+    // Its species, as the manifest has it (height, model, ragdoll bones).
+    const WildSpeciesDef* def(size_t kind) const { return kind < m_defs.size() ? &m_defs[kind] : nullptr; }
 
     // What it is, how it feels, what it's doing and why (the follow panel).
     std::vector<std::string> describe(size_t animal) const;

@@ -38,6 +38,7 @@ ModelRagdoll& ModelRagdoll::operator=(ModelRagdoll&& other) noexcept {
     m_last = other.m_last;
     m_lastSet = other.m_lastSet;
     m_pull = other.m_pull;
+    m_bones = std::move(other.m_bones);
     other.m_handle = 0;
     other.m_instance = 0;
     other.m_pulled = -1;
@@ -56,7 +57,7 @@ bool ModelRagdoll::start(ModelModule& models, IRagdollPhysics& physics, ModelMod
     std::vector<glm::mat4> world = models.boneWorld(instance);
     for (glm::mat4& w : world) w = place * w;
     std::string missing;
-    if (kind != Kind::Humanoid) m_desc = buildQuadrupedRagdoll(*d, world, mass, &missing);
+    if (kind != Kind::Humanoid) m_desc = buildQuadrupedRagdoll(*d, world, mass, &missing, m_bones);
     if (m_desc.bodies.empty() && kind != Kind::Quadruped) {
         std::string missingPerson;
         m_desc = buildHumanoidRagdoll(*d, world, mass, &missingPerson);
@@ -95,7 +96,12 @@ void ModelRagdoll::update(float dt) {
     const glm::vec3 velocity = m_lastSet ? (at - m_last) / dt : glm::vec3(0.0f);
     m_last = at;
     m_lastSet = true;
-    m_physics->pushRagdollBody(m_handle, m_pulled, ragdollPullChange(at, velocity, m_target, dt, m_pull));
+    const glm::vec3 change = ragdollPullChange(at, velocity, m_target, dt, m_pull);
+    m_physics->pushRagdollBody(m_handle, m_pulled, change);
+    // The rest a share of it: one light body pulled alone stretches the joints and leaves a heavy carcass behind.
+    if (m_pull.others > 0.0f)
+        for (size_t b = 0; b < bodies.size(); ++b)
+            if (static_cast<int>(b) != m_pulled) m_physics->pushRagdollBody(m_handle, static_cast<int>(b), change * m_pull.others);
 }
 
 bool ModelRagdoll::pull(const std::string& body, const glm::vec3& target, const RagdollPull& settings) {

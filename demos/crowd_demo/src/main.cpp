@@ -9,11 +9,13 @@
 #include "khy/modules/LoadingBarModule.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/OrbitCameraModule.h"
+#include "khy/modules/RigidBodyModule.h"
 #include "khy/modules/ScriptModule.h"
 #include "khy/modules/StatsModule.h"
 #include "khy/modules/UiModule.h"
 
 #include "CrowdDemoModule.h"
+#include "LimpKills.h"
 
 #include <filesystem>
 #include <iostream>
@@ -39,6 +41,9 @@ int main() {
         orbit.setDistanceLimits(2.0f, 3000.0f);
         app.addModule<khy::ModelModule>();
         app.addModule<khy::BigCrowdModule>();
+        // Jolt, for the wild edge's kills that go limp (row 30, LimpKills.h): the island's ground gets a height field
+        // in it (terrain.*). KHY_OPTION_CROWD_RAGDOLL_KILLS=off: no physics world at all, as before.
+        if (khy_crowd::LimpKills::modeFromEnv() != khy_crowd::LimpKills::Mode::Off) app.addModule<khy::RigidBodyModule>();
         // The island, the sea and the weather round both scenes (scripts/island.lua).
         std::error_code ec;
         const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's

@@ -9,6 +9,7 @@
 #include "khy/RuntimeFolder.h"
 
 #include "khy/Application.h"
+#include "khy/Capabilities.h"
 #include "khy/Random.h"
 #include "khy/Log.h"
 #include "khy/ModelAsset.h"
@@ -266,6 +267,9 @@ void CrowdDemoModule::bakeAnimals() {
     std::vector<std::vector<std::string>> variants(n);
     std::vector<std::vector<std::string>> clipErrors(n);
     std::vector<size_t> clipFiles(n, 0);
+    // Each species' own model (mesh and bones) for its kills that go limp (LimpKills.h), when they can.
+    const bool keepLimp = m_limp.mode != LimpKills::Mode::Off && m_ragdolls;
+    std::vector<khy::ModelData> limpBodies(n);
     {
         khy::TaskPool pool(std::max(1, static_cast<int>(khy::platform::usableCpuCount()) - 2));
         pool.run(n, [&](size_t i) {
@@ -277,7 +281,7 @@ void CrowdDemoModule::bakeAnimals() {
                 return;
             }
             try {
-                const khy::ModelData body = khy::loadModel(model);
+                khy::ModelData body = khy::loadModel(model);
                 // One file an action (MalberS): each take named for its file when it has no clip list.
                 // A clip file that won't load costs only its own clips, never the animal.
                 std::vector<khy::ModelData> files;
@@ -300,6 +304,7 @@ void CrowdDemoModule::bakeAnimals() {
                 o.height = d.height;
                 bakes[i] = khy::bakeCrowdBody(full, full, o);
                 bakes[i].name = d.id;
+                if (keepLimp) limpBodies[i] = std::move(body);
                 for (const std::string& t : d.textures) {
                     const std::string tex = (fs::path(m_wildDir) / t).string();
                     if (fs::exists(tex, ec)) variants[i].push_back(tex);
@@ -331,6 +336,10 @@ void CrowdDemoModule::bakeAnimals() {
         k.body = id;
         k.layers = m_crowd->variantCounts()[static_cast<size_t>(id)];
         ++drawn;
+        if (keepLimp && !limpBodies[i].bones.empty()) {
+            const khy::ModelModule::ModelId limp = m_models->add(std::move(limpBodies[i]), "wildlife-limp/" + k.id);
+            if (const khy::ModelData* d = m_models->model(limp)) m_limp.setModel(i, limp, *d, m_wildManifest.species[i].height);
+        }
         log->info("wildlife: {} baked, {:.2f} m, {} colours, {} clip files, clips: {}", k.id, height, k.layers, clipFiles[i], have);
     }
     log->info("wildlife: {} of {} species drawn", drawn, n);
@@ -502,6 +511,7 @@ void CrowdDemoModule::clearScene() {
     m_crowd->stop();
     m_town.clear();
     m_agents.clear();
+    m_limp.clear();
     m_wild.clear();
     m_edgePlaced = false;
     m_poles.clear();
@@ -1437,6 +1447,9 @@ void CrowdDemoModule::init(khy::Application& app) {
     m_orbit = app.getModule<khy::OrbitCameraModule>();
     m_scripts = app.getModule<khy::ScriptModule>();
     m_bar = app.getModule<khy::LoadingBarModule>();
+    m_ragdolls = khy::bestRagdollPhysics(app.findCapability<khy::IRagdollPhysics>());
+    m_limp.mode = LimpKills::modeFromEnv();
+    m_limpAll = m_limp.mode == LimpKills::Mode::All;
     // The Free view is the engine's drone camera (task 217): it climbs, glides and turns smoothly. Leaving it
     // (F4, Share, B) goes back to the flight over the town.
     m_drone = app.getModule<khy::DroneCameraModule>();
@@ -1584,6 +1597,7 @@ void CrowdDemoModule::afterInit(khy::Application& app) {
 }
 
 void CrowdDemoModule::shutdown() {
+    m_limp.clear(); // its ragdolls and copies, while the physics and the models are still there
     if (m_app) m_app->setCameraDirector({});
     m_pool.reset();
 }
@@ -2663,6 +2677,9 @@ void CrowdDemoModule::stepWild(float dt) {
     m_wild.step(step, clockHour(), m_nearEdge);
     // determinism: ok (measures the wild's step for the panel)
     m_wildMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
+    // Kills with no death clip (or every kill, m_limpAll) go limp and are dragged by the neck (row 30).
+    if (m_limp.mode != LimpKills::Mode::Off) m_limp.mode = m_limpAll ? LimpKills::Mode::All : LimpKills::Mode::NoDeathClip;
+    m_limp.update(m_wild, *m_models, m_ragdolls, step);
     m_censusClock -= dt;
     if (m_censusClock <= 0.0f) { // the panel's count, twice a second
         m_censusClock = 0.5f;
@@ -2855,12 +2872,17 @@ void CrowdDemoModule::buildPanel() {
     wild.showIf([this] { return m_wildOn; });
     wild.toggle("Kills dragged home", &m_wild.settings().drag);
     wild.showIf([this] { return m_wildOn; });
+    // Row 30: off, only the kills of species with no death clip go limp.
+    wild.toggle("Every kill goes limp", &m_limpAll);
+    wild.showIf([this] { return m_wildOn && m_ragdolls && m_limp.mode != LimpKills::Mode::Off; });
     wild.toggle("Births at dawn", &m_wild.settings().births);
     wild.showIf([this] { return m_wildOn; });
     wild.text([this] {
         if (!m_edgePlaced) return std::string(m_wildOn ? "The edge is made with the island" : "Off: the town alone");
         std::string s = khy::formatf("%.0f animals, ", static_cast<double>(m_wild.size())) + (m_lifeOn && m_life.size() > 0 ? m_life.clockText() : khy::formatf("%02.0f:%02.0f", double(std::floor(m_wildHour)), double(std::floor(std::fmod(m_wildHour, 1.0f) * 60.0f))));
-        return s + khy::formatf(", %.2f ms a frame; grass eaten %.0f tufts, %.0f meadows open", static_cast<double>(m_wildMs), static_cast<double>(m_wild.grassEaten()), static_cast<double>(m_wild.meadowsOpen()));
+        s += khy::formatf(", %.2f ms a frame; grass eaten %.0f tufts, %.0f meadows open", static_cast<double>(m_wildMs), static_cast<double>(m_wild.grassEaten()), static_cast<double>(m_wild.meadowsOpen()));
+        if (m_limp.count()) s += khy::formatf("; %.0f kills limp", static_cast<double>(m_limp.count()));
+        return s;
     });
     wild.button("Follow an animal (next)", [this] {
         followNextAnimal();

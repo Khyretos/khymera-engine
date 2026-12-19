@@ -150,7 +150,7 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](src/C
 | People | how many are in view at each level of detail, triangles, draw calls |
 | Life | the living town on or off, the clock, time speed, sky follows the clock, jump to 07:30 / 12:15 / 17:15 / 22:30, who is doing what, Follow someone (their job, home, what they're doing and why, their day), Save the town / Load it back |
 | Town | people (100 to 30,000), keep apart, personal space, how often they stop and chat, the crossing lights |
-| Wild edge | wildlife on or off, how many, hunting, kills dragged home, births, the clock and its cost, grass eaten, Follow an animal, the count per species, what happened lately |
+| Wild edge | wildlife on or off, how many, hunting, kills dragged home, every kill goes limp, births, the clock and its cost, grass eaten, Follow an animal, the count per species, what happened lately |
 | Plane | people, world around it, collision, scenario, personal space |
 | Island and sky | island on or off, weather, clouds (flat or 3D), light |
 | Look and cost | levels of detail, far people as cards, detail distance, shadows (none / nearest / near and mid / every mesh), shadow and draw distance, motion vectors, show people |
@@ -186,6 +186,7 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](src/C
 | `KHY_WILD=0` | no wild edge |
 | `KHY_WILD_DENSITY=<percent>` | how many animals (100) |
 | `KHY_WILD_FOLLOW=1` | the camera follows an animal |
+| `KHY_OPTION_CROWD_RAGDOLL_KILLS=off\|all` | a kill of a species with no death clip goes limp (a ragdoll on the island's ground) and is dragged home by the neck (row 30); `all`: every kill does (the panel's "Every kill goes limp"); `off`: never, and no physics world at all (as before). A species whose bones the ragdoll doesn't know keeps its death pose; the log names its bones, and data/wildlife.json's `"ragdoll": {"hips", "torso", "shoulders", "neck", "head", "upperLegs", "lowerLegs", "feet", "tail"}` maps them (Quaternius' farm animals need none) |
 | `KHY_CROWD_WALLS=0` | the buildings' walls off (see the cottages, cafes, bakeries and shops inside from above) |
 | `KHY_OPTION_CROWD_AUTO_WALLS=off` | the walls no longer go off by themselves while the Follow camera follows someone inside a shop or cottage (row 31; as before) |
 | `KHY_TOWN_LIGHTS=night\|on\|off` | the street lamps, shops' and flats' lights (default: at night) |

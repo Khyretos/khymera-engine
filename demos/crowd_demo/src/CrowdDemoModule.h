@@ -18,6 +18,7 @@
 
 #include "CrowdWorld.h"
 #include "Interiors.h"
+#include "LimpKills.h"
 #include "TownLayout.h"
 #include "TownDresser.h"
 #include "TownLife.h"
@@ -207,6 +208,11 @@ private:
     float m_wildHour = 7.5f;   // its clock while the town's life is off (x30 like the town's)
     float m_wildMs = 0.0f;     // its last step, CPU time
     int m_wildDensity = 100;   // percent of every species' number (panel)
+    // Row 30: kills with no death clip go limp and are dragged as ragdolls (LimpKills.h; Jolt from main.cpp's
+    // RigidBodyModule, none with KHY_OPTION_CROWD_RAGDOLL_KILLS=off).
+    LimpKills m_limp;
+    khy::IRagdollPhysics* m_ragdolls = nullptr;
+    bool m_limpAll = false;    // panel: every kill goes limp (the hunt-and-drag film), not only those with no death clip
     int m_followAnimal = -1;   // >= 0: the Follow camera follows this animal (its khy::ai id)
     std::vector<glm::vec3> m_poles; // x, z, radius: lamp posts, trees, hydrants the follow camera keeps clear of
     std::vector<glm::vec3> m_nearEdge; // walkers out at the edge, the wild's "people"

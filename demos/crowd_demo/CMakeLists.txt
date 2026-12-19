@@ -1,4 +1,4 @@
-khy_add_game(crowd_demo src/main.cpp src/CrowdDemoModule.cpp src/CrowdDemoTown.cpp src/TownDresser.cpp src/TownKit.cpp src/TownBlueprint.cpp src/TownWalk.cpp src/TownGrammar.cpp src/FloorPlan.cpp src/RoomClutter.cpp src/TownRules.cpp src/TownValidate.cpp src/TownRegional.cpp src/KitUv.cpp src/TownLayout.cpp src/CityKit.cpp src/TownLife.cpp src/CrowdWorld.cpp src/Wildlife.cpp src/Interiors.cpp)
+khy_add_game(crowd_demo src/main.cpp src/CrowdDemoModule.cpp src/CrowdDemoTown.cpp src/TownDresser.cpp src/TownKit.cpp src/TownBlueprint.cpp src/TownWalk.cpp src/TownGrammar.cpp src/FloorPlan.cpp src/RoomClutter.cpp src/TownRules.cpp src/TownValidate.cpp src/TownRegional.cpp src/KitUv.cpp src/TownLayout.cpp src/CityKit.cpp src/TownLife.cpp src/CrowdWorld.cpp src/Wildlife.cpp src/LimpKills.cpp src/Interiors.cpp)
 target_link_libraries(crowd_demo PRIVATE khy_engine)
 # The island and the sky (scripts/island.lua).
 target_compile_definitions(crowd_demo PRIVATE

@@ -130,6 +130,31 @@ bool loadWildManifest(const std::string& file, WildManifest& out, std::string* e
                 const khy::CrowdAction a = wildActionOf(it.key());
                 if (a != khy::CrowdAction::Count) d.speeds[static_cast<size_t>(a)] = it.value().get<float>();
             }
+        if (e.contains("ragdoll") && e["ragdoll"].is_object()) {
+            const nlohmann::json& r = e["ragdoll"];
+            khy::QuadrupedBones& b = d.ragdollBones;
+            auto one = [&](const char* key, std::string& into) {
+                if (r.contains(key) && r[key].is_string()) into = r[key].get<std::string>();
+            };
+            auto four = [&](const char* key, std::string (&into)[4]) {
+                if (!r.contains(key) || !r[key].is_array()) return;
+                for (size_t l = 0; l < 4 && l < r[key].size(); ++l)
+                    if (r[key][l].is_string()) into[l] = r[key][l].get<std::string>();
+            };
+            one("hips", b.hips);
+            one("torso", b.torso);
+            one("shoulders", b.shoulders);
+            one("neck", b.neck);
+            one("head", b.head);
+            four("upperLegs", b.upperLeg);
+            four("lowerLegs", b.lowerLeg);
+            four("feet", b.foot);
+            if (r.contains("tail") && r["tail"].is_array()) {
+                b.tail.clear();
+                for (const auto& t : r["tail"])
+                    if (t.is_string()) b.tail.push_back(t.get<std::string>());
+            }
+        }
         out.species.push_back(std::move(d));
     }
     return true;
@@ -711,7 +736,7 @@ int Wildlife::meadowsOpen() const {
 void Wildlife::write(std::vector<khy::CrowdAgentGpu>& out) const {
     for (const Animal& a : m_animals) {
         const Kind& k = m_kinds[static_cast<size_t>(a.kind)];
-        if (k.body < 0 || a.hidden) continue;
+        if (k.body < 0 || a.hidden || a.limp) continue;
         const khy::ai::Agent* ag = m_ai.agent(a.id);
         if (!ag) continue;
         khy::CrowdAgentGpu g;
