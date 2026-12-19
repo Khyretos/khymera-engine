@@ -431,6 +431,8 @@
 { "Again by itself", "Bake again by itself", "Lights", "view.lighting" },
 { "All lights back", "Puts back the lights that were on before one was shown alone.", "Lights", "view.lighting" },
 { "Bake", "Bakes the probes in this box, a few milliseconds a frame (the old ones stay until it is done).", "Lights", "view.lighting" },
+{ "Bake lightmap", "Bakes the sun's shadows and the sky each spot sees onto every model copy a lightmap suits, as they stand, and draws them with it. Moving things still shade them live. Can take a while for a big level.", "Lights", "view.lighting" },
+{ "Clear lightmap", "Every copy drawn with a lightmap goes back to live light only (the file stays).", "Lights", "view.lighting" },
 { "Copy as Lua", "Copies probes.bake{...} with these settings, for the game's script.", "Lights", "view.lighting" },
 { "Fit the level", "The box round the level's static bodies, a metre past the walls and from the floor up (as probes.bake does).", "Lights", "view.lighting" },
 { "Instant", "Instant bounce", "Lights", "view.lighting" },

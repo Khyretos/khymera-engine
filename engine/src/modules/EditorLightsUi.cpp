@@ -33,6 +33,7 @@
 #include "khy/ScreenGi.h"
 #include "khy/ScriptClock.h"
 #include "khy/ToneMap.h"
+#include "khy/modules/ModelModule.h"
 #include "khy/modules/ScriptModule.h"
 
 #include <glm/glm.hpp>
@@ -612,6 +613,59 @@ void EditorModule::giPanel() {
                           app->lightProbesLive() ? (c.instant ? ", live = true, instant = true" : ", live = true") : "");
             gui::setClipboardText(t);
             say(std::string("Copied: ") + t);
+        }
+        // Lightmaps for still things (task 87, docs/LIGHTMAPS.md): one atlas for every model copy a lightmap suits,
+        // the sun as the key light stands now. A look in the editor; the game draws with it through models.lightmap.
+        gui::separatorText("Lightmap");
+        static float lightmapTexels = 4.0f;
+        static int lightmapSky = 64;
+        static char lightmapName[64] = "level";
+        auto* models = app->getModule<ModelModule>();
+        if (beginRows("##lightmaprows")) {
+            rowName("Fine", "Texels a metre", "How fine the baked shadows are: 4 = one texel each 25 cm. Finer: sharper, a bigger picture, a slower bake.");
+            gui::sliderFloat("##lmtexels", &lightmapTexels, 0.5f, 32.0f, "%.1f", gui::SliderFlags::Logarithmic);
+            rowName("Sky", "Sky rays", "Rays per texel for how much sky each spot sees. More: less noise in corners and under things, a slower bake.");
+            gui::sliderInt("##lmsky", &lightmapSky, 8, 512, "%d", gui::SliderFlags::Logarithmic);
+            rowName("Name", "File", "The mask's file: lightmaps/<name>.png in the game's folder.");
+            gui::inputText("##lmname", lightmapName, sizeof lightmapName, gui::InputTextFlags::CharsNoBlank);
+            gui::endTable();
+        }
+        const std::vector<ModelModule::InstanceId> still = models ? models->stillInstances() : std::vector<ModelModule::InstanceId>{};
+        gui::textDisabled("%d model copies a lightmap suits (no skin, no leaves or glass)", int(still.size()));
+        gui::beginDisabled(still.empty() || lightmapName[0] == 0);
+        ui::pushIconTint(ui::colour(ui::Colour::Teal));
+        if (ui::button(tb::PlayerPlay, "Bake lightmap",
+                       "Bakes the sun's shadows and the sky each spot sees onto every model copy a lightmap suits, as they stand, and draws them "
+                       "with it. Moving things still shade them live. Can take a while for a big level.")) {
+            auto* scripts = app->getModule<ScriptModule>();
+            const std::filesystem::path file = std::filesystem::path(scripts ? scripts->projectFolder() : std::string()) / "lightmaps" /
+                                               (std::string(lightmapName) + ".png"); // in the game's folder (R7)
+            std::string why;
+            if (!khy::isolation::checkWrite(file, &why)) {
+                say("Not baked: " + why);
+            } else {
+                ModelModule::LightmapBakeRequest request;
+                request.maskFile = file.string();
+                request.layout.texelsPerMeter = lightmapTexels;
+                request.bake.skyRays = lightmapSky;
+                const Light& key = l.lights[0];
+                if (key.enabled && key.isDirectional && glm::length(key.direction) > 1e-6f) request.sunDirection = -glm::normalize(key.direction);
+                const std::string error = models->bakeLightmaps(still, request);
+                say(error.empty() ? "Baked " + std::to_string(still.size()) + " copies into " + request.maskFile : "Not baked: " + error);
+            }
+        }
+        ui::popIconTint();
+        gui::endDisabled();
+        gui::sameLine();
+        if (ui::button(tb::Trash, "Clear lightmap", "Every copy drawn with a lightmap goes back to live light only (the file stays).")) {
+            int cleared = 0;
+            if (models)
+                for (ModelModule::InstanceId id : still)
+                    if (!models->lightmapOf(id).empty()) {
+                        models->clearLightmap(id);
+                        ++cleared;
+                    }
+            say("Live light again on " + std::to_string(cleared) + " copies.");
         }
     }
     gui::endChild();

@@ -2378,6 +2378,21 @@ std::string ModelModule::bakeLightmaps(const std::vector<InstanceId>& ids, const
     return "";
 }
 
+std::vector<ModelModule::InstanceId> ModelModule::stillInstances() const {
+    std::vector<InstanceId> ids;
+    for (const auto& [id, inst] : m_instances) {
+        if (!inst.wanted || inst.toon || inst.isTwin || inst.hasAlphaParts || inst.opacity < 1.0f) continue;
+        if (!inst.deformed.empty() && !inst.lightmapSet) continue; // dented, broken or moved by physics
+        const LoadedModel& lm = *m_models[inst.model];
+        bool suits = !lm.data.meshes.empty();
+        for (const ModelMesh& mesh : lm.data.meshes) suits = suits && !mesh.skinned;
+        for (const GpuMaterial& mat : lm.materials) suits = suits && !mat.cutout;
+        if (suits) ids.push_back(id);
+    }
+    std::sort(ids.begin(), ids.end());
+    return ids;
+}
+
 void ModelModule::setDeformedTopology(InstanceId id, const std::vector<std::vector<ModelVertex>>& parts) {
     auto it = m_instances.find(id);
     if (it == m_instances.end()) return;

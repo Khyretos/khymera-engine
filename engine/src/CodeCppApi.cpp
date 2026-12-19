@@ -14488,6 +14488,7 @@ constexpr ApiEntry kEntries[] = {
     { "still", "const std::vector<std::string>& still() const { return m_still; }", "The bones kept in the standing pose while the holder moves.", "khy/HoldInHand.h" },
     { "Still", "struct khy::gen::theme::Still", "A top-down picture of the layout (rooms tinted by theme, corridor types coloured, pieces as dots): RGBA, width * height * 4 bytes, `scale` pixels a cell.", "khy/DungeonTheme.h" },
     { "stillCount", "size_t stillCount() const { return m_still.size(); }", "Instances in the still part as last built.", "khy/TopLevelSplit.h" },
+    { "stillInstances", "std::vector<InstanceId> stillInstances() const", "The copies a lightmap suits, in id order (the editor's Bake button): shown, no skinned parts, no cut-out or see-through materials (leaves, glass), not toon, ...", "khy/modules/ModelModule.h" },
     { "stillPieces", "size_t stillPieces() const", "bodies made still by restAfter, now", "khy/RigidBreakables.h" },
     { "stinger", "bool stinger(const std::string& name, std::string* error = nullptr)", "A one-shot on the next beat or bar (by its definition).", "khy/MusicDirector.h" },
     { "Stinger", "khy::Kind::Stinger", "One of khy::Kind: Beat, Bar, Segment, Ended or Stinger.", "khy/MusicDirector.h" },

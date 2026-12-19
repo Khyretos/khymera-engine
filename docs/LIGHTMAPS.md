@@ -107,10 +107,20 @@ stay shaded); what a lightmap wins is the look (sharp far shadows, sky occlusion
 it makes the next step possible: leaving still casters out of the shadow map's far cascades. The tennis-park A/B
 measures both.
 
+## Step 3: in the editor
+
+The light panel's probe column has a **Lightmap** part: how fine (texels a metre), how many sky rays, the file's
+name, and **Bake lightmap**: every model copy a lightmap suits (`ModelModule::stillInstances`: shown, no skinned
+parts, no cut-out or see-through materials, not dented or broken) is baked into `lightmaps/<name>.png` in the game's
+folder, with the key light as it stands, and drawn with it at once. **Clear lightmap** takes them back to live light
+(the file stays). It does not know what the game moves: a crate the game pushes later keeps its baked shading where it
+stood, so bake a level's still things, not its props.
+
 ## Not yet (the steps after)
 
-- The editor: a Bake button for a level's still things (models and code-built meshes), and the setting that turns it
-  on per level.
+- Kept with the level: the level file saying which copies are lightmapped with which file, so the game loads it
+  without a script (now: the game calls `models.lightmap(..., {bake = false})` with the same copies), and the editor's
+  Bake for code-built meshes.
 - Still casters out of the shadow map (far cascades first), if the A/B shows the frame time needs it.
 - The proof: an A/B on the tennis park on the PC (frame time against 16.7 ms, and stills side by side), and a look
   by eye.

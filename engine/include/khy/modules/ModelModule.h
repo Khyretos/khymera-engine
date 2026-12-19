@@ -453,6 +453,10 @@ public:
     // lightmap meshes, the unwrap, the mask (sun from `sunDirection`, toward the sun), dilation, the PNG in `maskFile`,
     // then setLightmap on each. Returns "" or what went wrong.
     std::string bakeLightmaps(const std::vector<InstanceId>& instances, const LightmapBakeRequest& request);
+    // The copies a lightmap suits, in id order (the editor's Bake button): shown, no skinned parts, no cut-out or
+    // see-through materials (leaves, glass), not toon, not deformed by anything but a lightmap. Whether one moves is
+    // the game's to know: a prop a body carries is in the list too.
+    std::vector<InstanceId> stillInstances() const;
 
     // Blend shapes (ENG-F25, docs/FACIAL_ANIMATION.md): the weight of every morph target called
     // `name`, on every skinned part of this instance that has one (glTF morph targets, 0 = rest,
