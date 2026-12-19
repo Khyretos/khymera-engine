@@ -1121,10 +1121,13 @@ void EditorModule::sceneToolbar() {
                    "Models placed from the asset browser land on whatever is under the mouse (floors, tables, terrain) instead of in the air. End drops the "
                    "picked one onto the surface under it."))
         editor::savePrefs(m_prefs);
-    gui::sameLine();
-    if (ui::toggle(tb::LayoutDashboard, "##blueprint", &m_prefs.blueprint, "Blueprint layout",
-                   "Splits the scene view in four: the game's view and three flat plans (top, front, side) of every model's outline. Click a plan to pick, "
-                   "drag the picked one to move it on that plane, wheel to zoom, right drag to pan.",
+    // Named on the button (G923, tester row 47: "the best view so far... a human would never find it: unlabeled icon").
+    constexpr const char* kPlansLabel = "Plans / colliders";
+    ui::sameLineIfFits(gui::calcTextSize(kPlansLabel).x + gui::fontSize() * 2.5f);
+    if (ui::toggle(tb::LayoutDashboard, "Plans / colliders##blueprint", &m_prefs.blueprint, "Plans / colliders (blueprint layout)",
+                   "Splits the scene view in four: the game's view and three flat plans (top, front, side) of every model's outline and every "
+                   "physics box (brown fixed, violet moved by code, green free), also what is inside a house. Click a plan to pick, drag the "
+                   "picked one to move it on that plane, wheel to zoom, right drag to pan. Right-click a house > See inside on the plans.",
                    "Ctrl+Shift+4"))
         editor::savePrefs(m_prefs);
     gui::sameLine();
@@ -1883,7 +1886,7 @@ void EditorModule::sceneOverlay() {
             m_cutHeight = seeLo.y + 1.5f;
         }
         if (ui::menuItem(tb::LayoutDashboard, "See inside on the plans", "Ctrl+Shift+4", m_prefs.blueprint,
-                         "Blueprint layout: the view and three flat plans (top, front, side) with every model's outline, also what is inside a house. "
+                         "Plans / colliders (toolbar): the view and three flat plans (top, front, side) with every outline and physics box, also what is inside a house. "
                          "Click a plan to pick, drag to move.")) {
             m_prefs.blueprint = !m_prefs.blueprint;
             editor::savePrefs(m_prefs);

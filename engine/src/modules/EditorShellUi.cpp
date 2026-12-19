@@ -1247,7 +1247,7 @@ void EditorModule::registerCommands() {
         [this, said] { dropSelectionToSurface(); said(); }, [this] { return m_hasSelection; });
     add("view.assets", "View", "Show Assets", "Ctrl+Shift+A", tb::Package,
         "The side bar lists every model of the game and the installed packs: drag one into the scene view to place it.", view(Activity::Assets));
-    add("scene.blueprint", "Scene", "Toggle Blueprint Layout", "Ctrl+Shift+4", tb::LayoutDashboard,
+    add("scene.blueprint", "Scene", "Toggle Plans / Colliders (Blueprint Layout)", "Ctrl+Shift+4", tb::LayoutDashboard,
         "The scene view split in four: the game's view and top, front and side plans of every model's outline.",
         [this] { m_prefs.blueprint = !m_prefs.blueprint; editor::savePrefs(m_prefs); });
     add("file.save", "File", "Save", "Ctrl+S", tb::DeviceFloppy, "Write every edit to the game's files: what is placed to the open scene's file (scenes/<name>.scene.json), or to "
@@ -3805,6 +3805,27 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                         m_hasSelection = true;
                         m_alsoPicked.clear();
                         setIsolated(true);
+                    }
+                }
+                // See inside, as the view's menu has it (G923, tester row 47: the plans were found by nothing in a house's menu).
+                glm::vec3 seeLo, seeHi;
+                if ((item->kind == Kind::Model || item->kind == Kind::Soft) && selectionBounds(*item, seeLo, seeHi)) {
+                    if (ui::menuItem(tb::LayersSubtract, "See inside (cut away)", "", false,
+                                     "Picks it; breakables over 1.5 m above its floor are not drawn, so you look into its rooms and click what is "
+                                     "inside. Only the editor's view. The toolbar's Cut away button turns it off.")) {
+                        m_selected = *item;
+                        m_hasSelection = true;
+                        m_cutAway = true;
+                        m_cutHeight = seeLo.y + 1.5f;
+                    }
+                    if (ui::menuItem(tb::LayoutDashboard, "See inside on the plans", "Ctrl+Shift+4", m_prefs.blueprint,
+                                     "Plans / colliders: the view and three flat plans (top, front, side) with every outline and physics box, also "
+                                     "what is inside a house. Picks it; click a plan to pick, drag to move.")) {
+                        m_selected = *item;
+                        m_hasSelection = true;
+                        m_tab = Tab::Scene;
+                        m_prefs.blueprint = !m_prefs.blueprint;
+                        editor::savePrefs(m_prefs);
                     }
                 }
             }
