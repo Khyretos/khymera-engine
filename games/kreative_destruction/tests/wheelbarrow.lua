@@ -8,6 +8,9 @@ local phase = "load"
 local lastLoad = nil -- G344: the tray count last frame
 local inSkip0 = 0
 local worstHand, lastFar, toldWorst -- the hands on the grips: the worst gap, the last far frame logged
+-- G515 (n137: both hands 0.79 m off the grips for about 20 frames up the last flight): per walkway leg, the worst
+-- hand-to-grip gap and how many frames were over 5 cm
+local legHands = {}
 local function count(a, b)
   local n = 0
   for _, q in ipairs(carry.inside(a, b) or {}) do if q.mass > 1 then n = n + 1 end end
@@ -286,6 +289,13 @@ hook.Add("Think", "zz_barrow", function()
     if hl and hr and sl and sr then
       local dl, dr = (hl - st.grips.left):length(), (hr - st.grips.right):length()
       worstHand = math.max(worstHand or 0, dl, dr)
+      if phase == "up" and R.leg then
+        local h = legHands[R.leg] or { worst = 0, over = 0, n = 0 }
+        legHands[R.leg] = h
+        h.worst = math.max(h.worst, dl, dr)
+        h.n = h.n + 1
+        if math.max(dl, dr) > 0.05 then h.over = h.over + 1 end
+      end
       if math.max(dl, dr) > 0.25 and f - (lastFar or -99) >= 2 then
         lastFar = f
         local across = st.grips.right - st.grips.left
@@ -307,6 +317,18 @@ hook.Add("Think", "zz_barrow", function()
   if phase == "done" and worstHand and not toldWorst then
     toldWorst = true
     log("worst hand to grip while pushing: %.2f m", worstHand)
+    -- G515: each leg up the walkway (R.path: legs 2, 4, .. go up a flight; the last flight is the leg before the deck)
+    for leg = 2, #(R.path or {}) do
+      local h = legHands[leg]
+      if h then log("G515 leg %d: worst hand to grip %.2f m, %d of %d frames over 5 cm", leg, h.worst, h.over, h.n) end
+    end
+    local last = legHands[#(R.path or {}) - 1]
+    if last then
+      log("G515 %s last flight: worst hand to grip %.2f m (old fault 0.79 m; bar 0.25 m)", last.worst < 0.25 and "PASS" or "FAIL", last.worst)
+      log("G515 %s last flight per frame under 5 cm (%d of %d frames over)", last.over == 0 and "PASS" or "FAIL", last.over, last.n)
+    else
+      log("G515 FAIL no frames pushed up the last flight")
+    end
   end
   if khy.option("barrowcam") and f > 20 then
     local p = cart.state(c.id).pos
