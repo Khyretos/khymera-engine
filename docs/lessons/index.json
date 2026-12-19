@@ -64,7 +64,7 @@
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
-   "count": 33
+   "count": 34
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 713,
+ "count": 714,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1465,7 +1465,8 @@
    "editor/count-list-room-in-the-rows-it-draws"
   ],
   "G876": [
-   "libraries/a-windows-hot-library-must-resolve-every-name-when-linked"
+   "libraries/a-windows-hot-library-must-resolve-every-name-when-linked",
+   "platforms/a-windows-program-over-2-gb-will-not-start"
   ],
   "G898": [
    "process/a-hot-reload-hands-over-the-world-not-the-code"
@@ -19408,6 +19409,52 @@
    "source": "job sheet TEST-139.md",
    "path": "platforms/a-windows-only-failure-is-usually-a-real-bug.md",
    "words": 95
+  },
+  {
+   "id": "platforms/a-windows-program-over-2-gb-will-not-start",
+   "title": "A Windows program over 2 GB will not start, so its debug info moves out",
+   "area": "platforms",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G876"
+   ],
+   "tags": [
+    "size",
+    "debug info",
+    "windows",
+    "mingw",
+    "objcopy",
+    "gdb",
+    "tests"
+   ],
+   "what": "The MinGW Debug khy_tests.exe linked at 2.48 GB and Windows refused to start it (Exec format error), so no Debug test run worked on Windows.",
+   "why": "Windows loads no program image over 2 GB. MSYS2's gcc has no -gz (smaller-debug-info), so the full DWARF of the whole engine stays in the file.",
+   "how": "khy_split_debug_info(<target>) (CMakeLists.txt, option KHY_SPLIT_DEBUG_INFO, on for MinGW): after the link, tools/packaging/split_debug.cmake moves the debug info of a file over KHY_SPLIT_DEBUG_OVER_MB (1536) to <file>.debug with objcopy --only-keep-debug, then strips it and adds a .gnu_debuglink. khy_tests calls it.",
+   "purpose": "Debug test runs work on Windows and gdb still finds every name and line.",
+   "kees": "",
+   "source": "Windows PC test run of G876 step 2, 2026-12-19 (khy_tests.exe 2.48 GB)",
+   "settings": [
+    {
+     "name": "KHY_SPLIT_DEBUG_INFO",
+     "default": "ON",
+     "range": "ON or OFF",
+     "does": "MinGW only: move a too-big program's debug info to <program>.debug beside it"
+    },
+    {
+     "name": "KHY_SPLIT_DEBUG_OVER_MB",
+     "default": "1536",
+     "range": "MB, under 2048",
+     "does": "the size over which the debug info moves out; a smaller program is left as linked"
+    }
+   ],
+   "proof": [],
+   "related": [
+    "platforms/smaller-debug-info"
+   ],
+   "path": "platforms/a-windows-program-over-2-gb-will-not-start.md",
+   "words": 135
   },
   {
    "id": "platforms/android-talkback-rtl-flow",

@@ -31,6 +31,28 @@ if(KHY_COMPRESS_DEBUG_INFO AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT
     endif()
 endif()
 
+# Windows will not start a program image over 2 GB ("Exec format error"), and a MinGW Debug khy_tests.exe is about 2.5 GB,
+# almost all of it DWARF (MSYS2's gcc has no -gz, above). khy_split_debug_info(<target>): when the linked file is bigger
+# than KHY_SPLIT_DEBUG_OVER_MB, its debug info moves to <file>.debug beside it and the program keeps a link to it
+# (.gnu_debuglink), so gdb still finds every name and line. A smaller file is left as the linker wrote it.
+option(KHY_SPLIT_DEBUG_INFO "MinGW: move a too-big program's debug info to <program>.debug so Windows can start it (khy_split_debug_info)" ON)
+# The size in MB over which khy_split_debug_info moves the debug info out (Windows' limit is 2048).
+set(KHY_SPLIT_DEBUG_OVER_MB 1536 CACHE STRING "khy_split_debug_info: split only programs bigger than this many MB")
+function(khy_split_debug_info TARGET)
+    if(NOT KHY_SPLIT_DEBUG_INFO OR NOT MINGW)
+        return()
+    endif()
+    find_program(KHY_OBJCOPY NAMES ${CMAKE_OBJCOPY} x86_64-w64-mingw32-objcopy objcopy)
+    if(NOT KHY_OBJCOPY)
+        message(WARNING "khy_split_debug_info(${TARGET}): no objcopy found; a Debug ${TARGET} over 2 GB will not start on Windows")
+        return()
+    endif()
+    add_custom_command(TARGET ${TARGET} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -DOBJCOPY=${KHY_OBJCOPY} -DFILE=$<TARGET_FILE:${TARGET}> -DOVER_MB=${KHY_SPLIT_DEBUG_OVER_MB}
+                -P ${CMAKE_SOURCE_DIR}/tools/packaging/split_debug.cmake
+        VERBATIM)
+endfunction()
+
 # The build output, bin/, one folder per kind (docs/WHERE_IS_WHAT.md):
 #   bin/editor/  bin/games/  bin/demos/  bin/tools/  bin/tests/  bin/benchmark/
 #   bin/runtime/ the files every program shares (shaders, assets, ui, ...)
