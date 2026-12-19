@@ -335,6 +335,8 @@ std::vector<double> g_childSeconds; // per open timed call: time spent in engine
 // Lua is built as C++, so its protected call catches every C++ exception with catch (...) and raises an error with no message
 // ("nil": water.river on a phone). An engine call that throws now raises a Lua error with the exception's text.
 int callGuarded(ScriptVM::Fn& fn, lua_State* L) {
+    // Released (ScriptVM::releaseFunctions): its module's code is gone or on its way back (a hot module reloading).
+    if (!fn) return luaL_error(L, "this engine function is not there now: the C++ module that made it was unloaded (or is reloading)");
     std::string what;
     try {
         return fn(L);
@@ -1145,7 +1147,13 @@ void ScriptVM::registerFunction(const std::string& tableAsked, const std::string
     if (!m_L) return;
     const auto to = m_redirect.find(tableAsked);
     const std::string& table = to == m_redirect.end() ? tableAsked : to->second;
-    m_functions.push_back({std::move(fn), table + "." + name});
+    const std::string full = table + "." + name;
+    // Released before (a hot module reloading): the same slot takes the new code, so closures Lua kept call it.
+    Function* reused = nullptr;
+    for (Function& f : m_functions)
+        if (!f.fn && f.name == full) reused = &f;
+    if (reused) reused->fn = std::move(fn);
+    else m_functions.push_back({std::move(fn), full});
     lua_getglobal(m_L, table.c_str());
     if (!lua_istable(m_L, -1)) {
         lua_pop(m_L, 1);
@@ -1153,13 +1161,24 @@ void ScriptVM::registerFunction(const std::string& tableAsked, const std::string
         lua_pushvalue(m_L, -1);
         lua_setglobal(m_L, table.c_str());
     }
-    Function& f = m_functions.back();
+    Function& f = reused ? *reused : m_functions.back();
     lua_pushlightuserdata(m_L, &f.fn);
     lua_pushlightuserdata(m_L, &f.seconds);
     lua_pushlightuserdata(m_L, &f.calls);
     lua_pushcclosure(m_L, trampoline, 3);
     lua_setfield(m_L, -2, name.c_str());
     lua_pop(m_L, 1);
+}
+
+size_t ScriptVM::releaseFunctions(const std::string& table) {
+    const std::string prefix = table + ".";
+    size_t n = 0;
+    for (Function& f : m_functions)
+        if (f.fn && f.name.compare(0, prefix.size(), prefix) == 0) {
+            f.fn = nullptr; // destroyed now, while the code that made it is still loaded
+            ++n;
+        }
+    return n;
 }
 
 void ScriptVM::pushVec3(lua_State* L, const glm::vec3& v) {

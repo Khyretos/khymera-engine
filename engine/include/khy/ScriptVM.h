@@ -158,8 +158,14 @@ public:
     // Binds `table.name` (table created on first use) to a C++ function.
     // The function gets the lua_State and returns how many values it pushed.
     using Fn = std::function<int(lua_State*)>;
-    // Adds a function to a Lua table for scripts to call.
+    // Adds a function to a Lua table for scripts to call. A name released with releaseFunctions gets its new code in
+    // the same slot, so a script that kept the function (`local aim = carry.aim`) calls the new one.
     void registerFunction(const std::string& table, const std::string& name, Fn fn);
+    // Takes back every function registered into `table` ("carry"): until one is registered again it answers a Lua error
+    // that names it. For a module whose code may go away, a hot module's reload (docs/HOT_RELOAD.md): call it in the
+    // module's shutdown(), while its code is still loaded, because the function objects it made are destroyed here.
+    // Returns how many were taken back.
+    size_t releaseFunctions(const std::string& table);
     // While one lives, functions registered into the table `from` go to the table `to` instead (G517: players 2-4 on
     // one screen get the whole player.* API in their own tables from the code that makes player 1's).
     class TableRedirect {

@@ -10799,6 +10799,7 @@ constexpr ApiEntry kEntries[] = {
     { "releaseCompleted", "size_t releaseCompleted(uint64_t completedFrame)", "Releases everything retired while frame <= completedFrame was the newest recorded one. Returns how many resources were released.", "khy/FrameRetireQueue.h" },
     { "released", "bool released(std::string_view a) const { return state(a).released; }", "Whether it came up this update.", "khy/InputMap.h" },
     { "releasedInTick", "bool releasedInTick(std::string_view a) const { return state(a).releasedSinceTick; }", "Whether it came up since the last endTick().", "khy/InputMap.h" },
+    { "releaseFunctions", "size_t releaseFunctions(const std::string& table)", "Takes back every function registered into `table` (\"carry\"): until one is registered again it answers a Lua error that names it.", "khy/ScriptVM.h" },
     { "releasePart", "std::vector<BodyId> releasePart(ObjectId object, uint32_t part, const glm::vec3& push = glm::vec3(0.0f))", "A structure's part comes off whole (Kreative Destruction: the last nail out frees the plank): every bond between the pieces of part `part` (its index in the ...", "khy/RigidBreakables.h" },
     { "releaseRetired", "void releaseRetired() { m_retired.releaseAll(); }", "Frees everything retired now (the GPU must be idle).", "khy/Renderer.h" },
     { "releaseScript", "void releaseScript(const std::string& source)", "everything `source` made", "khy/modules/ScriptModule.h" },

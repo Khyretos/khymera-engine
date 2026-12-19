@@ -68,7 +68,7 @@
   },
   "libraries": {
    "about": "updating third-party libraries and compilers",
-   "count": 22
+   "count": 23
   },
   "network": {
    "about": "online play, rollback, replays",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 628,
+ "count": 629,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1541,6 +1541,7 @@
    "feel/no-clipping",
    "feel/performance-first-60-fps",
    "feel/proof-tags",
+   "libraries/hot-modules-hand-back-their-lua-functions",
    "network/a-body-put-somewhere-jumps-there",
    "performance/vrs-keeps-edges-at-full-rate",
    "physics/a-loose-piece-carries-the-player-at-a-walk-at-most",
@@ -13396,6 +13397,34 @@
    "source": "job sheet TEST-102-harfbuzz.md",
    "path": "libraries/compare-the-output-not-screenshots.md",
    "words": 125
+  },
+  {
+   "id": "libraries/hot-modules-hand-back-their-lua-functions",
+   "title": "A hot C++ module hands back its Lua functions before its code is unloaded",
+   "area": "libraries",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "hot-reload",
+    "lua",
+    "modules",
+    "game-code"
+   ],
+   "what": "A game's C++ module that gives Lua functions (KD's carry.* and cart.*) could not be a hot module: the script VM kept every registered function object for good, so after a reload unloaded the old build, destroying or calling one ran code that was gone.",
+   "why": "Kees 19 Dec: a game's own C++ must change without rebuilding the engine; hot modules are how, and game modules give Lua their API.",
+   "how": "ScriptVM::releaseFunctions(table) destroys a table's function objects while the module's code is still loaded (call it in shutdown()); a released function answers a Lua error until registered again, and the new build's function goes into the same slot, so closures a script kept call the new code.",
+   "purpose": "Every hot module with a Lua API (docs/HOT_RELOAD.md, Lua functions from a hot module).",
+   "source": "EDITOR plan 19 Dec (editor level plan, part d)",
+   "proof": [
+    "engine/src/ScriptVM.cpp",
+    "tests/test_script_vm.cpp"
+   ],
+   "path": "libraries/hot-modules-hand-back-their-lua-functions.md",
+   "words": 7
   },
   {
    "id": "libraries/isometric-tiled-maps-load",

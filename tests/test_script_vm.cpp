@@ -277,6 +277,30 @@ TEST(ScriptVM, BoundFunctionsAndVec) {
     EXPECT_NE(globalString(vm, "msg").find("bad argument"), std::string::npos);
 }
 
+// Kees 2026-12-19 (game C++ without an engine rebuild): a hot module's Lua functions are taken back before its code goes
+// (releaseFunctions in its shutdown) and the new build's land in the same slots, so a script that kept one calls the new.
+TEST(ScriptVM, ReleasedFunctionsAnswerAnErrorAndComeBackInTheSameSlot) {
+    ScriptVM vm;
+    auto build = [&](int version) {
+        vm.registerFunction("carry", "version", [version](lua_State* L) { lua_pushinteger(L, version); return 1; });
+        vm.registerFunction("carry", "twice", [version](lua_State* L) { lua_pushinteger(L, 2 * version); return 1; });
+    };
+    build(1);
+    vm.registerFunction("other", "seven", [](lua_State* L) { lua_pushinteger(L, 7); return 1; });
+    ASSERT_TRUE(vm.runString("kept = carry.version; first = kept()"));
+    EXPECT_EQ(globalNumber(vm, "first"), 1.0);
+    EXPECT_EQ(vm.releaseFunctions("carry"), 2u);
+    EXPECT_EQ(vm.releaseFunctions("carry"), 0u) << "nothing left to take back";
+    ASSERT_TRUE(vm.runString("ok, msg = pcall(kept); still = other.seven()"));
+    EXPECT_FALSE(globalBool(vm, "ok"));
+    EXPECT_NE(globalString(vm, "msg").find("not there now"), std::string::npos) << globalString(vm, "msg");
+    EXPECT_EQ(globalNumber(vm, "still"), 7.0) << "other tables keep theirs";
+    build(2);
+    ASSERT_TRUE(vm.runString("again = kept(); fresh = carry.twice()"));
+    EXPECT_EQ(globalNumber(vm, "again"), 2.0) << "the kept function calls the new build";
+    EXPECT_EQ(globalNumber(vm, "fresh"), 4.0);
+}
+
 // G517: players 2-4 get the player.* API in their own tables from the same code (TableRedirect while registering).
 TEST(ScriptVM, ATableRedirectSendsRegistrationsToAnotherTable) {
     ScriptVM vm;

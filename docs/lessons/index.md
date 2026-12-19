@@ -711,10 +711,11 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Testing OpenXR without a headset (Monado, headless)](platforms/openxr-headless-monado.md) | method | F20 | VR tested in the cloud with Monado headless and lavapipe. |
 | [Look at a demo at phone shape before it goes on the phone](platforms/phone-view-check.md) | method | 135 | On Kees's upright phone the settings panel covered half the Physics demo. |
 
-### libraries (22)
+### libraries (23)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
+| [A hot C++ module hands back its Lua functions before its code is unloaded](libraries/hot-modules-hand-back-their-lua-functions.md) | fix | rule | A game's C++ module that gives Lua functions (KD's carry.* and cart.*) could not be a hot module: the script VM kept every registered function object for good, so after a reload unloaded the old build, destroying or calling one ran code that was gone. |
 | [A checker only believes a test it can see](libraries/a-checker-believes-only-a-test-it-can-see.md) | technique | 6 | clang-tidy's optional check follows paths only through code it can see. |
 | [A float in printf is already a double](libraries/a-float-in-printf-is-a-double.md) | technique | 5 | clang's -Wdouble-promotion flags printf of floats. |
 | [Isometric Tiled maps load and draw from the top row down](libraries/isometric-tiled-maps-load.md) | technique | F19 | twod.tiled refused every Tiled map that was not orthogonal, so isometric art could not be used. |

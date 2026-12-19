@@ -44,6 +44,19 @@ Then edit, run `cmake --build build --target my_game_spinner`, and the log says 
 
 Every call the engine makes (update, fixedUpdate, render passes, input, UI, shutdown) goes to the module inside the host.
 
+## Lua functions from a hot module
+A hot module that gives Lua a table of its own (`carry.*`, `cart.*`) registers it in `init()`, as any module does. Its
+`shutdown()` must hand them back with `vm.releaseFunctions("carry")` while its code is still loaded: the function objects
+it made are destroyed there, before the host unloads the old build. Until the new build's `init()` registers them again,
+a call answers a Lua error that says the function is not there now. The new functions take the old ones' slots, so a
+script that kept one (`local aim = carry.aim`) calls the new build.
+
+```cpp
+void shutdown() override {
+    if (m_scripts && m_scripts->hasVm()) m_scripts->vm().releaseFunctions("carry");
+}
+```
+
 ## Limits
 - **Windows works with MinGW builds and is off by default** until it has been checked on a Windows PC (see
   [Windows](#windows)). MSVC builds turn it off.
