@@ -605,6 +605,7 @@ TEST(BreakableBuckets, OnePieceIsHiddenDeletedOrMovedAloneAndComesBack) {
     EXPECT_GT(s.total(), whole * 9 / 10) << "only the one brick is not drawn";
     EXPECT_EQ(s.sb.pieceOnRay(id, glm::vec3(0.0f, 2.75f, 5.0f), glm::vec3(0.0f, 0.0f, -1.0f)), khy::ScriptBreakables::kNoPiece);
     EXPECT_EQ(bonded(brick), bondsBefore);
+    all.clear(); // bodiesInBox adds to the list
     s.w.bodiesInBox(glm::vec3(-100.0f), glm::vec3(100.0f), all);
     EXPECT_EQ(all.size(), inWorld);
     s.sb.setEdits({}, {}, {});
