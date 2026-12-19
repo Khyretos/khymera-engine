@@ -446,7 +446,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (193)
+### editor (194)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -492,6 +492,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A popup takes the padding of the window that opens it](editor/a-popup-takes-the-padding-of-the-window-that-opens-it.md) | fix | G899 | Kees: the Scene view's right-click menu looked cut off, no margins, title on the border. The Scene view pushes WindowPadding 0 for its picture and opened the menu inside that push. Also a 1 px dark line between its tab and toolbar. |
 | [A scratch scene leaves the game as it was: own placements kept, start unchanged](editor/a-scratch-scene-leaves-the-game-as-it-was.md) | fix | G899 | Save Scene As from the game's own world moved every placed thing out of editor_placed.json into the new scene, wrote game.json startScene, and the game then started in the editor's last scene. There was no way back to the script-built world. Now its placements stay in editor_placed.json, set aside while a scene is open, and only Start the Game Here changes the start. |
 | [Row 62: F1 in the Code view did nothing, and Docs opened hidden behind the code](editor/a-shortcut-the-menu-shows-is-bound.md) | fix | 62, G348 | Windows PC on e9955afe5: Help > Docs on This said F1, but F1 showed nothing; the menu item opened a Docs tab whose page stayed behind the Code page. The same old-layout fault as G348 also left the Assets view's Asset panel over the middle. |
+| [A struct given a new field needs it named in every brace-init, or GCC warns](editor/a-struct-given-a-new-field-needs-it-in-every-brace-init.md) | fix | G926 | G926 added WriteJob::text (a picture's .box sidecar) but two older WriteJob{file, rgba} brace-inits in ThumbnailModule.cpp left it out, so GCC's -Wmissing-field-initializers warned on BUILD's gate. Both now pass {} for text. |
 | [A structure's joints show in the scene and are picked there](editor/a-structures-joints-show-in-the-scene.md) | fix | G326 | Kees 6 Dec (via the coordinator): the nails and plaster holding a house could not be seen or picked in the editor, only made in Lua. |
 | [A thing in the scene tree goes by its name, its file in the tip](editor/a-thing-in-the-scene-tree-goes-by-its-name.md) | fix | G351 | The panel audit (EP-4): the player showed in the Scene tree as UAL1_Standard.fbx, its model file, because only a name given in the tree or by models.name was used. |
 | [A tool's carry at rest and where it hangs are set in the editor, not in a script](editor/a-tools-carry-is-set-in-the-editor.md) | fix | G293 | Kees: you add a power tool and I can't correct where the hand goes or what its idle pose is, because it is hard-coded. KD's tools kept low, restTilt, grip, support and the holster in Lua tables only. |
