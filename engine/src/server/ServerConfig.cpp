@@ -187,6 +187,7 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
     str("storage", storage);
     list("directories", directories);
     num("directoryPort", directoryPort, 1, 65535);
+    str("directoryHost", directoryHost);
     str("relay", relay);
     str("leaderboardServer", leaderboardServer);
     str("serviceKey", serviceKey);
@@ -232,7 +233,7 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
         }
     }
     static const std::vector<std::string> keys{ "verify", "crashes", "name", "game", "port", "maxPlayers", "password", "motd", "roles", "scene", "saveDir",
-                                                "directories", "directoryPort", "tickRate", "public", "clientScores", "fogOfWar", "storage", "browsers",
+                                                "directories", "directoryPort", "directoryHost", "tickRate", "public", "clientScores", "fogOfWar", "storage", "browsers",
                                                 "scripts", "relay", "relayPort", "relaySlots", "backups", "backupMinutes", "worldSave",
                                                 "returnPlayers", "leaderboardServer", "serviceKey" };
     for (auto it = j.begin(); it != j.end(); ++it)
@@ -276,6 +277,7 @@ bool ServerConfig::applyEnv(const std::function<const char*(const char*)>& geten
     if (const char* v = get("KHY_SERVER_SCENE")) scene = v;
     if (const char* v = get("KHY_SERVER_SCRIPTS")) scripts = v;
     if (const char* v = get("KHY_SERVER_RELAY")) relay = v;
+    if (const char* v = get("KHY_SERVER_DIRECTORY_HOST")) directoryHost = v;
     if (const char* v = get("KHY_SERVER_LEADERBOARD_SERVER")) leaderboardServer = v;
     if (const char* v = get("KHY_SERVER_SERVICE_KEY")) serviceKey = v;
     portVar("KHY_SERVER_RELAY_PORT", relayPort);
@@ -341,6 +343,7 @@ bool ServerConfig::applyArgs(const std::vector<std::string>& args, std::vector<s
         else if (a == "--scene") { if (value(v)) scene = v; }
         else if (a == "--scripts") { if (value(v)) scripts = v; }
         else if (a == "--relay") { if (value(v)) relay = v; }
+        else if (a == "--directory-host") { if (value(v)) directoryHost = v; }
         else if (a == "--leaderboard-server") { if (value(v)) leaderboardServer = v; }
         else if (a == "--relay-slots") {
             uint16_t n = 0;
@@ -491,6 +494,7 @@ std::string ServerConfig::usage() {
            "  --public              register with the directories below\n"
            "  --directory HOST:PORT a directory to register with (repeatable)\n"
            "  --directory-port N    UDP port of this server's directory role (default 27950)\n"
+           "  --directory-host NAME directory role: this machine's public name, for servers on its own network\n"
            "  --client-scores       leaderboard: players may send their own scores\n"
            "  --relay HOST[:PORT]   get a join code from this relay: players join without port forwarding\n"
            "  --relay-port N        UDP port of this server's relay role (default 27970)\n"

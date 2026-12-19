@@ -27,6 +27,7 @@ struct ServerConfig {
     std::vector<std::string> directories; // "host:port" of directories to register with (public servers)
     bool isPublic = false;             // "public": register with `directories`
     uint16_t directoryPort = 27950;    // UDP, when this server has the directory role
+    std::string directoryHost;         // directory role: this machine's public name, for servers on its own network (row 83)
     std::string relay;                 // "host[:port]" of a relay: players join by code, no port forwarding
     uint16_t relayPort = 27970;        // UDP, when this server has the relay role
     uint16_t relaySlots = 64;          // relay role: players relayed at once, each on a port above relayPort

@@ -370,6 +370,10 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
     if (m_config.hasRole("directory")) {
         m_directory = std::make_unique<DirectoryService>();
         m_directory->log = [this](const std::string& s) { info(s); };
+        if (!m_config.directoryHost.empty()) {
+            m_directory->registry().setLocalHost(m_config.directoryHost);
+            info("directory: servers on this machine's own network are listed at " + m_config.directoryHost);
+        }
         std::string error;
         if (!m_directory->start(m_config.directoryPort, &error, m_config.browsers)) {
             errors.push_back("directory: " + error);

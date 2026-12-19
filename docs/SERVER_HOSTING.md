@@ -555,6 +555,40 @@ Several servers on one machine: copy the service, change the name, the
 host port and the data folder. A directory is the same image with
 `KHY_SERVER_ROLES=directory`.
 
+## Server kit
+
+**One machine, everything** (row 83): a game server, a relay for join codes and your own server list, started
+together:
+
+```sh
+cp build-setup/docker/server/kit.env.example build-setup/docker/server/.env   # set KHY_KIT_HOST: this machine as players reach it
+docker compose -f build-setup/docker/server/docker-compose.kit.yml up -d      # builds the image, starts all three
+docker compose -f build-setup/docker/server/docker-compose.kit.yml logs -f    # the server prints "join code ...@<KHY_KIT_HOST>"
+```
+
+The server registers with the directory next to it and gets its join code from the relay next to it. A directory
+lists a server where its packets come from, so one on its own machine would be listed at a Docker address
+nobody else can reach: the kit's directory has `directoryHost` (`KHY_SERVER_DIRECTORY_HOST`,
+`--directory-host`) set to `KHY_KIT_HOST`, and lists servers from private and loopback addresses (its own
+network) at that name. Servers from anywhere else are still listed only where they come from. Open 27960
+UDP+TCP, 27950 UDP+TCP and 27970-28034 UDP plus 27970 TCP.
+
+**Many machines** (own hardware or any cloud VM with Docker and an ssh login): `tools/khy_fleet/khy_fleet.sh`
+and a fleet file (`tools/khy_fleet/fleet.txt`, git ignores it; see `fleet.example.txt`). One line per machine:
+its name, ssh target, what it runs (`kit`, `server`, `directory` or `relay`) and its public name, plus
+`KEY=value` settings for the whole fleet (`KHY_FLEET_DIRECTORY`, `KHY_FLEET_RELAY`, `KHY_KIT_MAX_PLAYERS`, ...).
+
+```sh
+tools/khy_fleet/khy_fleet.sh build          # the image, once, here
+tools/khy_fleet/khy_fleet.sh plan           # what each machine would get (compose file and .env), touching nothing
+tools/khy_fleet/khy_fleet.sh roll           # one machine at a time: copy the image (docker save | ssh docker load), start it
+tools/khy_fleet/khy_fleet.sh status         # what runs where
+tools/khy_fleet/khy_fleet.sh down us1       # stop one cleanly
+```
+
+No registry or cloud account: the image travels over ssh, and each machine keeps its files in
+`~/khy-fleet/<name>`. Rolling one machine at a time keeps the others serving.
+
 ## Status
 
 | Part | Issue | Status |
@@ -572,3 +606,5 @@ host port and the data folder. A directory is the same image with
 | Roles served by another server: shared leaderboard | #46 | built |
 | Matchmaking on the relay | F58 | built |
 | Lockstep role | #28 | planned |
+| Server kit: server + relay + directory in one compose file, `directoryHost`, fleet roll-out over ssh | 83 | built (untested on a fleet) |
+| Server kit: server-browser screen for any game, editor "server + N players" button, P2P option | 83 | next |

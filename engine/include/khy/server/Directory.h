@@ -55,8 +55,19 @@ public:
     std::vector<DirectoryEntry> list(const std::string& game) const;
     size_t size() const { return m_entries.size(); } // servers listed
 
+    // Row 83 (server kit): the public name of the directory's own machine ("" = none, the default). A server whose
+    // heartbeats come from a private or loopback address (the same machine, a Docker network, the same LAN: only
+    // the directory's own operator's network) is listed at this host instead, so a server, a relay and a directory
+    // started together (build-setup/docker/server/docker-compose.kit.yml) list a server players can reach. Public
+    // sources are still listed where they come from: nobody can list someone else's machine.
+    void setLocalHost(std::string host) { m_localHost = std::move(host); }
+    const std::string& localHost() const { return m_localHost; }
+    // 127/8, 10/8, 172.16/12, 192.168/16, 169.254/16, 100.64/10 (carrier NAT), ::1, fc00::/7, fe80::/10.
+    static bool isPrivateAddress(const std::string& address);
+
 private:
-    struct Live { DirectoryEntry entry; double lastSeen = 0; }; // a listed server and its last heartbeat
+    struct Live { DirectoryEntry entry; double lastSeen = 0; std::string source; }; // a listed server and its last heartbeat
+    std::string m_localHost;
     std::map<std::string, Live> m_entries; // "address:port"
 };
 

@@ -55,6 +55,7 @@ public:
     // a page at a time, serves the browsers, and drops servers that went quiet.
     void update(double now);
     const DirectoryRegistry& registry() const { return m_registry; } // the servers it lists
+    DirectoryRegistry& registry() { return m_registry; } // setLocalHost (row 83)
     size_t refused() const { return m_refused; } // heartbeats turned away, queries over the limit, junk
     std::function<void(const std::string& line)> log;
 
