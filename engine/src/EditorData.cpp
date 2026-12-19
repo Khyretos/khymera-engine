@@ -50,11 +50,8 @@ double dataTidy(float v) {
     return std::strtod(b, nullptr);
 }
 
-nlohmann::json dataNumberJson(float v) {
-    const double d = dataTidy(v);
-    if (d == std::floor(d) && std::abs(d) < 1e9) return static_cast<long long>(d);
-    return d;
-}
+// A Float row's value as the file keeps it: always a decimal number (6.0 stays 6.0, so Lua still reads a float).
+nlohmann::json dataNumberJson(float v) { return dataTidy(v); }
 
 std::string dataLabel(std::string key) {
     std::replace(key.begin(), key.end(), '_', ' ');
