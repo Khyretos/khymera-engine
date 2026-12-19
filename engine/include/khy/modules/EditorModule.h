@@ -293,8 +293,10 @@ public:
     void setGameInput(bool on);
     // Picks what is under a point of the scene view (in the editor's UI
     // points, as ImGui counts them), as a click does: true when something was
-    // there (the selection is cleared when nothing is).
-    bool pickAt(float x, float y);
+    // there (the selection is cleared when nothing is). A model is met by its triangles (in its pose now), its box only
+    // narrowing which to test. listAll false (the hover outline, every mouse move) stops at the nearest model met and
+    // leaves the models behind it out of m_underMouse (Tab lists them: a click or Tab passes true).
+    bool pickAt(float x, float y, bool listAll = true);
     // Where the ray through a point of the scene view meets the world: the first physics surface, else the ground plane
     // (y 0). False when it meets neither (looking up into the sky with nothing there).
     bool groundAt(float x, float y, glm::vec3& at);

@@ -31,6 +31,11 @@ float rayPlaneY(const Ray& ray, float planeY);
 // (0 if the origin is inside), or a negative value on a miss.
 float rayAabb(const Ray& ray, const glm::vec3& boxMin, const glm::vec3& boxMax);
 
+// Moller-Trumbore: the distance along the ray to the triangle a, b, c (either face), or a negative value on a miss (or
+// a triangle with no area). The direction need not be normalized: the distance is counted in its lengths, so a ray
+// taken into a model's own space keeps the world's distances.
+float rayTriangle(const Ray& ray, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c);
+
 // World-space AABB of a local box after an arbitrary affine transform
 // (Arvo's method: exact bounds of the 8 transformed corners, no loop over them).
 void transformAabb(const glm::vec3& localMin, const glm::vec3& localMax, const glm::mat4& m, glm::vec3& outMin, glm::vec3& outMax);

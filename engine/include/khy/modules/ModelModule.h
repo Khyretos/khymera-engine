@@ -614,6 +614,12 @@ public:
     // reach past it). False for an unknown instance. The editor picks and
     // frames with it.
     bool instanceBounds(InstanceId instance, glm::vec3& lo, glm::vec3& hi) const;
+    // Where a world ray first meets the instance's triangles (either face): a skinned one in its pose now (boneWorld),
+    // not its bind pose, so a click past a character's arm, inside its box, is no hit. The distance along `direction`
+    // (in its lengths), or a negative value for a miss or an unknown instance. A model with no triangles at all (an
+    // empty) is met where the ray enters its box. The editor picks with it (tester 19 Dec: grass right behind the
+    // player picked the player).
+    float rayHit(InstanceId instance, const glm::vec3& origin, const glm::vec3& direction) const;
     // Draw calls the models made last frame.
     size_t drawCallsLastFrame() const { return m_drawCalls; }
     // Instances skipped last frame because they were outside the camera

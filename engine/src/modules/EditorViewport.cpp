@@ -425,7 +425,7 @@ std::string EditorModule::whyNotFramed(const Item& item) const {
     return "It has no size or place in the scene to fly to (nothing is drawn for it yet).";
 }
 
-bool EditorModule::pickAt(float x, float y) {
+bool EditorModule::pickAt(float x, float y, bool listAll) {
     glm::mat4 view, proj;
     if (!viewMatrices(view, proj)) return false;
     const glm::vec2 local((x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
@@ -497,19 +497,31 @@ bool EditorModule::pickAt(float x, float y) {
         // floors are physics bodies with big boxes (a turned wall's box covers the corridor), so a model the ray meets
         // wins over any body; a body is picked only where no model is.
         add(Kind::Model);
+        // A model by its triangles (tester 19 Dec: grass right behind the player picked the player, whose box reaches
+        // past its arms): its box only says which to test, nearest box first. The hover outline stops at the first
+        // model met; a click or Tab tests every box the ray enters, so Tab can list the models behind.
         float modelAt = -1.0f;
         std::pair<glm::vec3, glm::vec3> modelBox;
-        if (const int model = editor::pickNearest(ray, boxes); model >= 0) {
-            best = owners[size_t(model)];
-            modelBox = boxes[size_t(model)];
-            modelAt = rayAabb(ray, modelBox.first, modelBox.second);
+        std::vector<std::pair<float, const Item*>> hits;
+        if (auto* models = m_app->getModule<ModelModule>()) {
+            std::vector<std::pair<float, size_t>> entered; // box entry distance (0 inside), box
+            for (size_t i = 0; i < boxes.size(); ++i)
+                if (const float t = rayAabb(ray, boxes[i].first, boxes[i].second); t >= 0.0f) entered.emplace_back(t, i);
+            std::sort(entered.begin(), entered.end());
+            for (const auto& [boxAt, i] : entered) {
+                if (!listAll && best && boxAt > modelAt) break; // nothing further on can be nearer
+                const float t = models->rayHit(owners[i]->id, ray.origin, ray.direction);
+                if (t <= 0.0f) continue; // through its box, past its shape
+                hits.emplace_back(t, owners[i]);
+                if (best && t >= modelAt) continue;
+                best = owners[i];
+                modelBox = boxes[i];
+                modelAt = t;
+            }
         }
         // Bodies and breakables by how near the ray meets them (Kees 2026-12-16: a click on a pavement picked a model
         // far behind it, so roads and walls couldn't be picked at all). A body by its turned box, so a turned wall
         // doesn't cover the corridor (2026-11-29).
-        std::vector<std::pair<float, const Item*>> hits;
-        for (size_t i = 0; i < boxes.size(); ++i)
-            if (const float t = rayAabb(ray, boxes[i].first, boxes[i].second); t > 0.0f) hits.emplace_back(t, owners[i]);
         const Item* solid = nullptr;
         float solidAt = std::numeric_limits<float>::max();
         std::pair<glm::vec3, glm::vec3> solidBox;
@@ -1536,7 +1548,7 @@ void EditorModule::sceneOverlay() {
         m_hovered.reset();
         const Item saved = m_selected;
         const bool had = m_hasSelection;
-        if (pickAt(gui::mousePos().x, gui::mousePos().y)) m_hovered = m_selected;
+        if (pickAt(gui::mousePos().x, gui::mousePos().y, false)) m_hovered = m_selected;
         m_selected = saved;
         m_hasSelection = had;
     }

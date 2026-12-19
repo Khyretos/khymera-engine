@@ -816,6 +816,63 @@ bool ModelModule::instanceBounds(InstanceId instance, glm::vec3& lo, glm::vec3& 
     return true;
 }
 
+float ModelModule::rayHit(InstanceId instance, const glm::vec3& origin, const glm::vec3& direction) const {
+    const auto it = m_instances.find(instance);
+    if (it == m_instances.end()) return -1.0f;
+    const auto model = m_models.find(it->second.model);
+    if (model == m_models.end()) return -1.0f;
+    const ModelData& data = model->second->data;
+    // Into the model's own space: an affine map keeps the distance along the ray.
+    const glm::mat4 back = glm::inverse(it->second.transform);
+    Ray local;
+    local.origin = glm::vec3(back * glm::vec4(origin, 1.0f));
+    local.direction = glm::vec3(back * glm::vec4(direction, 0.0f));
+    bool anyTriangle = false, anySkinned = false;
+    for (const ModelMesh& m : data.meshes) {
+        anyTriangle = anyTriangle || m.indices.size() >= 3;
+        anySkinned = anySkinned || m.skinned;
+    }
+    if (!anyTriangle) {
+        Ray world;
+        world.origin = origin;
+        world.direction = direction;
+        glm::vec3 lo, hi;
+        return instanceBounds(instance, lo, hi) ? rayAabb(world, lo, hi) : -1.0f;
+    }
+    // A skinned part in its pose now: the skin matrices as skinning makes them (model-space bone x inverse bind).
+    std::vector<glm::mat4> skin;
+    if (anySkinned && !data.bones.empty()) {
+        const std::vector<glm::mat4> bones = boneWorld(instance);
+        if (bones.size() == data.bones.size()) {
+            skin.resize(bones.size());
+            for (size_t b = 0; b < bones.size(); ++b) skin[b] = bones[b] * data.bones[b].inverseBind;
+        }
+    }
+    float best = -1.0f;
+    std::vector<glm::vec3> posed;
+    for (const ModelMesh& m : data.meshes) {
+        if (m.indices.size() < 3) continue;
+        const bool pose = m.skinned && !skin.empty();
+        if (pose) {
+            posed.resize(m.vertices.size());
+            glm::vec3 normal;
+            for (size_t v = 0; v < m.vertices.size(); ++v) {
+                posed[v] = m.vertices[v].position;
+                if (m.vertices[v].weights != glm::vec4(0.0f)) skinVertex(m.vertices[v], skin, posed[v], normal);
+            }
+        }
+        const size_t count = m.vertices.size();
+        for (size_t t = 0; t + 2 < m.indices.size(); t += 3) {
+            const uint32_t i0 = m.indices[t], i1 = m.indices[t + 1], i2 = m.indices[t + 2];
+            if (i0 >= count || i1 >= count || i2 >= count) continue;
+            const float d = pose ? rayTriangle(local, posed[i0], posed[i1], posed[i2])
+                                 : rayTriangle(local, m.vertices[i0].position, m.vertices[i1].position, m.vertices[i2].position);
+            if (d > 0.0f && (best < 0.0f || d < best)) best = d;
+        }
+    }
+    return best;
+}
+
 ModelModule::InstanceId ModelModule::spawn(ModelId modelId, const glm::mat4& transform, InstanceId wanted) {
     auto it = m_models.find(modelId);
     if (it == m_models.end()) return 0;

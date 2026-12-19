@@ -84,3 +84,31 @@ TEST(Picking, TallScreenKeepsTheAngleAcross) {
     EXPECT_NEAR(tall[0][0], 1.0f / t, 1e-4f);
     EXPECT_LT(-tall[1][1], 1.0f / t); // wider than 60 degrees top to bottom
 }
+
+// The editor picks a model by its triangles (tester 19 Dec: grass right behind the player picked the player, whose box
+// reaches past its arms): a ray through the triangle meets it at its distance from either side; one past its edge, or
+// along it, does not; a ray taken into a scaled model's space keeps the world's distance.
+TEST(Picking, RayTriangleMeetsItsFaceAndMissesPastItsEdge) {
+    using namespace khy;
+    const glm::vec3 a(-1.0f, 0.0f, -5.0f), b(1.0f, 0.0f, -5.0f), c(0.0f, 2.0f, -5.0f);
+    Ray r;
+    r.origin = glm::vec3(0.0f, 0.5f, 0.0f);
+    r.direction = glm::vec3(0.0f, 0.0f, -1.0f);
+    EXPECT_NEAR(rayTriangle(r, a, b, c), 5.0f, 1e-5f);
+    EXPECT_NEAR(rayTriangle(r, a, c, b), 5.0f, 1e-5f) << "the back face counts too";
+    Ray past = r;
+    past.origin.x = 0.9f; // inside the triangle's box, outside the triangle (the right edge is at x 0.75 there)
+    EXPECT_LT(rayTriangle(past, a, b, c), 0.0f);
+    Ray away = r;
+    away.direction = glm::vec3(0.0f, 0.0f, 1.0f); // pointing the other way: behind the origin is no hit
+    EXPECT_LT(rayTriangle(away, a, b, c), 0.0f);
+    Ray along = r;
+    along.direction = glm::vec3(1.0f, 0.0f, 0.0f); // in the triangle's plane's direction: parallel
+    EXPECT_LT(rayTriangle(along, a, b, c), 0.0f);
+    EXPECT_LT(rayTriangle(r, a, a, c), 0.0f) << "no area, no hit";
+    // A model scaled 2x: its own space halves the direction, and the distance stays the world's.
+    Ray local;
+    local.origin = r.origin * 0.5f;
+    local.direction = r.direction * 0.5f;
+    EXPECT_NEAR(rayTriangle(local, a * 0.5f, b * 0.5f, c * 0.5f), 5.0f, 1e-5f);
+}

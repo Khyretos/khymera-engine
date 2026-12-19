@@ -40,6 +40,23 @@ float rayPlaneY(const Ray& ray, float planeY) {
     return (planeY - ray.origin.y) / ray.direction.y;
 }
 
+float rayTriangle(const Ray& ray, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c) {
+    const glm::vec3 e1 = b - a, e2 = c - a;
+    const glm::vec3 p = glm::cross(ray.direction, e2);
+    const float det = glm::dot(e1, p);
+    const float scale = glm::length(e1) * glm::length(e2) * glm::length(ray.direction);
+    if (!(std::abs(det) > 1e-12f * std::max(scale, 1e-30f))) return -1.0f; // parallel, or no area
+    const float inv = 1.0f / det;
+    const glm::vec3 s = ray.origin - a;
+    const float u = glm::dot(s, p) * inv;
+    if (u < 0.0f || u > 1.0f) return -1.0f;
+    const glm::vec3 q = glm::cross(s, e1);
+    const float v = glm::dot(ray.direction, q) * inv;
+    if (v < 0.0f || u + v > 1.0f) return -1.0f;
+    const float t = glm::dot(e2, q) * inv;
+    return t > 0.0f ? t : -1.0f;
+}
+
 float rayAabb(const Ray& ray, const glm::vec3& bmin, const glm::vec3& bmax) {
     float tmin = 0.0f, tmax = std::numeric_limits<float>::max();
     for (int a = 0; a < 3; ++a) {
