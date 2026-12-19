@@ -3,6 +3,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 // Chaos Buddies MVP 1.11b: two players on one screen, red against blue
 // (docs/SPEC.md, TASKS 1.11b, DECISIONS D24). Learned from the dungeon demo's
@@ -29,10 +30,12 @@
 #include "PlayerModule.h"
 
 #include "khy/Module.h"
+#include "khy/Teams.h"
 
 namespace khy {
 class InputModule;
 class LobbyModule;
+class TeamsModule;
 } // namespace khy
 
 namespace chaos {
@@ -75,6 +78,9 @@ private:
     // up to 8 teams (G506): red, blue, green, yellow, orange, purple, pink, teal
     static constexpr int kMaxTeams = 8;
     std::array<std::array<int, 2>, kMaxTeams> teamPaints() const;
+    // What the lobby picked, team by team (TeamsModule's picker): team 0 player 1's, team 1 player 2's or the "Other team"
+    // row; nullopt keeps a team's default from data/teams.json
+    std::vector<std::optional<khy::Teams::Pick>> lobbyPicks() const;
     // While the lobby is up: player 2 and the "Other team" row skip player 1's main colour (and player 1 skips theirs)
     void keepTeamsApart();
     void registerLua();
@@ -104,8 +110,7 @@ private:
     std::array<int, 2> m_lastMain{ -1, -1 }; // the seats' main colours last frame (keepTeamsApart: which way a pick moved)
     int m_lastFoes = 0;
     int m_walkingOut = 0; // frames left for the lobby room's walk-out (cblobby.done ends it)
-    // Online, a joiner: the host's team colours (cblobby.setNetTeams, scripts/online.lua); teamPaints answers these while set
-    std::optional<std::array<std::array<int, 2>, kMaxTeams>> m_netPaints;
+    khy::TeamsModule* m_teams = nullptr; // the palette and teams; online a joiner's host colours (cblobby.setNetTeams)
 };
 
 } // namespace chaos

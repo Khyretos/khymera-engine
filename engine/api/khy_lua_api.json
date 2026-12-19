@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1295,
-  "documented": 1285,
+  "functions": 1302,
+  "documented": 1292,
   "draft": 0,
   "missing": 10
  },
@@ -6422,7 +6422,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 431
+       "line": 429
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
@@ -9716,7 +9716,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:661"
+      "games/chaos_buddies/src/Versus.cpp:671"
      ],
      "stability": "experimental",
      "examples": [
@@ -9737,7 +9737,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:666"
+      "games/chaos_buddies/src/Versus.cpp:676"
      ],
      "stability": "experimental",
      "examples": [
@@ -9764,7 +9764,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:614"
+      "games/chaos_buddies/src/Versus.cpp:624"
      ],
      "stability": "experimental",
      "examples": [
@@ -9822,7 +9822,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:654"
+      "games/chaos_buddies/src/Versus.cpp:664"
      ],
      "stability": "experimental",
      "examples": [
@@ -9843,7 +9843,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:626"
+      "games/chaos_buddies/src/Versus.cpp:636"
      ],
      "stability": "experimental",
      "examples": [
@@ -9874,7 +9874,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:586"
+      "games/chaos_buddies/src/Versus.cpp:596"
      ],
      "stability": "experimental",
      "examples": [
@@ -9913,7 +9913,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:609"
+      "games/chaos_buddies/src/Versus.cpp:619"
      ],
      "stability": "experimental",
      "examples": [
@@ -9940,7 +9940,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:639"
+      "games/chaos_buddies/src/Versus.cpp:649"
      ],
      "stability": "experimental",
      "examples": [
@@ -9973,7 +9973,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:649"
+      "games/chaos_buddies/src/Versus.cpp:659"
      ],
      "stability": "experimental",
      "examples": [
@@ -10000,7 +10000,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:619"
+      "games/chaos_buddies/src/Versus.cpp:629"
      ],
      "stability": "experimental",
      "examples": [
@@ -10027,7 +10027,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:520"
+      "games/chaos_buddies/src/Versus.cpp:528"
      ],
      "stability": "experimental",
      "examples": [
@@ -10063,7 +10063,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:599"
+      "games/chaos_buddies/src/Versus.cpp:609"
      ],
      "stability": "experimental",
      "errors": [
@@ -10103,7 +10103,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:569"
+      "games/chaos_buddies/src/Versus.cpp:577"
      ],
      "stability": "experimental",
      "errors": [
@@ -10131,7 +10131,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:632"
+      "games/chaos_buddies/src/Versus.cpp:642"
      ],
      "stability": "experimental",
      "examples": [
@@ -10162,14 +10162,10 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:546"
+      "games/chaos_buddies/src/Versus.cpp:554"
      ],
      "stability": "experimental",
      "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/_colours.lua",
-       "line": 24
-      },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
        "line": 261
@@ -10202,7 +10198,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:591"
+      "games/chaos_buddies/src/Online.cpp:599"
      ],
      "stability": "experimental"
     },
@@ -10255,7 +10251,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:505"
+      "games/chaos_buddies/src/Online.cpp:513"
      ],
      "stability": "experimental",
      "examples": [
@@ -10290,7 +10286,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:450"
+      "games/chaos_buddies/src/Online.cpp:458"
      ],
      "stability": "experimental",
      "examples": [
@@ -10325,7 +10321,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:462"
+      "games/chaos_buddies/src/Online.cpp:470"
      ],
      "stability": "experimental",
      "examples": [
@@ -10370,7 +10366,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:627"
+      "games/chaos_buddies/src/Online.cpp:635"
      ],
      "stability": "experimental",
      "examples": [
@@ -10413,7 +10409,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:572"
+      "games/chaos_buddies/src/Online.cpp:580"
      ],
      "stability": "stable",
      "examples": [
@@ -10456,7 +10452,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:554"
+      "games/chaos_buddies/src/Online.cpp:562"
      ],
      "stability": "stable",
      "examples": [
@@ -10497,7 +10493,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:455"
+      "games/chaos_buddies/src/Online.cpp:463"
      ],
      "stability": "experimental",
      "errors": [
@@ -10533,7 +10529,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:605"
+      "games/chaos_buddies/src/Online.cpp:613"
      ],
      "stability": "experimental",
      "errors": [
@@ -10572,7 +10568,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:444"
+      "games/chaos_buddies/src/Online.cpp:452"
      ],
      "stability": "experimental",
      "examples": [
@@ -10621,7 +10617,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:595"
+      "games/chaos_buddies/src/Online.cpp:603"
      ],
      "stability": "experimental",
      "errors": [
@@ -10688,7 +10684,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Online.cpp:527"
+      "games/chaos_buddies/src/Online.cpp:535"
      ],
      "stability": "experimental",
      "errors": [
@@ -10738,7 +10734,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:677"
+      "games/chaos_buddies/src/Versus.cpp:687"
      ],
      "stability": "experimental",
      "examples": [
@@ -10771,7 +10767,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/Versus.cpp:671"
+      "games/chaos_buddies/src/Versus.cpp:681"
      ],
      "stability": "experimental",
      "examples": [
@@ -21458,7 +21454,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 1004
+       "line": 1002
       }
      ]
     },
@@ -23530,7 +23526,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 545
+       "line": 543
       },
       {
        "path": "games/kreative_destruction/scripts/game.lua",
@@ -33502,7 +33498,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 906
+       "line": 904
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
@@ -33584,7 +33580,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 907
+       "line": 905
       }
      ]
     },
@@ -33653,7 +33649,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 1007
+       "line": 1005
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
@@ -34931,7 +34927,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 982
+       "line": 980
       },
       {
        "path": "games/kreative_destruction/scripts/jump_feel.lua",
@@ -34998,7 +34994,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 1009
+       "line": 1007
       }
      ]
     },
@@ -35736,7 +35732,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 909
+       "line": 907
       }
      ]
     },
@@ -42116,7 +42112,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 703
+       "line": 701
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
@@ -42161,7 +42157,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 995
+       "line": 993
       }
      ]
     },
@@ -42242,7 +42238,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 695
+       "line": 693
       }
      ]
     },
@@ -43905,6 +43901,233 @@
        "path": "demos/surf_demo/scripts/surf_beach.lua",
        "line": 149
       }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lua-table:teams",
+   "name": "teams",
+   "module": "TeamsModule",
+   "tip": "A game's teams and team colours, from data/teams.json; the lobby's picks on top.",
+   "doc": "Teams (khy/Teams.h, khy/modules/TeamsModule.h). A game's teams and the colours a player can pick for them are data:\ndata/teams.json holds a \"palette\" (each colour a name and an rgb of three numbers 0..1) and \"teams\" (each an id, the\nlevel's word for it, and its default \"main\" and \"trim\" colour by name). Without the file: eight teams (red, blue, green,\nyellow, orange, purple, pink, teal, trimmed grey) and eleven colours. A lobby hands the module the players' picks, and\nno two teams wear the same main colour (the first team's pick stands). Edit the file and the game takes it within a\nsecond. The main colour goes on a team's bodies and base, the trim on details.\n",
+   "page": "docs/SCRIPTING.md",
+   "functions": [
+    {
+     "id": "lua:teams.all",
+     "name": "all",
+     "qualified": "teams.all",
+     "signature": "teams.all() -> teams",
+     "tip": "Every team now, keyed by id, with its main and trim colours and their names.",
+     "doc": "The lobby's picks resolved over the file's defaults; online, a joiner gets the host's (teams.share).",
+     "params": [],
+     "returns": [
+      {
+       "name": "teams",
+       "type": "table",
+       "doc": "{red = {main = Vec, trim = Vec, name = \"Red\", index = 0, trimIndex = 9}, ...}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/TeamsModule.cpp:104"
+     ],
+     "stability": "stable",
+     "example": "for id, t in pairs(teams.all()) do print(id, t.name) end",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/_colours.lua",
+       "line": 15
+      }
+     ]
+    },
+    {
+     "id": "lua:teams.colours",
+     "name": "colours",
+     "qualified": "teams.colours",
+     "signature": "teams.colours(id) -> main, trim, name",
+     "tip": "A team's main and trim colours now, and the main colour's name; nil for no such team.",
+     "doc": "The same as teams.all()[id], without making the whole table.",
+     "params": [
+      {
+       "name": "id",
+       "type": "string",
+       "doc": "The team's id, \"red\""
+      }
+     ],
+     "returns": [
+      {
+       "name": "main",
+       "type": "Vec",
+       "doc": "Its main colour (nil: no such team)"
+      },
+      {
+       "name": "trim",
+       "type": "Vec",
+       "doc": "Its trim colour"
+      },
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The main colour's name, \"Green\""
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/TeamsModule.cpp:133"
+     ],
+     "stability": "stable",
+     "example": "local main, trim = teams.colours(\"blue\")"
+    },
+    {
+     "id": "lua:teams.hex",
+     "name": "hex",
+     "qualified": "teams.hex",
+     "signature": "teams.hex(id, scale?) -> hex",
+     "tip": "A team's main colour as \"#rrggbb\" for a page's style; nil for no such team.",
+     "doc": "For a HUD page's RCSS (a card's border in the team's colour); scale under 1 darkens it.",
+     "params": [
+      {
+       "name": "id",
+       "type": "string",
+       "doc": "The team's id"
+      },
+      {
+       "name": "scale",
+       "type": "number",
+       "optional": true,
+       "doc": "Times the colour (darker under 1) (default 1)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "hex",
+       "type": "string",
+       "doc": "\"#33b84c\", or nil"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/TeamsModule.cpp:146"
+     ],
+     "stability": "stable",
+     "example": "ui.style(card, \"border-color\", teams.hex(\"red\"))"
+    },
+    {
+     "id": "lua:teams.ids",
+     "name": "ids",
+     "qualified": "teams.ids",
+     "signature": "teams.ids() -> ids",
+     "tip": "The teams' ids in order (\"red\", \"blue\", ...).",
+     "doc": "As data/teams.json lists them; a level names its bases with these words.",
+     "params": [],
+     "returns": [
+      {
+       "name": "ids",
+       "type": "table",
+       "doc": "A list of ids"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/TeamsModule.cpp:124"
+     ],
+     "stability": "stable",
+     "example": "local first = teams.ids()[1]",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/_colours.lua",
+       "line": 34
+      },
+      {
+       "path": "games/chaos_buddies/scripts/arena.lua",
+       "line": 119
+      }
+     ]
+    },
+    {
+     "id": "lua:teams.palette",
+     "name": "palette",
+     "qualified": "teams.palette",
+     "signature": "teams.palette() -> colours",
+     "tip": "The colours a player can pick, in order (their index counts from 0).",
+     "doc": "The lobby's colour rows show these; teams.pick and teams.share take a name or that index.",
+     "params": [],
+     "returns": [
+      {
+       "name": "colours",
+       "type": "table",
+       "doc": "{{name = \"Red\", colour = Vec}, ...}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/TeamsModule.cpp:156"
+     ],
+     "stability": "stable",
+     "example": "for i, c in ipairs(teams.palette()) do print(i - 1, c.name) end"
+    },
+    {
+     "id": "lua:teams.pick",
+     "name": "pick",
+     "qualified": "teams.pick",
+     "signature": "teams.pick(id, main, trim?)",
+     "tip": "Sets a team's colours, by palette name or index, over the lobby's.",
+     "doc": "A game without a C++ lobby picks this way; trim left out keeps the team's default trim.",
+     "params": [
+      {
+       "name": "id",
+       "type": "string",
+       "doc": "The team's id"
+      },
+      {
+       "name": "main",
+       "type": "string|integer",
+       "doc": "A palette colour's name or index"
+      },
+      {
+       "name": "trim",
+       "type": "string|integer",
+       "optional": true,
+       "doc": "The same for the trim"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/TeamsModule.cpp:169"
+     ],
+     "stability": "stable",
+     "example": "teams.pick(\"red\", \"Orange\", \"Black\")",
+     "errors": [
+      "there is no team",
+      "is not a colour of the palette"
+     ]
+    },
+    {
+     "id": "lua:teams.share",
+     "name": "share",
+     "qualified": "teams.share",
+     "signature": "teams.share(indices?)",
+     "tip": "Online, a joiner: paints with the host's colours; nil goes back to this machine's own.",
+     "doc": "The host's palette indices team by team, main then trim, as teams.all gives index and trimIndex.",
+     "params": [
+      {
+       "name": "indices",
+       "type": "table",
+       "optional": true,
+       "doc": "{main1, trim1, main2, trim2, ...}, or nil"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/TeamsModule.cpp:181"
+     ],
+     "stability": "stable",
+     "example": "teams.share(hostColours)",
+     "errors": [
+      "is not a colour"
      ]
     }
    ]
@@ -47151,7 +47374,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
-       "line": 851
+       "line": 849
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",

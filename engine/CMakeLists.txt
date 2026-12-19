@@ -160,6 +160,7 @@ set(ENGINE_SOURCES
     src/RulesScript.cpp
     src/TuneScript.cpp
     src/GameData.cpp
+    src/Teams.cpp
     src/Orders.cpp
     src/ToolWheel.cpp
     src/OrderScript.cpp
@@ -659,6 +660,7 @@ set(ENGINE_SOURCES
     src/modules/MarketplaceUiModule.cpp
     src/modules/LightingControlsModule.cpp
     src/modules/LobbyModule.cpp
+    src/modules/TeamsModule.cpp
     src/modules/DemoPanelModule.cpp
     src/modules/GameShellModule.cpp
     src/modules/InputScreenModule.cpp

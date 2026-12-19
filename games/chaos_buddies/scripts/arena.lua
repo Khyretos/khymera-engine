@@ -113,12 +113,10 @@ local FOOT = 0.3       -- the footing under each column: held by the ground, not
 local ROOF_STRIP = 2   -- roof strips about 2 m wide
 local WIRE = match.barbed_wire or {} -- coils on the outer walls' tops (data/match.json)
 
--- (orange, purple, pink, teal: the Ring's bases 5 to 8, G506)
-local TEAM_COLOUR = { red = Vec(0.85, 0.22, 0.2), blue = Vec(0.2, 0.4, 0.9), green = Vec(0.25, 0.7, 0.3), yellow = Vec(0.9, 0.8, 0.2), orange = Vec(0.98, 0.5, 0.1), purple = Vec(0.55, 0.28, 0.85), pink = Vec(0.98, 0.45, 0.7), teal = Vec(0.1, 0.7, 0.7) }
--- the colours themselves are the teams' (_colours.lua, the lobby's picks); the keys stay the level's team words
-if shared.cb and shared.cb.teamColour then
-  for id in pairs(TEAM_COLOUR) do TEAM_COLOUR[id] = (shared.cb.teamColour(id)) end
-end
+-- each team's main colour by the level's team word (red ... teal: the Ring's bases 5 to 8, G506): the engine's teams
+-- (data/teams.json, the lobby's picks; _colours.lua)
+local TEAM_COLOUR = {}
+for _, id in ipairs(teams.ids()) do TEAM_COLOUR[id] = (shared.cb.teamColour(id)) end
 
 -- A box's size in the world: a quarter turn swaps width and depth. Other
 -- turns are rounded to the nearest quarter (the breakable parts are upright

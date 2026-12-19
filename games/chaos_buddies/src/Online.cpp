@@ -5,6 +5,7 @@
 
 #include "Versus.h"
 #include "TeamColor.h"
+#include "khy/modules/TeamsModule.h"
 
 #include "khy/Application.h"
 #include "khy/DevTools.h"
@@ -186,7 +187,14 @@ void OnlineModule::paintSide(khy::ModelModule& models, khy::ModelModule::Instanc
         chaos::paintColours(models, body, main, trim);
         return;
     }
-    chaos::paintTeam(models, body, blue);
+    glm::vec3 main(0.5f), trim(0.5f); // no lobby: the teams' own colours (data/teams.json, khy::TeamsModule)
+    if (auto* teams = m_app->getModule<khy::TeamsModule>()) teams->coloursOf(blue ? 1 : 0, main, trim);
+    else {
+        const khy::Teams defaults;
+        main = defaults.colour(defaults.teams()[blue ? 1 : 0].main);
+        trim = defaults.colour(defaults.teams()[blue ? 1 : 0].trim);
+    }
+    chaos::paintColours(models, body, main, trim);
 }
 
 glm::vec3 OnlineModule::sideMain(bool blue) const {

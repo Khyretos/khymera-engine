@@ -15,6 +15,7 @@
 #include "khy/modules/LobbyModule.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/ScriptModule.h"
+#include "khy/modules/TeamsModule.h"
 #include "khy/modules/UiModule.h"
 
 #include <algorithm>
@@ -29,25 +30,25 @@
 namespace chaos {
 
 namespace {
-// The colours a player can pick (G153), the team colours first.
-struct Paint { const char* name; glm::vec3 rgb; };
-constexpr Paint kPaints[] = { { "Red", kTeamRed }, { "Blue", kTeamBlue }, { "Green", { 0.2f, 0.72f, 0.3f } },
-                              { "Yellow", { 0.98f, 0.8f, 0.15f } }, { "Orange", { 0.98f, 0.5f, 0.1f } }, { "Purple", { 0.55f, 0.28f, 0.85f } },
-                              { "Pink", { 0.98f, 0.45f, 0.7f } }, { "Teal", { 0.1f, 0.7f, 0.7f } }, { "White", { 0.92f, 0.92f, 0.9f } },
-                              { "Grey", kTeamJoints }, { "Black", { 0.08f, 0.08f, 0.09f } } };
+// The colours a player can pick (G153) and the teams' defaults: the engine's TeamsModule, from data/teams.json (19 Dec:
+// they were this file's own table, TeamColor.h's and two scripts'). The one game's module, set in init.
+const khy::TeamsModule* g_teams = nullptr;
+const khy::Teams& palette() {
+    static const khy::Teams defaults;
+    return g_teams ? g_teams->teams() : defaults;
+}
 std::vector<std::string> colourNames() {
     std::vector<std::string> out;
-    for (const Paint& p : kPaints) out.emplace_back(p.name);
+    for (const khy::TeamColour& c : palette().palette()) out.push_back(c.name);
     return out;
 }
 std::vector<glm::vec3> colourSwatches() {
     std::vector<glm::vec3> out;
-    for (const Paint& p : kPaints) out.push_back(p.rgb);
+    for (const khy::TeamColour& c : palette().palette()) out.push_back(c.rgb);
     return out;
 }
-constexpr int kPaintCount = static_cast<int>(std::size(kPaints));
-constexpr int kGrey = 9, kRed = 0, kBlue = 1, kGreen = 2, kYellow = 3, kOrange = 4, kPurple = 5, kPink = 6, kTeal = 7;
-glm::vec3 paintAt(int i) { return kPaints[static_cast<size_t>(std::clamp(i, 0, static_cast<int>(std::size(kPaints)) - 1))].rgb; }
+int paintCount() { return static_cast<int>(palette().palette().size()); }
+glm::vec3 paintAt(int i) { return palette().colour(i); }
 } // namespace
 
 std::vector<khy::ModuleDependency> VersusModule::dependencies() const {
@@ -55,11 +56,16 @@ std::vector<khy::ModuleDependency> VersusModule::dependencies() const {
              { std::type_index(typeid(khy::LobbyModule)), true, "press A to join" },
              { std::type_index(typeid(starter::PlayerModule)), true, "player 1" },
              { std::type_index(typeid(starter::LocalPlayersModule)), true, "players 2 to 4 and their views (its lobby join is ours)" },
+             { std::type_index(typeid(khy::TeamsModule)), false, "the palette and teams (data/teams.json)" },
              { std::type_index(typeid(khy::ScriptModule)), false, "the cbplayers.* Lua calls" } };
 }
 
 void VersusModule::init(khy::Application& app) {
     m_app = &app;
+    m_teams = app.getModule<khy::TeamsModule>();
+    g_teams = m_teams;
+    // the lobby's picks are the teams' colours (teams.* in Lua, and every body and base painted with them)
+    if (m_teams) m_teams->setPicker([this] { return lobbyPicks(); });
     m_input = app.getModule<khy::InputModule>();
     m_lobby = app.getModule<khy::LobbyModule>();
     m_p1 = app.getModule<starter::PlayerModule>();
@@ -208,7 +214,7 @@ void VersusModule::init(khy::Application& app) {
         }
         keepTeamsApart();
         const auto t = teamPaints();
-        khy::log::get(name())->info("team colours (KHY_OPTION_TEAM_COLOURS): red team {}, blue team {}", kPaints[static_cast<size_t>(t[0][0])].name, kPaints[static_cast<size_t>(t[1][0])].name);
+        khy::log::get(name())->info("team colours (KHY_OPTION_TEAM_COLOURS): red team {}, blue team {}", palette().colourName(t[0][0]), palette().colourName(t[1][0]));
     }
     if (khy::Lobby::Option* r = l.option("reroll")) r->visible = l.option("map") && l.option("map")->value == 2; // a kept Random
     showTitleLine();
@@ -422,27 +428,29 @@ void VersusModule::teamColours(int team, glm::vec3& main, glm::vec3& trim) const
     trim = paintAt(c[1]);
 }
 
-std::array<std::array<int, 2>, VersusModule::kMaxTeams> VersusModule::teamPaints() const {
-    if (m_netPaints) return *m_netPaints; // (online, a joiner: the host's colours, so both PCs paint the same)
-    std::array<std::array<int, 2>, kMaxTeams> t{ { { kRed, kGrey }, { kBlue, kGrey }, { kGreen, kGrey }, { kYellow, kGrey },
-                                                   { kOrange, kGrey }, { kPurple, kGrey }, { kPink, kGrey }, { kTeal, kGrey } } };
+std::vector<std::optional<khy::Teams::Pick>> VersusModule::lobbyPicks() const {
+    std::vector<std::optional<khy::Teams::Pick>> picks(2);
+    if (!m_lobby) return picks;
     khy::Lobby& l = m_lobby->lobby();
     const std::vector<int> seats = l.joinedSeats();
-    auto lookOf = [&](int seat, std::array<int, 2>& out) {
+    auto lookOf = [&](int seat) -> std::optional<khy::Teams::Pick> {
         const std::vector<int>& look = l.seat(seat).look;
-        if (look.size() >= 2) out = { std::clamp(look[0], 0, kPaintCount - 1), std::clamp(look[1], 0, kPaintCount - 1) };
+        if (look.size() < 2) return std::nullopt;
+        return khy::Teams::Pick{ std::clamp(look[0], 0, paintCount() - 1), std::clamp(look[1], 0, paintCount() - 1) };
     };
-    lookOf(seats.empty() ? 0 : seats[0], t[0]);
-    if (seats.size() >= 2) lookOf(seats[1], t[1]);
-    else if (const khy::Lobby::Option* foes = l.option("foes"); foes && foes->value > 0) t[1][0] = std::clamp(foes->value - 1, 0, kPaintCount - 1);
-    // no two teams the same main colour: a later team moves on to the next free one (red's own pick always stands)
-    for (size_t i = 1; i < t.size(); ++i) {
-        auto taken = [&](int c) {
-            for (size_t j = 0; j < i; ++j) if (t[j][0] == c) return true;
-            return false;
-        };
-        for (int n = 0; n < kPaintCount && taken(t[i][0]); ++n) t[i][0] = (t[i][0] + 1) % kPaintCount;
-    }
+    picks[0] = lookOf(seats.empty() ? 0 : seats[0]);
+    if (seats.size() >= 2) picks[1] = lookOf(seats[1]);
+    else if (const khy::Lobby::Option* foes = l.option("foes"); foes && foes->value > 0 && palette().teams().size() >= 2)
+        picks[1] = khy::Teams::Pick{ std::clamp(foes->value - 1, 0, paintCount() - 1), palette().teams()[1].trim };
+    return picks;
+}
+
+std::array<std::array<int, 2>, VersusModule::kMaxTeams> VersusModule::teamPaints() const {
+    // the engine's teams: the lobby's picks (lobbyPicks) over data/teams.json's defaults, no two the same main colour
+    // (red's own pick stands); online, a joiner gets the host's (teams.share / cblobby.setNetTeams)
+    const std::vector<khy::Teams::Pick> now = m_teams ? m_teams->current() : palette().resolve(lobbyPicks());
+    std::array<std::array<int, 2>, kMaxTeams> t{};
+    for (size_t i = 0; i < t.size(); ++i) t[i] = i < now.size() ? now[i] : now.empty() ? khy::Teams::Pick{ 0, 0 } : now.back();
     return t;
 }
 
@@ -460,8 +468,8 @@ void VersusModule::keepTeamsApart() {
     // which way a pick moved (Right = +1): it steps on past the colour the other team has
     auto stepPast = [&](int now, int was, int other) {
         if (now != other) return now;
-        const int dir = (was >= 0 && ((now - was + kPaintCount) % kPaintCount) > kPaintCount / 2) ? -1 : 1;
-        return (now + dir + kPaintCount) % kPaintCount;
+        const int dir = (was >= 0 && ((now - was + paintCount()) % paintCount()) > paintCount() / 2) ? -1 : 1;
+        return (now + dir + paintCount()) % paintCount();
     };
     if (seats.size() >= 2) {
         const int s1 = seats[1];
@@ -554,7 +562,7 @@ void VersusModule::registerLua() {
             lua_setfield(L, -2, "main");
             khy::ScriptVM::pushVec3(L, paintAt(t[i][1]));
             lua_setfield(L, -2, "trim");
-            lua_pushstring(L, kPaints[static_cast<size_t>(t[i][0])].name);
+            lua_pushstring(L, palette().colourName(t[i][0]).c_str());
             lua_setfield(L, -2, "name");
             lua_pushinteger(L, t[i][0]);
             lua_setfield(L, -2, "index");
@@ -567,19 +575,21 @@ void VersusModule::registerLua() {
     // cblobby.setNetTeams({main1, trim1, main2, trim2, ...} | nil): online, a joiner paints with the host's colours (palette
     // indices as cblobby.teams() gives them, team by team; scripts/online.lua). nil goes back to this lobby's own picks.
     vm.registerFunction("cblobby", "setNetTeams", [this](lua_State* L) {
+        // the engine's teams.share under CB's old name
+        if (!m_teams) return 0;
         if (!lua_istable(L, 1)) {
-            m_netPaints.reset();
+            m_teams->setShared(std::nullopt);
             return 0;
         }
-        std::array<std::array<int, 2>, kMaxTeams> t{};
+        std::vector<khy::Teams::Pick> t(static_cast<size_t>(kMaxTeams));
         for (int i = 0; i < kMaxTeams * 2; ++i) {
             lua_rawgeti(L, 1, i + 1);
             const int v = lua_isnumber(L, -1) ? static_cast<int>(lua_tointeger(L, -1)) : -1;
             lua_pop(L, 1);
-            if (v < 0 || v >= kPaintCount) return luaL_error(L, "cblobby.setNetTeams: entry %d is not a colour (0 to %d)", i + 1, kPaintCount - 1);
+            if (v < 0 || v >= paintCount()) return luaL_error(L, "cblobby.setNetTeams: entry %d is not a colour (0 to %d)", i + 1, paintCount() - 1);
             t[static_cast<size_t>(i / 2)][static_cast<size_t>(i % 2)] = v;
         }
-        m_netPaints = t;
+        m_teams->setShared(std::move(t));
         return 0;
     });
     // cblobby.options() -> {room = 0, map = 0, rival = 1, ...}: each lobby row's choice (from 0), for setup.lua

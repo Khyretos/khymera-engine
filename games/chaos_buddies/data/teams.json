@@ -1,0 +1,26 @@
+{
+  "// what": "The teams and the colours a player can pick for them (the engine's teams.*, khy/Teams.h). palette: each colour's name (what the lobby and the feed say) and rgb 0..1, in the lobby's order. teams: each team's id (the level's word for its base) and its colours before anyone picks, by palette name. A team's main colour goes on its people and its base, the trim on the details (the mannequin's joints). Two teams never wear the same main colour: the later one moves on to the next free one. Edit and save: the game takes it within a second.",
+  "palette": [
+    { "name": "Red", "rgb": [0.86, 0.13, 0.11] },
+    { "name": "Blue", "rgb": [0.12, 0.34, 0.92] },
+    { "name": "Green", "rgb": [0.2, 0.72, 0.3] },
+    { "name": "Yellow", "rgb": [0.98, 0.8, 0.15] },
+    { "name": "Orange", "rgb": [0.98, 0.5, 0.1] },
+    { "name": "Purple", "rgb": [0.55, 0.28, 0.85] },
+    { "name": "Pink", "rgb": [0.98, 0.45, 0.7] },
+    { "name": "Teal", "rgb": [0.1, 0.7, 0.7] },
+    { "name": "White", "rgb": [0.92, 0.92, 0.9] },
+    { "name": "Grey", "rgb": [0.22, 0.22, 0.24] },
+    { "name": "Black", "rgb": [0.08, 0.08, 0.09] }
+  ],
+  "teams": [
+    { "id": "red", "main": "Red", "trim": "Grey" },
+    { "id": "blue", "main": "Blue", "trim": "Grey" },
+    { "id": "green", "main": "Green", "trim": "Grey" },
+    { "id": "yellow", "main": "Yellow", "trim": "Grey" },
+    { "id": "orange", "main": "Orange", "trim": "Grey" },
+    { "id": "purple", "main": "Purple", "trim": "Grey" },
+    { "id": "pink", "main": "Pink", "trim": "Grey" },
+    { "id": "teal", "main": "Teal", "trim": "Grey" }
+  ]
+}
