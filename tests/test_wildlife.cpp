@@ -424,26 +424,38 @@ TEST(Wildlife, TheShippedAnimalsAreTheFarmOnes) {
 // brings them out again; a storm counts whatever the rain; the off-switch (KHY_OPTION_WILD_WEATHER=off) changes nothing.
 TEST(Wildlife, RainSendsThemToShelter) {
     const WildManifest m = manifest();
-    Wildlife w;
-    w.setKinds(kindsFor(m), m);
-    w.setGround(hills);
-    w.populate(makeWildEdge(m, 105.0f, 8), 8, 13.0f);
-    auto run = [&w](float seconds) {
-        for (const float t : khy::stepsBelow<float>(0.0f, seconds, 0.1f)) w.step(0.1f, 13.0f + t / 3600.0f, {});
+    // Two copies of the same wild (one seed): one stays dry, the other gets the rain, and they are compared at the
+    // same moment. (BUILD g1221: compared with itself a minute earlier, the wet one had also grown 3 minutes hungrier,
+    // hunger 1/240 a second: everyone starving went out to graze, the burrowers too, and rain looked like it did the
+    // opposite.)
+    Wildlife w, dryTwin;
+    for (Wildlife* x : { &w, &dryTwin }) {
+        x->setKinds(kindsFor(m), m);
+        x->setGround(hills);
+        x->populate(makeWildEdge(m, 105.0f, 8), 8, 13.0f);
+    }
+    float clock = 0.0f;
+    auto run = [&w, &dryTwin, &clock](float seconds) {
+        for (const float t : khy::stepsBelow<float>(0.0f, seconds, 0.1f)) {
+            const float hour = 13.0f + (clock + t) / 3600.0f;
+            w.step(0.1f, hour, {});
+            dryTwin.step(0.1f, hour, {});
+        }
+        clock += seconds;
     };
     struct Look {
         int grown = 0, outOfRain = 0, sheltering = 0, ignoring = 0, hidden = 0, cows = 0, cowsLow = 0;
         float home = 0.0f; // mean metres from the den of the grown ones that shelter
     };
-    auto look = [&w, &m]() {
+    auto look = [&m](Wildlife& x) {
         Look l;
         int homes = 0;
-        for (const Wildlife::Animal& a : w.animals()) {
+        for (const Wildlife::Animal& a : x.animals()) {
             if (a.dead) continue;
-            const khy::ai::Agent* ag = w.ai().agent(a.id);
+            const khy::ai::Agent* ag = x.ai().agent(a.id);
             if (!ag) continue;
             const WildSpeciesDef& d = m.species[static_cast<size_t>(a.kind)];
-            const std::string act = w.ai().actionName(a.id);
+            const std::string act = x.ai().actionName(a.id);
             const bool rainAct = act == "shelter" || act == "huddle";
             l.sheltering += rainAct;
             l.hidden += a.hidden;
@@ -468,15 +480,22 @@ TEST(Wildlife, RainSendsThemToShelter) {
     };
     // The species file says who does what: the beaver ignores it, cows huddle, rabbits burrow, deer shelter.
     for (const WildSpeciesDef& d : m.species) {
-        if (d.id == "beaver" || d.id == "goose") EXPECT_EQ(d.rain, WildSpeciesDef::Rain::Ignore) << d.id;
-        if (d.id == "cow") EXPECT_EQ(d.rain, WildSpeciesDef::Rain::Huddle);
-        if (d.id == "rabbit") EXPECT_EQ(d.rain, WildSpeciesDef::Rain::Burrow);
-        if (d.id == "deer") EXPECT_EQ(d.rain, WildSpeciesDef::Rain::Shelter);
+        if (d.id == "beaver" || d.id == "goose") {
+            EXPECT_EQ(d.rain, WildSpeciesDef::Rain::Ignore) << d.id;
+        }
+        if (d.id == "cow") {
+            EXPECT_EQ(d.rain, WildSpeciesDef::Rain::Huddle);
+        }
+        if (d.id == "rabbit") {
+            EXPECT_EQ(d.rain, WildSpeciesDef::Rain::Burrow);
+        }
+        if (d.id == "deer") {
+            EXPECT_EQ(d.rain, WildSpeciesDef::Rain::Shelter);
+        }
     }
 
-    run(60.0f);
-    const Look dry = look();
-    EXPECT_EQ(dry.sheltering, 0) << "no rain, no sheltering";
+    run(20.0f);
+    EXPECT_EQ(look(w).sheltering, 0) << "no rain, no sheltering";
     EXPECT_FALSE(w.sheltering());
 
     w.setWeather(0.3f, false); // a drizzle: nothing yet
@@ -486,8 +505,9 @@ TEST(Wildlife, RainSendsThemToShelter) {
     EXPECT_FLOAT_EQ(w.rainFelt(), 0.75f);
     ASSERT_FALSE(w.chronicle().empty());
     EXPECT_NE(w.chronicle().front().find("shelter"), std::string::npos) << w.chronicle().front();
-    run(180.0f);
-    const Look wet = look();
+    run(45.0f); // long enough to walk home; at 65 s hunger is at most 0.77, under the 0.85 that sends a starving one out
+    const Look wet = look(w), dry = look(dryTwin);
+    EXPECT_EQ(dry.sheltering, 0) << "the dry twin: no rain, no sheltering";
     std::printf("[ wildlife ] dry: %d of %d grown out of the rain, %.0f m from their dens, %d underground; rain: %d of %d, %.0f m, %d underground, %d of %d cows lying low\n",
                 dry.outOfRain, dry.grown, static_cast<double>(dry.home), dry.hidden, wet.outOfRain, wet.grown, static_cast<double>(wet.home), wet.hidden,
                 wet.cowsLow, wet.cows);
@@ -513,7 +533,7 @@ TEST(Wildlife, RainSendsThemToShelter) {
     EXPECT_FALSE(w.sheltering());
     EXPECT_NE(w.chronicle().front().find("come out"), std::string::npos) << w.chronicle().front();
     run(30.0f);
-    EXPECT_EQ(look().sheltering, 0) << "the rain is over";
+    EXPECT_EQ(look(w).sheltering, 0) << "the rain is over";
 
     // A storm is a storm however light its rain.
     w.setWeather(0.0f, true);
@@ -528,9 +548,13 @@ TEST(Wildlife, RainSendsThemToShelter) {
     off.populate(makeWildEdge(m, 105.0f, 8), 8, 13.0f);
     off.setWeather(1.0f, true);
     EXPECT_FALSE(off.sheltering());
-    for (const WildSpeciesDef& d : m.species)
-        if (const khy::ai::Species* s = off.ai().species(d.id))
-            for (const khy::ai::UtilityAction& a : s->actions) EXPECT_TRUE(a.name != "shelter" && a.name != "huddle") << d.id;
+    for (const WildSpeciesDef& d : m.species) {
+        if (const khy::ai::Species* s = off.ai().species(d.id)) {
+            for (const khy::ai::UtilityAction& a : s->actions) {
+                EXPECT_TRUE(a.name != "shelter" && a.name != "huddle") << d.id;
+            }
+        }
+    }
     // A species file with a wrong rain is an error.
     const std::string bad = (khy_test::tempRoot() / "khy_wild_bad_rain.json").string();
     {
