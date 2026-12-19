@@ -13,7 +13,7 @@ doc: |
 page: docs/SCRIPTING.md
 functions:
 - name: load
-  tip: A data file as a table (the same table on every call, kept up to date when the file changes), or nil, why.
+  tip: A data file as a table (the same one every call, kept up to date), or nil, why.
   doc: |
     Reads data/<name>.json (or .yml or .yaml: the newest when there are several). The first call in a round reads
     the file; later calls give the same table. A name is letters, digits, _ and -, in parts split by / ("balance",

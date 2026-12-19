@@ -26,7 +26,7 @@
   args: []
 - name: DataChanged
   side: both
-  tip: A data file a script loaded (data.load) changed on disk; its table already holds the new contents.
+  tip: A loaded data file changed on disk; its table already holds the new contents.
   doc: "Fires after a loaded data file changed (the editor's Data panel, a text editor, a merge) and its table took the new contents in place. Rebuild here what was built from it (a level, a shop). Developer builds watch the files; a shipped game's files do not change."
   args: [{name: name, type: string, doc: "The data name (as data.load took it)"}]
 - name: ConsoleFlag

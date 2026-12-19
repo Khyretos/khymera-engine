@@ -9526,7 +9526,7 @@
    "name": "cb",
    "module": "",
    "tip": "Chaos Buddies match data and restart",
-   "doc": "Two helpers of the Chaos Buddies game: its tunable data files and the match restart. A game table, not the engine: since 19 Dec restart, match and setup are the engine's khy.restart, khy.restarts and khy.keep.",
+   "doc": "Two helpers of the Chaos Buddies game: its tunable data files and the match restart. A game table, not the engine: since 19 Dec each is the engine's data.load, khy.restart, khy.restarts or khy.keep under its old name.",
    "functions": [
     {
      "id": "lua:cb.data",
@@ -9534,7 +9534,7 @@
      "qualified": "cb.data",
      "signature": "cb.data(name) -> data, why",
      "tip": "Loads data/<name>.json (and its variants) from the game folder as a table.",
-     "doc": "Chaos Buddies keeps its numbers (match, items, crates) in data files so they can be tuned without code. Gives nil and why when the file is missing or broken; the name is lower-case letters, digits and _.\n",
+     "doc": "Chaos Buddies keeps its numbers (match, items, crates) in data files so they can be tuned without code. It is the engine's data.load: the same table all round, kept up to date when the file changes; nil and why when the file is missing or broken.\n",
      "params": [
       {
        "name": "name",
@@ -9556,7 +9556,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/ChaosData.cpp:30"
+      "games/chaos_buddies/src/ChaosData.cpp:29"
      ],
      "stability": "experimental",
      "examples": [
@@ -9583,7 +9583,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/ChaosData.cpp:53"
+      "games/chaos_buddies/src/ChaosData.cpp:46"
      ],
      "stability": "experimental",
      "examples": [
@@ -9616,7 +9616,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/ChaosData.cpp:47"
+      "games/chaos_buddies/src/ChaosData.cpp:40"
      ],
      "stability": "experimental",
      "examples": [
@@ -9670,7 +9670,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/chaos_buddies/src/ChaosData.cpp:58"
+      "games/chaos_buddies/src/ChaosData.cpp:51"
      ],
      "stability": "experimental",
      "examples": [
@@ -14903,7 +14903,7 @@
      "name": "load",
      "qualified": "data.load",
      "signature": "data.load(name) -> t, why",
-     "tip": "A data file as a table (the same table on every call, kept up to date when the file changes), or nil, why.",
+     "tip": "A data file as a table (the same one every call, kept up to date), or nil, why.",
      "doc": "Reads data/<name>.json (or .yml or .yaml: the newest when there are several). The first call in a round reads\nthe file; later calls give the same table. A name is letters, digits, _ and -, in parts split by / (\"balance\",\n\"kd/tools\"). A missing or broken file, or one that is not an object or a list, gives nil and why.\n",
      "params": [
       {
@@ -47342,7 +47342,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_data.lua",
-       "line": 23
+       "line": 24
       },
       {
        "path": "games/chaos_buddies/scripts/_knock.lua",
@@ -56584,7 +56584,7 @@
    "id": "lua-hook:DataChanged",
    "name": "DataChanged",
    "side": "both",
-   "tip": "A data file a script loaded (data.load) changed on disk; its table already holds the new contents.",
+   "tip": "A loaded data file changed on disk; its table already holds the new contents.",
    "doc": "Fires after a loaded data file changed (the editor's Data panel, a text editor, a merge) and its table took the new contents in place. Rebuild here what was built from it (a level, a shop). Developer builds watch the files; a shipped game's files do not change.",
    "args": [
     {
