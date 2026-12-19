@@ -33,6 +33,7 @@ bool RigidBreakables::snapshot(ObjectId id, Snapshot& out, bool keepJointIds) co
         b.position = glm::vec3(t[3]);
         b.rotation = glm::normalize(glm::quat_cast(glm::mat3(t)));
         b.fixed = p.fixed;
+        b.asBuilt = p.asBuilt;
         out.bodies.push_back(std::move(b));
     }
     for (const Object::Joint& j : o.joints) {
@@ -128,8 +129,9 @@ RigidBreakables::ObjectId RigidBreakables::restore(const Snapshot& s, const glm:
             }
             return fail("the physics world is full");
         }
-        if (b.chunks.size() == 1 && !b.fixed) ++m_debris;
         o.bodies.push_back({ body, b.chunks, m_time, b.fixed });
+        o.bodies.back().asBuilt = b.asBuilt;
+        if (countsAsDebris(o.bodies.back())) ++m_debris;
         o.bodies.back().rubble = m_world.isDebris(body);
         m_owner[body] = id;
     }

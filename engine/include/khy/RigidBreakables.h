@@ -90,6 +90,9 @@ public:
         // "real hits only", G480). 0 = every reported touch counts.
         float minHitSpeed = 0.0f;
         float armAfterSeconds = 0.5f;// settle after being placed before it can break
+        // G450: its single pieces are debris from the start (crumbs a break let go, ScriptBreakables::crumble): counted and
+        // trimmed by maxDebris. false: a single part as built (a box, a shed's roof sheet) is never counted or trimmed.
+        bool debris = false;
         float kick = 0.6f;           // share of a breaking hit by a moving body given to the pieces it struck (at most its speed)
         // Share of its approach speed a moving body keeps when what it hit
         // breaks (a car through a shop window, a ball through glass). The
@@ -576,6 +579,8 @@ public:
             glm::vec3 position{0.0f};
             glm::quat rotation{1.0f, 0.0f, 0.0f, 0.0f};
             bool fixed = false;
+            // G450: a part as built (Piece::asBuilt), not debris: a saved wreck's standing shed keeps its roof under the cap.
+            bool asBuilt = false;
         };
         std::vector<Body> bodies;
         // The joints still holding (JointInfo::id and object are not kept) and the root bonds each adds strength to.
@@ -754,7 +759,12 @@ private:
         float lain = 0.0f;   // s it has lain still as rubble (Options::solidAfter)
         uint8_t hangWakes = 0; // times woken with nothing under it (supportedSleep)
         double hangWokeAt = 0.0; // m_time it was last woken so (after 3, it waits 10 s before the count starts again)
+        // G450: a part that was its own body when the object was made (a shed's roof sheet, a box): part of what was built,
+        // so never counted in maxDebris nor trimmed by it. Pieces a break made are debris.
+        bool asBuilt = false;
     };
+    // G450: a single loose piece a break made, the kind maxDebris counts and trims.
+    static bool countsAsDebris(const Piece& p) { return p.chunks.size() == 1 && !p.fixed && !p.asBuilt; }
     // A number no other object of any RigidBreakables has had (makeBody's hull keys).
     static uint64_t nextHullSerial();
     // One breakable: its fracture, options, bodies and the stress and landing state.

@@ -596,8 +596,9 @@ RigidBreakables::ObjectId RigidBreakables::add(RigidFracture fracture, const glm
             for (const Piece& p : o.bodies) m_world.remove(p.body);
             return 0;
         }
-        if (group.size() == 1 && !fixed) ++m_debris;
         o.bodies.push_back({ b, std::move(group), m_time, fixed });
+        o.bodies.back().asBuilt = !options.debris; // G450: part of what was built, not debris (a shed lost its roof to the cap)
+        if (countsAsDebris(o.bodies.back())) ++m_debris;
         o.bodies.back().rubble = m_world.isDebris(b);
         m_owner[b] = id;
     }
@@ -611,7 +612,7 @@ void RigidBreakables::remove(ObjectId id) {
     auto it = m_objects.find(id);
     if (it == m_objects.end()) return;
     for (const Piece& p : it->second.bodies) {
-        if (p.chunks.size() == 1 && !p.fixed && m_debris) --m_debris;
+        if (countsAsDebris(p) && m_debris) --m_debris;
         m_owner.erase(p.body);
         m_world.remove(p.body);
     }
@@ -863,7 +864,7 @@ bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec
         vel[g] = m_world.pointVelocity(old.body, glm::vec3(toWorld * glm::vec4(o.fracture.centreOf(groups[g]), 1.0f)));
     m_owner.erase(old.body);
     m_world.removeWithoutWaking(old.body); // its pieces take its place
-    if (old.chunks.size() == 1 && !old.fixed && m_debris) --m_debris;
+    if (countsAsDebris(old) && m_debris) --m_debris;
     o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(index));
     // The group whose centre is nearest the hit took it: give it its share. Steel (Material::bend) held by the world
     // can't move, so the nearest part of it that can takes the push (a beam hit by its post bends away from the post,
@@ -1614,7 +1615,7 @@ void RigidBreakables::removeFallen() {
                 ++b;
                 continue;
             }
-            if (p.chunks.size() == 1 && m_debris > 0) --m_debris;
+            if (countsAsDebris(p) && m_debris > 0) --m_debris;
             m_owner.erase(p.body);
             m_world.remove(p.body);
             o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(b));
@@ -2164,7 +2165,7 @@ size_t RigidBreakables::shatter(ObjectId id, const glm::vec3& dir, float push) {
         const glm::vec3 spin = m_world.angularVelocity(p.body);
         m_owner.erase(p.body);
         m_world.removeWithoutWaking(p.body); // its pieces take its place
-        if (p.chunks.size() == 1 && !p.fixed && m_debris) --m_debris;
+        if (countsAsDebris(p) && m_debris) --m_debris;
         for (size_t k = 0; k < p.chunks.size(); ++k) {
             const std::vector<uint32_t> one{ p.chunks[k] };
             const BodyId b = makeBody(o, one, pos, rot, vel[k] + dir * push, p.fixed ? glm::vec3(0.0f) : spin, false);
@@ -2224,7 +2225,7 @@ size_t RigidBreakables::takeChunks(ObjectId id, const std::vector<uint32_t>& chu
         const BodyId alone = bodyOf(id, chunk);
         for (size_t b = 0; b < o.bodies.size(); ++b)
             if (o.bodies[b].body == alone) {
-                if (o.bodies[b].chunks.size() == 1 && !o.bodies[b].fixed && m_debris) --m_debris;
+                if (countsAsDebris(o.bodies[b]) && m_debris) --m_debris;
                 m_owner.erase(alone);
                 m_world.remove(alone);
                 o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(b));
@@ -2272,7 +2273,7 @@ size_t RigidBreakables::pulverize(const glm::vec3& worldPoint, float radius, siz
                 continue;
             }
             if (where) where->push_back(at);
-            if (p.chunks.size() == 1 && !p.fixed && m_debris) --m_debris;
+            if (countsAsDebris(p) && m_debris) --m_debris;
             m_owner.erase(p.body);
             m_world.remove(p.body);
             o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(b));
@@ -2302,7 +2303,7 @@ void RigidBreakables::trimDebris() {
                 bool bestResting = false;
                 for (size_t b = 0; b < o.bodies.size(); ++b) {
                     const Piece& p = o.bodies[b];
-                    if (p.chunks.size() != 1 || p.fixed) continue;
+                    if (!countsAsDebris(p)) continue;
                     const bool resting = !m_world.isActive(p.body);
                     if (best == o.bodies.size() || (resting && !bestResting) || (resting == bestResting && p.born < bestBorn)) {
                         best = b;
@@ -2332,7 +2333,7 @@ void RigidBreakables::trimDebris() {
         for (auto& [id, o] : m_objects)
             for (size_t b = 0; b < o.bodies.size(); ++b) {
                 const Piece& p = o.bodies[b];
-                if (p.chunks.size() != 1 || p.fixed) continue;
+                if (!countsAsDebris(p)) continue;
                 const bool resting = !m_world.isActive(p.body);
                 if ((resting && !bestResting) || (resting == bestResting && p.born < bestBorn)) {
                     bestObject = id;

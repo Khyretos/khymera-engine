@@ -378,6 +378,41 @@ TEST(RigidBreakables, ABlastBreaksAndTheDebrisBudgetHolds) {
     EXPECT_EQ(br.debrisCount(), 0u);
 }
 
+// G450 (BUILD phone af7acf059, cap 250): the cap took the oldest single bodies at rest, and the oldest were a shed's roof
+// sheets, single parts since it was built: the shed lost its roof to a house's rubble. Only pieces a break made count.
+TEST(RigidBreakables, TheDebrisBudgetTakesOnlyWhatABreakMadeNeverAPartAsBuilt) {
+    khy::RigidWorld w(single());
+    ground(w);
+    khy::RigidBreakables br(w);
+    br.maxDebris = 4;
+    khy::RigidBreakables::Options o;
+    o.strength = 50.0f;
+    // A "shed" of loose parts as built: every piece its own body from the start, far from the blast.
+    khy::RigidFracture loose = slab(glm::vec3(1.0f, 0.4f, 0.2f), 0.05f, 0.2f, 3);
+    loose.bonds.clear();
+    loose.bondsOfChunk.assign(loose.chunks.size(), {});
+    const size_t parts = loose.chunks.size();
+    ASSERT_GT(parts, 4u);
+    const auto shed = br.add(loose, glm::vec3(8.0f, 0.21f, 0.0f), glm::quat(1, 0, 0, 0), o);
+    EXPECT_EQ(br.debrisCount(), 0u) << "parts as built are not debris";
+    const auto wall = br.add(slab(glm::vec3(1.0f, 1.0f, 0.2f), 0.05f, 0.2f, 2), glm::vec3(0.0f, 0.51f, 0.0f), glm::quat(1, 0, 0, 0), o);
+    run(w, br, 30);
+    EXPECT_GT(br.blast(glm::vec3(0.0f, 0.5f, 0.0f), 500.0f, 2.0f), 0u);
+    run(w, br, 60);
+    EXPECT_LE(br.debrisCount(), 4u);
+    for (uint32_t c = 0; c < parts; ++c) EXPECT_TRUE(br.chunkPresent(shed, c)) << "the shed keeps part " << c;
+    size_t present = 0;
+    for (uint32_t c = 0; c < br.fracture(wall)->chunks.size(); ++c) present += br.chunkPresent(wall, c);
+    EXPECT_LT(present, br.fracture(wall)->chunks.size()) << "the wall's own pieces were trimmed";
+    // Crumbs let go as their own object (Options::debris) count from the start.
+    khy::RigidBreakables::Options crumbs = o;
+    crumbs.debris = true;
+    br.add(loose, glm::vec3(-8.0f, 0.21f, 0.0f), glm::quat(1, 0, 0, 0), crumbs);
+    run(w, br, 2);
+    EXPECT_LE(br.debrisCount(), 4u) << "the budget holds with them too";
+    for (uint32_t c = 0; c < parts; ++c) EXPECT_TRUE(br.chunkPresent(shed, c)) << "and the shed still keeps part " << c;
+}
+
 TEST(ScriptBreakables, ABallRollsAsABallAndAStoneOneBreaksOnAHardLanding) {
     // G384: breakable.ball on Jolt, as on FEMFX: round (it rolls down a slope a box would slide or stop on), iron
     // unless told, and a stone one dropped hard comes apart.

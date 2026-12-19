@@ -3020,6 +3020,7 @@ constexpr ApiEntry kEntries[] = {
     { "countHairShadow", "void countHairShadow(uint64_t strands, uint64_t segments, uint64_t fullSegments)", "Adds one cascade's hair to this frame's count (HairRenderer::drawShadow).", "khy/Application.h" },
     { "countIn", "size_t countIn(StateId s) const", "How many machines have `s` active right now.", "khy/StateMachine.h" },
     { "Counts", "struct alloc::Counts", "A count of allocations and their bytes.", "khy/Profiler.h" },
+    { "countsAsDebris", "static bool countsAsDebris(const Piece& p) { return p.chunks.size() == 1 && !p.fixed && !p.asBuilt; }", "G450: a single loose piece a break made, the kind maxDebris counts and trims.", "khy/RigidBreakables.h" },
     { "countsGameTime", "bool countsGameTime() const { return m_gameClock; }", "True once a frame came with the game's clock (beginFrame's gameStep > 0).", "khy/BenchRecorder.h" },
     { "countVectorSources", "static void countVectorSources(bool on)", "Turns the per-line count on or off (off by default: a lua_getinfo per vector while on).", "khy/ScriptVM.h" },
     { "covered", "bool covered() const { return m_covered; }", "Whether a menu covers the game (setCovered): no sign is placed then.", "khy/WorldSigns.h" },

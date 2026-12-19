@@ -239,8 +239,11 @@ json snapshotJson(const RigidBreakables::Snapshot& s) {
     j["options"] = optionsJson(s.options);
     j["fracture"] = fractureJson(s.fracture);
     json bodies = json::array();
-    for (const RigidBreakables::Snapshot::Body& b : s.bodies)
-        bodies.push_back({ { "chunks", pack(b.chunks) }, { "pos", vec(b.position) }, { "rot", vec(b.rotation) }, { "fixed", b.fixed } });
+    for (const RigidBreakables::Snapshot::Body& b : s.bodies) {
+        json bj = { { "chunks", pack(b.chunks) }, { "pos", vec(b.position) }, { "rot", vec(b.rotation) }, { "fixed", b.fixed } };
+        if (b.asBuilt) bj["built"] = true; // G450: a part as built (older files: every single piece counted as debris)
+        bodies.push_back(std::move(bj));
+    }
     j["bodies"] = std::move(bodies);
     json joints = json::array();
     for (size_t i = 0; i < s.joints.size(); ++i) {
@@ -286,6 +289,7 @@ bool snapshotOf(const json& j, RigidBreakables::Snapshot& s, std::string& why) {
         b.position = vec3Of(bj, "pos");
         b.rotation = quatOf(bj, "rot");
         b.fixed = bj.value("fixed", false);
+        b.asBuilt = bj.value("built", false);
         s.bodies.push_back(std::move(b));
     }
     if (j.contains("joints") && j["joints"].is_array())

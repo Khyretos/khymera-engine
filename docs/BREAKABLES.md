@@ -164,7 +164,9 @@ the area they share), and each bond's health. `khy::RigidBreakables`
    across, it is solid: characters stand on it and step over it, rays
    and pick-ups see it (Kees 2026-11-24; tests/test_rigid_breakables.cpp
    "RubbleAtRestIsSolidToCharactersAndRays"). Gravel stays walk-through.
-   Past `maxDebris` (600) the oldest resting one is removed.
+   Past `maxDebris` (600; the phone's settings 250) the oldest resting one is removed. Only
+   pieces a break made count: a part that was its own body when it was built (a shed's
+   roof sheet, a box) is never counted or removed (G450).
 
 Strengths per material, N s per m² of bond: glass 120, ceramic 250, wood
 400, stone 1500; metal doesn't break. Same cut, same hits: the same

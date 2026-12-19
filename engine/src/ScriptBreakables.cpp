@@ -1847,6 +1847,7 @@ uint32_t ScriptBreakables::crumble(uint32_t id, uint32_t chunk, float pieceSize,
     const size_t count = pieces.chunks.size();
     RigidBreakables::Options o;
     o.armAfterSeconds = 0.0f;
+    o.debris = true; // G450: crumbs of a break count against the live-piece cap
     const uint32_t made = m_rigid.add(std::move(pieces), glm::vec3(m[3]), glm::quat_cast(glm::mat3(m)), o, vel);
     if (!made) return 0;
     m_rigid.passOnBurst(body, id, made);
