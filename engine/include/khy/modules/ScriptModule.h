@@ -1173,7 +1173,7 @@ private:
     struct PlacedLight {
         int slot;
         std::string source, key;
-        std::string group; // light.point's group="..." (the editor's Put in group, saved under key, wins)
+        std::string group{}; // light.point's group="..." (the editor's Put in group, saved under key, wins)
         glm::vec3 at{ 0.0f };
         bool baked = false, driven = false;
     };

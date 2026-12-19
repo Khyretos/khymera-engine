@@ -123,8 +123,12 @@ TEST(Hlod, FlatColoursTakeEachTrianglesOwnTexelSoAPaletteKeepsItsColours) {
         EXPECT_TRUE(r.model.materials[m.material].albedoTexture.empty());
         EXPECT_EQ(m.indices.size(), 16u * 3u);
         for (const khy::ModelVertex& v : m.vertices) {
-            if (c.r > 0.9f) EXPECT_LE(v.position.x, 2.0f) << "red is the left half";
-            if (c.b > 0.9f) EXPECT_GE(v.position.x, 2.0f) << "blue is the right half";
+            if (c.r > 0.9f) {
+                EXPECT_LE(v.position.x, 2.0f) << "red is the left half";
+            }
+            if (c.b > 0.9f) {
+                EXPECT_GE(v.position.x, 2.0f) << "blue is the right half";
+            }
         }
         red = red || (c.r > 0.9f && c.b < 0.1f);
         blue = blue || (c.b > 0.9f && c.r < 0.1f);
