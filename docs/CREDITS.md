@@ -5186,6 +5186,7 @@ include "khy/ui/Ring.h"
 - `engine/src/DungeonRules.cpp`: see `khy/DungeonRules.h`
 - `engine/src/EditorShell.cpp`: see `khy/EditorShell.h`
 - `engine/src/EnemyBrain.cpp`: see `khy/EnemyBrain.h`
+- `engine/src/EngineKinds.cpp`: see `khy/ToneMap.h`
 - `engine/src/EngineSettings.cpp`: see `khy/Smaa.h`
 - `engine/src/FaceRig.cpp`: see `khy/FaceRig.h`
 - `engine/src/FluidSpray.cpp`: see `khy/FluidSpray.h`

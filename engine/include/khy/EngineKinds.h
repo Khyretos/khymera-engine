@@ -16,6 +16,7 @@ namespace khy {
 struct Camera;
 struct Light;
 struct LightPortal;
+struct Lighting;
 class LightProbeGrid;
 struct MaterialInfo;
 struct ModelData;
@@ -67,6 +68,14 @@ bool setBodySurfaceValue(RigidWorld::Surface& surface, std::string_view field, c
 FieldDesc bodyLayerChoice(const std::vector<std::string>& layerNames);
 // The layers in `bits` by name: "every layer", "nothing", or "ground, players" (a layer without a name is "layer N").
 std::string layerListText(uint32_t bits, const std::vector<std::string>& layerNames);
+
+// The scene's exposure, tone curve and ambient colour (Application::lighting, G696), live: the game's code sets them
+// again when it runs (a mood's exposure is the mood's: moodKind).
+const KindDesc& sceneToneKind();
+// The lighting's value of `field`; an empty string for a name sceneToneKind() doesn't describe.
+Value sceneToneValue(const Lighting& lighting, std::string_view field);
+// Sets the lighting's `field` to `value` made to fit. False: no such field, or it can't fit.
+bool setSceneToneValue(Lighting& lighting, std::string_view field, const Value& value);
 
 // A model file's numbers (G696), read only: meshes, triangles at full detail, materials, bones and clips.
 const KindDesc& modelFileKind();

@@ -12,6 +12,7 @@
 #include "khy/Mood.h"
 #include "khy/PartSync.h"
 #include "khy/Parts.h"
+#include "khy/ToneMap.h"
 
 #include <algorithm>
 #include <gtest/gtest.h>
@@ -478,6 +479,46 @@ TEST(EngineKinds, AModelFilesNumbersAreDescribedAndReadOnly) {
     EXPECT_EQ(clips.name, "Clips");
     EXPECT_EQ(clips.kind, khy::editor::PropKind::Int);
     EXPECT_FALSE(clips.editable());
+}
+
+// G696: the Inspector's exposure, tone curve and ambient colour rows come from a description.
+TEST(EngineKinds, TheScenesToneAndAmbientAreDescribedAndChangeTheLighting) {
+    using namespace khy::parts;
+    khy::Lighting lighting;
+    EXPECT_DOUBLE_EQ(std::get<double>(sceneToneValue(lighting, "exposure")), 1.0);
+    EXPECT_EQ(std::get<std::string>(sceneToneValue(lighting, "toneCurve")), "AgX");
+    EXPECT_EQ(std::get<glm::vec3>(sceneToneValue(lighting, "ambient")), lighting.ambientColor);
+    EXPECT_TRUE(setSceneToneValue(lighting, "toneCurve", std::string("Reinhard")));
+    EXPECT_EQ(lighting.toneMapper, khy::ToneMapper::Reinhard);
+    EXPECT_TRUE(setSceneToneValue(lighting, "toneCurve", int64_t(1))) << "an Enum takes its number too";
+    EXPECT_EQ(lighting.toneMapper, khy::ToneMapper::ACES);
+    EXPECT_FALSE(setSceneToneValue(lighting, "toneCurve", std::string("Filmic"))) << "not a curve the engine has";
+    EXPECT_TRUE(setSceneToneValue(lighting, "exposure", 20.0));
+    EXPECT_FLOAT_EQ(lighting.exposure, 8.0f) << "kept to 0.05..8";
+    EXPECT_TRUE(setSceneToneValue(lighting, "ambient", glm::vec3(0.2f, 0.3f, 2.0f)));
+    EXPECT_EQ(lighting.ambientColor, glm::vec3(0.2f, 0.3f, 1.0f)) << "a colour keeps to 0..1";
+    EXPECT_FALSE(setSceneToneValue(lighting, "fog", 1.0));
+    EXPECT_EQ(std::get<std::string>(sceneToneValue(lighting, "fog")), "");
+
+    // The rows as the Inspector had them by hand: same names, section, list and resets.
+    const KindDesc& k = sceneToneKind();
+    const khy::editor::Prop curve = khy::editor::fieldProp(k.fields[size_t(k.find("toneCurve"))], "x", [] { return khy::editor::PropValue(0); },
+                                                           [](const khy::editor::PropValue&) {}, "");
+    EXPECT_EQ(curve.section, "Exposure and tone");
+    EXPECT_EQ(curve.name, "Tone curve");
+    EXPECT_EQ(curve.choices, (std::vector<std::string>{ "AgX", "ACES", "Reinhard", "None" })) << "ToneMapper's order";
+    ASSERT_TRUE(curve.reset.has_value());
+    EXPECT_EQ(std::get<int>(*curve.reset), 0);
+    const khy::editor::Prop exposure = khy::editor::fieldProp(k.fields[size_t(k.find("exposure"))], "x", [] { return khy::editor::PropValue(1.0f); },
+                                                              [](const khy::editor::PropValue&) {}, "");
+    EXPECT_FLOAT_EQ(exposure.min, 0.05f);
+    EXPECT_FLOAT_EQ(exposure.max, 8.0f);
+    EXPECT_FLOAT_EQ(exposure.speed, 0.01f);
+    EXPECT_FLOAT_EQ(std::get<float>(*exposure.reset), 1.0f);
+    const khy::editor::Prop ambient = khy::editor::fieldProp(k.fields[size_t(k.find("ambient"))], "x", [] { return khy::editor::PropValue(glm::vec3(0.15f)); },
+                                                             [](const khy::editor::PropValue&) {}, "");
+    EXPECT_EQ(ambient.name, "Ambient (no sky)");
+    EXPECT_EQ(ambient.kind, khy::editor::PropKind::Colour);
 }
 
 TEST(EngineKinds, AnInspectorRowIsMadeFromAFieldDescription) {

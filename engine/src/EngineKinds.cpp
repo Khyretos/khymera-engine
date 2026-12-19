@@ -1,3 +1,4 @@
+// Credit: see khy/ToneMap.h (the tone curve names).
 #include "khy/EngineKinds.h"
 
 #include "khy/Application.h"
@@ -9,6 +10,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <iterator>
 
 namespace khy::parts {
 
@@ -358,6 +360,61 @@ bool setBodySurfaceValue(RigidWorld::Surface& surface, std::string_view field, c
     else if (field == "bounce") surface.restitution = num(v);
     else if (field == "layer") surface.layers = 1u << uint32_t(std::get<int64_t>(v));
     else surface.material = uint32_t(std::get<int64_t>(v));
+    return true;
+}
+
+// ---- the scene's exposure, tone curve and ambient colour (G696: the Inspector wrote these rows by hand)
+
+namespace {
+constexpr const char* kToneCurves[] = { "AgX", "ACES", "Reinhard", "None" }; // ToneMapper's order
+} // namespace
+
+const KindDesc& sceneToneKind() {
+    static const KindDesc kind = [] {
+        using FT = FieldType;
+        const Lighting d;
+        KindDesc k;
+        k.name = "sceneTone";
+        k.tip = "How the scene's light becomes screen colour: exposure, the tone curve and the light where there is no sky.";
+        FieldDesc curve = described("toneCurve", "Tone curve", FT::Enum, std::string(kToneCurves[size_t(d.toneMapper)]),
+                                    "How scene light becomes screen colour. AgX keeps bright colours from going flat.", 0.0, 0.0, "", 0.0,
+                                    "Exposure and tone");
+        curve.options.assign(std::begin(kToneCurves), std::end(kToneCurves));
+        k.fields = {
+            described("exposure", "Exposure", FT::Float, double(d.exposure), "Overall brightness before the tone curve. 1 is neutral.", 0.05, 8.0, "",
+                      0.01, "Exposure and tone"),
+            curve,
+            described("ambient", "Ambient (no sky)", FT::Colour, d.ambientColor, "The light everything gets when there is no sky to light it.", 0.0,
+                      1.0, "", 0.0, "Exposure and tone"),
+        };
+        return k;
+    }();
+    return kind;
+}
+
+Value sceneToneValue(const Lighting& lighting, std::string_view field) {
+    if (field == "exposure") return double(lighting.exposure);
+    if (field == "toneCurve") {
+        const size_t i = size_t(lighting.toneMapper);
+        return std::string(i < std::size(kToneCurves) ? kToneCurves[i] : kToneCurves[0]);
+    }
+    if (field == "ambient") return lighting.ambientColor;
+    return std::string();
+}
+
+bool setSceneToneValue(Lighting& lighting, std::string_view field, const Value& value) {
+    const KindDesc& k = sceneToneKind();
+    const int at = k.find(std::string(field));
+    if (at < 0) return false;
+    Value v;
+    if (!fitValue(k.fields[size_t(at)], value, v)) return false;
+    if (field == "exposure") lighting.exposure = num(v);
+    else if (field == "ambient") lighting.ambientColor = std::get<glm::vec3>(v);
+    else {
+        const std::string& word = std::get<std::string>(v);
+        for (size_t i = 0; i < std::size(kToneCurves); ++i)
+            if (word == kToneCurves[i]) lighting.toneMapper = ToneMapper(i);
+    }
     return true;
 }
 

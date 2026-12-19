@@ -537,25 +537,19 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
             // G264: the mood's own clouds (drawn over a gradient sky, and over the gradient that stands in for a missing picture).
             moodRows({ "clouds", "cloudWind" }, kMoodKept);
         }
+        // Exposure (a mood's is the mood's), the tone curve and the ambient colour, from their description (G696,
+        // khy/EngineKinds.h sceneToneKind): live only, the game's code sets them again when it runs.
+        auto lightingRows = [&](const std::vector<const char*>& names) {
+            describedProps(parts::sceneToneKind(), names, "Exposure and tone",
+                           [app](const parts::FieldDesc& f) { return propValue(f, parts::sceneToneValue(app->lighting(), f.name)); },
+                           [app](const parts::FieldDesc& f, const PropValue& v) { parts::setSceneToneValue(app->lighting(), f.name, partValue(f, v)); },
+                           kLiveKept, out);
+        };
         if (hasMood)
             moodRows({ "exposure" }, kMoodKept);
-        else {
-            out.push_back(prop("Exposure and tone", "Exposure", "Overall brightness before the tone curve. 1 is neutral.", PropKind::Float,
-                               [app] { return PropValue(app->lighting().exposure); }, [app](const PropValue& v) { app->lighting().exposure = asFloat(v); },
-                               kLiveKept, "", 0.05f, 8.0f, 0.01f));
-            out.back().reset = PropValue(1.0f);
-        }
-        {
-            Prop p = prop("Exposure and tone", "Tone curve", "How scene light becomes screen colour. AgX keeps bright colours from going flat.",
-                          PropKind::Choice, [app] { return PropValue(int(app->lighting().toneMapper)); },
-                          [app](const PropValue& v) { app->lighting().toneMapper = ToneMapper(asInt(v)); }, kLiveKept);
-            p.choices = { "AgX", "ACES", "Reinhard", "None" };
-            p.reset = PropValue(0);
-            out.push_back(std::move(p));
-        }
-        out.push_back(prop("Exposure and tone", "Ambient (no sky)", "The light everything gets when there is no sky to light it.", PropKind::Colour,
-                           [app] { return PropValue(app->lighting().ambientColor); },
-                           [app](const PropValue& v) { app->lighting().ambientColor = asVec(v); }, kLiveKept));
+        else
+            lightingRows({ "exposure" });
+        lightingRows({ "toneCurve", "ambient" });
         if (hasMood) {
             sunProps();
             moodRows({ "fog", "fogDensity", "fogFalloff", "fogHeight", "fogMostOpacity", "fogSkyDistance", "fogSunGlow" }, kMoodKept);
