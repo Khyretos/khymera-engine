@@ -132,8 +132,14 @@ public class GameActivity extends SDLActivity {
         }
     }
 
-    // A small name tag in the bottom-left corner, over the game (an Android
-    // view, so it's in the phone's screenshots but not in the benchmark's own).
+    // A small name tag at the top right, over the game (an Android view, so it's in
+    // the phone's screenshots but not in the benchmark's own). Not bottom left: the
+    // engine's build line runs along the bottom edge from the right and on an upright
+    // phone it is long enough to reach that corner (it covered the tag in the G430a
+    // proof sheet, APK 355c830fe6). The top edge outside the game's safe area is free:
+    // the HUD and the touch controls stay inside it, the fps readout sits a quarter
+    // across from the left; a tenth of the width in from the right keeps it off a
+    // rounded corner.
     private void addLabel() {
         String label = getIntent() != null ? getIntent().getStringExtra(EXTRA_LABEL) : null;
         if (label == null || label.isEmpty()) {
@@ -147,7 +153,8 @@ public class GameActivity extends SDLActivity {
         int pad = (int) (4 * getResources().getDisplayMetrics().density);
         tag.setPadding(2 * pad, pad, 2 * pad, pad);
         FrameLayout.LayoutParams where = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
+                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+        where.rightMargin = getResources().getDisplayMetrics().widthPixels / 10;
         addContentView(tag, where);
     }
 

@@ -120,7 +120,7 @@ an edge (docs/INPUT.md "Phone, PC and console").
 - **Gamepads**: Bluetooth and USB controllers work as on a PC (SDL3), with
   the matching button prompts.
 - **Back** (the system gesture or button) closes the game.
-- A small tag in the bottom-left corner names the game (and, in the
+- A small tag at the top right names the game (and, in the
   benchmark, the orientation), so a screenshot says which demo it was.
 
 ## Building an APK yourself
