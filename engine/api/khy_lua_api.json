@@ -5536,7 +5536,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 379
+       "line": 384
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
@@ -20983,7 +20983,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 333
+       "line": 338
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
@@ -33455,7 +33455,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 488
+       "line": 499
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -42161,7 +42161,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
-       "line": 557
+       "line": 568
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
