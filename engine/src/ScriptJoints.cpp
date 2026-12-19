@@ -9,6 +9,7 @@
 #include <lua.h>
 
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <string>
 #include <vector>
@@ -183,7 +184,8 @@ void bindJoints(ScriptVM& vm, RigidBreakables& rigid) {
         lua_pushinteger(L, made);
         lua_createtable(L, 0, int(byType.size()));
         for (const auto& [type, count] : byType) {
-            lua_pushnumber(L, count);
+            if (count == std::floor(count) && count < 1e9) lua_pushinteger(L, lua_Integer(count)); // "nail 34", as KD's Lua counted
+            else lua_pushnumber(L, count);
             lua_setfield(L, -2, type.c_str());
         }
         lua_createtable(L, int(unknown.size()), 0);
