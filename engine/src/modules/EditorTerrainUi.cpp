@@ -135,7 +135,15 @@ bool EditorModule::terrainSave(std::string* message) {
 
 void EditorModule::terrainOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect) {
     ScriptTerrain* st = scriptTerrain();
-    if (!st || !m_showTerrain || !m_brushOn) {
+    // Only while its panel shows (editor usability log 19 Dec row 4: with the Terrain tab behind another, a plain
+    // click to pick something raised the land). Escape over the scene view puts the brush down.
+    if (st && m_showTerrain && m_brushOn && m_terrainTabShown && !m_terrainStroking && gui::isKeyPressed(khy::Key::Escape, false) &&
+        gui::mousePos().x >= rect.x && gui::mousePos().y >= rect.y && gui::mousePos().x < rect.x + rect.z && gui::mousePos().y < rect.y + rect.w) {
+        m_brushOn = false;
+        m_status = "Terrain brush off: clicks pick again. Brush on in the Terrain panel turns it back on.";
+        m_statusUntil = float(gui::time()) + 5.0f;
+    }
+    if (!st || !m_showTerrain || !m_brushOn || !m_terrainTabShown) {
         m_terrainRing = false;
         if (m_terrainStroking && st) terrainEnd(*st);
         return;
@@ -247,12 +255,14 @@ void EditorModule::terrainPanel() {
             log::get(name())->warn("KHY_EDITOR_TERRAIN: '{}' is not mode:x:z:radius[:strength[:layer]]", m_terrainScript.empty() ? part : f.empty() ? part : f[0]);
         }
     }
+    m_terrainTabShown = false;
     if (!m_showTerrain) return;
     const std::string title = std::string(ui::utf8(tb::World).s) + "  Terrain" + editor_windows::kTerrain;
     if (!gui::begin(title.c_str(), &m_showTerrain)) {
         gui::end();
         return;
     }
+    m_terrainTabShown = true; // drawn: the brush works in the scene view (terrainOverlay)
     if (!st) {
         ui::emptyState(tb::World, "No terrain yet",
                        "Terrain is the ground of a big outdoor world: hills, valleys and painted grass, rock and sand. A script makes it "

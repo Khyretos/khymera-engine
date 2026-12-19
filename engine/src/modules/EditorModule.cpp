@@ -803,6 +803,24 @@ void EditorModule::setGroupLocked(const std::vector<uint32_t>& members, bool loc
     m_undo.push({ locked ? "Lock group" : "Unlock group", [apply, locked] { apply(true, locked); }, [apply, locked] { apply(false, locked); } });
 }
 
+// Put in group on a row that is one of several picked: every picked model goes in, as one undo step (editor usability
+// log 19 Dec row 17: two tiles picked, right-click > Put in group, only the right-clicked one went in).
+void EditorModule::groupPicked(const Item& clicked, const std::string& group) {
+    if (!inPicked(clicked) || m_alsoPicked.empty()) {
+        setModelGroup(clicked.id, group);
+        return;
+    }
+    const std::vector<Item> all = pickedAll();
+    const size_t from = m_undo.mark();
+    size_t n = 0;
+    for (const Item& it : all)
+        if (it.kind == Item::Kind::Model) {
+            setModelGroup(it.id, group);
+            ++n;
+        }
+    m_undo.mergeFrom(from, (group.empty() ? "Take " + std::to_string(n) + " out of group" : "Put " + std::to_string(n) + " in group " + group));
+}
+
 bool EditorModule::hidePicked(const Item& clicked, bool hidden) {
     if (!inPicked(clicked) || m_alsoPicked.empty()) return setItemHidden(clicked, hidden);
     const std::vector<Item> all = pickedAll();

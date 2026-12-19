@@ -1250,7 +1250,9 @@ void EditorModule::registerCommands() {
     add("scene.blueprint", "Scene", "Toggle Blueprint Layout", "Ctrl+Shift+4", tb::LayoutDashboard,
         "The scene view split in four: the game's view and top, front and side plans of every model's outline.",
         [this] { m_prefs.blueprint = !m_prefs.blueprint; editor::savePrefs(m_prefs); });
-    add("file.save", "File", "Save", "Ctrl+S", tb::DeviceFloppy, "Write the edits to the game's files (placed models, script lights, the mood; in the Node Graph tab, the graph).",
+    add("file.save", "File", "Save", "Ctrl+S", tb::DeviceFloppy, "Write every edit to the game's files: what is placed to the open scene's file (scenes/<name>.scene.json), or to "
+        "scripts/editor_placed.json when no scene is open; colliders and interactions to interactions.json; the mood; the terrain. In the Node "
+        "Graph, UI or Code tab, that tab's file. The one Ctrl+S.",
         [this] { m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : m_tab == Tab::Code ? (void)saveCode() : (void)save(); });
     add("run.toggle", "Run", "Play or Pause", "", tb::PlayerPause, "Pause the game (it stays drawn) or let it run again.", [this] { m_app->setPaused(!m_app->isPaused()); });
     add("run.step", "Run", "Step One Frame", "", tb::ArrowForward, "Advance the paused game by one frame.", [this] { m_app->stepOneFrame(); },
@@ -2209,6 +2211,30 @@ void EditorModule::menuBar() {
         gui::beginDisabled(!m_undo.canRedo());
         if (ui::menuItem(tb::ArrowForwardUp, ("Redo " + m_undo.redoLabel()).c_str(), "Ctrl+Y", false, "Redo the edit just undone.")) redo();
         gui::endDisabled();
+        // The undo list (editor usability log 19 Dec row 8: no way to see what Ctrl+Z undoes next): every step, newest on
+        // top; a click goes back (or forward) to just after that step. One list for every panel, the Terrain's strokes too.
+        gui::beginDisabled(m_undo.size() == 0);
+        if (ui::beginMenu(tb::History, "Undo History", "Every edit since the editor opened, newest on top: what Ctrl+Z undoes next is the "
+                                                       "first lit one. Click a step to go back to just after it (greyed ones are undone: click one to do it again).")) {
+            const size_t total = m_undo.size(), done = m_undo.done();
+            const size_t first = total > 40 ? total - 40 : 0; // the newest 40
+            for (size_t i = total; i-- > first;) {
+                const bool isDone = i < done;
+                char label[200];
+                std::snprintf(label, sizeof label, "%zu. %s%s##undo%zu", i + 1, m_undo.labelAt(i).c_str(), i + 1 == done ? "   (Ctrl+Z undoes this)" : "", i);
+                if (!isDone) gui::pushStyleColor(gui::StyleColor::Text, ui::colour(ui::Colour::Muted));
+                const bool go = ui::menuItem(isDone ? tb::Check : tb::ArrowBackUp, label, nullptr, false,
+                                             isDone ? "Goes back to just after this step: the ones above it are undone." : "Does it again, with the undone steps before it.");
+                if (!isDone) gui::popStyleColor();
+                if (go) {
+                    while (m_undo.done() > i + 1 && undo()) {}
+                    while (m_undo.done() < i + 1 && redo()) {}
+                }
+            }
+            if (first > 0) gui::textDisabled("... %zu older steps", first);
+            gui::endMenu();
+        }
+        gui::endDisabled();
         gui::separator();
         for (const char* id : { "edit.cut", "edit.copy", "edit.paste", "edit.duplicate", "edit.delete" }) {
             const editor::Command* c = m_commands.find(id);
@@ -2929,7 +2955,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     gui::sameLine();
     gui::setNextItemWidth(-(gui::frameHeight() + gui::style().itemSpacing.x) * 3.0f);
     gui::inputTextWithHint("##filter", "Filter nodes", m_filter, sizeof m_filter);
-    ui::explain("Filter nodes", "Show only the nodes whose name has this text in it (any case). Groups with a match stay open.");
+    ui::explain("Filter nodes", "Show only the nodes whose name, or whose group's name, has this text in it (any case). Groups with a match stay open.");
     gui::sameLine();
     // The game's levels and scenes, one click to open (G549, Kees 10 Dec: "how do I open a scene? I have no idea").
     if (ui::iconButton(tb::LayoutDashboard, "levels", "Levels and scenes: the game's levels (levels/*.level.json) and scene files, to open with a click."))
@@ -3012,8 +3038,14 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     std::string folderKey; // "kind/folder", written over for each row
     for (const Item& it : items) {
         if (it.kind == Kind::Module || it.kind == Kind::Script || it.kind == Kind::Event) continue;
-        if (!rowFilter.empty() && lowerCase(it.label).find(rowFilter) == std::string::npos && lowerCase(kindGroup(it.kind)).find(rowFilter) == std::string::npos)
-            continue;
+        // A row passes the filter by its name, its kind's, or its group's (editor usability log 19 Dec row 18: the
+        // group "Street test" wasn't found by its own name): a group that matches lists all it holds.
+        if (!rowFilter.empty() && lowerCase(it.label).find(rowFilter) == std::string::npos && lowerCase(kindGroup(it.kind)).find(rowFilter) == std::string::npos) {
+            std::string groupName;
+            if (it.kind == Kind::Model && models) groupName = models->group(it.id);
+            else if (it.kind == Kind::Light && groupScripts) groupName = groupScripts->lightGroup(int(it.id));
+            if (groupName.empty() || lowerCase(groupName).find(rowFilter) == std::string::npos) continue;
+        }
         const bool picked = selectable(it);
         std::string_view folder;
         Kind filedAs = it.kind;
@@ -3699,7 +3731,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                             if (const std::string& g = models->group(other->id); !g.empty() && std::find(known.begin(), known.end(), g) == known.end()) known.push_back(g);
                     std::sort(known.begin(), known.end());
                     for (const std::string& g : known)
-                        if (ui::menuItem(tb::Folder, g.c_str(), nullptr, g == now, "File it under this group.")) setModelGroup(item->id, g);
+                        if (ui::menuItem(tb::Folder, g.c_str(), nullptr, g == now, "File it under this group (every picked model, when it is one of them).")) groupPicked(*item, g);
                     if (!known.empty()) gui::separator();
                     gui::setNextItemWidth(fs * 12.0f);
                     if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
@@ -3707,14 +3739,14 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                     ui::explain("New group", "Type a name and press Enter. Slashes nest groups: Town/Shop 3. Kept by Save for models a script placed "
                                              "(editor_placed.json); for the game's own models until the game stops (set it in code: models.group).");
                     if (enter && m_newGroup[0]) {
-                        setModelGroup(item->id, m_newGroup);
+                        groupPicked(*item, m_newGroup); // with the rest of the pick
                         m_newGroup[0] = 0;
                         gui::closeCurrentPopup();
                     }
                     gui::endMenu();
                 }
                 if (!now.empty() && ui::menuItem(tb::X, "Take out of group", nullptr, false, "Back to the kind's list (or its file's fold)."))
-                    setModelGroup(item->id, "");
+                    groupPicked(*item, "");
             }
             // A script's lamp joins a group too, so a lamp model and its lights move, hide, lock and delete as one (19 Dec).
             if (item && item->kind == Kind::Light)

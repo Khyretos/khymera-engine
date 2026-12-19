@@ -255,7 +255,8 @@ void EditorModule::sceneMenuItems() {
         gui::endMenu();
     }
     gui::beginDisabled(open.empty());
-    if (ui::menuItem(tb::DeviceFloppy, "Save Scene", "Ctrl+S", false, "Write the open scene's things to its file in scenes/ (Ctrl+S saves it with everything else)."))
+    if (ui::menuItem(tb::DeviceFloppy, "Save Scene", nullptr, false,
+                     "Write only the open scene's things to its file in scenes/. File > Save (Ctrl+S) saves it too, with everything else."))
         save();
     gui::endDisabled();
     if (ui::menuItem(tb::FileExport, "Save Scene As...", nullptr, false,

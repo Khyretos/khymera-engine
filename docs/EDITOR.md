@@ -2879,8 +2879,14 @@ level built with the pad alone.
 
 Every edit is one undo step: **Ctrl+Z** undoes, **Ctrl+Y** (or
 Ctrl+Shift+Z) redoes, and the arrows in the menu bar do the same and say
-what they would undo. **Ctrl+S** (or the disk) saves; an orange dot means
-there is something unsaved.
+what they would undo. **Edit > Undo History** lists every step, newest on
+top (what Ctrl+Z undoes next is marked); a click goes back, or forward, to
+just after that step. The Terrain panel's strokes are steps in the same list.
+**Ctrl+S** (or the disk, or File > Save) saves everything: the open scene's
+file (or `editor_placed.json` with no scene open), `interactions.json`, the
+mood and the terrain; an orange dot means there is something unsaved.
+Esc closes an open dropdown or menu. Put in group on one of several picked
+models files them all; the Scene tree's filter also finds a group by name.
 
 | What | Edits | Kept by Save |
 |---|---|---|

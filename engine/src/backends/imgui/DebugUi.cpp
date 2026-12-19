@@ -261,6 +261,19 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
     newPlatformFrame(); // reads the clock: io.DeltaTime is the time since the last call
     m_savingFrame = static_cast<float>(std::exchange(m_savingPending, 0.0));
     ImGui::NewFrame();
+    // Escape closes the open dropdown, menu or right-click menu (editor usability log 19 Dec row 36: Esc left a Kind list
+    // open). ImGui does it only with keyboard navigation on, which the editor leaves off. Not a modal ask ("Save
+    // changes?"): its own buttons answer it. The key is spent on the popup, so nothing else takes it this frame.
+    if (m_visible) {
+        ImGuiContext& g = *ImGui::GetCurrentContext();
+        if (!g.OpenPopupStack.empty() && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+            const ImGuiPopupData& top = g.OpenPopupStack.back();
+            if (!top.Window || !(top.Window->Flags & ImGuiWindowFlags_Modal)) {
+                ImGui::ClosePopupToLevel(g.OpenPopupStack.Size - 1, true);
+                ImGui::SetKeyOwner(ImGuiKey_Escape, ImGui::GetID("##escapeClosedAPopup"), ImGuiInputFlags_LockThisFrame);
+            }
+        }
+    }
     // The safe area as work-area insets, in ImGui's points. NewFrame() just
     // reset the insets being built, so this is the whole of this frame's
     // (a main menu bar then adds its height on top); applied at once too,

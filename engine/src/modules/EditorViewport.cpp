@@ -1292,6 +1292,33 @@ void EditorModule::sceneOverlay() {
     if (m_prefs.showOutlines && !pickedAll().empty())
         for (const Item& it : m_alsoPicked)
             if (selectionBounds(it, lo, hi)) box(lo, hi, ui::colour(ui::Colour::Orange, 0.95f), 1.5f);
+    // A picked physics box (a road's box, an invisible wall or floor): its own turned box, thick, so its place and size
+    // read at a glance, also on a grey road (editor usability log 19 Dec rows 5, 38, 45: a 1-px line, or nothing).
+    if (m_prefs.showOutlines && m_hasSelection && m_selected.kind == Kind::Body && !itemHidden(m_selected))
+        if (auto* rb = m_app->getModule<RigidBodyModule>()) {
+            std::vector<RigidWorld::BodyBox> boxesNow;
+            rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxesNow);
+            for (const RigidWorld::BodyBox& one : boxesNow) {
+                if (one.id != m_selected.id) continue;
+                const glm::mat4 m = glm::translate(glm::mat4(1.0f), one.center) * glm::mat4_cast(one.rotation);
+                for (const auto& e : editor::boxEdges()) {
+                    const glm::vec3 a(m * glm::vec4(editor::boxCorner(-one.halfExtents, one.halfExtents, e[0]), 1.0f));
+                    const glm::vec3 b(m * glm::vec4(editor::boxCorner(-one.halfExtents, one.halfExtents, e[1]), 1.0f));
+                    line(a, b, ui::colour(ui::Colour::Night, 0.8f), 5.0f); // a dark edge under it: it reads on light and dark ground
+                    line(a, b, ui::colour(ui::Colour::Cyan, 1.0f), 3.0f);
+                }
+                break;
+            }
+        }
+    // Outlines switched off (a saved choice, from posing): say so where the picked thing would show, or a pick looks
+    // like it did nothing (usability log row 45: off in a freshly opened editor).
+    if (!m_prefs.showOutlines && m_hasSelection && !m_gameInput) {
+        const char* note = "Outlines are off (toolbar box button): the picked thing has no box";
+        const glm::vec2 sz = gui::calcTextSize(note);
+        const glm::vec2 at(rect.x + gui::fontSize() * 0.6f, rect.y + gui::fontSize() * 0.6f);
+        dl.addRectFilled(glm::vec2(at.x - 6.0f, at.y - 3.0f), glm::vec2(at.x + sz.x + 6.0f, at.y + sz.y + 3.0f), ui::colour(ui::Colour::Night, 0.75f), 4.0f);
+        dl.addText(at, ui::colour(ui::Colour::Warn), note);
+    }
 
     // The clip viewer's bones over its character (a click on a joint picks the bone).
     m_boneHandleShown = false;

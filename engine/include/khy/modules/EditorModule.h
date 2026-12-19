@@ -189,9 +189,21 @@ public:
     // (the placements of models scripts put down: editor_placed.json).
     UndoStack& undoStack() { return m_undo; }
     // Undoes the last edit; false when there is nothing to undo.
-    bool undo() { return m_undo.undo(); }
+    // The Assets banner (m_builderNote) then says what was undone, not the edit's old words (usability log 19 Dec row 42:
+    // "Deleted Invisible wall 1... Save keeps it deleted" stayed after Ctrl+Z brought it back).
+    bool undo() {
+        const std::string label = m_undo.undoLabel();
+        if (!m_undo.undo()) return false;
+        m_builderNote = "Undone: " + label + " (Ctrl+Y does it again).";
+        return true;
+    }
     // Redoes the last undone edit; false when there is nothing to redo.
-    bool redo() { return m_undo.redo(); }
+    bool redo() {
+        const std::string label = m_undo.redoLabel();
+        if (!m_undo.redo()) return false;
+        m_builderNote = "Done again: " + label + ".";
+        return true;
+    }
     // Saves every unsaved edit; `message` says what was written or what went wrong.
     bool save(std::string* message = nullptr);
     // Moves (tints, hides) a model a script placed, as the inspector does: live,
@@ -1154,6 +1166,7 @@ private:
     // Files a model under a group in the scene tree (ModelModule::setGroup), one
     // undo step; for a model a script placed it is kept by Save.
     void setModelGroup(uint32_t instance, const std::string& group);
+    void groupPicked(const Item& clicked, const std::string& group); // every picked model when `clicked` is one of them, one undo step
     // E10: hangs `child` under `parent` (0 takes it off), one undo step, kept by Save. False (with m_status saying why)
     // for a model C++ placed or a loop.
     bool setModelParent(uint32_t child, uint32_t parent);
@@ -1790,6 +1803,7 @@ private:
     bool m_showVoxels = false, m_voxelsSeen = false, m_showSound = false, m_showEffects = false;
     // The terrain brush (EditorTerrainUi.cpp).
     bool m_showTerrain = false, m_brushOn = true, m_terrainStroking = false, m_terrainEdited = false, m_terrainRing = false;
+    bool m_terrainTabShown = false; // the Terrain panel drew last frame (not a hidden tab): the brush works only then
     bool m_terrainHookRead = false, m_terrainScripted = false;
     int m_terrainFrames = 0; // frames the hook has waited for the land
     TerrainBrush m_brush;

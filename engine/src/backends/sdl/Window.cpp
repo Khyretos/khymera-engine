@@ -163,6 +163,11 @@ Window::Window(const std::string& title, uint32_t width, uint32_t height) {
     // Android's back button is the game's (a menu page back, the pause menu in play; GameShellModule), not the
     // system's, which put the whole app away (phone n109: back didn't close Settings).
     SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+    // The click that brings the window to the front also acts (editor usability log 19 Dec, rows 1, 37, 46: "the first
+    // click often only shows the tooltip and does nothing; a second click works"). SDL drops it by default: on X11 a
+    // click within 10 ms of the window getting the focus, on Windows the click that activates the window. Going back
+    // and forth between the editor and another app (a browser, the docs, Claude) made every first click a dead one.
+    SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1");
     // The web: the game waits for the browser in one place only, pollEvents (khy_web_wait_frame above): SDL must not pause
     // inside SDL_GL_SwapWindow or SDL_Delay too (SDL3's Emscripten_GLES_SwapWindow calls emscripten_sleep). Those
     // calls come from functions Asyncify doesn't rewrite (web_asyncify.json), and a second one before the first has

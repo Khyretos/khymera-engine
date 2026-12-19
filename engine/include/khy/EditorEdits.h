@@ -59,6 +59,9 @@ public:
     // What undo / redo would do next ("" when nothing).
     std::string undoLabel() const { return canUndo() ? m_steps[m_next - 1].label : std::string(); }
     std::string redoLabel() const { return canRedo() ? m_steps[m_next].label : std::string(); }
+    // Every step's label, oldest first, and how many of them are done (the rest can be redone): the Edit menu's history.
+    size_t done() const { return m_next; }
+    const std::string& labelAt(size_t i) const { return m_steps[i].label; } // i < size()
     // Something changed since the last save (or since the start).
     bool dirty() const { return m_next != m_savedAt; }
     void markSaved() { m_savedAt = m_next; }
