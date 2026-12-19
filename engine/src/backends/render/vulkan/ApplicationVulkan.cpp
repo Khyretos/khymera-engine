@@ -197,6 +197,10 @@ bool Application::startVulkan(const std::string& title) {
         // next to the executable, as SettingsModule writes it), off on a
         // software rasteriser (min-spec), KHY_MSAA=n overrides both.
         EngineSettings saved = loadSettingsFile("settings.json", nullptr, targetDefaultSettings());
+        // G849 r5: KHY_QUALITY's preset here too, as SettingsModule applies it later: MSAA, the picture limit and the shading
+        // bits are chosen from these settings now, so without it a "low" run kept the file's MSAA (phone: 2x, not Low's 1x).
+        if (const char* want = std::getenv("KHY_QUALITY"); want && *want) // getenv as SettingsModule: shipping builds read it too
+            if (const int k = qualityPresetNamed(want); k >= 0) applyQualityPreset(saved, static_cast<QualityPreset>(k));
         saved.sanitize();
         // G686: the frame cap and the rest of the budget from the saved settings too. A game's SettingsModule applies them
         // again later; a program without one (the editor, demos) kept the hardware target's defaults ("frame cap 0").

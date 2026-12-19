@@ -127,6 +127,10 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset, const EngineSet
 // Low never costlier than `device`: each costly setting the cheaper of the two (a switch off when either has it off,
 // a level the lower one, lite/lean shading on when either has it on, the smaller picture limit).
 void keepNoCostlierThan(EngineSettings& s, const EngineSettings& device);
+// KHY_QUALITY's names (low, medium, high, ultra, phone): the preset's index, -1 for nullptr or another name. Read by the
+// settings module AND by the renderer's start-up (MSAA is chosen there, before any module: G849 r5, the phone's Low bench
+// kept MSAA 2 because only the settings module applied the preset).
+int qualityPresetNamed(const char* name);
 // The preset the settings match, or -1 ("Custom") once one of its settings was changed by hand.
 int matchingQualityPreset(const EngineSettings& s);
 

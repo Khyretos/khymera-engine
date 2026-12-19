@@ -29,15 +29,12 @@ void SettingsModule::init(Application& app) {
     // KHY_QUALITY=low|medium|high|ultra|phone: that quality preset for this run, whatever the file says (proof runs and A/B pictures with no
     // hands; the Settings > Graphics > Quality row picks the same). Not written back unless the player saves.
     if (const char* want = std::getenv("KHY_QUALITY"); want && *want) {
-        static const char* const kNames[kQualityPresetCount] = { "low", "medium", "high", "ultra", "phone" };
-        bool found = false;
-        for (int k = 0; k < kQualityPresetCount; ++k)
-            if (std::string(want) == kNames[k]) {
-                applyQualityPreset(m_settings, static_cast<QualityPreset>(k));
-                log::get(name())->info("KHY_QUALITY={}: the {} preset for this run", want, kNames[k]);
-                found = true;
-            }
-        if (!found) log::get(name())->warn("KHY_QUALITY={}: not low, medium, high, ultra or phone; ignored", want);
+        if (const int k = qualityPresetNamed(want); k >= 0) {
+            applyQualityPreset(m_settings, static_cast<QualityPreset>(k));
+            log::get(name())->info("KHY_QUALITY={}: the {} preset for this run", want, want);
+        } else {
+            log::get(name())->warn("KHY_QUALITY={}: not low, medium, high, ultra or phone; ignored", want);
+        }
     }
     apply();
     const auto& g = m_settings.graphics;

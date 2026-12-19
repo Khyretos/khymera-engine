@@ -10463,6 +10463,7 @@ constexpr ApiEntry kEntries[] = {
     { "quads", "const std::vector<HumanQuad>& quads() const { return m_quads; }", "The quads.", "khy/HumanPack.h" },
     { "qualifiedName", "std::string qualifiedName() const { return table + \".\" + name; }", "The full name, such as play.spawn.", "khy/LuaApi.h" },
     { "QualityPreset", "enum class khy::QualityPreset", "One press for the look: each preset sets the costly graphics settings together (shadows, anti-aliasing, light, detail, textures, clouds, render scale).", "khy/SettingsCatalog.h" },
+    { "qualityPresetNamed", "int qualityPresetNamed(const char* name)", "KHY_QUALITY's names (low, medium, high, ultra, phone): the preset's index, -1 for nullptr or another name.", "khy/SettingsCatalog.h" },
     { "quantBodies", "const std::vector<QuantBody>& quantBodies() const", "The same as whole numbers.", "khy/net/BodyDeltas.h" },
     { "QuantBody", "struct khy::net::QuantBody", "A body as the bodies lane holds it: whole numbers, the same on both sides.", "khy/net/BodyDeltas.h" },
     { "quantised", "HumanLook quantised(const HumanLook& look, const HumanPack& pack)", "A look rounded the way the share code rounds it: what other players will see. Apply this to the player's own body too, so it matches theirs.", "khy/HumanLook.h" },

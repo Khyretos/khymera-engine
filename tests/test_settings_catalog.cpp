@@ -5,6 +5,7 @@
 #include "khy/InputMap.h"
 #include "khy/SettingsCatalog.h"
 #include "khy/HardwareTarget.h"
+#include "khy/ResourceGovernor.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/GameShellModule.h"
 
@@ -16,6 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <set>
 #include <sstream>
@@ -734,4 +736,54 @@ TEST(SettingsCatalog, LowOnAPhoneTurnsNothingOnThatThePhoneHasOff) {
     khy::applyQualityPreset(desktop, khy::QualityPreset::Low, nullptr);
     EXPECT_FLOAT_EQ(desktop.performance.pixelBudgetMpx, 0.0f);
     EXPECT_TRUE(desktop.graphics.shadows);
+}
+
+// G849 r5 (phone 89c8dd72c: default and Low both drew 647 x 1438): the renderer takes the smaller of the render scale and
+// the picture limit, so under the phone's limit Low's 0.75 counted for nothing. Low's own limit is the device's at 0.75 a
+// side, and pressing Low again changes nothing.
+TEST(SettingsCatalog, LowOnAPhoneDrawsAQuarterFewerPixelsASideThanThePhonesLimit) {
+    const EngineSettings phone = khy::settingsForTarget(*khy::findHardwareTarget("android"));
+    ASSERT_GT(phone.performance.pixelBudgetMpx, 0.0f) << "the phone profile has a picture limit";
+    for (const EngineSettings& start : { phone, EngineSettings{} }) {
+        EngineSettings low = start;
+        khy::applyQualityPreset(low, khy::QualityPreset::Low, &phone);
+        EXPECT_NEAR(low.performance.pixelBudgetMpx, phone.performance.pixelBudgetMpx * 0.5625f, 1e-4f);
+        // What the renderer will draw on the phone's 1080 x 2400 screen: 0.75 of the default's size a side.
+        const float atDefault = khy::scaleForPixelBudget(phone.performance.renderScale, phone.performance.pixelBudgetMpx, 1080.0f, 2400.0f);
+        const float atLow = khy::scaleForPixelBudget(low.performance.renderScale, low.performance.pixelBudgetMpx, 1080.0f, 2400.0f);
+        EXPECT_NEAR(atLow / atDefault, 0.75f, 0.01f) << "default " << atDefault << ", Low " << atLow;
+        EngineSettings again = low;
+        khy::applyQualityPreset(again, khy::QualityPreset::Low, &phone);
+        EXPECT_TRUE(again == low) << "Low twice is Low (the menu shows Low, not Custom)";
+    }
+    // The other presets keep the phone's own limit (Low's smaller one goes when the player picks High again).
+    EngineSettings high = phone;
+    khy::applyQualityPreset(high, khy::QualityPreset::Low, &phone);
+    khy::applyQualityPreset(high, khy::QualityPreset::High, &phone);
+    EXPECT_FLOAT_EQ(high.performance.pixelBudgetMpx, phone.performance.pixelBudgetMpx);
+}
+
+// G849 r5: KHY_QUALITY names the presets for the settings module and for the renderer's start-up alike.
+TEST(SettingsCatalog, KhyQualityNamesThePresets) {
+    EXPECT_EQ(khy::qualityPresetNamed("low"), static_cast<int>(khy::QualityPreset::Low));
+    EXPECT_EQ(khy::qualityPresetNamed("medium"), static_cast<int>(khy::QualityPreset::Medium));
+    EXPECT_EQ(khy::qualityPresetNamed("high"), static_cast<int>(khy::QualityPreset::High));
+    EXPECT_EQ(khy::qualityPresetNamed("ultra"), static_cast<int>(khy::QualityPreset::Ultra));
+    EXPECT_EQ(khy::qualityPresetNamed("phone"), static_cast<int>(khy::QualityPreset::PhoneLike));
+    EXPECT_EQ(khy::qualityPresetNamed("Low"), -1) << "names as written, lower case";
+    EXPECT_EQ(khy::qualityPresetNamed(""), -1);
+    EXPECT_EQ(khy::qualityPresetNamed(nullptr), -1);
+}
+
+// G849 r5 (phone 89c8dd72c: a KHY_QUALITY=low bench still said "msaa 2"): MSAA is baked into the scene pipelines at start-up
+// from the settings file, before any module runs, so the run's preset must be applied there too, ahead of setMsaaSamples.
+TEST(SettingsCatalog, TheRunsPresetIsAppliedBeforeMsaaIsChosen) {
+    std::ifstream in(std::string(KHY_SOURCE_DIR) + "/engine/src/backends/render/vulkan/ApplicationVulkan.cpp", std::ios::binary);
+    ASSERT_TRUE(in.good());
+    const std::string src((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const size_t preset = src.find("qualityPresetNamed(");
+    const size_t msaa = src.find("setMsaaSamples(");
+    ASSERT_NE(preset, std::string::npos) << "start-up reads KHY_QUALITY";
+    ASSERT_NE(msaa, std::string::npos);
+    EXPECT_LT(preset, msaa) << "the preset is applied before MSAA is chosen";
 }

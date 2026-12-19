@@ -634,8 +634,19 @@ const EngineSettings* phoneBuildProfile() {
 #endif
 }
 // A picture-size limit: 0 is none, so the smaller limit of two is the smaller positive one.
+constexpr float kLowRenderScale = 0.75f; // the Low preset's share of the picture a side
+
 float tighterLimit(float a, float b) { return a <= 0.0f ? b : b <= 0.0f ? a : std::min(a, b); }
 } // namespace
+
+int qualityPresetNamed(const char* name) {
+    static const char* const kNames[kQualityPresetCount] = { "low", "medium", "high", "ultra", "phone" };
+    if (!name) return -1;
+    for (int k = 0; k < kQualityPresetCount; ++k)
+        if (std::string(name) == kNames[k]) return k;
+    return -1;
+}
+
 
 void keepNoCostlierThan(EngineSettings& s, const EngineSettings& device) {
     auto& g = s.graphics;
@@ -723,8 +734,14 @@ void applyQualityPreset(EngineSettings& s, QualityPreset preset, const EngineSet
         g.textureDetail = 0.5f;
         g.cloudVolume = 0.0f; // flat clouds
         g.cloudDetail = 0.5f;
-        s.performance.renderScale = 0.75f;
+        s.performance.renderScale = kLowRenderScale;
+        // G849 r5 (phone 89c8dd72c: default and Low both drew 647 x 1438): the renderer takes the smaller of the scale and
+        // the picture limit, so under a device's limit the 0.75 counted for nothing. Low's limit is the device's own at
+        // 0.75 a side (0.5625 of its pixels): the same share Low takes where no limit rules. From the device's limit,
+        // never from the one before, so pressing Low twice gives the same settings (matchingQualityPreset).
         s.performance.pixelBudgetMpx = tighterLimit(budgetBefore, s.performance.pixelBudgetMpx);
+        if (device && device->performance.pixelBudgetMpx > 0.0f)
+            s.performance.pixelBudgetMpx = tighterLimit(s.performance.pixelBudgetMpx, device->performance.pixelBudgetMpx * kLowRenderScale * kLowRenderScale);
         break;
     case QualityPreset::Medium:
         g.shadowResolution = 1024;
