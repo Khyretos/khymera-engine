@@ -117,6 +117,29 @@ if(KHY_HOT_RELOAD AND WIN32 AND NOT MINGW)
     message(STATUS "KHY_HOT_RELOAD: only MinGW builds on Windows for now (docs/HOT_RELOAD.md); turned off")
     set(KHY_HOT_RELOAD OFF CACHE BOOL "" FORCE)
 endif()
+# G876 (Windows PC, Debug + hot reload, 19 Dec): writing libkhy_engine.a took 130 s of a 10.5 min engine-header rebuild,
+# every object copied into the archive. A thin archive only names the object files (GNU ar's T), so it is written at
+# once; ld and nm read the objects where they are. Only for builds that stay on the machine (hot reload is off in
+# Release and packages); a thin archive cannot be copied elsewhere without its objects.
+if(KHY_HOT_RELOAD AND MINGW AND NOT CMAKE_BUILD_TYPE STREQUAL "Release")
+    set(_khy_thin_default ON)
+else()
+    set(_khy_thin_default OFF)
+endif()
+option(KHY_THIN_ARCHIVES "Static libraries as thin archives (names of the object files only): much faster to write; this machine only" ${_khy_thin_default})
+if(KHY_THIN_ARCHIVES)
+    foreach(_khy_lang C CXX)
+        set(CMAKE_${_khy_lang}_ARCHIVE_CREATE "<CMAKE_AR> qcT <TARGET> <LINK_FLAGS> <OBJECTS>")
+        set(CMAKE_${_khy_lang}_ARCHIVE_APPEND "<CMAKE_AR> qT <TARGET> <LINK_FLAGS> <OBJECTS>")
+    endforeach()
+endif()
+# G876: the warm Debug link of KD took 181-260 s with GNU ld on the Windows PC. KHY_LINKER=lld (MSYS2:
+# mingw-w64-x86_64-lld) links with LLVM's linker instead [theory: many times faster on big Debug programs]; empty = the
+# compiler's own. The A/B is in proof-recipes-1213/hard.md "G876 build speed".
+set(KHY_LINKER "" CACHE STRING "Linker for gcc/clang builds (-fuse-ld=...): empty = the compiler's own, lld = LLVM's")
+if(KHY_LINKER)
+    add_link_options(-fuse-ld=${KHY_LINKER})
+endif()
 # 205: the GCC runtimes go inside every program, on every MinGW build, not only in the cross build's toolchain
 # file: a native MSYS2 build linked libgcc_s_seh-1.dll, libstdc++-6.dll and libwinpthread-1.dll, which are not
 # beside the programs, and every demo exited with 0xC0000135 (DLL not found) on the first Windows run. Whole-archive
@@ -1678,7 +1701,11 @@ function(_khy_hot_host_link_program TARGET)
     endif()
     set_property(TARGET ${TARGET} APPEND PROPERTY LINK_OPTIONS ${_khy_def})
     set_property(TARGET ${TARGET} APPEND PROPERTY LINK_DEPENDS ${_khy_def})
-    add_dependencies(${TARGET} ${_khy_target})
+    # Ninja makes the list when the link needs it (it is a byproduct of the step): the game's own objects compile
+    # meanwhile instead of waiting for it (G876, Windows: KD's objects waited 239 s). Other generators wait.
+    if(NOT CMAKE_GENERATOR MATCHES "Ninja")
+        add_dependencies(${TARGET} ${_khy_target})
+    endif()
 endfunction()
 
 # Windows hot reload (task 74c): the engine's export list (tools/hot/host_exports.py) and an import library for it under
@@ -1710,8 +1737,16 @@ function(khy_hot_host_exports)
     find_program(KHY_DLLTOOL NAMES ${CMAKE_DLLTOOL} x86_64-w64-mingw32-dlltool dlltool REQUIRED)
     file(STRINGS ${CMAKE_SOURCE_DIR}/engine/include/khy/HotPe.h _khy_stand_in REGEX "kHotHostStandIn = \"")
     string(REGEX REPLACE ".*kHotHostStandIn = \"([^\"]+)\".*" "\\1" _khy_stand_in "${_khy_stand_in}")
+    # The engine's and the player module's names are read from their object files (an @list), not from the archives:
+    # the step then runs beside the archive instead of after it, and reads only the objects that changed (G876, Windows
+    # Debug: 239 s for the whole archive, after the archive's own 130 s).
+    get_property(_khy_listed GLOBAL PROPERTY KHY_HOT_ENGINE_OBJECTS_LISTED) # both lists read the same file: written once
+    if(NOT _khy_listed)
+        set_property(GLOBAL PROPERTY KHY_HOT_ENGINE_OBJECTS_LISTED TRUE)
+        file(GENERATE OUTPUT ${KHY_BIN_DIR}/hot/khy_engine_objects-$<CONFIG>.txt CONTENT "$<JOIN:$<TARGET_OBJECTS:khy_engine>,\n>\n")
+    endif()
     set(_khy_more)
-    set(_khy_deps khy_engine)
+    set(_khy_deps $<TARGET_OBJECTS:khy_engine>)
     if(TARGET lua_lib)
         list(APPEND _khy_more --lua $<TARGET_FILE:lua_lib>)
         list(APPEND _khy_deps lua_lib)
@@ -1724,16 +1759,23 @@ function(khy_hot_host_exports)
         endif()
     endif()
     if(_khy_PLAYER)
-        list(APPEND _khy_more --cxx $<TARGET_FILE:khy_player>)
-        list(APPEND _khy_deps khy_player)
+        file(GENERATE OUTPUT ${KHY_BIN_DIR}/hot/khy_player_objects-$<CONFIG>.txt CONTENT "$<JOIN:$<TARGET_OBJECTS:khy_player>,\n>\n")
+        list(APPEND _khy_more --cxx @${KHY_BIN_DIR}/hot/khy_player_objects-$<CONFIG>.txt)
+        list(APPEND _khy_deps $<TARGET_OBJECTS:khy_player>)
     endif()
-    add_custom_command(OUTPUT ${_khy_def} ${_khy_lib}
+    # The list and the import library are rewritten only when a name came or went (host_exports.py), and they are
+    # BYPRODUCTS: Ninja then looks at them again after the step (restat) and relinks nothing when they did not change.
+    # The stamp is what the step itself is judged by.
+    add_custom_command(OUTPUT ${_khy_def}.stamp
+        BYPRODUCTS ${_khy_def} ${_khy_lib}
         COMMAND ${CMAKE_COMMAND} -E make_directory ${KHY_BIN_DIR}/hot
-        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/hot/host_exports.py ${CMAKE_NM} $<TARGET_FILE:khy_engine> ${_khy_def} ${_khy_more}
-        COMMAND ${KHY_DLLTOOL} --input-def ${_khy_def} --dllname ${_khy_stand_in} --output-lib ${_khy_lib}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/hot/host_exports.py ${CMAKE_NM}
+                @${KHY_BIN_DIR}/hot/khy_engine_objects-$<CONFIG>.txt ${_khy_def} ${_khy_more}
+                --dlltool ${KHY_DLLTOOL} --dllname ${_khy_stand_in} --lib ${_khy_lib}
+        COMMAND ${CMAKE_COMMAND} -E touch ${_khy_def}.stamp
         DEPENDS ${_khy_deps} ${CMAKE_SOURCE_DIR}/tools/hot/host_exports.py ${CMAKE_SOURCE_DIR}/engine/include/khy/HotPe.h
         COMMENT "Engine names for Windows hot modules (docs/HOT_RELOAD.md)" VERBATIM)
-    add_custom_target(${_khy_target} DEPENDS ${_khy_def} ${_khy_lib})
+    add_custom_target(${_khy_target} DEPENDS ${_khy_def}.stamp)
 endfunction()
 
 # khy_add_hot_module(<target> [PLAYER] <sources...>): game code as a library the running game reloads when it is rebuilt
@@ -1781,12 +1823,15 @@ function(_khy_hot_link_module TARGET PLAYER)
             message(FATAL_ERROR "khy_add_hot_module(${TARGET} PLAYER): no khy_player library in this build")
         endif()
         khy_hot_host_exports(PLAYER)
-        add_dependencies(${TARGET} khy_hot_host_player)
+        set(_khy_host khy_hot_host_player)
         target_link_libraries(${TARGET} PRIVATE ${KHY_HOT_HOST_PLAYER_LIB})
     else()
         khy_hot_host_exports()
-        add_dependencies(${TARGET} khy_hot_host)
+        set(_khy_host khy_hot_host)
         target_link_libraries(${TARGET} PRIVATE ${KHY_HOT_HOST_LIB})
+    endif()
+    if(NOT CMAKE_GENERATOR MATCHES "Ninja") # as in _khy_hot_host_link_program
+        add_dependencies(${TARGET} ${_khy_host})
     endif()
 endfunction()
 

@@ -108,6 +108,13 @@ Windows needs three extra steps, all done by the build and the host (task 74c):
      record at the copied `.pdb`. The debugger then reads the right symbols, and the linker can write the original
      `.pdb` again while the old build is loaded. GCC keeps its debug info inside the `.dll`, so there is no `.pdb`.
 
+Build time (G876, Windows PC, Debug, 19 Dec: an engine-header change took 10.5 min, of which the export list 239 s and
+the engine archive 130 s): the list is read from the engine's object files, only the ones that changed (a cache beside
+the `.def`), while the archive is written; the `.def` and import library are rewritten only when a name came or went,
+so nothing relinks otherwise; with Ninja the game's own objects no longer wait for the list. Hot-reload MinGW builds
+write thin archives (`KHY_THIN_ARCHIVES`: the archive names its objects instead of copying them). `-DKHY_LINKER=lld`
+links with LLVM's linker (the KD Debug link with GNU ld: 181-260 s).
+
 Turn it on with `cmake -DKHY_HOT_RELOAD=ON` in an MSYS2 build. The rest works as on Linux: `KHY_HOT_MODULES` (split by
 `;` only, since `C:` has a colon), `bin/hot/lib<target>.dll`, and the same log lines.
 
