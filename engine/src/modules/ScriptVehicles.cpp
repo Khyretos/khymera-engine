@@ -518,7 +518,8 @@ void ScriptModule::stepRamp(ScriptVehicle& v, RigidBodyModule& rb) {
     }
     // While its ramp is out a parked (unhitched) trailer stands on its brakes (the service brake: a trailer's wheels
     // have no hand brake torque): a barrow pushed up into it rolled it 0.6 m off the ramp's foot (trailer_ramp, n131).
-    // Hitched, the puller's brakes reach it (driveVehicle).
+    // Hitched, the puller's brakes reach it (driveVehicle). A truck with its own ramp (G672) stands on its brakes the same
+    // way until someone drives it, and driving off takes the ramp up (above).
     const bool hold = r.t > 0.0f && v.towedBy == 0;
     if (hold != r.held) {
         VehicleInput in;
@@ -771,14 +772,23 @@ void ScriptModule::bindVehicles() {
         v.boxes = d.boxes;
         v.tray = tray;
         v.bedLength = o.bed;
-        float gateZ = 1e9f; // a trailer's tailgate: its rearmost side
-        for (size_t i = 0; d.towed && i < d.boxes.size(); ++i)
+        // The tailgate: the rearmost wall (a trailer's, or a pickup's or container truck's bed: G672, not only towed ones).
+        float gateZ = 1e9f;
+        for (size_t i = 0; i < d.boxes.size(); ++i)
             if (d.boxes[i].wall && d.boxes[i].center.z < gateZ) gateZ = d.boxes[i].center.z, v.gateBox = static_cast<int>(i);
-        if (lua_istable(L, 3) && d.towed && !d.boxes.empty() && v.tray.tilt <= 0.0f) {
+        // The deck the ramp leads up to: the box just before the first wall, as makeVehicleTray finds a bed's floor (a
+        // trailer's deck, walls, drawbar; a truck's cab, floor, walls), else the first box.
+        int deckBox = d.boxes.empty() ? -1 : 0;
+        for (size_t i = 1; i < d.boxes.size(); ++i)
+            if (d.boxes[i].wall) {
+                deckBox = static_cast<int>(i) - 1;
+                break;
+            }
+        if (lua_istable(L, 3) && deckBox >= 0 && v.tray.tilt <= 0.0f) {
             lua_getfield(L, 3, "ramp");
             if (lua_istable(L, -1)) {
                 const int at = lua_gettop(L);
-                const VehicleDesc::Box& deck = d.boxes.front();
+                const VehicleDesc::Box& deck = d.boxes[static_cast<size_t>(deckBox)];
                 ScriptVehicle::Ramp& r = v.ramp;
                 r.deckY = deck.center.y + deck.halfExtents.y;
                 r.rearZ = deck.center.z - deck.halfExtents.z;

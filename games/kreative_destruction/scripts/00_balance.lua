@@ -475,7 +475,11 @@ B.containerTruck = { kind = "Container truck", hauls = 20, gap = 90, dump = 2.0,
                      -- ramp: up to the tailgate's top (the bed has a tailgate, as the pickup's: the barrow stops at its
                      -- edge and tips over it, BUILD 13 Dec: rolled at the floor's height it stuck against it)
                      ramp = { slope = 0.36, width = 1.4, plank = 0.42, gap = 0.05, over = 0.02, toTop = true,
-                              lip = 0.4 } } -- m of boards on over the tailgate (the wheel stops over the container)
+                              lip = 0.4, -- m of boards on over the tailgate (the wheel stops over the container)
+                              -- engine: the truck's own ramp (G672, vehicle.ramp: a board slides out from under the bed and
+                              -- the tailgate folds onto it, so the barrow rolls in onto the floor) instead of the planks;
+                              -- engineLength m long. KHY_OPTION_TRUCK_RAMP=engine or planks picks for a run.
+                              engine = false, engineLength = 3.4 } }
 -- The driving certificates (certificates.lua) and every fleet vehicle's model and build (bed, tray, tracks, mass):
 -- data/certificates.json, with the notes that stood here before.
 B.certificates = fromData("certificates")

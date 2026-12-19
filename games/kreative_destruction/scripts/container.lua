@@ -58,6 +58,13 @@ local function toLocal(st, p)
   return Vec(d.x * math.cos(r) - d.z * math.sin(r), d.y, d.x * math.sin(r) + d.z * math.cos(r))
 end
 local REAR, LEN, FLOOR = D.rear or -3.9, D.bed or 4.2, D.bedFloor or 1.15
+-- G672: the truck's own engine ramp (vehicle.spawn ramp, vehicle.ramp) in place of the planks, when B.containerTruck.ramp.engine
+-- or KHY_OPTION_TRUCK_RAMP=engine says so; fleet.lua hands shared.fleetRamps[kind] to vehicle.spawn (not written into
+-- D: that is data/certificates.json's table, which data.load fills again when the file changes)
+local ENGINE_RAMP = (T.ramp or {}).engine == true
+if khy.option("truck_ramp") == "engine" then ENGINE_RAMP = true elseif khy.option("truck_ramp") == "planks" then ENGINE_RAMP = false end
+shared.fleetRamps = shared.fleetRamps or {}
+shared.fleetRamps[KIND] = ENGINE_RAMP and { length = (T.ramp or {}).engineLength or 3.4, width = (T.ramp or {}).width or 1.4 } or nil
 -- what lies in the container: the pieces, kg
 local function inside(st)
   if not carry then return {}, 0 end
@@ -89,6 +96,7 @@ local function quatYawPitch(yawDeg, pitchDeg)
   return { x = cy * sp, y = sy * cp, z = -sy * sp, w = cy * cp }
 end
 local function rampUp()
+  if ramp and ramp.engine then vehicle.ramp(ramp.engine, false) end
   for _, b in ipairs(ramp or {}) do physics.remove(b) end
   ramp = nil
 end
@@ -96,6 +104,16 @@ local function rampLay(st)
   if ramp then return false end
   local R = T.ramp or {}
   local fwd, across = vecs(st)
+  if ENGINE_RAMP then
+    local f = truck()
+    if not f then return false end
+    local t, why = vehicle.ramp(f.id, true)
+    if not t then print("container.lua: the truck's ramp won't come down: " .. tostring(why)); return false end
+    local tail = st.pos + fwd * REAR
+    ramp = { engine = f.id, foot = tail - fwd * (R.engineLength or 3.4) }
+    print(("container.lua: the truck's own ramp is coming down (%.1f m, onto the container's floor)"):format(R.engineLength or 3.4))
+    return true
+  end
   local tail = st.pos + fwd * REAR
   local hit = physics.raycast(tail - fwd * 1.5 + Vec(0, 3, 0), Vec(0, -1, 0), 8)
   local ground = hit and hit.pos.y or st.pos.y

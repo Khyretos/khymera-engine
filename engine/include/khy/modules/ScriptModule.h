@@ -1006,9 +1006,9 @@ private:
             bool tray = false; // on a tipper's tray: turns up with it (vehicle.tip)
         };
         std::vector<ShownBox> shownWalls;
-        // vehicle.spawn ramp (G490, Kees 8 Dec 19:31 "always give it a ramp"): a board stowed under the deck that slides
-        // out backwards and tips down to the ground while the tailgate folds onto it (vehicle.ramp). Body space; 0 long:
-        // none. Out, it is a still body (a barrow or a car drives up it); the chassis loses its tailgate box meanwhile.
+        // vehicle.spawn ramp (G490, Kees 8 Dec 19:31 "always give it a ramp"; G672 any vehicle with a deck or bed, not only
+        // trailers): a board stowed under the deck that slides out backwards and tips down to the ground while the
+        // tailgate folds onto it (vehicle.ramp). Body space; 0 long: none. Out, it is a still body (a barrow or a car drives up it); the chassis loses its tailgate box meanwhile.
         struct Ramp {
             float length = 0.0f, width = 0.0f, thick = 0.05f, time = 1.5f;
             glm::vec3 color{0.45f};

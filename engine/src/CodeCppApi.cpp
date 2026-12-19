@@ -11016,7 +11016,7 @@ constexpr ApiEntry kEntries[] = {
     { "raise", "Rect raise(const glm::vec3& at, float radius, float metres)", "negative lowers", "khy/Terrain.h" },
     { "Raise", "khy::TerrainBrushMode::Raise", "One of khy::TerrainBrushMode: What a brush does.", "khy/TerrainBrush.h" },
     { "raise", "void raise()", "Draws the keyboard over the other pages again (a page that opened later covers it).", "khy/modules/VirtualInputModule.h" },
-    { "Ramp", "struct khy::Ramp", "vehicle.spawn ramp (G490, Kees 8 Dec 19:31 \"always give it a ramp\"): a board stowed under the deck that slides out backwards and tips down to the ground whil...", "khy/modules/ScriptModule.h" },
+    { "Ramp", "struct khy::Ramp", "vehicle.spawn ramp (G490, Kees 8 Dec 19:31 \"always give it a ramp\"; G672 any vehicle with a deck or bed, not only trailers): a board stowed under the deck th...", "khy/modules/ScriptModule.h" },
     { "ran", "void ran(int node)", "`node` just ran: it and the wires into it light up for a moment.", "khy/ui/GraphEditor.h" },
     { "random", "bool random() const { return m_random; }", "randomWeather is on", "khy/Weather.h" },
     { "random", "float random()", "The next random number, 0 to 1 (seeded: the same seed gives the same run).", "khy/EnemyBrain.h" },

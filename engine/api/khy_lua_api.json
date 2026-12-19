@@ -8691,7 +8691,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/container.lua",
-       "line": 141
+       "line": 159
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
@@ -8866,7 +8866,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/container.lua",
-       "line": 141
+       "line": 159
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
@@ -8920,7 +8920,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/container.lua",
-       "line": 66
+       "line": 73
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -9065,7 +9065,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/container.lua",
-       "line": 149
+       "line": 167
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
@@ -9171,7 +9171,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/container.lua",
-       "line": 149
+       "line": 167
       },
       {
        "path": "games/kreative_destruction/scripts/yard.lua",
@@ -33255,7 +33255,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/container.lua",
-       "line": 107
+       "line": 125
       },
       {
        "path": "games/kreative_destruction/scripts/pickup.lua",
@@ -36529,7 +36529,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/container.lua",
-       "line": 192
+       "line": 210
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
@@ -52626,7 +52626,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1467"
+      "engine/src/modules/ScriptVehicles.cpp:1477"
      ],
      "stability": "stable",
      "example": "vehicle.damage(car, {on = true, cage = true, parts = true})\nfor _, p in ipairs(vehicle.damage(car).parts) do print(p.name, p.state) end\n",
@@ -52699,7 +52699,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1314"
+      "engine/src/modules/ScriptVehicles.cpp:1324"
      ],
      "stability": "stable",
      "errors": [
@@ -52738,7 +52738,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1034"
+      "engine/src/modules/ScriptVehicles.cpp:1044"
      ],
      "stability": "stable",
      "errors": [
@@ -52809,7 +52809,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1165"
+      "engine/src/modules/ScriptVehicles.cpp:1175"
      ],
      "stability": "stable",
      "example": "vehicle.follow(id, Vec(0, 0.5, 0), Vec(0, 0, 1), Vec(0, 1, 0), Vec(0, 0, 4))",
@@ -52831,7 +52831,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1536"
+      "engine/src/modules/ScriptVehicles.cpp:1546"
      ],
      "stability": "stable",
      "examples": [
@@ -52885,7 +52885,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1204"
+      "engine/src/modules/ScriptVehicles.cpp:1214"
      ],
      "stability": "stable",
      "example": "local car = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Pickup_01\", Vec(0, 0.5, 0))\nlocal cart = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Trailer_01\", Vec(0, 0.5, -6), {bed = 2.2})\nvehicle.hitch(car, cart)\n",
@@ -52914,7 +52914,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1578"
+      "engine/src/modules/ScriptVehicles.cpp:1588"
      ],
      "stability": "stable",
      "examples": [
@@ -52948,7 +52948,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:977"
+      "engine/src/modules/ScriptVehicles.cpp:987"
      ],
      "stability": "stable",
      "example": "local k = vehicle.kind(\"motorbike\"); print(k and k.model)",
@@ -52980,7 +52980,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:967"
+      "engine/src/modules/ScriptVehicles.cpp:977"
      ],
      "stability": "stable",
      "example": "for _, k in ipairs(vehicle.kinds()) do print(k.kind, k.label) end"
@@ -53024,7 +53024,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1415"
+      "engine/src/modules/ScriptVehicles.cpp:1425"
      ],
      "stability": "stable",
      "example": "local pieces = shared.pickup.load()\nlocal taken, kg = vehicle.load(truck, pieces)\nprint((\"%d pieces, %.0f kg ride as one\"):format(taken, kg))\n",
@@ -53071,7 +53071,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1450"
+      "engine/src/modules/ScriptVehicles.cpp:1460"
      ],
      "stability": "stable",
      "example": "vehicle.paint(truck, {main = Vec(0.1, 0.3, 0.8), tertiary = false})",
@@ -53134,7 +53134,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1407"
+      "engine/src/modules/ScriptVehicles.cpp:1417"
      ],
      "stability": "stable",
      "example": "for _, id in ipairs(myCars) do vehicle.park(id, true) end\nhook.Add(\"Think\", \"cars.wake\", function()\n  for _, id in ipairs(vehicle.woke()) do print(\"car \" .. id .. \" woke\") end\nend)\n",
@@ -53173,7 +53173,7 @@
      "name": "ramp",
      "qualified": "vehicle.ramp",
      "signature": "vehicle.ramp(id, out?) -> t, why",
-     "tip": "Slides a trailer's ramp out and down, or stows it.",
+     "tip": "Slides a vehicle's ramp (a trailer's or a truck bed's) out and down, or stows it.",
      "doc": "For a vehicle spawned with ramp = {...}. out true: the board slides back from under the deck, tips down to the\nground and the tailgate folds onto it (its box leaves the chassis, so a barrow or a car goes up into the bed); down,\nit is a still body. out false stows it and shuts the tailgate. It comes up by itself when the vehicle is pulled\naway. Leave out `out` to only read how far it is. Gives nil and the reason when it has no ramp, or it is moving.\n",
      "params": [
       {
@@ -53202,7 +53202,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1374"
+      "engine/src/modules/ScriptVehicles.cpp:1384"
      ],
      "stability": "stable",
      "example": "vehicle.ramp(cart, true) -- E at its back: down it comes\n",
@@ -53210,6 +53210,10 @@
       "there is no such vehicle"
      ],
      "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/container.lua",
+       "line": 99
+      },
       {
        "path": "games/kreative_destruction/scripts/trailer.lua",
        "line": 239
@@ -53241,7 +53245,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1635"
+      "engine/src/modules/ScriptVehicles.cpp:1645"
      ],
      "stability": "stable",
      "errors": [
@@ -53277,7 +53281,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1561"
+      "engine/src/modules/ScriptVehicles.cpp:1571"
      ],
      "stability": "stable",
      "examples": [
@@ -53321,7 +53325,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1188"
+      "engine/src/modules/ScriptVehicles.cpp:1198"
      ],
      "stability": "stable",
      "errors": [
@@ -53365,7 +53369,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1598"
+      "engine/src/modules/ScriptVehicles.cpp:1608"
      ],
      "stability": "stable",
      "examples": [
@@ -53386,7 +53390,7 @@
      "qualified": "vehicle.spawn",
      "signature": "vehicle.spawn(model, pos?, opts?) -> id, why",
      "tip": "Makes a drivable vehicle from a model.",
-     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, shift (s a gear change takes, 0.3), gear (one forward gear of this ratio: no shifting), arcadeGrip (above 0, 1/s: a car that never slides sideways or spins, 12 is tight), lean (a bike's, degrees),\narcade (G541, a bike: true sets its lean from the turn instead of balancing it, no wobble, and it never falls on its own;\nfallOnlyOver = N s, about 600, the knock that tips it; leanRate = 1/s, 8, how fast the lean follows),\nseat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),\nhide (list of words: parts whose names have one in them are left out, such as a flat trailer's \"Ramp\"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader; bedSkirt m they reach down over the deck's edge, bedRim the colour of the rim along their tops and the corner posts), ramp (a trailer's: {length, width, thick (m), time (s), color}: a board stowed under its deck that vehicle.ramp slides out and down to the ground while the tailgate folds onto it), tray (a tipper's: {tilt (degrees up, 50), speed (degrees a second, 8), force (kept for the game), part (the model's parts whose names have this in them turn with the tray, \"tray\")}: the bed's floor and walls turn up about the bed's back edge when vehicle.tip says so, the tailgate swinging open so the load slides out; needs bed, not with ramp), scale (0.25..4: the model drawn that size and its wheels, bed and hitch with it, such as a small trailer from a big one's model; the bed options are in the scaled sizes),\nalpha (table {MaterialName = 0..1}: those materials of the body drawn see-through, a car's windows, see models.materialAlpha),\nseeThrough (true: the camera fade may fade it like any item in the way; left out the vehicle stays solid),\ntrailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two,\nfour or six wheel parts, or there are 32 vehicles already. A vehicle kind from data/vehicles.json: vehicle.spawnKind.\n",
+     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, shift (s a gear change takes, 0.3), gear (one forward gear of this ratio: no shifting), arcadeGrip (above 0, 1/s: a car that never slides sideways or spins, 12 is tight), lean (a bike's, degrees),\narcade (G541, a bike: true sets its lean from the turn instead of balancing it, no wobble, and it never falls on its own;\nfallOnlyOver = N s, about 600, the knock that tips it; leanRate = 1/s, 8, how fast the lean follows),\nseat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),\nhide (list of words: parts whose names have one in them are left out, such as a flat trailer's \"Ramp\"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader; bedSkirt m they reach down over the deck's edge, bedRim the colour of the rim along their tops and the corner posts), ramp ({length, width, thick (m), time (s), color}: a board stowed under the deck that vehicle.ramp slides out and down to the ground while the tailgate folds onto it; a trailer's deck, or a bed vehicle's bed floor such as a pickup's or a container truck's, G672), tray (a tipper's: {tilt (degrees up, 50), speed (degrees a second, 8), force (kept for the game), part (the model's parts whose names have this in them turn with the tray, \"tray\")}: the bed's floor and walls turn up about the bed's back edge when vehicle.tip says so, the tailgate swinging open so the load slides out; needs bed, not with ramp), scale (0.25..4: the model drawn that size and its wheels, bed and hitch with it, such as a small trailer from a big one's model; the bed options are in the scaled sizes),\nalpha (table {MaterialName = 0..1}: those materials of the body drawn see-through, a car's windows, see models.materialAlpha),\nseeThrough (true: the camera fade may fade it like any item in the way; left out the vehicle stays solid),\ntrailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two,\nfour or six wheel parts, or there are 32 vehicles already. A vehicle kind from data/vehicles.json: vehicle.spawnKind.\n",
      "params": [
       {
        "name": "model",
@@ -53420,7 +53424,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:957"
+      "engine/src/modules/ScriptVehicles.cpp:967"
      ],
      "stability": "stable",
      "example": "local bike = vehicle.spawn(\"POLYGON_Street_Racer/SM_Veh_Motorbike_01\", Vec(3, 0.5, 0))\nplayer.ride(bike)\n",
@@ -53490,7 +53494,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:985"
+      "engine/src/modules/ScriptVehicles.cpp:995"
      ],
      "stability": "stable",
      "example": "local truck = vehicle.spawnKind(\"pickup_truck\", Vec(4, 0.4, 10), { yaw = 90 })\n",
@@ -53524,7 +53528,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1046"
+      "engine/src/modules/ScriptVehicles.cpp:1056"
      ],
      "stability": "stable",
      "errors": [
@@ -53591,7 +53595,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1273"
+      "engine/src/modules/ScriptVehicles.cpp:1283"
      ],
      "stability": "experimental",
      "example": "if (vehicle.state(loader).pos - deck):length() < 0.5 then vehicle.strap(loader, trailer) end",
@@ -53639,7 +53643,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1394"
+      "engine/src/modules/ScriptVehicles.cpp:1404"
      ],
      "stability": "stable",
      "example": "local id = vehicle.spawn(\"SK_Veh_Truck_01_DumpTray_01\", at, { bed = 3.6, tray = { tilt = 50 } })\nvehicle.tip(id, true) -- at the bin: up it goes, the load slides out\n",
@@ -53674,7 +53678,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1260"
+      "engine/src/modules/ScriptVehicles.cpp:1270"
      ],
      "stability": "stable",
      "errors": [
@@ -53724,7 +53728,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1442"
+      "engine/src/modules/ScriptVehicles.cpp:1452"
      ],
      "stability": "stable",
      "errors": [
@@ -53768,7 +53772,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1154"
+      "engine/src/modules/ScriptVehicles.cpp:1164"
      ],
      "stability": "stable",
      "errors": [
@@ -53798,7 +53802,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1455"
+      "engine/src/modules/ScriptVehicles.cpp:1465"
      ],
      "stability": "stable",
      "examples": [
