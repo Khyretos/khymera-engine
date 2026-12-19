@@ -21,7 +21,9 @@ button.primary { background-color: #f3941f; color: #1c1329; border-color: #f3941
 button.primary:hover { background-color: #ffb04a; }
 
 .bar { position: absolute; pointer-events: auto; }
-#views { left: 20dp; top: 18dp; }
+/* G905: the view buttons stop where the panel starts (16dp + 440dp wide, as #actions), so in a narrow window or the
+   editor's scene view Realistic/Anime wrap to a second row instead of running under the panel's title. */
+#views { left: 20dp; top: 18dp; right: 470dp; }
 #views .gap { display: inline-block; width: 14dp; }
 #actions { left: 20dp; bottom: 44dp; right: 470dp; }
 
