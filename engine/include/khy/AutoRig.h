@@ -1,4 +1,6 @@
 #pragma once
+// Credit: original (task 60: no source found in the code, docs or notes, so written here): skin weights from the nearest bone segments, smoothed over the surface. Related, not
+// the source: Baran and Popovic 2007, "Automatic Rigging and Animation of 3D Characters" (Pinocchio), a fuller method.
 
 #include "khy/ModelAsset.h"
 

@@ -1,3 +1,5 @@
+// Credit: see khy/FaceRig.h.
+
 #include "khy/FaceRig.h"
 
 #include "khy/Bidi.h"

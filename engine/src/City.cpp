@@ -1,3 +1,5 @@
+// Credit: see khy/City.h.
+
 #include "khy/City.h"
 #include "khy/Isolation.h"
 #include "khy/Steps.h"

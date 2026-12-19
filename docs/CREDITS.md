@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**284 files cited, 5 still to trace** (the list is in
+**294 files cited, 5 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -157,6 +157,14 @@ lifts highs up to +6 dB facing the sound and cuts them ~-20 dB behind
 the head. y = b0 x + b1 x[-1] - a1 y[-1].
 ```
 
+## `engine/include/khy/AutoRig.h`
+
+```text
+pragma once
+Credit: original (task 60: no source found in the code, docs or notes, so written here): skin weights from the nearest bone segments, smoothed over the surface. Related, not
+the source: Baran and Popovic 2007, "Automatic Rigging and Animation of 3D Characters" (Pinocchio), a fuller method.
+```
+
 ## `engine/include/khy/BenchRecorder.h`
 
 ```text
@@ -171,6 +179,15 @@ views count GAME seconds, so a harness run covers the same stretch of
 the game as a played one (a 90 s tour at 300 fps under KHY_FIXED_DT=60
 is 18 s of wall time; counted in wall time it ran 460 s of the game).
 Frame times, fps, hitches and the per-second rows stay wall time.
+```
+
+## `engine/include/khy/BigCrowd.h`
+
+```text
+pragma once
+Credit: original for the goals, the neighbour grid on the GPU and the rest (task 60: no source found in the code,
+docs or notes, so written here). Related, not known as the source: the uniform-grid neighbour search of Green 2008,
+"Particle Simulation using CUDA" (NVIDIA). The shortest-path tree over the links is Dijkstra's (credit in Hearing.cpp).
 ```
 
 ## `engine/include/khy/Bloom.h`
@@ -258,6 +275,19 @@ played on from there at release. Learned from those; our own code.
   charge.state().charge (0..1), .sweet, .released (this frame), .force, .radius
 
 Credit: original (Kees's charge rules; the sweet-spot window from Chaos Buddies' slap, data/items.json).
+```
+
+## `engine/include/khy/City.h`
+
+```text
+Credit: original (task 60: no source found in the code, docs or notes, so written here). Related, not known as the source: Parish and Muller 2001, "Procedural Modeling of
+Cities" (a population map and roads that grow by themselves) and Chen et al. 2008, "Interactive Procedural Street
+Modeling" (direction fields).
+A city made of data (task 93, docs/CITY.md): population and direction maps that you paint, centres to grow from, a road
+graph that grows by itself and that you can drag, the blocks the roads close, the lots in each block, a style for each
+block and a score for how much a walk of a few minutes reaches. It knows nothing of drawing or the engine: the
+editor's City panel paints and shows it, and a game can read the same JSON (City::load) and put buildings on the lots.
+Unit-tested in tests/test_city.cpp.
 ```
 
 ## `engine/include/khy/Cloth.h`
@@ -663,6 +693,15 @@ Learned from, written anew (nothing copied):
 - Karis 2013, "Real Shading in Unreal Engine 4" (SIGGRAPH 2013, Physically Based Shading course): GGX importance
   sampling of the half vector, prefiltered environment levels per roughness.
 - Walter, Marschner, Li, Torrance 2007, "Microfacet Models for Refraction through Rough Surfaces" (EGSR 2007): GGX.
+```
+
+## `engine/include/khy/FaceRig.h`
+
+```text
+pragma once
+Credit: original for the lip-sync rule (the jaw follows loudness, a new vowel about every 110 ms;
+task 60: no source found in the code, docs or notes, so written here).
+The expression names follow Apple ARKit's blend shapes, VRM 1.0 (MIT) and the Oculus visemes: names only, no code.
 ```
 
 ## `engine/include/khy/FluidSpray.h`
@@ -1760,7 +1799,7 @@ Credit: the balance rule (the "capture point": where the body must step so it ca
 Pratt, Carff, Drakunov and Goswami 2006, "Capture Point: A Step toward Humanoid Push Recovery"
 (IEEE-RAS Humanoids 2006). Idea only, nothing copied; we use it as a rule in numbers that
 drives a Jolt ragdoll (flinch, stagger, fall), not as a walking controller. The muscle tone
-idea is from the video named below (author not recorded: see tools/ci/credits_needs_source.md).
+idea is from the video named below, cited by its link (task 60: its author could not be found, so none is named).
 Muscle tone (Kees's video "Improving ragdolls forever", youtu.be/yY6vck8SuCY): even limp,
 every joint keeps `tone` of its muscle, springing toward its rest (RagdollJoint::
 restDegrees: knees ~12, elbows ~15 degrees bent; ball joints the middle of their range),
@@ -1889,6 +1928,15 @@ v_r = a (v^p - v_bl^p)^(1/p), where a = m / (m + the plug it punches out) and p 
 with how much wall is in the way per bullet width (limitSpeed x path / diameter), so a slanted hit, which has
 more wall to cross, loses more, and a small slow pellet never gets through. Tested against Jolt in the physics
 research (docs: research/impact-physics.md 8.3): 9 mm through a 2 mm container wall at 289 m/s, an airsoft BB stops.
+```
+
+## `engine/include/khy/Ragdoll.h`
+
+```text
+pragma once
+Credit: original (task 60: no source found in the code, docs or notes, so written here). The joint limits (back 25/15/15 degrees, neck 45/35/20, legs mostly forward and back)
+and the spring-driven joints were set by hand from how far a body bends. Related, not known as the source: the
+ragdoll sample of Jolt Physics (MIT, https://github.com/jrouwe/JoltPhysics) uses limits of the same kind.
 ```
 
 ## `engine/include/khy/Random.h`
@@ -3558,6 +3606,24 @@ pixel's footprint as radius) that blocks the rays of the 16 it covers; the block
 Fixed spiral, same for every pixel and frame: no noise. No bounce light (no scene-light read), bounce = 0.
 ```
 
+## `engine/shaders/shading_rate.comp`
+
+```text
+version 450
+Credit: original rules (task 60: no source found in the code, docs or notes, so written here). Related, not known as the source: Yang et al. 2019
+(Intel VALAR, a rate per tile from its brightness steps) and AMD FidelityFX Variable Shading (MIT).
+Variable-rate shading (ENG-F06, khy::ShadingRatePass): one workgroup per
+texel of the shading-rate image, i.e. per tile of texel.xy pixels. The
+rules are khy::shadingrate (engine/src/ShadingRate.cpp, the tests'
+reference): foveated rings round the gaze point of the view the tile is
+in, and/or the mean brightness step between neighbouring pixels of last
+frame's picture over the tile (flat tiles shade coarser per axis). Both:
+per axis the coarser. A tile with one step as big as an edge (a
+silhouette, a fold's rim) in any colour channel, inside it or across its
+border, stays at full rate (shadingrate::edgeStep), and per axis a tile
+shades no wider than its strongest step allows without bands (blockStep). Encoding: log2(width) << 2 | log2(height).
+```
+
 ## `engine/shaders/sky.frag`
 
 ```text
@@ -3781,6 +3847,12 @@ include "khy/ClimbWall.h"
 include "khy/Steps.h"
 ```
 
+## `engine/src/ClothGpu.cpp`
+
+```text
+Credit: original set-up (task 60: no source found in the code, docs or notes, so written here); the cloth solver itself is Jolt Physics's (MIT, docs/DEPENDENCIES.md).
+```
+
 ## `engine/src/ColorLut.cpp`
 
 ```text
@@ -3964,6 +4036,12 @@ drawn hair to several guides the same way).
 Learned from (textbook): Dijkstra 1959, "A note on two problems in connexion with graphs" (Numerische Mathematik 1):
 the way through open portals that loses least. Idea only, no code taken.
 Hearing for enemies (task 210): khy/Hearing.h.
+```
+
+## `engine/src/HumanClothes.cpp`
+
+```text
+Credit: original set-up (task 60: no source found in the code, docs or notes, so written here); the cloth solver itself is Jolt Physics's (MIT, docs/DEPENDENCIES.md).
 ```
 
 ## `engine/src/ImpactFracture.cpp`
@@ -4303,6 +4381,12 @@ include "khy/VoxelField.h"
 include "khy/Index.h"
 ```
 
+## `engine/src/VrmClothes.cpp`
+
+```text
+Credit: original set-up (task 60: no source found in the code, docs or notes, so written here); the cloth solver itself is Jolt Physics's (MIT, docs/DEPENDENCIES.md).
+```
+
 ## `engine/src/Wfc.cpp`
 
 ```text
@@ -4330,6 +4414,12 @@ include "khy/Zones.h"
 
 ```text
 The least squared distance between the segments p1-q1 and p2-q2 (Ericson, Real-Time Collision Detection 5.1.9).
+```
+
+## `engine/src/ai/Species.cpp`
+
+```text
+Credit: original (task 60: no source found in the code, docs or notes, so written here): the animal species rules are our own.
 ```
 
 ## `engine/src/animation/procedural/Balance.cpp`
@@ -4612,6 +4702,7 @@ surface or out of the box.
 ```text
 Jolt Physics backend of khy::RigidWorld: bodies, characters, cloth, hair, ragdolls and queries.
 
+Credit: the wrapper is original (task 60: no source found in the code, docs or notes, so written here); Jolt Physics is in docs/DEPENDENCIES.md (MIT).
 Learned from (ideas only, no code copied): Godot's CharacterBody3D floor_constant_speed
 (https://docs.godotengine.org/en/stable/classes/class_characterbody3d.html): a walk up a slope or over a step's
 edge keeps its speed across (stepCharacter, RigidWorld::CharacterDesc::constantFloorSpeed).
@@ -5023,7 +5114,6 @@ include "khy/ui/Ring.h"
 
 - `engine/include/khy/AnimPlayer.h`: see `khy/Inertialization.h`
 - `engine/include/khy/Application.h`: see `khy/LightProbes.h`
-- `engine/include/khy/BigCrowd.h`: see `Hearing.cpp`
 - `engine/include/khy/Breakables.h`: see `khy/VoronoiFracture.h`
 - `engine/include/khy/CameraDirector.h`: see `khy/CameraRig.h`
 - `engine/include/khy/EditorProps.h`: see `khy/EditorShell.h`
@@ -5051,6 +5141,7 @@ include "khy/ui/Ring.h"
 - `engine/shaders/bloom.glsl`: see `khy/Bloom.h`
 - `engine/shaders/cloth_pairs.comp`: see `src/FloatingBodies.cpp`
 - `engine/shaders/cluster_lights.comp`: see `khy/ClusteredLights.h`
+- `engine/shaders/crowd_sim.comp`: see `khy/BigCrowd.h`
 - `engine/shaders/depth_prepass.frag`: see `src/LodChain.cpp`
 - `engine/shaders/dof.glsl`: see `khy/Smaa.h`
 - `engine/shaders/effect_spray.frag`: see `shaders/translucent.glsl`
@@ -5080,9 +5171,12 @@ include "khy/ui/Ring.h"
 - `engine/src/AsepriteFile.cpp`: see `khy/AsepriteFile.h`
 - `engine/src/AudioDiffraction.cpp`: see `khy/AudioDiffraction.h`
 - `engine/src/AudioMixer.cpp`: see `khy/SteamAudioSpatializer.h`
+- `engine/src/AutoRig.cpp`: see `khy/AutoRig.h`
 - `engine/src/BenchRecorder.cpp`: see `khy/BenchRecorder.h`
+- `engine/src/BigCrowd.cpp`: see `khy/BigCrowd.h`
 - `engine/src/BreakGraph.cpp`: see `khy/BreakGraph.h`
 - `engine/src/Breakables.cpp`: see `khy/VoronoiFracture.h`
+- `engine/src/City.cpp`: see `khy/City.h`
 - `engine/src/Cloth.cpp`: see `khy/Cloth.h`
 - `engine/src/CloudNoise.cpp`: see `khy/CloudNoise.h`
 - `engine/src/ClusteredLights.cpp`: see `khy/ClusteredLights.h`
@@ -5093,6 +5187,7 @@ include "khy/ui/Ring.h"
 - `engine/src/EditorShell.cpp`: see `khy/EditorShell.h`
 - `engine/src/EnemyBrain.cpp`: see `khy/EnemyBrain.h`
 - `engine/src/EngineSettings.cpp`: see `khy/Smaa.h`
+- `engine/src/FaceRig.cpp`: see `khy/FaceRig.h`
 - `engine/src/FluidSpray.cpp`: see `khy/FluidSpray.h`
 - `engine/src/FluidSurface.cpp`: see `khy/FluidSurface.h`
 - `engine/src/FracturePattern.cpp`: see `khy/VoronoiFracture.h`
@@ -5125,6 +5220,7 @@ include "khy/ui/Ring.h"
 - `engine/src/ProbeTransfer.cpp`: see `khy/LightProbes.h`
 - `engine/src/ProcessEdit.cpp`: see `khy/ProcessEdit.h`
 - `engine/src/ProcessRun.cpp`: see `khy/ProcessRun.h`
+- `engine/src/Ragdoll.cpp`: see `khy/Ragdoll.h`
 - `engine/src/Random.cpp`: see `khy/Random.h`
 - `engine/src/Refraction.cpp`: see `shaders/translucent.glsl`
 - `engine/src/RigidBreakables.cpp`: see `khy/Random.h`
@@ -5203,6 +5299,7 @@ include "khy/ui/Ring.h"
 - `engine/src/backends/render/vulkan/VulkanShadowMap.h`: see `khy/ShadowMap.h`
 - `engine/src/backends/sdl/InputDevices.cpp`: see `khy/Random.h`
 - `engine/src/modules/AudioModule.cpp`: see `khy/SteamAudioSpatializer.h`
+- `engine/src/modules/EditorCityUi.cpp`: see `khy/City.h`
 - `engine/src/modules/EditorClipUi.cpp`: see `khy/MotionMatching.h`, see `khy/EditorShell.h`
 - `engine/src/modules/EditorInspector.cpp`: see `khy/ToneMap.h`
 - `engine/src/modules/EditorJointGizmos.cpp`: see `khy/EditorShell.h`

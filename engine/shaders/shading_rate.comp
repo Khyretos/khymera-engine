@@ -1,4 +1,6 @@
 #version 450
+// Credit: original rules (task 60: no source found in the code, docs or notes, so written here). Related, not known as the source: Yang et al. 2019
+// (Intel VALAR, a rate per tile from its brightness steps) and AMD FidelityFX Variable Shading (MIT).
 // Variable-rate shading (ENG-F06, khy::ShadingRatePass): one workgroup per
 // texel of the shading-rate image, i.e. per tile of texel.xy pixels. The
 // rules are khy::shadingrate (engine/src/ShadingRate.cpp, the tests'

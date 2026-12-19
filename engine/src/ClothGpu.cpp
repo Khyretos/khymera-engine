@@ -1,3 +1,5 @@
+// Credit: original set-up (task 60: no source found in the code, docs or notes, so written here); the cloth solver itself is Jolt Physics's (MIT, docs/DEPENDENCIES.md).
+
 #include "khy/ClothGpu.h"
 
 #include "khy/Log.h"

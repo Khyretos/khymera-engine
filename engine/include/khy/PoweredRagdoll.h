@@ -37,7 +37,7 @@
 // Pratt, Carff, Drakunov and Goswami 2006, "Capture Point: A Step toward Humanoid Push Recovery"
 // (IEEE-RAS Humanoids 2006). Idea only, nothing copied; we use it as a rule in numbers that
 // drives a Jolt ragdoll (flinch, stagger, fall), not as a walking controller. The muscle tone
-// idea is from the video named below (author not recorded: see tools/ci/credits_needs_source.md).
+// idea is from the video named below, cited by its link (task 60: its author could not be found, so none is named).
 // Muscle tone (Kees's video "Improving ragdolls forever", youtu.be/yY6vck8SuCY): even limp,
 // every joint keeps `tone` of its muscle, springing toward its rest (RagdollJoint::
 // restDegrees: knees ~12, elbows ~15 degrees bent; ball joints the middle of their range),

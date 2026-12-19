@@ -1,4 +1,7 @@
 #pragma once
+// Credit: original for the lip-sync rule (the jaw follows loudness, a new vowel about every 110 ms;
+// task 60: no source found in the code, docs or notes, so written here).
+// The expression names follow Apple ARKit's blend shapes, VRM 1.0 (MIT) and the Oculus visemes: names only, no code.
 
 #include <map>
 #include <string>

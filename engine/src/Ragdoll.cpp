@@ -1,3 +1,5 @@
+// Credit: see khy/Ragdoll.h.
+
 #include "khy/Ragdoll.h"
 #include "khy/AnimRig.h"
 

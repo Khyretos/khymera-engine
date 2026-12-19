@@ -1,5 +1,8 @@
 #pragma once
 
+// Credit: original (task 60: no source found in the code, docs or notes, so written here). Related, not known as the source: Parish and Muller 2001, "Procedural Modeling of
+// Cities" (a population map and roads that grow by themselves) and Chen et al. 2008, "Interactive Procedural Street
+// Modeling" (direction fields).
 // A city made of data (task 93, docs/CITY.md): population and direction maps that you paint, centres to grow from, a road
 // graph that grows by itself and that you can drag, the blocks the roads close, the lots in each block, a style for each
 // block and a score for how much a walk of a few minutes reaches. It knows nothing of drawing or the engine: the

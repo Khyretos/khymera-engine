@@ -6,18 +6,16 @@ docs or the research notes, so none is guessed. Each is either original work (th
 
 ## Destruction and physics
 
-- `engine/include/khy/Ragdoll.h`, `engine/src/Ragdoll.cpp`: the joint limits (stiff back 25/15/15
-  degrees, neck 45/35/20, legs mostly forward and back) and the spring-driven joints. Perhaps
-  from Jolt's ragdoll sample or from anatomy tables; no source named.
-- `engine/include/khy/PoweredRagdoll.h`: the muscle-tone idea is from the video "Improving
-  ragdolls forever" (youtu.be/yY6vck8SuCY); its author is not recorded in the repo. A web search
-  (2026-11-26) did not find the video's page, so the author stays unknown: Kees may know it.
-- `engine/src/ClothGpu.cpp`, `engine/src/HumanClothes.cpp`, `engine/src/VrmClothes.cpp`: cloth
-  set-up around Jolt cloth; check against khy/Cloth.h's credit.
-- `engine/src/backends/jolt/JoltWorld.cpp`: Jolt itself is in docs/DEPENDENCIES.md; any Jolt
-  sample code that was followed is not named.
-- `engine/src/RigidWorld2D.cpp`: Box2D v3 is in docs/DEPENDENCIES.md; "Hertz" there is Box2D's
-  contact stiffness (frequency), not a source.
+
+## Decided 19 Dec (task 60, the 12 files of handoff/citations-60-decisions-1206.md)
+
+Marked in the files themselves as "Credit: original (task 60: no source found ..., so written here)", with the closest
+published work named as "related, not known as the source": Ragdoll, the cloth set-ups (ClothGpu, HumanClothes,
+VrmClothes), JoltWorld, AutoRig (Baran and Popovic 2007), BigCrowd and crowd_sim.comp (Green 2008), FaceRig (ARKit,
+VRM, Oculus names; the lip-sync rule original), shading_rate.comp (Yang et al. 2019, FidelityFX Variable Shading),
+Species, City (Parish and Muller 2001, Chen et al. 2008). PoweredRagdoll cites its video by link (author not found).
+RigidWorld2D points at its header (Box2D v3, MIT). Still open: the terrain files below, left until the editor's terrain
+work is merged.
 
 ## Done in the second sweep (2026-11-26)
 
@@ -40,14 +38,6 @@ Animation, then rendering, then AI and procedural (task 60).
 ## Animation (60d)
 
 (Correction in 60f: MotionLimits and StairGait do have a credit in their headers; their .cpp files now point at it.)
-- `engine/src/AutoRig.cpp`, `khy/AutoRig.h`: skin weights from the nearest bone segments, smoothed;
-  related to "automatic skinning" literature (for example Baran and Popovic 2007, Pinocchio) but
-  the code does not say so; not guessed.
-- `engine/src/BigCrowd.cpp` (shortest-path tree over the links), `engine/shaders/crowd_sim.comp`,
-  `engine/src/ai/Crowd.cpp`: crowd steering and routing, no technique named.
-- `engine/src/FaceRig.cpp`: expression names follow Apple ARKit, VRM, VRoid and Oculus visemes
-  (names only, no code); the lip-sync rule (jaw follows loudness, vowel about every 110 ms) has
-  no source.
 
 ## Rendering (60e)
 
@@ -55,16 +45,10 @@ Already credited elsewhere and left alone: FSR 2.2 and FSR 3.1 (vendored AMD lib
 docs/DEPENDENCIES.md); the GPU passes whose CPU mirror header holds the credit now say
 "Credit: see" (MPM water, screen GI, bloom, shadow map, fog, clustered lights, HiZ, ...).
 
-- `engine/shaders/shading_rate.comp`: variable-rate shading rules (foveated rings, contrast
-  tiles); the Vulkan extension is Khronos, the rules have no named source.
 
 ## AI and procedural (60f)
 
 Done in 60f: 56 .cpp files whose own header holds the credit now say "Credit: see" it (animation,
 rendering, physics, AI, procedural, net, storage, voice); Crowd.h credits DetourCrowd.
 
-- `engine/src/ai/Species.cpp`: animal species rules; no source named.
-- `engine/include/khy/City.h`, `engine/src/City.cpp`, `EditorCityUi.cpp`: city layout; the research
-  note procedural-worlds.md may name sources (Parish and Muller 2001 is the usual one); the code
-  does not.
 - `engine/src/ScriptTerrain.cpp`, `TerrainStream.cpp`: chunked terrain with distance LOD; no source.

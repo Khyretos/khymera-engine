@@ -1,5 +1,7 @@
 #pragma once
-// Credit: see Hearing.cpp (Dijkstra).
+// Credit: original for the goals, the neighbour grid on the GPU and the rest (task 60: no source found in the code,
+// docs or notes, so written here). Related, not known as the source: the uniform-grid neighbour search of Green 2008,
+// "Particle Simulation using CUDA" (NVIDIA). The shortest-path tree over the links is Dijkstra's (credit in Hearing.cpp).
 
 // Big crowds (ENG-F73 part 2, docs/BIG_CROWDS.md): thousands to a million
 // animated people, drawn by khy::BigCrowdModule.

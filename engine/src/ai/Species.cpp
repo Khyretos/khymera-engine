@@ -1,3 +1,5 @@
+// Credit: original (task 60: no source found in the code, docs or notes, so written here): the animal species rules are our own.
+
 #include "khy/ai/AiWorld.h"
 
 #include "khy/DataFile.h"

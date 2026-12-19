@@ -1,4 +1,7 @@
 #pragma once
+// Credit: original (task 60: no source found in the code, docs or notes, so written here). The joint limits (back 25/15/15 degrees, neck 45/35/20, legs mostly forward and back)
+// and the spring-driven joints were set by hand from how far a body bends. Related, not known as the source: the
+// ragdoll sample of Jolt Physics (MIT, https://github.com/jrouwe/JoltPhysics) uses limits of the same kind.
 
 #include "khy/ModelAsset.h"
 

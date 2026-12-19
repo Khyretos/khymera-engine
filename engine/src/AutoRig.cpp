@@ -1,3 +1,5 @@
+// Credit: see khy/AutoRig.h.
+
 #include "khy/AutoRig.h"
 
 #include "khy/AnimRig.h"

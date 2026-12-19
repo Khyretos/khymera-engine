@@ -1,3 +1,4 @@
+// Credit: see khy/City.h.
 // The editor's City panel (task 93, docs/CITY.md and docs/EDITOR.md "The City panel"): a top-down map of a city made of
 // data (khy/City.h). Paint the population (where people live; roads grow only where there are enough) and the direction
 // (which way the streets run), drop a centre, press Grow, drag a road node and watch the blocks and lots follow, pick a

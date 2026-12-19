@@ -1,5 +1,6 @@
 // Jolt Physics backend of khy::RigidWorld: bodies, characters, cloth, hair, ragdolls and queries.
 //
+// Credit: the wrapper is original (task 60: no source found in the code, docs or notes, so written here); Jolt Physics is in docs/DEPENDENCIES.md (MIT).
 // Learned from (ideas only, no code copied): Godot's CharacterBody3D floor_constant_speed
 // (https://docs.godotengine.org/en/stable/classes/class_characterbody3d.html): a walk up a slope or over a step's
 // edge keeps its speed across (stepCharacter, RigidWorld::CharacterDesc::constantFloorSpeed).

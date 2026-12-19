@@ -1,3 +1,5 @@
+// Credit: see khy/BigCrowd.h.
+
 #include "khy/BigCrowd.h"
 
 #include "khy/AnimRig.h"
