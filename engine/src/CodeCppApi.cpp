@@ -3580,7 +3580,7 @@ constexpr ApiEntry kEntries[] = {
     { "diffRows", "std::vector<DiffRow> diffRows(const std::string& oldText, const std::string& newText)", "the rows, top to bottom", "khy/AiTools.h" },
     { "Dig", "voxel::Op::Dig", "One of voxel::Op: What the edit does: Dig removes ground, Build adds `material`, Paint recolours solid ground, Smooth evens the surface.", "khy/VoxelField.h" },
     { "digest", "Hash digest(const Manifest& m)", "One hash for the whole data set (of canonical()): what a client sends a server, what two builds compare.", "khy/PackSeal.h" },
-    { "dilateLightmap", "void dilateLightmap(LightmapImage& image, int passes)", "Spreads covered texels into the padding around them, `passes` texels out (each uncovered texel takes the mean of its covered neighbours), so bilinear filteri...", "khy/Lightmap.h" },
+    { "dilateLightmap", "void dilateLightmap(LightmapImage& image, int passes)", "Spreads covered texels into the padding around them, `passes` texels out (each uncovered texel takes the mean of its covered neighbours) (and on from the pad...", "khy/Lightmap.h" },
     { "dims", "const glm::ivec3& dims() const { return m_dims; }", "Voxels per axis.", "khy/MeltVolume.h" },
     { "dims", "glm::ivec3 dims() const { return m_dims; }", "How many probes there are on each axis.", "khy/LightProbes.h" },
     { "dirCount", "int dirCount() const { return m_dirs; }", "How many directions the rules cover.", "khy/Wfc.h" },
