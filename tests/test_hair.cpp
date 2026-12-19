@@ -1090,14 +1090,22 @@ TEST(HairCards, StrandsThenCardsThenShellWithNoGap) {
     EXPECT_FLOAT_EQ(cards.cards, 1.0f);
     EXPECT_FLOAT_EQ(cards.shell, 0.0f);
     EXPECT_FLOAT_EQ(khy::hairLodMix(lod, 16.0f).shell, 1.0f); // under 24 x 0.7 = 16.8 px: the whole shell
+    // The steepest a level may move between two sizes half a pixel apart: smooth01's steepest slope (1.5 at the middle
+    // of its ramp) over the narrowest band. The shell's band is the narrowest (24 x 0.3 = 7.2 px), so the shell
+    // moves up to 1.5 x 0.5 / 7.2 = 0.104 a step there, as a smooth fade should; a pop would move a whole 1. The
+    // strands and the cards each fade over half of the first band (18 px) and never in the same size as the shell.
+    const float step = 0.5f;
+    const float shellBand = lod.shellBelow * lod.fade, halfCardBand = 0.5f * lod.cardsBelow * lod.fade;
+    const float steepest = 1.5f * step / std::min(shellBand, halfCardBand) + 1e-4f;
+    EXPECT_LT(steepest, 0.11f); // still a gentle fade, never a jump
     khy::HairLodMix last = khy::hairLodMix(lod, 300.0f);
-    for (float px = 299.5f; px >= 1.0f; px -= 0.5f) {
+    for (float px = 300.0f - step; px >= 1.0f; px -= step) {
         const khy::HairLodMix m = khy::hairLodMix(lod, px);
         EXPECT_FLOAT_EQ(std::max(m.strands, m.cards), 1.0f) << px; // never a size with neither
         EXPECT_LE(m.strands, last.strands + 1e-6f) << px;
         EXPECT_GE(m.cards, last.cards - 1e-6f) << px;
         EXPECT_GE(m.shell, last.shell - 1e-6f) << px;
-        EXPECT_LT(std::fabs(m.strands - last.strands) + std::fabs(m.cards - last.cards) + std::fabs(m.shell - last.shell), 0.1f) << px;
+        EXPECT_LT(std::fabs(m.strands - last.strands) + std::fabs(m.cards - last.cards) + std::fabs(m.shell - last.shell), steepest) << px;
         last = m;
     }
     khy::HairDrawLod off = lod;
