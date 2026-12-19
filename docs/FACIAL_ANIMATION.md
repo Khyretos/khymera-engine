@@ -111,10 +111,25 @@ Our bodies: the UBC (Quaternius) FBX has no blend shapes [theory: no BlendShape 
 repo's models, only the VRoid samples (`assets/anime/HairSample_*.vrm`, `Fcl_*` names) have them. A UBC or
 Synty face needs its shapes made first (a separate art row).
 
-Capture tool (PC): `tools/face/capture_face.py`, not written yet. It will offer:
-- **MediaPipe Face Landmarker** (Apache 2.0, about 4 MB, CPU, real time from a webcam or a video): ARKit's
-  52 names;
-- **Google GNM Prediction** (Apache 2.0, a few GB, GPU, video only): the 68 OpenXR shapes directly.
+Capture tool (PC, offline): `tools/face/capture_face.py`. It scores each frame of a video or a webcam with
+**MediaPipe Face Landmarker** (Apache 2.0, about 4 MB, CPU, real time) and writes a take with 51 of ARKit's 52 names (no tongueOut),
+the frame times and confidence (0 on a frame with no face, so the engine holds the last face there).
+
+```sh
+pip install mediapipe opencv-python
+python3 tools/face/capture_face.py --fetch                          # the model, once, to ~/.cache/khymera/
+python3 tools/face/capture_face.py talk.mp4 -o games/<game>/anim/talk.face.csv
+python3 tools/face/capture_face.py webcam --seconds 10 --preview -o games/<game>/anim/hello.face.csv
+python3 tools/face/capture_face.py --selftest -o /tmp/test.face.csv # a made-up 3 s take: no camera, no mediapipe
+```
+
+MediaPipe has no tongue shapes, so the 4 OpenXR tongue shapes, `tongueOut`, `cheekSuck` and `lipTightener` stay 0.
+
+The offline, fuller model is **Google GNM Prediction** (Apache 2.0, a few GB, GPU recommended, video only). Its
+fitter (`gnm/prediction/examples/fit_gnm_to_video.py`) fits a head to each frame. Save its per-frame expressions
+(383 numbers a frame) as a `.npy`, and `--model gnm --expressions fit.npy --rate 30` runs GNM's OpenXR mapper and
+writes the 68 OpenXR shapes, tongue included. [theory: the mapper's call is from its model card; the fitter's
+expression output is still to be found in that script on the PC.]
 
 ## Not done
 
