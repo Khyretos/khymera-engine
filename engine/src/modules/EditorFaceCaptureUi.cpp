@@ -60,9 +60,11 @@ bool readText(const std::filesystem::path& p, std::string& out) {
 }
 
 bool writeText(const std::filesystem::path& p, const std::string& text) {
+    // Through the isolation guard (khy/Isolation.h): a table or clip lands in the project, never elsewhere.
     std::error_code ec;
-    std::filesystem::create_directories(p.parent_path(), ec);
-    std::ofstream out(p, std::ios::binary);
+    isolation::makeFolders(p.parent_path(), ec);
+    isolation::ofstream out(p, std::ios::binary);
+    if (!out) return false;
     out << text;
     return bool(out);
 }
