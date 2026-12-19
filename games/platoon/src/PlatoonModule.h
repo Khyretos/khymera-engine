@@ -11,6 +11,7 @@
 #include "khy/Orders.h"
 #include "khy/ai/AiWorld.h"
 
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <vector>
@@ -105,9 +106,14 @@ private:
     float m_waveDelay = 3.0f, m_waveWait = 0.0f;
     uint32_t m_nextEnemy = kFirstEnemy;
     void reviveAll(); // the demo's loop: everyone alive at the start again, the enemy holding its line
-    std::vector<glm::vec3> levelPosts(const char* classname) const; // the positions of that class in levels/range.level.json
-    bool loadCoverLevel(); // levels/range.level.json; false: use the built-in list
-    void addCover(const char* model, const glm::vec3& pos, float yaw, const glm::vec3& half);
+    std::vector<glm::vec3> levelPosts(const char* classname) const; // the positions of that class in the level file
+    // G267: the level file, levels/<name>.level.json; KHY_PLATOON_LEVEL=<name> picks one (default "range"; "battle"
+    // is the same fight dressed with POLYGON Battle Royale props). A missing one falls back to range.
+    std::filesystem::path levelFile() const;
+    bool loadCoverLevel(); // cover and props from the level file; false: use the built-in list
+    // A pack model (`pack` tried first) with a collider and walked around; `spots` false: a prop, no cover spots.
+    // Placed, its half extents come from the model's own bounds (the level's "half" is only the brown block's size).
+    void addCover(const char* model, const glm::vec3& pos, float yaw, const glm::vec3& half, const std::string& pack = {}, bool spots = true);
     void addSoldier(uint32_t id, const std::string& name, const glm::vec3& pos, bool enemy);
     Soldier* soldier(uint32_t id);
     const Soldier* soldier(uint32_t id) const;

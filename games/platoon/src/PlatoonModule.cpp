@@ -159,7 +159,7 @@ void PlatoonModule::init(khy::Application& app) {
         shell->settings("Camera").toggle("Move the view at the window's edge", &m_edgePan);
 
     // Only the pack this game uses: a big library isn't read folder by folder at start.
-    m_scenery = std::make_unique<command_kit::Scenery>(app, *m_models, *m_rigid, std::vector<std::string>{ "POLYGON_Prototype" });
+    m_scenery = std::make_unique<command_kit::Scenery>(app, *m_models, *m_rigid, std::vector<std::string>{ "POLYGON_Prototype", "POLYGON_BattleRoyale" }); // BattleRoyale: levels/battle.level.json (G267)
     buildField();
     m_kit = std::make_unique<command_kit::HumanoidKit>(app);
     m_kit->load(*m_models);
@@ -281,7 +281,7 @@ void PlatoonModule::buildField() {
     s.ground(45.0f, { 0.36f, 0.42f, 0.3f });
     // No-man's-land: crates and barriers to hide behind on the way over,
     // the enemy's walls at the far end.
-    // The cover is levels/range.level.json (the editor's Level panel: class "cover", props model and half "x y z",
+    // The cover is levels/range.level.json, or KHY_PLATOON_LEVEL's (the editor's Level panel: class "cover", props model and half "x y z",
     // pos, yaw). The list below is the fallback when the file is missing.
     if (!loadCoverLevel()) {
         addCover("SM_Prop_Crate_01", { -7.0f, 0, 9.0f }, 10.0f, { 0.75f, 0.75f, 0.75f });
@@ -305,10 +305,28 @@ void PlatoonModule::buildField() {
     }
 }
 
+std::filesystem::path PlatoonModule::levelFile() const {
+    const char* base = khy::runtimeBasePath();
+    const std::filesystem::path levels = std::filesystem::path(base ? base : "") / "levels";
+    std::string level = "range";
+    if (const char* env = std::getenv("KHY_PLATOON_LEVEL"); env && *env) {
+        const std::string want = env;
+        // A plain name only (no folders): levels/<name>.level.json.
+        if (want.find_first_of("/\\.") == std::string::npos) level = want;
+        else khy::log::get(name())->warn("KHY_PLATOON_LEVEL='{}' is not a plain level name; using range", want);
+    }
+    std::filesystem::path file = levels / (level + ".level.json");
+    std::error_code ec;
+    if (level != "range" && !std::filesystem::exists(file, ec)) {
+        khy::log::get(name())->warn("{} not found; using range", file.string());
+        file = levels / "range.level.json";
+    }
+    return file;
+}
+
 std::vector<glm::vec3> PlatoonModule::levelPosts(const char* classname) const {
     std::vector<glm::vec3> out;
-    const char* base = khy::runtimeBasePath();
-    const std::filesystem::path file = std::filesystem::path(base ? base : "") / "levels" / "range.level.json";
+    const std::filesystem::path file = levelFile();
     khy::Level level;
     std::error_code ec;
     if (!std::filesystem::exists(file, ec) || !level.load(file.string(), nullptr)) return out;
@@ -318,27 +336,40 @@ std::vector<glm::vec3> PlatoonModule::levelPosts(const char* classname) const {
 }
 
 bool PlatoonModule::loadCoverLevel() {
-    const char* base = khy::runtimeBasePath();
-    const std::filesystem::path file = std::filesystem::path(base ? base : "") / "levels" / "range.level.json";
+    const std::filesystem::path file = levelFile();
     khy::Level level;
     std::error_code ec;
     if (!std::filesystem::exists(file, ec) || !level.load(file.string(), nullptr)) return false;
     int n = 0;
+    int props = 0;
     for (const khy::LevelEntity& e : level.entities) {
-        if (e.classname != "cover") continue;
+        // "cover": soldiers take cover behind it; "prop" (G267): set dressing that blocks and is walked around.
+        const bool cover = e.classname == "cover";
+        if (!cover && e.classname != "prop") continue;
         const auto m = e.props.find("model");
+        const auto pk = e.props.find("pack");
         glm::vec3 half(0.75f);
         if (const auto h = e.props.find("half"); h != e.props.end()) std::sscanf(h->second.c_str(), "%f %f %f", &half.x, &half.y, &half.z);
-        addCover(m != e.props.end() ? m->second.c_str() : "SM_Prop_Crate_01", e.position, e.yaw, half);
-        ++n;
+        addCover(m != e.props.end() ? m->second.c_str() : "SM_Prop_Crate_01", e.position, e.yaw, half, pk != e.props.end() ? pk->second : std::string(),
+                 cover);
+        if (cover) ++n;
+        else ++props;
     }
+    khy::log::get(name())->info("level {}: {} cover, {} props", file.filename().string(), n, props);
     return n > 0;
 }
 
-void PlatoonModule::addCover(const char* model, const glm::vec3& pos, float yaw, const glm::vec3& half) {
-    if (!m_scenery->place(model, pos, yaw, 1.0f, true, { "POLYGON_Prototype" }))
+void PlatoonModule::addCover(const char* model, const glm::vec3& pos, float yaw, const glm::vec3& levelHalf, const std::string& pack, bool spots) {
+    glm::vec3 half = levelHalf;
+    std::vector<std::string> packs;
+    if (!pack.empty()) packs.push_back(pack);
+    packs.push_back("POLYGON_Prototype");
+    const size_t before = m_scenery->colliders().size();
+    if (!m_scenery->place(model, pos, yaw, 1.0f, true, packs))
         m_scenery->block(pos + glm::vec3(0.0f, half.y, 0.0f), half, { 0.5f, 0.42f, 0.3f });
-    m_coverObjects.push_back({ pos, half, yaw });
+    else if (m_scenery->colliders().size() > before)
+        half = m_scenery->colliders().back().half; // the model's own size: a level's guess never leaves a gap or a wall of air
+    if (spots) m_coverObjects.push_back({ pos, half, yaw });
     // Walked around: circles along its length, as wide as it is deep (one
     // big circle round a long barrier would cover the spots behind it).
     const glm::vec3 along = glm::vec3(glm::rotate(glm::mat4(1.0f), glm::radians(yaw), glm::vec3(0, 1, 0)) * glm::vec4(1, 0, 0, 0));
@@ -433,8 +464,7 @@ void PlatoonModule::addSoldier(uint32_t id, const std::string& name, const glm::
 }
 
 void PlatoonModule::loadObjective() {
-    const char* base = khy::runtimeBasePath();
-    const std::filesystem::path file = std::filesystem::path(base ? base : "") / "levels" / "range.level.json";
+    const std::filesystem::path file = levelFile();
     khy::Level level;
     std::error_code ec;
     if (!std::filesystem::exists(file, ec) || !level.load(file.string(), nullptr)) return;

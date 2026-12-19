@@ -1,0 +1,494 @@
+{
+ "grid": 0.5,
+ "brushes": [],
+ "entities": [
+  {
+   "class": "cover",
+   "pos": [
+    -7.0,
+    0,
+    9.0
+   ],
+   "yaw": 10.0,
+   "props": {
+    "model": "SM_Prop_Crate_Large_01",
+    "half": "0.75 0.75 0.75",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    -1.5,
+    0,
+    8.0
+   ],
+   "yaw": -15.0,
+   "props": {
+    "model": "SM_Prop_PalletStack_01",
+    "half": "0.75 0.75 0.75",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    4.0,
+    0,
+    9.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barrier_Dirt_01",
+    "half": "1.6 0.6 0.35",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    9.5,
+    0,
+    7.5
+   ],
+   "yaw": 30.0,
+   "props": {
+    "model": "SM_Prop_Crate_Large_01",
+    "half": "0.75 0.75 0.75",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    -4.0,
+    0,
+    1.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barrier_Dirt_01",
+    "half": "1.6 0.6 0.35",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    2.0,
+    0,
+    0.0
+   ],
+   "yaw": 45.0,
+   "props": {
+    "model": "SM_Prop_Crate_Large_01",
+    "half": "0.75 0.75 0.75",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    7.5,
+    0,
+    1.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barricade_01",
+    "half": "1.6 0.6 0.35",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    -8.0,
+    0,
+    -12.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barrier_Dirt_01",
+    "half": "1.6 0.6 0.35",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    -2.5,
+    0,
+    -14.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barrier_Dirt_01",
+    "half": "1.6 0.6 0.35",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    3.0,
+    0,
+    -12.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barricade_01",
+    "half": "1.6 0.6 0.35",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    8.5,
+    0,
+    -13.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Barrier_Dirt_01",
+    "half": "1.6 0.6 0.35",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    -12.0,
+    0,
+    -4.0
+   ],
+   "yaw": 90.0,
+   "props": {
+    "model": "SM_Prop_Barrier_Dirt_01",
+    "half": "1.6 0.6 0.35",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    12.0,
+    0,
+    -5.0
+   ],
+   "yaw": 90.0,
+   "props": {
+    "model": "SM_Prop_Barricade_01",
+    "half": "1.6 0.6 0.35",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    0.0,
+    0,
+    -7.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_PalletStack_01",
+    "half": "0.75 0.75 0.75",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "cover",
+   "pos": [
+    1.5,
+    0,
+    -7.5
+   ],
+   "yaw": 20.0,
+   "props": {
+    "model": "SM_Prop_Crate_Large_01",
+    "half": "0.75 0.75 0.75",
+    "pack": "POLYGON_BattleRoyale"
+   }
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    -8.0,
+    0,
+    -13.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "wave": "1"
+   }
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    -2.5,
+    0,
+    -15.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "wave": "1"
+   }
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    3.0,
+    0,
+    -13.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "wave": "1"
+   }
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    8.5,
+    0,
+    -15.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "wave": "1"
+   }
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    0.5,
+    0,
+    -20.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "wave": "1"
+   }
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    -12.0,
+    0,
+    -9.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "wave": "2"
+   }
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    12.0,
+    0,
+    -10.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "wave": "2"
+   }
+  },
+  {
+   "class": "enemy",
+   "pos": [
+    1.5,
+    0,
+    -11.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "wave": "2"
+   }
+  },
+  {
+   "class": "objective",
+   "pos": [
+    0,
+    0,
+    -10
+   ],
+   "yaw": 0.0,
+   "props": {
+    "title": "Take the camp",
+    "done": "Camp taken! Well done.",
+    "wave_delay": "3"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    -12.5,
+    0,
+    -21.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_GuardTower_01",
+    "pack": "POLYGON_BattleRoyale",
+    "half": "1.5 4 1.5"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    12.5,
+    0,
+    -21.5
+   ],
+   "yaw": -30.0,
+   "props": {
+    "model": "SM_Prop_Spotlight_01",
+    "pack": "POLYGON_BattleRoyale",
+    "half": "0.5 1 0.5"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    -5.0,
+    0,
+    -22.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Target_01",
+    "pack": "POLYGON_BattleRoyale",
+    "half": "0.5 1 0.1"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    0.0,
+    0,
+    -22.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Target_01",
+    "pack": "POLYGON_BattleRoyale",
+    "half": "0.5 1 0.1"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    5.0,
+    0,
+    -22.5
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_Target_01",
+    "pack": "POLYGON_BattleRoyale",
+    "half": "0.5 1 0.1"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    -14.5,
+    0,
+    12.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_TankTrap_01",
+    "pack": "POLYGON_BattleRoyale",
+    "half": "0.8 0.6 0.8"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    -14.5,
+    0,
+    -2.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_TankTrap_01",
+    "pack": "POLYGON_BattleRoyale",
+    "half": "0.8 0.6 0.8"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    14.5,
+    0,
+    14.0
+   ],
+   "yaw": 45.0,
+   "props": {
+    "model": "SM_Prop_TankTrap_01",
+    "pack": "POLYGON_BattleRoyale",
+    "half": "0.8 0.6 0.8"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    14.5,
+    0,
+    -1.0
+   ],
+   "yaw": 45.0,
+   "props": {
+    "model": "SM_Prop_TankTrap_01",
+    "pack": "POLYGON_BattleRoyale",
+    "half": "0.8 0.6 0.8"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    14.0,
+    0,
+    24.0
+   ],
+   "yaw": 90.0,
+   "props": {
+    "model": "SM_Prop_Generator_01",
+    "pack": "POLYGON_BattleRoyale",
+    "half": "0.8 0.6 0.5"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    -12.0,
+    0,
+    25.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_AmmoBox_01",
+    "pack": "POLYGON_BattleRoyale",
+    "half": "0.4 0.2 0.3"
+   }
+  },
+  {
+   "class": "prop",
+   "pos": [
+    -14.5,
+    0,
+    6.0
+   ],
+   "yaw": 0.0,
+   "props": {
+    "model": "SM_Prop_TireStack_01",
+    "pack": "POLYGON_BattleRoyale",
+    "half": "0.6 0.5 0.6"
+   }
+  }
+ ]
+}

@@ -7,6 +7,7 @@ target_compile_definitions(platoon PRIVATE
     GAME_SCRIPTS_INSTALLED="games/platoon/scripts")
 engine_copy_runtime_file(platoon ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/platoon/game.json)
 engine_copy_runtime_file(platoon ${CMAKE_CURRENT_SOURCE_DIR}/levels/range.level.json levels/range.level.json)
+engine_copy_runtime_file(platoon ${CMAKE_CURRENT_SOURCE_DIR}/levels/battle.level.json levels/battle.level.json) # G267: KHY_PLATOON_LEVEL=battle
 engine_copy_runtime_file(platoon ${CMAKE_CURRENT_SOURCE_DIR}/scripts/platoon.lua games/platoon/scripts/platoon.lua)
 command_kit_game(platoon)
 

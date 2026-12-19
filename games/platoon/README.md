@@ -47,6 +47,7 @@ The executable is `platoon` ([CMakeLists.txt](CMakeLists.txt)). The root
 | `KHY_ANIMATIONS_DIR=/path` | where `UAL1_Standard.fbx` is (default `assets/animations/`) |
 | `KHY_PLATOON_DEMO_LOOP=1` | with `KHY_PLATOON_DEMO=1`: everyone is put back at the start and the assault plays again instead of quitting (for the profiling window) |
 | `KHY_PLATOON_DEMO=1` | plays a whole assault by itself, logs it, then quits (after 150 s at most unless `KHY_PLATOON_QUIT` says otherwise) |
+| `KHY_PLATOON_LEVEL=battle` | plays `levels/battle.level.json`: the same fight dressed as a camp with POLYGON Battle Royale props (sandbag walls, big crates, a guard tower, targets, tank traps). Any plain name picks `levels/<name>.level.json`; a missing one falls back to `range` |
 | `KHY_PLATOON_QUIT=60` | quits after 60 seconds |
 
 ## Controls
@@ -390,6 +391,7 @@ Synty pack from the owner's share.
 | Pack | Files | If missing |
 |---|---|---|
 | **POLYGON Prototype** (Synty) | `SM_Prop_Crate_01`, `SM_Prop_Crate_02`, `SM_Prop_Crate_03`, `SM_Prop_Barrier_01` | each piece of cover is a brown block of the same size |
+| **POLYGON Battle Royale** (Synty), only for `KHY_PLATOON_LEVEL=battle` | `SM_Prop_Crate_Large_01`, `SM_Prop_PalletStack_01`, `SM_Prop_Barrier_Dirt_01`, `SM_Prop_Barricade_01`, `SM_Prop_GuardTower_01`, `SM_Prop_Spotlight_01`, `SM_Prop_Target_01`, `SM_Prop_TankTrap_01`, `SM_Prop_Generator_01`, `SM_Prop_AmmoBox_01`, `SM_Prop_TireStack_01` | the Prototype model of the same name, else a brown block of the level's size. A placed model's own bounds set its collider and cover size |
 | **Universal Animation Library** mannequin by Quaternius (CC0, in the repository) | `assets/animations/UAL1_Standard.fbx` | soldiers are blocks (the startup log says so) |
 
 The clips used from the mannequin are `Pistol_Shoot`, `Pistol_Idle_Loop`,
