@@ -26110,6 +26110,10 @@
        "line": 146
       },
       {
+       "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
+       "line": 248
+      },
+      {
        "path": "games/kreative_destruction/scripts/carry.lua",
        "line": 634
       }
@@ -35797,7 +35801,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 247
+       "line": 260
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
@@ -52232,7 +52236,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 263
+       "line": 276
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
@@ -52353,7 +52357,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 249
+       "line": 262
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
@@ -52429,7 +52433,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 204
+       "line": 209
       }
      ]
     },

@@ -813,7 +813,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (40)
+### testing (41)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -850,6 +850,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Check the docs against the code, mechanically](testing/check-the-docs-against-the-code.md) | method | earlier | API docs for hundreds of functions can read well and be wrong. |
 | [Count a chaotic pile where the cause was, not across the whole object](testing/count-a-chaotic-pile-where-the-cause-was.md) | method | 107c | The Lua brick-wall blast test failed on the low-end (no AVX2) build: 6 bricks thrown out of 64 where it wanted an eighth of the wall (8). |
 | [Measure the symptom before guessing the cause](testing/measure-before-guessing.md) | method | 121, 134, 133c, 144c, PF4 | Most of Kees's look bugs had a different cause than the first guess: arm flips were ground-speed spikes, the cape twitch was sub-step skinning, the dark dungeon was the light's law, the missing crater was a steel column. |
+| [G669: one labelled sheet per vehicle with the rider seated, from six views](testing/one-sheet-per-vehicle-with-the-rider-seated.md) | method | G669, G668, G670 | The vehicle fit run gave five loose shots per vehicle (one side only) and log numbers apart from them; in the bus, school bus and town truck the close view showed only body panels, so a rider through the shell could not be seen. |
 | [Rule out the cheap cause first: reverse the walk and compare](testing/rule-out-the-cheap-cause-first.md) | method | 146 | The suspect was walk order; the real failure was a libclang without its builtin headers. |
 | [Run Renovate's validator and a dry run; a bad key made it ignore the whole config](testing/run-the-bot-yourself-before-trusting-its-config.md) | method | 102i, 102h | .github/renovate.json had dependencyDashboard as an object; Renovate wants a boolean and reports the whole file invalid. Fixed, and CI runs renovate-config-validator. |
 | [Bugs hide in the configuration nobody ran](testing/run-the-other-configuration.md) | method | 102g | RNNoise broke on non-x86 targets and a hair warning only showed in the strict optimised build. |

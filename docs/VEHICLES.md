@@ -243,6 +243,21 @@ cuts those windows out into a `Window` material for the packs it knows. Every ga
 window's rectangle, run with `KHY_UV_PROBE=<part of the model's name>`. This logs the atlas cells with their faces,
 box and facing; windows sit high on the cab, facing out.
 
+## Does the rider fit? (G669)
+
+`khy::checkRiderFit` (khy/RiderFit.h, Lua `vehicle.riderFit(id, body)`) says which parts of the seated rider go
+through the vehicle's shell, and how deep. The picture check runs it on every vehicle: Chaos Buddies with
+`KHY_OPTION_VEHFIT=1` (`games/chaos_buddies/scripts/zz_vehfit.lua`) spawns each vehicle on open ground, seats the
+player and holds six views (front, back, left, right, top, close; the close view draws the body 0.3 see-through so
+the rider shows in any cab). It logs `VFIT` (fits or not, the worst depth), `VFITP` (each part through the shell),
+`VFITTILT` and one `VFITSHOT <vehicle> | <view> | <frame>` per view. Take a shot at each of those frames
+(`KHY_SHOTS`), then
+
+    python3 tools/vehicles/vehfit_sheet.py LOG SHOTS_FOLDER OUT
+
+writes one labelled sheet per vehicle (the six views, the build line, the fit and the flagged parts) and an
+`index.md` with the flagged list for the whole run. `KHY_OPTION_VEHFIT_LIST="a,b"` picks the vehicles.
+
 ## Sound
 
 `khy::EngineSound` (docs/AUDIO.md "Engines and tyres") turns
