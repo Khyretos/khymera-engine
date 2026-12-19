@@ -508,6 +508,13 @@ public:
     void setImpostorBlend(bool on) { m_impostorBlend = on; }
     // Whether impostor cards blend three views.
     bool impostorBlend() const { return m_impostorBlend; }
+    // G894: GPU memory the impostor atlases may take, in MB (0: no limit, the default; KHY_IMPOSTOR_BUDGET_MB=<mb> for
+    // runs). A model whose card would go over it keeps its mesh levels, and the log says which. Set before models load.
+    void setImpostorBudgetMb(float mb) { m_impostorBudgetMb = std::max(0.0f, mb); }
+    // The impostor atlas budget in MB (0: none).
+    float impostorBudgetMb() const { return m_impostorBudgetMb; }
+    // MB the impostor atlases loaded so far take (colour and normal pictures, with their mips).
+    float impostorMemoryMb() const { return static_cast<float>(m_impostorBytes / (1024.0 * 1024.0)); }
     // Below this fraction of the view's height a copy turns into its card (0.001 to 0.2).
     void setImpostorSize(float fractionOfViewHeight) { m_impostorSize = std::clamp(fractionOfViewHeight, 0.001f, 0.2f); }
     // The level number an impostor is drawn at (lodOf() says this for an instance shown as a card).
@@ -1099,6 +1106,9 @@ private:
     bool m_impostors = true;
     float m_impostorSize = 0.02f;
     bool m_impostorBlend = true; // G894 three-view blend (setImpostorBlend)
+    float m_impostorBudgetMb = 0.0f;              // G894 setImpostorBudgetMb
+    double m_impostorBytes = 0.0;                 // the atlases counted against it
+    std::unordered_map<std::string, double> m_impostorAtlases; // colour picture path -> its bytes (two models may share one)
     std::vector<std::filesystem::path> m_impostorDirs;
     std::unique_ptr<Pipeline> m_impostorPipeline;
     bool m_impostorPipelineFailed = false;

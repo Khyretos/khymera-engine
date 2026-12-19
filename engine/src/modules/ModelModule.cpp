@@ -2555,6 +2555,7 @@ void ModelModule::onSettingsChanged(const EngineSettings& settings) {
     const char* impostors = dev::env("KHY_IMPOSTORS");
     m_impostors = settings.graphics.impostors && !(impostors && std::string(impostors) == "0");
     if (const char* blend = dev::env("KHY_IMPOSTOR_BLEND"); blend && *blend) m_impostorBlend = std::string(blend) != "0";
+    if (const char* budget = dev::env("KHY_IMPOSTOR_BUDGET_MB"); budget && *budget) m_impostorBudgetMb = std::max(0.0f, static_cast<float>(khy::toDouble(budget)));
 }
 
 void ModelModule::advanceFades(float dt) {
@@ -2766,6 +2767,18 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
             m_impostorPipelineFailed = true;
             return;
         }
+    }
+    // G894: the atlas budget. Each atlas counts once: two RGBA8 pictures of (frames x frameSize)^2 with mips (4/3).
+    if (const std::string atlas = files.albedo.string(); !m_impostorAtlases.count(atlas)) {
+        const double side = static_cast<double>(files.frames) * static_cast<double>(files.frameSize);
+        const double bytes = side * side * 4.0 * 2.0 * 4.0 / 3.0;
+        if (m_impostorBudgetMb > 0.0f && m_impostorBytes + bytes > static_cast<double>(m_impostorBudgetMb) * 1024.0 * 1024.0) {
+            log::get(name())->info("'{}': its impostor card ({:.1f} MB) would go over the atlas budget ({:.1f} of {:.0f} MB used): mesh levels only",
+                                   lm.data.sourcePath, bytes / (1024.0 * 1024.0), m_impostorBytes / (1024.0 * 1024.0), m_impostorBudgetMb);
+            return;
+        }
+        m_impostorBytes += bytes;
+        m_impostorAtlases.emplace(atlas, bytes);
     }
     auto imp = std::make_unique<LoadedModel::Impostor>();
     imp->set = surfaceSetFor(files.albedo.string(), files.normal.string(), "", "");
