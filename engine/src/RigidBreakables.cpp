@@ -12,6 +12,7 @@
 #include <iterator>
 #include <limits>
 #include <map>
+#include <mutex>
 #include <unordered_set>
 #include <utility>
 
@@ -36,6 +37,33 @@ RigidBreakables::RigidBreakables(RigidWorld& world) : m_world(world) {}
 RigidBreakables::~RigidBreakables() { clear(); }
 
 float RigidBreakables::s_pieceGravity = 1.0f;
+
+namespace {
+// Row 28: the breaks waiting for AudioModule (RigidBreakables::collectBreaks).
+std::mutex g_breaksMutex;
+std::vector<RigidBreakables::Break> g_breaks;
+std::atomic<bool> g_collectBreaks{ false };
+} // namespace
+
+void RigidBreakables::collectBreaks(bool on) {
+    g_collectBreaks = on;
+    if (!on) {
+        std::lock_guard<std::mutex> lock(g_breaksMutex);
+        g_breaks.clear();
+    }
+}
+
+std::vector<RigidBreakables::Break> RigidBreakables::takeBreaks() {
+    std::lock_guard<std::mutex> lock(g_breaksMutex);
+    return std::exchange(g_breaks, {});
+}
+
+void RigidBreakables::addBreak(Break b) {
+    if (!g_collectBreaks) return;
+    std::lock_guard<std::mutex> lock(g_breaksMutex);
+    if (g_breaks.size() >= 256) g_breaks.erase(g_breaks.begin());
+    g_breaks.push_back(std::move(b));
+}
 
 uint64_t RigidBreakables::nextHullSerial() {
     static std::atomic<uint64_t> next{ 1 };
@@ -845,6 +873,26 @@ bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec
     reindex(o);
     hangLaminated(o, firstNew);
     bendHinges(o, firstNew, kick);
+    // Row 28: what came loose, for its sound (only when something listens: AudioModule's collectBreaks).
+    if (g_collectBreaks) {
+        Break br;
+        br.point = hitWorld;
+        br.audioMaterial = o.options.material;
+        float biggest = -1.0f;
+        for (size_t i = firstNew; i < o.bodies.size(); ++i) {
+            const Piece& p = o.bodies[i];
+            if (p.fixed || p.chunks.empty() || !m_world.exists(p.body)) continue;
+            const float m = m_world.mass(p.body);
+            br.mass += m;
+            ++br.pieces;
+            if (m > biggest) {
+                biggest = m;
+                const uint8_t mat = o.fracture.chunks[p.chunks.front()].material;
+                br.material = mat < o.fracture.materials.size() ? o.fracture.materials[mat].name : std::string();
+            }
+        }
+        if (br.pieces > 0) addBreak(std::move(br));
+    }
     ++o.version;
     ++m_splitsLastStep;
     o.stressDirty = true;

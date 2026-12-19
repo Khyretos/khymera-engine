@@ -219,6 +219,42 @@ TEST(RigidBreakables, AWallStandsUntilABallBreaksIt) {
     (void)shot;
 }
 
+// Row 28 (destruction sounds): a wall that comes apart queues its breaks for AudioModule while collectBreaks is on: where,
+// how many loose pieces and how heavy; with it off nothing is queued.
+TEST(RigidBreakables, AWallThatComesApartQueuesItsBreaksForTheSound) {
+    khy::RigidWorld w(single());
+    ground(w);
+    khy::RigidBreakables br(w);
+    khy::RigidBreakables::Options o;
+    o.density = 2000.0f;
+    o.strength = 60.0f;
+    o.radius = 0.4f;
+    o.material = 7;
+    const auto wall = br.add(slab(glm::vec3(1.2f, 1.2f, 0.2f), 0.06f, 0.3f, 5), glm::vec3(0.0f, 0.61f, 0.0f), glm::quat(1, 0, 0, 0), o);
+    ASSERT_NE(wall, 0u);
+    khy::RigidBreakables::collectBreaks(true);
+    run(w, br, 120);
+    EXPECT_TRUE(khy::RigidBreakables::takeBreaks().empty()); // standing: nothing broke
+    ball(w, glm::vec3(0.1f, 0.9f, 2.0f), glm::vec3(0.0f, 0.0f, -20.0f), 8.0f);
+    run(w, br, 90);
+    const std::vector<khy::RigidBreakables::Break> breaks = khy::RigidBreakables::takeBreaks();
+    ASSERT_FALSE(breaks.empty());
+    for (const khy::RigidBreakables::Break& b : breaks) {
+        EXPECT_GT(b.pieces, 0u);
+        EXPECT_GT(b.mass, 0.0f);
+        EXPECT_EQ(b.audioMaterial, 7u);
+        EXPECT_TRUE(b.material.empty()); // one material: the object's own (Options::material)
+        EXPECT_LT(std::fabs(b.point.z), 2.5f);
+        EXPECT_GT(b.point.y, -0.5f);
+        EXPECT_LT(b.point.y, 2.5f);
+    }
+    EXPECT_TRUE(khy::RigidBreakables::takeBreaks().empty()); // taken
+    khy::RigidBreakables::collectBreaks(false);
+    ball(w, glm::vec3(-0.3f, 0.4f, 2.0f), glm::vec3(0.0f, 0.0f, -20.0f), 8.0f);
+    run(w, br, 90);
+    EXPECT_TRUE(khy::RigidBreakables::takeBreaks().empty());
+}
+
 // Options::minHitSpeed (G480, CB "real hits only"): a heavy thing leaning into a wall slowly, as settling rubble does,
 // breaks nothing once the wall asks for a faster hit; without it the same slow push wears the wall; a real hit still breaks.
 TEST(RigidBreakables, ASlowHeavyTouchBreaksNothingWhenTheWallAsksForARealHit) {

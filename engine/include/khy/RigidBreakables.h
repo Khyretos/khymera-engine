@@ -63,6 +63,20 @@ public:
     // The piece-gravity multiplier now in effect (setPieceGravity).
     static float pieceGravity() { return s_pieceGravity; }
 
+    // Row 28 (destruction sounds): a body that came apart with loose pieces, for a crumble or shatter sound. Every
+    // RigidBreakables (scripts', props', 2D) adds to one queue while collectBreaks is on; AudioModule turns it on and
+    // takes the queue each frame. At most 256 wait: past that the oldest go (nobody is listening).
+    struct Break {
+        glm::vec3 point{ 0.0f };      // where it was hit, or came apart
+        std::string material;         // the fracture material of its biggest loose part ("brick", "glass"); empty: the object's own
+        uint32_t audioMaterial = 0;   // the object's Options::material (the audio material its contacts report)
+        uint32_t pieces = 0;          // loose bodies it came apart into
+        float mass = 0.0f;            // kg, those loose bodies together
+    };
+    static void collectBreaks(bool on);
+    // The breaks since the last call, oldest first; the queue is empty after.
+    static std::vector<Break> takeBreaks();
+
     // How a breakable is made: density, friction and how strong.
     struct Options {
         float density = 600.0f;      // kg/m^3 (wood ~600, stone ~2400, glass ~2500)
@@ -852,6 +866,7 @@ private:
     BodyId makeBody(const Object& o, const std::vector<uint32_t>& chunks, const glm::vec3& position, const glm::quat& rotation,
                     const glm::vec3& velocity, const glm::vec3& spin, bool fixed);
     static float s_pieceGravity; // setPieceGravity
+    static void addBreak(Break b); // collectBreaks
     // Rebuilds which body each chunk is in.
     void reindex(Object& o);
     bool m_forceCut = false; // crackHit cuts even with Options::fracture off

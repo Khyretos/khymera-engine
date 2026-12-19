@@ -80,6 +80,18 @@ public:
         // and one body sounds again only after bodyCooldown s (a piece rattling to rest is one knock, not a drum roll).
         int impactsPerMaterial = 3;
         float bodyCooldown = 0.18f;
+        // Row 28: breakables coming apart (khy::RigidBreakables: scripts' breakables, props) play break.<kind>: the
+        // crumble of stone, brick, concrete and plaster (break.stone), wood (break.wood), metal (break.metal), the
+        // shatter of glass (break.glass). As loud as the loose pieces are heavy (silent at breakQuietKg, full at
+        // breakFullKg, on a log scale), at most maxBreaksPerFrame a frame, the heaviest first; breaks of one kind within
+        // breakMerge m of each other in a frame are one sound. Off: breakSounds false or KHY_OPTION_BREAK_SOUNDS=off.
+        bool breakSounds = true;
+        int maxBreaksPerFrame = 4;
+        float breakMerge = 2.0f;           // m
+        float breakQuietKg = 0.3f, breakFullKg = 300.0f;
+        // Row 28: the volume of each kind of destruction sound, 0 (off) to 2, 1 = as recorded (eventVolume): impacts
+        // (impact.*), crumbling (break.*), glass breaking (break.glass), gunfire (gun.*, <game>.gun.*), explosions.
+        float impactVolume = 1.0f, crumbleVolume = 1.0f, glassVolume = 1.0f, gunfireVolume = 1.0f, explosionVolume = 1.0f;
         bool occlusion = true;
         bool reverb = true;              // ray-traced room reverb
         bool openings = true;            // occluded sounds come through doors/windows the probe found
@@ -199,6 +211,11 @@ public:
     // it your own way (looping, following something: Lua's audio.event);
     // false when it has none (logged once, as playEvent).
     bool eventVoice(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d) { return fromLibrary(event, intensity, seed, d); }
+    // Row 28: the volume settings' share for `event` (0..2): impactVolume for impact.*, glassVolume for break.glass,
+    // crumbleVolume for the other break.*, gunfireVolume for any event with a "gun" part, explosionVolume for one with
+    // an "explosion" part; 1 for every other event. Library sounds get it already; a game playing its own fallback
+    // sound for an event multiplies by it.
+    float eventVolume(std::string_view event) const;
     // Events asked for that had no file (each logged once).
     const std::unordered_set<std::string>& missingEvents() const { return m_missingEvents; }
     // Navigation pings: `pingRays` rays around the listener, level with it;
@@ -309,6 +326,8 @@ private:
     void handleSoftImpacts();  // FEMFX objects hitting each other or the floor
     // Break sounds for this frame's soft-body breaks.
     void handleBreaks();
+    // Row 28: crumble and shatter sounds for the rigid breakables that came apart since last frame (breakSounds).
+    void handleRigidBreaks();
     // Rechecks occlusion of the playing spatial sounds that are due, within the frame's ray budget.
     void updateOcclusion(float dt);
     // Probes the listener's room now and then (at once after a jump) and sets the reverb and echoes.

@@ -975,7 +975,8 @@ void DestructionDemoModule::playEvent(std::string_view event, const khy::SoundHa
     if (!m_audio) return;
     khy::VoiceDesc d;
     if (!m_audio->eventVoice(event, intensity, m_soundSeed++, d)) {
-        playSound(fallback, at, gain, range, pitch);
+        const float volume = m_audio->eventVolume(event); // row 28: its kind's volume (0: off) for the demo's own sound too
+        if (volume > 0.0f) playSound(fallback, at, gain * volume, range, pitch);
         return;
     }
     d.position = at;

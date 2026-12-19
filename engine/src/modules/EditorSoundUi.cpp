@@ -493,6 +493,23 @@ void EditorModule::soundGraphPanel() {
                 "few big knocks, not a hundred pings. 0: no limit.");
         gui::sliderFloat("Body cooldown (s)", &st.bodyCooldown, 0.0f, 2.0f, "%.2f s");
         ui::tip("A body that just made a sound waits this long before its next one: a piece rattling to rest does not ping.");
+        // Row 28: destruction sounds, each kind with its own volume (the same as Lua audio.impacts).
+        gui::separator();
+        gui::checkbox("Breaking sounds", &st.breakSounds);
+        ui::tip("Breakables coming apart crumble (stone, brick, concrete, plaster), splinter (wood) or shatter (glass): the "
+                "library's break.<kind>, as loud as the pieces that came loose are heavy.");
+        gui::sliderInt("Breaks a frame", &st.maxBreaksPerFrame, 0, 16);
+        ui::tip("At most this many breaking sounds start in one frame, the heaviest first; breaks of one kind close together are one.");
+        gui::sliderFloat("Impact volume", &st.impactVolume, 0.0f, 2.0f, "x%.2f");
+        ui::tip("Things hitting each other (impact.*). 0: off, 1: as recorded.");
+        gui::sliderFloat("Crumbling volume", &st.crumbleVolume, 0.0f, 2.0f, "x%.2f");
+        ui::tip("Walls, wood and metal coming apart (break.*, not glass).");
+        gui::sliderFloat("Glass volume", &st.glassVolume, 0.0f, 2.0f, "x%.2f");
+        ui::tip("Glass breaking (break.glass).");
+        gui::sliderFloat("Gunfire volume", &st.gunfireVolume, 0.0f, 2.0f, "x%.2f");
+        ui::tip("Gunshots, reloads and dry fire (gun.*, and a game's own <game>.gun.*).");
+        gui::sliderFloat("Explosion volume", &st.explosionVolume, 0.0f, 2.0f, "x%.2f");
+        ui::tip("Explosions (explosion, and any event named with it).");
     }
 
     // ---- how a hit feels on screen (khy/ImpactFeedback.h, the same as Lua impact.define) ----

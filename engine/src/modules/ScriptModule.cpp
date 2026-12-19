@@ -2042,7 +2042,8 @@ void ScriptModule::bindAll() {
             return 0;
         });
         // audio.impacts{byEnergy, quietJoules, fullJoules, pitchMass, pitchLow, pitchHigh, perMaterial, bodyCooldown,
-        // threshold, maxPerFrame, pairCooldown} -> the values now: how physics contacts sound (AudioModule::Settings:
+        // threshold, maxPerFrame, pairCooldown, breakSounds, maxBreaks, impactVolume, crumbleVolume, glassVolume,
+        // gunfireVolume, explosionVolume} -> the values now: how physics contacts sound (AudioModule::Settings:
         // by the blow's energy, a heavier body lower, a landing heap's budget). Any left out keep their value.
         vm.registerFunction("audio", "impacts", [audio](lua_State* L) {
             AudioModule::Settings& st = audio->settings;
@@ -2060,6 +2061,16 @@ void ScriptModule::bindAll() {
                 st.impactThreshold = std::clamp(ScriptVM::fieldNumber(L, 1, "threshold", st.impactThreshold), 0.0f, 50.0f);
                 st.maxImpactsPerFrame = std::clamp(int(ScriptVM::fieldNumber(L, 1, "maxPerFrame", float(st.maxImpactsPerFrame))), 0, 64);
                 st.pairCooldown = std::clamp(ScriptVM::fieldNumber(L, 1, "pairCooldown", st.pairCooldown), 0.0f, 5.0f);
+                // Row 28: breakables' crumble/shatter sounds and the volume of each kind of destruction sound (0..2).
+                lua_getfield(L, 1, "breakSounds");
+                if (lua_isboolean(L, -1)) st.breakSounds = lua_toboolean(L, -1) != 0;
+                lua_pop(L, 1);
+                st.maxBreaksPerFrame = std::clamp(int(ScriptVM::fieldNumber(L, 1, "maxBreaks", float(st.maxBreaksPerFrame))), 0, 64);
+                st.impactVolume = std::clamp(ScriptVM::fieldNumber(L, 1, "impactVolume", st.impactVolume), 0.0f, 2.0f);
+                st.crumbleVolume = std::clamp(ScriptVM::fieldNumber(L, 1, "crumbleVolume", st.crumbleVolume), 0.0f, 2.0f);
+                st.glassVolume = std::clamp(ScriptVM::fieldNumber(L, 1, "glassVolume", st.glassVolume), 0.0f, 2.0f);
+                st.gunfireVolume = std::clamp(ScriptVM::fieldNumber(L, 1, "gunfireVolume", st.gunfireVolume), 0.0f, 2.0f);
+                st.explosionVolume = std::clamp(ScriptVM::fieldNumber(L, 1, "explosionVolume", st.explosionVolume), 0.0f, 2.0f);
             }
             lua_newtable(L);
             auto put = [L](const char* k, double v) { lua_pushnumber(L, v); lua_setfield(L, -2, k); };
@@ -2069,6 +2080,10 @@ void ScriptModule::bindAll() {
             put("pitchLow", st.impactPitchLow); put("pitchHigh", st.impactPitchHigh); put("perMaterial", st.impactsPerMaterial);
             put("bodyCooldown", st.bodyCooldown); put("threshold", st.impactThreshold); put("maxPerFrame", st.maxImpactsPerFrame);
             put("pairCooldown", st.pairCooldown);
+            lua_pushboolean(L, st.breakSounds);
+            lua_setfield(L, -2, "breakSounds");
+            put("maxBreaks", st.maxBreaksPerFrame); put("impactVolume", st.impactVolume); put("crumbleVolume", st.crumbleVolume);
+            put("glassVolume", st.glassVolume); put("gunfireVolume", st.gunfireVolume); put("explosionVolume", st.explosionVolume);
             return 1;
         });
         // audio.materials() -> { Stone = 1, Wood = 2, ... }

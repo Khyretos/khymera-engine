@@ -668,6 +668,47 @@ floor is a plane it handles itself and doesn't report, so a landing is
 found from a piece's centre of mass: falling fast one step, stopped the
 next, with its lowest point at the floor. It sounds like stone.
 
+### Breakables crumbling and shattering (row 28)
+
+A breakable made of Jolt pieces (`khy::RigidBreakables`: scripts'
+`breakable.*`, props, the destruction demo) that comes apart with loose
+pieces adds a break to one queue (`RigidBreakables::collectBreaks`, on
+while an AudioModule runs). Each frame `AudioModule::handleRigidBreaks`
+plays them as `break.<kind>`, the kind from the fracture material's name
+(or the object's audio material): glass, window and mirror shatter
+(`break.glass`); wood, timber and plywood splinter (`break.wood`); steel
+and metal tear (`break.metal`); plastic and cardboard crack
+(`break.plastic`); stone, brick, concrete, plaster and the rest crumble
+(`break.stone`). As loud as the loose pieces are heavy: silent at
+`breakQuietKg` (0.3 kg: a chip's landing knock is enough), full at
+`breakFullKg` (300 kg), on a log scale. At most `maxBreaksPerFrame` (4)
+a frame, the heaviest first, and breaks of one kind within `breakMerge`
+(2 m) of each other in a frame are one sound, as loud as all of them: a
+wall coming down in fifty bodies is one crumble. No recording of the
+kind: a hard hit of the material instead. Off: `breakSounds` false, Lua
+`audio.impacts{breakSounds = false}`, or `KHY_OPTION_BREAK_SOUNDS=off`.
+
+### Destruction volumes (row 28)
+
+Each kind of destruction sound has its own volume, 0 (off) to 2, 1 = as
+recorded: `impactVolume` (`impact.*`), `crumbleVolume` (`break.*` but
+glass), `glassVolume` (`break.glass`), `gunfireVolume` (any event with a
+`gun` part: `gun.rifle`, `cb.gun.handgun`) and `explosionVolume` (any
+with an `explosion` part). Set them in the editor's Sound Graph panel
+("Impact sounds") or with Lua `audio.impacts{crumbleVolume = 0.6, ...}`.
+`AudioModule::eventVolume(event)` gives the share; library sounds get it
+already, and a game playing its own fallback sound for an event
+multiplies by it (the destruction demo does). They sit under the
+player's Effects volume, which still turns all of them down together.
+
+**Free sounds only.** The rules for `break.*`, `gun.rifle`,
+`gun.pistol` and `explosion` carry `"free": true` in
+`tools/sounds/sound_rules.json`: `map_sounds.py` takes their files only
+from packs whose `packLicences` licence is CC0, CC BY, CC BY-SA or public
+domain (`free_licence`; not non-commercial). No free pack with a match
+leaves the event empty, and the mapping report says so; the game then
+plays its fallback (the demo's own sound, or a hit of the material).
+
 ## Accessibility
 
 - **Deaf / hard of hearing:** the visualizer above, plus captions. Every

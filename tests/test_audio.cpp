@@ -133,6 +133,27 @@ TEST(AudioMixer, OcclusionMuffles) {
 // A run with a fixed frame time (KHY_FIXED_DT) mixes on the game clock:
 // with a sound card open, the music's bars ran on real time, so a recipe
 // drawn faster than real time quit before its "tense" segment began.
+// Row 28: each kind of destruction sound has its own volume, picked by the event's name parts; other events keep 1.
+TEST(AudioModule, EachKindOfDestructionSoundHasItsOwnVolume) {
+    AudioModule a;
+    a.settings.impactVolume = 0.5f;
+    a.settings.crumbleVolume = 0.25f;
+    a.settings.glassVolume = 1.5f;
+    a.settings.gunfireVolume = 0.0f;
+    a.settings.explosionVolume = 3.0f; // kept within 0..2
+    EXPECT_FLOAT_EQ(a.eventVolume("impact.stone"), 0.5f);
+    EXPECT_FLOAT_EQ(a.eventVolume("impact"), 0.5f);
+    EXPECT_FLOAT_EQ(a.eventVolume("break.stone"), 0.25f);
+    EXPECT_FLOAT_EQ(a.eventVolume("break.wood"), 0.25f);
+    EXPECT_FLOAT_EQ(a.eventVolume("break.glass"), 1.5f);
+    EXPECT_FLOAT_EQ(a.eventVolume("gun.rifle"), 0.0f);
+    EXPECT_FLOAT_EQ(a.eventVolume("cb.gun.handgun"), 0.0f);
+    EXPECT_FLOAT_EQ(a.eventVolume("explosion"), 2.0f);
+    EXPECT_FLOAT_EQ(a.eventVolume("gunpowder.keg"), 1.0f); // a whole part only
+    EXPECT_FLOAT_EQ(a.eventVolume("footstep.wood"), 1.0f);
+    EXPECT_FLOAT_EQ(a.eventVolume("ui.focus"), 1.0f);
+}
+
 TEST(AudioModule, AFixedFrameTimeRunsSilentUnlessAskedForSound) {
     EXPECT_TRUE(AudioModule::wantsDevice(true, nullptr, nullptr));
     EXPECT_TRUE(AudioModule::wantsDevice(true, nullptr, ""));

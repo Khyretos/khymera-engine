@@ -120,6 +120,23 @@ class Picking(unittest.TestCase):
         _r, events, _u, _m = m.build_mapping(doc, packs)
         self.assertEqual(events["impact"]["files"], ["400 Sounds Pack/Materials/wood_small_drop.wav"])
 
+    def test_a_free_rule_takes_only_packs_under_a_free_licence(self):
+        # Row 28: destruction sounds come from CC0 / CC BY packs only; a paid pack's better match is passed over.
+        doc = {"defaults": {"max": 2, "minSeconds": 0, "maxSeconds": 8},
+               "packLicences": {"Essentials_Series_NOX_SOUND": {"licence": "CC0 (Essentials_Series_README)"},
+                                "Shapeforms Audio Free Sound Effects": {"licence": "Shapeforms Audio License Agreement"}},
+               "rules": [{"event": "break.glass", "free": True, "all": [["shatter"], ["glass"]]},
+                         {"event": "gun.rifle", "free": True, "all": [["rifle"]]}]}
+        packs = {"Shapeforms Audio Free Sound Effects": pack(("Glass/glass_shatter_big.wav", 2.0), ("Guns/rifle_shot.wav", 1.0)),
+                 "Essentials_Series_NOX_SOUND": pack(("Glass_Shatter_01.wav", 1.5))}
+        _r, events, _u, _m = m.build_mapping(doc, packs)
+        self.assertEqual(events["break.glass"]["files"], ["Essentials_Series_NOX_SOUND/Glass_Shatter_01.wav"])
+        self.assertNotIn("gun.rifle", events)  # no free pack has one: empty, never the paid one
+        self.assertTrue(m.free_licence("SFX CC0, music CC BY-NC 4.0 (ReadMe.txt)"))
+        self.assertTrue(m.free_licence("CC BY 4.0 (LICENSE.txt)"))
+        self.assertFalse(m.free_licence("CC BY-NC 4.0"))
+        self.assertFalse(m.free_licence("none inside the zip"))
+
     def test_credits_name_only_the_packs_that_ask(self):
         doc = {"packLicences": {"lolurio Free Cozy Game UI SFX Pack": {"licence": "CC BY 4.0", "ship": "packed", "credit": "UI Sound Effects by lolurio"},
                                 "Essentials_Series_NOX_SOUND": {"licence": "CC0", "ship": "packed"}}}

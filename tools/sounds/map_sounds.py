@@ -244,7 +244,14 @@ def pinned(rule, path):
     return any(fnmatch.fnmatchcase(p, pat.lower()) for pat in rule.get("files", []))
 
 
-def candidates(rule, defaults, packs, music=frozenset()):
+def free_licence(licence):
+    """Row 28: a licence that lets anyone use, change and hand on the sounds (CC0, CC BY, public domain), not a
+    non-commercial one: "SFX CC0, music CC BY-NC 4.0" is free for its sound effects."""
+    text = licence.upper()
+    return bool(re.search(r"\bCC0\b|PUBLIC DOMAIN|\bCC[ -]BY(?![ -]?NC)(?:[ -]SA)?\b", text))
+
+
+def candidates(rule, defaults, packs, music=frozenset(), free=None):
     lo = rule.get("minSeconds", defaults["minSeconds"])
     hi = rule.get("maxSeconds", defaults["maxSeconds"])
     prefer_packs = [squeeze(p) for p in rule.get("packs", [])]
@@ -253,6 +260,8 @@ def candidates(rule, defaults, packs, music=frozenset()):
     for pack, info in packs.items():
         if pack in music and not rule.get("music", False):
             continue
+        if rule.get("free") and free is not None and pack not in free:
+            continue  # row 28: "free": true takes only packs under a free licence (free_licence), or nothing
         pk = squeeze(pack)
         if only and not any(pk.startswith(p) or p.startswith(pk) for p in prefer_packs):
             continue
@@ -556,10 +565,11 @@ def build_mapping(doc, packs, log=lambda _m: None):
     rules = doc["rules"]
     packs = {k: v for k, v in packs.items() if not excluded(k, doc)}
     music = {k for k, v in packs.items() if is_music_pack(k, v, doc)}
+    free = {k for k in packs if free_licence(pack_licence(doc, k, packs)["licence"])}
     results, events, used = {}, {}, set()
     for r in rules:
         count = r.get("max", defaults["max"])
-        cands = candidates(r, defaults, packs, music)
+        cands = candidates(r, defaults, packs, music, free)
         chosen = pick(cands, count)
         heavy_chosen = []
         if "heavy" in r and chosen:
@@ -568,7 +578,7 @@ def build_mapping(doc, packs, log=lambda _m: None):
             hr.pop("files", None)
             if r["heavy"].get("files"):
                 hr["files"] = r["heavy"]["files"]  # the heavy ones' own pins
-            heavy_chosen = pick([c for c in candidates(hr, defaults, packs, music) if c not in chosen], max(1, count // 2))
+            heavy_chosen = pick([c for c in candidates(hr, defaults, packs, music, free) if c not in chosen], max(1, count // 2))
         heavy_paths = {c[1] for c in heavy_chosen}
         if heavy_chosen and any(c[1] not in heavy_paths for c in chosen):
             chosen = [c for c in chosen if c[1] not in heavy_paths]  # the loud ones play only for hard hits

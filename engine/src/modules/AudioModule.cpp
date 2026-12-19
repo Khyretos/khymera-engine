@@ -23,6 +23,7 @@
 #include "khy/modules/SoundVisualizerModule.h"
 #if KHY_ENABLE_JOLT
 #include "khy/modules/RigidBodyModule.h"
+#include "khy/RigidBreakables.h"
 #endif
 #if KHY_ENABLE_FEMFX
 #include "khy/modules/PhysicsModule.h"
@@ -32,10 +33,12 @@
 #include "khy/Gui.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <initializer_list>
 #include <system_error>
 #include <utility>
 #include <iterator>
@@ -112,6 +115,11 @@ void AudioModule::init(Application& app) {
     m_bank = std::make_unique<ImpactBank>(m_materials, settings.sampleRate);
     auto log = log::get(name());
     loadLibrary();
+#if KHY_ENABLE_JOLT
+    // Row 28: the breakables' crumble and shatter sounds (handleRigidBreaks).
+    if (const char* o = std::getenv("KHY_OPTION_BREAK_SOUNDS"); o && (std::string(o) == "off" || std::string(o) == "0")) settings.breakSounds = false;
+    RigidBreakables::collectBreaks(true); // always taken, played while breakSounds is on (a script may turn it on later)
+#endif
 
     const char* fixedDt = dev::env("KHY_FIXED_DT");
     const bool wantDevice = wantsDevice(settings.openDevice, std::getenv("KHY_AUDIO"), fixedDt);
@@ -246,7 +254,7 @@ SpatialMode AudioModule::setSpatialMode(SpatialMode mode) {
 }
 
 uint32_t AudioModule::playImpact(const glm::vec3& position, uint32_t material, float intensity, uint32_t seed, float gain, float pitch) {
-    if (!m_mixer || intensity <= 0.0f) return 0;
+    if (!m_mixer || intensity <= 0.0f || settings.impactVolume <= 0.0f) return 0;
     if (seed == 0) seed = m_seedCounter++;
     VoiceDesc d;
     const std::string event = "impact." + SoundLibrary::eventPart(m_materials.get(material).name);
@@ -254,7 +262,7 @@ uint32_t AudioModule::playImpact(const glm::vec3& position, uint32_t material, f
         d.gain *= gain * (0.35f + 0.65f * std::clamp(intensity, 0.0f, 1.0f)); // a recording is one loudness: softer hits play it softer
     } else if (settings.generatedSounds) {
         d.sound = m_bank->get(material, intensity, seed);
-        d.gain = gain;
+        d.gain = gain * std::clamp(settings.impactVolume, 0.0f, 2.0f);
     } else {
         return 0;
     }
@@ -326,7 +334,27 @@ uint32_t AudioModule::playEarcon(Earcon e, float gain) {
     return m_mixer->play(d);
 }
 
+float AudioModule::eventVolume(std::string_view event) const {
+    // A whole dot-separated part of the name: "cb.gun.handgun" has "gun", "gunpowder.keg" does not.
+    auto has = [event](std::string_view word) {
+        for (size_t at = 0; at <= event.size();) {
+            const size_t end = std::min(event.find('.', at), event.size());
+            if (event.substr(at, end - at) == word) return true;
+            at = end + 1;
+        }
+        return false;
+    };
+    float v = 1.0f;
+    if (event.substr(0, event.find('.')) == "impact") v = settings.impactVolume;
+    else if (has("break")) v = has("glass") ? settings.glassVolume : settings.crumbleVolume;
+    else if (has("gun")) v = settings.gunfireVolume;
+    else if (has("explosion")) v = settings.explosionVolume;
+    return std::clamp(v, 0.0f, 2.0f);
+}
+
 bool AudioModule::fromLibrary(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d) {
+    const float volume = eventVolume(event); // row 28
+    if (volume <= 0.0f) return false;     // turned off: silent, and nothing is missing
     const SoundLibrary::Pick p = m_library.pick(event, intensity, seed);
     if (!p.path.empty() && onItsWay(p.path)) return false; // asked again once the web export's sounds have landed
     SoundHandle sound;
@@ -336,7 +364,7 @@ bool AudioModule::fromLibrary(std::string_view event, float intensity, uint32_t 
         } else if (loadsOnWorker()) {
             // Not decoded yet: on the worker, the voice silent until it is (task 162e).
             d.loading = loadOnWorker(p.path);
-            d.gain = p.gain;
+            d.gain = p.gain * volume;
             d.pitch = p.pitch;
             return true;
         } else {
@@ -360,7 +388,7 @@ bool AudioModule::fromLibrary(std::string_view event, float intensity, uint32_t 
         return false;
     }
     d.sound = std::move(sound);
-    d.gain = p.gain;
+    d.gain = p.gain * volume;
     d.pitch = p.pitch;
     return true;
 }
@@ -699,6 +727,66 @@ void AudioModule::handleBreaks() {
 #endif
 }
 
+#if KHY_ENABLE_JOLT
+namespace {
+// Row 28: which break sound a material makes, from its name (a fracture material's "brick", "safety_glass", or an
+// audio material's "Wood"): glass shatters, wood splinters, metal tears, plastic cracks; the rest crumbles like stone.
+std::string breakKindOf(std::string name) {
+    for (char& c : name) c = char(std::tolower(static_cast<unsigned char>(c)));
+    auto any = [&name](std::initializer_list<const char*> words) {
+        for (const char* w : words)
+            if (name.find(w) != std::string::npos) return true;
+        return false;
+    };
+    if (any({ "glass", "window", "mirror" })) return "glass"; // not "pane": a wood_panel is no window
+    if (any({ "wood", "timber", "plank", "plywood", "osb", "lumber" })) return "wood";
+    if (any({ "steel", "metal", "iron", "rebar", "alumin", "copper" })) return "metal";
+    if (any({ "plastic", "pvc", "vinyl", "foam", "cardboard", "rubber" })) return "plastic";
+    return "stone";
+}
+} // namespace
+#endif
+
+void AudioModule::handleRigidBreaks() {
+#if KHY_ENABLE_JOLT
+    std::vector<RigidBreakables::Break> breaks = RigidBreakables::takeBreaks();
+    if (breaks.empty() || !settings.breakSounds || !m_mixer) return;
+    struct Sound {
+        std::string event;
+        glm::vec3 at;
+        float mass;
+        uint32_t audioMaterial;
+    };
+    std::vector<Sound> sounds;
+    for (const RigidBreakables::Break& b : breaks) {
+        const std::string event = "break." + breakKindOf(b.material.empty() ? m_materials.get(b.audioMaterial).name : b.material);
+        auto same = std::find_if(sounds.begin(), sounds.end(), [&](const Sound& s) { return s.event == event && glm::length(s.at - b.point) < settings.breakMerge; });
+        if (same != sounds.end()) {
+            same->mass += b.mass; // one wall coming down in many bodies is one crumble, as loud as all of it
+            continue;
+        }
+        sounds.push_back({ event, b.point, b.mass, b.audioMaterial });
+    }
+    std::stable_sort(sounds.begin(), sounds.end(), [](const Sound& a, const Sound& b) { return a.mass > b.mass; });
+    const float quiet = std::max(settings.breakQuietKg, 1e-4f);
+    const float span = std::log(std::max(settings.breakFullKg / quiet, 1.001f));
+    int played = 0;
+    for (const Sound& s : sounds) {
+        if (played >= settings.maxBreaksPerFrame) break;
+        if (!(s.mass > quiet)) continue; // a chip: its landing knock (handleContacts) is enough
+        const float intensity = std::clamp(std::log(s.mass / quiet) / span, 0.0f, 1.0f);
+        const uint32_t seed = m_seedCounter++;
+        if (m_library.find(s.event)) {
+            playEvent(s.event, s.at, 0.5f + 0.5f * intensity, intensity, 80.0f, SoundCategory::Impact, seed);
+        } else {
+            playImpact(s.at, s.audioMaterial, intensity, seed, 1.0f); // no recording of it: a hard hit of the material
+        }
+        ++m_breaksPlayed;
+        ++played;
+    }
+#endif
+}
+
 void AudioModule::updateOcclusion(float dt) {
     const Listener l = m_mixer->listener();
     std::vector<ActiveSound> active = m_mixer->activeSounds();
@@ -742,6 +830,7 @@ void AudioModule::update(const UpdateContext& ctx) {
     handleContacts();
     handleSoftImpacts();
     handleBreaks();
+    handleRigidBreaks();
     if (auto* input = m_app->getModule<InputModule>(); input && input->map(0).action("audio.ping") && input->map(0).pressed("audio.ping"))
         ping();
     if (tour && tickDown(m_tourTimer, ctx.dt)) {
@@ -1085,6 +1174,9 @@ void AudioModule::shutdown() {
         m_deviceRunning = false;
     }
     m_deviceRunning = false;
+#if KHY_ENABLE_JOLT
+    RigidBreakables::collectBreaks(false); // row 28: nobody plays them now
+#endif
     if (recording()) stopRecording(); // after the device: nothing mixes any more
 }
 
