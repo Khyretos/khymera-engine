@@ -6148,7 +6148,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
-       "line": 110
+       "line": 117
       }
      ]
     },
@@ -31173,7 +31173,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
-       "line": 105
+       "line": 112
       },
       {
        "path": "games/kreative_destruction/tests/fade_outside_kept.lua",
@@ -33615,7 +33615,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
-       "line": 122
+       "line": 129
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
@@ -47542,7 +47542,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
-       "line": 65
+       "line": 66
       }
      ]
     },
@@ -47608,7 +47608,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
-       "line": 42
+       "line": 43
       },
       {
        "path": "games/kreative_destruction/scripts/01_state.lua",
@@ -47662,7 +47662,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
-       "line": 96
+       "line": 103
       }
      ]
     },
