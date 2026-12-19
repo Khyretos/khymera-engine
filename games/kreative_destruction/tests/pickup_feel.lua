@@ -83,6 +83,22 @@ hook.Add("Think", "zz_pickupfeel", function(dt)
     end
     print(("TEST straight: %d frames, mean drawn step %.4f m, FROZE %d, JUMPED %d, camera moved %.1f m (truck_cb %s; KHY_VEHICLE_LERP is read by the engine: Lua cannot see it)"):format(
       A.n, mean, froze, jumped, A.cam or 0, khy.option("truck_cb") == "0" and "off" or "on"))
+    -- (19 Dec: JUMPED above counts steps over 1.8x the whole straight's mean, and the truck speeds up all along it, so
+    -- its last, fastest frames count as jumps with no stutter at all: r8 gave 39 both with and without the lerp. A
+    -- stutter is a step unlike its neighbours: each step against the mean of the two before and two after it)
+    local hitch, spike, worst = 0, 0, 1
+    for i = 33, #A.steps - 2 do
+      local s = A.steps[i]
+      local near = (A.steps[i - 2] + A.steps[i - 1] + A.steps[i + 1] + A.steps[i + 2]) / 4
+      if near > 1e-4 then
+        local ratio = s / near
+        if ratio < 0.5 then hitch = hitch + 1 end
+        if ratio > 1.5 then spike = spike + 1 end
+        worst = math.max(worst, ratio, ratio > 1e-3 and 1 / ratio or 1000)
+      end
+    end
+    print(("TEST straight against its neighbours: HITCH %d (a step under half of theirs), SPIKE %d (over 1.5x), worst ratio %.2f"):format(
+      hitch, spike, worst))
     print(("TEST sharp left: %.1f -> %.1f m/s, yaw rate mean %.0f top %.0f deg/s, slip mean %.1f worst %.1f deg"):format(
       B.speed0 or 0, B.speed1 or 0, B.n > 0 and B.rate / B.n or 0, B.top, B.n > 0 and B.slip / B.n or 0, B.worst))
   end
