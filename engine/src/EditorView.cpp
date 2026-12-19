@@ -183,6 +183,24 @@ glm::vec2 sunAnglesOf(const glm::mat4& frame) {
     return { azimuthOf(towards), glm::degrees(std::asin(std::clamp(towards.y, -1.0f, 1.0f))) };
 }
 
+glm::vec3 sunTravelsFromGrab(const glm::vec3& rayOrigin, const glm::vec3& rayDir, const glm::vec3& at, float reach) {
+    const glm::vec3 oc = rayOrigin - at;
+    const float b = glm::dot(oc, rayDir), c = glm::dot(oc, oc) - reach * reach, disc = b * b - c;
+    glm::vec3 end;
+    if (disc >= 0.0f) {
+        float t = -b - std::sqrt(disc);
+        if (t < 0.0f) t = -b + std::sqrt(disc); // the camera is inside the sphere: the far side
+        end = t >= 0.0f ? rayOrigin + rayDir * t : at - rayDir * reach;
+    } else {
+        const glm::vec3 closest = rayOrigin + rayDir * std::max(-b, 0.0f), off = closest - at;
+        const float len = glm::length(off);
+        end = len > 1e-6f ? at + off * (reach / len) : at - rayDir * reach;
+    }
+    const glm::vec3 travels = at - end; // from the sun's end through `at`
+    const float len = glm::length(travels);
+    return len > 1e-6f ? travels / len : rayDir;
+}
+
 bool projectSegment(const glm::mat4& viewProj, const glm::vec4& rect, const glm::vec3& a, const glm::vec3& b, glm::vec2& outA, glm::vec2& outB) {
     glm::vec4 ca = viewProj * glm::vec4(a, 1.0f), cb = viewProj * glm::vec4(b, 1.0f);
     // Clip at w = near-ish (in front of the eye): a line half behind the camera keeps its visible half.

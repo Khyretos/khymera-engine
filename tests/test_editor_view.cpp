@@ -345,3 +345,20 @@ TEST(EditorView, TheViewCubeGoesToACornerTheGamesHudLeavesClear) {
     const std::vector<glm::vec4> beside = { { 100.0f, 50.0f, topRight.x - 100.0f, 200.0f } };
     EXPECT_EQ(viewCubeCorner(view, cube, 8.0f, beside), 0);
 }
+
+// G932: the sun's ray grabbed by its sun end and dragged aims the sun: the light travels from where the end is put,
+// through the handle's middle.
+TEST(EditorView, DraggingTheSunRaysEndAimsTheSun) {
+    const glm::vec3 at(0.0f, 0.0f, -10.0f);
+    // A mouse ray straight at the middle: the end lands on the sphere's front, so the light travels away from the camera.
+    glm::vec3 t = sunTravelsFromGrab(glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, -1.0f), at, 1.5f);
+    EXPECT_NEAR(t.z, -1.0f, 1e-4f);
+    // A ray passing over the top: the end goes up, so the light comes down.
+    t = sunTravelsFromGrab(glm::vec3(0.0f), glm::normalize(glm::vec3(0.0f, 5.0f, -10.0f)), at, 1.5f);
+    EXPECT_LT(t.y, -0.8f); // end at (0, 1.34, -9.33): travels (0, -0.89, -0.45)
+    // A ray through the sphere just above the middle: the sun's end is above and in front, the light goes down and away.
+    t = sunTravelsFromGrab(glm::vec3(0.0f), glm::normalize(glm::vec3(0.0f, 1.0f, -10.0f)), at, 1.5f);
+    EXPECT_LT(t.y, 0.0f);
+    EXPECT_LT(t.z, 0.0f);
+    EXPECT_NEAR(glm::length(t), 1.0f, 1e-4f);
+}

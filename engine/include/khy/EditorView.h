@@ -70,6 +70,10 @@ int pickNearest(const Ray& ray, const std::vector<std::pair<glm::vec3, glm::vec3
 // as azimuthOf; height above the horizon).
 glm::mat4 directionFrame(const glm::vec3& travels, const glm::vec3& at);
 glm::vec2 sunAnglesOf(const glm::mat4& frame);
+// The sun's ray grabbed by its far end, the sun's side (G932: only the rings turned it): the way the light travels when
+// that end follows a mouse ray (`rayOrigin`, normalized `rayDir`), kept `reach` metres from `at`: where the ray meets
+// that sphere nearest the camera, or, when it passes by, towards the ray's closest point. `rayDir` when it can't tell.
+glm::vec3 sunTravelsFromGrab(const glm::vec3& rayOrigin, const glm::vec3& rayDir, const glm::vec3& at, float reach);
 
 // A world line on the screen: clipped at the near plane, then to pixels in
 // `rect` (top-left origin). `viewProj` is what the engine renders with

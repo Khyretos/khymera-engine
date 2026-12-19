@@ -14564,6 +14564,7 @@ constexpr ApiEntry kEntries[] = {
     { "sunSeen", "float sunSeen(const ProbeScene& scene, uint32_t p, const glm::vec3& toSun, size_t& rays) const", "Shadow tests: how much of patch p the sun reaches (0..1) along toSun, or a lamp at `at`.", "khy/ProbeTransfer.h" },
     { "sunShareAt", "float sunShareAt(const glm::vec3& position) const", "trilinear, as irradiance()", "khy/LightProbes.h" },
     { "sunShares", "const std::vector<float>& sunShares() const { return m_sunShare; }", "How much of each probe's light came from the sun (or the moon: the key light), 0..1, directly on what its rays hit or bounced on from there.", "khy/LightProbes.h" },
+    { "sunTravelsFromGrab", "glm::vec3 sunTravelsFromGrab(const glm::vec3& rayOrigin, const glm::vec3& rayDir, const glm::vec3& at, float reach)", "The sun's ray grabbed by its far end, the sun's side (G932: only the rings turned it): the way the light travels when that end follows a mouse ray (`rayOrigi...", "khy/EditorView.h" },
     { "Super", "khy::Mod::Super", "One of khy::Mod: Held modifier keys, as bit flags: `if (e.mods & Mod::Ctrl)`.", "khy/InputEvent.h" },
     { "superArmor", "bool superArmor() const { return inWindow(AttackWindowKind::SuperArmor); }", "True while hits still hurt but neither stun nor knock it down.", "khy/Combat.h" },
     { "SuperArmor", "khy::AttackWindowKind::SuperArmor", "hits still hurt (and wear poise down) but don't stun or knock down", "khy/Combat.h" },

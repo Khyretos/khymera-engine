@@ -1693,11 +1693,51 @@ void EditorModule::sceneOverlay() {
         // The sun's handle: a line the way it shines, so the rings read as "this way".
         if (m_selected.kind == Kind::Light && (op & kRotate)) {
             const glm::vec3 at(target.matrix[3]), travels = -glm::vec3(target.matrix[2]);
-            line(at - travels * 1.5f, at + travels * 1.5f, ui::colour(ui::Colour::Warn), 2.5f);
+            constexpr float kReach = 1.5f;
+            line(at - travels * kReach, at + travels * kReach, ui::colour(ui::Colour::Warn), 2.5f);
+            // Its sun end is a knob to drag (G932, tester row 40: the ray couldn't be grabbed, only the rings turned it):
+            // the light then travels from where the knob is put, through the middle. One undo step per drag.
+            glm::vec2 knob;
+            const bool shown = editor::projectPoint(viewProj, rect, at - travels * kReach, knob);
+            const glm::vec2 mouse(gui::mousePos().x, gui::mousePos().y);
+            const float grab = gui::fontSize() * 0.6f;
+            const bool overKnob = shown && !using_ && glm::length(mouse - knob) <= grab;
+            if (overKnob && !m_sunGrab && gui::isMouseClicked(khy::MouseButton::Left)) {
+                m_sunGrab = true;
+                m_sunGrabBefore = target.matrix;
+                m_sunGrabSet = target.set;
+                m_sunGrabLabel = target.label + ": aim";
+            }
+            if (m_sunGrab && m_sunGrabSet) {
+                const glm::vec2 local((mouse.x - rect.x) / std::max(rect.z, 1.0f), (mouse.y - rect.y) / std::max(rect.w, 1.0f));
+                const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
+                const glm::mat4 aimed = editor::directionFrame(editor::sunTravelsFromGrab(ray.origin, ray.direction, at, kReach), at);
+                m_sunGrabSet(aimed);
+                if (!gui::isMouseDown(khy::MouseButton::Left)) { // let go: one step
+                    const glm::mat4 b = m_sunGrabBefore;
+                    if (aimed != b) {
+                        auto set = m_sunGrabSet;
+                        m_undo.push({ m_sunGrabLabel, [set, b] { set(b); }, [set, aimed] { set(aimed); } });
+                    }
+                    m_sunGrab = false;
+                    m_sunGrabSet = nullptr;
+                }
+            }
+            if (shown) {
+                const bool lit = overKnob || m_sunGrab;
+                dl.addCircleFilled(knob, grab * (lit ? 0.8f : 0.6f), ui::colour(ui::Colour::Night, 0.8f));
+                dl.addCircleFilled(knob, grab * (lit ? 0.6f : 0.45f), ui::colour(lit ? ui::Colour::Neon : ui::Colour::Warn));
+                if (lit) gui::setTooltip("Drag to aim the sun: the light comes from here");
+            }
+            if (overKnob || m_sunGrab) overHandle = true; // the click aims, it picks nothing
         }
     } else if (m_gizmoWasUsing) {
         m_gizmoWasUsing = false; // the selection went away mid-drag: the step so far stays as done
         m_gizmoSet = nullptr;
+    }
+    if (m_sunGrab && !(m_hasSelection && m_selected.kind == Kind::Light)) { // the sun's knob let go with the pick gone
+        m_sunGrab = false;
+        m_sunGrabSet = nullptr;
     }
 
     m_overHandle = overHandle || m_overHandle; // the bone rings (clipOverlay) may have said so already

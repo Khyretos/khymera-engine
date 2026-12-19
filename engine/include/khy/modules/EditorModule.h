@@ -1814,6 +1814,11 @@ private:
     std::function<void(const std::string&)> m_gizmoLoad;
     std::string m_gizmoBeforeState;
     std::string m_gizmoLabel;
+    // The sun ray's knob being dragged (G932): the light's frame before, how to set it, and the undo step's name.
+    bool m_sunGrab = false;
+    glm::mat4 m_sunGrabBefore{ 1.0f };
+    std::function<void(const glm::mat4&)> m_sunGrabSet;
+    std::string m_sunGrabLabel;
     std::optional<Item> m_hovered;         // what a click would pick now (drawn faintly)
     glm::vec2 m_hoverMouse{ -1.0f };       // where the mouse was when m_hovered was looked up
     int m_hoverAge = 0;                    // frames since
