@@ -105,6 +105,33 @@ TEST(ScriptTerrain, SavedTerrainComesBackAndBadNamesAreRefused) {
     }
 }
 
+// Kees 2026-12-19 (KD street): land cut in the editor must stay cut. terrain.info().edited says the editor's saved brush
+// work (terrain_editor.kkterrain) went on this land, so a script that paints, sinks or cuts the land every run skips it.
+TEST(ScriptTerrain, InfoSaysWhenTheEditorsSavedWorkIsOnTheLand) {
+    InTempDir tmp("khy_script_terrain_edited");
+    khy::ScriptVM vm;
+    khy::ScriptTerrain st(nullptr, nullptr);
+    st.bind(vm);
+    ASSERT_TRUE(vm.runString(R"(
+        assert(terrain.create{ size = 32, resolution = 33, flat = true })
+        assert(terrain.info().edited == false, "no saved editor work yet")
+        terrain.hole(Vec(4, 0, 4), 2)
+    )", "w.lua")) << lastError(vm);
+    std::string where, error;
+    ASSERT_TRUE(st.saveEdits(&where, &error)) << error;
+    EXPECT_TRUE(std::filesystem::is_regular_file(tmp.dir / "terrain_editor.kkterrain")) << where;
+    ASSERT_TRUE(vm.runString(R"(
+        terrain.remove()
+        assert(terrain.create{ size = 32, resolution = 33, flat = true })
+        local info = terrain.info()
+        assert(info.edited == true, "the saved work went on the same land")
+        assert(info.holes > 0 and terrain.isHole(4, 4), "and the cut is back")
+        terrain.remove()
+        assert(terrain.create{ size = 64, resolution = 65, flat = true })
+        assert(terrain.info().edited == false, "other land: the saved work is not put on it")
+    )", "w.lua")) << lastError(vm);
+}
+
 TEST(ScriptTerrain, ErosionRiversAndBiomesFromLua) {
     khy::ScriptVM vm;
     khy::ScriptTerrain st(nullptr, nullptr);
