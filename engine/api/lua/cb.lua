@@ -3,7 +3,7 @@
 -- Do not edit: change the YAML and re-run (docs/API_INDEX.md).
 
 
---- Two helpers of the Chaos Buddies game: its tunable data files and the match restart. A game table, not the engine.
+--- Two helpers of the Chaos Buddies game: its tunable data files and the match restart. A game table, not the engine: since 19 Dec restart, match and setup are the engine's khy.restart, khy.restarts and khy.keep.
 cb = {}
 
 --- Chaos Buddies keeps its numbers (match, items, crates) in data files so they can be tuned without code. Gives nil and why when the file is missing or broken; the name is lower-case letters, digits and _.

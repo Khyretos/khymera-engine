@@ -11,7 +11,7 @@
 -- _fit.lua read none).
 
 shared.cb = shared.cb or {}
-local read = cb.data -- the engine's reader (cb is read-only: the wrapper lives in shared)
+local read = cb.data -- the game's reader (cb is read-only: the wrapper lives in shared); the engine's data.load later
 local loaded = {} -- this load's tables, by name
 
 shared.cb.file = function(name)

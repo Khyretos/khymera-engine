@@ -20,6 +20,12 @@ function khy.exported() end
 ---@return string name The game's name
 function khy.gameName() end
 
+--- khy.keep{seed = 42, teams = 4} keeps the table in the game: numbers, text, true/false and tables of them.
+--- khy.keep() returns it. A round's setup (a lobby's map seed, a team count) survives the restart this way.
+---@param kept? table The table to keep; none reads it
+---@return table|nil kept The kept table, when called with none
+function khy.keep(kept) end
+
 --- Joins its arguments with spaces (each through tostring) and writes the line to the log, tagged with the script's name. Shows in the F1 console and in the log file.
 ---@param ... any Anything; tables print as their address
 function khy.log(...) end
@@ -42,6 +48,15 @@ function khy.proofRun() end
 --- For runs that end themselves: a camera tour, a test, a benchmark (docs/TEST_HARNESS.md). Developer
 --- builds only, like khy.option: a shipped game quits from its menu.
 function khy.quit() end
+
+--- Everything the scripts made (walls, crates, the HUD) is made again. It takes effect after the frame, never
+--- inside the script that asked. khy.restarts counts them; khy.keep carries a table across. (Once Chaos Buddies' cb.restart.)
+function khy.restart() end
+
+--- A script that keeps something in shared across its own reload starts it empty when the number changed,
+--- so a new round starts clean.
+---@return integer n Restarts so far
+function khy.restarts() end
 
 --- The game's total time in seconds (the frame's totalTime), the clock timers run on.
 ---@return number seconds Seconds since start

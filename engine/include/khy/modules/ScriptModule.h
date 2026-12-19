@@ -663,6 +663,16 @@ public:
     std::string uiFile(const std::string& path) const;
     // Loads every script file again (the live reload).
     void reloadAll();
+    // A game's rounds (khy.restart, khy.restarts, khy.keep; once Chaos Buddies' own cb.restart, cb.match, cb.setup, now
+    // every game's). A game's data files are data.load's (KD's engine data.*).
+    // A new round: every script loads again at the start of the next frame, so all they made is made anew.
+    void requestRestart() { m_restartWanted = true; }
+    // How many restarts so far: 0 in the first round.
+    int restarts() const { return m_restarts; }
+    // A plain table kept across restarts (a round's setup: a map seed, a team count), as JSON text; "" before any.
+    void keep(std::string json) { m_kept = std::move(json); }
+    // What keep() was given, "" before any.
+    const std::string& kept() const { return m_kept; }
     /// Reads the scene file (editor_placed.json) and things.json again if they changed on disk, now: things the file lost go away and things it has again appear. The editor calls it after History put a file back, because a paused game does not poll.
     void syncDataFiles() { reloadChangedData(); }
     // The scripts that show this RML file (ui.load), run again so their pages are made anew from it: the Code view
@@ -764,6 +774,7 @@ public:
     // khy.option(name): the text of KHY_OPTION_<NAME> (developer builds) or nil, so a
     // test or comparison run can steer a game's scripts (docs/TEST_HARNESS.md).
     static void bindOptions(ScriptVM& vm);
+    void bindGameData(ScriptVM& vm); // khy.restart, khy.restarts, khy.keep
     // profile.* (ScriptProfile.cpp): needs no module, so tests bind it on a bare VM.
     static void bindProfile(ScriptVM& vm);
 
@@ -1027,6 +1038,9 @@ private:
     bool m_callsOnline = false; // a client connected, last we looked
     std::unique_ptr<ScriptStore> m_store;
     storage::Store* m_sharedStore = nullptr;
+    bool m_restartWanted = false; // khy.restart: every script loads again next frame
+    int m_restarts = 0;           // khy.restarts
+    std::string m_kept;           // khy.keep: JSON text
     std::string m_dir;
     EditorOverrides m_placed;                       // editor_placed.json
     void takeOutRemovedBodies(); // and hides and moves: every saved edit of bodies and breakables

@@ -284,6 +284,10 @@ public:
     // [x, y, z], any other table an object (keys as strings); a table
     // inside itself becomes null. Functions and userdata become null.
     static nlohmann::json toJson(lua_State* L, int index);
+    // JSON as a Lua value on the stack, the other way round: an object is a table by key, an array a table from 1, a
+    // string, number or true/false itself, null nil. An object's keys starting with "//" are notes for people and are
+    // left out; deeper than 64 levels is nil. A game's data readers (cb.data, data.load) use it.
+    static void pushJson(lua_State* L, const nlohmann::json& j);
 
     // Used by the internals; public for the C trampolines.
     void reportError(const std::string& source, const std::string& message, Error::Kind kind = Error::Kind::Error);

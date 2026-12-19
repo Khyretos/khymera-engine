@@ -33,6 +33,30 @@ functions:
   params: []
   returns: [{name: exported, type: boolean, doc: "True in an exported game"}]
   example: if not khy.exported() then khy.log("edit scripts/game.lua and save to change the level") end
+- name: keep
+  tip: Keeps a plain table across khy.restart, or reads it back (an empty table before any).
+  doc: |
+    khy.keep{seed = 42, teams = 4} keeps the table in the game: numbers, text, true/false and tables of them.
+    khy.keep() returns it. A round's setup (a lobby's map seed, a team count) survives the restart this way.
+  params: [{name: kept, type: table, optional: true, doc: "The table to keep; none reads it"}]
+  returns: [{name: kept, type: table|nil, doc: "The kept table, when called with none"}]
+  example: local setup = khy.keep(); local seed = setup.seed or 1
+- name: restart
+  tip: "A new round: every script loads again at the start of the next frame."
+  doc: |
+    Everything the scripts made (walls, crates, the HUD) is made again. It takes effect after the frame, never
+    inside the script that asked. khy.restarts counts them; khy.keep carries a table across. (Once Chaos Buddies' cb.restart.)
+  params: []
+  returns: []
+  example: if allDown then khy.restart() end
+- name: restarts
+  tip: How many khy.restart so far (0 in the first round).
+  doc: |
+    A script that keeps something in shared across its own reload starts it empty when the number changed,
+    so a new round starts clean.
+  params: []
+  returns: [{name: n, type: integer, doc: "Restarts so far"}]
+  example: if khy.restarts() ~= lastRound then slots = {} end
 - name: option
   tip: Reads a run switch KHY_OPTION_<NAME> from the environment (developer builds).
   doc: |

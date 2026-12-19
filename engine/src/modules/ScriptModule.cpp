@@ -1225,6 +1225,31 @@ void ScriptModule::bindOptions(ScriptVM& vm) {
     });
 }
 
+// A game's rounds, for every game (Chaos Buddies' cb.restart, cb.match and cb.setup made the engine's; CB's own names
+// stay as aliases, games/chaos_buddies/src/ChaosData.cpp).
+void ScriptModule::bindGameData(ScriptVM& vm) {
+    // khy.restart(): a new round; every script loads again at the start of the next frame
+    vm.registerFunction("khy", "restart", [this](lua_State*) {
+        requestRestart();
+        return 0;
+    });
+    // khy.restarts() -> how many restarts so far (0 in the first round)
+    vm.registerFunction("khy", "restarts", [this](lua_State* L) {
+        lua_pushinteger(L, m_restarts);
+        return 1;
+    });
+    // khy.keep(table) keeps a plain table across restarts; khy.keep() reads it back (an empty table before any)
+    vm.registerFunction("khy", "keep", [this](lua_State* L) {
+        if (lua_istable(L, 1)) {
+            m_kept = ScriptVM::toJson(L, 1).dump();
+            return 0;
+        }
+        const nlohmann::json j = m_kept.empty() ? nlohmann::json::object() : nlohmann::json::parse(m_kept, nullptr, false);
+        ScriptVM::pushJson(L, j.is_object() ? j : nlohmann::json::object());
+        return 1;
+    });
+}
+
 // console.*: the developer console's Lua side (khy/ScriptConsole.h).
 // console.* only in developer builds: a shipping game's scripts see console == nil (and the console's code is not in it,
 // tools/ci/check_no_dev_tools.py).
@@ -1270,6 +1295,7 @@ void ScriptModule::bindAll() {
         return 1;
     });
     bindOptions(vm);
+    bindGameData(vm);
     // khy.quit(): closes the game after this frame (the end of a tour, a test or a benchmark run that
     // has seen what it came for; task 165b). Developer builds only, as khy.option: a shipped game
     // quits from its menu.
@@ -2702,6 +2728,11 @@ void ScriptModule::setBodyRemoved(const std::string& key, bool on) {
 }
 
 void ScriptModule::update(const UpdateContext& ctx) {
+    if (m_restartWanted) { // khy.restart, asked last frame: never from inside the script that asked
+        m_restartWanted = false;
+        ++m_restarts;
+        reloadAll();
+    }
     const SlowScriptFrame slowFrame(m_vm.get());
     updateFlashes(ctx.dt);
     updateImpact(ctx.dt);

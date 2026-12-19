@@ -933,6 +933,27 @@ TEST(ScriptVM, TablesBecomeJson) {
     EXPECT_EQ(lua_gettop(L), 0);
 }
 
+// A game's data files (cb.data, the engine's data.load): JSON reaches Lua as tables, arrays from 1, "//" notes left out.
+TEST(ScriptVM, JsonBecomesTables) {
+    ScriptVM vm;
+    lua_State* L = vm.state();
+    ScriptVM::pushJson(L, nlohmann::json::parse(R"({"// what": "a note", "name": "crate", "every_s": 7, "rare": false,
+        "tiers": [1, 2.5, "gold"], "deep": {"a": {"b": null}}})"));
+    lua_setglobal(L, "d");
+    EXPECT_TRUE(vm.runString(R"(
+        assert(d["// what"] == nil)
+        assert(d.name == "crate" and d.every_s == 7 and math.type(d.every_s) == "integer" and d.rare == false)
+        assert(#d.tiers == 3 and d.tiers[1] == 1 and d.tiers[2] == 2.5 and d.tiers[3] == "gold")
+        assert(type(d.deep.a) == "table" and d.deep.a.b == nil)
+    )"));
+    EXPECT_EQ(lua_gettop(L), 0);
+    nlohmann::json deep = 1;
+    for (int i = 0; i < 80; ++i) deep = nlohmann::json::array({ deep });
+    ScriptVM::pushJson(L, deep); // past 64 levels: nil there, no stack overflow
+    EXPECT_TRUE(lua_istable(L, -1));
+    lua_pop(L, 1);
+}
+
 TEST(ScriptVM, TablesBecomeJsonEdgeCases) {
     ScriptVM vm;
     lua_State* L = vm.state();

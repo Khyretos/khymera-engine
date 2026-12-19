@@ -1298,6 +1298,50 @@ nlohmann::json ScriptVM::toJson(lua_State* L, int index) {
     return luaToJson(L, index, path);
 }
 
+namespace {
+void pushJsonAt(lua_State* L, const nlohmann::json& j, int depth) {
+    luaL_checkstack(L, 3, "ScriptVM::pushJson"); // a table and its value at every level
+    if (depth > 64) {
+        lua_pushnil(L);
+        return;
+    }
+    switch (j.type()) {
+    case nlohmann::json::value_t::boolean: lua_pushboolean(L, j.get<bool>() ? 1 : 0); break;
+    case nlohmann::json::value_t::number_integer:
+    case nlohmann::json::value_t::number_unsigned: lua_pushinteger(L, j.get<lua_Integer>()); break;
+    case nlohmann::json::value_t::number_float: lua_pushnumber(L, j.get<double>()); break;
+    case nlohmann::json::value_t::string: {
+        const std::string& s = j.get_ref<const std::string&>();
+        lua_pushlstring(L, s.data(), s.size());
+        break;
+    }
+    case nlohmann::json::value_t::array: {
+        lua_createtable(L, static_cast<int>(j.size()), 0);
+        lua_Integer i = 1;
+        for (const nlohmann::json& v : j) {
+            pushJsonAt(L, v, depth + 1);
+            lua_rawseti(L, -2, i++);
+        }
+        break;
+    }
+    case nlohmann::json::value_t::object: {
+        lua_createtable(L, 0, static_cast<int>(j.size()));
+        for (auto it = j.begin(); it != j.end(); ++it) {
+            if (it.key().rfind("//", 0) == 0) continue; // "// what": a note for people
+            pushJsonAt(L, it.value(), depth + 1);
+            lua_setfield(L, -2, it.key().c_str());
+        }
+        break;
+    }
+    default: lua_pushnil(L); break;
+    }
+}
+} // namespace
+
+void ScriptVM::pushJson(lua_State* L, const nlohmann::json& j) {
+    pushJsonAt(L, j, 0);
+}
+
 std::string ScriptVM::fieldString(lua_State* L, int table, const char* key, const std::string& fallback) {
     if (!lua_istable(L, table)) return fallback;
     lua_getfield(L, table, key);
