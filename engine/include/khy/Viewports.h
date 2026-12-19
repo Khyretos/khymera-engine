@@ -49,4 +49,18 @@ PixelRect viewPixels(const ViewRect& r, PixelSize extent);
 // Width over height of the rect in pixels (the view's projection aspect).
 float viewAspect(const ViewRect& r, PixelSize extent);
 
+// Several OS windows drawn as one picture (G640, Application::openWindow): the renderer draws every window's views into
+// one canvas that holds the windows side by side, then shows each window its own part. Window 0 (the main one) sits at
+// the left; each next one starts where the one before it ends; the canvas is as tall as the tallest.
+struct WindowCanvas {
+    // The whole canvas, in pixels.
+    PixelSize size;
+    // Each window's part of it, in the order given.
+    std::vector<PixelRect> windows;
+};
+// The canvas for windows of these sizes (pixels). A window of size 0 (minimised) takes no room.
+WindowCanvas windowCanvas(const std::vector<PixelSize>& windows);
+// A view's rect, given as fractions of its own window, as fractions of the canvas that window sits in.
+ViewRect viewInCanvas(const ViewRect& r, const PixelRect& window, PixelSize canvas);
+
 } // namespace khy

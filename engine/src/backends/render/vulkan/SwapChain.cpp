@@ -15,8 +15,8 @@
 
 namespace khy {
 
-SwapChain::SwapChain(VulkanDevice& device, Window& window)
-    : m_device(device), m_window(window) {
+SwapChain::SwapChain(VulkanDevice& device, Window& window, int windowId, VkSurfaceKHR extraSurface)
+    : m_device(device), m_window(window), m_windowId(windowId), m_surface(extraSurface) {
     create();
     createDepthResources();
     createRenderPass();
@@ -108,15 +108,17 @@ void SwapChain::recreate() {
     m_device.deferDestroy([old = std::move(old), dev, allocator] { old.destroy(dev, allocator); });
 }
 
+VkSurfaceKHR SwapChain::presentSurface() const { return m_surface ? m_surface : m_device.surface(); }
+
 bool SwapChain::screenTurned() const {
     VkSurfaceCapabilitiesKHR caps{};
-    if (vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_device.physicalDevice(), m_device.surface(), &caps) != VK_SUCCESS) return false;
+    if (vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_device.physicalDevice(), presentSurface(), &caps) != VK_SUCCESS) return false;
     return caps.currentTransform != m_surfaceTransform;
 }
 
 void SwapChain::create() {
     VkPhysicalDevice physical = m_device.physicalDevice();
-    VkSurfaceKHR surface = m_device.surface();
+    VkSurfaceKHR surface = presentSurface();
 
     VkSurfaceCapabilitiesKHR capabilities;
     vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physical, surface, &capabilities);
@@ -152,7 +154,7 @@ void SwapChain::create() {
         extent = capabilities.currentExtent;
     } else {
         int w, h;
-        m_window.getFramebufferSize(w, h);
+        m_window.framebufferSizeOf(m_windowId, w, h);
         extent.width = std::clamp(static_cast<uint32_t>(w), capabilities.minImageExtent.width, capabilities.maxImageExtent.width);
         extent.height = std::clamp(static_cast<uint32_t>(h), capabilities.minImageExtent.height, capabilities.maxImageExtent.height);
     }
@@ -177,7 +179,7 @@ void SwapChain::create() {
     // shape. A desktop's extent already matches its window.
     if (transform == VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR) {
         int w = 0, h = 0;
-        m_window.getFramebufferSize(w, h);
+        m_window.framebufferSizeOf(m_windowId, w, h);
         const bool windowWide = w > h, extentWide = extent.width > extent.height;
         if (w > 0 && h > 0 && w != h && extent.width != extent.height && windowWide != extentWide &&
             extent.height <= capabilities.maxImageExtent.width && extent.width <= capabilities.maxImageExtent.height)

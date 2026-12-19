@@ -324,6 +324,15 @@ void VulkanDevice::sweepDeferred() {
     for (Deferred& d : due) d.destroy();
 }
 
+void VulkanDevice::flushDeferred() {
+    std::vector<Deferred> rest;
+    {
+        std::lock_guard<std::mutex> lock(m_deferMutex);
+        rest.swap(m_deferred);
+    }
+    for (Deferred& d : rest) d.destroy();
+}
+
 VulkanDevice::~VulkanDevice() {
     // One line the GPU-assisted run (tools/ci/gpu_av_demos.sh) looks for.
     if (m_validationEnabled)

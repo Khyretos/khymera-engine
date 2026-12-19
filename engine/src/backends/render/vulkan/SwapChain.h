@@ -15,7 +15,9 @@ class Window;
 // The images that are shown in the window.
 class SwapChain {
 public:
-    SwapChain(VulkanDevice& device, Window& window);
+    // `windowId` 0 and no surface: the window's own, on the device's surface. Else one of its extra windows
+    // (Window::openExtra, G640) on that window's surface, which the caller made and destroys after this.
+    SwapChain(VulkanDevice& device, Window& window, int windowId = 0, VkSurfaceKHR extraSurface = VK_NULL_HANDLE);
     ~SwapChain();
 
     SwapChain(const SwapChain&) = delete;
@@ -73,6 +75,9 @@ private:
 
     VulkanDevice& m_device;
     Window& m_window;
+    int m_windowId = 0;                      // Window::framebufferSizeOf's id: 0 the main window
+    VkSurfaceKHR m_surface = VK_NULL_HANDLE; // an extra window's; null: the device's own
+    VkSurfaceKHR presentSurface() const;
 
     VkSwapchainKHR m_swapChain = VK_NULL_HANDLE;
     VkSwapchainKHR m_oldSwapChain = VK_NULL_HANDLE; // only while recreate() makes the new one

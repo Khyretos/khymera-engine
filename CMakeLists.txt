@@ -1993,6 +1993,7 @@ add_subdirectory(tools/imgdiff)
 if(NOT EMSCRIPTEN AND NOT ANDROID AND NOT IOS)
     add_subdirectory(tools/sync_canary) # proves Vulkan sync validation runs (docs/QUALITY.md)
     add_subdirectory(tools/input_smoke) # plays menus, HUD, text field, tool panel and pause menu with real events (docs/TEST_HARNESS.md)
+    add_subdirectory(tools/two_windows) # G640: one game, two OS windows, a camera each, both at frame rate
 endif()
 if(KHY_ENABLE_BENCHMARKS)
     add_subdirectory(tools/benchmarks)

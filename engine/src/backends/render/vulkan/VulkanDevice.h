@@ -133,6 +133,9 @@ public:
     }
     // Called once per frame after its fence wait: runs what has waited long enough.
     void sweepDeferred();
+    // Runs every deferred destroy now, whatever its age. Only after waiting for the device to be idle: an extra
+    // window's old swapchains (G640) must go before its surface does.
+    void flushDeferred();
     // How many objects wait on the deferred list (tests).
     size_t deferredCount() const;
     // How many sweeps an object waits before it is destroyed.

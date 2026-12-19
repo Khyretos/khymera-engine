@@ -1194,6 +1194,9 @@ void yieldBareBodies(Rml::Context& context, Rml::Vector2f point) {
 
 void UiModule::onInput(const InputEvent& event) {
     if (!m_state->context || m_hidden) return;
+    // The pages are the main window's: what happens in an extra window (Application::openWindow, G640) is for that
+    // window's own HUD. Pads belong to no window (0) and still reach them.
+    if (event.window != 0) return;
 
     // Held keys now, not the event's own: a wheel or text event carries none, and RmlUi wants them on every call.
     const int modifiers = rmlModifiers(m_app ? m_app->window().heldMods() : event.mods);

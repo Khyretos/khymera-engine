@@ -56,4 +56,26 @@ float viewAspect(const ViewRect& r, PixelSize extent) {
     return p.height ? static_cast<float>(p.width) / static_cast<float>(p.height) : 1.0f;
 }
 
+WindowCanvas windowCanvas(const std::vector<PixelSize>& windows) {
+    WindowCanvas c;
+    c.windows.reserve(windows.size());
+    uint32_t x = 0;
+    for (const PixelSize& w : windows) {
+        const bool shown = w.width > 0 && w.height > 0;
+        c.windows.push_back({ static_cast<int32_t>(x), 0, shown ? w.width : 0u, shown ? w.height : 0u });
+        if (!shown) continue;
+        x += w.width;
+        c.size.height = std::max(c.size.height, w.height);
+    }
+    c.size.width = x;
+    return c;
+}
+
+ViewRect viewInCanvas(const ViewRect& r, const PixelRect& window, PixelSize canvas) {
+    if (canvas.width == 0 || canvas.height == 0) return r;
+    const float cw = static_cast<float>(canvas.width), ch = static_cast<float>(canvas.height);
+    const float ww = static_cast<float>(window.width), wh = static_cast<float>(window.height);
+    return { (static_cast<float>(window.x) + r.x * ww) / cw, (static_cast<float>(window.y) + r.y * wh) / ch, r.w * ww / cw, r.h * wh / ch };
+}
+
 } // namespace khy

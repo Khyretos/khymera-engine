@@ -312,6 +312,35 @@ public:
     // False where the platform has no per-window icon.
     bool setIconFromPng(const unsigned char* png, size_t size);
 
+    // More OS windows beside this one, from the same program (G640: a local player's own window, on a screen of its
+    // own). Application::openWindow opens them and gives each its swapchain; this class only keeps the windows. Ids
+    // count from 1 (0 is this window) and are never reused in a run.
+    // Opens one, `width` x `height` points, centred on display `display` (an index in displays(); -1: the screen
+    // after this window's, else this window's own). Returns its id, or 0 when the system would not open it.
+    int openExtra(const std::string& title, int width, int height, int display = -1);
+    // Destroys it (Application::closeWindow calls this once the GPU no longer draws in it). An unknown id does nothing.
+    void destroyExtra(int id);
+    // Hides it at once, before destroyExtra (the GPU may still finish a frame in it).
+    void hideExtra(int id);
+    // The extra windows open now, oldest first.
+    std::vector<int> extraIds() const;
+    // The SDL window of one (engine internal), null for an unknown id; 0 gives this window's.
+    SDL_Window* handleOf(int id) const;
+    // A window's drawing area in pixels; 0 is this window (getFramebufferSize). 0 x 0 for an unknown id.
+    void framebufferSizeOf(int id, int& width, int& height) const;
+    // True when the window changed size since the flag was cleared; 0 is this window (wasResized).
+    bool resizedOf(int id) const;
+    // Clears that flag; 0 is this window (clearResizedFlag).
+    void clearResizedOf(int id);
+    // True while that window is minimised or hidden (nothing to draw in it); 0 is this window (minimized).
+    bool minimizedOf(int id) const;
+    // Which window an event happened in: an extra window's id, else 0 (this window, no window, or one this class
+    // does not know).
+    int windowOf(const SDL_Event& event) const;
+    // The extra windows the player asked to close (their close button, Alt+F4) since the last call, oldest first.
+    // Closing one never ends the run; Application turns each into an EventType::WindowClosed event and closes it.
+    std::vector<int> takeCloseRequests();
+
 private:
     void loadVulkanLibrary();
     [[nodiscard]] bool open(GpuBackend backend);
@@ -349,6 +378,24 @@ private:
     int m_seenWidth = 0, m_seenHeight = 0; // the size in pixels the last pump saw (a resize its event never said)
     MouseState m_mouseState;
     PumpTimes m_pumpTimes;
+    // openExtra's windows (G640), oldest first.
+    struct Extra {
+        int id = 0;
+        SDL_Window* window = nullptr;
+        bool resized = false;
+        int seenWidth = 0, seenHeight = 0; // the size in pixels the last pump saw
+    };
+    std::vector<Extra> m_extras;
+    int m_nextExtraId = 1;
+    std::vector<int> m_closeRequests; // takeCloseRequests
+    // setIconFromPng for any of the windows (an extra one gets the engine's icon too).
+    static bool setIconFromPngOn(SDL_Window* window, const unsigned char* png, size_t size);
+    // The extra window with that id, or null.
+    const Extra* findExtra(int id) const;
+    // The same, to change it.
+    Extra* findExtra(int id);
+    // The event is the main window's (or no window's): what MouseState and the resize flag follow.
+    bool fromMain(const SDL_Event& event) const { return windowOf(event) == 0; }
 };
 
 } // namespace khy

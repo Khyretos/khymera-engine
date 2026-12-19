@@ -111,3 +111,15 @@ TEST(InputEventMap, LockKeysAreNotHeldModifiers) {
     ASSERT_TRUE(khy::toInputEvent(e, in));
     EXPECT_EQ(khy::heldMods(in.mods), static_cast<uint16_t>(Mod::Ctrl));
 }
+
+// G640: a window's close button is a WindowClosed event (Application keeps the ones of extra windows only), and an
+// event made from SDL alone says window 0: which window it came from is Window::windowOf's to say.
+TEST(InputEventMap, CloseButtonIsWindowClosed) {
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+    InputEvent in;
+    ASSERT_TRUE(khy::toInputEvent(e, in));
+    EXPECT_EQ(in.type, khy::EventType::WindowClosed);
+    EXPECT_EQ(in.window, 0);
+}

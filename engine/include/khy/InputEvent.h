@@ -40,6 +40,7 @@ enum class EventType : uint8_t {
     FileDropped,   // a file dragged onto the window: its path is in `text`
     TextEditing,   // a word being composed (Japanese, Chinese ...): `text` so far, the cursor at `editStart`, `editLength` selected
     WindowMoved,   // the window moved (to another screen, too)
+    WindowClosed,  // one of the extra windows (Application::openWindow) was closed by the player: its id is in `window`
 };
 
 // Held modifier keys, as bit flags: `if (e.mods & Mod::Ctrl)`.
@@ -67,6 +68,9 @@ struct InputEvent {
     uint16_t mods = 0;       // Mod flags held when it happened (keys and mouse buttons)
     uint64_t timestampNs = 0; // when the system saw it (nanoseconds, a steady clock), not the frame's time
     uint32_t device = 0;     // which pad, or which touch device
+    // Which window it happened in: 0 the main one, else the id Application::openWindow gave (G640). Keys, mouse,
+    // touch, text and the window's own events say it; pads belong to no window and say 0.
+    int window = 0;
     bool fromTouch = false;  // a mouse event the system made from a finger (or a pen): a tap, not a real mouse
     // Key
     Key key = Key::Unknown;

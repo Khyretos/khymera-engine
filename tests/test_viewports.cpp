@@ -98,3 +98,41 @@ TEST(Viewports, PlayerViewsSplitForThePlayersIn) {
     EXPECT_FLOAT_EQ(two[1].w, 1.0f);
     EXPECT_TRUE(khy::playerViews({}).empty());
 }
+
+// G640: two windows side by side in one canvas; a whole-window view of each lands on exactly its window's pixels,
+// and a minimised window takes no room.
+TEST(Viewports, WindowsSitSideBySideInOneCanvas) {
+    const khy::WindowCanvas c = khy::windowCanvas({ { 1280, 720 }, { 1920, 1080 }, { 0, 0 }, { 800, 600 } });
+    ASSERT_EQ(c.windows.size(), 4u);
+    EXPECT_EQ(c.size.width, 1280u + 1920u + 800u);
+    EXPECT_EQ(c.size.height, 1080u);
+    EXPECT_EQ(c.windows[0].x, 0);
+    EXPECT_EQ(c.windows[1].x, 1280);
+    EXPECT_EQ(c.windows[2].width, 0u);
+    EXPECT_EQ(c.windows[3].x, 1280 + 1920);
+    for (size_t i : { size_t{ 0 }, size_t{ 1 }, size_t{ 3 } }) {
+        const khy::PixelRect p = khy::viewPixels(khy::viewInCanvas(khy::ViewRect{}, c.windows[i], c.size), c.size);
+        EXPECT_EQ(p.x, c.windows[i].x);
+        EXPECT_EQ(p.y, c.windows[i].y);
+        EXPECT_EQ(p.width, c.windows[i].width);
+        EXPECT_EQ(p.height, c.windows[i].height);
+    }
+    // The right half of the second window, and its aspect is that of the window's own half.
+    const khy::ViewRect half = khy::viewInCanvas({ 0.5f, 0.0f, 0.5f, 1.0f }, c.windows[1], c.size);
+    const khy::PixelRect p = khy::viewPixels(half, c.size);
+    EXPECT_EQ(p.x, 1280 + 960);
+    EXPECT_EQ(p.width, 960u);
+    EXPECT_NEAR(khy::viewAspect(half, c.size), 960.0f / 1080.0f, 1e-3f);
+}
+
+// One window: the canvas is that window, and a view keeps its rect.
+TEST(Viewports, OneWindowIsItsOwnCanvas) {
+    const khy::WindowCanvas c = khy::windowCanvas({ { 1281, 721 } });
+    EXPECT_EQ(c.size.width, 1281u);
+    EXPECT_EQ(c.size.height, 721u);
+    const khy::ViewRect r = khy::viewInCanvas({ 0.25f, 0.5f, 0.5f, 0.5f }, c.windows[0], c.size);
+    EXPECT_FLOAT_EQ(r.x, 0.25f);
+    EXPECT_FLOAT_EQ(r.y, 0.5f);
+    EXPECT_FLOAT_EQ(r.w, 0.5f);
+    EXPECT_FLOAT_EQ(r.h, 0.5f);
+}

@@ -334,6 +334,18 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
     };
     std::array<DrawView, kMaxViews> drawViews;
     uint32_t viewCount = 0;
+    // G640: windows closed since the last frame go before anything is drawn (closeWindow).
+    if (!m_windowsToClose.empty()) {
+        for (int id : m_windowsToClose) {
+            m_renderer->removeWindowOutput(id);
+            m_window.destroyExtra(id);
+        }
+        m_windowsToClose.clear();
+    }
+    // With extra windows open, every window's views go into one picture, the windows side by side
+    // (VulkanRenderer::canvas): a view's rect is a part of its own window, placed in the canvas here.
+    const VulkanRenderer::Canvas canvas = m_renderer->canvas();
+    const bool onCanvas = m_renderer->canvasActive();
     // The editor's scene view (setGameArea), as the last UI frame left it.
     const auto areaRect = [this]() -> std::optional<PixelRect> {
         if (!m_gameArea || m_gameArea->w < 1.0f || m_gameArea->h < 1.0f) return std::nullopt;
@@ -344,7 +356,17 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
     const std::optional<PixelRect> areaAtStart = areaRect();
     m_renderer->setDisplayRect(areaAtStart);
     const VkExtent2D sceneExtent = m_renderer->renderExtent();
-    auto addView = [&](const Camera& c, const ViewRect& r, int cutout = -1) {
+    auto addView = [&](const Camera& c, const ViewRect& given, int cutout = -1, int window = 0) {
+        ViewRect r = given;
+        if (onCanvas) {
+            const auto at = std::find(canvas.ids.begin(), canvas.ids.end(), window);
+            if (at == canvas.ids.end()) return; // its window is not open
+            const PixelRect& part = canvas.layout.windows[static_cast<size_t>(at - canvas.ids.begin())];
+            if (part.width == 0 || part.height == 0) return; // minimised: nothing to draw it in
+            r = viewInCanvas(given, part, canvas.layout.size);
+        } else if (window != 0) {
+            return; // a view of a window that is not drawn (not open, or a headset takes the picture)
+        }
         DrawView& d = drawViews[viewCount];
         d.camera = c;
         d.rect = r;
@@ -372,9 +394,22 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
     }
     if (eyeCount == 0 && m_views.empty()) addView(m_camera, ViewRect{});
     for (const View& v : m_views)
-        if (eyeCount == 0 && viewCount < kMaxViews) addView(v.camera, v.rect, v.cutout);
+        if (eyeCount == 0 && viewCount < kMaxViews) addView(v.camera, v.rect, v.cutout, v.window);
+    if (viewCount == 0) addView(m_camera, ViewRect{}); // every view was for a window that is not drawn: the main camera
+    if (viewCount == 0) { // not even the main window has room (minimised on the canvas): the whole picture, as without windows
+        DrawView& d = drawViews[viewCount++];
+        d.camera = m_camera;
+        d.rect = ViewRect{};
+        d.aspect = viewAspect(d.rect, sceneExtent);
+        d.view = glm::lookAt(m_camera.position, m_camera.target, m_camera.up);
+        d.proj = engineProjection(m_camera.fovDegrees, d.aspect, m_camera.nearPlane, m_camera.farPlane);
+        d.lighting = m_lightingBuffer.get();
+    }
+    // One view over the whole picture: the effects made for that (TAA, FSR 2, screen-space passes, culled lights)
+    // may run. A canvas is never that, even with one view in it.
+    const bool singleView = viewCount == 1 && !onCanvas;
     // FSR 2 (ENG-F14): one view, jittered in FSR 2's own pattern; it replaces TAA.
-    const bool fsr2On = m_renderer->fsr2Wanted() && viewCount == 1;
+    const bool fsr2On = m_renderer->fsr2Wanted() && singleView;
     if (fsr2On) {
         Renderer::Fsr2Camera c;
         c.viewProj = drawViews[0].proj * drawViews[0].view;
@@ -389,7 +424,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         m_renderer->setFsr2Camera(c);
     }
     // TAA (ENG-F05 part 2): one view drawn with a sub-pixel offset that changes every frame.
-    const bool taaOn = m_taaOn && viewCount == 1 && !fsr2On;
+    const bool taaOn = m_taaOn && singleView && !fsr2On;
     if (taaOn)
         drawViews[0].proj = taaJitteredProjection(drawViews[0].proj, taaJitter(m_taaFrame++, m_taaSettings),
                                                   glm::vec2(static_cast<float>(sceneExtent.width), static_cast<float>(sceneExtent.height)));
@@ -398,7 +433,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
     const glm::mat4& proj = drawViews[0].proj;
     m_renderer->setTaaCamera(proj * view);
     m_renderer->setDofCamera(proj, dt);
-    m_renderer->setOcclusionSingleView(viewCount == 1); // its depth map is the first view's
+    m_renderer->setOcclusionSingleView(singleView); // its depth map is the first view's
 
     // Cascaded shadow maps (khy::ShadowMap) from the key light (lights[0])
     // only. Each view's frustum, out to kShadowDistance, is cut into
@@ -600,14 +635,14 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         // free, while the other slot may still be drawing on the GPU.
         // Screen-space GI: last frame's result for the first view's shading
         // (one view only), its images sized for this frame first.
-        const bool giOn = m_screenGiOn && viewCount == 1;
+        const bool giOn = m_screenGiOn && singleView;
         if (giOn) {
             if (!m_screenGi) m_screenGi = std::make_unique<ScreenGiPass>(m_renderer->device());
             m_screenGi->prepare(sceneExtent);
         }
         const bool giReady = giOn && m_screenGi->ready();
         // Reflections the same way (ENG-F02).
-        const bool reflOn = m_reflections != Reflections::Off && viewCount == 1;
+        const bool reflOn = m_reflections != Reflections::Off && singleView;
         if (reflOn) {
             if (!m_reflectionPass) m_reflectionPass = std::make_unique<ReflectionPass>(m_renderer->device());
             m_reflectionPass->prepare(sceneExtent);
@@ -616,14 +651,14 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         // Refraction: this frame's scene before the see-through surfaces, copied mid-pass (ENG-F02 part 4).
         const bool refractOn = reflOn && !m_refractionsOff && !m_sceneCovered;
         // Task 203: the same copy for the heat haze over flames, without refraction (wantSceneBehind).
-        const bool behindOn = refractOn || (!m_behindWanted.empty() && viewCount == 1 && !m_sceneCovered && !glTier() &&
+        const bool behindOn = refractOn || (!m_behindWanted.empty() && singleView && !m_sceneCovered && !glTier() &&
                                             m_renderer->sceneDepthReadable());
         // Volumetric fog (ENG-F03): this frame's grid, lit after the shadow pass, read by this frame's shading.
         // The ground mist is drawn per pixel (lighting_ubo.glsl groundMistAlong), not in the grid, but the
         // misty air above it is the mood's fog with its light shafts: mist to draw turns the grid on too
         // (setGroundMistFogGrid(false) or KHY_MIST_FOG_GRID=0: the plain fog above it instead, cheaper).
         const bool mistOn = m_groundMist && m_groundMistAmount > 0.0f;
-        const bool fogVolumeOn = (m_volumetricFogOn || (mistOn && m_groundMistFogGrid)) && viewCount == 1 && m_lighting.fog.enabled && !m_sceneCovered;
+        const bool fogVolumeOn = (m_volumetricFogOn || (mistOn && m_groundMistFogGrid)) && singleView && m_lighting.fog.enabled && !m_sceneCovered;
         bool cloudPassOn = false; // decided with the first view's lighting (volumetric clouds' noise ready)
         if (fogVolumeOn && !m_volumetricFog)
             m_volumetricFog = std::make_unique<VolumetricFogPass>(m_renderer->device(), m_lightingBuffer->descriptorSetLayout(),
@@ -638,14 +673,14 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         // Ray-traced sun shadows (ENG-F07): last frame's rays for this frame's shading, cast again after it.
         // Through ray query, or the compute BVH tracer where there's none (ENG-F86).
         const bool hardwareRays = m_renderer->device().rayQuery() && !m_raysSoftware;
-        const bool shadowRaysOn = m_shadowRays != ShadowRays::Off && viewCount == 1 && (hardwareRays || m_raysSoftware) && !m_sceneCovered;
+        const bool shadowRaysOn = m_shadowRays != ShadowRays::Off && singleView && (hardwareRays || m_raysSoftware) && !m_sceneCovered;
         if (shadowRaysOn) {
             if (!m_shadowRayPass) m_shadowRayPass = std::make_unique<ShadowRayPass>(m_renderer->device(), m_raysSoftware);
             m_shadowRayPass->prepare(sceneExtent);
         }
         const bool shadowRaysReady = shadowRaysOn && m_shadowRayPass->ready();
         // The path-traced reference view (task 68b, khy/PathTrace.h): one camera, ray query only (it says why when not).
-        const bool pathTraceOn = pathtrace::on() && viewCount == 1 && !m_sceneCovered;
+        const bool pathTraceOn = pathtrace::on() && singleView && !m_sceneCovered;
         if (pathTraceOn && !hardwareRays) {
             pathtrace::Stats why;
             why.available = false;
@@ -655,7 +690,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         }
         // Contact shadows (ENG-F16): last frame's march for this frame's shading, marched again after it.
         const Light& contactSun = m_lighting.lights[0];
-        const bool contactOn = m_contactShadowsOn && viewCount == 1 && !m_sceneCovered && contactSun.enabled && contactSun.isDirectional &&
+        const bool contactOn = m_contactShadowsOn && singleView && !m_sceneCovered && contactSun.enabled && contactSun.isDirectional &&
                                contactSun.intensity > 0.0f;
         if (contactOn) {
             if (!m_contactShadowPass) m_contactShadowPass = std::make_unique<ContactShadowPass>(m_renderer->device());
@@ -666,7 +701,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         // With one view the ones out of it are left out first (task 133e): the cells' pass then
         // tests only the lamps in front of the camera, not the whole town's.
         std::vector<ClusterLightPass::GpuLight> manyLights;
-        const bool cullMany = viewCount == 1 && !m_clustersOff;
+        const bool cullMany = singleView && !m_clustersOff;
         for (const Light& l : m_lighting.manyLights)
             if (l.enabled && !l.isDirectional && l.intensity > 0.0f) {
                 // A light kept to its room (Light::clipHalf, task 133i) reaches no farther than the room's far corner.
@@ -724,12 +759,12 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
                 drawViews[i].lighting->setManyLights(m_clusterLights->lights(f), m_clusterLights->counts(f), m_clusterLights->indices(f),
                                                      m_clusterLights->count(f), m_clusterLights->grid(),
                                                      glm::vec2(static_cast<float>(sceneExtent.width), static_cast<float>(sceneExtent.height)),
-                                                     viewCount > 1 || m_clustersOff);
+                                                     !singleView || m_clustersOff);
             } else {
                 drawViews[i].lighting->setManyLights(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE, 0, m_clusterGrid, glm::vec2(1.0f), false);
             }
             // Decals in the first view only for now: their cells are made for its camera.
-            if (i == 0 && decalsOn && viewCount == 1)
+            if (i == 0 && decalsOn && singleView)
                 drawViews[i].lighting->setDecals(m_decalBuffers[frameSlot]->handle(), m_decalCells->counts(frameSlot), m_decalCells->indices(frameSlot),
                                                  static_cast<uint32_t>(m_decalRecords.size()), m_decalCells->grid(),
                                                  glm::vec2(static_cast<float>(sceneExtent.width), static_cast<float>(sceneExtent.height)),
@@ -770,7 +805,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             else drawViews[i].lighting->setCloudNoise(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE);
             // The cloud pass (one view): half the rays a side, blended over frames, for the sky to read.
             if (i == 0) {
-                cloudPassOn = viewCount == 1 && m_cloudNoise && !m_cloudsFullRes && !m_sceneCovered && m_lighting.sky.kind == Sky::Kind::Gradient &&
+                cloudPassOn = singleView && m_cloudNoise && !m_cloudsFullRes && !m_sceneCovered && m_lighting.sky.kind == Sky::Kind::Gradient &&
                               m_lighting.weather.clouds > 0.0f && drawnSkyLife(m_lighting.life, m_skyQuality).cloudVolume > 0.0f;
                 if (cloudPassOn) {
                     if (!m_cloudPass) m_cloudPass = std::make_unique<CloudPass>(m_renderer->device(), m_lightingBuffer->descriptorSetLayout());
@@ -953,11 +988,11 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             m_renderer->endGpuZone(pointShadows);
         }
 
-        if (manyOn && viewCount == 1 && !m_clustersOff) {
+        if (manyOn && singleView && !m_clustersOff) {
             const Renderer::GpuZone z(*m_renderer, gpuZoneId("light clusters"));
             m_clusterLights->record(cmd, m_renderer->currentFrameIndex(), view, proj);
         }
-        if (decalsOn && viewCount == 1) {
+        if (decalsOn && singleView) {
             const Renderer::GpuZone z(*m_renderer, gpuZoneId("decal cells"));
             m_decalCells->record(cmd, m_renderer->currentFrameIndex(), view, proj);
         }
@@ -1001,7 +1036,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             renderCtx.viewIndex = i;
             // The first view's part was cleared with the pass; later
             // ones may sit over it (picture-in-picture).
-            if (viewCount > 1) m_renderer->beginView(viewPixels(d.rect, sceneExtent), i > 0);
+            if (!singleView) m_renderer->beginView(viewPixels(d.rect, sceneExtent), i > 0);
             // The main scene pass in GPU zones (the phone's ~70 ms was unlabelled): sky, opaque, translucent; KHY_SHADOW_SPLIT=1 adds
             // one per module ("gpu: scene <module>", "gpu: translucent <module>").
             const int opaqueZone = m_renderer->beginGpuZone(gpuZoneId("scene sky and opaque"));
@@ -1991,6 +2026,42 @@ const Texture* Application::cachedTexture(const std::string& path, bool linearDa
 void Application::feedTools() {
     if (m_dispatchingIn && m_debugUi) m_debugUi->processEvent(*m_dispatchingIn);
 }
+
+int Application::openWindow(const std::string& title, int width, int height, int display) {
+    if (!m_renderer) { // the GL tier draws one window (and no split screen either)
+        log::get("Application")->warn("openWindow '{}': extra windows need the Vulkan renderer", title);
+        return 0;
+    }
+    const int id = m_window.openExtra(title, width, height, display);
+    if (id == 0) return 0;
+    if (!m_renderer->addWindowOutput(id)) {
+        m_window.destroyExtra(id);
+        return 0;
+    }
+    return id;
+}
+
+void Application::closeWindow(int id) {
+    if (id <= 0 || !m_window.handleOf(id)) return;
+    if (std::find(m_windowsToClose.begin(), m_windowsToClose.end(), id) != m_windowsToClose.end()) return;
+    m_window.hideExtra(id);
+    m_windowsToClose.push_back(id);
+}
+
+std::vector<int> Application::openWindows() const {
+    std::vector<int> ids;
+    for (int id : m_window.extraIds())
+        if (std::find(m_windowsToClose.begin(), m_windowsToClose.end(), id) == m_windowsToClose.end()) ids.push_back(id);
+    return ids;
+}
+
+glm::uvec2 Application::windowSize(int id) const {
+    int w = 0, h = 0;
+    m_window.framebufferSizeOf(id, w, h);
+    return { static_cast<uint32_t>(std::max(w, 0)), static_cast<uint32_t>(std::max(h, 0)) };
+}
+
+uint64_t Application::windowFrames(int id) const { return m_renderer ? m_renderer->windowPresents(id) : 0; }
 
 glm::uvec2 Application::frameSize() const {
     if (m_renderer) return { m_renderer->extent().width, m_renderer->extent().height };

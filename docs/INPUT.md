@@ -461,6 +461,34 @@ screen can be seen without any controllers. Extra players play in third
 person without foot/hand IK (like network players). "Overhead view"
 (`KHY_OVERHEAD=1`) adds a picture-in-picture of player 1 from above.
 
+### A window per player (G640)
+
+`Application::openWindow(title, width, height, display)` opens another OS
+window from the same game (the next screen when there is one) and returns
+its id, 1 and up; `View::window` puts a view in it (`rect` is then a part
+of that window). One frame draws every window's views: the renderer lays
+the windows side by side in one picture (`khy/Viewports.h`
+`windowCanvas`), each window shows its own part through the tone map, and
+each has its own swapchain, so all of them run at the game's frame rate.
+An extra window never makes the main one wait: when its screen has no
+free image yet it shows the next frame instead. `windowFrames(id)` counts
+the frames each one showed; `tools/two_windows` (`khy_two_windows`) is the
+proof with a camera per window.
+
+- Events: `InputEvent::window` says where a key, mouse, touch or text event
+  happened (0 the main window); pads say 0. The engine's own UI (menus,
+  pages, tool panels) and `Window::mouseState()` hear the main window only.
+- Closing: the player's close button on an extra window sends
+  `EventType::WindowClosed` (with its id) to every module, then the
+  window closes; the run goes on. `closeWindow(id)` closes one from code.
+- Drawing over an extra window (a player's HUD):
+  `VulkanRenderer::setWindowOverlay` draws in that window's own pass,
+  after its picture.
+- Not there: the GL tier (`openWindow` returns 0, keep split screen), a VR
+  headset, and the single-view effects (TAA, FSR 2, screen-space GI and
+  reflections, contact shadows, the cloud and fog passes), which stay off
+  while extra windows are open, as with split screen.
+
 Games that start on a menu let the players join themselves instead:
 `khy::LobbyModule` ([LOBBY.md](LOBBY.md)) seats each controller that
 presses A, shows "press A to join" when one is plugged in, and assigns

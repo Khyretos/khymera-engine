@@ -25,12 +25,16 @@
 #include "khy/Window.h"
 #include "khy/Pipeline.h"
 #include "VulkanCheck.h"
+#include "VulkanSurface.h"
 
 #include <algorithm>
 #include <cstdlib>
 #include <array>
+#include <exception>
+#include <memory>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace khy {
 
@@ -54,6 +58,11 @@ VulkanRenderer::VulkanRenderer(Window& window) : m_window(window) {
 VulkanRenderer::~VulkanRenderer() {
     waitDeviceIdle(m_device->device());
     m_retired.releaseAll();
+    if (!m_windowOutputs.empty()) {
+        m_device->flushDeferred(); // their old swapchains go before their surfaces
+        for (auto& w : m_windowOutputs) destroyWindowOutput(*w);
+        m_windowOutputs.clear();
+    }
     m_smaa.reset();
     m_fxaa.reset();
     m_bloom.reset();
@@ -324,6 +333,10 @@ void VulkanRenderer::setVSync(bool vsync) {
     if (vsync == m_swapChain->vsync()) return;
     m_swapChain->setVSync(vsync);
     m_recreatePending = true;
+    for (auto& w : m_windowOutputs) { // the extra windows wait for their screens the same way
+        w->swapChain->setVSync(vsync);
+        w->recreate = true;
+    }
 }
 
 bool VulkanRenderer::vsync() const { return m_swapChain->vsync(); }
@@ -375,6 +388,7 @@ bool VulkanRenderer::beginFrame() {
     if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) {
         throw std::runtime_error("failed to acquire swapchain image");
     }
+    acquireWindowOutputs(); // the extra windows' images, never waited for (G640)
 
     vkResetFences(m_device->device(), 1, &m_inFlightFences[m_currentFrame]);
     m_frameGenActive = m_genAcquired = false; // beginOverlayPass() decides for this frame
@@ -426,7 +440,7 @@ bool VulkanRenderer::useFsr3() const {
 glm::vec2 VulkanRenderer::fsr2Jitter(uint32_t frame) const { return Fsr2Pass::jitter(frame, renderExtent(), displayExtent()); }
 
 std::optional<VkRect2D> VulkanRenderer::displayRectVk() const {
-    if (!m_displayRectWanted || headsetOutput() || m_frameGenWanted) return std::nullopt;
+    if (!m_displayRectWanted || headsetOutput() || m_frameGenWanted || canvasActive()) return std::nullopt;
     const VkExtent2D full = m_swapChain->extent();
     VkRect2D r{ { m_displayRectWanted->x, m_displayRectWanted->y }, { m_displayRectWanted->width, m_displayRectWanted->height } };
     r.offset.x = std::clamp(r.offset.x, 0, static_cast<int32_t>(full.width) - 1);
@@ -440,6 +454,7 @@ std::optional<VkRect2D> VulkanRenderer::displayRectVk() const {
 // Where the tone map and the overlay draw this frame: the present rect when the game's area moved after the scene was set
 // up (setPresentRect, G784), else the display rect.
 std::optional<VkRect2D> VulkanRenderer::presentRectVk() const {
+    if (canvasActive()) return std::nullopt; // the windows' canvas: no editor's game area
     if (!m_presentRectSet || headsetOutput() || m_frameGenWanted) return displayRectVk();
     if (!m_presentRectWanted) return std::nullopt;
     const VkExtent2D full = m_swapChain->extent();
@@ -459,6 +474,10 @@ std::optional<PixelRect> VulkanRenderer::displayRect() const {
 }
 
 VkExtent2D VulkanRenderer::displayExtent() const {
+    if (canvasActive()) { // G640: every window's picture side by side
+        const Canvas c = canvas();
+        if (c.layout.size.width > 0 && c.layout.size.height > 0) return { c.layout.size.width, c.layout.size.height };
+    }
     if (const auto r = displayRectVk()) return r->extent;
     return m_swapChain->extent();
 }
@@ -1156,7 +1175,7 @@ void VulkanRenderer::beginOverlayPass() {
 
     // Frame generation (setFrameGeneration): only over FSR 3.1's images, not with a headset,
     // and with a spare swapchain image for the generated picture.
-    m_frameGenActive = m_frameGenWanted && m_fsr3Ran && !headsetOutput() && Fsr3FrameGen::exists() && m_swapChain->imageCount() >= 3;
+    m_frameGenActive = m_frameGenWanted && m_fsr3Ran && !headsetOutput() && !canvasActive() && Fsr3FrameGen::exists() && m_swapChain->imageCount() >= 3;
     if (m_frameGenWanted && !m_frameGenActive && !m_frameGenLogged) {
         m_frameGenLogged = true;
         log::get("FSR3")->info("frame generation waits for FSR 3.1 upscaling (render scale below 1, no MSAA), no headset and 3+ swapchain images");
@@ -1182,6 +1201,18 @@ void VulkanRenderer::beginOverlayPass() {
     vkCmdBeginRenderPass(cmd, &info, VK_SUBPASS_CONTENTS_INLINE);
     // The picture goes into the display rect (the editor's scene view) or
     // the whole window; the rest stays cleared for the panels over it.
+    if (canvasActive()) {
+        // G640: the picture holds every window; this window's part is at the canvas's left (windowCanvas). The tone
+        // map's triangle covers the whole canvas and the scissor keeps this window's part; the UI then gets the window.
+        const Canvas c = canvas();
+        const VkViewport viewport{ 0.0f, 0.0f, static_cast<float>(c.layout.size.width), static_cast<float>(c.layout.size.height), 0.0f, 1.0f };
+        vkCmdSetViewport(cmd, 0, 1, &viewport);
+        const VkRect2D scissor{ { 0, 0 }, full };
+        vkCmdSetScissor(cmd, 0, 1, &scissor);
+        drawPostPass(cmd);
+        setDisplayViewport(cmd, std::nullopt, full);
+        return;
+    }
     setDisplayViewport(cmd, presentRectVk(), full);
     drawPostPass(cmd);
 }
@@ -1250,20 +1281,24 @@ static_assert(sizeof(PostPush) == 128, "the tone-map pass's push constants");
 
 // One full-screen triangle: this frame's scene image through the tone
 // map, exposure and look (engine/shaders/tonemap_post.frag), into the swapchain.
-void VulkanRenderer::drawPostPass(VkCommandBuffer cmd) {
-    if (!m_postPipeline || m_postFormat != m_swapChain->imageFormat()) {
+Pipeline& VulkanRenderer::postPipelineFor(VkRenderPass pass, VkFormat format, std::unique_ptr<Pipeline>& slot, VkFormat& slotFormat) {
+    if (!slot || slotFormat != format) {
         // The old pipeline may still be used by a frame in flight.
-        if (m_postPipeline) retire(std::move(m_postPipeline));
+        if (slot) retire(std::move(slot));
         PipelineConfig config;
         config.useVertexInput = false;
         config.cullMode = rhi::CullMode::None;
         config.depthTestEnable = false;
         config.depthWriteEnable = false;
         config.pushConstantRange = { rhi::kFragment, 0, sizeof(PostPush) };
-        m_postPipeline = vk::makePipeline(*m_device, m_swapChain->renderPass(), "shaders/rml_fullscreen.vert.spv",
-                                                    "shaders/tonemap_post.frag.spv", config, { &m_postSetLayout, 1 });
-        m_postFormat = m_swapChain->imageFormat();
+        slot = vk::makePipeline(*m_device, pass, "shaders/rml_fullscreen.vert.spv", "shaders/tonemap_post.frag.spv", config, { &m_postSetLayout, 1 });
+        slotFormat = format;
     }
+    return *slot;
+}
+
+void VulkanRenderer::drawPostPass(VkCommandBuffer cmd) {
+    Pipeline& pipeline = postPipelineFor(m_swapChain->renderPass(), m_swapChain->imageFormat(), m_postPipeline, m_postFormat);
     // This slot's previous frame has finished (beginFrame waited on its
     // fence), so its set can point at this frame's scene image.
     const ColorLutTexture& lut = m_lutTexture ? *m_lutTexture : *m_identityLut;
@@ -1281,16 +1316,21 @@ void VulkanRenderer::drawPostPass(VkCommandBuffer cmd) {
         w[i].pImageInfo = &images[i];
     }
     vkUpdateDescriptorSets(m_device->device(), static_cast<uint32_t>(w.size()), w.data(), 0, nullptr);
+    drawPostTriangle(cmd, pipeline, m_swapChain->encodesSrgb());
+}
 
-    vk::bind(cmd, *m_postPipeline);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, vk::layout(*m_postPipeline), 0, 1, &m_postSets[m_currentFrame], 0, nullptr);
+// The set is this frame's (drawPostPass wrote it before the main window's pass used it; it is not written again
+// while bound): the extra windows' passes draw the same picture with it (G640).
+void VulkanRenderer::drawPostTriangle(VkCommandBuffer cmd, Pipeline& pipeline, bool encodesSrgb) {
+    vk::bind(cmd, pipeline);
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, vk::layout(pipeline), 0, 1, &m_postSets[m_currentFrame], 0, nullptr);
     PostParams post = m_post;
     post.tone.w = m_bloomSource && m_bloom ? m_bloom->settings().strength : 0.0f;
     post.lookPower.a = m_lutTexture ? static_cast<float>(m_lutTexture->size()) : 0.0f;
-    post.tone.z = m_swapChain->encodesSrgb() ? 0.0f : 1.0f; // a UNORM (10-bit) swapchain: the shader encodes sRGB
+    post.tone.z = encodesSrgb ? 0.0f : 1.0f; // a UNORM (10-bit) swapchain: the shader encodes sRGB
     const bool fsr = m_upscaler != Upscaler::Bilinear && scaled() && !m_fsr2Ran; // FSR 2 already brought it up
     PostPush push{ post, m_colorRows[0], m_colorRows[1], m_colorRows[2], glm::vec4(fsr ? 1.0f : 0.0f, m_upscaleSharpness, m_seeThrough ? 1.0f : 0.0f, 0.0f) };
-    vkCmdPushConstants(cmd, vk::layout(*m_postPipeline), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PostPush), &push);
+    vkCmdPushConstants(cmd, vk::layout(pipeline), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(PostPush), &push);
     vkCmdDraw(cmd, 3, 1, 0, 0);
 }
 
@@ -1330,6 +1370,7 @@ void VulkanRenderer::endFrame() {
         images.extent = m_swapChain->extent();
         m_frameTap(cmd, images);
     }
+    drawWindowOutputs(cmd); // G640: each extra window's part of the picture, in its own pass
     if (!m_captureRequests.empty()) recordCapture(cmd);
     vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, m_timestampPools[m_currentFrame], 1);
     VK_CHECK(vkEndCommandBuffer(cmd));
@@ -1338,20 +1379,30 @@ void VulkanRenderer::endFrame() {
 
     // With a generated picture (frame generation) the frame holds two swapchain images.
     const bool two = m_frameGenActive && m_genAcquired;
-    VkSemaphore waitSemaphores[] = { m_imageAvailable[m_currentFrame], two ? m_genAvailable[m_currentFrame] : VK_NULL_HANDLE };
-    VkPipelineStageFlags waitStages[] = { VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
     VkSemaphore signalSemaphores[] = { renderFinished(m_currentImageIndex) };
-    VkSemaphore bothSignals[] = { signalSemaphores[0], two ? renderFinished(m_genImageIndex) : VK_NULL_HANDLE };
+    // The main window's image (and the generated picture's), then each extra window's that this frame holds (G640).
+    std::vector<VkSemaphore> waits{ m_imageAvailable[m_currentFrame] };
+    std::vector<VkSemaphore> bothSignals{ signalSemaphores[0] };
+    if (two) {
+        waits.push_back(m_genAvailable[m_currentFrame]);
+        bothSignals.push_back(renderFinished(m_genImageIndex));
+    }
+    for (auto& w : m_windowOutputs) {
+        if (!w->acquired) continue;
+        waits.push_back(w->imageAvailable[static_cast<size_t>(m_currentFrame)]);
+        bothSignals.push_back(windowRenderFinished(*w, w->imageIndex));
+    }
+    const std::vector<VkPipelineStageFlags> waitStages(waits.size(), VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT);
 
     VkSubmitInfo submitInfo{};
     submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-    submitInfo.waitSemaphoreCount = two ? 2u : 1u;
-    submitInfo.pWaitSemaphores = waitSemaphores;
-    submitInfo.pWaitDstStageMask = waitStages;
+    submitInfo.waitSemaphoreCount = static_cast<uint32_t>(waits.size());
+    submitInfo.pWaitSemaphores = waits.data();
+    submitInfo.pWaitDstStageMask = waitStages.data();
     submitInfo.commandBufferCount = 1;
     submitInfo.pCommandBuffers = &cmd;
-    submitInfo.signalSemaphoreCount = two ? 2u : 1u;
-    submitInfo.pSignalSemaphores = bothSignals;
+    submitInfo.signalSemaphoreCount = static_cast<uint32_t>(bothSignals.size());
+    submitInfo.pSignalSemaphores = bothSignals.data();
 
     VK_CHECK(vkQueueSubmit(m_device->graphicsQueue(), 1, &submitInfo, m_inFlightFences[m_currentFrame]));
 
@@ -1379,6 +1430,8 @@ void VulkanRenderer::endFrame() {
     presentInfo.pImageIndices = &m_currentImageIndex;
 
     VkResult result = vkQueuePresentKHR(m_device->presentQueue(), &presentInfo);
+    if (result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR) ++m_mainPresents;
+    presentWindowOutputs();
 
     // While the compositor turns the image, SUBOPTIMAL comes every frame;
     // only a turn of the screen since the swapchain was made needs a new one.
@@ -1393,6 +1446,235 @@ void VulkanRenderer::endFrame() {
     }
 
     m_currentFrame = (m_currentFrame + 1) % kMaxFramesInFlight;
+}
+
+// ---- More windows (G640) -------------------------------------------------------------------------------------------
+
+bool VulkanRenderer::canvasActive() const { return !m_windowOutputs.empty() && !headsetOutput(); }
+
+VulkanRenderer::Canvas VulkanRenderer::canvas() const {
+    Canvas c;
+    std::vector<PixelSize> sizes;
+    c.ids.push_back(0);
+    const VkExtent2D main = m_swapChain->extent();
+    sizes.push_back({ main.width, main.height });
+    if (canvasActive()) {
+        for (const auto& w : m_windowOutputs) {
+            c.ids.push_back(w->id);
+            const bool shown = w->swapChain && w->swapChain->handle() != VK_NULL_HANDLE && !m_window.minimizedOf(w->id);
+            const VkExtent2D e = shown ? w->swapChain->extent() : VkExtent2D{ 0, 0 };
+            sizes.push_back({ e.width, e.height });
+        }
+    }
+    c.layout = windowCanvas(sizes);
+    return c;
+}
+
+uint64_t VulkanRenderer::windowPresents(int windowId) const {
+    if (windowId == 0) return m_mainPresents;
+    for (const auto& w : m_windowOutputs)
+        if (w->id == windowId) return w->presents;
+    return 0;
+}
+
+bool VulkanRenderer::addWindowOutput(int windowId) {
+    auto out = log::get("Renderer");
+    if (windowId <= 0) return false;
+    for (const auto& w : m_windowOutputs)
+        if (w->id == windowId) return true;
+    if (headsetOutput()) {
+        out->warn("window {}: not drawn while a headset takes the picture", windowId);
+        return false;
+    }
+    VkSurfaceKHR surface = vk::createSurface(m_window, windowId, m_device->instance());
+    if (!surface) {
+        out->warn("window {}: no Vulkan surface", windowId);
+        return false;
+    }
+    VkBool32 presents = VK_FALSE;
+    vkGetPhysicalDeviceSurfaceSupportKHR(m_device->physicalDevice(), m_device->queueFamilies().presentFamily(), surface, &presents);
+    if (!presents) {
+        out->warn("window {}: this GPU's present queue cannot show it (another GPU's screen?)", windowId);
+        vkDestroySurfaceKHR(m_device->instance(), surface, nullptr);
+        return false;
+    }
+    // The canvas must fit one image and one viewport (the windows side by side).
+    VkPhysicalDeviceProperties props{};
+    vkGetPhysicalDeviceProperties(m_device->physicalDevice(), &props);
+    int w = 0, h = 0;
+    m_window.framebufferSizeOf(windowId, w, h);
+    const uint32_t wide = canvas().layout.size.width + static_cast<uint32_t>(std::max(0, w));
+    const uint32_t most = std::min(props.limits.maxImageDimension2D, props.limits.maxViewportDimensions[0]);
+    if (wide > most) {
+        out->warn("window {}: the windows side by side would be {} pixels wide, this GPU draws at most {}", windowId, wide, most);
+        vkDestroySurfaceKHR(m_device->instance(), surface, nullptr);
+        return false;
+    }
+    auto wo = std::make_unique<WindowOutput>();
+    wo->id = windowId;
+    wo->surface = surface;
+    try {
+        wo->swapChain = std::make_unique<SwapChain>(*m_device, m_window, windowId, surface);
+        if (m_swapChain->vsync()) {
+            wo->swapChain->setVSync(true);
+            wo->swapChain->recreate();
+        }
+    } catch (const std::exception& e) {
+        out->warn("window {}: no swapchain ({})", windowId, e.what());
+        wo->swapChain.reset();
+        waitDeviceIdle(m_device->device()); // a swapchain it made before failing may be on the deferred list
+        m_device->flushDeferred();
+        vkDestroySurfaceKHR(m_device->instance(), surface, nullptr);
+        return false;
+    }
+    VkSemaphoreCreateInfo semInfo{};
+    semInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+    for (VkSemaphore& sem : wo->imageAvailable) VK_CHECK(vkCreateSemaphore(m_device->device(), &semInfo, nullptr, &sem));
+    if (wo->swapChain->imageFormat() != m_swapChain->imageFormat())
+        out->info("window {}: colour format {} (main {}): its own tone map, no window overlay", windowId,
+                  static_cast<int>(wo->swapChain->imageFormat()), static_cast<int>(m_swapChain->imageFormat()));
+    out->info("window {}: drawn, {} x {} pixels", windowId, wo->swapChain->extent().width, wo->swapChain->extent().height);
+    m_windowOutputs.push_back(std::move(wo));
+    return true;
+}
+
+void VulkanRenderer::removeWindowOutput(int windowId) {
+    for (auto it = m_windowOutputs.begin(); it != m_windowOutputs.end(); ++it) {
+        if ((*it)->id != windowId) continue;
+        // Once, when a window closes: everything its swapchain showed is done, its old swapchains (resizes) go first.
+        waitDeviceIdle(m_device->device());
+        m_device->flushDeferred();
+        destroyWindowOutput(**it);
+        m_windowOutputs.erase(it);
+        return;
+    }
+}
+
+void VulkanRenderer::destroyWindowOutput(WindowOutput& w) {
+    VkDevice dev = m_device->device();
+    w.postPipeline.reset();
+    w.swapChain.reset();
+    for (VkSemaphore s : w.renderFinished) vkDestroySemaphore(dev, s, nullptr);
+    w.renderFinished.clear();
+    for (VkSemaphore& s : w.imageAvailable) {
+        if (s) vkDestroySemaphore(dev, s, nullptr);
+        s = VK_NULL_HANDLE;
+    }
+    if (w.surface) vkDestroySurfaceKHR(m_device->instance(), w.surface, nullptr);
+    w.surface = VK_NULL_HANDLE;
+}
+
+VkSemaphore VulkanRenderer::windowRenderFinished(WindowOutput& w, uint32_t image) {
+    while (w.renderFinished.size() <= image) {
+        VkSemaphoreCreateInfo semInfo{};
+        semInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+        VkSemaphore sem = VK_NULL_HANDLE;
+        VK_CHECK(vkCreateSemaphore(m_device->device(), &semInfo, nullptr, &sem));
+        w.renderFinished.push_back(sem);
+    }
+    return w.renderFinished[image];
+}
+
+void VulkanRenderer::recreateWindowOutput(WindowOutput& w) {
+    w.recreate = false;
+    try {
+        w.swapChain->recreate();
+    } catch (const std::exception& e) {
+        log::get("Renderer")->warn("window {}: swapchain not remade ({}), tried again next frame", w.id, e.what());
+        w.recreate = true;
+        return;
+    }
+    // As recreateSwapChain: a presentation on the old swapchain may still wait on these.
+    if (!w.renderFinished.empty()) {
+        std::vector<VkSemaphore> old;
+        old.swap(w.renderFinished);
+        VkDevice dev = m_device->device();
+        m_device->deferDestroy([old = std::move(old), dev] {
+            for (VkSemaphore s : old) vkDestroySemaphore(dev, s, nullptr);
+        });
+    }
+}
+
+// After the main window's image: each extra window's, with no wait (timeout 0). A window with no free image this
+// frame (its screen still shows the last ones) skips the frame and shows the next; the main window never waits for it.
+void VulkanRenderer::acquireWindowOutputs() {
+    const bool active = canvasActive();
+    for (auto& wp : m_windowOutputs) {
+        WindowOutput& w = *wp;
+        w.acquired = false;
+        if (!active || m_window.minimizedOf(w.id)) continue;
+        if (w.recreate || m_window.resizedOf(w.id)) {
+            m_window.clearResizedOf(w.id);
+            recreateWindowOutput(w);
+        }
+        if (!w.swapChain || w.swapChain->handle() == VK_NULL_HANDLE) continue;
+        const VkResult r = vkAcquireNextImageKHR(m_device->device(), w.swapChain->handle(), 0, w.imageAvailable[static_cast<size_t>(m_currentFrame)],
+                                                 VK_NULL_HANDLE, &w.imageIndex);
+        if (r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR) w.acquired = true;
+        else if (r == VK_ERROR_OUT_OF_DATE_KHR) w.recreate = true;
+        // VK_NOT_READY / VK_TIMEOUT: no free image yet.
+    }
+}
+
+// Each extra window that holds an image this frame: its own pass, its part of the tone-mapped picture (the tone map's
+// triangle over the whole canvas, shifted so the window's part lands on the image, which the scissor keeps), then
+// what setWindowOverlay draws over it.
+void VulkanRenderer::drawWindowOutputs(VkCommandBuffer cmd) {
+    if (m_windowOutputs.empty() || !canvasActive()) return;
+    const Canvas c = canvas();
+    for (size_t i = 1; i < c.ids.size(); ++i) {
+        WindowOutput& w = *m_windowOutputs[i - 1]; // canvas() lists them in this order
+        if (!w.acquired) continue;
+        const PixelRect& part = c.layout.windows[i];
+        const VkExtent2D extent = w.swapChain->extent();
+        std::array<VkClearValue, 2> clearValues{};
+        clearValues[1].depthStencil = { 1.0f, 0 };
+        VkRenderPassBeginInfo info{};
+        info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
+        info.renderPass = w.swapChain->renderPass();
+        info.framebuffer = w.swapChain->framebuffer(w.imageIndex);
+        info.renderArea = { { 0, 0 }, extent };
+        info.clearValueCount = static_cast<uint32_t>(clearValues.size());
+        info.pClearValues = clearValues.data();
+        vkCmdBeginRenderPass(cmd, &info, VK_SUBPASS_CONTENTS_INLINE);
+        if (part.width > 0 && part.height > 0 && m_postSource != VK_NULL_HANDLE) {
+            const VkViewport viewport{ -static_cast<float>(part.x), -static_cast<float>(part.y), static_cast<float>(c.layout.size.width),
+                                       static_cast<float>(c.layout.size.height), 0.0f, 1.0f };
+            vkCmdSetViewport(cmd, 0, 1, &viewport);
+            const VkRect2D scissor{ { 0, 0 }, extent };
+            vkCmdSetScissor(cmd, 0, 1, &scissor);
+            const bool sameFormat = w.swapChain->imageFormat() == m_postFormat && m_postPipeline;
+            Pipeline& pipeline = sameFormat ? *m_postPipeline
+                                            : postPipelineFor(w.swapChain->renderPass(), w.swapChain->imageFormat(), w.postPipeline, w.postFormat);
+            drawPostTriangle(cmd, pipeline, w.swapChain->encodesSrgb());
+            if (m_windowOverlay && sameFormat) {
+                setDisplayViewport(cmd, std::nullopt, extent);
+                m_windowOverlay(w.id, cmd, extent);
+            }
+        }
+        vkCmdEndRenderPass(cmd);
+    }
+}
+
+void VulkanRenderer::presentWindowOutputs() {
+    for (auto& wp : m_windowOutputs) {
+        WindowOutput& w = *wp;
+        if (!w.acquired) continue;
+        w.acquired = false;
+        VkSemaphore wait = windowRenderFinished(w, w.imageIndex);
+        VkSwapchainKHR chain = w.swapChain->handle();
+        VkPresentInfoKHR info{};
+        info.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+        info.waitSemaphoreCount = 1;
+        info.pWaitSemaphores = &wait;
+        info.swapchainCount = 1;
+        info.pSwapchains = &chain;
+        info.pImageIndices = &w.imageIndex;
+        const VkResult r = vkQueuePresentKHR(m_device->presentQueue(), &info);
+        if (r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR) ++w.presents;
+        if (r == VK_SUBOPTIMAL_KHR || r == VK_ERROR_OUT_OF_DATE_KHR) w.recreate = true;
+        else if (r != VK_SUCCESS) log::get("Renderer")->warn("window {}: present failed ({})", w.id, static_cast<int>(r));
+    }
 }
 
 

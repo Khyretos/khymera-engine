@@ -90,6 +90,7 @@ bool toInputEvent(const SDL_Event& e, InputEvent& o) {
         o.x = static_cast<float>(e.window.data1); o.y = static_cast<float>(e.window.data2);
         return true;
     case SDL_EVENT_WINDOW_MOVED: o.type = EventType::WindowMoved; return true;
+    case SDL_EVENT_WINDOW_CLOSE_REQUESTED: o.type = EventType::WindowClosed; return true; // Application keeps an extra window's only
     case SDL_EVENT_TEXT_EDITING:
         o.type = EventType::TextEditing;
         o.text = e.edit.text ? e.edit.text : "";

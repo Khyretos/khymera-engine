@@ -226,6 +226,32 @@ public:
     // Sets a function that gets each finished frame.
     void setFrameTap(FrameTap tap) { m_frameTap = std::move(tap); }
 
+    // G640: more OS windows (Window::openExtra) shown from this device, each with a swapchain of its own. While one
+    // is open the frame is a canvas (khy/Viewports.h windowCanvas): the views of every window are drawn into one
+    // scene image, the windows side by side, and each window shows its own part through the tone map; the main
+    // window keeps its overlay (UI, panels). False, with the reason logged, when this GPU cannot show that window.
+    bool addWindowOutput(int windowId);
+    // Stops drawing into that window and frees its swapchain and surface (one wait for the GPU). Unknown ids: nothing.
+    void removeWindowOutput(int windowId);
+    // The windows a frame is drawn for: their ids (0, the main window, first, then the extra ones in the order they
+    // were added) and where each sits in the canvas. A minimised window has a part of size 0.
+    struct Canvas {
+        std::vector<int> ids;
+        WindowCanvas layout;
+    };
+    // The canvas this frame (or the next one, between frames), from the swapchains' sizes.
+    Canvas canvas() const;
+    // True while frames draw into more than the main window.
+    bool canvasActive() const;
+    // Frames shown in a window so far (0: the main window): the two-window proof's frame rate per window.
+    uint64_t windowPresents(int windowId) const;
+    // What draws over an extra window's picture (a player's own HUD, CB): called in that window's own pass, after
+    // its part of the picture, with the viewport on the whole window. Only called when that window's colour and depth
+    // formats are the main window's, so pipelines made for overlayRenderPass() draw in it.
+    using WindowOverlay = std::function<void(int windowId, VkCommandBuffer cmd, VkExtent2D extent)>;
+    // Sets it (an empty function: none).
+    void setWindowOverlay(WindowOverlay overlay) { m_windowOverlay = std::move(overlay); }
+
 private:
     std::unique_ptr<Fsr2Pass> m_fsr2;
     bool m_fsr2Failed = false;
@@ -391,6 +417,35 @@ private:
 
     std::unique_ptr<Pipeline> m_postPipeline;
     VkFormat m_postFormat = VK_FORMAT_UNDEFINED;
+    // The tone map's pipeline for a pass of this colour format (the main window's, or an extra window's).
+    Pipeline& postPipelineFor(VkRenderPass pass, VkFormat format, std::unique_ptr<Pipeline>& slot, VkFormat& slotFormat);
+    // The tone map's draw with this frame's set (written by drawPostPass) into the pass that is open.
+    void drawPostTriangle(VkCommandBuffer cmd, Pipeline& pipeline, bool encodesSrgb);
+
+    // addWindowOutput's windows (G640).
+    struct WindowOutput {
+        int id = 0;
+        VkSurfaceKHR surface = VK_NULL_HANDLE;
+        std::unique_ptr<SwapChain> swapChain;
+        std::vector<VkSemaphore> renderFinished; // per swapchain image
+        std::array<VkSemaphore, kMaxFramesInFlight> imageAvailable{};
+        uint32_t imageIndex = 0;
+        bool acquired = false; // this frame holds one of its images
+        bool recreate = false;
+        uint64_t presents = 0;
+        std::unique_ptr<Pipeline> postPipeline; // the tone map against its pass
+        VkFormat postFormat = VK_FORMAT_UNDEFINED;
+    };
+    std::vector<std::unique_ptr<WindowOutput>> m_windowOutputs;
+    uint64_t m_mainPresents = 0;
+    WindowOverlay m_windowOverlay;
+    bool m_canvasNoted = false; // the log said once why the canvas is off (a headset output)
+    void acquireWindowOutputs();
+    void drawWindowOutputs(VkCommandBuffer cmd);
+    void presentWindowOutputs();
+    void recreateWindowOutput(WindowOutput& w);
+    VkSemaphore windowRenderFinished(WindowOutput& w, uint32_t image);
+    void destroyWindowOutput(WindowOutput& w); // the device is idle and its deferred list empty
     VkSampler m_postSampler = VK_NULL_HANDLE;
     VkDescriptorSetLayout m_postSetLayout = VK_NULL_HANDLE;
     VkDescriptorPool m_postPool = VK_NULL_HANDLE;

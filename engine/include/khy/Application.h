@@ -584,9 +584,30 @@ public:
         // Whose camera cutout this view uses (G614): the Lighting::cutouts index of its player (a player's
         // PlayerModule::inputPlayer). -1: the one nearest its camera (a view of no player: picture-in-picture).
         int cutout = -1;
+        // Which window it is drawn in (G640): 0 the main one, else an id openWindow gave. `rect` is a part of that
+        // window. A view of a window that is not open is not drawn.
+        int window = 0;
     };
     // The views drawn this frame (one, or more for split screen).
     std::vector<View>& views() { return m_views; }
+    // More OS windows from this one game (G640: a local player's own window, on a screen of its own when there are
+    // more). Each gets its own swapchain; the views of all windows are drawn in one frame (View::window) and every
+    // window is shown at the game's frame rate. Returns the window's id (1 and up), or 0 when it can't open: the GL
+    // tier, a VR headset, a GPU that can't show a window there (the reason is logged); the game then stays on split
+    // screen. `display` is an index in window().displays(); -1: the screen after the main window's (the same one
+    // when there is only one). Only the main window has the engine's own UI (menus, panels); an extra window shows its
+    // views and what VulkanRenderer::setWindowOverlay draws over them. InputEvent::window says where an event came from.
+    int openWindow(const std::string& title, int width, int height, int display = -1);
+    // Closes one, before the next frame is drawn (it hides at once). The main window (0) is not closed this way: use
+    // window().requestClose(). When the player closes an extra window, modules hear EventType::WindowClosed first and
+    // the window closes the same way; the run goes on.
+    void closeWindow(int id);
+    // The extra windows open now, oldest first (not the main one).
+    std::vector<int> openWindows() const;
+    // A window's drawing area in pixels (0: the main window); 0 x 0 for one that is not open.
+    glm::uvec2 windowSize(int id) const;
+    // Frames shown in a window so far (0: the main window): its frame rate, counted over time.
+    uint64_t windowFrames(int id) const;
     // A VR headset (khy/modules/XrModule.h) draws one view per eye from
     // its own poses: each eye's exact view and projection (asymmetric),
     // where in the image it goes, and a camera for what needs one (shadow
@@ -1559,6 +1580,7 @@ private:
     // Puts this frame's recorded meshes into the ray scene (triangles for classic, boxes for khy).
     void addMeshesToRayScene(bool classic, rhi::CommandList& list, uint32_t frame);
     std::vector<View> m_views;
+    std::vector<int> m_windowsToClose; // closeWindow: removed before the next frame draws (drawVulkanFrame)
     std::optional<ScreenRect> m_gameArea;
     EyeViewsFn m_eyeViews;
     // Views after the first: each its own lighting block (camera position

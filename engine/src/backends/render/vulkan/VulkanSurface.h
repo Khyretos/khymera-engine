@@ -18,5 +18,7 @@ std::vector<const char*> instanceExtensions();
 PFN_vkGetInstanceProcAddr getInstanceProcAddr();
 // The window's Vulkan surface; throws when there is none.
 VkSurfaceKHR createSurface(const Window& window, VkInstance instance);
+// The surface of one of the window's extra windows (Window::openExtra, G640); null when it has none.
+VkSurfaceKHR createSurface(const Window& window, int extraId, VkInstance instance);
 
 } // namespace khy::vk

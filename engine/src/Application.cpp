@@ -1455,7 +1455,11 @@ void Application::run() {
         }
         if (m_intro.leftover(e)) return; // the end of the press that skipped the intro
         InputEvent in;
-        const bool mapped = toInputEvent(e, in);
+        bool mapped = toInputEvent(e, in);
+        in.window = m_window.windowOf(e); // G640: 0 the main window, else an extra window's id
+        // WindowClosed is an extra window's close button: modules hear it, then it closes (after the pump, below) and the
+        // run goes on. The main window's close is the Quit it always was.
+        if (mapped && in.type == EventType::WindowClosed && in.window == 0) mapped = false;
         // A controller, keyboard or mouse coming or going has no InputEvent (a game never hears it), so no module passes
         // it on: the input devices take it here. Without this a pad plugged in after the start was never opened.
         if (!mapped)
@@ -1469,7 +1473,7 @@ void Application::run() {
                     m_dispatchingIn = nullptr;
                     return;
                 }
-        if (m_debugUi && mapped) m_debugUi->processEvent(in);
+        if (m_debugUi && mapped && in.window == 0) m_debugUi->processEvent(in); // the panels are the main window's
         if (mapped) {
             const bool playerInput = in.type == EventType::KeyDown || in.type == EventType::KeyUp || in.type == EventType::TextInput ||
                                      in.type == EventType::TextEditing || in.type == EventType::MouseMove || in.type == EventType::MouseDown ||
@@ -1483,6 +1487,7 @@ void Application::run() {
         m_dispatching = nullptr;
         m_dispatchingIn = nullptr;
     })) {
+        for (int id : m_window.takeCloseRequests()) closeWindow(id); // G640: after modules heard WindowClosed
         // The start's models are noted for the next start's prefetch until the first match is built (a lobby builds
         // its field a few seconds in): 20 s after the load, the list is written and what nobody asked for dropped.
         if (!prefetchDone && std::chrono::steady_clock::now() - loadStart > std::chrono::seconds(20)) {

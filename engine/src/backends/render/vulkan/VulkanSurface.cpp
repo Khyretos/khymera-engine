@@ -30,4 +30,11 @@ VkSurfaceKHR createSurface(const Window& window, VkInstance instance) {
     return surface;
 }
 
+VkSurfaceKHR createSurface(const Window& window, int extraId, VkInstance instance) {
+    SDL_Window* w = window.handleOf(extraId);
+    VkSurfaceKHR surface = VK_NULL_HANDLE;
+    if (!w || !SDL_Vulkan_CreateSurface(w, instance, nullptr, &surface)) return VK_NULL_HANDLE;
+    return surface;
+}
+
 } // namespace khy::vk

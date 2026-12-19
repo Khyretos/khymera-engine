@@ -306,7 +306,9 @@ void Window::loadVulkanLibrary() {
     }
 }
 
-bool Window::setIconFromPng(const unsigned char* png, size_t size) {
+bool Window::setIconFromPng(const unsigned char* png, size_t size) { return setIconFromPngOn(m_window, png, size); }
+
+bool Window::setIconFromPngOn(SDL_Window* window, const unsigned char* png, size_t size) {
     int w = 0, h = 0, channels = 0;
     stbi_uc* pixels = stbi_load_from_memory(png, static_cast<int>(size), &w, &h, &channels, 4);
     if (!pixels) return false;
@@ -314,7 +316,7 @@ bool Window::setIconFromPng(const unsigned char* png, size_t size) {
     // Some platforms (Wayland without the xdg-toplevel-icon protocol,
     // macOS, which takes the icon from the app bundle) have no per-window
     // icon; SDL reports that as a failure, which is harmless here.
-    const bool ok = surface && SDL_SetWindowIcon(m_window, surface);
+    const bool ok = surface && SDL_SetWindowIcon(window, surface);
     if (surface) SDL_DestroySurface(surface);
     stbi_image_free(pixels);
     return ok;
@@ -333,6 +335,8 @@ Window::~Window() {
             c = nullptr;
         }
     g_cursorSet = false;
+    for (Extra& e : m_extras) SDL_DestroyWindow(e.window);
+    m_extras.clear();
     if (m_window) {
         SDL_DestroyWindow(m_window);
     }
@@ -394,12 +398,17 @@ bool Window::pollEvents(const EventCallback& onEvent) {
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
                 // The main window only: a popped-out editor panel's own window closing is not the program closing.
                 if (m_window && event.window.windowID == SDL_GetWindowID(m_window) && !(m_closeGuard && m_closeGuard())) m_shouldClose = true;
+                // An extra window (openExtra, G640): the game hears it (takeCloseRequests), the run goes on.
+                if (const int extra = windowOf(event);
+                    extra != 0 && std::find(m_closeRequests.begin(), m_closeRequests.end(), extra) == m_closeRequests.end())
+                    m_closeRequests.push_back(extra);
                 break;
             case SDL_EVENT_WINDOW_RESIZED:
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
             case SDL_EVENT_WINDOW_MAXIMIZED:
             case SDL_EVENT_WINDOW_RESTORED:
-                m_resized = true;
+                if (Extra* extra = findExtra(windowOf(event))) extra->resized = true; // its own swapchain, not this window's
+                else m_resized = true;
                 break;
             case SDL_EVENT_KEY_DOWN:
                 if (event.key.key == SDLK_ESCAPE && m_quitOnEscape) {
@@ -424,16 +433,19 @@ bool Window::pollEvents(const EventCallback& onEvent) {
                 if (m_window && event.window.windowID == SDL_GetWindowID(m_window)) m_unfocused = false; // (no grab until a click)
                 break;
             case SDL_EVENT_MOUSE_MOTION:
+                if (!fromMain(event)) break; // an extra window's mouse is in its InputEvents only (G640)
                 m_mouseState.deltaX += event.motion.xrel;
                 m_mouseState.deltaY += event.motion.yrel;
                 m_mouseState.x = event.motion.x;
                 m_mouseState.y = event.motion.y;
                 break;
             case SDL_EVENT_MOUSE_WHEEL:
+                if (!fromMain(event)) break;
                 m_mouseState.scrollDelta += event.wheel.y;
                 break;
             case SDL_EVENT_MOUSE_BUTTON_DOWN:
             case SDL_EVENT_MOUSE_BUTTON_UP: {
+                if (!fromMain(event)) break;
                 bool down = (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN);
                 // Back in the window after alt-tab: the click takes the mouse back for the game (if it still wants it).
                 if (down && m_regrabOnClick && !m_unfocused && m_window) {
@@ -467,6 +479,13 @@ bool Window::pollEvents(const EventCallback& onEvent) {
         if ((w != m_seenWidth || h != m_seenHeight) && m_seenWidth > 0) m_resized = true;
         m_seenWidth = w;
         m_seenHeight = h;
+    }
+    for (Extra& extra : m_extras) { // the same for the extra windows (G640)
+        int w = 0, h = 0;
+        SDL_GetWindowSizeInPixels(extra.window, &w, &h);
+        if ((w != extra.seenWidth || h != extra.seenHeight) && extra.seenWidth > 0) extra.resized = true;
+        extra.seenWidth = w;
+        extra.seenHeight = h;
     }
     return !m_shouldClose;
 }
@@ -532,6 +551,108 @@ bool Window::moveToDisplay(int index) {
     if (full) SDL_SetWindowFullscreen(m_window, true);
     m_resized = true;
     return true;
+}
+
+const Window::Extra* Window::findExtra(int id) const {
+    for (const Extra& e : m_extras)
+        if (e.id == id) return &e;
+    return nullptr;
+}
+
+Window::Extra* Window::findExtra(int id) {
+    for (Extra& e : m_extras)
+        if (e.id == id) return &e;
+    return nullptr;
+}
+
+int Window::openExtra(const std::string& title, int width, int height, int display) {
+    if (!m_window) return 0;
+    const SDL_WindowFlags api = m_backend == GpuBackend::Vulkan ? SDL_WINDOW_VULKAN : SDL_WINDOW_OPENGL;
+    SDL_Window* w = SDL_CreateWindow(title.c_str(), std::max(1, width), std::max(1, height), api | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    if (!w) {
+        log::get("Window")->warn("no extra window '{}': {}", title, SDL_GetError());
+        return 0;
+    }
+    const std::vector<DisplayInfo> list = displays();
+    int index = display;
+    if (index < 0 || static_cast<size_t>(index) >= list.size()) {
+        const int own = displayIndex();
+        index = list.size() > 1 && own >= 0 ? (own + 1) % static_cast<int>(list.size()) : own; // the next screen, if there is one
+    }
+    if (index >= 0 && static_cast<size_t>(index) < list.size()) {
+        const SDL_DisplayID id = list[static_cast<size_t>(index)].id;
+        SDL_SetWindowPosition(w, static_cast<int>(SDL_WINDOWPOS_CENTERED_DISPLAY(id)), static_cast<int>(SDL_WINDOWPOS_CENTERED_DISPLAY(id)));
+    }
+    Extra e;
+    e.id = m_nextExtraId++;
+    e.window = w;
+    m_extras.push_back(e);
+    setIconFromPngOn(w, kEngineIconPng, kEngineIconPngSize);
+    log::get("Window")->info("extra window {} '{}' open, {} x {} points, on display {}", e.id, title, width, height, index);
+    return e.id;
+}
+
+void Window::hideExtra(int id) {
+    if (Extra* e = findExtra(id)) SDL_HideWindow(e->window);
+}
+
+void Window::destroyExtra(int id) {
+    for (auto it = m_extras.begin(); it != m_extras.end(); ++it) {
+        if (it->id != id) continue;
+        SDL_DestroyWindow(it->window);
+        m_extras.erase(it);
+        m_closeRequests.erase(std::remove(m_closeRequests.begin(), m_closeRequests.end(), id), m_closeRequests.end());
+        return;
+    }
+}
+
+std::vector<int> Window::extraIds() const {
+    std::vector<int> ids;
+    ids.reserve(m_extras.size());
+    for (const Extra& e : m_extras) ids.push_back(e.id);
+    return ids;
+}
+
+SDL_Window* Window::handleOf(int id) const {
+    if (id == 0) return m_window;
+    const Extra* e = findExtra(id);
+    return e ? e->window : nullptr;
+}
+
+void Window::framebufferSizeOf(int id, int& width, int& height) const {
+    width = height = 0;
+    if (SDL_Window* w = handleOf(id)) SDL_GetWindowSizeInPixels(w, &width, &height);
+}
+
+bool Window::resizedOf(int id) const {
+    if (id == 0) return m_resized;
+    const Extra* e = findExtra(id);
+    return e && e->resized;
+}
+
+void Window::clearResizedOf(int id) {
+    if (id == 0) m_resized = false;
+    else if (Extra* e = findExtra(id)) e->resized = false;
+}
+
+bool Window::minimizedOf(int id) const {
+    SDL_Window* w = handleOf(id);
+    return !w || (SDL_GetWindowFlags(w) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN)) != 0;
+}
+
+int Window::windowOf(const SDL_Event& event) const {
+    if (m_extras.empty()) return 0;
+    SDL_Window* w = SDL_GetWindowFromEvent(&event);
+    if (!w || w == m_window) return 0;
+    for (const Extra& e : m_extras)
+        if (e.window == w) return e.id;
+    return 0;
+}
+
+std::vector<int> Window::takeCloseRequests() {
+    std::vector<int> out;
+    out.swap(m_closeRequests);
+    return out;
 }
 
 bool Window::moveToDisplay(const std::string& name) {
