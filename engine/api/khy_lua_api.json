@@ -44184,7 +44184,7 @@
       "engine/src/modules/TeamsModule.cpp:146"
      ],
      "stability": "stable",
-     "example": "ui.style(card, \"border-color\", teams.hex(\"red\"))"
+     "example": "ui.property(hud, \"card\", \"border-color\", teams.hex(\"red\") or \"#ffffff\")"
     },
     {
      "id": "lua:teams.ids",

@@ -40,7 +40,7 @@ functions:
   - {name: id, type: string, doc: "The team's id"}
   - {name: scale, type: number, optional: true, doc: "Times the colour (darker under 1) (default 1)"}
   returns: [{name: hex, type: string, doc: "\"#33b84c\", or nil"}]
-  example: 'ui.style(card, "border-color", teams.hex("red"))'
+  example: 'ui.property(hud, "card", "border-color", teams.hex("red") or "#ffffff")'
 - name: palette
   tip: The colours a player can pick, in order (their index counts from 0).
   doc: The lobby's colour rows show these; teams.pick and teams.share take a name or that index.
