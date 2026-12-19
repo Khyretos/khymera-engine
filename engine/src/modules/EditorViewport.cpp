@@ -31,6 +31,7 @@
 // After imgui.h: it uses ImGui's types without including it.
 
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -660,6 +661,35 @@ bool EditorModule::topView() {
 
 // ---------------------------------------------------------------- handles
 
+bool EditorModule::snapCorners(uint32_t id, glm::mat4& m) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    const ModelData* data = models ? models->model(models->instanceModel(id)) : nullptr;
+    if (!data) return false;
+    const std::array<glm::vec3, 8> mine = boxCorners(data->boundsMin, data->boundsMax, m);
+    glm::vec3 lo = mine[0], hi = mine[0];
+    for (const glm::vec3& c : mine) {
+        lo = glm::min(lo, c);
+        hi = glm::max(hi, c);
+    }
+    // Reach: a tenth of its longest side, between 5 cm and half a metre (a 5 m road tile snaps from 0.5 m away).
+    const float reach = std::clamp(0.1f * std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z }), 0.05f, 0.5f);
+    std::vector<glm::vec3> others;
+    for (const ModelModule::InstanceId other : models->instanceIds()) {
+        if (other == id || !models->instanceVisible(other)) continue;
+        glm::vec3 olo, ohi;
+        if (!models->instanceBounds(other, olo, ohi)) continue;
+        if (glm::any(glm::lessThan(ohi, lo - reach)) || glm::any(glm::greaterThan(olo, hi + reach))) continue; // not near
+        const ModelData* od = models->model(models->instanceModel(other));
+        if (!od) continue;
+        const std::array<glm::vec3, 8> theirs = boxCorners(od->boundsMin, od->boundsMax, models->transform(other));
+        others.insert(others.end(), theirs.begin(), theirs.end());
+    }
+    glm::vec3 move(0.0f);
+    if (!cornerSnap(std::vector<glm::vec3>(mine.begin(), mine.end()), others, reach, move, &m_cornerAt)) return false;
+    m[3] += glm::vec4(move, 0.0f);
+    return true;
+}
+
 bool EditorModule::gizmoTarget(const Item& item, GizmoTarget& out) {
     if (!m_app || itemLocked(item)) return false; // locked (Scene tree padlock): no handles
     out.label = item.label;
@@ -896,6 +926,12 @@ void EditorModule::sceneToolbar() {
         if (changed) editor::savePrefs(m_prefs);
         gui::endPopup();
     }
+    gui::sameLine();
+    // Row 16 (tester: Synty kit pieces could only be lined up by typing numbers).
+    if (ui::toggle(tb::BoxAlignBottomLeft, "##corners", &m_prefs.cornerSnap, "Snap to corners",
+                   "A model moved with the arrows clicks its nearest box corner onto a corner of a model beside it (within a tenth of its size, "
+                   "at most half a metre), so road tiles, pavement and wall pieces meet edge to edge. A yellow square shows the corner it landed on."))
+        editor::savePrefs(m_prefs);
     gui::sameLine();
     if (ui::toggle(tb::ArrowDown, "##surface", &m_prefs.surfaceSnap, "Land on surfaces",
                    "Models placed from the asset browser land on whatever is under the mouse (floors, tables, terrain) instead of in the air. End drops the "
@@ -1399,7 +1435,19 @@ void EditorModule::sceneOverlay() {
             m_gizmoBeforeState = target.save ? target.save() : std::string();
             m_gizmoLabel = target.label + (op == kTranslate ? ": move" : (op & kRotate) ? ": turn" : ": scale");
         }
+        // Row 16: with corner snapping on, a model moved by its arrows clicks onto the corner of a kit piece beside it.
+        m_cornerSnapped = false;
+        if (changed && using_ && op == kTranslate && m_prefs.cornerSnap && m_hasSelection && m_alsoPicked.empty() && m_selected.kind == Kind::Model)
+            m_cornerSnapped = snapCorners(m_selected.id, m);
         if (changed && using_) target.set(m);
+        if (using_ && m_cornerSnapped) {
+            glm::vec2 at;
+            if (editor::projectPoint(viewProj, rect, m_cornerAt, at)) {
+                const float r = gui::fontSize() * 0.35f;
+                dl.addRectFilled(at - glm::vec2(r + 2.0f), at + glm::vec2(r + 2.0f), 0xff000000u);
+                dl.addRectFilled(at - glm::vec2(r), at + glm::vec2(r), ui::colour(ui::Colour::Warn));
+            }
+        }
         overHandle = gui::gizmo::isOver() || using_;
         if (!using_ && m_gizmoWasUsing && m_gizmoSet && m_gizmoSave && m_gizmoLoad) {
             const std::string b = m_gizmoBeforeState, a = m_gizmoSave();

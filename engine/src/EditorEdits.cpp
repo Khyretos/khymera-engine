@@ -475,6 +475,32 @@ bool boxCopyPlacement(const glm::vec3& centre, const glm::vec3& halfExtents, con
     return true;
 }
 
+std::array<glm::vec3, 8> boxCorners(const glm::vec3& lo, const glm::vec3& hi, const glm::mat4& m) {
+    std::array<glm::vec3, 8> out;
+    for (int i = 0; i < 8; ++i) {
+        const glm::vec3 c((i & 1) ? hi.x : lo.x, (i & 2) ? hi.y : lo.y, (i & 4) ? hi.z : lo.z);
+        out[size_t(i)] = glm::vec3(m * glm::vec4(c, 1.0f));
+    }
+    return out;
+}
+
+bool cornerSnap(const std::vector<glm::vec3>& moving, const std::vector<glm::vec3>& others, float reach, glm::vec3& move, glm::vec3* at) {
+    float best = reach * reach;
+    bool found = false;
+    for (const glm::vec3& a : moving)
+        for (const glm::vec3& b : others) {
+            const glm::vec3 d = b - a;
+            const float d2 = glm::dot(d, d);
+            if (d2 <= best) {
+                best = d2;
+                move = d;
+                if (at) *at = b;
+                found = true;
+            }
+        }
+    return found;
+}
+
 std::vector<std::pair<uint32_t, bool>> PlayRestore::stop(const std::function<bool(uint32_t, bool&)>& shownNow) {
     std::vector<std::pair<uint32_t, bool>> back;
     for (const auto& [id, was] : m_shown)

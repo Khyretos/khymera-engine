@@ -1016,6 +1016,11 @@ private:
         std::function<void(const std::string&)> load;
     };
     bool gizmoTarget(const Item& item, GizmoTarget& out);
+    // Corner snapping (row 16, the toolbar's corner toggle): moves `m`, model `id`'s new matrix from the move handle, so
+    // its nearest box corner lands on a corner of another shown model close by; true when it did (m_cornerAt says where).
+    bool snapCorners(uint32_t id, glm::mat4& m);
+    glm::vec3 m_cornerAt{0.0f}; // where the last snap landed, drawn while the drag goes on
+    bool m_cornerSnapped = false; // the drag this frame landed on a corner
     bool groupGizmo(GizmoTarget& out); // the picked group (m_inspectGroup)
     // A group holds models and script lights (light.point's group=, or Put in group on a light's row; 19 Dec: a lamp and its
     // lights move, hide, lock and delete as one). Everything in `group` or a group inside it, as Scene tree items.

@@ -208,6 +208,13 @@ bool uprightPlacement(const glm::mat4& m);
 // 22). False, and `out` untouched, when `turn` is no turn at all (zero length).
 bool boxCopyPlacement(const glm::vec3& centre, const glm::vec3& halfExtents, const glm::quat& turn, PlacedOverride& out);
 
+// Corner snapping (tester usability log 19 Dec row 16: Synty kit pieces had to be lined up by typing numbers). The 8
+// corners of a local box (a model's bounds) under its placement matrix, in the world.
+std::array<glm::vec3, 8> boxCorners(const glm::vec3& lo, const glm::vec3& hi, const glm::mat4& m);
+// The move that puts one of `moving` on the nearest of `others`, when that pair is within `reach` metres; false (and
+// `move` left alone) when no pair is that close. `at` gets the corner it lands on.
+bool cornerSnap(const std::vector<glm::vec3>& moving, const std::vector<glm::vec3>& others, float reach, glm::vec3& move, glm::vec3* at = nullptr);
+
 // What Play may change on screen and stopping Play puts back (G101: a script hid a thing in Play, and after F2 it
 // stayed hidden, its eye crossed out and Shown unticked, so the next Save kept it hidden). start() takes each thing's
 // Shown as Play begins; stop() answers the things whose Shown is different now, with what it was, for the editor to

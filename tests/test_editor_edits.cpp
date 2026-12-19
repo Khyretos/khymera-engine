@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <vector>
 
 using khy::EditorOverrides;
 using khy::PlacedOverride;
@@ -180,6 +181,27 @@ TEST(EditorEdits, ATiltedPlacementComesApartAndBackTogether) {
     EXPECT_NEAR(read.models["sign.lua#1"].rollDegrees, -35.0f, 1e-3f);
     EXPECT_EQ(read.models["sign.lua#2"].pitchDegrees, 0.0f);
     std::filesystem::remove_all(dir);
+}
+
+// Row 16: a 5 m road tile moved near another clicks corner to corner; one too far away is left where the handle put it.
+TEST(EditorEdits, ATileNearAnotherSnapsCornerToCorner) {
+    const glm::vec3 lo(-2.5f, 0.0f, -2.5f), hi(2.5f, 0.1f, 2.5f);
+    const auto fixed = khy::boxCorners(lo, hi, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f)));
+    EXPECT_NEAR(fixed[7].x, 2.5f, 1e-6f); // corner 7 = hi
+    EXPECT_NEAR(fixed[7].y, 0.1f, 1e-6f);
+    const glm::mat4 beside = glm::translate(glm::mat4(1.0f), glm::vec3(5.2f, 0.03f, 0.15f)); // 20 cm off the edge
+    const auto moving = khy::boxCorners(lo, hi, beside);
+    const std::vector<glm::vec3> mine(moving.begin(), moving.end()), theirs(fixed.begin(), fixed.end());
+    glm::vec3 move(0.0f), at(0.0f);
+    ASSERT_TRUE(khy::cornerSnap(mine, theirs, 0.5f, move, &at));
+    const glm::vec3 placed = glm::vec3(beside[3]) + move;
+    EXPECT_NEAR(placed.x, 5.0f, 1e-5f) << "edge to edge";
+    EXPECT_NEAR(placed.y, 0.0f, 1e-5f);
+    EXPECT_NEAR(placed.z, 0.0f, 1e-5f);
+    glm::vec3 untouched(9.0f);
+    const auto away = khy::boxCorners(lo, hi, glm::translate(glm::mat4(1.0f), glm::vec3(6.0f, 0.0f, 0.0f)));
+    EXPECT_FALSE(khy::cornerSnap(std::vector<glm::vec3>(away.begin(), away.end()), theirs, 0.5f, untouched));
+    EXPECT_EQ(untouched, glm::vec3(9.0f));
 }
 
 // G899: the script models moved into the scene are saved by their bake keys, and an older file has none.

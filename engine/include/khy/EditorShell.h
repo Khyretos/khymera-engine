@@ -71,6 +71,7 @@ struct Prefs {
     float stageToolShare = 0.6f; // the Animation and Assets views' middle: the tool's share of the width, the stage (the game) has the rest
     float labelColumn = 8.0f; // the Inspector's names column, in letter heights (drag the line between names and values)
     bool surfaceSnap = true; // things placed or dropped land on the surface under them (task 158-4)
+    bool cornerSnap = false; // a model moved with the handles puts its nearest box corner on another model's (row 16: kit pieces click together)
     float snapMove = 0.5f;   // metres
     float snapAngle = 15.0f; // degrees
     float snapScale = 0.1f;  // a tenth bigger or smaller per step
