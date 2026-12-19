@@ -32,18 +32,24 @@
 #include "khy/ui/Element.h"
 
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include "khy/LuaAux.h"
 #include "khy/LuaCharge.h"
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
+#include <cstdio>
+#include <functional>
 #include <cstdlib>
 #include <cmath>
 #include <optional>
 #include <string>
 #include <typeindex>
+#include <variant>
 
 namespace starter {
 
@@ -254,6 +260,120 @@ void PlayerModule::init(khy::Application& app) {
     }
 }
 
+std::vector<khy::SettingRef> PlayerModule::tuningRefs() {
+    std::vector<khy::SettingRef> refs;
+    const auto flag = [&](const char* key, bool* v) {
+        khy::SettingRef r;
+        r.key = key;
+        r.flag = v;
+        refs.push_back(std::move(r));
+    };
+    const auto number = [&](const char* key, float* v) {
+        khy::SettingRef r;
+        r.key = key;
+        r.number = v;
+        refs.push_back(std::move(r));
+    };
+    // (the capsule's: smoothEdges, solidToCharacters and the rubble pass, and rubbleGlide, count from the next start())
+    flag("smoothEdges", &smoothEdges);
+    flag("rubbleGlide", &rubbleGlide);
+    flag("solidToCharacters", &solidToCharacters);
+    number("rubblePassMass", &rubblePassMass);
+    number("rubblePassHeight", &rubblePassHeight);
+    number("rubblePassKick", &rubblePassKick);
+    flag("autoPosture", &autoPosture);
+    number("lieHoldS", &lieHoldS);
+    number("lieDoubleTapS", &lieDoubleTapS);
+    flag("aimZoom", &aimZoom);
+    flag("hideBodyInFirstPerson", &hideBodyInFirstPerson);
+    flag("fullShadowInFirstPerson", &fullShadowInFirstPerson);
+    for (khy::SettingRef& r : khy::FirstPersonBody::settingRefs(m_fp.settings, "firstPerson.")) refs.push_back(std::move(r));
+    if (m_loco)
+        for (khy::SettingRef& r : khy::Locomotion::settingRefs(m_loco->settings(), "locomotion.")) refs.push_back(std::move(r));
+    return refs;
+}
+
+std::filesystem::path PlayerModule::tuningFile() const {
+    auto* scripts = m_app ? m_app->getModule<khy::ScriptModule>() : nullptr;
+    if (!scripts) return {};
+    // the folder the game's data/ files are read from (data.load): the open project's, else the game's
+    std::filesystem::path folder = scripts->gameFolder();
+    if (const char* project = std::getenv("KHY_PROJECT_DIR"); project && *project) folder = project;
+    return folder / "data" / "player_tuning.json";
+}
+
+bool PlayerModule::loadTuningFile() {
+    const std::filesystem::path file = tuningFile();
+    std::error_code ec;
+    if (file.empty() || !std::filesystem::exists(file, ec)) {
+        const bool had = !m_fileTuning.empty();
+        m_fileTuning.clear();
+        m_tuningFileTime = {};
+        return had;
+    }
+    const std::filesystem::file_time_type when = std::filesystem::last_write_time(file, ec);
+    if (ec || when == m_tuningFileTime) return false;
+    m_tuningFileTime = when;
+    std::ifstream in(file, std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const std::string read = khy::mergeJsonObjects("", text);
+    if (read.empty()) {
+        khy::log::get("Player")->warn("{}: not a JSON object of tunables; left out", file.generic_string());
+        return false;
+    }
+    m_fileTuning = read;
+    khy::log::get("Player")->info("player tuning from {}", file.generic_string());
+    return true;
+}
+
+bool PlayerModule::tune(const std::string& json, std::string* skipped) {
+    std::string why;
+    if (!khy::settingRefsFromJson(json, tuningRefs(), &why)) return false;
+    m_liveTuning = khy::mergeJsonObjects(m_liveTuning, json);
+    m_tuning = khy::mergeJsonObjects(m_fileTuning, m_liveTuning);
+    if (m_mannequin && json.find("\"rubbleGlide\"") != std::string::npos) m_mannequin->setRubbleGlide(rubbleGlide);
+    if (skipped) *skipped = why;
+    return true;
+}
+
+std::vector<khy::editor::Prop> PlayerModule::tuningProps() {
+    std::vector<khy::editor::Prop> props;
+    for (const khy::SettingRef& r : tuningRefs()) {
+        khy::editor::Prop p;
+        const size_t dot = r.key.find('.');
+        const std::string group = dot == std::string::npos ? std::string() : r.key.substr(0, dot);
+        p.section = group == "locomotion" ? "Walk" : group == "firstPerson" ? "First person" : "Player";
+        p.name = dot == std::string::npos ? r.key : r.key.substr(dot + 1);
+        p.tip = "player_tuning.json / player.tune key \"" + r.key + "\" (G876).";
+        p.kind = r.flag ? khy::editor::PropKind::Bool : r.whole ? khy::editor::PropKind::Int : khy::editor::PropKind::Float;
+        p.kept = "Live: kept until the game ends; put it in data/player_tuning.json to keep it (player.tuning() lists every value)";
+        const std::string key = r.key;
+        float* number = r.number;
+        bool* flag = r.flag;
+        int* whole = r.whole;
+        p.get = [number, flag, whole]() -> khy::editor::PropValue {
+            if (flag) return *flag;
+            if (whole) return *whole;
+            return *number;
+        };
+        // (the refs point at this module's own values, which live as long as it does; a change goes through tune()
+        // so it is kept and the walk's copy for the body is the same)
+        p.set = [this, key](const khy::editor::PropValue& v) {
+            std::string json = "{\"" + key + "\": ";
+            if (const bool* b = std::get_if<bool>(&v)) json += *b ? "true" : "false";
+            else if (const int* i = std::get_if<int>(&v)) json += std::to_string(*i);
+            else if (const float* f = std::get_if<float>(&v)) {
+                char num[32];
+                std::snprintf(num, sizeof num, "%.9g", static_cast<double>(*f));
+                json += std::isfinite(*f) ? std::string(num) : std::string("null");
+            } else return;
+            tune(json + "}");
+        };
+        props.push_back(std::move(p));
+    }
+    return props;
+}
+
 void PlayerModule::start(const glm::vec3& at, float yaw) {
     if (m_loco && m_parked) { // back in (task 181: a friend who left joins again)
         m_parked = false;
@@ -265,6 +385,10 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     if (m_loco || !m_app) return;
     khy::Application& app = *m_app;
     m_ownCamera = app.camera();
+    // G876: the game's player_tuning.json over its C++ defaults; the walk's keys once the walk is made (below)
+    loadTuningFile();
+    m_tuning = khy::mergeJsonObjects(m_fileTuning, m_liveTuning);
+    if (!m_tuning.empty()) khy::settingRefsFromJson(m_tuning, tuningRefs());
     khy::RigidWorld::CharacterDesc cd;
     cd.position = at;
     cd.solidToCharacters = solidToCharacters;
@@ -313,6 +437,7 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     // the body's mixer puts its clips at the game's own walk, run and sprint (tuneLocomotion, as the walk gets below)
     khy::Locomotion::Settings walkSpeeds = m_loco->settings();
     if (tuneLocomotion) tuneLocomotion(walkSpeeds);
+    if (!m_tuning.empty()) khy::settingRefsFromJson(m_tuning, khy::Locomotion::settingRefs(walkSpeeds, "locomotion."));
     if (!models || !m_mannequin->load(*models, walkSpeeds)) {
         m_mannequin.reset();
         std::vector<khy::Vertex> v;
@@ -335,6 +460,11 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     ls.fallGravity = 1.7f;
     ls.jumpSpeed = 4.6f; // the top 1.08 m over the ground (was 1.38 at 5.2): still up to the hang walls' edges (0.95 m)
     if (tuneLocomotion) tuneLocomotion(ls); // a game's own walk (Chaos Buddies: no wall runs, knee-high vaults)
+    if (!m_tuning.empty()) {
+        std::string skipped;
+        khy::settingRefsFromJson(m_tuning, tuningRefs(), &skipped);
+        if (!skipped.empty()) khy::log::get("Player")->warn("player tuning: no such tunable (or the wrong kind of value): {}", skipped);
+    }
     if (m_mannequin) {
         if (const char* e = std::getenv("KHY_RUBBLE_GLIDE"); rubbleGlide && !(e && *e)) m_mannequin->setRubbleGlide(true);
         ls.mantles = m_mannequin->mantles();
@@ -2016,6 +2146,17 @@ void PlayerModule::applyWorn(const khy::interact::Entry* entry) {
 
 void PlayerModule::update(const khy::UpdateContext& ctx) {
     if (!m_loco || m_parked) return; // not started yet (deferStart), or parked (task 181)
+    // G876: data/player_tuning.json saved while the game runs (by hand or the editor): its keys again, player.tune's over them
+    if ((m_tuningCheck -= ctx.dt) <= 0.0f) {
+        m_tuningCheck = 0.5f;
+        if (loadTuningFile()) {
+            m_tuning = khy::mergeJsonObjects(m_fileTuning, m_liveTuning);
+            std::string skipped;
+            if (!m_tuning.empty()) khy::settingRefsFromJson(m_tuning, tuningRefs(), &skipped);
+            if (m_mannequin && m_tuning.find("\"rubbleGlide\"") != std::string::npos) m_mannequin->setRubbleGlide(rubbleGlide);
+            khy::log::get("Player")->info("player tuning reloaded{}{}", skipped.empty() ? "" : "; no such tunable: ", skipped);
+        }
+    }
     if (m_startCheckIn > 0 && --m_startCheckIn == 0) {
         m_startCheckIn = -1;
         guardSpawn(m_startFeet, m_startFacing);
@@ -2904,6 +3045,7 @@ void PlayerModule::firstPersonEyes(const glm::vec3& drawFeet, float dt) {
         // look down sees past the chest to the legs and feet (FirstPersonBody::Settings::foldNeck; Kees B3).
         m_fp.settings.foldNeck = true;
         if (tuneFirstPerson) tuneFirstPerson(m_fp.settings); // a game's own eyes (Kreative Destruction: further forward)
+        if (!m_tuning.empty()) khy::settingRefsFromJson(m_tuning, khy::FirstPersonBody::settingRefs(m_fp.settings, "firstPerson.")); // G876
         const bool found = m_fp.attach(drawnRig);
         khy::log::get("Player")->info("first person: eyes at bone '{}' of the {}", found ? drawnRig.bones[size_t(m_fp.headBone())].name : std::string("(no head bone)"),
                                       skinned ? "skin" : "mannequin");
@@ -3489,6 +3631,57 @@ void PlayerModule::registerGesturesLua() {
         number("reachOverStrike", g.reachOverStrike, 0.0f, 1.0f);
         number("reachBend", g.reachBend, 0.0f, 60.0f);
         return 0;
+    });
+    // G876: player.tune{autoPosture = false, locomotion = {runSpeed = 5}, ["firstPerson.forward"] = 0.1} -> set, skipped:
+    // sets the player's tunables now (PlayerModule::tuningRefs; a table inside names a group, as a dotted key does) and
+    // keeps them; `skipped` lists keys with no tunable or a value of the wrong kind ("" when none).
+    vm.registerFunction("player", "tune", [this](lua_State* L) {
+        luaL_checktype(L, 1, LUA_TTABLE);
+        std::string json = "{";
+        int n = 0;
+        std::string bad;
+        // (a Lua table to one flat JSON object: numbers and booleans; nested tables put their key in front)
+        std::function<void(int, const std::string&)> walk = [&](int index, const std::string& prefix) {
+            lua_pushnil(L);
+            while (lua_next(L, index) != 0) {
+                if (lua_type(L, -2) == LUA_TSTRING) {
+                    const std::string key = prefix + lua_tostring(L, -2);
+                    if (lua_istable(L, -1) && prefix.empty()) walk(lua_gettop(L), key + ".");
+                    else if (lua_isboolean(L, -1) || lua_type(L, -1) == LUA_TNUMBER) {
+                        bool simpleKey = !key.empty();
+                        for (char c : key) simpleKey = simpleKey && (std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '.');
+                        if (!simpleKey) bad += (bad.empty() ? "" : ", ") + key;
+                        else {
+                            json += (n++ ? ", \"" : "\"") + key + "\": ";
+                            if (lua_isboolean(L, -1)) json += lua_toboolean(L, -1) ? "true" : "false";
+                            else if (lua_isinteger(L, -1)) json += std::to_string(lua_tointeger(L, -1));
+                            else {
+                                const double v = lua_tonumber(L, -1);
+                                char num[32];
+                                std::snprintf(num, sizeof num, "%.9g", v);
+                                json += std::isfinite(v) ? std::string(num) : std::string("null");
+                            }
+                        }
+                    } else bad += (bad.empty() ? "" : ", ") + key;
+                }
+                lua_pop(L, 1);
+            }
+        };
+        walk(1, "");
+        json += "}";
+        std::string skipped;
+        const bool ok = tune(json, &skipped);
+        const int missed = skipped.empty() ? 0 : static_cast<int>(std::count(skipped.begin(), skipped.end(), ',')) + 1; // (keys have no commas)
+        if (!bad.empty()) skipped += (skipped.empty() ? "" : ", ") + bad;
+        if (!skipped.empty()) khy::log::get("Player")->warn("player.tune: no such tunable (or the wrong kind of value): {}", skipped);
+        lua_pushinteger(L, ok ? std::max(0, n - missed) : 0);
+        lua_pushstring(L, skipped.c_str());
+        return 2;
+    });
+    // G876: player.tuning() -> text: every tunable of the player now, as the JSON object player_tuning.json takes.
+    vm.registerFunction("player", "tuning", [this](lua_State* L) {
+        lua_pushstring(L, khy::settingRefsToJson(tuningRefs()).c_str());
+        return 1;
     });
     // player.clipsOnly([on]) -> on: every body in the game takes its jump, fall and slide from authored clips only
     // (PlayerBody::setClipsOnly; Chaos Buddies, Kees 2026-12-09). No argument: the setting now.

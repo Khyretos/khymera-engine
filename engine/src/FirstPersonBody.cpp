@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <utility>
 
 namespace khy {
 
@@ -128,6 +129,28 @@ glm::vec3 FirstPersonBody::eye(const glm::mat4& model, const glm::vec3& feet, fl
     e += flat * m_lead;
     e += flat * (settings.forward + settings.lookDownForward * t * t * (3.0f - 2.0f * t));
     return e;
+}
+
+std::vector<SettingRef> FirstPersonBody::settingRefs(Settings& s, const std::string& prefix) {
+    std::vector<SettingRef> refs;
+    const auto number = [&](const char* name, float* v) {
+        SettingRef r;
+        r.key = prefix + name;
+        r.number = v;
+        refs.push_back(std::move(r));
+    };
+    number("up", &s.up);
+    number("forward", &s.forward);
+    number("lookDownForward", &s.lookDownForward);
+    number("bobSmoothing", &s.bobSmoothing);
+    number("swayFollow", &s.swayFollow);
+    number("leadFollow", &s.leadFollow);
+    number("headScale", &s.headScale);
+    SettingRef fold;
+    fold.key = prefix + "foldNeck";
+    fold.flag = &s.foldNeck;
+    refs.push_back(std::move(fold));
+    return refs;
 }
 
 } // namespace khy

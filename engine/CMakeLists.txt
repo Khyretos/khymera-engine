@@ -284,6 +284,7 @@ set(ENGINE_SOURCES
     src/Buoyancy.cpp
     src/CameraRig.cpp
     src/FirstPersonBody.cpp
+    src/SettingRefs.cpp
     src/CameraDirector.cpp
     src/DroneCamera.cpp
     src/LoadProgress.cpp

@@ -483,6 +483,16 @@ function player.teleport(pos, facing, opts) end
 ---
 function player.traversal() end
 
+--- G876: what a game used to set in its own C++ (PlayerModule fields, tuneLocomotion, tuneFirstPerson), by name. Top keys: smoothEdges, rubbleGlide, solidToCharacters, rubblePassMass, rubblePassHeight, rubblePassKick (the capsule's: from the next start), autoPosture (false: no crouch or crawl by itself under something low), lieHoldS, lieDoubleTapS, aimZoom, hideBodyInFirstPerson, fullShadowInFirstPerson. Groups, as a table inside or a dotted key: locomotion (every number and on/off of the walk: runSpeed, sprintSpeed, turnSpeedFactor, wallClimbMaxHeight, autoVaultHeight, longJumpMinSpeed, jumpSpeed, ...; the body's clip speeds follow runSpeed etc. only from the next start) and firstPerson (up, forward, lookDownForward, bobSmoothing, swayFollow, leadFollow, headScale, foldNeck). The same keys in the game's data/player_tuning.json are read at the start, over the game's C++ defaults, and again when the file is saved (player.tune's keys stay over it). The editor shows them as rows (PlayerModule::tuningProps). player.tuning() gives every value now.
+---@param settings table {autoPosture = false, locomotion = {runSpeed = 5, sprintSpeed = 8}, firstPerson = {forward = 0.1}}
+---@return integer set how many keys were set
+---@return string skipped the keys with no such tunable or the wrong kind of value, comma-separated ("" when none)
+function player.tune(settings) end
+
+--- G876: write it to the game's data/player_tuning.json (trimmed to what you change) to keep a tuning; see player.tune.
+---@return string json one JSON object, key to value
+function player.tuning() end
+
 --- Read what it found with player.motionReport.
 ---@param on boolean true turns it on
 function player.verifyMotion(on) end

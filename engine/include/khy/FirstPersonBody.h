@@ -27,6 +27,8 @@
 // camera parented to the head bone and stabilised), as described in the
 // Unreal and Unity community docs; nothing copied.
 
+#include "khy/SettingRefs.h"
+
 #include <glm/glm.hpp>
 
 #include <string>
@@ -65,6 +67,8 @@ public:
         bool foldNeck = true;
     };
     Settings settings;
+    // G876: every field of `s` by name with `prefix` in front ("firstPerson." in a game's player_tuning.json; khy/SettingRefs.h).
+    static std::vector<SettingRef> settingRefs(Settings& s, const std::string& prefix = "");
 
     // Finds the head bone: a bone named "head" in any case, also after a prefix
     // ("mixamorig:Head", "DEF-head"), not "headtop" or "head_end". False when

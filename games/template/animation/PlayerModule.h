@@ -4,7 +4,9 @@
 #include "khy/CameraRig.h"
 #include "khy/ChargedStrike.h"
 #include "khy/Equipment.h"
+#include "khy/EditorProps.h"
 #include "khy/FirstPersonBody.h"
+#include "khy/SettingRefs.h"
 #include "khy/Interactions.h"
 #include "khy/Locomotion.h"
 #include "khy/Module.h"
@@ -15,6 +17,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -201,6 +204,21 @@ public:
     std::function<void(khy::Locomotion::Settings&)> tuneLocomotion;
     std::function<void(khy::FirstPersonBody::Settings&)> tuneFirstPerson;
     std::string ownAnimations; // a folder of the game's own clips the body looks in first (set before start())
+    // G876 (game behaviour without an engine rebuild): the tunables above, the walk (Locomotion::Settings) and the
+    // first-person eyes by name: "smoothEdges", "autoPosture", ..., "locomotion.runSpeed", "firstPerson.forward"
+    // (khy/SettingRefs.h). The game's data folder may hold player_tuning.json (data/, next to the other game data files),
+    // one JSON object of them, read at start() after the game's C++ hooks above, so the file wins, and again whenever
+    // the file changes; Lua player.tune{...} sets them while it runs (and wins over the file).
+    std::vector<khy::SettingRef> tuningRefs();
+    // The same tunables as the editor's rows (sections Player, Walk, First person), each change kept like a player.tune.
+    std::vector<khy::editor::Prop> tuningProps();
+    // <game or open project>/data/player_tuning.json ("" without a ScriptModule).
+    std::filesystem::path tuningFile() const;
+    // The keys player_tuning.json and player.tune gave so far, as one JSON object ("" when none).
+    const std::string& tuning() const { return m_tuning; }
+    // Sets the keys of a JSON object now and keeps them (first person picks them up again when it attaches);
+    // `skipped` names the keys with no tunable or a value of the wrong kind. False: not a JSON object.
+    bool tune(const std::string& json, std::string* skipped = nullptr);
     // The character turns to where the camera looks (aiming, throwing) instead of the way it walks.
     // Set every frame it should.
     void faceCamera(bool on) { m_faceCamera = on; }
@@ -503,6 +521,12 @@ private:
         static const int env = [] { const char* e = std::getenv("KHY_AUTO_POSTURE"); return e && *e ? (*e == '0' ? 0 : 1) : -1; }();
         return env < 0 ? autoPosture : env == 1;
     }
+    std::string m_tuning;     // G876: the file's keys with player.tune's over them, one JSON object
+    std::string m_fileTuning; // what data/player_tuning.json says
+    std::string m_liveTuning; // what player.tune and the editor's rows set
+    bool loadTuningFile();    // data/player_tuning.json into m_fileTuning when it changed; true when it did
+    std::filesystem::file_time_type m_tuningFileTime{};
+    float m_tuningCheck = 0.0f; // s to the next look at the file
     bool m_lie = false;            // autoPosture off: lying down (the crawl) on the player's own hold / double press
     double m_lastCrouchPress = -10.0; // autoPosture off: when the last crouch press was (a second one soon after lies down)
     double m_postureClock = 0.0;      // autoPosture off: seconds of play, for the double press

@@ -9,6 +9,8 @@
 #include <cstdio>
 #include <filesystem>
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace {
 
@@ -1615,4 +1617,21 @@ TEST(Locomotion, StopRiseKeepsTheRunAndTakesOnlyTheUpwardSpeed) {
     EXPECT_FLOAT_EQ(c.world.characterVelocity(c.player).y, -2.0f);
     loco.teleport(c.feet()); // what the guard did before
     EXPECT_FLOAT_EQ(loco.commandedSpeed(), 0.0f);
+}
+
+// G876: the walk's tunables by name (Locomotion::settingRefs), for a game's player_tuning.json and Lua player.tune.
+TEST(Locomotion, EveryTunableHasOneNameAndTheFileSetsIt) {
+    khy::Locomotion::Settings s;
+    const std::vector<khy::SettingRef> refs = khy::Locomotion::settingRefs(s, "locomotion.");
+    EXPECT_GT(refs.size(), 90u);
+    for (size_t i = 0; i < refs.size(); ++i) {
+        EXPECT_EQ(int(refs[i].number != nullptr) + int(refs[i].flag != nullptr) + int(refs[i].whole != nullptr), 1) << refs[i].key;
+        for (size_t j = i + 1; j < refs.size(); ++j) EXPECT_NE(refs[i].key, refs[j].key);
+    }
+    std::string skipped = "unset";
+    ASSERT_TRUE(khy::settingRefsFromJson(R"({ "locomotion.runSpeed": 5, "locomotion.windup": true, "locomotion.wallClimbMaxHeight": 0 })", refs, &skipped));
+    EXPECT_EQ(skipped, "");
+    EXPECT_FLOAT_EQ(s.runSpeed, 5.0f);
+    EXPECT_TRUE(s.windup);
+    EXPECT_FLOAT_EQ(s.wallClimbMaxHeight, 0.0f);
 }

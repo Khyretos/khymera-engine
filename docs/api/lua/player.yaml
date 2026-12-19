@@ -1202,6 +1202,36 @@ functions:
   returns: []
   source: games/template/animation/PlayerModule.cpp:498
   stability: experimental
+- name: tune
+  tip: Sets the player's walk, posture, rubble and first-person tunables by name, no rebuild.
+  doc: |
+    G876: what a game used to set in its own C++ (PlayerModule fields, tuneLocomotion, tuneFirstPerson), by name. Top keys: smoothEdges, rubbleGlide, solidToCharacters, rubblePassMass, rubblePassHeight, rubblePassKick (the capsule's: from the next start), autoPosture (false: no crouch or crawl by itself under something low), lieHoldS, lieDoubleTapS, aimZoom, hideBodyInFirstPerson, fullShadowInFirstPerson. Groups, as a table inside or a dotted key: locomotion (every number and on/off of the walk: runSpeed, sprintSpeed, turnSpeedFactor, wallClimbMaxHeight, autoVaultHeight, longJumpMinSpeed, jumpSpeed, ...; the body's clip speeds follow runSpeed etc. only from the next start) and firstPerson (up, forward, lookDownForward, bobSmoothing, swayFollow, leadFollow, headScale, foldNeck). The same keys in the game's data/player_tuning.json are read at the start, over the game's C++ defaults, and again when the file is saved (player.tune's keys stay over it). The editor shows them as rows (PlayerModule::tuningProps). player.tuning() gives every value now.
+  params:
+  - name: settings
+    type: table
+    doc: '{autoPosture = false, locomotion = {runSpeed = 5, sprintSpeed = 8}, firstPerson = {forward = 0.1}}'
+  returns:
+  - name: set
+    type: integer
+    doc: how many keys were set
+  - name: skipped
+    type: string
+    doc: the keys with no such tunable or the wrong kind of value, comma-separated ("" when none)
+  example: |
+    player.tune({ locomotion = { runSpeed = 5, sprintSpeed = 8, wallClimbMaxHeight = 0 }, autoPosture = false })
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
+- name: tuning
+  tip: Every player tunable now, as the JSON text player_tuning.json takes.
+  doc: |
+    G876: write it to the game's data/player_tuning.json (trimmed to what you change) to keep a tuning; see player.tune.
+  params: []
+  returns:
+  - name: json
+    type: string
+    doc: one JSON object, key to value
+  source: games/template/animation/PlayerModule.cpp
+  stability: experimental
 - name: verifyMotion
   tip: Turns the engine's motion verifier on or off.
   doc: |

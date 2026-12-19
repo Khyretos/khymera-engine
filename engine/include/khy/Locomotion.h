@@ -2,6 +2,7 @@
 
 #include "khy/Mantle.h"
 #include "khy/RigidWorld.h"
+#include "khy/SettingRefs.h"
 
 #include <glm/glm.hpp>
 
@@ -421,6 +422,9 @@ public:
     Obstacle probe(const glm::vec3& direction, const Sensor& sensor) const;
 
     // The settings, to change.
+    // G876: every number and on/off of `s` by its field name with `prefix` in front ("locomotion." for a game's
+    // player_tuning.json), so a game tunes its walk from data or Lua (khy/SettingRefs.h). The refs point into `s`.
+    static std::vector<SettingRef> settingRefs(Settings& s, const std::string& prefix = "");
     Settings& settings() { return m_settings; }
     const Settings& settings() const { return m_settings; }
 

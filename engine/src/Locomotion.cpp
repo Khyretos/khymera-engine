@@ -8,6 +8,10 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
 
 namespace khy {
 
@@ -1595,6 +1599,115 @@ void Locomotion::stopRise() {
 void Locomotion::send(RigidWorld::CharacterInput ci) {
     if (glm::dot(m_push, m_push) > 1e-4f) ci.move += m_push;
     m_world.setCharacterInput(m_id, ci);
+}
+
+std::vector<SettingRef> Locomotion::settingRefs(Settings& s, const std::string& prefix) {
+    std::vector<SettingRef> refs;
+    const auto add = [&](const char* name, auto* value) {
+        SettingRef r;
+        r.key = prefix + name;
+        if constexpr (std::is_same_v<std::remove_pointer_t<decltype(value)>, bool>) r.flag = value;
+        else r.number = value;
+        refs.push_back(std::move(r));
+    };
+        add("walkSpeed", &s.walkSpeed);
+        add("runSpeed", &s.runSpeed);
+        add("sprintSpeed", &s.sprintSpeed);
+        add("crouchSpeed", &s.crouchSpeed);
+        add("acceleration", &s.acceleration);
+        add("deceleration", &s.deceleration);
+        add("turnRate", &s.turnRate);
+        add("sprintTurnRate", &s.sprintTurnRate);
+        add("turnSlowAngle", &s.turnSlowAngle);
+        add("turnSpeedFactor", &s.turnSpeedFactor);
+        add("reverseHysteresis", &s.reverseHysteresis);
+        add("turnOnSpotAngle", &s.turnOnSpotAngle);
+        add("turnOnSpotRate", &s.turnOnSpotRate);
+        add("jumpSpeed", &s.jumpSpeed);
+        add("airAcceleration", &s.airAcceleration);
+        add("airSpeedMin", &s.airSpeedMin);
+        add("airTurnRate", &s.airTurnRate);
+        add("coyoteTime", &s.coyoteTime);
+        add("jumpBuffer", &s.jumpBuffer);
+        add("repeatJumpWindow", &s.repeatJumpWindow);
+        add("repeatJumpFactor", &s.repeatJumpFactor);
+        add("repeatJumpMin", &s.repeatJumpMin);
+        add("fallGravity", &s.fallGravity);
+        add("shortHopGravity", &s.shortHopGravity);
+        add("riseGravity", &s.riseGravity);
+        add("windup", &s.windup);
+        add("skipWindup", &s.skipWindup);
+        add("holdAfter", &s.holdAfter);
+        add("tapOnRelease", &s.tapOnRelease);
+        add("quickJumpSpeed", &s.quickJumpSpeed);
+        add("squatTime", &s.squatTime);
+        add("squatHold", &s.squatHold);
+        add("squatBoost", &s.squatBoost);
+        add("standingSlow", &s.standingSlow);
+        add("longJumpMinSpeed", &s.longJumpMinSpeed);
+        add("squatMaxSpeed", &s.squatMaxSpeed);
+        add("braceTime", &s.braceTime);
+        add("longJumpUp", &s.longJumpUp);
+        add("longJumpForward", &s.longJumpForward);
+        add("longCharge", &s.longCharge);
+        add("longChargeTime", &s.longChargeTime);
+        add("longChargeForward", &s.longChargeForward);
+        add("longChargeUp", &s.longChargeUp);
+        add("groundSnap", &s.groundSnap);
+        add("radius", &s.radius);
+        add("height", &s.height);
+        add("stepHeight", &s.stepHeight);
+        add("vaultMaxHeight", &s.vaultMaxHeight);
+        add("vaultMaxDepth", &s.vaultMaxDepth);
+        add("vaultClearance", &s.vaultClearance);
+        add("traverse", &s.traverse);
+        add("vaultMinTime", &s.vaultMinTime);
+        add("vaultMaxTime", &s.vaultMaxTime);
+        add("climbTime", &s.climbTime);
+        add("correctionTime", &s.correctionTime);
+        add("hangMinHeight", &s.hangMinHeight);
+        add("hangReach", &s.hangReach);
+        add("hangEnterTime", &s.hangEnterTime);
+        add("shimmySpeed", &s.shimmySpeed);
+        add("hangTopTolerance", &s.hangTopTolerance);
+        add("dropPush", &s.dropPush);
+        add("ladderClimbSpeed", &s.ladderClimbSpeed);
+        add("ladderStandOff", &s.ladderStandOff);
+        add("ladderStepOffTime", &s.ladderStepOffTime);
+        add("ladderMountTime", &s.ladderMountTime);
+        add("regrabDelay", &s.regrabDelay);
+        add("cornerTime", &s.cornerTime);
+        add("jumpBackSpeed", &s.jumpBackSpeed);
+        add("leapReach", &s.leapReach);
+        add("leapUp", &s.leapUp);
+        add("leapDown", &s.leapDown);
+        add("leapOvershoot", &s.leapOvershoot);
+        add("leapTime", &s.leapTime);
+        add("wallClimbMinSpeed", &s.wallClimbMinSpeed);
+        add("wallClimbMaxHeight", &s.wallClimbMaxHeight);
+        add("wallClimbReach", &s.wallClimbReach);
+        add("wallClimbTime", &s.wallClimbTime);
+        add("hangVaultTime", &s.hangVaultTime);
+        add("hangVaultMaxDrop", &s.hangVaultMaxDrop);
+        add("wallRunMinSpeed", &s.wallRunMinSpeed);
+        add("wallRunReach", &s.wallRunReach);
+        add("wallRunTime", &s.wallRunTime);
+        add("wallRunGravity", &s.wallRunGravity);
+        add("wallRunLift", &s.wallRunLift);
+        add("wallJumpSpeed", &s.wallJumpSpeed);
+        add("wallRunCooldown", &s.wallRunCooldown);
+        add("slideMinSpeed", &s.slideMinSpeed);
+        add("slideBoost", &s.slideBoost);
+        add("slideFriction", &s.slideFriction);
+        add("slideEndSpeed", &s.slideEndSpeed);
+        add("slideMaxTime", &s.slideMaxTime);
+        add("slideTurnRate", &s.slideTurnRate);
+        add("slideHeight", &s.slideHeight);
+        add("slideCooldown", &s.slideCooldown);
+        add("autoVaultHeight", &s.autoVaultHeight);
+        add("autoVaultDelay", &s.autoVaultDelay);
+        add("mantleMaxBaseSpeed", &s.mantleMaxBaseSpeed);
+    return refs;
 }
 
 } // namespace khy
