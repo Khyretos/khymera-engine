@@ -24,6 +24,9 @@ struct ModelData;
 struct Mood;
 struct Wire;
 struct ZoneDesc;
+namespace prefab {
+struct Part;
+} // namespace prefab
 } // namespace khy
 
 namespace khy::parts {
@@ -134,5 +137,18 @@ const KindDesc& wireKind();
 Value wireValue(const Wire& wire, std::string_view field);
 // Sets the wire's `field` to `value` made to fit. False: no such field, or it can't fit.
 bool setWireValue(Wire& wire, std::string_view field, const Value& value);
+
+// A prefab's part (G696; khy/Prefab.h, the Inspector's Prefab section): its place and turn, a light's colour,
+// intensity, range, shadows and fall-off (inverse square), what an effect, sound, model or prefab part is (one field each, as each has its own
+// meaning), its scale or volume, and its name. prefabPartUsesField says which rows a kind of part has.
+const KindDesc& prefabPartKind();
+// The part's value of `field`; an empty string for a name prefabPartKind() doesn't describe.
+Value prefabPartValue(const prefab::Part& part, std::string_view field);
+// Sets the part's `field` to `value` made to fit. False: no such field, or it can't fit. A name is taken as given (the
+// prefab keeps names unique, not the part).
+bool setPrefabPartValue(prefab::Part& part, std::string_view field, const Value& value);
+// Does `part` (by its kind) have `field`? Every part has a place, turn and name; a light its colour, intensity, range,
+// shadows and fall-off; an effect, sound, model or prefab its own "what" field; an effect, model and prefab a scale, a sound a volume.
+bool prefabPartUsesField(const prefab::Part& part, std::string_view field);
 
 } // namespace khy::parts

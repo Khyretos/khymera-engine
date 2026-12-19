@@ -12,6 +12,7 @@
 #include "khy/Mood.h"
 #include "khy/PartSync.h"
 #include "khy/Parts.h"
+#include "khy/Prefab.h"
 #include "khy/ToneMap.h"
 #include "khy/Wires.h"
 #include "khy/Zones.h"
@@ -650,6 +651,72 @@ TEST(EngineKinds, AWiresRowsAreDescribedUnderWhenAndSend) {
     EXPECT_DOUBLE_EQ(delay.step, 0.01);
     EXPECT_EQ(k.fields[size_t(k.find("from"))].label, "Thing");
     EXPECT_EQ(k.fields[size_t(k.find("to"))].label, "Thing");
+}
+
+TEST(EngineKinds, APrefabPartsRowsAreDescribedAndFollowItsKind) {
+    using namespace khy::parts;
+    using K = khy::prefab::PartKind;
+    // The rows each kind of part has.
+    const auto rows = [](K kind) {
+        khy::prefab::Part part;
+        part.kind = kind;
+        std::vector<std::string> out;
+        for (const FieldDesc& f : prefabPartKind().fields)
+            if (prefabPartUsesField(part, f.name)) out.push_back(f.name);
+        return out;
+    };
+    EXPECT_EQ(rows(K::Light), (std::vector<std::string>{ "position", "turn", "color", "intensity", "range", "shadows", "inverseSquare", "name" }));
+    EXPECT_EQ(rows(K::Effect), (std::vector<std::string>{ "position", "turn", "effect", "scale", "name" }));
+    EXPECT_EQ(rows(K::Sound), (std::vector<std::string>{ "position", "turn", "sound", "volume", "name" }));
+    EXPECT_EQ(rows(K::Model), (std::vector<std::string>{ "position", "turn", "model", "scale", "name" }));
+    EXPECT_EQ(rows(K::Prefab), (std::vector<std::string>{ "position", "turn", "prefab", "scale", "name" }));
+    EXPECT_EQ(rows(K::Socket), (std::vector<std::string>{ "position", "turn", "name" }));
+    EXPECT_EQ(rows(K::Origin), (std::vector<std::string>{ "position", "turn", "name" }));
+
+    // Read and written on the part itself, kept to the described ranges.
+    khy::prefab::Part torch;
+    torch.kind = K::Light;
+    EXPECT_TRUE(setPrefabPartValue(torch, "position", glm::vec3(0.0f, 1.2f, 500.0f)));
+    EXPECT_EQ(torch.position, glm::vec3(0.0f, 1.2f, 100.0f)) << "kept to -100..100 m";
+    EXPECT_TRUE(setPrefabPartValue(torch, "turn", glm::vec3(10.0f, 90.0f, 0.0f)));
+    EXPECT_EQ(torch.rotationDegrees, glm::vec3(10.0f, 90.0f, 0.0f));
+    EXPECT_TRUE(setPrefabPartValue(torch, "intensity", 250.0));
+    EXPECT_FLOAT_EQ(torch.intensity, 100.0f);
+    EXPECT_TRUE(setPrefabPartValue(torch, "range", 0.0));
+    EXPECT_FLOAT_EQ(torch.range, 0.1f);
+    EXPECT_TRUE(setPrefabPartValue(torch, "shadows", true));
+    EXPECT_TRUE(torch.shadows);
+    // The street lamp's pool (EDITOR's G899 follow-up row): inverse square fall-off is a row of a light too.
+    EXPECT_TRUE(setPrefabPartValue(torch, "inverseSquare", true));
+    EXPECT_TRUE(torch.inverseSquare);
+    EXPECT_EQ(std::get<bool>(prefabPartValue(torch, "inverseSquare")), true);
+    EXPECT_TRUE(setPrefabPartValue(torch, "color", glm::vec3(2.0f, 0.5f, -1.0f)));
+    EXPECT_EQ(torch.color, glm::vec3(1.0f, 0.5f, 0.0f)) << "a colour is 0..1";
+    EXPECT_TRUE(setPrefabPartValue(torch, "name", std::string("flame")));
+    EXPECT_EQ(torch.name, "flame");
+    EXPECT_EQ(std::get<std::string>(prefabPartValue(torch, "name")), "flame");
+    EXPECT_DOUBLE_EQ(std::get<double>(prefabPartValue(torch, "range")), double(0.1f));
+
+    // Each "what" field is the part's asset; scale and volume have their own ranges.
+    khy::prefab::Part fire;
+    fire.kind = K::Sound;
+    EXPECT_TRUE(setPrefabPartValue(fire, "sound", std::string("fire.torch")));
+    EXPECT_EQ(fire.asset, "fire.torch");
+    EXPECT_EQ(std::get<std::string>(prefabPartValue(fire, "model")), "fire.torch") << "one asset, named after the part's kind";
+    EXPECT_TRUE(setPrefabPartValue(fire, "volume", 9.0));
+    EXPECT_FLOAT_EQ(fire.volume, 4.0f);
+    EXPECT_TRUE(setPrefabPartValue(fire, "scale", 0.0));
+    EXPECT_FLOAT_EQ(fire.scale, 0.01f);
+    EXPECT_FALSE(setPrefabPartValue(fire, "volume", std::string("loud")));
+    EXPECT_FALSE(setPrefabPartValue(fire, "colour", 1.0)) << "not a described field";
+    EXPECT_EQ(std::get<std::string>(prefabPartValue(fire, "colour")), "");
+
+    const KindDesc& k = prefabPartKind();
+    const FieldDesc& turn = k.fields[size_t(k.find("turn"))];
+    EXPECT_EQ(turn.label, "Turn");
+    EXPECT_EQ(turn.unit, "deg");
+    EXPECT_DOUBLE_EQ(turn.step, 0.5);
+    EXPECT_EQ(k.fields[size_t(k.find("position"))].label, "Place");
 }
 
 TEST(EngineKinds, AnInspectorRowIsMadeFromAFieldDescription) {

@@ -10,10 +10,13 @@
 // to the prefab itself, so every copy follows at once; Save (Ctrl+S) writes it.
 #include "khy/modules/EditorModule.h"
 
+#include "EditorFieldRow.h"
+
 #include "khy/Application.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
 #include "khy/EditorView.h"
+#include "khy/EngineKinds.h"
 #include "khy/Log.h"
 #include "khy/Prefab.h"
 #include "khy/modules/ModelModule.h"
@@ -285,73 +288,42 @@ void EditorModule::prefabInspector(const Item& item) {
         gui::separatorText(part.name.c_str());
         prefab::Part edit = part;
         bool placed = false, remade = false;
-        gui::setNextItemWidth(-1.0f);
-        placed |= gui::dragFloat3("##pos", &edit.position.x, 0.01f, -100.0f, 100.0f, "%.2f m");
-        ui::explain("Place", "Where the part is, in metres from the model's own origin (x right, y up, z forward). Or drag it with the gizmo.");
-        gui::setNextItemWidth(-1.0f);
-        placed |= gui::dragFloat3("##rot", &edit.rotationDegrees.x, 0.5f, -360.0f, 360.0f, "%.0f deg");
-        ui::explain("Turn", "Pitch, yaw and roll in degrees: which way a socket or origin points (its forward is +z).");
-        char buf[256];
-        switch (part.kind) {
-        case prefab::PartKind::Light:
-            ui::fieldLabel("Colour");
-            remade |= ui::colourEdit3("##Colour", &edit.color.x);
-            ui::fieldLabel("Intensity");
-            remade |= gui::dragFloat("##Intensity", &edit.intensity, 0.05f, 0.0f, 100.0f);
-            ui::fieldLabel("Range");
-            remade |= gui::dragFloat("##Range", &edit.range, 0.05f, 0.1f, 100.0f, "%.1f m");
-            remade |= gui::checkbox("Shadows", &edit.shadows);
-            ui::explain("Shadows", "The light casts shadows (costs a shadow map per light; most small lamps look fine without).");
-            remade |= gui::checkbox("Falls off with distance squared", &edit.inverseSquare);
-            ui::explain("Falls off with distance squared", "Fades as real light does (inverse square), so a lamp makes a pool under it instead of "
-                        "an even disk; as light.point's inverseSquare.");
-            break;
-        case prefab::PartKind::Effect:
-        case prefab::PartKind::Sound:
-        case prefab::PartKind::Model:
-            std::snprintf(buf, sizeof buf, "%s", edit.asset.c_str());
-            gui::setNextItemWidth(-fs * 4.0f);
-            if (gui::inputText(part.kind == prefab::PartKind::Effect ? "Effect" : part.kind == prefab::PartKind::Sound ? "Sound" : "Model", buf,
-                                 sizeof buf, gui::InputTextFlags::EnterReturnsTrue)) {
-                edit.asset = buf;
-                remade = true;
-            }
-            ui::explain("What", part.kind == prefab::PartKind::Effect ? "The effect's name, as fx.start takes it (fx.names() lists them). Enter applies."
-                                : part.kind == prefab::PartKind::Sound  ? "A sound file of the game's (assets/sounds/fire.ogg) or an event of the sound library (fire.torch). Enter applies."
-                                                                         : "A model as models.load takes it: pack/model or a path in the game's folder. Enter applies.");
-            ui::fieldLabel(part.kind != prefab::PartKind::Sound ? "Scale" : "Volume");
-            if (part.kind != prefab::PartKind::Sound) remade |= gui::dragFloat("##Scale", &edit.scale, 0.01f, 0.01f, 100.0f);
-            else remade |= gui::dragFloat("##Volume", &edit.volume, 0.01f, 0.0f, 4.0f);
-            break;
-        case prefab::PartKind::Prefab: {
-            ui::fieldLabel("Prefab");
-            gui::setNextItemWidth(-fs * 4.0f);
-            if (gui::beginCombo("##Prefab", edit.asset.c_str())) {
-                for (const std::string& other : lib.names()) {
-                    if (other == prefabName) continue; // not inside itself
-                    if (gui::selectable(other.c_str(), other == edit.asset)) {
-                        edit.asset = other;
-                        remade = true;
+        // G696: the rows come from the part's description (parts::prefabPartKind): which a kind of part has, their labels,
+        // tips, ranges, units and drag steps. A place or turn only moves the part; any other change makes the copies again.
+        for (const parts::FieldDesc& f : parts::prefabPartKind().fields) {
+            if (!parts::prefabPartUsesField(part, f.name)) continue;
+            gui::pushId(f.name.c_str());
+            ui::fieldLabel(f.label.c_str());
+            bool changed = false;
+            if (f.name == "prefab") { // another prefab of the library, never this one itself
+                gui::setNextItemWidth(-fs * 4.0f);
+                if (gui::beginCombo("##v", edit.asset.c_str())) {
+                    for (const std::string& other : lib.names()) {
+                        if (other == prefabName) continue;
+                        if (gui::selectable(other.c_str(), other == edit.asset)) changed = parts::setPrefabPartValue(edit, f.name, other);
+                    }
+                    gui::endCombo();
+                }
+            } else if (f.type == parts::FieldType::String) { // a name or what the part is: Enter applies (a model loads once, not per letter)
+                char buf[256];
+                std::snprintf(buf, sizeof buf, "%s", std::get<std::string>(parts::prefabPartValue(edit, f.name)).c_str());
+                gui::setNextItemWidth(-fs * 4.0f);
+                if (gui::inputText("##v", buf, sizeof buf, gui::InputTextFlags::EnterReturnsTrue)) {
+                    if (f.name != "name") changed = parts::setPrefabPartValue(edit, f.name, std::string(buf));
+                    else if (*buf && p->find(buf) < 0) { // unique in the prefab
+                        changed = parts::setPrefabPartValue(edit, f.name, std::string(buf));
+                        m_prefabPart = edit.name;
                     }
                 }
-                gui::endCombo();
+            } else {
+                parts::Value value = parts::prefabPartValue(edit, f.name);
+                if (drawDescribedValue(f, value, f.name)) changed = parts::setPrefabPartValue(edit, f.name, value);
             }
-            ui::explain("Prefab", "Which prefab sits here, with all its parts. Not this one itself.");
-            ui::fieldLabel("Scale");
-            remade |= gui::dragFloat("##Scale", &edit.scale, 0.01f, 0.01f, 100.0f);
-            break;
+            ui::explain(f.label.c_str(), f.name == "name" ? ("What scripts call it: prefab.point(copy, \"" + part.name + "\"). Unique in the prefab. Enter applies.").c_str()
+                                                          : f.tip.c_str());
+            if (changed) (f.name == "position" || f.name == "turn" ? placed : remade) = true;
+            gui::popId();
         }
-        default: break;
-        }
-        std::snprintf(buf, sizeof buf, "%s", edit.name.c_str());
-        ui::fieldLabel("Name");
-        gui::setNextItemWidth(-fs * 4.0f);
-        if (gui::inputText("##Name", buf, sizeof buf, gui::InputTextFlags::EnterReturnsTrue) && *buf && p->find(buf) < 0) {
-            edit.name = buf;
-            m_prefabPart = edit.name;
-            remade = true;
-        }
-        ui::explain("Name", ("What scripts call it: prefab.point(copy, \"" + part.name + "\"). Unique in the prefab. Enter applies.").c_str());
         if (placed || remade) {
             prefab::Prefab next = *p;
             next.parts[size_t(index)] = edit;

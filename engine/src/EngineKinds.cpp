@@ -7,6 +7,7 @@
 #include "khy/MaterialLibrary.h"
 #include "khy/ModelAsset.h"
 #include "khy/Mood.h"
+#include "khy/Prefab.h"
 #include "khy/Wires.h"
 #include "khy/Zones.h"
 
@@ -736,6 +737,93 @@ bool setWireValue(Wire& wire, std::string_view field, const Value& value) {
     else if (field == "delay") wire.delay = num(v);
     else wire.once = std::get<bool>(v); // once: the last field described
     return true;
+}
+
+const KindDesc& prefabPartKind() {
+    static const KindDesc kind = [] {
+        using FT = FieldType;
+        const prefab::Part d;
+        KindDesc k;
+        k.name = "prefabPart";
+        k.tip = "A part of a prefab (docs/EDITOR.md \"Prefabs\"): it comes with every copy and moves with it.";
+        k.fields = {
+            described("position", "Place", FT::Vec3, d.position,
+                      "Where the part is, in metres from the model's own origin (x right, y up, z forward). Or drag it with the gizmo.", -100.0,
+                      100.0, "m", 0.01),
+            described("turn", "Turn", FT::Vec3, d.rotationDegrees,
+                      "Pitch, yaw and roll in degrees: which way a socket or origin points (its forward is +z).", -360.0, 360.0, "deg", 0.5),
+            described("color", "Colour", FT::Colour, d.color, "The light's colour.", 0.0, 1.0),
+            described("intensity", "Intensity", FT::Float, double(d.intensity), "How bright.", 0.0, 100.0, "", 0.05),
+            described("range", "Range", FT::Float, double(d.range), "Where it fades out, in metres.", 0.1, 100.0, "m", 0.05),
+            described("shadows", "Shadows", FT::Bool, d.shadows,
+                      "The light casts shadows (costs a shadow map per light; most small lamps look fine without)."),
+            described("inverseSquare", "Falls off with distance squared", FT::Bool, d.inverseSquare,
+                      "Fades as real light does (inverse square), so a lamp makes a pool under it instead of an even disk; as "
+                      "light.point's inverseSquare."),
+            described("effect", "Effect", FT::String, d.asset, "The effect's name, as fx.start takes it (fx.names() lists them). Enter applies."),
+            described("sound", "Sound", FT::String, d.asset,
+                      "A sound file of the game's (assets/sounds/fire.ogg) or an event of the sound library (fire.torch). Enter applies."),
+            described("model", "Model", FT::String, d.asset,
+                      "A model as models.load takes it: pack/model or a path in the game's folder. Enter applies."),
+            described("prefab", "Prefab", FT::String, d.asset, "Which prefab sits here, with all its parts. Not this one itself."),
+            described("scale", "Scale", FT::Float, double(d.scale), "An effect's size; a model's or prefab's uniform scale.", 0.01, 100.0, "", 0.01),
+            described("volume", "Volume", FT::Float, double(d.volume), "How loud: 1 is as the sound was made.", 0.0, 4.0, "", 0.01),
+            described("name", "Name", FT::String, d.name, "What scripts call it: prefab.point(copy, name). Unique in the prefab. Enter applies."),
+        };
+        return k;
+    }();
+    return kind;
+}
+
+namespace {
+bool isPrefabWhat(std::string_view field) { return field == "effect" || field == "sound" || field == "model" || field == "prefab"; }
+} // namespace
+
+Value prefabPartValue(const prefab::Part& part, std::string_view field) {
+    if (field == "position") return part.position;
+    if (field == "turn") return part.rotationDegrees;
+    if (field == "color") return part.color;
+    if (field == "intensity") return double(part.intensity);
+    if (field == "range") return double(part.range);
+    if (field == "shadows") return part.shadows;
+    if (field == "inverseSquare") return part.inverseSquare;
+    if (isPrefabWhat(field)) return part.asset;
+    if (field == "scale") return double(part.scale);
+    if (field == "volume") return double(part.volume);
+    if (field == "name") return part.name;
+    return std::string();
+}
+
+bool setPrefabPartValue(prefab::Part& part, std::string_view field, const Value& value) {
+    const KindDesc& k = prefabPartKind();
+    const int at = k.find(std::string(field));
+    Value v;
+    if (at < 0 || !fitValue(k.fields[size_t(at)], value, v)) return false;
+    if (field == "position") part.position = std::get<glm::vec3>(v);
+    else if (field == "turn") part.rotationDegrees = std::get<glm::vec3>(v);
+    else if (field == "color") part.color = std::get<glm::vec3>(v);
+    else if (field == "intensity") part.intensity = num(v);
+    else if (field == "range") part.range = num(v);
+    else if (field == "shadows") part.shadows = std::get<bool>(v);
+    else if (field == "inverseSquare") part.inverseSquare = std::get<bool>(v);
+    else if (isPrefabWhat(field)) part.asset = std::get<std::string>(v);
+    else if (field == "scale") part.scale = num(v);
+    else if (field == "volume") part.volume = num(v);
+    else part.name = std::get<std::string>(v); // name: the last field described
+    return true;
+}
+
+bool prefabPartUsesField(const prefab::Part& part, std::string_view field) {
+    using K = prefab::PartKind;
+    const K kind = part.kind;
+    if (field == "position" || field == "turn" || field == "name") return true;
+    if (field == "color" || field == "intensity" || field == "range" || field == "shadows" || field == "inverseSquare") return kind == K::Light;
+    if (field == "effect") return kind == K::Effect;
+    if (field == "sound" || field == "volume") return kind == K::Sound;
+    if (field == "model") return kind == K::Model;
+    if (field == "prefab") return kind == K::Prefab;
+    if (field == "scale") return kind == K::Effect || kind == K::Model || kind == K::Prefab;
+    return false;
 }
 
 } // namespace khy::parts

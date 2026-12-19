@@ -128,7 +128,8 @@ bool drawDescribedValue(const FieldDesc& f, Value& v, const std::string& id) {
     case FieldType::Vec3: {
         glm::vec3 g = std::get<glm::vec3>(v);
         const float speed = f.step > 0.0 ? float(f.step) : ranged ? float((f.max - f.min) / 400.0) : 0.05f;
-        if (gui::dragFloat3(label.c_str(), &g.x, speed, ranged ? float(f.min) : 0.0f, ranged ? float(f.max) : 0.0f, "%.2f")) {
+        // A described step gives the decimals and unit ("0.50 m"); none: two decimals, as the Things panel always showed.
+        if (gui::dragFloat3(label.c_str(), &g.x, speed, ranged ? float(f.min) : 0.0f, ranged ? float(f.max) : 0.0f, f.step > 0.0 ? fmtUnit.c_str() : "%.2f")) {
             v = g;
             changed = true;
         }

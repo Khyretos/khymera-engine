@@ -446,7 +446,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (145)
+### editor (146)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -530,6 +530,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Thin panel outlines, the front tab in the panel colour, the side bar as background](editor/panels-are-thin-and-the-side-bar-is-background.md) | fix | rule | Kees 6 Dec: the windows looked thick (3 px outlines), the left side bar had its own shaded frame with a margin on both sides, and the open tab had a colour of its own, apart from its panel. |
 | [The game's music went on in the editor with no way to mute it](editor/paused-game-is-silent-in-the-editor.md) | fix | G550 | The game's music and sounds kept playing in the editor after leaving play, and there was no mute anywhere. |
 | [Play means the editor steps aside](editor/play-means-the-editor-steps-aside.md) | fix | 158 | Kees opened a game in the editor, saw 'running' and could not tell how to play it on its own or how to get the editor out of the way. |
+| [G696: a prefab part's rows come from a description](editor/prefab-part-rows-come-from-a-description.md) | fix | G696 | The Inspector's Prefab section wrote the picked part's rows by hand per kind (place, turn, a light's colour/intensity/range/shadows, the asset, scale or volume, name), with one shared asset box whose label and tip changed by kind. |
 | [Problems tabbed in the game's own node drew over the Voxels tool page](editor/problems-in-the-games-node-covers-tool-pages.md) | fix | 164b | A saved layout had no bottom panel: Problems, Output and the Scene view were tabs in the middle node. The Procedural view lays its tool page (Voxels) over that node, and the docked Problems tab was drawn on top of it. |
 | [Procedural animation settings are saved with the game and every body takes them](editor/procedural-settings-are-saved-with-the-game.md) | fix | G351 | The panel audit (EP-6): the Procedural animation page changed a live body only; the settings were gone when the game stopped. |
 | [Proof pictures fill the frame - fit the box's corners, not its sphere](editor/proof-pictures-fill-the-frame.md) | fix | 158 | The PC's editor proof pictures showed a small level in the middle (generated.png), a dark scene view (events.png), unreadable piled-up LOD labels from above, and the tooltip audit missed controls in docked panels behind a tab. |

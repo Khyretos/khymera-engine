@@ -900,7 +900,8 @@ its crackle sound, a candle that stands on a table. One file per prefab,
 | Origin | a named point where something starts (fire, a muzzle flash, a spell) | - |
 | Prefab | another prefab, with all its own parts: a scene in a scene | prefab (its name), scale |
 
-Every part has a name, a place and a turn in the model's own space.
+Every part has a name, a place and a turn in the model's own space. The Inspector's rows for the picked part come from
+its description (`parts::prefabPartKind()`, docs/PARTS.md): `prefabPartUsesField` says which rows each kind has.
 
 | Do | How |
 |---|---|
