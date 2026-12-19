@@ -191,6 +191,7 @@ const std::vector<std::string>& luaApiNames() {
         "timer.Exists",
         "timer.Remove",
         "timer.Simple",
+        "tune.data",
         "tune.flag",
         "tune.get",
         "tune.number",

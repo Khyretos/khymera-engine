@@ -10,6 +10,20 @@
 --- game uses it the same frame.
 tune = {}
 
+--- Each value in data/<name>.json from `pointer` down is a setting "<key>.<path>" (a list item by its "id" or
+--- "name"). Its value is the file's: a change in Game settings is written into the file, so data.load's table
+--- and the editor's Game data show it too, and nothing in tuning.json can put an old value back. A value
+--- tuning.json still holds for one of these keys (tuned before the table moved to a data file) is moved into
+--- the file once and leaves tuning.json. "id" is not a setting; "like" entries show what they take. There is
+--- no reset arrow: the file is the default. KHY_OPTION_TUNE_DATA=off gives nil, why.
+---@param key string The settings' prefix (as the table had in tuning.json)
+---@param name string The data file's name in data/, without .json
+---@param pointer string|nil Where in the file to start (JSON pointer, "/carry"); nil the whole file
+---@param label string|nil The group's name in the hints
+---@return integer|nil count How many settings it made (nil when the file can't be read)
+---@return string|nil why Why not (only when count is nil)
+function tune.data(key, name, pointer, label) end
+
 --- The same key declared again keeps the value set in the editor and takes the new label and default.
 ---@param key string The setting's name in tuning.json
 ---@param default boolean On or off until someone changes it
