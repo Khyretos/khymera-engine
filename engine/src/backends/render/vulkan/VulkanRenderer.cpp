@@ -81,6 +81,7 @@ VulkanRenderer::~VulkanRenderer() {
     if (m_scenePass) vkDestroyRenderPass(m_device->device(), m_scenePass, nullptr);
     if (m_scenePassSplit) vkDestroyRenderPass(m_device->device(), m_scenePassSplit, nullptr);
     if (m_scenePassResume) vkDestroyRenderPass(m_device->device(), m_scenePassResume, nullptr);
+    if (m_scenePassResumeKeep) vkDestroyRenderPass(m_device->device(), m_scenePassResumeKeep, nullptr);
     for (VkSemaphore s : m_renderFinished) vkDestroySemaphore(m_device->device(), s, nullptr);
     for (int i = 0; i < kMaxFramesInFlight; ++i) {
         vkDestroySemaphore(m_device->device(), m_imageAvailable[static_cast<size_t>(i)], nullptr);
@@ -566,10 +567,15 @@ VkRenderPass VulkanRenderer::createSceneCompatiblePass(VkImageLayout colorFinalL
     a[1].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
     a[1].initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     a[1].finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-    if (kind == PassKind::Split) {
+    // G396 (phone 521b9f99a, KHY_SHADOW_SPLIT=1 + KHY_SCENE_SPLIT_PASSES=1: a navy screen): the scene pass is paused and
+    // resumed round every module's zone, but a Resume pass dropped its depth at its end when nothing reads it (the phone):
+    // the next resume loaded garbage depth and every draw after the first zone failed its depth test. ResumeKeep stores.
+    if (kind == PassKind::ResumeKeep) a[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    if (kind == PassKind::Split || kind == PassKind::ResumeKeep) {
         a[1].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
         if (m_swapChain->hasStencil()) a[1].stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
-    } else if (kind == PassKind::Resume) {
+    }
+    if (kind == PassKind::Resume || kind == PassKind::ResumeKeep) {
         // Goes on over what the split pass drew (resumeScenePass() makes them attachments again).
         a[0].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
         a[0].initialLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
@@ -706,6 +712,7 @@ void VulkanRenderer::createScenePass() {
     if (m_scenePass) vkDestroyRenderPass(m_device->device(), m_scenePass, nullptr);
     if (m_scenePassSplit) vkDestroyRenderPass(m_device->device(), m_scenePassSplit, nullptr);
     if (m_scenePassResume) vkDestroyRenderPass(m_device->device(), m_scenePassResume, nullptr);
+    if (m_scenePassResumeKeep) vkDestroyRenderPass(m_device->device(), m_scenePassResumeKeep, nullptr);
     m_scenePassFormats[0] = color;
     m_scenePassFormats[1] = depth;
     m_scenePassSamples = m_msaa;
@@ -717,6 +724,7 @@ void VulkanRenderer::createScenePass() {
     m_scenePass = createSceneCompatiblePass(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
     m_scenePassSplit = createSceneCompatiblePass(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, PassKind::Split);
     m_scenePassResume = createSceneCompatiblePass(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, PassKind::Resume);
+    m_scenePassResumeKeep = createSceneCompatiblePass(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, PassKind::ResumeKeep);
     // Formats changed: every target was made for the old pass.
     for (uint32_t i = 0; i < kMaxFramesInFlight; ++i) m_sceneTargets[i].extent = {};
 }
@@ -990,7 +998,7 @@ void VulkanRenderer::endScenePass() {
 
 void VulkanRenderer::pauseScenePass() { endScenePass(); }
 
-void VulkanRenderer::resumeScenePass() {
+void VulkanRenderer::resumeScenePass(bool again) {
     if (m_inScenePass) return;
     VkCommandBuffer cmd = m_commandBuffers[m_currentFrame];
     // Back to attachments, after whatever read them while paused (a fragment
@@ -1021,7 +1029,7 @@ void VulkanRenderer::resumeScenePass() {
                          0, 0, nullptr, 0, nullptr, depth ? 2u : 1u, b.data());
     VkRenderPassBeginInfo info{};
     info.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-    info.renderPass = m_scenePassResume;
+    info.renderPass = again ? m_scenePassResumeKeep : m_scenePassResume;
     info.framebuffer = t.framebuffer;
     info.renderArea.offset = { 0, 0 };
     info.renderArea.extent = renderExtent();

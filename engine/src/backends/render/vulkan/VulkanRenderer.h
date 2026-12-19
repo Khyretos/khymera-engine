@@ -128,7 +128,9 @@ public:
     // then resumeScenePass() opens one that goes on drawing over the same
     // colour and depth (its pipelines are the scene pass's).
     void pauseScenePass();
-    void resumeScenePass();
+    // `again`: another pause follows in this frame (KHY_SCENE_SPLIT_PASSES), so the resumed pass stores its colour and
+    // depth too; otherwise a depth nobody reads after the pass is dropped at its end, as before.
+    void resumeScenePass(bool again = false);
     struct SceneImages {
         VkImageView color = VK_NULL_HANDLE; // single-sample HDR (kSceneColorFormat)
         VkImageView depth = VK_NULL_HANDLE; // depth aspect only; null unless sceneDepthReadable()
@@ -177,8 +179,8 @@ public:
     // in it; its single-sample colour ends in colorFinalLayout. For
     // offscreen views of the scene (thumbnails). Caller destroys it.
     // `kind`: Split keeps the colour and depth (stored) for a Resume pass,
-    // which loads them instead of clearing.
-    enum class PassKind : uint8_t { Whole, Split, Resume };
+    // which loads them instead of clearing; ResumeKeep loads and keeps them, for a pause after it.
+    enum class PassKind : uint8_t { Whole, Split, Resume, ResumeKeep };
     VkRenderPass createSceneCompatiblePass(VkImageLayout colorFinalLayout, PassKind kind = PassKind::Whole);
     VkExtent2D extent() const { return m_swapChain->extent(); }
     bool hasStencil() const { return m_swapChain->hasStencil(); }
@@ -403,6 +405,7 @@ private:
     bool m_overlayOpen = false; // beginOverlayPass() opened the swapchain's pass this frame
     VkRenderPass m_scenePass = VK_NULL_HANDLE;
     VkRenderPass m_scenePassSplit = VK_NULL_HANDLE, m_scenePassResume = VK_NULL_HANDLE; // pauseScenePass()
+    VkRenderPass m_scenePassResumeKeep = VK_NULL_HANDLE; // resumeScenePass(true)
     VkFormat m_scenePassFormats[2] = {};
     uint32_t m_scenePassSamples = 0;
     bool m_scenePassDepthStored = false;

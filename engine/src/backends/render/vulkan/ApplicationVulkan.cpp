@@ -1081,7 +1081,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
                                                                         frameRays.viewToWorld, frameRays.sunDirection, frameRays.sunColor,
                                                                         frameRays.ambient, frameRays.classic));
                 }
-                m_renderer->resumeScenePass();
+                m_renderer->resumeScenePass(m_sceneSplitPasses); // the translucent zones pause it again
             }
             renderCtx.refraction = refractOn;
             const int translucentZone = m_renderer->beginGpuZone(gpuZoneId("scene translucent"));
@@ -1697,7 +1697,7 @@ int Application::beginSceneSplitNamed(const std::string& name) {
     // Every split adds a colour and depth load and store, so only the ranking between modules means anything.
     if (m_sceneSplitPasses) m_renderer->pauseScenePass();
     const int zone = m_renderer->beginGpuZone(it->second);
-    if (m_sceneSplitPasses) m_renderer->resumeScenePass();
+    if (m_sceneSplitPasses) m_renderer->resumeScenePass(true);
     return zone;
 }
 
@@ -1705,7 +1705,7 @@ void Application::endSceneSplit(int zone) {
     if (zone < 0 || !m_renderer) return;
     if (m_sceneSplitPasses) m_renderer->pauseScenePass();
     m_renderer->endGpuZone(zone);
-    if (m_sceneSplitPasses) m_renderer->resumeScenePass();
+    if (m_sceneSplitPasses) m_renderer->resumeScenePass(true);
 }
 
 void Application::endShadowSplit(int zone) {
