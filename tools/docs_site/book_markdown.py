@@ -446,7 +446,9 @@ class Renderer:
             key = guess_language(code) if not low else "text"
         body, key = highlight(code, key or low or "text", self.ctx.api_link if (key or "") == "lua" else None)
         self.words.append(code)
-        label = rest.strip().strip('"') or LABELS.get(key, (lang or "Text").title())
+        # A fence's name: ```lua title="bounce.lua" (the cookbook's form) or a bare ```lua bounce.lua.
+        named = re.search(r'\btitle\s*=\s*"([^"]*)"', rest)
+        label = (named.group(1) if named else rest.strip().strip('"')) or LABELS.get(key, (lang or "Text").title())
         return (f'<div class="code" data-lang="{ESC(key)}"><div class="code-bar"><span>{ESC(label)}</span>'
                 f'<button type="button" class="copy" aria-label="Copy the code">{self.icon("copy")}<span>Copy</span></button></div>'
                 f'<pre><code class="language-{ESC(key)}">{body}</code></pre></div>')

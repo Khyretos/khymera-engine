@@ -1157,7 +1157,7 @@ part working, every function explained, and the code to copy.</p>
                       f'<meta property="og:description" content="{summary}"><meta property="og:image" content="{card}">'
                       f'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">')
         built = datetime.date.today().isoformat()
-        cls = f"kind-{p.kind}"
+        cls = f"kind-{p.kind} page-{slugify(p.out.stem)}"  # page-credits: the credits page's text blocks wrap (book.css)
         return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{ESC(title)} · Khymera manual</title><meta name="description" content="{desc}">{canonical}{social}

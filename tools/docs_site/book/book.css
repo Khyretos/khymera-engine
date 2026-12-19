@@ -178,7 +178,9 @@ tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 45%,transparen
 .copy:hover{background:var(--line2);color:var(--text)}
 .copy.done{color:var(--tip)}
 .code pre{margin:0;padding:14px 16px;overflow:auto;line-height:1.55}
-.code code,.decl code{background:none;padding:0;font-size:14px;color:var(--code-text);overflow-wrap:normal;white-space:pre}
+.code code,.decl pre code{background:none;padding:0;font-size:14px;color:var(--code-text);overflow-wrap:normal;white-space:pre}
+/* the credits page: each credit is prose in a text block, read whole without scrolling sideways */
+.page-credits .code code{white-space:pre-wrap;overflow-wrap:anywhere}
 .t-k{color:var(--t-k)}.t-s{color:var(--t-s)}.t-c{color:var(--t-c);font-style:italic}.t-n{color:var(--t-n)}.t-f{color:var(--t-f)}.t-ty{color:var(--t-ty)}
 .t-p{color:var(--t-p)}.t-b{color:var(--t-n)}.t-bi{color:var(--t-bi)}.t-v{color:var(--t-v)}.t-a{color:var(--t-a)}.t-t{color:var(--t-k)}
 a.t-api{color:var(--t-api);border-bottom:1px dashed color-mix(in srgb,var(--t-api) 55%,transparent)}
@@ -212,7 +214,7 @@ pre.diagram{background:var(--code-bg);padding:14px;border-radius:10px;overflow:a
   background:var(--line2);color:var(--dim);vertical-align:middle}
 .badge.side{background:var(--note-bg);color:var(--note)}.badge.warn{background:var(--warn-bg);color:var(--warn)}
 .summary td:first-child{white-space:nowrap}
-code.type{background:none;color:var(--t-ty)}
+code.type{background:var(--inline-code);color:var(--accent)} /* a return type on the page, not in a dark block: the theme's readable accent */
 .see-guide{padding:10px 14px;background:var(--accent-soft);border-radius:10px}.see-guide svg{vertical-align:-3px;margin-right:6px}
 .api-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:1.2em 0}
 .api-card{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--text);transition:.15s}

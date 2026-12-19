@@ -128,6 +128,14 @@ class Book(unittest.TestCase):
         self.assertEqual(md.guess_language("#include \"khy/Gui.h\"\nint main() { return 0; }"), "cpp")
         self.assertEqual(md.guess_language("./khy editor"), "sh")
 
+    def test_a_fence_title_names_the_code_block(self):
+        # Row 61 (6bf8a6347): the cookbook's ```lua title="bounce.lua" showed 'TITLE="BOUNCE.LUA' in the bar.
+        r = md.Renderer(md.Context())
+        out = r.render('```lua title="bounce.lua"\nlocal x = 1\n```\n\n```lua spin.lua\nlocal y = 2\n```\n')
+        self.assertIn('<div class="code-bar"><span>bounce.lua</span>', out)
+        self.assertIn('<div class="code-bar"><span>spin.lua</span>', out)
+        self.assertNotIn("title=", out.split('<pre>')[0])
+
 
 if __name__ == "__main__":
     unittest.main()
