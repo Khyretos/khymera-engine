@@ -1,5 +1,6 @@
 #pragma once
 
+#include "KdCode.h"
 #include "khy/Module.h"
 #include "khy/RigidWorld.h"
 
@@ -14,6 +15,9 @@ class ScriptModule;
 } // namespace khy
 
 namespace starter {
+KD_CODE_BEGIN
+
+class CartModule;
 
 // Carrying broken pieces (docs/SPEC.md M4, docs/DECISIONS.md D-46). Lua gets a `carry` table:
 //   carry.aim(from, dir, max)  -> the loose piece the ray meets, or nil:
@@ -31,6 +35,12 @@ namespace starter {
 class CarryModule : public khy::Module {
 public:
     const char* name() const override { return "Carry"; }
+    // KD's hot library (src/hot/KdGameplay.cpp) owns its cart module itself: the one a pushed barrow's capsule ignore is
+    // asked from (else the game's, by type).
+    void useCarts(const CartModule* carts) { m_cartsGiven = carts; }
+    // Before this build's code goes (a hot reload, or the game ends with the hot library): the held piece is let go as
+    // carry.drop does, with its guards, the arms and the capsule's ignore put back, and carry.* is handed back to Lua.
+    void releaseForReload();
     // Runs on the GL tier too: moves bodies and models: no drawing of its own.
     bool drawsOnGlTier() const override { return true; }
     std::vector<khy::ModuleDependency> dependencies() const override;
@@ -108,6 +118,7 @@ private:
     khy::Application* m_app = nullptr;
     khy::ScriptModule* m_scripts = nullptr;
     khy::RigidWorld* m_world = nullptr;
+    const CartModule* m_cartsGiven = nullptr; // useCarts
     khy::RigidWorld::BodyId m_held = khy::RigidWorld::kNoBody;
     void keepBiggestPart(); // after a split, the heaviest part of what was held (m_heldObject, m_heldChunks)
     khy::RigidWorld::BodyId m_guarded = khy::RigidWorld::kNoBody; // the body RigidBreakables::guardBody spares now
@@ -163,4 +174,5 @@ private:
     std::vector<size_t> m_chunkStart; // where each chunk's faces start in m_tris   // the held piece's drawn faces this frame (pieceFaces)         // mm: the worst palm-to-slot gap this carry (KHY_CARRY_LOG)
 };
 
+KD_CODE_END
 } // namespace starter

@@ -57,6 +57,13 @@ void shutdown() override {
 }
 ```
 
+## Kreative Destruction's own C++
+KD's carry and cart modules (games/kreative_destruction/src) are built as the hot library `kd_gameplay` too. Run the
+game with `KHY_KD_HOT=1` in a hot-reload build and `cmake --build build --target kd_gameplay` swaps a change in while it
+runs. The level then starts again, as the menu's Play does (progress is kept). Without the variable, or when the library
+does not load, the game's own copy runs. The library's classes are `starter::hot::...` (src/KdCode.h): if they had the
+game's names, the library would call the game's old copy of them instead of its own new code.
+
 ## Limits
 - **Windows works with MinGW builds and is off by default** until it has been checked on a Windows PC (see
   [Windows](#windows)). MSVC builds turn it off.

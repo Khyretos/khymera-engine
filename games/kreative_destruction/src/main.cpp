@@ -5,6 +5,7 @@
 // walks you round, and the job site and rules live in Lua (scripts/), which
 // reloads while the game runs.
 #include "khy/Application.h"
+#include "khy/HotModule.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/modules/AudioModule.h"
 #include "khy/modules/CalloutModule.h"
@@ -113,8 +114,21 @@ int main() {
             player.smoothEdges = true;
             player.rubbleGlide = true;
         }
-        app.addModule<starter::CarryModule>(); // carry.* in Lua: pieces to the skip
-        app.addModule<starter::CartModule>();  // cart.* in Lua: the wheelbarrow you push
+        // KD's own C++ while the game runs (docs/HOT_RELOAD.md, Kees 2026-12-19): KHY_KD_HOT=1 in a hot-reload build runs
+        // the carry and the cart from the hot library kd_gameplay; rebuilding that target swaps a change in (the level
+        // restarts). Otherwise, or when the library won't load, the game's own copy runs.
+        bool kdHot = false;
+#if defined(KHY_KD_HOT_LIBRARY)
+        if (const char* hot = std::getenv("KHY_KD_HOT"); hot && std::string(hot) == "1") {
+            auto& host = app.addModule<khy::HotModuleHost>(std::filesystem::path(KHY_KD_HOT_LIBRARY));
+            kdHot = host.module() != nullptr;
+            if (!kdHot) std::cerr << "KHY_KD_HOT: " << host.lastError() << " (the game's own carry and cart run)\n";
+        }
+#endif
+        if (!kdHot) {
+            app.addModule<starter::CarryModule>(); // carry.* in Lua: pieces to the skip
+            app.addModule<starter::CartModule>();  // cart.* in Lua: the wheelbarrow you push
+        }
         app.addModule<khy::StatsModule>();
         app.run();
     } catch (const std::exception& e) {

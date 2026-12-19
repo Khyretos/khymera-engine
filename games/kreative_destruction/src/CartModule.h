@@ -1,5 +1,6 @@
 #pragma once
 
+#include "KdCode.h"
 #include "khy/Module.h"
 #include "khy/RigidWorld.h"
 
@@ -13,6 +14,7 @@ class ScriptModule;
 } // namespace khy
 
 namespace starter {
+KD_CODE_BEGIN
 
 // Carts you push: KD's wheelbarrow (Kees 2026-12-01, "the wheelbarrow, with a ramp, and place things into it").
 // One body (a compound: the tray's floor and four sides, two legs and the wheel), lying on its legs and wheel as a
@@ -38,6 +40,9 @@ public:
     // The body the player is pushing, or just let go and is still inside (kNoBody: none): CarryModule leaves the capsule's
     // ignore to it then.
     khy::RigidWorld::BodyId pushedBody() const;
+    // Before this build's code goes (a hot reload, or the game ends with the hot library): every cart is let go and taken
+    // out of the world, as cart.clear does, and cart.* is handed back to Lua.
+    void releaseForReload();
 
     struct Shape {
         glm::vec3 tray{0.66f, 0.03f, 0.90f}; // the floor: width, thickness, length
@@ -124,4 +129,5 @@ private:
     float m_tipReach = 0.6f; // how far forward the hands go as it tips over its wheel (m)
 };
 
+KD_CODE_END
 } // namespace starter

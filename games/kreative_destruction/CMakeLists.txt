@@ -5,6 +5,17 @@ set(GAME_NAME kreative_destruction)
 
 khy_add_game(${GAME_NAME} src/main.cpp src/CarryModule.cpp src/CartModule.cpp)
 target_link_libraries(${GAME_NAME} PRIVATE khy_player khy_engine)
+# KD's carry and cart C++ also as a hot library (src/hot/KdGameplay.cpp, docs/HOT_RELOAD.md): run the game with
+# KHY_KD_HOT=1 and `cmake --build build --target kd_gameplay` swaps a change in while it runs (the level restarts).
+# The game keeps its own copy (the default); the library's classes are starter::hot (src/KdCode.h), so it runs its own code.
+khy_add_hot_module(kd_gameplay src/hot/KdGameplay.cpp src/CarryModule.cpp src/CartModule.cpp)
+if(TARGET kd_gameplay)
+    target_compile_definitions(kd_gameplay PRIVATE KHY_KD_HOT_COPY=1)
+    target_include_directories(kd_gameplay PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/animation
+        $<TARGET_PROPERTY:khy_player,INTERFACE_INCLUDE_DIRECTORIES>)
+    add_dependencies(${GAME_NAME} kd_gameplay)
+    target_compile_definitions(${GAME_NAME} PRIVATE KHY_KD_HOT_LIBRARY="$<TARGET_FILE:kd_gameplay>")
+endif()
 # Scripts run straight from this folder while you develop (save a file and
 # the running game reloads it); the copy next to the executable is used
 # when this folder isn't there (a game you've shipped).

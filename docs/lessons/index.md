@@ -711,13 +711,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Testing OpenXR without a headset (Monado, headless)](platforms/openxr-headless-monado.md) | method | F20 | VR tested in the cloud with Monado headless and lavapipe. |
 | [Look at a demo at phone shape before it goes on the phone](platforms/phone-view-check.md) | method | 135 | On Kees's upright phone the settings panel covered half the Physics demo. |
 
-### libraries (23)
+### libraries (24)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A hot C++ module hands back its Lua functions before its code is unloaded](libraries/hot-modules-hand-back-their-lua-functions.md) | fix | rule | A game's C++ module that gives Lua functions (KD's carry.* and cart.*) could not be a hot module: the script VM kept every registered function object for good, so after a reload unloaded the old build, destroying or calling one ran code that was gone. |
 | [A checker only believes a test it can see](libraries/a-checker-believes-only-a-test-it-can-see.md) | technique | 6 | clang-tidy's optional check follows paths only through code it can see. |
 | [A float in printf is already a double](libraries/a-float-in-printf-is-a-double.md) | technique | 5 | clang's -Wdouble-promotion flags printf of floats. |
+| [Game C++ built into the game and into a hot library gets names of its own in the library](libraries/a-game-module-built-twice-gets-names-of-its-own.md) | technique | rule | KD's carry and cart C++ now also builds as a hot library, so a change reloads while the game runs (the level restarts). The game keeps its own copy as the default, and the game exports its names for hot libraries. With the same names, the library's calls to its own functions could bind to the game's old copy, so a rebuilt library would still run the old code. |
 | [Isometric Tiled maps load and draw from the top row down](libraries/isometric-tiled-maps-load.md) | technique | F19 | twod.tiled refused every Tiled map that was not orthogonal, so isometric art could not be used. |
 | [A library can change a rule of the language users write](libraries/a-language-update-changes-user-scripts.md) | method | 102 | Lua 5.5 made the loop variable read-only and added new syntax; the checker's own parser stopped at it. |
 | [A newer compiler is a free code review](libraries/a-newer-compiler-is-a-free-review.md) | method | 102, 117 | Seven dead fields went unnoticed through three compilers until NDK r29 warned. |

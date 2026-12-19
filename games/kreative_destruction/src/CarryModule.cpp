@@ -187,6 +187,13 @@ void CarryModule::init(khy::Application& app) {
     registerLua();
 }
 
+void CarryModule::releaseForReload() {
+    if (!m_app || !m_world) return;
+    m_held = RigidWorld::kNoBody;
+    update(khy::UpdateContext{ 0.0f, 0.0f }); // the let-go path: debris flag, guards, arms, crouch and the capsule's ignore back
+    if (m_scripts && m_scripts->hasVm()) m_scripts->vm().releaseFunctions("carry");
+}
+
 khy::RigidBreakables* CarryModule::breakables() {
     khy::ScriptBreakables* sb = m_scripts ? m_scripts->rigidBreakables() : nullptr;
     return sb ? &sb->rigid() : nullptr;
@@ -364,7 +371,7 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
         m_chestStandSet = false;
         // dropped: it bumps the capsule again (a barrow being pushed keeps the ignore: CartModule)
         if (player && player->character() != 0) {
-            const CartModule* carts = m_app->getModule<CartModule>();
+            const CartModule* carts = (m_cartsGiven ? m_cartsGiven : m_app->getModule<CartModule>());
             RigidWorld::BodyId ignore = carts ? carts->pushedBody() : RigidWorld::kNoBody;
             // Kees 16 Dec 00:22: the piece just thrown flies through its thrower (it started inside his capsule's reach and
             // bumped him or stopped on him); a pushed barrow keeps the ignore first

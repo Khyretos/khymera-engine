@@ -73,6 +73,16 @@ bool vehicleOn() {
 }
 } // namespace
 
+void CartModule::releaseForReload() {
+    if (m_world)
+        for (Cart& c : m_carts) {
+            letGo(c);
+            if (m_world->exists(c.body)) m_world->remove(c.body);
+        }
+    m_carts.clear();
+    if (m_scripts && m_scripts->hasVm()) m_scripts->vm().releaseFunctions("cart");
+}
+
 glm::vec3 CartModule::axleLocal(const Shape& s) { return { 0.0f, s.wheelR - s.floorY, s.wheelAhead - s.trayAhead }; }
 
 // side 1: the right grip, -1 the left. The cart's +x is the pusher's left (its +z is ahead).
