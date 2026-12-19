@@ -1698,6 +1698,13 @@ void EditorModule::defaultLayout(unsigned dockId) {
 
 namespace {
 
+// A dock of this layout: a node inside the editor's dock space (the middle too: Docs beside the Scene view, the
+// middle's tools). A window saved in a dock that the layout no longer has gets a floating dock of its own: not one.
+bool dockInLayout(gui::Id space, gui::Id id) {
+    gui::dock::Node n;
+    return space != 0 && id != 0 && gui::dock::node(id, n) && gui::dock::nodeHolds(space, id);
+}
+
 // The dock node that is one side of the layout around the game for the panel
 // window `id`: its own node, or the ancestor that sits next to the branch
 // with the game (the central node) in a split. Its parent's axis says which
@@ -2256,26 +2263,46 @@ void EditorModule::renderUi() {
     // G348: a bottom panel an old layout left in the game's own node goes back to the bottom panel (EditorViews.cpp).
     if (m_openFrames >= 3) bottomPanelsOutOfTheMiddle();
     // A module's panel that opens later (a demo's Scripts window, a panel
-    // a key brings up) and was never placed before: in with Problems, not
-    // floating over the scene tree or the game (task 158).
-    if (m_openFrames >= 3) {
+    // a key brings up), a game's own panel (ui::Panel: the showcase's) and the demo's settings: a tab in the bottom
+    // panel, with Problems, not floating over the scene tree or the game (task 158).
+    // G706 + G908 (Windows list E on 49e3e11e1: the showcase's panel at (10, 75) over the scene tree, its rows cut off;
+    // the destruction demo's settings over it too): it was looked at once, the first frame it was there, and that one
+    // look was spent when there was no bottom dock yet, or when an earlier run's imgui.ini had it in a dock that the
+    // layout no longer has (a dock of its own, floating: dockId set, so it counted as docked). Now a panel counts as
+    // placed only in a dock of this layout, and one that isn't is tried again each frame until the bottom panel is up.
+    // Once placed it is left alone for the run, so a person can pull it out. Not while Play's layout comes back
+    // (m_redockAfterPlay puts those back where they were).
+    if (m_openFrames >= 3 && m_redockAfterPlay == 0) {
+        const gui::Id space = m_app->debugUi().dockSpaceId();
         const gui::Id problems = problemsDock();
-        const int notPanel = gui::WindowFlags::Tooltip | gui::WindowFlags::Popup | gui::WindowFlags::NoDocking | gui::WindowFlags::ChildWindow;
+        // Popups, tooltips and real child windows are not panels; a docked panel is a ChildWindow of its dock's host.
+        const int notPanel = gui::WindowFlags::Tooltip | gui::WindowFlags::Popup | gui::WindowFlags::NoDocking;
         gui::dock::Window w;
         for (int wi = 0; gui::dock::windowAt(wi, w); ++wi) {
-            if (!m_seenWindows.insert(w.id).second) continue; // looked at once, the first frame it was there
-            // Floating, even where an earlier run left it (imgui.ini): once a run, so it can be pulled out again.
-            if (w.dockId != 0 || (w.flags & notPanel) || w.name[0] == '#' || std::strcmp(w.name, "Debug##Default") == 0 ||
+            if (m_seenWindows.count(w.id)) continue; // placed (or not a panel): left alone for the rest of the run
+            const bool docked = w.dockId != 0 || w.dockActive;
+            if (dockInLayout(space, w.dockId)) {
+                m_seenWindows.insert(w.id); // already a tab of the layout (a saved one, or put there by a person)
+                continue;
+            }
+            if ((w.flags & notPanel) || (!docked && (w.flags & gui::WindowFlags::ChildWindow)) || w.name[0] == '#' ||
+                std::strcmp(w.name, "Debug##Default") == 0 ||
                 std::strncmp(w.name, "WindowOverViewport", 18) == 0 || std::strstr(w.name, "###Side") || std::strstr(w.name, "###SceneView") || std::strstr(w.name, kInspector) ||
                 std::strstr(w.name, kProblems) || std::strstr(w.name, kOutput) || std::strstr(w.name, kAnimation) || std::strstr(w.name, kMachine) ||
-                std::strstr(w.name, kClips) || std::strstr(w.name, kStudio) || std::strstr(w.name, kLook) || std::strstr(w.name, kDemo) ||
+                std::strstr(w.name, kClips) || std::strstr(w.name, kStudio) || std::strstr(w.name, kLook) ||
                 std::strstr(w.name, kWorldBlueprint) || // three panes side by side: big, over the scene (task 174)
                 std::strstr(w.name, kDependencies) || std::strstr(w.name, kProcess) || std::strstr(w.name, kWfc) || std::strstr(w.name, kVoxels) ||
                 std::strstr(w.name, kEvents) || std::strstr(w.name, kKit) || std::strstr(w.name, kSound) || std::strstr(w.name, kWeaponStyles) ||
                 std::strstr(w.name, kProceduralAnim) || // the middle's tools (EditorViews.cpp)
-                std::strstr(w.name, kHouse)) // big, over the scene: its plan and the Livable line in view (G433 PC n125)
+                std::strstr(w.name, kHouse)) { // big, over the scene: its plan and the Livable line in view (G433 PC n125)
+                m_seenWindows.insert(w.id);
                 continue;
-            if (problems != 0) gui::dock::put(w.name, problems);
+            }
+            if (problems == 0 || !w.wasActive) continue; // no bottom panel yet, or not shown: tried again next frame
+            gui::dock::put(w.name, problems);
+            m_seenWindows.insert(w.id);
+            log::get(name())->info("editor: '{}' docked as a tab in the bottom panel ({})", w.name,
+                                   w.dockId != 0 ? "an earlier layout's dock, gone from this one" : "it was floating");
         }
     }
     // Back from Play (F2): a panel that was docked when Play started and that the hidden layout let go of goes back

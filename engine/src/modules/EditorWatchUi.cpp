@@ -1761,21 +1761,8 @@ void EditorModule::demoSettingsPanel() {
     const std::vector<DemoPanelModule::ViewSection> sections = panel->view();
     if (sections.empty()) return;
     const std::string title = std::string(ui::utf8(tb::Settings).s) + "  " + panel->title() + editor_windows::kDemo;
-    if (!m_demoDocked && m_openFrames >= 3) {
-        // With the inspector, as a tab: the rows are long, the bottom panel short. Also when an earlier run left it
-        // floating (imgui.ini): Windows list E on 49e3e11e1 found it at ImGui's new-window spot, narrow, over the scene
-        // tree, because a saved place skipped the docking and the one try was spent. So: once a run, whenever it is not
-        // in a dock, and tried again each frame until the inspector has a dock to share (a person can pull it out after).
-        gui::dock::Window self, inspector;
-        const bool drawn = gui::dock::window(gui::hash(editor_windows::kDemo), self);
-        if (drawn && self.dockId != 0) {
-            m_demoDocked = true; // a layout already has it in a dock
-        } else if (gui::dock::window(gui::hash(editor_windows::kInspector), inspector) && inspector.dockId != 0) {
-            gui::dock::put(title.c_str(), inspector.dockId);
-            m_demoDocked = true;
-            log::get(name())->info("editor: the demo's settings docked with the inspector{}", drawn ? " (an earlier run left them floating)" : "");
-        }
-    }
+    // Docked as a tab in the bottom panel like every game and demo panel (EditorModule.cpp, the panel sweep: G706 +
+    // G908), also when an earlier run left it floating.
     if (!gui::begin(title.c_str(), &m_showDemo)) {
         gui::end();
         return;
