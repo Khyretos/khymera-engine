@@ -521,6 +521,47 @@ TEST(EngineKinds, TheScenesToneAndAmbientAreDescribedAndChangeTheLighting) {
     EXPECT_EQ(ambient.kind, khy::editor::PropKind::Colour);
 }
 
+// G696: the Inspector's material picture rows (texture, size, tint) come from a description.
+TEST(EngineKinds, AMaterialsLookIsDescribedAndAChangeSetsOnlyThatField) {
+    using namespace khy::parts;
+    khy::MaterialInfo wood;
+    wood.texture = "textures/planks.png";
+    wood.textureSize = 2.0f;
+    wood.textureTint = glm::vec3(0.5f, 1.0f, 1.0f); // sRGB, as the file writes it
+    EXPECT_EQ(std::get<std::string>(materialLookValue(wood, "texture")), "textures/planks.png");
+    EXPECT_DOUBLE_EQ(std::get<double>(materialLookValue(wood, "textureSize")), 2.0);
+    const glm::vec3 tint = std::get<glm::vec3>(materialLookValue(wood, "textureTint"));
+    EXPECT_NEAR(tint.x, std::pow(0.5f, 2.2f), 1e-5f) << "the inspector edits linear light";
+    EXPECT_FLOAT_EQ(tint.y, 1.0f);
+
+    khy::MaterialLook size;
+    EXPECT_TRUE(materialLookChange("textureSize", 50.0, size));
+    ASSERT_TRUE(size.textureSize.has_value());
+    EXPECT_FLOAT_EQ(*size.textureSize, 20.0f) << "kept to 0.05..20";
+    EXPECT_FALSE(size.texture.has_value()) << "a change sets only its own field";
+    EXPECT_FALSE(size.textureTint.has_value());
+    khy::MaterialLook red;
+    EXPECT_TRUE(materialLookChange("textureTint", glm::vec3(std::pow(0.5f, 2.2f), 0.0f, 0.0f), red));
+    ASSERT_TRUE(red.textureTint.has_value());
+    EXPECT_NEAR(red.textureTint->x, 0.5f, 1e-4f) << "stored back as sRGB";
+    khy::MaterialLook plain;
+    EXPECT_TRUE(materialLookChange("texture", std::string(), plain));
+    ASSERT_TRUE(plain.texture.has_value());
+    EXPECT_EQ(*plain.texture, "") << "empty: plain colour";
+    EXPECT_FALSE(materialLookChange("roughness", 0.5, plain));
+
+    const KindDesc& k = materialLookKind();
+    const khy::editor::Prop row = khy::editor::fieldProp(k.fields[size_t(k.find("textureSize"))], "Looks", [] { return khy::editor::PropValue(1.0f); },
+                                                         [](const khy::editor::PropValue&) {}, "");
+    EXPECT_EQ(row.name, "Texture size");
+    EXPECT_EQ(row.unit, "m");
+    EXPECT_FLOAT_EQ(row.min, 0.05f);
+    EXPECT_FLOAT_EQ(row.max, 20.0f);
+    EXPECT_FLOAT_EQ(row.speed, 0.01f);
+    EXPECT_EQ(khy::editor::fieldProp(k.fields[size_t(k.find("texture"))], "Looks", [] { return khy::editor::PropValue(std::string()); }, {}, "").kind,
+              khy::editor::PropKind::Text);
+}
+
 TEST(EngineKinds, AnInspectorRowIsMadeFromAFieldDescription) {
     using namespace khy::parts;
     using khy::editor::PropKind;

@@ -19,6 +19,7 @@ struct LightPortal;
 struct Lighting;
 class LightProbeGrid;
 struct MaterialInfo;
+struct MaterialLook;
 struct ModelData;
 struct Mood;
 } // namespace khy
@@ -103,5 +104,14 @@ const KindDesc& materialKind();
 Value materialValue(const MaterialInfo& material, std::string_view field);
 // Sets a material's `field` to `value` made to fit. False: no such field, or it can't fit.
 bool setMaterialValue(MaterialInfo& material, std::string_view field, const Value& value);
+
+// A shared material's look on breakables (G696; material_looks.json): its picture, how many metres one repeat covers
+// and the picture's tint (linear light here; MaterialInfo keeps it as sRGB, as the file writes colours).
+const KindDesc& materialLookKind();
+// The material's look value of `field`; an empty string for a name materialLookKind() doesn't describe.
+Value materialLookValue(const MaterialInfo& material, std::string_view field);
+// A look change of `field` to `value` made to fit, for ScriptModule::setMaterialLook (only that field set in `out`).
+// False: no such field, or it can't fit. The texture is taken as given (the caller stores it relative to the game).
+bool materialLookChange(std::string_view field, const Value& value, MaterialLook& out);
 
 } // namespace khy::parts

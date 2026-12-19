@@ -363,6 +363,49 @@ bool setBodySurfaceValue(RigidWorld::Surface& surface, std::string_view field, c
     return true;
 }
 
+// ---- a material's look (G696: the Inspector wrote these rows by hand)
+
+const KindDesc& materialLookKind() {
+    static const KindDesc kind = [] {
+        using FT = FieldType;
+        const MaterialInfo d;
+        KindDesc k;
+        k.name = "materialLook";
+        k.tip = "How breakables made of a material look: saved to material_looks.json in the game's folder.";
+        k.fields = {
+            described("texture", "Texture", FT::String, d.texture,
+                      "The picture on the outer faces of breakables made of it: type a path, drop one from Assets > Textures, or pick one from the "
+                      "list (the game's textures/ and models/ images). Empty: plain colour."),
+            described("textureSize", "Texture size", FT::Float, double(d.textureSize),
+                      "How many metres one repeat of the picture covers: smaller shows it smaller and more often.", 0.05, 20.0, "m",
+                      0.01),
+            described("textureTint", "Texture tint", FT::Colour, glm::pow(d.textureTint, glm::vec3(2.2f)),
+                      "The picture is multiplied by this colour: white shows it as it is, red paints it red.", 0.0, 1.0),
+        };
+        return k;
+    }();
+    return kind;
+}
+
+Value materialLookValue(const MaterialInfo& material, std::string_view field) {
+    if (field == "texture") return material.texture;
+    if (field == "textureSize") return double(material.textureSize);
+    if (field == "textureTint") return glm::pow(material.textureTint, glm::vec3(2.2f)); // the file's sRGB as linear light
+    return std::string();
+}
+
+bool materialLookChange(std::string_view field, const Value& value, MaterialLook& out) {
+    const KindDesc& k = materialLookKind();
+    const int at = k.find(std::string(field));
+    if (at < 0) return false;
+    Value v;
+    if (!fitValue(k.fields[size_t(at)], value, v)) return false;
+    if (field == "texture") out.texture = std::get<std::string>(v);
+    else if (field == "textureSize") out.textureSize = num(v);
+    else out.textureTint = glm::pow(glm::max(std::get<glm::vec3>(v), glm::vec3(0.0f)), glm::vec3(1.0f / 2.2f)); // back to sRGB
+    return true;
+}
+
 // ---- the scene's exposure, tone curve and ambient colour (G696: the Inspector wrote these rows by hand)
 
 namespace {

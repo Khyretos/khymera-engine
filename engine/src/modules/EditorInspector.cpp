@@ -376,16 +376,23 @@ void materialLookProps(const std::string& made, ScriptModule& scripts, std::vect
         std::string why;
         if (!s->setMaterialLook(made, l, &why)) log::get("Editor")->warn("material look not saved: {}", why);
     };
-    Prop texture = prop(sec, "Texture", "The picture on the outer faces of breakables made of it: type a path, drop one from Assets > Textures, "
-                        "or pick one from the list (the game's textures/ and models/ images). Empty: plain colour.", PropKind::Text,
-                        [look] { const MaterialInfo* m = look(); return PropValue(m ? m->texture : std::string()); },
-                        [s, save](const PropValue& v) {
-                            const std::string* file = std::get_if<std::string>(&v);
-                            MaterialLook l;
-                            l.texture = file && !file->empty() ? s->storedTexturePath(*file) : std::string();
-                            save(l);
-                        },
-                        kept);
+    // The rows come from the look's description (G696, khy/EngineKinds.h materialLookKind); a change is saved as a look of
+    // that one field. A texture path is kept relative to the game (storedTexturePath).
+    const size_t first = out.size();
+    describedProps(parts::materialLookKind(), { "texture", "textureSize", "textureTint" }, sec,
+                   [look](const parts::FieldDesc& f) {
+                       const MaterialInfo* m = look();
+                       return propValue(f, m ? parts::materialLookValue(*m, f.name) : f.def);
+                   },
+                   [s, save](const parts::FieldDesc& f, const PropValue& v) {
+                       parts::Value value = partValue(f, v);
+                       if (f.name == "texture")
+                           if (const std::string* file = std::get_if<std::string>(&value); file && !file->empty()) value = s->storedTexturePath(*file);
+                       MaterialLook l;
+                       if (parts::materialLookChange(f.name, value, l)) save(l);
+                   },
+                   kept, out, false);
+    Prop& texture = out[first]; // the picture's row: what can be dropped on it, and the pictures to pick from
     texture.drop = "KHY_TEXTURE";
     // The images beside the game and beside the current one (a pack's Textures folder).
     texture.choices.emplace_back();
@@ -408,26 +415,6 @@ void materialLookProps(const std::string& made, ScriptModule& scripts, std::vect
         for (std::string& f : found)
             if (std::find(texture.choices.begin(), texture.choices.end(), f) == texture.choices.end()) texture.choices.push_back(std::move(f));
     }
-    out.push_back(std::move(texture));
-    out.push_back(prop(sec, "Texture size", "How many metres one repeat of the picture covers: smaller shows it smaller and more often.",
-                       PropKind::Float, [look] { const MaterialInfo* m = look(); return PropValue(m ? m->textureSize : 1.0f); },
-                       [save](const PropValue& v) {
-                           MaterialLook l;
-                           l.textureSize = asFloat(v);
-                           save(l);
-                       },
-                       kept, "m", 0.05f, 20.0f));
-    out.push_back(prop(sec, "Texture tint", "The picture is multiplied by this colour: white shows it as it is, red paints it red.", PropKind::Colour,
-                       [look] { // stored as the file writes colours (sRGB); the inspector edits linear light
-                           const MaterialInfo* m = look();
-                           return PropValue(glm::pow(m ? m->textureTint : glm::vec3(1.0f), glm::vec3(2.2f)));
-                       },
-                       [save](const PropValue& v) {
-                           MaterialLook l;
-                           l.textureTint = glm::pow(glm::max(asVec(v), glm::vec3(0.0f)), glm::vec3(1.0f / 2.2f));
-                           save(l);
-                       },
-                       kept));
 }
 
 void madeOfProps(const std::string& made, std::vector<Prop>& out, const char* kept) {
