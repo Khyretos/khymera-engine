@@ -10,14 +10,15 @@
 -- Nested tables (a tool's charge, the magnet's hang) go one level down: "tool_claw.charge.max_s".
 --
 -- What you can edit, and where: the editor (Inspector > Game settings). Which tables are listed: TUNED below. The tools,
--- the yard levels and the vehicles' prices are not (they are in data/tools.json, yard_levels.json and vehicles.json:
--- Inspector > Game data).
+-- the yard levels, the vehicles and the loadout live in data files (data/tools.json, yard_levels.json, vehicles.json,
+-- balance.json; Inspector > Game data): they are listed too, but their values are kept in those files (tune.data).
 -- shared.tuning.keys(): every key made here (tests).
 
 local B = shared.balance
 if not (tune and tune.number and tune.get) then print("00_tuning.lua: no tune.* in this build: the numbers stay as in 00_balance.lua") return end
 
 local entries = {} -- { key, tbl, field, kind }
+local dataSettings = 0 -- settings tune.data keeps in a data file (not in `entries`: the file's table updates itself)
 local function label(group, path)
   return (group .. " " .. path):gsub("_", " ")
 end
@@ -52,25 +53,37 @@ end
 -- The tools, each its own group; then the systems (a table that is not there in this build is left out).
 local TUNED = { "lampFade", "beltMagnet", "welcomeBox", "base", "vacuum", "nails", "carry", "foremanBye", "cameraFade", "meteorHouse", "loadout", "salvage", "anyTool", "shed", "debris", "interact", "cart", "containerTruck", "speedBumps", "home", "yardIntro", "miniLoader" }
 hook.Add("Init", "00_tuning", function()
-  -- The tools are in data/tools.json, which the editor's Game data section edits (19 Dec); declared here too, a
-  -- setting would put its old value back every half second. KHY_OPTION_KD_TOOLS_TUNE=1: under Game settings as before
-  -- (then a tool changed in Game data does not hold).
-  if khy and khy.option and khy.option("kd_tools_tune") == "1" then
-    for _, t in ipairs(B.tools or {}) do declare("tool_" .. t.id, t, nil, 0) end
+  dataSettings = 0
+  local function oldWay(option) return khy and khy.option and khy.option(option) == "1" end
+  -- The tables in data files (19 Dec: tools, yard levels, vehicles, the loadout) are under Game settings again, with
+  -- their values IN the file (tune.data): Game settings and Game data show one value, and a value tuned here before
+  -- the move goes into the file once. The keys are the old ones ("tool_claw.price"). KHY_OPTION_KD_TOOLS_TUNE=1,
+  -- KD_YARD_TUNE=1, KD_DATA_TUNE=1: the old way (settings on the tables; a change in Game data does not hold).
+  -- KHY_OPTION_TUNE_DATA=off (or a build without tune.data): those tables only in Game data.
+  local function fromFile(key, name, pointer, label)
+    if not tune.data then return end
+    local n, why = tune.data(key, name, pointer, label)
+    if not n then print(("00_tuning.lua: %s not in Game settings (%s)"):format(key, tostring(why))) return end
+    dataSettings = dataSettings + n
   end
-  -- the yard levels and vehicles (G317 prices) are in data/yard_levels.json and data/vehicles.json (Game data, 19 Dec);
-  -- KHY_OPTION_KD_YARD_TUNE=1: under Game settings as before (then a change in Game data does not hold)
-  if khy and khy.option and khy.option("kd_yard_tune") == "1" then
+  if oldWay("kd_tools_tune") then
+    for _, t in ipairs(B.tools or {}) do declare("tool_" .. t.id, t, nil, 0) end
+  else
+    for i, t in ipairs(B.tools or {}) do fromFile("tool_" .. t.id, "tools", "/" .. (i - 1), "Tool " .. t.id) end
+  end
+  if oldWay("kd_yard_tune") then
     for _, y in ipairs(B.yardLevels or {}) do declare("yard_level_" .. y.level, y, nil, 0) end
     for _, v in ipairs(B.vehicles or {}) do declare("vehicle_" .. v.kind, v, nil, 0) end
+  else
+    for i, y in ipairs(B.yardLevels or {}) do fromFile("yard_level_" .. y.level, "yard_levels", "/" .. (i - 1), "Yard level " .. y.level) end
+    for i, v in ipairs(B.vehicles or {}) do fromFile("vehicle_" .. v.kind, "vehicles", "/" .. (i - 1), "Vehicle " .. v.kind) end
   end
-  -- (loadout is in data/balance.json, Game data, 19 Dec: listed here too it would put old values back;
-  -- KHY_OPTION_KD_DATA_TUNE=1 lists it as before)
-  local inData = { loadout = not (khy and khy.option and khy.option("kd_data_tune") == "1") }
+  local inData = { loadout = not oldWay("kd_data_tune") }
+  if inData.loadout then fromFile("loadout", "balance", "/loadout", "Loadout") end
   for _, name in ipairs(TUNED) do
     if type(B[name]) == "table" and not inData[name] then declare(name, B[name], nil, 0) end
   end
-  print(("00_tuning.lua: %d numbers and switches in the editor (Inspector > Game settings)"):format(#entries))
+  print(("00_tuning.lua: %d numbers and switches in the editor (Inspector > Game settings), %d of them kept in data files"):format(#entries + dataSettings, dataSettings))
 end)
 
 -- Live: what the editor changed goes into the tables (twice a second).
