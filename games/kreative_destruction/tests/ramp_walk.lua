@@ -17,7 +17,8 @@ local function surface(p)
   return hit and hit.pos.y or nil
 end
 local function begin(name)
-  st = { name = name, n = 0, low = 0, worst = 0, floating = 0, jump = 0, lastL = nil, lastR = nil, from = player.position(), high = -99, at = f }
+  st = { name = name, n = 0, low = 0, worst = 0, floating = 0, jump = 0, lastL = nil, lastR = nil, from = player.position(), high = -99, at = f,
+    leanSum = 0, leanN = 0, leanWorst = -99, lastMe = nil }
   legAt = f
 end
 local function report()
@@ -27,6 +28,10 @@ local function report()
     st.from.z, me.x, me.y, me.z, st.high, R.top or -1))
   print(("TEST ramp %s: %d frames, lower foot over the surface mean %.3f worst %.3f m, floating %d frames, foot jump worst %.3f m (clips %s)"):format(
     st.name, st.n, st.n > 0 and st.low / st.n or 0, st.worst, st.floating, st.jump, khy.option("kd_clips") == "0" and "off" or "on"))
+  -- G879 (Kees 15 Dec: "leans in too much walking up the ramp"): the body's lean while walking, pelvis to head from
+  -- straight up, + forward along the way it walks; flat is the reference
+  print(("TEST ramp %s: walking lean mean %.1f worst %.1f deg forward (%d frames)"):format(st.name,
+    st.leanN > 0 and st.leanSum / st.leanN or 0, st.leanWorst, st.leanN))
 end
 -- steer at way point `way[leg]`; true once the last one is reached (or this leg ran out of time)
 local function follow(way, limit)
@@ -86,6 +91,14 @@ hook.Add("Think", "zz_rampwalk", function()
   end
   if phase == "flat" or phase == "up" or phase == "down" then
     st.high = math.max(st.high, me.y)
+    local step = st.lastMe and Vec(me.x - st.lastMe.x, 0, me.z - st.lastMe.z) or nil
+    local hips, head = player.bone("pelvis"), player.bone("head")
+    if step and step:length() > 0.005 and hips and head then -- walking (over 0.3 m/s at 60 fps)
+      local up, ahead = head - hips, step * (1 / step:length())
+      local lean = math.deg(math.atan(up:dot(ahead), math.max(1e-4, up.y)))
+      st.leanSum, st.leanN, st.leanWorst = st.leanSum + lean, st.leanN + 1, math.max(st.leanWorst, lean)
+    end
+    st.lastMe = me
     local l, r = player.bone("foot_l"), player.bone("foot_r")
     local sl, sr, sm = l and surface(l), r and surface(r), surface(me)
     if l and r and sl and sr and sm then
