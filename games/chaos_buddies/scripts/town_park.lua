@@ -40,6 +40,7 @@ end
 
 local RING = shared.cb.RING or { park = 16, square = 12, gateOff = 7, path = 3 }
 local turn = shared.cb.ringTurn or function(x, z, k) for _ = 1, k % 4 do x, z = -z, x end return x, z end
+local knockTree = shared.cb.makeKnocker and shared.cb.makeKnocker("park") or function() end
 local props = {} -- {inst, body, at, kind, hard (0 soft .. 2 tree), material}
 local placed = 0
 
@@ -95,6 +96,11 @@ local function put(name, x, z, k, face, scale, hard, box, post, material)
   -- drawn solid, so the park reads at once (the tree keeps the fade)
   if (hard or 0) < 2 and p.inst and models.seeThrough then models.seeThrough(p.inst, false) end
   props[#props + 1] = p
+  -- the park's tree: a vehicle fells it (Kees 16 Dec 00:33, _knock.lua)
+  if (hard or 0) >= 2 and p.inst then
+    knockTree({ inst = p.inst, body = p.body, spawn = at + Vec(0, lift, 0), foot = at, yaw = yaw, scale = drawn, kind = "tree", radius = post or 0.4,
+      onDown = function() p.body = nil end })
+  end
   placed = placed + 1
 end
 

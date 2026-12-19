@@ -1,0 +1,4 @@
+newmtl post
+Kd 0.18 0.19 0.2
+newmtl light
+Kd 1.0 0.92 0.7

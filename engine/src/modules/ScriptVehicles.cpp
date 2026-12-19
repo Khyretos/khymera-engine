@@ -40,6 +40,32 @@ const ScriptModule::ScriptVehicle* ScriptModule::scriptVehicle(int id) const {
     return it == m_scriptVehicles.end() ? nullptr : &*it;
 }
 
+glm::mat4 ScriptModule::vehicleDrawn(const ScriptVehicle& v) const {
+#if !KHY_ENABLE_JOLT
+    return v.tickTo;
+#else
+    auto* rb = m_app->getModule<RigidBodyModule>();
+    if (!rb) return v.tickTo;
+    const glm::mat4 now = rb->world().transform(rb->world().vehicleBody(v.vehicle));
+    static const bool kLerp = [] { const char* e = std::getenv("KHY_VEHICLE_LERP"); return !(e && e[0] == '0'); }();
+    if (!v.tickSeen) {
+        v.tickFrom = v.tickTo = now;
+        v.tickSeen = true;
+    } else if (now != v.tickTo) { // a new physics tick (or a teleport) since the last look
+        v.tickFrom = v.tickTo;
+        v.tickTo = now;
+    }
+    if (!kLerp) return now;
+    // a jump of over 2 m in one tick is a teleport (vehicle.follow, reset): no sweep
+    if (glm::length(glm::vec3(v.tickTo[3]) - glm::vec3(v.tickFrom[3])) > 2.0f) return now;
+    const float a = std::clamp(m_app->fixedAlpha(), 0.0f, 1.0f);
+    const glm::quat q = glm::slerp(glm::quat_cast(glm::mat3(v.tickFrom)), glm::quat_cast(glm::mat3(v.tickTo)), a);
+    glm::mat4 out = glm::mat4_cast(q);
+    out[3] = glm::vec4(glm::mix(glm::vec3(v.tickFrom[3]), glm::vec3(v.tickTo[3]), a), 1.0f);
+    return out;
+#endif
+}
+
 constexpr float kLap = 0.08f; // m the ramp's top end lies on the deck
 
 // The ramp's way out (G490): it slides straight back from under the deck (t 0..0.5), its front end then rises to the
@@ -136,7 +162,7 @@ bool ScriptModule::vehicleRiderPoints(int id, VehicleRiderPoints& out) {
     const interact::Entry* own = v->from ? interactionsOf(v->from) : nullptr;
     if (!own) own = interactions().get(v->asset);
     // With the lean of an animation its body plays (interact.play: a bike parked on its stand), so the rider leans along.
-    out = riderPoints(rb->world().transform(rb->world().vehicleBody(v->vehicle)) * objectWhole(v->body), own, v->guesses, v->seat);
+    out = riderPoints(vehicleDrawn(*v) * objectWhole(v->body), own, v->guesses, v->seat); // (drawn: the seat moves with the body)
     // A body standing at it (a wheelbarrow pushed along) walks at its speed, along the way the stand faces.
     if (out.standing) {
         const glm::vec3 ahead(out.seat[2]);
@@ -277,8 +303,9 @@ void ScriptModule::updateVehicles(float dt) {
         if (rb->world().vehicleParked(v.vehicle) && !rampMoving && !trayMoving) continue;
         // G438 dents: pressed into the drawn body when a hit lands (not every frame): the vertices near the hit move in along
         // the push, the most at the point itself, fading out over a radius that grows with the depth.
-        // OFF unless KHY_VEHICLE_DENTS=1: with it the drawn body disappears in the cloud (the deformed draw is not reached), under study.
-        static const bool kDents = std::getenv("KHY_VEHICLE_DENTS") != nullptr;
+        // ON since 16 Dec (CB, Kees: hitting trees and lamps "should deform the vehicle"); KHY_VEHICLE_DENTS=0 off. It was off
+        // because the drawn body disappeared in the cloud (llvmpipe; the deformed draw not reached) [PC check owed].
+        static const bool kDents = [] { const char* e = std::getenv("KHY_VEHICLE_DENTS"); return !(e && e[0] == '0'); }();
         if (kDents && (v.damage.on || !v.dented.empty())) {
             const ModelData* md = models->model(models->instanceModel(v.body));
             if (md && v.damage.dents.empty() && !v.dented.empty()) {
@@ -311,7 +338,9 @@ void ScriptModule::updateVehicles(float dt) {
             }
         }
         const glm::mat4 drawn = glm::scale(glm::mat4(1.0f), glm::vec3(v.scale)); // vehicle.spawn scale
-        const glm::mat4 bodyAt = rb->world().transform(rb->world().vehicleBody(v.vehicle));
+        const glm::mat4 bodyTick = rb->world().transform(rb->world().vehicleBody(v.vehicle));
+        const glm::mat4 bodyAt = vehicleDrawn(v); // between the last two ticks (the 16 Dec stutter)
+        const glm::mat4 tickToDrawn = bodyAt * glm::inverse(bodyTick); // what moves a tick-placed part to where it is drawn
         models->setTransform(v.body, bodyAt * drawn);
         if (v.ramp.length > 0.0f) stepRamp(v, *rb);
         if (v.tray.tilt > 0.0f) { // a tipper's tray on its way up or down (vehicle.tip): its boxes turned, its parts drawn so
@@ -329,7 +358,7 @@ void ScriptModule::updateVehicles(float dt) {
             // A bent wheel (G438) toes out as far as it is bent (about 20 degrees at most).
             const float bend = i < size_t(VehicleDamage::kMaxWheels) ? v.damage.bent[i] : 0.0f;
             const glm::mat4 bent = bend > 0.0f ? glm::rotate(glm::mat4(1.0f), bend * 0.35f, glm::vec3(0.0f, 1.0f, 0.0f)) : glm::mat4(1.0f);
-            models->setTransform(v.wheels[i], state.wheels[i].transform * bent * drawn);
+            models->setTransform(v.wheels[i], tickToDrawn * state.wheels[i].transform * bent * drawn);
         }
     }
 }
@@ -527,6 +556,7 @@ void ScriptModule::bindVehicles() {
         o.lean = optNumber(L, 3, "lean", 0.0f, 0.0f, 60.0f);
         o.shift = optNumber(L, 3, "shift", 0.0f, 0.0f, 1.0f);
         o.gear = optNumber(L, 3, "gear", 0.0f, 0.0f, 8.0f);
+        o.arcadeGrip = optNumber(L, 3, "arcadeGrip", 0.0f, 0.0f, 60.0f);
         o.bed = optNumber(L, 3, "bed", 0.0f, 0.0f, 20.0f);
         o.bedFloor = optNumber(L, 3, "bedFloor", 0.0f, 0.0f, 5.0f);
         o.bedWall = optNumber(L, 3, "bedWall", 0.0f, 0.0f, 1.5f);
@@ -570,8 +600,16 @@ void ScriptModule::bindVehicles() {
         const float yaw = optNumber(L, 3, "yaw", 0.0f, -36000.0f, 36000.0f);
         d.position = pos;
         d.rotation = fromPlaced ? standing : glm::angleAxis(glm::radians(yaw), glm::vec3(0.0f, 1.0f, 0.0f));
-        // Spawn guard (khy/SpawnGuard.h): in a test run, ground under it, nothing in its way, on the map.
-        if (spawnguard::enabled()) {
+        // {mayFall = true}: the script means it to fall (CB's air drop comes down under its chute from 24 m up)
+        bool mayFall = false;
+        if (lua_istable(L, 3)) {
+            lua_getfield(L, 3, "mayFall");
+            mayFall = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+        }
+        // Spawn guard (khy/SpawnGuard.h): in a test run, ground under it, nothing in its way, on the map. Not for a vehicle
+        // made to fall: every CB test with a drop stopped on "no ground under it within 2 m" (BUILD 16 Dec, truck check).
+        if (spawnguard::enabled() && !mayFall) {
             SpawnShape shape;
             shape.what = "vehicle";
             shape.name = asset;
@@ -583,12 +621,6 @@ void ScriptModule::bindVehicles() {
         const RigidWorld::VehicleId made = rb->world().addVehicle(d);
         if (!made) return fail(L, "the physics engine could not make the vehicle");
         // Fall guard (khy/SpawnGuard.h, test runs): watched while it lives, unless the script means it to fall ({mayFall = true}).
-        bool mayFall = false;
-        if (lua_istable(L, 3)) {
-            lua_getfield(L, 3, "mayFall");
-            mayFall = lua_toboolean(L, -1) != 0;
-            lua_pop(L, 1);
-        }
         if (!mayFall)
             spawnguard::watchFall("vehicle", asset, [made](const RigidWorld& w) -> std::optional<glm::vec3> {
                 const RigidWorld::BodyId body = w.vehicleBody(made);
@@ -807,7 +839,10 @@ void ScriptModule::bindVehicles() {
         const RigidWorld::BodyId body = rb->world().vehicleBody(v.vehicle);
         VehicleState s;
         rb->world().vehicleState(v.vehicle, s);
-        const glm::mat4 t = rb->world().transform(body);
+        (void)body;
+        // where it is drawn (between its last two ticks, 16 Dec): what a script puts on it (crates in its bed, a chute)
+        // rides along without a tick's jitter
+        const glm::mat4 t = vehicleDrawn(v);
         const glm::vec3 forward = glm::vec3(t[2]);
         lua_createtable(L, 0, 14);
         ScriptVM::pushVec3(L, glm::vec3(t[3]));

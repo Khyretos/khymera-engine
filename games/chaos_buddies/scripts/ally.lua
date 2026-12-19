@@ -753,7 +753,7 @@ local MARKS = tune.table("buddy_marks", {
   cyborg = { x = 0, y = 0.03, z = 0, pitch = 0, yaw = 0, roll = 0, scale = 1, width = 0.27 },
   soldier = { x = 0, y = 0.04, z = 0, pitch = 0, yaw = 0, roll = 0, scale = 1, width = 0.27 },
   super = { x = 0, y = 0, z = -0.12, pitch = 0, yaw = 0, roll = 0, scale = 1, width = 0 },
-  visor = { x = 0, y = 0.0, z = 0.13, w = 0.17, h = 0.035, d = 0.02, glow = 6 }, -- the cyborg's red strip, from the helmet's middle
+  visor = { x = 0, y = 0.0, z = 0.13, w = 0.17, h = 0.035, d = 0.02, glow = 3 }, -- the cyborg's red strip, from the helmet's middle
 }, "Buddy marks")
 local markModels = {}
 local function markModel(kind)
@@ -795,7 +795,9 @@ markBuddy = function(inst, kind)
   if not ok then print("ally: " .. kind .. " mark slot not made: " .. tostring(why)) return nil end
   local item = models.spawn(mm.model, { pos = Vec(0, -80, 0), scale = scale })
   if not item then return nil end
-  local held, why2 = slots.attach(inst, slot, item)
+  -- (Kees 16 Dec 00:33: a giant glowing box on the cyborg: slots.attach put every mark at scale 1, the spawn scale was
+  -- dropped [proven by code, ModelModule::placeAttached]; the scale goes to the slot now)
+  local held, why2 = slots.attach(inst, slot, item, scale)
   if not held then print("ally: " .. kind .. " mark not attached: " .. tostring(why2)); models.remove(item) return nil end
   if models.seeThrough then pcall(models.seeThrough, item, false) end
   if m.color and models.color then pcall(models.color, item, nil, m.color) end
@@ -806,7 +808,7 @@ markBuddy = function(inst, kind)
     local vslot = slot .. "_visor"
     if slots.add(inst, { name = vslot, bone = mm.whole and "root" or m.bone, pos = vpos, rot = mm.whole and Vec(0, 0, 0) or rot }) then
       local strip = models.spawn(visorModel, { pos = Vec(0, -80, 0), scale = Vec(v.w, v.h, v.d) })
-      if strip and slots.attach(inst, vslot, strip) then
+      if strip and slots.attach(inst, vslot, strip, Vec(v.w, v.h, v.d)) then
         if not visorLit and models.glow then visorLit = pcall(models.glow, strip, "", Vec(v.glow, v.glow * 0.04, v.glow * 0.03)) end
         if models.seeThrough then pcall(models.seeThrough, strip, false) end
         markExtras[item] = strip

@@ -114,6 +114,11 @@ struct VehicleDesc {
     bool arcade = false;
     float fallImpulse = 600.0f;
     float arcadeLeanRate = 8.0f; // 1/s: how fast the lean follows the turn (higher: snappier)
+    // An arcade car (CB, Kees 16 Dec: "arcade controls, tight controls, not slippery realistic traction"; a sharp turn at
+    // full speed spun it round). Above 0, 1/s: on the ground its sideways slide dies at this rate (12: nearly at once)
+    // and it never turns faster than its front wheels' angle asks (speed x tan(steer) / wheelbase, + 10%), so it can't
+    // spin out. 0: the tyres alone (a simulation). Not for a motorcycle.
+    float arcadeGrip = 0.0f;
     // A trailer (an aanhanger, a caravan): no engine reaches its wheels and none steer, so it only rolls (brakes still
     // work). It goes where a hitch joint pulls it (RigidWorld::addJoint, Lua vehicle.hitch). Two wheels make one axle,
     // not a motorcycle.

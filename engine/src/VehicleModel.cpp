@@ -522,6 +522,7 @@ VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOp
     // one gear (Kees 15 Dec 23:36: "it's still stuttering a lot when trying to accelerate ... re-instancing the
     // acceleration": the automatic box's every change cut the drive): it pulls evenly up to its top speed
     if (options.gear > 0.0f) d.gearRatios = { std::clamp(options.gear, 0.3f, 8.0f) };
+    d.arcadeGrip = std::clamp(options.arcadeGrip, 0.0f, 60.0f);
     if (bike) {
         d.gearRatios = { 2.27f, 1.63f, 1.3f, 1.09f, 0.96f, 0.88f };
         d.differentialRatio = 4.8f;

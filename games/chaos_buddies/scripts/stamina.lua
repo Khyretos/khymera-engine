@@ -35,7 +35,10 @@ hook.Add("Think", "cb.stamina", function(dt)
     -- shared.cb.scriptSprint[id]: a script's sprint (player.steer fast in a proof run) counts as the button held
     -- (G575, BUILD 1bad4bd02: the proof sprinted at 8 m/s with no button down and the bar stayed full)
     local button = person.held("sprint") or (shared.cb.scriptSprint and shared.cb.scriptSprint[id]) == true
-    local sprinting = button and (speed[id] or 0) >= S.SPRINT_MPS and not tired[id]
+    -- (Kees 16 Dec 00:33: holding a crate the sprint button drained stamina while the pace stayed the carry pace): no
+    -- sprint, no drain, while anything is in your arms
+    local carrying = person.carry and person.carry() ~= nil
+    local sprinting = button and not carrying and (speed[id] or 0) >= S.SPRINT_MPS and not tired[id]
     if sprinting then
       left[id] = math.max(0, left[id] - S.DRAIN * dt)
       lastSprint[id] = now

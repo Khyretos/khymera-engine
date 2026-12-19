@@ -626,16 +626,19 @@ local doc = ui.open(string.format([[
   /* the D-pad hint (Kees 10 Dec 15:36: "a minimal D-pad with an icon on each side"): under the minimap.
      G592 (Kees 10 Dec 22:54): on a pad one big D-pad glyph (the pad's own) with the four icons at its ends, no box, no
      border; on a keyboard a column of the four icons, each with its key. */
-  #hint { position: absolute; top: %ddp; right: %ddp; width: %ddp; height: %ddp; background-color: #10121ad0; border: 2dp #f4f4f0c0;
-          border-radius: 8dp; }
+  /* (Kees 16 Dec 00:33: no big plate, it took too much room: only each icon gets a small dark backing and a light edge) */
+  #hint { position: absolute; top: %ddp; right: %ddp; width: %ddp; height: %ddp; }
   .hk { position: absolute; width: 24dp; height: 24dp; line-height: 24dp; font-family: tabler-icons; font-size: %ddp; color: #ffffff;
         text-align: center; font-effect: outline(2dp #1c1424); }
   .hk.on { color: #ffcc44; }
+  #hku, #hkl, #hkr, #hkd { background-color: #10121ad0; border: 2dp #f4f4f0c0; border-radius: 6dp; padding: 1dp; }
+  #hku.on, #hkl.on, #hkr.on, #hkd.on { border-color: #ffcc44; }
   #hkm { display: none; }
   .hp { position: absolute; left: 40dp; font-size: 12dp; font-weight: bold; white-space: nowrap; color: #ffffff; font-effect: outline(2dp #1c1424); }
   .hp img { width: 22dp; height: 22dp; vertical-align: middle; }
   .hn { position: absolute; left: 74dp; font-family: Black Ops One; font-size: 14dp; white-space: nowrap; color: #ffffff;
         font-effect: outline(2dp #1c1424); }
+  .hn, .hp { font-effect: outline(2dp #1c1424), shadow(1dp 1dp #000000a0); }
   #hku { left: 8dp; top: 6dp; }   #hpu { top: 8dp; }   #hnu { top: 9dp; }
   #hkl { left: 8dp; top: 36dp; }  #hpl { top: 38dp; }  #hnl { top: 39dp; }
   #hkr { left: 8dp; top: 66dp; }  #hpr { top: 68dp; }  #hnr { top: 69dp; }

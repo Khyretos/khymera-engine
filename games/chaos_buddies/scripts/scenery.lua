@@ -61,14 +61,18 @@ local function bare(x0, z0, x1, z1)
 end
 
 -- A tree placed by hand near the arena; inside the field it gets a solid (invisible) trunk.
+local knockTree = shared.cb.makeKnocker and shared.cb.makeKnocker("scenery") or function() end
 local nearTrees = 0
 local function tree(name, x, z, scale, solid)
   local m = load(name)
   if not m then return end
   local y = terrain.height(x, z) or GROUND
-  models.spawn(m, { pos = Vec(x, y, z), yaw = (x * 37 + z * 11) % 360, scale = scale, group = "Scenery/Trees by the field" })
+  local yaw = (x * 37 + z * 11) % 360
+  local inst = models.spawn(m, { pos = Vec(x, y, z), yaw = yaw, scale = scale, group = "Scenery/Trees by the field" })
   if solid then
-    physics.capsule { pos = Vec(x, y + 2, z), radius = 0.3 * scale, height = 4, static = true, visible = false }
+    local body = physics.capsule { pos = Vec(x, y + 2, z), radius = 0.3 * scale, height = 4, static = true, visible = false }
+    -- a vehicle fells it (Kees 16 Dec 00:33, _knock.lua)
+    knockTree({ inst = inst, body = body, spawn = Vec(x, y, z), foot = Vec(x, y, z), yaw = yaw, scale = scale, kind = "tree", radius = 0.3 * scale })
   end
   nearTrees = nearTrees + 1
 end

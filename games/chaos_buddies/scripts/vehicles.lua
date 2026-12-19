@@ -72,6 +72,11 @@ local sound, engineSound -- (below) the vehicles' sounds
 -- Its "Ride" button (E for player 1, the engine's prompt). The press only asks; this script's Think gets on, so the
 -- button is always added and removed here (a button belongs to the script that placed it).
 local pending = nil
+-- (Kees 16 Dec 00:33: "being close to the vehicle makes me able to interact and mount it"; still only the right side
+-- worked): no look needed now (ENTRY_DEG 180), ENTRY_M 1.0 from the body. The box is the vehicle's own half sizes from
+-- items.json (half_width_m, half_length_m) on its world axes: vehicle.state bodyMin/bodyMax are in MODEL space with the
+-- engine's turn of the model (G305), not along s.right/s.forward, so the old box could lie turned [theory: why one side].
+local ENTRY = tune.table("vehicle_entry", { ENTRY_M = 1.0, ENTRY_DEG = 180 }, "Vehicles: getting in")
 local function rideButton(v)
   if v.button then
     if shared.cb.outlineShapes then shared.cb.outlineShapes[v.button] = nil end
@@ -79,10 +84,22 @@ local function rideButton(v)
   end
   if not button then return end
   local s = vehicle.state(v.id)
-  local at, reach = s.pos, 2.4
-  if items[v.key].bed_crates and s.right then at, reach = s.pos - s.right * 1.2, 1.5 end -- (a truck: at the driver's door, clear of the tailgate)
+  -- (Kees 16 Dec 00:33: get in from anywhere close): the button in its middle, reaching past its longest side by
+  -- ENTRY_M (it was at a truck's driver's door, 1.5 m: only that side showed "Get in")
+  local it = items[v.key]
+  local at = s.pos
+  local reach = math.max(it.half_length_m or (it.bed_crates and 2.6 or 1.1), it.half_width_m or 0.5) + ENTRY.ENTRY_M
   v.button = button.add { pos = at + Vec(0, 0.6, 0), label = "Ride " .. items[v.key].label, reach = reach,
-    press = function() pending = v end }
+    press = function()
+      -- at a loaded truck's tailgate E takes a crate out (below), not a ride
+      local bc = v.bed and #v.bed > 0 and items[v.key].bed_crates
+      if bc and player.position then
+        local st = vehicle.state(v.id)
+        local off = player.position() - (st.pos + (st.forward or Vec(0, 0, 1)) * (bc.rear_m or -2.4))
+        if Vec(off.x, 0, off.z):length() <= (bc.reach_m or 2.2) then return end
+      end
+      pending = v
+    end }
   -- one prompt (Kees 9 Dec 21:59 "the double interface again"): the standard pickup callout (outline.lua) points at the
   -- vehicle and says "Y  Get in" with its health; the engine's own "E Ride" prompt stays off
   if callout and button.prompt then button.prompt(v.button, false) end
@@ -140,9 +157,13 @@ local function insideGarage(base, it)
 end
 
 -- The real vehicle, in its team's colour (made as the drop starts, or where it lands)
-local function makeVehicle(d, at)
+-- Dents (Kees 16 Dec 00:33: hitting trees and lamps "should deform the vehicle"): the engine's vehicle damage is on for
+-- CB's vehicles, so a crash or a knocked-over lamp or tree dents the body (and takes some engine power off as it wears;
+-- CB's own health, hurt() below, still decides when it is wrecked). KHY_OPTION_VEHICLE_DENTS=0: no dents (before).
+local DENTS = khy.option("vehicle_dents") ~= "0"
+local function makeVehicle(d, at, aloft)
   local name = modelOf(d.key)
-  local opts = { yaw = d.yaw }
+  local opts = { yaw = d.yaw, mayFall = aloft == true } -- (aloft: the air drop, made up in the air: the test-run guards let it fall)
   for k, v in pairs(items[d.key].vehicle or {}) do if not tostring(k):find("^//") then opts[k] = v end end -- (the pickup's bed, mass, handling)
   -- the windows see-through (vehicle.spawn alpha; a material that is not there is skipped). Window: the pickup's painted
   -- windows, cut into their own material as it loads (model_cuts.json, Kees 9 Dec "a cutout in this one")
@@ -150,6 +171,7 @@ local function makeVehicle(d, at)
   opts.seeThrough = false -- (never faded by the camera: Kees 9 Dec 21:59 "he is semi-transparent")
   local id, why = vehicle.spawn(name, at, opts)
   if not id then return nil, why end
+  if DENTS and vehicle.damage then pcall(vehicle.damage, id, { on = true }) end
   -- in its team's colour (Kees 10 Dec 16:49): the body's paint, cut plain in model_cuts.json ("Paint"), painted
   -- like the buddies and drones; a model without that cut keeps its own look
   -- through the engine's paint slots (G448: materials Paint, Paint2, Paint3, Decal; model_cuts.json cuts the
@@ -175,7 +197,7 @@ startDrop = function(d)
   local name = modelOf(d.key)
   local m = name and models.load(name)
   if REAL_DROP then
-    local id, why = makeVehicle(d, d.pos)
+    local id, why = makeVehicle(d, d.pos, true)
     if id then d.id = id else print("vehicles.lua: the falling " .. d.key .. " could not be made (" .. tostring(why) .. "): a model falls") end
   end
   if m and not d.id then d.inst = models.spawn(m, { pos = d.pos, yaw = d.yaw }) end
@@ -311,18 +333,18 @@ end
 -- body box (vehicle.state bodyMin/bodyMax, its own axes) is within ENTRY_M of you and in front of where you look
 -- (within ENTRY_DEG of the look, flat), from any side. KHY_OPTION_ENTRY_ANY_SIDE=0: the old 3 m round its middle (pad Y)
 -- and the driver's door button (E) only.
-local ENTRY = tune.table("vehicle_entry", { ENTRY_M = 0.5, ENTRY_DEG = 70 }, "Vehicles: getting in")
 local ANY_SIDE = khy.option("entry_any_side") ~= "0"
 local function touching(pos, look)
   local best, bestD = nil, ENTRY.ENTRY_M
   for _, v in ipairs(landed) do
     local ok, s = pcall(vehicle.state, v.id)
-    if ok and s and s.pos and s.bodyMin and s.bodyMax and s.right and s.forward and s.up then
+    if ok and s and s.pos and s.right and s.forward and s.up then
+      local it = items[v.key] or {}
+      local hw, hl = it.half_width_m or (it.bed_crates and 1.0 or 0.4), it.half_length_m or (it.bed_crates and 2.6 or 1.1)
       local function closest(p)
         local d = p - s.pos
         local l = Vec(d:dot(s.right), d:dot(s.up), d:dot(s.forward))
-        local c = Vec(math.max(s.bodyMin.x, math.min(s.bodyMax.x, l.x)), math.max(s.bodyMin.y, math.min(s.bodyMax.y, l.y)),
-          math.max(s.bodyMin.z, math.min(s.bodyMax.z, l.z)))
+        local c = Vec(math.max(-hw, math.min(hw, l.x)), math.max(0, math.min(1.8, l.y)), math.max(-hl, math.min(hl, l.z)))
         return s.pos + s.right * c.x + s.up * c.y + s.forward * c.z
       end
       local waist = pos + Vec(0, 0.9, 0)
@@ -337,6 +359,8 @@ local function touching(pos, look)
   end
   return best
 end
+shared.cb.touchingVehicle = function(pos, look) return touching(pos, look) end -- (zz_truckcheck.lua: what E and Y find)
+shared.cb.entryTune = ENTRY
 local function lookOf()
   local p1 = shared.cb.people and shared.cb.people.p1
   if p1 and p1.eye then local _, dir = p1.eye(); return dir end
@@ -531,7 +555,43 @@ shared.cb.vehicleHealth = function(team)
   return nil
 end
 
+-- Lamp posts and trees in a moving vehicle's way bend or fall (Kees 16 Dec 00:33, _knock.lua): its box grown by the way
+-- it will go in the next 0.15 s, so the trunk is gone before the bumper gets there (the hit's dent comes from the
+-- engine's vehicle damage as the bumper meets it)
+local function knockAhead()
+  local list = shared.cb.knockables
+  if not list or #list == 0 then return end
+  local K = shared.cb.knockTune or { MIN_MPS = 3 }
+  for _, v in ipairs(landed) do
+    local ok, st = pcall(vehicle.state, v.id)
+    if ok and st and st.pos and st.forward and st.right and math.abs(st.speed or 0) >= K.MIN_MPS then
+      local it = items[v.key] or {}
+      local hw, hl = it.half_width_m or 0.5, it.half_length_m or 1.1
+      local ahead = math.abs(st.speed) * 0.15 + 0.3
+      local sign = st.speed >= 0 and 1 or -1
+      for _, e in ipairs(list) do
+        if not e.down and e.foot then
+          local d = e.foot - st.pos
+          local x, z = d:dot(st.right), d:dot(st.forward) * sign
+          local r = e.radius or 0.3
+          if math.abs(x) <= hw + r and z >= -hl - r and z <= hl + r + ahead and math.abs(d.y) < 3 then
+            e.hit(st.forward * sign, math.abs(st.speed))
+            -- the bumper dents where it meets the trunk (the trunk is gone before the bumper touches it, so the engine's
+            -- own crash dent never comes): a hit at DENT_SHARE of the speed (BUILD 16 Dec: "truck dents 0" after a tree)
+            if e.down and DENTS and vehicle.hit then -- (knocked over now; KHY_OPTION_KNOCK=0 leaves it up: the crash dents it)
+              local cx = math.max(-hw * 0.8, math.min(hw * 0.8, x))
+              local at = st.pos + st.forward * (sign * hl) + st.right * cx + (st.up or Vec(0, 1, 0)) * 0.7
+              pcall(vehicle.hit, v.id, math.abs(st.speed) * (K.DENT_SHARE or 0.6), at, st.forward * -sign)
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
 hook.Add("Think", "cb.vehicles", function(dt)
+  knockAhead()
   -- crashes: speed lost at once
   for i = #landed, 1, -1 do
     local v = landed[i]

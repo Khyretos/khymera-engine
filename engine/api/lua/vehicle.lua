@@ -111,7 +111,7 @@ function vehicle.riderFit() end
 
 --- Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,
 --- hidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.
---- Options: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, shift (s a gear change takes, 0.3), gear (one forward gear of this ratio: no shifting), lean (a bike's, degrees),
+--- Options: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, shift (s a gear change takes, 0.3), gear (one forward gear of this ratio: no shifting), arcadeGrip (above 0, 1/s: a car that never slides sideways or spins, 12 is tight), lean (a bike's, degrees),
 --- arcade (G541, a bike: true sets its lean from the turn instead of balancing it, no wobble, and it never falls on its own;
 --- fallOnlyOver = N s, about 600, the knock that tips it; leanRate = 1/s, 8, how fast the lean follows),
 --- seat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),
@@ -122,7 +122,7 @@ function vehicle.riderFit() end
 --- four or six wheel parts, or there are 32 vehicles already.
 ---@param model string|InstanceId A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01, or a placed model
 ---@param pos? Vec Where its origin goes (a little above the ground); nil for a placed model
----@param opts? table {yaw, mass, torque, rpm, steer, grip, shift, gear, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, tray, scale, trailer, hide, alpha, seeThrough, mayFall (a scripted fall: the test-run fall guard leaves it alone)}
+---@param opts? table {yaw, mass, torque, rpm, steer, grip, shift, gear, arcadeGrip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, tray, scale, trailer, hide, alpha, seeThrough, mayFall (a scripted fall: the test-run spawn and fall guards leave it alone)}
 ---@return integer id The vehicle, or nil
 ---@return string why Why not, when it is nil
 function vehicle.spawn(model, pos, opts) end

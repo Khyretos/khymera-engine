@@ -15,6 +15,8 @@ if not okWalls or WALLS == 0 then WALLS = nil end
 local LEVEL = khy.option("level") or (shared.cb and shared.cb.setup and shared.cb.setup.map) or "arena"
 if LEVEL ~= "ring" or not (house and house.plan) or not breakable then return end
 
+-- a hit lamp post bends over (Kees 16 Dec 00:33, _knock.lua)
+local knockLamp = shared.cb.makeKnocker and shared.cb.makeKnocker("town") or function() end
 local K = tune.table("town", { -- Inspector > Game settings > Town (editor-first)
   KIND = 2, -- 1 row, 2 semi (twee-onder-een-kap), 3 villa
   SEED = 3, -- the plan's seed (sizes, which way the first home faces)
@@ -521,6 +523,12 @@ if skipped > 0 then print(string.format("town.lua: %d houses left out for the di
 if K.POSTS ~= 0 and shared.cb.addLamp then
   local POST = "POLYGON_Office/SM_Prop_LampPost_01"
   local pm = models.load(POST)
+  -- (BUILD 16 Dec: a PC without that pack in CB's assets had no lamp posts at all, so none to knock over): our own
+  -- plain stand-in then (models/lamp_post_standin.obj, 4.2 m, its arm along +Z: toward the street)
+  if not pm then
+    pm = models.load("models/lamp_post_standin.obj")
+    print("town.lua: " .. POST .. " is not installed; the lamp posts are the stand-in models/lamp_post_standin.obj")
+  end
   local lo, hi = Vec(0, 0, 0), Vec(0, 4.5, 0)
   if pm then lo, hi = models.bounds(pm) end
   local far = x0 + K.STAGGER + (math.max(1, math.floor(K.PER_SIDE + 0.5))) * (W + K.GAP) - K.GAP - 1.0
@@ -539,8 +547,10 @@ if K.POSTS ~= 0 and shared.cb.addLamp then
     for _, p in ipairs(spots) do
       local foot = turn(Vec(p[1], 0.05, p[2]), k)
       local toStreet = turn(Vec(0, 0, midZ - p[2]), k):normalized()
-      if pm then models.spawn(pm, { pos = foot - Vec(0, lo.y, 0), yaw = math.deg(math.atan(toStreet.x, toStreet.z)), group = "Town/Lamp posts" }) end
-      physics.box { pos = foot + Vec(0, 2, 0), size = Vec(0.2, 4, 0.2), static = true, visible = false }
+      local lampYaw = math.deg(math.atan(toStreet.x, toStreet.z))
+      local lampInst = pm and models.spawn(pm, { pos = foot - Vec(0, lo.y, 0), yaw = lampYaw, group = "Town/Lamp posts" }) or nil
+      local lampBody = physics.box { pos = foot + Vec(0, 2, 0), size = Vec(0.2, 4, 0.2), static = true, visible = false }
+      knockLamp({ inst = lampInst, body = lampBody, spawn = foot - Vec(0, lo.y, 0), foot = foot, yaw = lampYaw, kind = "lamp", radius = 0.25 })
       shared.cb.addLamp(postLight(foot, toStreet, (hi.y - lo.y) - 0.35),
         { intensity = K.POST_LIGHT, range = K.POST_RANGE, kind = "street", inverseSquare = K.POST_FALLOFF == 1 })
       posts = posts + 1
@@ -553,8 +563,10 @@ if K.POSTS ~= 0 and shared.cb.addLamp then
     for i = 0, nLoop - 1 do -- (the corner after the last is the next side's first)
       local foot = turn(Vec(-P + 2 * P * i / nLoop, 0.05, P - 0.6), k)
       local toStreet = turn(Vec(0, 0, 1), k)
-      if pm then models.spawn(pm, { pos = foot - Vec(0, lo.y, 0), yaw = math.deg(math.atan(toStreet.x, toStreet.z)), group = "Town/Lamp posts" }) end
-      physics.box { pos = foot + Vec(0, 2, 0), size = Vec(0.2, 4, 0.2), static = true, visible = false }
+      local lampYaw = math.deg(math.atan(toStreet.x, toStreet.z))
+      local lampInst = pm and models.spawn(pm, { pos = foot - Vec(0, lo.y, 0), yaw = lampYaw, group = "Town/Lamp posts" }) or nil
+      local lampBody = physics.box { pos = foot + Vec(0, 2, 0), size = Vec(0.2, 4, 0.2), static = true, visible = false }
+      knockLamp({ inst = lampInst, body = lampBody, spawn = foot - Vec(0, lo.y, 0), foot = foot, yaw = lampYaw, kind = "lamp", radius = 0.25 })
       shared.cb.addLamp(postLight(foot, toStreet, (hi.y - lo.y) - 0.35), { intensity = K.POST_LIGHT, range = K.POST_RANGE, kind = "street", inverseSquare = K.POST_FALLOFF == 1 })
       posts = posts + 1
     end

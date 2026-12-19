@@ -361,7 +361,9 @@
       "torque": 950,
       "grip": 2.4,
       "shift": 0.08,
-      "gear": 2.4
+      "gear": 2.4,
+      "// handling 3": "Kees 16 Dec 00:33: still slippery, spins round on a sharp turn at full speed, stutters accelerating. arcadeGrip 12: the engine kills its sideways slide and never lets it turn faster than its wheels ask (no spin). The stutter was the drawing: the truck and its driver were drawn at the last 60 Hz physics tick, now between the last two (KHY_VEHICLE_LERP=0 old). Delete arcadeGrip for the tyres alone.",
+      "arcadeGrip": 12
     },
     "bed_crates": {
       "capacity": 4,
