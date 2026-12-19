@@ -259,6 +259,20 @@ switch them one by one. Clip switches can also be inertialized
 `tests/test_animation_weight.cpp`, which walks, stops, turns on the spot
 and runs the mannequin with the weight off and on and prints the numbers.
 
+Where a planted foot slides (G731): while measuring, `CharacterIk` also
+feeds a `khy::FootLockTrace`
+([khy/FootLockTrace.h](../engine/include/khy/FootLockTrace.h),
+`footLockTrace()`), which splits the slide by the part of the foot lock it
+happened in (taking hold, held, letting go, no hold) and keeps the five
+plants that slid furthest: when each came down, how long it stayed, its
+slide in each part and its biggest one-frame jump. `KHY_ANIM_STATS=1` logs
+it as the `foot lock phases` line (every 10 s and at the end), and
+`tools/anim_weight/check_log.py` prints it (`--max-held-slide CM` fails a
+held foot that slides more). A foot slide number then points at one part of
+the lock: "held" is the lock not holding, "taking hold" and "letting go" the
+easing in and out, "no hold" a plant the lock never took. Tests:
+`tests/test_foot_lock_trace.cpp`.
+
 #### Round 2 (task 121b): stairs, ledge hands, scene cuts
 
 - **Swinging feet over higher ground** (`FootPlacer::Settings`):

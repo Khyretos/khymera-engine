@@ -123,7 +123,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (81)
+### animation (82)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -204,6 +204,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [State machine regions name their animation layer and states run behaviour trees](animation/machine-regions-name-their-animation-layer.md) | technique | G158 | A machine's parallel regions could not say which animation layer they play on, so Legs and Arms states fought over one clip. AI behaviour trees ran beside the machine, not inside its states. |
 | [Porting a locomotion system from another engine (ALS mantle)](animation/porting-a-locomotion-system.md) | technique | earlier | ALS-Community's code is MIT but its content is Epic marketplace content. |
 | [State machines from data, and HFSM2 next to them](animation/state-machines-from-data.md) | technique | F88 | Data-driven state machines for designers, HFSM2 for code. |
+| [G731: a foot slide number says which part of the foot lock it came from](animation/foot-slide-by-the-part-of-the-lock.md) | method | G731, G608 | CB's run slid 5.0 cm a plant (limit 3) and the standing foot 10 cm, after 10+ rounds of stride and lock changes; each round changed one setting and read one mean, with no way to tell whether the lock failed to hold or the easing in and out moved the foot. |
 | [G531: an animation proof run keeps only the frames worth a look](animation/frames-worth-a-look.md) | method | G531 | A proof film runs a minute or more; the motion verifier's faults (a hand inside the body, a sole under the floor, a floating foot, crossed legs) are a few moments in it, and finding them meant scrubbing the whole film. |
 | [Look at the frames, not only the numbers: a better score hid a leg thrown back](animation/look-at-the-frames-not-only-the-numbers.md) | method | 218 | A stair gait change lowered the verifier's twitch count (304 to 180 frames going down) and evened the steps (76% to 82%), yet the trailing leg was held straight back at hip height for several frames: no check covered it, the thigh's 155 degree cone let it pass. |
 | [On stairs the body's momentum calls the step, and the landing is chosen once at lift-off](animation/on-stairs-the-step-is-due-when-the-body-would-fall-past-the-foot.md) | method | 122 | Kees 2026-11-29: the stair gait held the feet planted and dragged them after the body. The body's weight shift and momentum should lead and call each step; the swing leg lifts first, then finds its tread within reach and plants; at least one leg can always hold the body straight. |

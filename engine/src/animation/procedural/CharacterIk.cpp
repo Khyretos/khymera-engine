@@ -570,6 +570,7 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
         }
     }
     if (m_s.measure) {
+        m_measureClock += double(dt);
         const bool planted[2] = { footDown(Left) && !footStepping(Left), footDown(Right) && !footStepping(Right) };
         measureSlide(rig, pose, toWorld, planted);
     }
@@ -1765,6 +1766,15 @@ void CharacterIk::measureSlide(const ModelData& rig, const Pose& pose, const glm
         // stays on the ground through the push-off, as the heel and ankle rise.
         const int at = m_ball[i] >= 0 ? m_ball[i] : m_leg[i].end;
         const glm::vec3 p = glm::vec3(toWorld * glm::vec4(positionOf(world[static_cast<size_t>(at)]), 1.0f));
+        {
+            // G731: the same move, plant by plant, by the part of the hold (as m_slidePart below)
+            const Lock& L = m_lock[i];
+            const FootLockTrace::Phase phase = L.out >= 0.0f ? FootLockTrace::LettingGo
+                                             : L.weight <= 0.0f ? FootLockTrace::NoHold
+                                             : L.weight < 0.95f ? FootLockTrace::TakingHold
+                                                                : FootLockTrace::Held;
+            m_lockTrace.step(i, planted[i], glm::vec2(p.x, p.z), phase, m_measureClock);
+        }
         if (planted[i]) {
             if (!m_sliding[i]) {
                 m_sliding[i] = true;

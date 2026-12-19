@@ -5,6 +5,7 @@
         [--max-stance CM] [--max-twitch-frames N] [--max-pick-mm MM] [--max-grab-cm CM]
         [--max-pelvis-low CM] [--min-knee DEG] [--max-sole-gap MM] [--max-hang-inside CM]
         [--max-carry-mm MM] [--max-crawl-slide CM] [--max-crawl-speed MS]
+        [--max-held-slide CM]
 
 Reads the last "anim weight at the end" lines (KHY_ANIM_STATS=1) and fails
 (exit 1) when a hand or forearm was inside the ledge in more than
@@ -27,10 +28,31 @@ Task 122g ("crawl" lines): the crawl is not walking. Its hands and knees are
 checked on their own: fails when a planted hand or knee slides more than
 --max-crawl-slide cm a phase on average (default 3), or a limb moves faster
 than --max-crawl-speed m/s (default 6; a person's hand is at most about 5).
+G731 ("foot lock phases" line): prints where the foot slide happens (taking
+hold, held, letting go, no hold, in cm a plant) and the worst plants (when,
+how long, the slide in each part, the biggest one-frame jump); fails only
+with --max-held-slide, when a held foot slides more than that many cm a plant.
 """
 import argparse
 import re
 import sys
+
+
+PHASES = re.compile(r"foot lock phases at the end: (\d+) plants; cm a plant: taking hold ([0-9.]+), held ([0-9.]+), letting go ([0-9.]+), "
+                    r"no hold ([0-9.]+) \(most: ([^)]*)\); biggest one-frame jump ([0-9.]+) cm; worst plants:(.*)")
+
+
+def phase_lines(text: str) -> list:
+    """Every "foot lock phases at the end" line (G731, FootLockTrace::report) as a dict: plants, the cm a plant of each
+    part of the lock, the part with the most ("most"), the biggest one-frame jump and the worst plants (one string each)."""
+    out = []
+    for m in PHASES.finditer(text):
+        plants, take, held, letgo, nohold, most, jump, worst = m.groups()
+        worst = worst.strip()
+        out.append({"plants": int(plants), "taking hold": float(take), "held": float(held), "letting go": float(letgo),
+                    "no hold": float(nohold), "most": most, "jump": float(jump),
+                    "worst": [] if worst in ("", "-") else [w.strip() for w in worst.split(";")]})
+    return out
 
 
 def main() -> int:
@@ -50,6 +72,7 @@ def main() -> int:
     ap.add_argument("--max-carry-mm", type=float, default=5.0)
     ap.add_argument("--max-crawl-slide", type=float, default=3.0)
     ap.add_argument("--max-crawl-speed", type=float, default=6.0)
+    ap.add_argument("--max-held-slide", type=float, default=None)
     a = ap.parse_args()
     with open(a.log, encoding="utf-8", errors="replace") as f:
         text = f.read()
@@ -128,6 +151,17 @@ def main() -> int:
             bad.append(f"crawling: a planted hand or knee slides {cslide} cm a phase > {a.max_crawl_slide}")
         if float(cspeed) > a.max_crawl_speed:
             bad.append(f"crawling: a limb at {cspeed} m/s > {a.max_crawl_speed}")
+    phases = phase_lines(text)
+    if phases:
+        last = phases[-1]
+        print(f"foot lock phases: {last['plants']} plants, cm a plant: taking hold {last['taking hold']}, held {last['held']}, "
+              f"letting go {last['letting go']}, no hold {last['no hold']} (most: {last['most']}); biggest one-frame jump {last['jump']} cm")
+        for plant in last["worst"]:
+            print(f"  worst plant: {plant}")
+        if a.max_held_slide is not None and last["held"] > a.max_held_slide:
+            bad.append(f"a held foot slides {last['held']} cm a plant > {a.max_held_slide}")
+    else:
+        print("no 'foot lock phases at the end' line (a log from before G731?)")
     if "stand-in pose" in text:
         bad.append("the log says stand-in poses were used (missing UAL2 or Mixamo files)")
     for b in bad:

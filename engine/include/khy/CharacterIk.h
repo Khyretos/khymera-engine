@@ -3,6 +3,7 @@
 #include "khy/AnimRig.h"
 #include "khy/BodyShape.h"
 #include "khy/GestureSettings.h"
+#include "khy/FootLockTrace.h"
 #include "khy/LiveInstances.h"
 #include "khy/StairGait.h"
 
@@ -493,8 +494,14 @@ public:
     float tallRaise() const { return m_tall; }       // m the pelvis was raised (+) or lowered (-) by StandTall this frame
     // How far planted feet slid (cm per step: mean, worst, total), as measured.
     const SlideStats& footSlide() const { return m_slide; }
-    // Starts the slide count again.
-    void clearFootSlide() { m_slide = SlideStats{}; }
+    // Starts the slide count again (the foot lock trace too).
+    void clearFootSlide() {
+        m_slide = SlideStats{};
+        m_lockTrace.clear();
+    }
+    // Where planted feet slid, by the part of the foot lock, and the worst plants (G731; measured with the slide,
+    // Settings::measure). Its clock is the seconds apply() was given while measuring.
+    const FootLockTrace& footLockTrace() const { return m_lockTrace; }
 
     // How much a hand is used.
     float handWeight(Side side) const { return m_handW[side]; }
@@ -732,6 +739,8 @@ private:
     float m_slideScaleSum = 0.0f;
     int m_slideScaleN = 0;
     bool m_sliding[2] = { false, false };
+    FootLockTrace m_lockTrace;   // G731: the slide by lock part, plant by plant
+    double m_measureClock = 0.0; // seconds of apply() while measuring: the trace's clock
 
     // The lean: smoothed velocity and lean (model-space degrees).
     glm::vec3 m_velocity{0.0f};

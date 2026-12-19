@@ -104,6 +104,7 @@ add_executable(khy_tests
     test_bone_automap.cpp
     test_character_ik.cpp
     test_setting_refs.cpp
+    test_foot_lock_trace.cpp
     test_stair_gait.cpp
     test_motion_limits.cpp
     test_animation_weight.cpp

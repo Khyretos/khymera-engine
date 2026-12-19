@@ -567,6 +567,9 @@ void PlayerBody::logStats(const char* when) const {
                                   st.twitchAccel, st.twitchJoint.empty() ? "-" : st.twitchJoint, st.twitchWhen.empty() ? "-" : st.twitchWhen, st.twitchOver,
                                   st.twitchFrames, st.stance.meanCm, st.stance.p95Cm, st.stance.worstCm, st.stance.phases, st.stance.meanSpeedCmS,
                                   st.limitedFrames, st.limitWorstLagDeg);
+    // G731: the foot slide by the part of the foot lock (taking hold, held, letting go, no hold) and the plants that slid
+    // furthest, so a foot slide number points at one part of the lock (tools/anim_weight/check_log.py --phases).
+    if (m_ik.footLockTrace().plants()) khy::log::get("Player")->info("foot lock phases {}: {}", when, m_ik.footLockTrace().report());
     // Task 122c: which joints go past the limits, and when (the worst four).
     if (m_twitch.valid() && st.twitchOver) {
         std::string joints;

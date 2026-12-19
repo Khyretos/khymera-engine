@@ -207,6 +207,7 @@ set(ENGINE_SOURCES
     src/animation/procedural/FootFloor.cpp
     src/Inertialization.cpp
     src/PosePops.cpp
+    src/animation/procedural/FootLockTrace.cpp
     src/animation/procedural/MotionLimits.cpp
     src/animation/procedural/Balance.cpp
     src/animation/procedural/HeldArm.cpp
