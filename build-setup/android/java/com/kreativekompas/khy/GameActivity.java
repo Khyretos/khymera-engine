@@ -79,6 +79,12 @@ public class GameActivity extends SDLActivity {
                 }
             }
         }
+        // The app's own folder on shared storage (/sdcard/Android/data/<package>/files): Android makes it only when the app
+        // asks for it once, and the engine writes its benchmark and scenario reports there (Application.cpp "benchmark: could
+        // not write ..." on proof APKs: nothing had asked, so the folder was never there).
+        if (getExternalFilesDir(null) == null) {
+            Log.w("khy", "no external files folder (shared storage not available): benchmark reports stay unwritten");
+        }
         super.onCreate(savedInstanceState);
         // Behind the game black, not the theme's white: what shows for a frame while the keyboard opens or the
         // screen turns (G412, phone n111: a white band at the top with the keyboard up).
