@@ -497,10 +497,14 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
                 into = -frame[2];
                 const glm::mat4 palm = world[size_t(hr.hand)] * hr.palm;
                 const glm::vec3 palmY = glm::normalize(glm::vec3(palm[1])), palmZ = glm::normalize(glm::vec3(palm[2]));
-                along = glm::dot(frame[1], palmY) < 0.0f ? -frame[1] : frame[1];
                 // Two turns: the palm's +Z onto `into`, then about it the palm's +Y onto `along` (any handedness).
                 const glm::quat first = turnOnto(palmZ, into);
                 const glm::vec3 y1 = first * palmY;
+                // Which way along is the smaller turn is judged after the first turn, where the second one starts: judged
+                // on the clip's palm before it, a palm lying across the handle could pick the way more than 90 degrees
+                // round, past the wrist's range, and the hand stopped beside the handle (soucouyant 49e3e11e1, left hand
+                // at a 0.6 m grip: palm 90 degrees off; another compiler's rounding picked the other way and passed).
+                along = glm::dot(frame[1], y1) < 0.0f ? -frame[1] : frame[1];
                 const glm::vec3 a = glm::normalize(y1 - into * glm::dot(y1, into)), b = glm::normalize(along - into * glm::dot(along, into));
                 const glm::quat second = glm::angleAxis(std::atan2(glm::dot(glm::cross(a, b), into), glm::dot(a, b)), into);
                 const glm::quat turn = glm::normalize(second * first);
