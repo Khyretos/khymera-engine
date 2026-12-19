@@ -83,6 +83,7 @@ struct WeatherEvent {
 // The weather: types, changes between them, and events such as lightning.
 class Weather {
 public:
+    // The default types defined, clear now; `seed` drives the random changes and lightning (the same seed, the same weather).
     explicit Weather(uint32_t seed = 1);
 
     static constexpr size_t kMaxTypes = 64;
@@ -90,9 +91,9 @@ public:
     // ---- the types
     // The defaults are defined already: clear, partly_cloudy, overcast, drizzle, rain, storm, fog, snow, blizzard, heat.
     bool defineType(const WeatherType& type, std::string* error = nullptr);
-    bool hasType(const std::string& name) const { return m_types.count(name) != 0; }
-    const WeatherType* type(const std::string& name) const;
-    std::vector<std::string> typeNames() const;
+    bool hasType(const std::string& name) const { return m_types.count(name) != 0; } // a type of that name is defined
+    const WeatherType* type(const std::string& name) const; // the type of that name, nullptr when there is none
+    std::vector<std::string> typeNames() const;             // every defined type's name
     // Defines it as defineType does, and when it is the weather now (reached, not on its way) puts its
     // numbers in at once, without the events of a change: the editor's live tuning.
     bool retuneType(const WeatherType& type, std::string* error = nullptr);
@@ -104,15 +105,15 @@ public:
     bool setWeather(const std::string& name, float seconds = 30.0f);
     // The weather it is on, or on its way to.
     const std::string& current() const { return m_target; }
-    bool changing() const { return m_blending; }
+    bool changing() const { return m_blending; } // on its way from one type to another
     // The weather it left (while changing), and how far the change is, 0..1 (1 when not changing).
     const std::string& previous() const { return m_previous; }
-    float blend() const;
+    float blend() const; // 0..1 of the way through the change (1 when not changing)
     // Weather that changes by itself: after a random time between the two, it picks a next type by the
     // transition weights (the defaults: clear clouds over, rain eases to drizzle...) and blends to it over
     // `transition` seconds. Off with randomWeather(false).
     void randomWeather(bool on, float minSeconds = 120.0f, float maxSeconds = 300.0f, float transition = 40.0f);
-    bool random() const { return m_random; }
+    bool random() const { return m_random; } // randomWeather is on
     // Which types may follow `from` and how likely (relative weights).
     void setTransitions(const std::string& from, const std::map<std::string, float>& next);
 
@@ -152,13 +153,13 @@ public:
 
 private:
     using Params = std::array<float, 11>;
-    static Params paramsOf(const WeatherType& t);
-    Params blended() const;
-    void applyParams(const Params& p);
-    void begin(const std::string& to, float seconds);
-    void pickNext();
-    float unit();
-    void push(WeatherEvent e);
+    static Params paramsOf(const WeatherType& t); // a type's numbers as one array, to blend
+    Params blended() const;                       // the numbers now: between m_from and m_to by blend()
+    void applyParams(const Params& p);            // puts those numbers into the state
+    void begin(const std::string& to, float seconds); // starts a change (and its Changing event)
+    void pickNext();                              // the random weather: the next hold time and type by the weights
+    float unit();                                 // a random 0..1 from m_rng, the same on every platform
+    void push(WeatherEvent e);                    // queues an event (at most 4096 until takeEvents)
 
     std::map<std::string, WeatherType> m_types;
     std::map<std::string, std::map<std::string, float>> m_transitions;
@@ -174,11 +175,13 @@ private:
     float m_tempBase = 18.0f; // the blended temperature of the warmest part of the day
     float m_phase[3] = { 0.0f, 0.0f, 0.0f };
     bool m_raining = false, m_snowing = false;
+    // A lightning flash's brightness pulse: when it started and how bright.
     struct Pulse {
         double start;
         float amplitude;
     };
     std::vector<Pulse> m_pulses;
+    // A thunder still on its way: when it will be heard and from how far.
     struct Thunder {
         double at;
         float distance;

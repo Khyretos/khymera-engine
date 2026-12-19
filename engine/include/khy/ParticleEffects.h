@@ -35,6 +35,7 @@ class Application;
 //   m_fx->draw(ctx);                                               // in renderTranslucent()
 class ParticleEffects {
 public:
+    // Effects drawn with `app`'s renderer; at most `maxParticles` CPU particles alive (the oldest goes first).
     explicit ParticleEffects(Application& app, size_t maxParticles = 6000);
     ~ParticleEffects();
     ParticleEffects(const ParticleEffects&) = delete;
@@ -59,10 +60,10 @@ public:
     }
     // Moves and ages every particle; `wind` (m/s) carries smoke with it.
     void update(float dt, const glm::vec3& wind = glm::vec3(0.0f)) { m_sim.update(dt, wind); }
-    void clear();
+    void clear(); // every particle gone, the CPU's and the GPU's
     // Alive now: the CPU's particles and the GPU's.
     size_t count() const;
-    size_t capacity() const { return m_sim.capacity(); }
+    size_t capacity() const { return m_sim.capacity(); } // how many CPU particles fit
     // The simulation: curves, colliders, deaths (khy/ParticleSim.h).
     ParticleSim& sim() { return m_sim; }
 
@@ -77,13 +78,13 @@ public:
     // On by default; off (or KHY_PARTICLES_CPU=1) they are ordinary CPU
     // particles.
     void setGpuParticles(bool on) { m_sim.setGpuBorn(on); }
-    bool gpuParticles() const { return m_sim.gpuBorn(); }
+    bool gpuParticles() const { return m_sim.gpuBorn(); } // gpu layers go to the GPU (setGpuParticles)
 
     // ENG-F11: see-through GPU particles (smoke, flakes) are sorted back to front on the GPU each
     // frame (a bitonic sort in compute; nothing comes back to the CPU), from the first view's camera
     // of the last frame. Off, they are drawn in slot order (cheaper, and fine for small or sparse ones).
     void setGpuSort(bool on) { m_sortGpu = on; }
-    bool gpuSort() const { return m_sortGpu; }
+    bool gpuSort() const { return m_sortGpu; } // see-through GPU particles are sorted back to front
     // ENG-F11: a GPU particle's trail is drawn in this many pieces (engine/shaders/effect_trail_gpu.vert).
     static constexpr int kTrailSegments = 8;
 
@@ -117,11 +118,11 @@ private:
         glm::vec3 velocity; // sparks: the streak
         glm::vec2 extra;    // flake: (squash 0..1, shape); ring: (-1 flat / -2 facing, thickness)
     };
-    void build(std::vector<GpuInstance>& out, Kind kind, const glm::vec3& eye) const;
+    void build(std::vector<GpuInstance>& out, Kind kind, const glm::vec3& eye) const; // a kind's CPU particles as instances, far to near from `eye`
     // Task 203: one haze card per flame (see FlameLook), drawn before the particles.
     void buildHaze(std::vector<GpuInstance>& out) const;
-    void drawHaze(const RenderContext& ctx);
-    Pipeline& hazePipeline();
+    void drawHaze(const RenderContext& ctx); // the flames' heat haze cards
+    Pipeline& hazePipeline();                // made the first time the haze is drawn
     // A flame's look as effect_quad.glsl reads it (streak, extra).
     void flameInstance(const Particle& p, glm::vec3& streak, glm::vec2& extra) const;
     // How a CPU particle looks now: its colour, fade (0..1) and radius, curves included.
@@ -134,13 +135,13 @@ private:
         glm::vec4 colorA, colorB; // rgb, opacity
         glm::vec4 widths;         // at a, at b, 1: see-through (lit), 0
     };
-    void buildTrails(std::vector<TrailPiece>& out, Kind kind) const;
-    void drawTrailBatch(const RenderContext& ctx, Kind kind, const std::vector<TrailPiece>& pieces, int slot);
-    Pipeline& trailPipeline(Kind kind, bool gpu);
+    void buildTrails(std::vector<TrailPiece>& out, Kind kind) const; // a kind's CPU trails and ribbons as pieces
+    void drawTrailBatch(const RenderContext& ctx, Kind kind, const std::vector<TrailPiece>& pieces, int slot); // draws them from frame slot `slot`
+    Pipeline& trailPipeline(Kind kind, bool gpu); // the trail pipeline of a kind (see-through or not), CPU or GPU particles
     // `use`: another pipeline for the same instances (the haze's); null: the kind's.
     void drawBatch(const RenderContext& ctx, Kind kind, const std::vector<GpuInstance>& instances, int slot, Pipeline* use = nullptr);
     static constexpr int kHazeSlot = 64; // past every view's kinds (view * kKindCount + kind)
-    Pipeline& pipeline(Kind kind);
+    Pipeline& pipeline(Kind kind); // the kind's CPU particle pipeline, made the first time
 
     // A GPU particle as effect_gpu.vert reads it (std430), written once at birth.
     struct GpuParticle {
@@ -160,14 +161,14 @@ private:
         glm::vec4 posBirth; // where it is now, the birth time this state belongs to
         glm::vec4 velRest;  // velocity, 1 when it came to rest on something
     };
-    void takeBorn();
+    void takeBorn(); // this frame's new GPU particles from the sim into their kind's ring of records
     // This frame's buffer of a kind's records up to date; false when it has none.
     [[nodiscard]] bool syncGpu(Kind kind, uint32_t frame);
-    void drawGpu(const RenderContext& ctx, Kind kind);
-    Pipeline& gpuPipeline(Kind kind);
+    void drawGpu(const RenderContext& ctx, Kind kind); // draws a kind's GPU particles from their records
+    Pipeline& gpuPipeline(Kind kind);                  // the kind's GPU particle pipeline, made the first time
     // ENG-F11: steps the stepped particles before the 3D pass (Application::addFrameCompute).
     void step(rhi::CommandList& list);
-    void stepParticles(rhi::CommandList& list);
+    void stepParticles(rhi::CommandList& list); // the compute step of the stepped particles, by the sim time since the last
     // ENG-F11: sorts each see-through kind's ring back to front (after the step).
     void sortGpu(rhi::CommandList& list);
 
@@ -193,7 +194,7 @@ private:
     bool m_sortGpu = true;
     bool m_sortCheck = false; // KHY_PARTICLE_SORT_CHECK=1
     uint32_t m_sortChecked = 0, m_sortWrong = 0;
-    void checkSort(Kind kind, uint32_t frame);
+    void checkSort(Kind kind, uint32_t frame); // KHY_PARTICLE_SORT_CHECK: reads a frame's sorted order back and counts pairs out of order
     glm::vec3 m_eye{ 0.0f }; // the first view's camera, last drawn
     std::unique_ptr<rhi::Buffer> m_noOrder;
     void makeStandIns(); // the one-slot state and empty order bound where a kind has none

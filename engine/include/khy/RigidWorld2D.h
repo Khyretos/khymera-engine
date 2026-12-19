@@ -60,10 +60,10 @@ public:
     // A body with its first shape; 0 when the shape can't be made (a polygon
     // of fewer than 3 distinct points). More shapes with addShape.
     int add(const BodyDef& body, const ShapeDef& shape);
-    bool addShape(int id, const ShapeDef& shape);
-    void remove(int id);
-    bool exists(int id) const;
-    size_t count() const;
+    bool addShape(int id, const ShapeDef& shape); // one more shape on body `id`; false when the body or the shape can't be made
+    void remove(int id);                          // the body and every joint on it
+    bool exists(int id) const;                    // the body is still in the world
+    size_t count() const;                         // how many bodies there are
     std::vector<int> ids() const; // in the order they were made
 
     // Where the body is.
@@ -90,14 +90,15 @@ public:
     void moveTo(int id, const glm::vec2& position, float angle, float dt);
     // At its centre of mass, or at a world point (which also turns it).
     void impulse(int id, const glm::vec2& impulse);
-    void impulseAt(int id, const glm::vec2& impulse, const glm::vec2& point);
-    void force(int id, const glm::vec2& force);
-    void forceAt(int id, const glm::vec2& force, const glm::vec2& point);
-    void torque(int id, float torque);
-    void angularImpulse(int id, float impulse);
+    void impulseAt(int id, const glm::vec2& impulse, const glm::vec2& point); // a kick at a world point: it also turns the body
+    void force(int id, const glm::vec2& force);                               // a push at the centre of mass for this step
+    void forceAt(int id, const glm::vec2& force, const glm::vec2& point);     // a push at a world point for this step
+    void torque(int id, float torque);                                        // a turning push for this step
+    void angularImpulse(int id, float impulse);                               // a turning kick, at once
 
     // Joints between two bodies (or a body and the world: 0).
     enum class JointType : uint8_t { Hinge, Distance, Weld, Slider, Wheel };
+    // What joint() makes: the type, the two bodies, where they meet, and its limit, motor and spring.
     struct JointDef {
         JointType type = JointType::Hinge;
         int a = 0, b = 0;
@@ -113,16 +114,16 @@ public:
         float length = -1.0f;                     // distance: rest length (-1: as placed)
     };
     int joint(const JointDef& def); // 0 when a body is missing
-    void removeJoint(int id);
-    bool jointExists(int id) const;
-    void setMotor(int id, float speed, float maxMotor = -1.0f);
+    void removeJoint(int id);         // the joint goes; the bodies stay
+    bool jointExists(int id) const;   // the joint is still there (removing a body removes its joints)
+    void setMotor(int id, float speed, float maxMotor = -1.0f); // turns the motor on at `speed`; maxMotor < 0 keeps its strength
     float jointAngle(int id) const;  // hinge
     float jointSpeed(int id) const;  // hinge: radians per second; slider: units per second
 
     // What collides that isn't a rigid body: every solid tilemap (rebuilt
     // when one changes) and the World2D characters (kinematic boxes here).
     void setTiles(std::span<const Tilemap* const> maps);
-    void syncCharacters(const World2D& characters, float dt);
+    void syncCharacters(const World2D& characters, float dt); // the World2D's solid characters as kinematic boxes, moved to where they went
     // Characters blocked by or standing on dynamic bodies push and weigh on
     // them (World2D::pushes after its step). `strength` scales the push.
     void applyPushes(const std::vector<World2D::Push>& pushes);
@@ -141,13 +142,14 @@ public:
     // the contact normal) and bodies entering a sensor. 0 = a tile, -n =
     // World2D character n.
     struct Contact { int a = 0, b = 0; glm::vec2 point{0.0f}, normal{0.0f}; float speed = 0.0f; };
-    const std::vector<Contact>& contacts() const { return m_contacts; }
+    const std::vector<Contact>& contacts() const { return m_contacts; } // the touches that began in the last step
+    // A body that came into (begin) or left a sensor shape's body in the last step.
     struct SensorHit { int sensor = 0, visitor = 0; bool begin = true; };
-    const std::vector<SensorHit>& sensorHits() const { return m_sensorHits; }
+    const std::vector<SensorHit>& sensorHits() const { return m_sensorHits; } // the last step's sensor entries and exits
 
     // The first rigid body or tile along a ray; false when nothing.
     struct RayHit { glm::vec2 point{0.0f}, normal{0.0f}; int body = 0; float fraction = 0.0f; };
-    bool raycast(const glm::vec2& from, const glm::vec2& to, RayHit& hit, bool includeCharacters = false) const;
+    bool raycast(const glm::vec2& from, const glm::vec2& to, RayHit& hit, bool includeCharacters = false) const; // includeCharacters: the World2D characters too
     // Every rigid body overlapping a point.
     std::vector<int> at(const glm::vec2& point) const;
 
