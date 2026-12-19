@@ -341,12 +341,19 @@ local function show(room)
     end
   end
   local missing = 0 -- props whose model is not on this machine (a paid pack not installed)
+  -- G743 (Kees 13 Dec: the Site office bare in the play-games export): their names go in the line below, so an export's own
+  -- run (tools/packaging/export_game.py missing_art) refuses a folder that lost them
+  local missingNames, namedMissing = {}, {}
   for _, e in ipairs(lv.entities) do
     local pr = e.props or {}
     if e.class == "prop" and pr.model then
       local m = models.load(pr.model)
       local at = ORIGIN + e.pos
       local lo = m and models.bounds(m)
+      if not (m and lo) and not namedMissing[pr.model] then
+        namedMissing[pr.model] = true
+        missingNames[#missingNames + 1] = tostring(pr.model)
+      end
       if m and lo then
         local inst = models.spawn(m, { pos = Vec(at.x, at.y - lo.y, at.z), yaw = e.yaw or 0 })
         dressing[#dressing + 1] = inst
@@ -374,8 +381,8 @@ local function show(room)
     end
   end
   if missing > 0 then
-    print(("lobby_room.lua: %s: %d props have no model on this machine (a pack not installed): grey stand-ins on the floor, none higher than %.2f m"):format(
-      name, missing, STAND_IN_MAX_Y))
+    print(("lobby_room.lua: %s: %d props have no model on this machine (a pack not installed): grey stand-ins on the floor, none higher than %.2f m: %s"):format(
+      name, missing, STAND_IN_MAX_Y, table.concat(missingNames, ", ")))
   end
   local yaw, start = 0, nil
   local acts = {} -- AC: the level's activity spots (Kind activity), placed on the furniture in the editor

@@ -537,6 +537,32 @@ elif sys.argv[1] == "--bundle":
             export_game._INDEX.clear()
             shutil.rmtree(base, ignore_errors=True)
 
+    def test_a_model_named_with_its_pack_ships_from_that_pack(self):
+        # G743: the lobby level names "POLYGON_Office/SM_Prop_Chair_02"; the run used POLYGON_Town, which has a chair of the
+        # same name, and only Town's went in: the Site office stood bare in the export
+        base = Path(tempfile.mkdtemp()).resolve()
+        try:
+            packs = base / "synty"
+            office = packs / "POLYGON_Office" / "FBX" / "SM_Prop_Chair_02.fbx"
+            town = packs / "POLYGON_Town" / "FBX" / "SM_Prop_Chair_02.fbx"
+            other = packs / "POLYGON_City" / "FBX" / "SM_Prop_Desk_01.fbx"
+            for f in (office, town, other, packs / "POLYGON_Office" / "FBX" / "SM_Prop_Desk_01.fbx"):
+                touch(f)
+            proj = base / "games" / "lobby"
+            touch(proj / "game.json", '{"title": "Lobby"}')
+            touch(proj / "levels" / "room.level.json", '{"entities": [{"class": "prop", "props": {"model": "POLYGON_Office/SM_Prop_Chair_02"}}]}')
+            touch(proj / "scripts" / "main.lua", 'models.load("SM_Prop_Desk_01")\n')
+            export_game.use_project_folder("lobby", proj)
+            refs = export_game.referenced_art("lobby", packs, {"POLYGON_Town", "POLYGON_City"})
+            self.assertIn(office, refs)  # the pack the level names
+            self.assertIn(town, refs)  # the run's pack: as before
+            self.assertIn(other, refs)
+            self.assertNotIn(packs / "POLYGON_Office" / "FBX" / "SM_Prop_Desk_01.fbx", refs)  # no pack named: the run's
+        finally:
+            export_game.PROJECT_FOLDERS.clear()
+            export_game._INDEX.clear()
+            shutil.rmtree(base, ignore_errors=True)
+
     def test_a_dungeon_the_scripts_ask_for_and_the_project_lacks_is_named(self):
         proj = Path(self.tmp.name) / "My Dungeon"
         touch(proj / "game.json", '{"title": "My Dungeon"}')

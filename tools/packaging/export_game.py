@@ -574,10 +574,18 @@ def referenced_art(game, assets_dir, traced_packs=(), scenes=()):
         names.add(Path(m.group(1)).name.lower())
     for m in re.finditer(r"\b((?:SM|SK|PFB)_[A-Za-z0-9_]+)\b", text):
         names.add((m.group(1) + ".fbx").lower())
+    # G743 (Kees 13 Dec: the lobby's Site office lacked 29 models in the play-games export, fine in the dev build): a name
+    # written with its pack ("POLYGON_Office/SM_Prop_Chair_02", a level's prop Model) is that pack's file, even when the
+    # run used another pack that has a model of the same name
+    named = {}
+    for m in re.finditer(r"\b([A-Za-z0-9_]+)/((?:SM|SK|PFB)_[A-Za-z0-9_]+)\b", text):
+        named.setdefault((m.group(2) + ".fbx").lower(), set()).add(m.group(1).lower())
     refs = set()
     for name in names:
         hits = idx.get(name, [])
         mine = [h for h in hits if pack_of(h, assets_dir) in traced_packs]
+        packed = [h for h in hits if (pack_of(h, assets_dir) or "").lower() in named.get(name, ())]
+        refs.update(packed)
         refs.update(mine or hits)
     # pictures the sources name by their pack path (models.texture(inst, "assets/synty/POLYGON_Town/Textures/X.png"):
     # KD's road tiles), which a short recording run may never draw
