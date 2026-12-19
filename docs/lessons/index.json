@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 153
+   "count": 154
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 656,
+ "count": 657,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1424,6 +1424,7 @@
    "assets/baked-scenes-dropped-the-editors-fields",
    "editor/a-group-and-every-row-move-hide-and-delete-as-one",
    "editor/a-made-land-shows-its-maker-and-its-settings",
+   "editor/a-model-is-made-solid-from-its-inspector",
    "editor/a-new-editor-save-goes-through-the-write-guard",
    "editor/a-panels-scroll-bar-sits-on-its-edge",
    "editor/a-paused-edit-is-drawn-at-once",
@@ -8587,6 +8588,37 @@
    "purpose": "Any model file can be looked at from every side without placing it.",
    "path": "editor/a-model-file-turns-in-the-inspector.md",
    "words": 28
+  },
+  {
+   "id": "editor/a-model-is-made-solid-from-its-inspector",
+   "title": "Any model is made solid from its Inspector: box, convex or exact, parts with handles",
+   "area": "editor",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "physics",
+    "colliders",
+    "inspector",
+    "interactions"
+   ],
+   "what": "A user couldn't make a Synty road tile walkable: colliders hid under Interactions > Add > Collider, were boxes only, and gave no sign the model wasn't solid. The Inspector now has a Physics section: not solid / N parts, one click Box, Convex or Exact, + Box/Sphere/Capsule parts, rows that pick handles, a form per part.",
+   "why": "User 19 Dec 16:24 NL: 'make it physical, and then make like the bounding boxes ... simple boxes, or convex shapes where it does it automatically, or contact where it's the actual shape ... I just have no indication of how to do that'.",
+   "how": "interact::BodyForm on a body shape (interactions.json \"collider\"); ScriptInteractions bodyFor builds the sphere, capsule, convex hull or mesh from the copy's model; EditorInteractUi physicsInspector, drawCollider wireframes, gizmo R sizes a part.",
+   "purpose": "Whether a thing is solid, and how to make it so, is on the thing itself, one click away, for every copy, script-placed ones too.",
+   "source": "EDITOR, user message 19 Dec 16:24 NL",
+   "proof": [
+    "engine/src/modules/EditorInteractUi.cpp",
+    "engine/src/modules/ScriptInteractions.cpp",
+    "tests/test_interactions.cpp",
+    "docs/EDITOR.md"
+   ],
+   "path": "editor/a-model-is-made-solid-from-its-inspector.md",
+   "words": 18
   },
   {
    "id": "editor/a-moved-game-area-is-presented-not-left-black",

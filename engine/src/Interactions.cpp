@@ -34,6 +34,8 @@ namespace {
 constexpr const char* kKindNames[] = { "grab", "sit", "use", "body", "slot" };
 constexpr const char* kHandNames[] = { "power", "pinch", "two_hands", "by_leg", "by_handle", "trigger" };
 constexpr const char* kHandsNames[] = { "either", "right", "left", "both" };
+constexpr const char* kBodyFormNames[] = { "box", "sphere", "capsule", "convex", "exact" };
+static_assert(std::size(kBodyFormNames) == size_t(BodyForm::Count));
 static_assert(std::size(kKindNames) == size_t(ShapeKind::Count));
 static_assert(std::size(kHandNames) == size_t(Hand::Count));
 static_assert(std::size(kHandsNames) == size_t(Hands::Count));
@@ -157,6 +159,8 @@ const char* kindName(ShapeKind kind) { return kind < ShapeKind::Count ? kKindNam
 bool kindFromName(const std::string& name, ShapeKind& out) { return fromNames(kKindNames, name, out); }
 const char* handName(Hand hand) { return hand < Hand::Count ? kHandNames[size_t(hand)] : "?"; }
 bool handFromName(const std::string& name, Hand& out) { return fromNames(kHandNames, name, out); }
+const char* bodyFormName(BodyForm form) { return form < BodyForm::Count ? kBodyFormNames[size_t(form)] : "?"; }
+bool bodyFormFromName(const std::string& name, BodyForm& out) { return fromNames(kBodyFormNames, name, out); }
 const char* handsName(Hands hands) { return hands < Hands::Count ? kHandsNames[size_t(hands)] : "?"; }
 bool handsFromName(const std::string& name, Hands& out) { return fromNames(kHandsNames, name, out); }
 
@@ -363,6 +367,11 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
         }
         if (const std::string hand = sj.value("hand", std::string()); !hand.empty() && !handFromName(hand, s.hand))
             return fail("\"" + where + "\" shape \"" + s.name + "\": unknown hand \"" + hand + "\" (power, pinch, two_hands, by_leg, by_handle, trigger)");
+        if (const std::string form = sj.value("collider", std::string()); !form.empty()) {
+            if (s.kind != ShapeKind::Body) return fail("\"" + where + "\" shape \"" + s.name + "\": \"collider\" is for a body shape only");
+            if (!bodyFormFromName(form, s.bodyForm))
+                return fail("\"" + where + "\" shape \"" + s.name + "\": unknown collider \"" + form + "\" (box, sphere, capsule, convex, exact)");
+        }
         s.bone = sj.value("bone", std::string()); // a slot's bone, or the bone a bone rotation ("bone:<bone>") turns
         if (s.kind == ShapeKind::Sit || s.name == "stand") s.clip = sj.value("clip", std::string()); // the clip a body sits (or stands, "stand") in here
         if (s.kind == ShapeKind::Slot) {
@@ -858,6 +867,7 @@ nlohmann::ordered_json shapeJson(const Shape& s) {
     if (s.rotationDegrees != glm::vec3(0.0f)) sj["rot"] = arrayOf(s.rotationDegrees);
     sj["half"] = arrayOf(s.halfSize);
     if (s.kind == ShapeKind::Grab) sj["hand"] = handName(s.hand);
+    if (s.kind == ShapeKind::Body && s.bodyForm != BodyForm::Box) sj["collider"] = bodyFormName(s.bodyForm);
     if (s.kind == ShapeKind::Grab && s.fingerRoom > 0.0f) sj["room"] = std::round(s.fingerRoom * 10000.0f) / 10000.0f;
     if (s.hands != Hands::Either) sj["hands"] = handsName(s.hands);
     if (!s.bone.empty()) sj["bone"] = s.bone;

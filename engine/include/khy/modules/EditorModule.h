@@ -1348,6 +1348,9 @@ private:
     // its asset in interactions.json), the picked shape on the gizmo, the
     // shapes and a ghost hand in the scene view.
     void interactInspector(const Item& item);
+    // Physics (EditorInteractUi.cpp, Kees 19 Dec): whether a model is solid and its collider parts (box, sphere, capsule,
+    // convex, exact), made with one click, sized by the handles, kept per asset in interactions.json.
+    void physicsInspector(const Item& item);
     // Sets a model's tags (task 158-10): for every copy of its asset, or (thisCopy) as this copy's own list; nullptr
     // with thisCopy drops its own list so it follows its asset again. One undo step; Save writes interactions.json.
     bool putTags(uint32_t instance, bool thisCopy, const std::vector<std::string>* tags, std::string* why = nullptr);

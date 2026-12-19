@@ -255,6 +255,42 @@ TEST(Interactions, ACollidersBoxIsKeptAndPlacedOnTheTorso) {
     EXPECT_GT(table.generation(), g);
 }
 
+// The Inspector's Physics section (Kees 19 Dec): a collider part is a box, a sphere, a capsule, the model's convex hull or its
+// exact triangles. The form is kept in the file ("collider", left out for a box), and a wrong one is refused with the reason.
+TEST(Interactions, AColliderPartKeepsItsFormAndAWrongOneIsRefused) {
+    interact::Entry tile;
+    for (const interact::BodyForm f : { interact::BodyForm::Box, interact::BodyForm::Sphere, interact::BodyForm::Capsule,
+                                        interact::BodyForm::Convex, interact::BodyForm::Exact }) {
+        interact::Shape b;
+        b.kind = interact::ShapeKind::Body;
+        b.name = tile.uniqueName("body");
+        b.halfSize = { 1.0f, 0.05f, 1.0f };
+        b.bodyForm = f;
+        tile.shapes.push_back(b);
+    }
+    std::map<std::string, interact::Entry> in;
+    in["synty/POLYGON_Town/SM_Env_Road_01"] = tile;
+    const std::string text = interact::toJson(in);
+    EXPECT_EQ(text.find("\"collider\": \"box\""), std::string::npos); // a box is the default: not written
+    EXPECT_NE(text.find("\"exact\""), std::string::npos);
+    std::map<std::string, interact::Entry> back;
+    std::string why;
+    ASSERT_TRUE(interact::fromJson(text, back, &why)) << why;
+    const auto& shapes = back.at("synty/POLYGON_Town/SM_Env_Road_01").shapes;
+    ASSERT_EQ(shapes.size(), 5u);
+    EXPECT_EQ(shapes[0].bodyForm, interact::BodyForm::Box);
+    EXPECT_EQ(shapes[1].bodyForm, interact::BodyForm::Sphere);
+    EXPECT_EQ(shapes[2].bodyForm, interact::BodyForm::Capsule);
+    EXPECT_EQ(shapes[3].bodyForm, interact::BodyForm::Convex);
+    EXPECT_EQ(shapes[4].bodyForm, interact::BodyForm::Exact);
+    EXPECT_EQ(std::string(interact::bodyFormName(interact::BodyForm::Convex)), "convex");
+
+    EXPECT_FALSE(interact::fromJson(R"({"a": {"shapes": [{"name": "b", "kind": "body", "collider": "blob"}]}})", back, &why));
+    EXPECT_NE(why.find("blob"), std::string::npos);
+    EXPECT_FALSE(interact::fromJson(R"({"a": {"shapes": [{"name": "g", "kind": "grab", "collider": "box"}]}})", back, &why));
+    EXPECT_NE(why.find("body shape only"), std::string::npos);
+}
+
 // The trigger grip and grip blocks (the Inspector's "Held in a hand"): kept in the file, and refused when wrong.
 TEST(Interactions, TriggerGripAndGripBlocksAreKept) {
     interact::Hand h;

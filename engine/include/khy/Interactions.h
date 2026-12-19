@@ -50,6 +50,17 @@ enum class Hand : uint8_t {
 // Which hand: either, right, left or both.
 enum class Hands : uint8_t { Either, Right, Left, Both, Count };
 
+// A collider's form (a Body shape, Kees 19 Dec 16:24 NL: "simple boxes ... or convex shapes where it does it
+// automatically, or contact where it's the actual shape of the geometry"). Box, Sphere and Capsule take their size from
+// halfSize (a sphere's radius is its largest half; a capsule's radius the larger of x and z, its height y); Convex wraps
+// the model's own points in one hull; Exact is the model's own triangles (it never moves by itself, so a floor, a road
+// tile, a wall). interactions.json "collider": "box" (left out), "sphere", "capsule", "convex", "exact".
+enum class BodyForm : uint8_t { Box, Sphere, Capsule, Convex, Exact, Count };
+// The collider form's name.
+const char* bodyFormName(BodyForm form);
+// Finds a collider form from its name; false when unknown.
+bool bodyFormFromName(const std::string& name, BodyForm& out);
+
 // The shape kind's name.
 const char* kindName(ShapeKind kind);
 // Finds a shape kind from its name; false when unknown.
@@ -103,6 +114,7 @@ struct Shape {
     // Sit: the seat's half width, half height (0 = a plane) and half depth.
     glm::vec3 halfSize{ 0.02f, 0.06f, 0.02f };
     Hand hand = Hand::Power; // Grab only
+    BodyForm bodyForm = BodyForm::Box; // Body only: the collider's form
     // Grab only: room (m) between the closed fingers and the handle, for a looser hold (Kees 2026-11-26: the fingers went
     // into the sledgehammer's handle). 0: they close onto it. interactions.json "room"; the ghost hand shows it.
     float fingerRoom = 0.0f;

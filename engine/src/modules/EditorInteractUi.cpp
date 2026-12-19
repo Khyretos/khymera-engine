@@ -297,8 +297,12 @@ bool EditorModule::gizmoInteractShape(uint32_t instance, GizmoTarget& out) {
     const int index = e ? e->find(m_interShape) : -1;
     if (index < 0) return false;
     if (e->shapes[size_t(index)].kind == interact::ShapeKind::Grab && studioHeldGizmo(instance, m_interShape, out)) return true;
+    const bool collider = e->shapes[size_t(index)].kind == interact::ShapeKind::Body;
     out.matrix = interact::shapeWorld(shapeParent(*models, instance, e->shapes[size_t(index)]), e->shapes[size_t(index)]);
-    out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate;
+    // A collider is sized by the handles too (Kees 19 Dec: "simple boxes that I drag onto it"): the scale handles are its
+    // half size, as a grip block's.
+    if (collider) out.matrix = out.matrix * glm::scale(glm::mat4(1.0f), glm::max(e->shapes[size_t(index)].halfSize, glm::vec3(0.002f)));
+    out.allowed = gui::gizmo::Translate | gui::gizmo::Rotate | (collider ? unsigned(gui::gizmo::Scale) : 0u);
     out.fallback = gui::gizmo::Translate;
     out.label = key + ": move " + m_interShape;
     const std::string shape = m_interShape;
@@ -312,10 +316,13 @@ bool EditorModule::gizmoInteractShape(uint32_t instance, GizmoTarget& out) {
         interact::Shape& sh = next.shapes[size_t(i)];
         glm::mat4 local = glm::inverse(shapeParent(*m, instance, sh)) * world; // a slot: in its bone's space
         sh.position = glm::vec3(local[3]);
+        glm::vec3 lens(1.0f);
         for (int c = 0; c < 3; ++c) {
             const float len = glm::length(glm::vec3(local[c]));
+            lens[c] = len;
             if (len > 1e-6f) local[c] = glm::vec4(glm::vec3(local[c]) / len, 0.0f);
         }
+        if (sh.kind == interact::ShapeKind::Body) sh.halfSize = glm::max(lens, glm::vec3(0.002f)); // the handles' scale is its half size
         // Shape::local turns by yaw, then pitch, then roll (as a prefab part): read the three back.
         const glm::vec3 fwd(local[2]);
         sh.rotationDegrees = glm::degrees(glm::vec3(std::asin(std::clamp(-fwd.y, -1.0f, 1.0f)), std::atan2(fwd.x, fwd.z), std::atan2(local[0].y, local[1].y)));
@@ -324,6 +331,67 @@ bool EditorModule::gizmoInteractShape(uint32_t instance, GizmoTarget& out) {
     };
     return true;
 }
+
+namespace {
+// A collider as a wireframe in the scene view (Kees 19 Dec: "see the bounding boxes"): a box, a sphere's three rings,
+// a capsule's rings and sides, or the model's own triangles for the convex and exact forms (its box past 6000 of them).
+void drawCollider(const Pen& pen, const glm::mat4& copy, const glm::mat4& frame, const interact::Shape& s, const ModelData* data, uint32_t col, float width) {
+    auto ring = [&](const glm::mat4& f, float r, int axis) {
+        std::vector<glm::vec3> pts;
+        for (int i = 0; i <= 32; ++i) {
+            const float a = float(i) / 32.0f * 2.0f * kPi;
+            glm::vec3 p(0.0f);
+            p[(axis + 1) % 3] = std::cos(a) * r;
+            p[(axis + 2) % 3] = std::sin(a) * r;
+            pts.push_back(glm::vec3(f * glm::vec4(p, 1.0f)));
+        }
+        pen.strip(pts, col, width);
+    };
+    switch (s.bodyForm) {
+    case interact::BodyForm::Sphere: {
+        const float r = std::max({ s.halfSize.x, s.halfSize.y, s.halfSize.z });
+        for (int axis = 0; axis < 3; ++axis) ring(frame, r, axis);
+        return;
+    }
+    case interact::BodyForm::Capsule: {
+        const float r = std::max(s.halfSize.x, s.halfSize.z), h = std::max(0.0f, s.halfSize.y - r);
+        for (const float y : { -h, h }) ring(frame * glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, y, 0.0f)), r, 1);
+        for (const glm::vec3 side : { glm::vec3(r, 0, 0), glm::vec3(-r, 0, 0), glm::vec3(0, 0, r), glm::vec3(0, 0, -r) })
+            pen.line(glm::vec3(frame * glm::vec4(side - glm::vec3(0.0f, h, 0.0f), 1.0f)), glm::vec3(frame * glm::vec4(side + glm::vec3(0.0f, h, 0.0f), 1.0f)), col, width);
+        ring(frame, r, 0); // the ends' roundness, seen from the side
+        ring(frame, r, 2);
+        return;
+    }
+    case interact::BodyForm::Convex:
+    case interact::BodyForm::Exact: {
+        size_t triangles = 0;
+        if (data)
+            for (const ModelMesh& m : data->meshes) triangles += m.indices.size() / 3;
+        if (data && triangles > 0 && triangles <= 6000) {
+            for (const ModelMesh& m : data->meshes)
+                for (size_t i = 0; i + 2 < m.indices.size(); i += 3) {
+                    const glm::vec3 a(copy * glm::vec4(m.vertices[m.indices[i]].position, 1.0f));
+                    const glm::vec3 b(copy * glm::vec4(m.vertices[m.indices[i + 1]].position, 1.0f));
+                    const glm::vec3 c(copy * glm::vec4(m.vertices[m.indices[i + 2]].position, 1.0f));
+                    pen.line(a, b, col, width * 0.6f);
+                    pen.line(b, c, col, width * 0.6f);
+                    pen.line(c, a, col, width * 0.6f);
+                }
+            return;
+        }
+        if (data) {
+            const glm::vec3 lo = data->boundsMin, hi = data->boundsMax;
+            drawBox(pen, copy * glm::translate(glm::mat4(1.0f), (lo + hi) * 0.5f), (hi - lo) * 0.5f, col, width);
+            return;
+        }
+        break;
+    }
+    default:
+        break;
+    }
+    drawBox(pen, frame, s.halfSize, col, width);
+}
+} // namespace
 
 // ---------------------------------------------------------------- the shapes in the scene view
 
@@ -366,6 +434,8 @@ void EditorModule::interactOverlay(gui::DrawList dl, const glm::mat4& viewProj, 
             drawHand(pen, frame, s, ui::srgb(0.95f, 0.85f, 0.75f, picked ? 0.95f : 0.65f), w, e->gripBlocks);
             // The handle the hand holds: its axis, as long as the shape.
             pen.line(glm::vec3(frame * glm::vec4(0, -s.halfSize.y, 0, 1)), glm::vec3(frame * glm::vec4(0, s.halfSize.y, 0, 1)), col, w);
+        } else if (s.kind == interact::ShapeKind::Body) {
+            drawCollider(pen, at, frame, s, models->model(models->instanceModel(m_selected.id)), col, w);
         } else {
             drawBox(pen, frame, s.halfSize, col, w);
         }
@@ -415,6 +485,239 @@ bool EditorModule::putTags(uint32_t instance, bool thisCopy, const std::vector<s
 }
 
 // ---------------------------------------------------------------- the inspector's Interactions section
+
+// ---------------------------------------------------------------- Physics: make a model solid (Kees 19 Dec 16:24 NL)
+//
+// "I click on the thing, I go to the inspector for the properties and be like, make it physical, and then make like the
+// bounding boxes ... simple boxes that I drag onto it, or convex shapes where it does it automatically, or contact where
+// it's the actual shape of the geometry." One section near the top of every model's Inspector: whether it is solid, one
+// click to make it so (a box that fits, a convex hull, the exact shape), more parts to add, each part a row (click: its
+// handles in the scene, W moves, E turns, R sizes), its wireframe in the scene view. Kept per asset in interactions.json
+// ("body" shapes), so every copy has them, the ones a script places too (a Synty road tile), with no prefab.
+
+namespace {
+ui::Icon formIcon(interact::BodyForm f) {
+    switch (f) {
+    case interact::BodyForm::Sphere: return tb::Sphere;
+    case interact::BodyForm::Capsule: return tb::Capsule;
+    case interact::BodyForm::Convex: return tb::Polygon;
+    case interact::BodyForm::Exact: return tb::ScanCube;
+    default: return tb::Cube;
+    }
+}
+const char* formLabel(interact::BodyForm f) {
+    switch (f) {
+    case interact::BodyForm::Sphere: return "Sphere";
+    case interact::BodyForm::Capsule: return "Capsule";
+    case interact::BodyForm::Convex: return "Convex (automatic)";
+    case interact::BodyForm::Exact: return "Exact shape";
+    default: return "Box";
+    }
+}
+const char* formWhy(interact::BodyForm f) {
+    switch (f) {
+    case interact::BodyForm::Sphere: return "A ball: its size is its diameter. Round things, a boulder, a lamp's globe.";
+    case interact::BodyForm::Capsule: return "A pill standing up: its width and height. Posts, poles, trunks, a barrel on its end.";
+    case interact::BodyForm::Convex:
+        return "Wraps the model's own points in one shape with no dents, worked out for you. Good for rocks, crates and props. A "
+               "U-shape or an arch gets filled in: use boxes or Exact shape for those.";
+    case interact::BodyForm::Exact:
+        return "The model's own triangles: exactly what you see, dents and holes too. For things that stay put: a floor, a road "
+               "tile, a ramp, stairs, a wall with a door hole. Costs more than a box.";
+    default: return "A box: the cheapest and steadiest. Size it with the handles (R) or the numbers. Several boxes make an L or a table.";
+    }
+}
+} // namespace
+
+void EditorModule::physicsInspector(const Item& item) {
+    auto* scripts = m_app->getModule<ScriptModule>();
+    auto* models = m_app->getModule<ModelModule>();
+    if (!scripts || !models || item.kind != Kind::Model) return;
+    if (m_interShapeOf != item.id) {
+        m_interShape.clear();
+        m_interShapeOf = item.id;
+    }
+    std::string key;
+    const interact::Entry* found = scripts->interactionsOf(item.id, &key);
+    const interact::Entry empty;
+    const interact::Entry& cur = found ? *found : empty;
+    std::vector<size_t> bodies;
+    for (size_t i = 0; i < cur.shapes.size(); ++i)
+        if (cur.shapes[i].kind == interact::ShapeKind::Body) bodies.push_back(i);
+    char summary[48];
+    if (bodies.empty()) std::snprintf(summary, sizeof summary, "not solid");
+    else std::snprintf(summary, sizeof summary, "solid, %zu %s", bodies.size(), bodies.size() == 1 ? "part" : "parts");
+    ui::Section sec(tb::Shield, "Physics", true,
+                    "Whether the player stands on it and bumps into it, and things land on it: its colliders. Kept per asset in "
+                    "interactions.json, so every copy of it has them, also the copies a script places.",
+                    summary);
+    if (!sec) return;
+    if (key.empty()) {
+        ui::hint("This model's file is in neither a pack nor the game's folder: its colliders could not be kept.");
+        return;
+    }
+    const float fs = gui::fontSize();
+    auto change = [this, key](const interact::Entry& before, const interact::Entry& after, const std::string& what) {
+        auto* s = m_app->getModule<ScriptModule>();
+        if (!s) return;
+        s->interactions().put(key, after);
+        m_interactDirty = true;
+        m_undo.push({ key + ": " + what,
+                      [this, before, key] {
+                          if (auto* sm = m_app->getModule<ScriptModule>()) {
+                              sm->interactions().put(key, before);
+                              m_interactDirty = true;
+                          }
+                      },
+                      [this, after, key] {
+                          if (auto* sm = m_app->getModule<ScriptModule>()) {
+                              sm->interactions().put(key, after);
+                              m_interactDirty = true;
+                          }
+                      } });
+    };
+    glm::vec3 lo(-0.5f, 0.0f, -0.5f), hi(0.5f, 1.0f, 0.5f);
+    localBounds(*models, item.id, lo, hi);
+    const bool character = !models->boneWorld(item.id).empty();
+    // A new collider part of one form, fitted to the model's box.
+    auto newPart = [&](const interact::Entry& in, interact::BodyForm form) {
+        interact::Shape b;
+        b.kind = interact::ShapeKind::Body;
+        b.name = in.uniqueName(interact::defaultName(b.kind));
+        interact::placeDefault(b, lo, hi, character);
+        if (!character) b.halfSize = glm::max((hi - lo) * 0.5f, glm::vec3(0.01f)); // a tile or a wall: exactly its box, so it is walked on where it shows
+        b.bodyForm = form;
+        if (form == interact::BodyForm::Sphere) b.halfSize = glm::vec3(std::max({ b.halfSize.x, b.halfSize.y, b.halfSize.z }));
+        return b;
+    };
+    if (bodies.empty()) {
+        ui::message(ui::Colour::Info, "Not solid: the player walks through it and things fall through it. Make it solid below: pick the shape that fits.");
+    } else {
+        gui::pushTextWrapPos(0.0f);
+        gui::textDisabled("Solid on every copy of %s. It stays where it is placed: the player walks on it and bumps into it.", key.c_str());
+        gui::popTextWrapPos();
+    }
+    // One click: the whole collider as one part of this form (the parts there were go).
+    ui::fieldLabel(bodies.empty() ? "Make it solid" : "Make it again as");
+    for (const interact::BodyForm f : { interact::BodyForm::Box, interact::BodyForm::Convex, interact::BodyForm::Exact }) {
+        if (f != interact::BodyForm::Box) ui::sameLineIfFits(ui::buttonWidth(formIcon(f), formLabel(f)));
+        if (!ui::button(formIcon(f), formLabel(f), formWhy(f))) continue;
+        interact::Entry next = cur;
+        std::erase_if(next.shapes, [](const interact::Shape& sh) { return sh.kind == interact::ShapeKind::Body; });
+        next.shapes.push_back(newPart(next, f));
+        m_interShape = next.shapes.back().name;
+        m_interShapeOf = item.id;
+        change(cur, next, std::string("solid as ") + formLabel(f));
+        m_status = std::string("Solid: ") + formLabel(f) + " on every copy of " + key + ". Save (Ctrl+S) keeps it.";
+        m_statusUntil = float(gui::time()) + 6.0f;
+        return; // the rows below read the new entry next frame
+    }
+    // More parts: an L of boxes, a table's top and legs, a post's capsule beside a box.
+    ui::fieldLabel("Add a part");
+    for (const interact::BodyForm f : { interact::BodyForm::Box, interact::BodyForm::Sphere, interact::BodyForm::Capsule }) {
+        const std::string label = std::string("+ ") + formLabel(f);
+        if (f != interact::BodyForm::Box) ui::sameLineIfFits(ui::buttonWidth(formIcon(f), label.c_str()));
+        if (!ui::button(formIcon(f), label.c_str(), formWhy(f))) continue;
+        interact::Entry next = cur;
+        next.shapes.push_back(newPart(next, f));
+        m_interShape = next.shapes.back().name;
+        m_interShapeOf = item.id;
+        change(cur, next, std::string("add ") + formLabel(f));
+        return;
+    }
+    if (!bodies.empty()) {
+        ui::sameLineIfFits(ui::buttonWidth(tb::ShieldOff, "Not solid"));
+        if (ui::button(tb::ShieldOff, "Not solid", "Takes every collider part off this asset: the player walks through every copy of it.")) {
+            interact::Entry next = cur;
+            std::erase_if(next.shapes, [](const interact::Shape& sh) { return sh.kind == interact::ShapeKind::Body; });
+            if (m_interShapeOf == item.id) m_interShape.clear();
+            change(cur, next, "not solid");
+            return;
+        }
+    }
+    // Its parts: click one for its handles in the scene (W moves, E turns, R sizes); double-click frames it too.
+    for (const size_t i : bodies) {
+        const interact::Shape& sh = cur.shapes[i];
+        const bool picked = m_interShapeOf == item.id && m_interShape == sh.name;
+        char row[160];
+        const glm::vec3 size = sh.halfSize * 2.0f;
+        if (sh.bodyForm == interact::BodyForm::Convex || sh.bodyForm == interact::BodyForm::Exact)
+            std::snprintf(row, sizeof row, "%s  %s##part%zu", sh.name.c_str(), formLabel(sh.bodyForm), i);
+        else
+            std::snprintf(row, sizeof row, "%s  %s %.2f x %.2f x %.2f m##part%zu", sh.name.c_str(), formLabel(sh.bodyForm), double(size.x), double(size.y), double(size.z), i);
+        ui::icon(formIcon(sh.bodyForm), ui::colour(ui::Colour::Warn, picked ? 1.0f : 0.7f));
+        gui::sameLine();
+        if (gui::selectable(row, picked, gui::SelectableFlags::AllowDoubleClick)) {
+            pickInteractShape(sh.name); // its handles in the scene (gizmoInteractShape)
+            m_interShapeOf = item.id;
+            if (gui::isMouseDoubleClicked(khy::MouseButton::Left)) {
+                frameSelection(); // the camera close on the model and its part
+                m_status = "Editing " + sh.name + ": drag its handles in the scene. W moves, E turns, R sizes it. Ctrl+Z takes a drag back.";
+                m_statusUntil = float(gui::time()) + 8.0f;
+            }
+        }
+        ui::tip("Click: its handles in the scene (W moves, E turns, R sizes). Double-click: the camera goes to it too.");
+        if (!picked) continue;
+        // The picked part's numbers.
+        gui::indent(fs * 1.2f);
+        interact::Entry next = cur;
+        interact::Shape& ns = next.shapes[i];
+        bool edited = false;
+        ui::fieldLabel("Shape");
+        gui::setNextItemWidth(fs * 11.0f);
+        if (gui::beginCombo("##partForm", formLabel(sh.bodyForm))) {
+            for (int f = 0; f < int(interact::BodyForm::Count); ++f) {
+                if (gui::selectable(formLabel(interact::BodyForm(f)), f == int(sh.bodyForm)) && f != int(sh.bodyForm)) {
+                    ns.bodyForm = interact::BodyForm(f);
+                    edited = true;
+                }
+                ui::explain(formLabel(interact::BodyForm(f)), formWhy(interact::BodyForm(f)));
+            }
+            gui::endCombo();
+        }
+        if (sh.bodyForm != interact::BodyForm::Convex && sh.bodyForm != interact::BodyForm::Exact) {
+            ui::fieldLabel("Size (m)");
+            float sz[3] = { size.x, size.y, size.z };
+            gui::setNextItemWidth(-FLT_MIN);
+            if (gui::dragFloat3("##partSize", sz, 0.01f, 0.01f, 500.0f, "%.2f")) {
+                ns.halfSize = glm::max(glm::vec3(sz[0], sz[1], sz[2]) * 0.5f, glm::vec3(0.005f));
+                edited = true;
+            }
+            ui::tip("Width, height and depth in metres (a sphere: its diameter is the largest; a capsule: width and height).");
+            ui::fieldLabel("Middle (m)");
+            float at[3] = { sh.position.x, sh.position.y, sh.position.z };
+            gui::setNextItemWidth(-FLT_MIN);
+            if (gui::dragFloat3("##partAt", at, 0.01f, 0.0f, 0.0f, "%.2f")) {
+                ns.position = glm::vec3(at[0], at[1], at[2]);
+                edited = true;
+            }
+            ui::tip("Where its middle is, in the model's own axes (from the model's origin).");
+        }
+        if (ui::button(tb::Trash, "Remove this part", "Takes this part off: the others stay.")) {
+            next.shapes.erase(next.shapes.begin() + std::ptrdiff_t(i));
+            m_interShape.clear();
+            edited = true;
+        }
+        gui::unindent(fs * 1.2f);
+        if (edited) {
+            change(cur, next, "collider " + sh.name);
+            return;
+        }
+    }
+    // Falling and being pushed: a rigid body, which belongs to a prefab copy.
+    gui::pushTextWrapPos(0.0f);
+    gui::textDisabled("These parts stay put (a floor, a wall, a road). To make it fall and be pushed, give a copy placed in the editor "
+                      "a rigid body: Components > + Add component > Rigid body.");
+    gui::popTextWrapPos();
+    gui::beginDisabled(!m_interactDirty);
+    if (ui::button(tb::DeviceFloppy, "Save colliders", "Writes interactions.json now (Ctrl+S saves it too, with the rest).")) {
+        std::string msg;
+        saveInteractions(&msg);
+        m_status = msg;
+        m_statusUntil = float(gui::time()) + 5.0f;
+    }
+    gui::endDisabled();
+}
 
 void EditorModule::interactInspector(const Item& item) {
     auto* scripts = m_app->getModule<ScriptModule>();

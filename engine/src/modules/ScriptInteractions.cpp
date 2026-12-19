@@ -15,6 +15,7 @@
 #include "khy/DevTools.h"
 #include "khy/Log.h"
 #include "khy/LuaAux.h"
+#include "khy/ModelAsset.h"
 #include "khy/ScriptVM.h"
 #include "khy/modules/CalloutModule.h"
 #include "khy/modules/InteractionModule.h"
@@ -303,6 +304,52 @@ void boxAt(const glm::mat4& world, const glm::vec3& half, glm::vec3& centre, glm
     turn = glm::normalize(glm::quat_cast(axes));
     scaledHalf = glm::max(half * scale, glm::vec3(0.01f));
 }
+
+// A body shape as the physics takes it, for a copy standing at `at` (its model's own data for the convex and exact
+// forms). `local` is what follows the copy when it moves: the shape's own frame, or the copy's for the model's own form.
+void bodyFor(const interact::Shape& s, const glm::mat4& at, const ModelData* data, RigidWorld::BodyDesc& d, glm::mat4& local) {
+    d.motion = RigidWorld::Motion::Kinematic;
+    local = s.local();
+    glm::vec3 half;
+    boxAt(at * local, s.halfSize, d.position, d.rotation, half);
+    switch (s.bodyForm) {
+    case interact::BodyForm::Sphere:
+        d.shape = RigidWorld::Shape::Sphere;
+        d.radius = std::max({ half.x, half.y, half.z });
+        return;
+    case interact::BodyForm::Capsule:
+        d.shape = RigidWorld::Shape::Capsule;
+        d.radius = std::max(half.x, half.z);
+        d.halfHeight = std::max(0.0f, half.y - d.radius);
+        return;
+    case interact::BodyForm::Convex:
+    case interact::BodyForm::Exact: {
+        if (!data || data->meshes.empty()) break; // no model data: its box
+        // The model's own points (or triangles), in its own space with the copy's scale: placed where the copy stands.
+        local = glm::mat4(1.0f);
+        glm::vec3 scale;
+        boxAt(at, glm::vec3(1.0f), d.position, d.rotation, scale);
+        const bool exact = s.bodyForm == interact::BodyForm::Exact;
+        for (const ModelMesh& mesh : data->meshes) {
+            const uint32_t base = uint32_t(d.points.size());
+            for (const ModelVertex& v : mesh.vertices) d.points.push_back(v.position * scale);
+            if (exact)
+                for (uint32_t i : mesh.indices) d.indices.push_back(base + i);
+        }
+        d.shape = exact ? RigidWorld::Shape::Mesh : RigidWorld::Shape::ConvexHull;
+        if ((exact && d.indices.size() >= 3) || (!exact && d.points.size() >= 4)) return;
+        d.points.clear();
+        d.indices.clear();
+        local = s.local();
+        boxAt(at * local, s.halfSize, d.position, d.rotation, half);
+        break;
+    }
+    default:
+        break;
+    }
+    d.shape = RigidWorld::Shape::Box;
+    d.halfExtents = half;
+}
 } // namespace
 
 void ScriptModule::dropAssetBodies() {
@@ -346,14 +393,14 @@ void ScriptModule::syncAssetBodies() {
                 AssetBodies a;
                 a.instance = id;
                 a.at = models->transform(id);
+                const ModelData* data = models->model(models->instanceModel(id));
                 for (const interact::Shape& s : e->shapes) {
                     if (s.kind != interact::ShapeKind::Body) continue;
                     RigidWorld::BodyDesc d;
-                    d.shape = RigidWorld::Shape::Box;
-                    d.motion = RigidWorld::Motion::Kinematic;
-                    boxAt(a.at * s.local(), s.halfSize, d.position, d.rotation, d.halfExtents);
+                    glm::mat4 local;
+                    bodyFor(s, a.at, data, d, local); // a box, a sphere, a capsule, or the model's own convex hull or triangles
                     a.bodies.push_back(world.add(d));
-                    a.local.push_back(s.local());
+                    a.local.push_back(local);
                 }
                 m_assetBodies.push_back(std::move(a));
             }

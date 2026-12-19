@@ -966,6 +966,27 @@ torch with its glow, flame, crackle, the `fire` origin and the `grip`
 socket. `KHY_OPTION_PREFAB=1` (scripts/prefab_show.lua) puts a copy in front of
 the camera and picks its glow light, for a quick look or a picture.
 
+## Physics: make a model solid (colliders)
+
+Click any model (a Synty road tile, a wall, a crate): near the top of the
+Inspector is **Physics**. Its header says *not solid* or *solid, N parts*.
+
+| Part | What it does |
+|---|---|
+| Make it solid | One click: **Box** (its own box: a tile or a wall is walked on exactly where it shows), **Convex (automatic)** (the model's points wrapped in one shape with no dents: rocks, crates, props) or **Exact shape** (its own triangles, dents and holes too: floors, road tiles, ramps, stairs, a wall with a door hole). It replaces the parts there were. |
+| Add a part | **+ Box**, **+ Sphere**, **+ Capsule**: more parts for an L, a table's top and legs, a post. |
+| A part's row | Click: its handles in the scene view (W moves, E turns, R sizes it). Double-click: the camera goes to it too. The picked row shows its **Shape** (change it any time), **Size** and **Middle** in metres, and **Remove this part**. Every change is one undo step. |
+| Not solid | Takes every part off. |
+| Save colliders | Writes `interactions.json` (Ctrl+S does too). |
+
+The parts are kept per asset in `interactions.json` (`"kind": "body"`, with
+`"collider": "sphere" / "capsule" / "convex" / "exact"`; a box writes
+nothing), so every copy has them, also the copies a script places. They
+stay where each copy stands (kinematic): the player walks on them and bumps
+into them. The selected model's parts are drawn as orange wireframes. To
+make a copy fall and be pushed, give an editor-placed copy a rigid body:
+Components > + Add component > Rigid body.
+
 ## Interactions (task 158-6)
 
 What a thing is to the game and where a body meets it, per asset in the
