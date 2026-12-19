@@ -179,8 +179,8 @@ tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 45%,transparen
 .copy.done{color:var(--tip)}
 .code pre{margin:0;padding:14px 16px;overflow:auto;line-height:1.55}
 .code code,.decl pre code{background:none;padding:0;font-size:14px;color:var(--code-text);overflow-wrap:normal;white-space:pre}
-/* the credits page: each credit is prose in a text block, read whole without scrolling sideways */
-.page-credits .code code{white-space:pre-wrap;overflow-wrap:anywhere}
+/* the credits page: each credit is prose in a text block: its comment lines joined and wrapped to the column */
+.page-credits .code code{white-space:normal;overflow-wrap:anywhere}
 .t-k{color:var(--t-k)}.t-s{color:var(--t-s)}.t-c{color:var(--t-c);font-style:italic}.t-n{color:var(--t-n)}.t-f{color:var(--t-f)}.t-ty{color:var(--t-ty)}
 .t-p{color:var(--t-p)}.t-b{color:var(--t-n)}.t-bi{color:var(--t-bi)}.t-v{color:var(--t-v)}.t-a{color:var(--t-a)}.t-t{color:var(--t-k)}
 a.t-api{color:var(--t-api);border-bottom:1px dashed color-mix(in srgb,var(--t-api) 55%,transparent)}
