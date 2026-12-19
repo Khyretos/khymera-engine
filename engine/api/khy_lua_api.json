@@ -16392,15 +16392,15 @@
      "id": "lua:editor.camera",
      "name": "camera",
      "qualified": "editor.camera",
-     "signature": "editor.camera(view?) -> pos, yaw, pitch",
+     "signature": "editor.camera(view?) -> pos, yaw, pitch, look",
      "tip": "Sets or reads the editor's own camera (turning it on); degrees.",
-     "doc": "The free camera the scene view draws from. Fields left out stay as they are; pitch stops short of straight up or down.",
+     "doc": "The free camera the scene view draws from. Fields left out stay as they are; pitch stops short of straight up or down. {pos = Vec, look = Vec} stands it at pos looking at the point look, to frame a spot for a picture (BUILD 19 Dec).",
      "params": [
       {
        "name": "view",
        "type": "table",
        "optional": true,
-       "doc": "{pos = Vec, yaw = degrees (0 looks along -z), pitch = degrees}"
+       "doc": "{pos = Vec, yaw = degrees (0 looks along -z), pitch = degrees}, or {pos = Vec, look = Vec}"
       }
      ],
      "returns": [
@@ -16418,11 +16418,16 @@
        "name": "pitch",
        "type": "number",
        "doc": "Degrees"
+      },
+      {
+       "name": "look",
+       "type": "Vec",
+       "doc": "The point it looks at"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:639"
+      "engine/src/modules/EditorModule.cpp:641"
      ],
      "stability": "stable"
     },
@@ -16449,7 +16454,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:710"
+      "engine/src/modules/EditorModule.cpp:722"
      ],
      "stability": "stable",
      "errors": [
@@ -16473,7 +16478,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:734"
+      "engine/src/modules/EditorModule.cpp:746"
      ],
      "stability": "stable",
      "examples": [
@@ -16506,7 +16511,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:727"
+      "engine/src/modules/EditorModule.cpp:739"
      ],
      "stability": "stable",
      "errors": [
@@ -16541,7 +16546,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:700"
+      "engine/src/modules/EditorModule.cpp:712"
      ],
      "stability": "stable",
      "errors": [
@@ -16862,7 +16867,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:677"
+      "engine/src/modules/EditorModule.cpp:689"
      ],
      "stability": "stable"
     },
@@ -16942,7 +16947,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:717"
+      "engine/src/modules/EditorModule.cpp:729"
      ],
      "stability": "stable"
     },
@@ -17177,7 +17182,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:684"
+      "engine/src/modules/EditorModule.cpp:696"
      ],
      "stability": "stable"
     },
@@ -17198,7 +17203,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:733"
+      "engine/src/modules/EditorModule.cpp:745"
      ],
      "stability": "stable",
      "examples": [
@@ -17347,7 +17352,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:736"
+      "engine/src/modules/EditorModule.cpp:748"
      ],
      "stability": "stable",
      "examples": [
@@ -17374,7 +17379,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:696"
+      "engine/src/modules/EditorModule.cpp:708"
      ],
      "stability": "stable",
      "errors": [
@@ -17492,7 +17497,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:652"
+      "engine/src/modules/EditorModule.cpp:664"
      ],
      "stability": "stable"
     },
@@ -17612,7 +17617,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:732"
+      "engine/src/modules/EditorModule.cpp:744"
      ],
      "stability": "stable",
      "examples": [
@@ -17683,7 +17688,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/EditorModule.cpp:664"
+      "engine/src/modules/EditorModule.cpp:676"
      ],
      "stability": "stable"
     }

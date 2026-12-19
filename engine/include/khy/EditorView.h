@@ -53,6 +53,10 @@ struct FlyCamera {
     // Turns about what it looks at (focus ahead stays put) until it looks along `dir` (the view cube's faces: -x for
     // the view from the right). Straight up or down goes as near as the pitch allows, north (-z) at the top.
     void lookAlong(const glm::vec3& dir);
+    // Stands at `from` and looks at `at` (editor.camera{pos, look}, for proof pictures of a spot): the target is `at`, so a
+    // wheel step after it zooms toward that spot. Pitch stops short of straight up or down. Nothing happens when they are
+    // the same point.
+    void lookFrom(const glm::vec3& from, const glm::vec3& at);
     // How much farther back a "flat" view (a long lens: fovDegrees narrowed to flatDegrees) stands so what it looks at
     // fills the picture as before: focus * (tan(fov/2) / tan(flat/2) - 1). Near orthographic for small flatDegrees.
     static float flatBack(float focus, float fovDegrees, float flatDegrees);

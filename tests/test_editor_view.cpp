@@ -362,3 +362,23 @@ TEST(EditorView, DraggingTheSunRaysEndAimsTheSun) {
     EXPECT_LT(t.z, 0.0f);
     EXPECT_NEAR(glm::length(t), 1.0f, 1e-4f);
 }
+
+// BUILD 19 Dec (proof 47-C3): a terrain cut hole could not be framed for its picture. editor.camera{pos, look} stands the
+// camera at pos looking at the spot, and the spot is its target.
+TEST(EditorView, TheCameraLooksFromAPointAtAnother) {
+    FlyCamera f;
+    f.lookFrom(glm::vec3(10.0f, 20.0f, 10.0f), glm::vec3(0.0f, 0.0f, 0.0f));
+    EXPECT_EQ(f.position, glm::vec3(10.0f, 20.0f, 10.0f));
+    const glm::vec3 want = glm::normalize(glm::vec3(-10.0f, -20.0f, -10.0f));
+    EXPECT_NEAR(glm::dot(f.forward(), want), 1.0f, 1e-4f);
+    const glm::vec3 target = f.position + f.forward() * f.focus;
+    EXPECT_NEAR(glm::length(target), 0.0f, 1e-3f) << "what it looks at is the spot itself";
+    // straight down: as near as the pitch goes, north at the top
+    f.lookFrom(glm::vec3(0.0f, 30.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f));
+    EXPECT_FLOAT_EQ(f.yaw, 0.0f);
+    EXPECT_LT(f.forward().y, -0.99f);
+    // the same point: nothing changes
+    const FlyCamera before = f;
+    f.lookFrom(glm::vec3(1.0f), glm::vec3(1.0f));
+    EXPECT_EQ(f.position, before.position);
+}

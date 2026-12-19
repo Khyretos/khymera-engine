@@ -635,18 +635,30 @@ void EditorModule::bindLua() {
         else lua_pushnil(L);
         return 1;
     });
-    // editor.camera([{pos=, yaw=, pitch=}]) -> pos, yaw, pitch: the editor's own camera (turned on), degrees; what is left out stays.
+    // editor.camera([{pos=, yaw=, pitch=}]) -> pos, yaw, pitch, look: the editor's own camera (turned on), degrees; what is
+    // left out stays. {pos=, look=}: stands at pos and looks at the point look (BUILD 19 Dec: a proof picture of a terrain
+    // cut hole needs the camera on that spot); look also comes back, the point it looks at now.
     vm.registerFunction("editor", "camera", [this](lua_State* L) {
         setFreeCamera(true);
         if (lua_istable(L, 1)) {
             m_fly.position = ScriptVM::fieldVec3(L, 1, "pos", m_fly.position);
-            m_fly.yaw = glm::radians(ScriptVM::fieldNumber(L, 1, "yaw", glm::degrees(m_fly.yaw)));
-            m_fly.pitch = glm::radians(std::clamp(ScriptVM::fieldNumber(L, 1, "pitch", glm::degrees(m_fly.pitch)), -89.0f, 89.0f));
+            lua_getfield(L, 1, "look");
+            const bool aimed = lua_istable(L, -1);
+            lua_pop(L, 1);
+            if (aimed) {
+                const glm::vec3 look = ScriptVM::fieldVec3(L, 1, "look", m_fly.position);
+                if (glm::length(look - m_fly.position) < 1e-4f) return luaL_error(L, "editor.camera: pos and look are the same point");
+                m_fly.lookFrom(m_fly.position, look);
+            } else {
+                m_fly.yaw = glm::radians(ScriptVM::fieldNumber(L, 1, "yaw", glm::degrees(m_fly.yaw)));
+                m_fly.pitch = glm::radians(std::clamp(ScriptVM::fieldNumber(L, 1, "pitch", glm::degrees(m_fly.pitch)), -89.0f, 89.0f));
+            }
         }
         ScriptVM::pushVec3(L, m_fly.position);
         lua_pushnumber(L, double(glm::degrees(m_fly.yaw)));
         lua_pushnumber(L, double(glm::degrees(m_fly.pitch)));
-        return 3;
+        ScriptVM::pushVec3(L, m_fly.position + m_fly.forward() * m_fly.focus);
+        return 4;
     });
     // editor.snap([metres [, degrees]]) -> metres, degrees: the grid step and the turn step (0 metres turns snapping off).
     vm.registerFunction("editor", "snap", [this](lua_State* L) {

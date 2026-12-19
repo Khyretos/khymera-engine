@@ -203,6 +203,10 @@ struct EditorOverrides {
     [[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
 };
 
+// What a group holds, in words for its Inspector line (BUILD 19 Dec: a model and two lamps read "1 model"): every kind
+// it holds, "1 model, 2 lights"; "empty" when it holds nothing.
+std::string groupContentsText(size_t models, size_t lights);
+
 // A placement matrix (translate * turn by yaw, pitch, roll * scale) taken apart.
 PlacedOverride decomposePlacement(const glm::mat4& m);
 glm::mat4 composePlacement(const PlacedOverride& p);

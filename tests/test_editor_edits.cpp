@@ -519,3 +519,11 @@ TEST(EditorEdits, APivotIsNamedByWhereItSitsInTheModelsBox) {
     EXPECT_EQ(khy::pivotSpot(glm::vec3(-0.5f, -1.0f, -0.5f), glm::vec3(0.5f, 0.0f, 0.5f)), "top middle"); // a lamp hanging down
     EXPECT_EQ(khy::pivotSpot(glm::vec3(1.0f, 0.0f, 1.0f), glm::vec3(2.0f, 1.0f, 2.0f)), "outside");
 }
+
+// BUILD 19 Dec (proof 47-A): a group of a mixer model and two lamps read "Group 1 model" in its Inspector.
+TEST(EditorEdits, AGroupSaysEveryKindItHolds) {
+    EXPECT_EQ(khy::groupContentsText(1, 2), "1 model, 2 lights");
+    EXPECT_EQ(khy::groupContentsText(3, 0), "3 models");
+    EXPECT_EQ(khy::groupContentsText(0, 1), "1 light");
+    EXPECT_EQ(khy::groupContentsText(0, 0), "empty");
+}

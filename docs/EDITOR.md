@@ -2876,7 +2876,7 @@ open its pause menu); **Play** in the editor gives the pad back to the game.
 
 | Button | Does | Lua |
 |---|---|---|
-| Left stick / right stick | fly / look (L3 held: four times faster); LT / RT down / up | `editor.camera{pos=, yaw=, pitch=}` |
+| Left stick / right stick | fly / look (L3 held: four times faster); LT / RT down / up | `editor.camera{pos=, yaw=, pitch=}` (or `{pos=, look=}`: look at a point) |
 | A | picks what the crosshair points at | `editor.select(inst)`, `editor.selected()` |
 | Y | places the browser's model at the crosshair, on the surface, snapped; it is picked | `editor.placeHere([asset])`, `editor.add(asset, pos, yaw)` |
 | D-pad Left / Right (nothing picked) | chooses the model Y places (RB: a pack at a time) | `editor.model(name or 1 / -1 [, byPack])` |

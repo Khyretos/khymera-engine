@@ -14,11 +14,12 @@ editor = {}
 ---@return string why Why not (only with nil)
 function editor.add(asset, pos, yaw) end
 
---- The free camera the scene view draws from. Fields left out stay as they are; pitch stops short of straight up or down.
----@param view? table {pos = Vec, yaw = degrees (0 looks along -z), pitch = degrees}
+--- The free camera the scene view draws from. Fields left out stay as they are; pitch stops short of straight up or down. {pos = Vec, look = Vec} stands it at pos looking at the point look, to frame a spot for a picture (BUILD 19 Dec).
+---@param view? table {pos = Vec, yaw = degrees (0 looks along -z), pitch = degrees}, or {pos = Vec, look = Vec}
 ---@return Vec pos Where it is
 ---@return number yaw Degrees
 ---@return number pitch Degrees
+---@return Vec look The point it looks at
 function editor.camera(view) end
 
 --- A model placed in the editor is removed (Save forgets it); one a script makes is hidden (kept by Save); one the game's C++ makes is hidden until the game stops. One undo step.

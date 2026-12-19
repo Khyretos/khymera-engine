@@ -439,6 +439,18 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     return true;
 }
 
+std::string groupContentsText(size_t models, size_t lights) {
+    std::string out;
+    auto add = [&](size_t n, const char* one, const char* many) {
+        if (n == 0) return;
+        if (!out.empty()) out += ", ";
+        out += std::to_string(n) + " " + (n == 1 ? one : many);
+    };
+    add(models, "model", "models");
+    add(lights, "light", "lights");
+    return out.empty() ? std::string("empty") : out;
+}
+
 PlacedOverride decomposePlacement(const glm::mat4& m) {
     PlacedOverride p;
     p.position = glm::vec3(m[3]);

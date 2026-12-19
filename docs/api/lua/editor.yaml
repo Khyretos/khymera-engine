@@ -197,12 +197,13 @@ functions:
   returns: [{name: inst, type: InstanceId, doc: "The picked model, or nil"}]
 - name: camera
   tip: Sets or reads the editor's own camera (turning it on); degrees.
-  doc: The free camera the scene view draws from. Fields left out stay as they are; pitch stops short of straight up or down.
-  params: [{name: view, type: table, optional: true, doc: "{pos = Vec, yaw = degrees (0 looks along -z), pitch = degrees}"}]
+  doc: The free camera the scene view draws from. Fields left out stay as they are; pitch stops short of straight up or down. {pos = Vec, look = Vec} stands it at pos looking at the point look, to frame a spot for a picture (BUILD 19 Dec).
+  params: [{name: view, type: table, optional: true, doc: "{pos = Vec, yaw = degrees (0 looks along -z), pitch = degrees}, or {pos = Vec, look = Vec}"}]
   returns:
   - {name: pos, type: Vec, doc: "Where it is"}
   - {name: yaw, type: number, doc: "Degrees"}
   - {name: pitch, type: number, doc: "Degrees"}
+  - {name: look, type: Vec, doc: "The point it looks at"}
 - name: snap
   tip: Sets or reads the grid step and the turn step; 0 metres turns snapping off.
   doc: The steps that dragging, dropping, placing and the controller's D-pad move and turn by (Preferences > Snap).

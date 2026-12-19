@@ -8,6 +8,7 @@
 
 #include "khy/Isolation.h"
 #include "khy/BuildCommit.h"
+#include "khy/EditorEdits.h"
 #include "khy/modules/EditorModule.h"
 #include "khy/modules/GameShellModule.h"
 #include "khy/RuleBook.h"
@@ -5166,7 +5167,12 @@ void EditorModule::groupInspector() {
         gui::textDisabled("No scripts module: groups need one.");
         return;
     }
-    const size_t count = models->inGroup(gp).size();
+    // Every kind it holds (BUILD 19 Dec: a model and two lamps read "1 model"), groups inside it included.
+    size_t modelCount = 0, lightCount = 0;
+    for (const Item& it : groupMembers(gp)) {
+        if (it.kind == Item::Kind::Model) ++modelCount;
+        else if (it.kind == Item::Kind::Light) ++lightCount;
+    }
     const std::string id = groupId(gp);
     const EditorOverrides::GroupInfo info = scripts->placedGroupInfo()[gp];
     const auto own = groupIconByName(info.icon);
@@ -5189,7 +5195,7 @@ void EditorModule::groupInspector() {
     ui::explain(shortName.c_str(), "The group's name. Double-click these words (or Rename below) for a new one: everything in it moves along.");
     idAtRight(id.substr(0, 8) + "...", "The group's id: " + id + ". Made once, it stays when the group is renamed.", "Copy the group's id (16 hex digits).", id);
     ui::hint("A group of your own: models filed together. Drag a model onto it in the Scene tree to put it in.");
-    const std::string summary = std::to_string(count) + (count == 1 ? " model" : " models");
+    const std::string summary = groupContentsText(modelCount, lightCount);
     if (ui::section(tb::Folder, "Group", true, "This group's name, icon and script.", summary.c_str())) {
         ui::fieldLabel("Name");
         if (ui::button(tb::Pencil, "Rename", "A new name for the group, typed in the Scene tree: everything in it moves along. One undo step."))
