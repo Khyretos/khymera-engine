@@ -3138,8 +3138,13 @@ void ScriptModule::buildDrawLists(float dt, const std::function<void(const char*
                     (pb.list == 0 ? held : pb.list == 1 ? loose : pb.list == 2 ? glass : rest) += 1;
                     verts += pb.indices;
                 }
-                log::get("scripts")->info("piece stats: last 60 frames: {:.1f} buckets and {:.0f} vertices re-uploaded a frame (max {}); now {} buckets (held {}, loose {}, rest {}, glass {}), {} indices",
-                                          double(sumBuckets) / 60.0, double(sumVertices) / 60.0, maxVertices, m_pieces.size(), held, loose, rest, glass, verts);
+                // G450: the live loose pieces against the cap (settings performance.maxLivePieces: 250 on the phone target), so a
+                // proof run reads "live pieces <= cap" from the log.
+                const RigidBreakables* rb = m_rigidBreakables ? &m_rigidBreakables->rigid() : nullptr;
+                log::get("scripts")->info("piece stats: last 60 frames: {:.1f} buckets and {:.0f} vertices re-uploaded a frame (max {}); now {} buckets (held {}, loose {}, rest {}, glass {}), {} indices; "
+                                          "live pieces {} of cap {}",
+                                          double(sumBuckets) / 60.0, double(sumVertices) / 60.0, maxVertices, m_pieces.size(), held, loose, rest, glass, verts,
+                                          rb ? rb->debrisCount() : size_t(0), rb ? rb->maxDebris : size_t(0));
                 sumBuckets = sumVertices = maxVertices = 0;
             }
         }
