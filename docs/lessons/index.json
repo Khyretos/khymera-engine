@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 185
+   "count": 191
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 689,
+ "count": 695,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1437,6 +1437,7 @@
    "editor/a-hidden-group-shows-no-handles",
    "editor/a-made-land-shows-its-maker-and-its-settings",
    "editor/a-model-is-made-solid-from-its-inspector",
+   "editor/a-model-is-picked-by-its-triangles-not-its-box",
    "editor/a-new-editor-save-goes-through-the-write-guard",
    "editor/a-panels-scroll-bar-sits-on-its-edge",
    "editor/a-paused-edit-is-drawn-at-once",
@@ -1474,11 +1475,18 @@
    "editor/a-breakable-moved-into-the-scene-hands-its-id-over",
    "editor/breakables-move-into-the-scene-as-wreck-files"
   ],
+  "G914": [
+   "editor/dont-save-writes-nothing-and-a-faulty-file-is-never-overwritten",
+   "editor/esc-closes-the-whole-menu-chain"
+  ],
   "G917": [
    "editor/a-click-on-the-ground-picks-the-terrain-row"
   ],
   "G921": [
    "editor/a-dragged-asset-shows-its-ghost-box-and-place-names-it"
+  ],
+  "G922": [
+   "editor/a-double-click-opens-the-collider-editor-when-colliders-show"
   ],
   "G923": [
    "editor/h-isolates-the-picked-things-in-the-view",
@@ -1486,6 +1494,8 @@
    "editor/the-plans-button-is-named-and-a-house-menu-leads-to-it"
   ],
   "G924": [
+   "editor/dont-save-writes-nothing-and-a-faulty-file-is-never-overwritten",
+   "editor/overlapping-props-ease-apart-the-shallow-way",
    "editor/the-settle-check-finds-props-placed-into-each-other"
   ],
   "G925": [
@@ -1508,6 +1518,9 @@
   ],
   "G934": [
    "editor/blockout-extrudes-snaps-to-pieces-and-bakes-into-the-scene"
+  ],
+  "G935": [
+   "editor/every-default-panel-reads-on-a-1080p-screen"
   ],
   "M2": [
    "feel/game-vision"
@@ -8466,6 +8479,34 @@
    "words": 56
   },
   {
+   "id": "editor/a-double-click-opens-the-collider-editor-when-colliders-show",
+   "title": "A double-click opens the collider editor when colliders show; the menu names it",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G922"
+   ],
+   "tags": [
+    "editor",
+    "physics",
+    "colliders",
+    "discoverability"
+   ],
+   "what": "The Physics section could make a model solid and edit its parts, but nothing in the scene view led there: a double-click on a model always opened the Assets view, and the right-click menu had no collider entry. Kees: \"These should be easy to do... I just have no indication of how to do that.\"",
+   "why": "Kees 19 Dec 16:24 NL: click, Inspector, make physical, and a double-click collider editor.",
+   "how": "EditorModule::editColliders picks the collider part under the click (its box hit in the part's own space), opens the Inspector and reveals Physics; a model with none says how to make it solid. Double-click calls it while colliders are shown (else the Assets view, as before); right-click > Edit colliders always does.",
+   "purpose": "From the scene view, one obvious step reaches a model's colliders and their handles.",
+   "source": "EDITOR, Kees 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorInteractUi.cpp",
+    "engine/src/modules/EditorViewport.cpp"
+   ],
+   "path": "editor/a-double-click-opens-the-collider-editor-when-colliders-show.md",
+   "words": 10
+  },
+  {
    "id": "editor/a-dragged-asset-shows-its-ghost-box-and-place-names-it",
    "title": "A dragged asset shows its ghost box, and Place names the picked model",
    "area": "editor",
@@ -8886,6 +8927,35 @@
    ],
    "path": "editor/a-model-is-made-solid-from-its-inspector.md",
    "words": 18
+  },
+  {
+   "id": "editor/a-model-is-picked-by-its-triangles-not-its-box",
+   "title": "A model is picked by its triangles, not its box",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "picking",
+    "models",
+    "skinning"
+   ],
+   "what": "Tester on 5f6dd2289: a right-click on the grass behind the player gave Player #1. pickAt picked models by their boxes (both buttons), and a character's box reaches past its arms and legs.",
+   "why": "Kees's rule: everything selectable, what you click is what you get (coordinator 19 Dec 18:19Z).",
+   "how": "ModelModule::rayHit takes the ray into the model's space and tests its triangles (Picking rayTriangle), a skinned part posed by boneWorld x inverseBind. pickAt tests models nearest box first; the hover outline stops at the first hit, a click or Tab tests all for the Tab list. No triangles: the box.",
+   "purpose": "A click picks the thing drawn under the mouse, not one whose box happens to cover it.",
+   "source": "EDITOR, BUILD click recheck 19 Dec",
+   "proof": [
+    "engine/src/modules/ModelModule.cpp",
+    "engine/src/modules/EditorViewport.cpp",
+    "tests/test_picking.cpp"
+   ],
+   "path": "editor/a-model-is-picked-by-its-triangles-not-its-box.md",
+   "words": 32
   },
   {
    "id": "editor/a-moved-game-area-is-presented-not-left-black",
@@ -10270,6 +10340,38 @@
    "words": 21
   },
   {
+   "id": "editor/dont-save-writes-nothing-and-a-faulty-file-is-never-overwritten",
+   "title": "Don't Save writes nothing, and a file with a fault is never saved over",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G924",
+    "G914"
+   ],
+   "tags": [
+    "editor",
+    "scenes",
+    "saving",
+    "physics"
+   ],
+   "what": "Shadow desktop on 5f6dd2289: after Don't Save on a scene tab switch, editor_placed.json already held the unsaved script tile change; \"collider\": \"blob\" in interactions.json made every model \"not solid\" with no word, and Save colliders would have written over the file; Cancel was cut off in Open another project.",
+   "why": "Coordinator relay of the shadow-desktop click results, 19 Dec (Scenes 3, Physics 8, row 33).",
+   "how": "Opening a scene writes only the scene name (ScriptModule::rememberOpenScene), Don't Save undoes back to the save (UndoStack::revertToSaved); a fault in interactions.json is logged as an error once and shown in Physics, and Table::save refuses to overwrite it; ask buttons wrap; Projects hides a filtered-out pick and asks while an editor it started is still starting.",
+   "purpose": "Don't Save means nothing reaches the disk, a typo in a data file never costs the file, and every ask's buttons can be clicked.",
+   "source": "EDITOR, shadow desktop 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorScenesUi.cpp",
+    "engine/src/Interactions.cpp",
+    "engine/src/modules/EditorProjectsUi.cpp",
+    "tests/test_editor_edits.cpp",
+    "tests/test_interactions.cpp"
+   ],
+   "path": "editor/dont-save-writes-nothing-and-a-faulty-file-is-never-overwritten.md",
+   "words": 14
+  },
+  {
    "id": "editor/drag-the-sun-rays-knob-to-aim-the-sun",
    "title": "Drag the sun ray's knob in the view to aim the sun",
    "area": "editor",
@@ -10367,6 +10469,34 @@
    "purpose": "Every page in the UI view leads to the text it is made from.",
    "path": "editor/engine-made-pages-show-their-cpp-source.md",
    "words": 38
+  },
+  {
+   "id": "editor/esc-closes-the-whole-menu-chain",
+   "title": "Esc closes the whole menu chain, not only its last submenu",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G914"
+   ],
+   "tags": [
+    "editor",
+    "menus",
+    "input"
+   ],
+   "what": "Tester on 5f6dd2289 (row 36): Esc in File > Open Scene > The yard closed only the last submenu; the mouse still over its parent row opened it again at once, so the menu stayed and the next click hit Analyze Project.",
+   "why": "Usability log row 36 recheck, LIST G914 leftovers.",
+   "how": "DebugUi closes every non-modal popup down to the first modal ask (ClosePopupToLevel). Also: Convex/Exact clicked again on a part of that form makes no empty undo step; the Assets grid shows each tile's pack under its name.",
+   "purpose": "One Esc gets out of any menu, undo never has a step that changes nothing, same-named tiles read apart.",
+   "source": "EDITOR, tester 19 Dec",
+   "proof": [
+    "engine/src/backends/imgui/DebugUi.cpp",
+    "engine/src/modules/EditorInteractUi.cpp",
+    "engine/src/modules/EditorBuilderUi.cpp"
+   ],
+   "path": "editor/esc-closes-the-whole-menu-chain.md",
+   "words": 15
   },
   {
    "id": "editor/events-graph-who-runs-who-listens",
@@ -10486,6 +10616,34 @@
    ],
    "path": "editor/every-control-has-a-tooltip.md",
    "words": 311
+  },
+  {
+   "id": "editor/every-default-panel-reads-on-a-1080p-screen",
+   "title": "Every default panel reads on a 1080p screen, and a test holds it there",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G935"
+   ],
+   "tags": [
+    "editor",
+    "layout",
+    "panels"
+   ],
+   "what": "Nothing checked the default layout on a generic 1920 x 1080 monitor. An old layout's 5% share made the inspector 255 px there, too narrow for a name and three numbers; the side panels' narrowest (15 font sizes) was the only floor.",
+   "why": "Kees 19 Dec: a generic 1920 x 1080 monitor must be fully supported (LIST G935, HIGH).",
+   "how": "The inspector's narrowest is 21 font sizes. editor::defaultLayoutRooms works out where each default panel lands, panelNeeds says what each needs, unreadablePanels names the ones short of it; a test runs 1080p at 80-150% text with default and extreme shares, and the editor logs a warning when a window leaves a panel too small.",
+   "purpose": "A 1080p user gets a readable editor after Reset Layout and with an old layout, and a change that breaks that fails a test.",
+   "source": "EDITOR, LIST G935",
+   "proof": [
+    "engine/src/EditorShell.cpp",
+    "engine/src/modules/EditorModule.cpp",
+    "tests/test_editor_shell.cpp"
+   ],
+   "path": "editor/every-default-panel-reads-on-a-1080p-screen.md",
+   "words": 41
   },
   {
    "id": "editor/every-demo-opens-in-the-editor",
@@ -11686,6 +11844,34 @@
    "purpose": "The Save badge only says something when there is something to save, as in other editors where opening a file is no change.",
    "path": "editor/opening-a-level-is-no-unsaved-change.md",
    "words": 26
+  },
+  {
+   "id": "editor/overlapping-props-ease-apart-the-shallow-way",
+   "title": "Overlapping props ease apart the shallow way, in one undo step",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G924"
+   ],
+   "tags": [
+    "editor",
+    "physics",
+    "placement"
+   ],
+   "what": "Find overlapping things only named props placed into each other; each had to be dragged apart by hand, or it burst out on Play. Kees asked for a gentle settle of overlapping props.",
+   "why": "Kees 19 Dec 16:24 NL: he builds the KD level himself and wants overlapping props settled gently.",
+   "how": "pushApart finds the separating axis two boxes go into each other least and pushes along it by that depth plus 5 mm; easeApart runs rounds of those, fixed boxes holding still, two moving ones taking half each, a breakable's pieces as one. Right-click > Ease overlapping things apart (scene.easeApart) moves each row through its gizmo target, one undo step. A copy the editor placed with a rigid body is kinematic while editing, so the settle check missed it: ScriptModule::prefabCopyOfBody says it falls, and it moves as its model row (what Save keeps).",
+   "purpose": "A level with props sunk into floors or each other is made calm in one click, and Play no longer throws them about.",
+   "source": "EDITOR, Kees 19 Dec",
+   "proof": [
+    "engine/src/EditorEdits.cpp",
+    "engine/src/modules/EditorViewport.cpp",
+    "tests/test_editor_edits.cpp"
+   ],
+   "path": "editor/overlapping-props-ease-apart-the-shallow-way.md",
+   "words": 12
   },
   {
    "id": "editor/panel-menu-on-a-bottom-group-ran-off-screen",

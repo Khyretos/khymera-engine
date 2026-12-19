@@ -58,7 +58,9 @@ function audio.event(name, opts) end
 function audio.impact(pos, material, intensity) end
 
 --- Contact sounds by the energy of the blow: byEnergy, quietJoules, fullJoules, pitchMass, pitchLow, pitchHigh,
---- perMaterial, bodyCooldown, threshold, maxPerFrame, pairCooldown. Fields left out keep their value.
+--- perMaterial, bodyCooldown, threshold, maxPerFrame, pairCooldown. Breakables coming apart: breakSounds (on/off),
+--- maxBreaks (a frame). The volume of each kind of destruction sound, 0 (off) to 2, 1 = as recorded: impactVolume,
+--- crumbleVolume, glassVolume, gunfireVolume, explosionVolume. Fields left out keep their value.
 ---@param settings table the values to change; omit to read
 ---@return table values the settings now
 function audio.impacts(settings) end
