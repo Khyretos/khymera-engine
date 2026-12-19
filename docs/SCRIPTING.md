@@ -575,6 +575,12 @@ hook.Add("DataChanged", "shop", function(name) if name == "balance" then shop.re
 - `{"x": 1, "y": 2, "z": 3}` (those three numbers only) is a `Vec`; `[...]` is a list; `"// ..."` keys are notes for
   people (not in the table; `data.save` keeps them in the file).
 - A new round (`khy.restart`, every script loading again) reads the files afresh.
+- The editor shows every value of a data file as a row (Inspector with nothing picked > Game data): a change is saved
+  in the file at once, Ctrl+Z puts it back, and History keeps the file as it was. An optional
+  `data/<name>.schema.json` gives rows their words, ranges and pickers, by JSON pointer with `*` for any list item:
+  `{ "/tools/*/price": { "label": "Price", "min": 0, "max": 500 }, "/tools/*/model": { "kind": "model" } }`
+  (also `tip`, `unit`, `choices`, `default`, and `kind` `colour`, `angle` or `texture`). A `"// price"` note beside
+  `"price"` is that row's tip. KHY_OPTION_EDITOR_DATA=off hides the section.
 - `data.save(name)` writes the loaded table back; `data.list()` names every file; `data.exists(name)` asks first.
 - `tune.*` stays for single numbers a script declares; `data.*` is for lists, text, Vecs and tables in tables.
 

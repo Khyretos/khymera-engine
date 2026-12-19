@@ -1,10 +1,12 @@
 // Game data files (khy/GameData.h) and data.* for Lua (khy/ScriptGameData.h): load, save, list, live updates in place.
 
 #include "TestEnv.h"
+#include "khy/EditorData.h"
 #include "khy/GameData.h"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -77,6 +79,75 @@ TEST(GameData, LoadListSaveAndSeeChanges) {
     ASSERT_TRUE(store.load("kd/town", j));
     EXPECT_EQ(j["streets"], 5);
     EXPECT_EQ(store.fileOf("kd/town").extension(), ".yml") << "kept in its own format";
+}
+
+// The editor's Game data panel (khy/EditorData.h): every value a row, the schema's words and ranges, a change written
+// to the file at once (History first), and the game's watch sees it.
+TEST(GameData, EditorRowsEditTheFile) {
+    const fs::path game = freshGame("khy_gamedata_editor_");
+    const fs::path file = game / "data" / "balance.json";
+    write(file, R"({ "// what": "KD's numbers", "cart": { "spot": { "x": 1, "y": 2, "z": 3 }, "slow": 0.8, "// slow": "Speed when full" },
+                     "tools": [ { "id": "claw", "price": 12, "model": "claw.glb", "hand": "left" }, { "id": "sledge", "price": 40 } ],
+                     "on": true })");
+    write(game / "data" / "balance.schema.json", R"({ "/tools/*/price": { "label": "Price", "min": 0, "max": 500, "unit": "$", "default": 10 },
+                                                     "/tools/*/model": { "kind": "model" },
+                                                     "/tools/*/hand": { "choices": ["left", "right"] } })");
+    GameData store;
+    store.setFolder(game);
+    EXPECT_EQ(store.list(), std::vector<std::string>{ "balance" }) << "the schema is not a data file";
+    nlohmann::json seen;
+    ASSERT_TRUE(store.load("balance", seen)); // the game has it loaded
+
+    editor::DataEditor ed;
+    int kept = 0;
+    ed.beforeFirstWrite = [&](const fs::path& f) {
+        ++kept;
+        EXPECT_EQ(f.filename().string(), "balance.json");
+    };
+    ASSERT_TRUE(ed.open(store, "balance"));
+    EXPECT_EQ(editor::DataEditor::schemaKey("/tools/12/price"), "/tools/*/price");
+    std::vector<editor::Prop> rows = ed.props();
+    auto row = [&](const std::string& section, const std::string& name) -> editor::Prop* {
+        const auto it = std::find_if(rows.begin(), rows.end(), [&](const editor::Prop& p) { return p.section == section && p.name == name; });
+        return it == rows.end() ? nullptr : &*it;
+    };
+    ASSERT_NE(row("balance", "on"), nullptr);
+    EXPECT_EQ(row("balance", "on")->kind, editor::PropKind::Bool);
+    EXPECT_EQ(row("balance", "// what"), nullptr) << "notes are not rows";
+    ASSERT_NE(row("balance > cart", "spot"), nullptr);
+    EXPECT_EQ(row("balance > cart", "spot")->kind, editor::PropKind::Vec3);
+    ASSERT_NE(row("balance > cart", "slow"), nullptr);
+    EXPECT_EQ(row("balance > cart", "slow")->tip, "Speed when full") << "a \"// key\" note is its row's tip";
+    editor::Prop* price = row("balance > tools > claw", "Price");
+    ASSERT_NE(price, nullptr) << "a list item by its id, a value by the schema's label";
+    EXPECT_EQ(price->kind, editor::PropKind::Int);
+    EXPECT_FLOAT_EQ(price->max, 500.0f);
+    EXPECT_EQ(price->unit, "$");
+    EXPECT_TRUE(price->reset.has_value());
+    ASSERT_NE(row("balance > tools > claw", "model"), nullptr);
+    EXPECT_EQ(row("balance > tools > claw", "model")->drop, "KHY_MODEL");
+    ASSERT_NE(row("balance > tools > claw", "hand"), nullptr);
+    EXPECT_EQ(row("balance > tools > claw", "hand")->choices.size(), 2u);
+    ASSERT_NE(row("balance > tools > sledge", "Price"), nullptr);
+
+    price->set(editor::PropValue(15));
+    row("balance > cart", "slow")->set(editor::PropValue(0.5f));
+    EXPECT_EQ(kept, 1) << "History keeps the file once, before the first change";
+    EXPECT_TRUE(ed.lastError().empty()) << ed.lastError();
+    EXPECT_EQ(std::get<int>(price->get()), 15);
+    EXPECT_EQ(store.changed(), std::vector<std::string>{ "balance" }) << "the game's watch sees the panel's change";
+    nlohmann::json j;
+    ASSERT_TRUE(store.load("balance", j));
+    EXPECT_EQ(j["tools"][0]["price"], 15);
+    EXPECT_DOUBLE_EQ(j["cart"]["slow"].get<double>(), 0.5) << "0.5, not 0.5000000x";
+    EXPECT_EQ(j.value("// what", ""), "KD's numbers") << "the notes stay";
+
+    EXPECT_FALSE(ed.refresh()) << "its own write is not a change to read again";
+    writeLater(file, R"({ "on": false })");
+    EXPECT_TRUE(ed.refresh());
+    rows = ed.props();
+    ASSERT_EQ(rows.size(), 1u);
+    EXPECT_FALSE(std::get<bool>(rows[0].get()));
 }
 
 #if KHY_ENABLE_LUA

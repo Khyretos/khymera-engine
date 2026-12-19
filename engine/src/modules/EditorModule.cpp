@@ -1663,6 +1663,7 @@ void EditorModule::inspectorPanel() {
         groupInspector();
     } else if (!m_hasSelection) {
         gameSettingsInspector();
+        gameDataInspector();
     } else {
         const std::string title = selectedTitle(); // the mood row follows a mood switch
         // The top (Kees 2026-11-25): its name, editable by double-click or F2, with its ID small beside it and a copy

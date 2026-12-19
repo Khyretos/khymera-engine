@@ -42,6 +42,7 @@ set(ENGINE_SOURCES
     src/VideoRecord.cpp
     src/FpsCounter.cpp
     src/EditorProps.cpp
+    src/EditorData.cpp
     src/EditorView.cpp
     src/EditorWatch.cpp
     src/EditorAnim.cpp

@@ -1180,6 +1180,60 @@ void EditorModule::gameSettingsInspector() {
     ui::endSection();
 }
 
+// The game's data files (data.*, khy/GameData.h): its tools, vehicles, prices... as rows, one file at a time, edited in
+// place. A change is written to the file at once (History keeps the file as it was before the first one) and the
+// running game's data.load table takes it in; Ctrl+Z puts it back. KHY_OPTION_EDITOR_DATA=off hides the section.
+void EditorModule::gameDataInspector() {
+    if (const char* off = std::getenv("KHY_OPTION_EDITOR_DATA"); off && std::string(off) == "off") return;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    GameData* store = scripts ? scripts->gameData() : nullptr;
+    if (!store) return;
+    const std::vector<std::string> names = store->list();
+    char summary[32];
+    std::snprintf(summary, sizeof summary, "%zu %s", names.size(), names.size() == 1 ? "file" : "files");
+    if (!ui::section(tb::FileDatabase, "Game data", true,
+                     "The game's content in its data/ files (tools, vehicles, prices, levels...), which scripts read with "
+                     "data.load. A change is saved in the file at once and the running game takes it in.",
+                     summary))
+        return;
+    if (names.empty()) {
+        ui::emptyState(tb::FileDatabase, "No data files yet",
+                       "A game keeps its content in data/<name>.json (or .yml) and a script reads it with "
+                       "data.load(\"<name>\"). Each value then shows here to change without code.");
+        ui::endSection();
+        return;
+    }
+    if (m_dataPick.empty() || std::find(names.begin(), names.end(), m_dataPick) == names.end()) m_dataPick = names.front();
+    gui::setNextItemWidth(-1.0f);
+    if (gui::beginCombo("##datafile", m_dataPick.c_str())) {
+        for (const std::string& n : names)
+            if (gui::selectable(n.c_str(), n == m_dataPick)) m_dataPick = n;
+        gui::endCombo();
+    }
+    ui::explain("Data file", "Which file of the game's data/ folder to show.");
+    if (m_dataEditor.name() != m_dataPick) {
+        m_dataProps.clear();
+        const std::filesystem::path folder = scripts->projectFolder();
+        m_dataEditor.beforeFirstWrite = [folder](const std::filesystem::path& file) {
+            std::error_code ec;
+            const std::string rel = std::filesystem::relative(file, folder, ec).generic_string();
+            if (!ec && !rel.empty() && rel.rfind("..", 0) != 0) project::snapshots::keep(folder, rel, "before a Game data change");
+        };
+        std::string why;
+        if (m_dataEditor.open(*store, m_dataPick, &why)) m_dataProps = m_dataEditor.props();
+        else m_status = "Game data: " + why;
+    } else if (m_dataEditor.refresh()) {
+        m_dataProps = m_dataEditor.props(); // changed on disk (a text editor, the game's own data.save)
+    }
+    if (m_dataProps.empty()) {
+        ui::emptyState(tb::FileDatabase, "Nothing to change here", "This file has no values yet, or could not be read.");
+    } else {
+        propertyGrid(m_dataProps, "data/" + m_dataPick);
+    }
+    if (const std::string error = m_dataEditor.lastError(); !error.empty()) m_status = "Game data not saved: " + error;
+    ui::endSection();
+}
+
 bool EditorModule::propertyGrid(const std::vector<Prop>& list, const std::string& what) {
     bool changedAny = false;
     for (const auto& [section, rows] : editor::sections(list)) {

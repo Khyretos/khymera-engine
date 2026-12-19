@@ -5,6 +5,7 @@
 #include "khy/Blueprint.h"
 #include "khy/InputEvent.h"
 #include "khy/InputKeys.h"
+#include "khy/EditorData.h"
 #include "khy/EditorEdits.h"
 #include "khy/EditorProps.h"
 #include "khy/EditorShell.h"
@@ -621,6 +622,7 @@ private:
     void graphBlockPinsUi(GraphViewState& g);  // the pins of the opened own block: add, rename, retype, delete
     void groupInspector(); // a group of one's own picked in the Scene tree: name, icon, id, script (158-40u)
     void gameSettingsInspector(); // the inspector with nothing picked: the game and its settings (tune.*, gap G6)
+    void gameDataInspector();     // under it: the game's data/ files (data.*) as rows, one file at a time
     GraphViewState& graphView() const;
     void animationPanel();
     void applyTallPanel();
@@ -997,6 +999,9 @@ private:
     std::string m_propFought;        // a property the running game set back: its row says so (b56 sweep: the camera)
     bool m_moodEdited = false;       // the mood changed since the last save
     std::string m_status;            // the last save's result, shown in the menu bar
+    editor::DataEditor m_dataEditor;       // the Game data section's open file (khy/EditorData.h)
+    std::vector<editor::Prop> m_dataProps; // its rows, made again when the file opens or is read again
+    std::string m_dataPick;                // the data file picked there ("" none yet: the first)
     float m_statusUntil = 0.0f;
     // The frame a panel's canvas (State Machine, Graph, Builder) last had the mouse or focus: F then fits that canvas
     // instead of flying the scene camera to the pick (pass 2026-11-29: the scene view took every F).
