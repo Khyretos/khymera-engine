@@ -502,7 +502,7 @@ void EditorModule::soundGraphPanel() {
         ui::tip("Each kind of hit a game's impact.hit uses: the camera's shake and kick, the hit-stop and speed lines, at "
                 "force 1. A script's impact.define sets them too (the last one wins).");
         for (auto& [name, k] : feel.kinds) {
-            if (!gui::treeNode(name.c_str())) continue;
+            if (!gui::treeNode(name.c_str())) continue; // a section, not a tree list
             gui::pushId(name.c_str());
             gui::sliderFloat("Shake", &k.shake, 0.0f, 1.0f, "%.2f");
             gui::sliderFloat("Shake seconds", &k.shakeSeconds, 0.02f, 2.0f, "%.2f s");

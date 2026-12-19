@@ -137,7 +137,7 @@ void EditorModule::voxelsPanel() {
             if (remesh) vox->remesh(w, mo);
             // The recipe: changed here, made again with Regenerate.
             voxel::Recipe& r = w.recipe;
-            const bool recipeOpen = gui::treeNode("Recipe");
+            const bool recipeOpen = gui::treeNode("Recipe"); // a section, not a tree list
             ui::tip("How the world is made: cell size, seed, caves, ledges, hills, edges, layers. Change, then Regenerate.");
             if (recipeOpen) {
                 bool edited = false;
@@ -207,7 +207,7 @@ void EditorModule::voxelsPanel() {
                 ui::tip("Make the world again from the recipe alone: the digs and builds are gone.");
                 gui::treePop();
             }
-            const bool materialsOpen = gui::treeNode("Materials");
+            const bool materialsOpen = gui::treeNode("Materials"); // a section, not a tree list
             ui::tip("The world's materials: colour, sharp or smooth, and the sound they make.");
             if (materialsOpen) {
                 for (size_t i = 0; i < r.materials.size(); ++i) {

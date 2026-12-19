@@ -1848,7 +1848,7 @@ void ShowcaseModule::renderUi() {
         if (P::button("Save bindings")) m_status = m_input->save() ? "Bindings saved to " + m_input->path() : "Could not save bindings";
         P::sameLine();
         if (P::button("Defaults")) m_input->map(0).restoreDefaults();
-        if (P::treeNode("Current bindings")) {
+        if (P::treeNode("Current bindings")) { // a section, not a tree list
             const khy::InputMap& in = m_input->map(0);
             for (const khy::ActionDef& a : in.actions()) {
                 if (a.context != "game") continue;

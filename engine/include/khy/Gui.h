@@ -1025,6 +1025,14 @@ bool treeNodeEx(const char* id, int treeNodeFlags, const char* fmt, ...) KHY_GUI
 bool treeNodeEx(const void* id, int treeNodeFlags, const char* fmt, ...) KHY_GUI_FMT(3);
 // Closes the tree node whose children were just drawn.
 void treePop();
+// A row inside an open tree node that is not a tree node itself (a clip, a file, a material row drawn as a selectable):
+// the node's guide line runs down to it and a dash reaches `rowStart` (the row's icon or text, at its middle height), as
+// the theme's lines reach child nodes (Kees 19 Dec: "everything that is a tree view ... should have the indicator
+// lines"). Nothing outside an open node. tools/ci/check_panel_style.py asks for this (or treeLeafItem) under every
+// tree node that lists rows.
+void treeLeafLine(const glm::vec2& rowStart);
+// The same for the item just drawn: the dash reaches its left edge at its middle height.
+void treeLeafItem();
 // Opens (or closes) the next tree node or collapsing header; `cond` 0 every frame, gui::Cond::Once only the first time.
 void setNextItemOpen(bool open, int cond = 0);
 // A header that folds the part below it; true while open (nothing to close afterwards).

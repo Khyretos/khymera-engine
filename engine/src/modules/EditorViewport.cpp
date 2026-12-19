@@ -621,6 +621,17 @@ bool EditorModule::pickAt(float x, float y) {
             owners.clear();
             boxes.clear();
             add(Kind::Mesh);
+            // A mesh round the camera (a sky dome, a script's land shell) is not what a click on the sky means (tester 19 Dec:
+            // a right-click on the sky gave "Mesh 1 (Scripts, lit)"): only meshes the camera looks at from outside.
+            size_t kept = 0;
+            for (size_t i = 0; i < boxes.size(); ++i)
+                if (!glm::all(glm::greaterThanEqual(ray.origin, boxes[i].first)) || !glm::all(glm::lessThanEqual(ray.origin, boxes[i].second))) {
+                    boxes[kept] = boxes[i];
+                    owners[kept] = owners[i];
+                    ++kept;
+                }
+            boxes.resize(kept);
+            owners.resize(kept);
             const int mesh = editor::pickNearest(ray, boxes);
             if (mesh >= 0) best = owners[size_t(mesh)];
         }
@@ -632,6 +643,21 @@ bool EditorModule::pickAt(float x, float y) {
     m_selected = *best;
     m_hasSelection = true;
     return true;
+}
+
+bool EditorModule::groundAt(float x, float y, glm::vec3& at) {
+    glm::mat4 view, proj;
+    if (!viewMatrices(view, proj)) return false;
+    const glm::vec2 local((x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
+    const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
+    if (auto* rb = m_app ? m_app->getModule<RigidBodyModule>() : nullptr)
+        if (const RigidWorld::RayHit h = rb->world().raycast(ray.origin, ray.direction, 5000.0f); h.hit) {
+            at = h.point;
+            return true;
+        }
+    if (ray.direction.y > -1e-4f) return false; // level or up: it never meets the ground plane
+    at = ray.origin + ray.direction * (-ray.origin.y / ray.direction.y);
+    return glm::length(at - ray.origin) < 5000.0f;
 }
 
 void EditorModule::claimFrameKey() { m_frameKeyClaimed = gui::frameCount(); }
@@ -1820,7 +1846,29 @@ void EditorModule::sceneOverlay() {
     if (m_contextClick) {
         const bool hit = pickAt(m_contextClick->x, m_contextClick->y);
         if (hit) gui::openPopup("##sceneMenu");
+        else if (groundAt(m_contextClick->x, m_contextClick->y, m_groundMenuAt)) gui::openPopup("##groundMenu"); // empty ground: what can go there
         m_contextClick.reset();
+    }
+    // The right-click menu on empty ground (tester 19 Dec: there was none): put something new or the copied models there.
+    if (gui::beginPopup("##groundMenu")) {
+        gui::textDisabled("Here: %.1f, %.1f, %.1f", double(m_groundMenuAt.x), double(m_groundMenuAt.y), double(m_groundMenuAt.z));
+        gui::separator();
+        if (ui::beginMenu(tb::Plus, "Add here", "Put something new on this spot: a cube, sphere, capsule, plane, cylinder, light, camera or empty. "
+                                                "One undo step; Save keeps it.")) {
+            addMenuItems(0, &m_groundMenuAt);
+            gui::endMenu();
+        }
+        if (ui::menuItem(tb::ClipboardCheck, "Paste here", "", false,
+                         "Place the copied models with the first one on this spot (the others keep their places round it). One Ctrl+Z takes "
+                         "them all away."))
+            pasteClipboard(&m_groundMenuAt);
+        if (m_isolated && ui::menuItem(tb::Focus2, "Show everything", "H", true, "Isolate is on: draw and pick everything again."))
+            setIsolated(false);
+        if (ui::menuItem(tb::BoxMultiple, "Find overlapping things", "", false,
+                         "The settle check: props and breakables placed into each other, which burst apart on Play. Picks the first pair's "
+                         "moving one; the log lists every pair."))
+            findOverlaps();
+        gui::endPopup();
     }
     if (gui::beginPopup("##sceneMenu")) {
         gui::textDisabled("%s", m_selected.label.c_str());

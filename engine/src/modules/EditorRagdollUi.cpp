@@ -60,7 +60,7 @@ void EditorModule::ragdollPanel() {
         if (gui::collapsingHeader(head, gui::TreeNodeFlags::DefaultOpen)) {
             bool changed = false;
             PoweredRagdollSettings& s = t->settings;
-            if (gui::treeNodeEx("Hit rules", gui::TreeNodeFlags::DefaultOpen)) {
+            if (gui::treeNodeEx("Hit rules", gui::TreeNodeFlags::DefaultOpen)) { // a section, not a tree list
                 ui::fieldLabel("Absorb (m/s)");
                 changed |= gui::sliderFloat("##absorb (m/s)", &s.absorb, 0.5f, 15.0f, "%.1f");
                 gui::setItemTooltip("The push at the struck part a body at full balance takes without falling.");
@@ -94,7 +94,7 @@ void EditorModule::ragdollPanel() {
                 gui::setItemTooltip("How fast a hit body turns back toward whoever hit it.");
                 gui::treePop();
             }
-            if (gui::treeNodeEx("Muscle tone", gui::TreeNodeFlags::DefaultOpen)) {
+            if (gui::treeNodeEx("Muscle tone", gui::TreeNodeFlags::DefaultOpen)) { // a section, not a tree list
                 ui::fieldLabel("Tone");
                 changed |= gui::sliderFloat("##tone", &s.tone, 0.0f, 0.4f, "%.2f");
                 gui::setItemTooltip("Share of muscle a limp joint keeps, springing toward its rest. 0 is a rag, high is a plank.");
@@ -106,7 +106,7 @@ void EditorModule::ragdollPanel() {
             }
             const RagdollDesc desc = rag->joints(id);
             const RagdollTuning now = ragdollTuningOf(desc, s);
-            if (gui::treeNodeEx("Joints", gui::TreeNodeFlags::DefaultOpen) && !desc.joints.empty()) {
+            if (gui::treeNodeEx("Joints", gui::TreeNodeFlags::DefaultOpen) && !desc.joints.empty()) { // a section, not a tree list (a table)
                 ui::hintf("Degrees. Hinges: rest bend, and the range from straight (min below 0 = past straight).");
                 const int tf = gui::TableFlags::RowBg | gui::TableFlags::BordersInnerV | gui::TableFlags::SizingStretchProp;
                 if (gui::beginTable("joints", 6, tf)) {

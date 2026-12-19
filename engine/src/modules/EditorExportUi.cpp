@@ -693,7 +693,7 @@ void EditorModule::exportWindow() {
                     gui::sameLine();
                     ui::icon(groupIcon(g.name));
                     gui::sameLine();
-                    const bool open = gui::treeNode("group", "%s  (%zu of %zu, %s)", g.name.c_str(), on, g.files.size(), bytesText(size).c_str());
+                    const bool open = gui::treeNode("group", "%s  (%zu of %zu, %s)", g.name.c_str(), on, g.files.size(), bytesText(size).c_str()); // a section, not a tree list (a table of files)
                     if (open) {
                         if (gui::beginTable("files", 3, gui::TableFlags::RowBg | gui::TableFlags::SizingStretchProp)) {
                             gui::tableSetupColumn("File", 0, 6.0f);

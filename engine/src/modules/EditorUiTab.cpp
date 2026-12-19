@@ -735,7 +735,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 if (openTo.count(e)) gui::setNextItemOpen(true);
                 const bool visible = e.visible();
                 if (!visible) gui::pushStyleColor(gui::StyleColor::Text, ui::colour(ui::Colour::Muted));
-                const bool open = gui::treeNodeEx(e.native(), f, "%s", label(e).c_str());
+                const bool open = gui::treeNodeEx(e.native(), f, "%s", label(e).c_str()); // rows draw their lines in node (child tree nodes)
                 if (!visible) gui::popStyleColor();
                 if (gui::isItemClicked() && !gui::isItemToggledOpen()) s.picked = e;
                 if (e == s.picked && s.reveal) {
@@ -754,7 +754,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 ui::icon(nf::SetiHtml, ui::colour(doc.visible() ? ui::Colour::Cyan : ui::Colour::Muted));
                 gui::sameLine();
                 if (openTo.count(doc)) gui::setNextItemOpen(true); // after the icon: any item takes the "next item" setting
-                const bool open = gui::treeNodeEx("##doc", f, "%s", docLabel(doc).c_str());
+                const bool open = gui::treeNodeEx("##doc", f, "%s", docLabel(doc).c_str()); // rows draw their lines in node (child tree nodes)
                 if (gui::isItemClicked() && !gui::isItemToggledOpen()) s.picked = doc;
                 {
                     const std::string where = fileOf(doc).empty()

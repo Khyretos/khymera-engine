@@ -910,18 +910,19 @@ void EditorModule::clipList() {
                 shown += "...";
             }
             if (room > gui::calcTextSize("...").x) dl.addText(glm::vec2(nameX, y), ui::colour(ui::Colour::Mist, sel ? 1.0f : 0.92f), shown.c_str());
+            gui::treeLeafLine(glm::vec2(at.x + 2.0f, at.y + rowH * 0.5f)); // its group's guide line reaches its icon (Kees 19 Dec)
             gui::popId();
         }
     };
     char head[64];
     std::snprintf(head, sizeof head, "Used by the game (%zu)", used.size());
-    if (ui::treeNode(tb::DeviceGamepad2, head, true, "Clips the game's scripts or code name, or that played on this character while the editor watched.")) {
+    if (ui::treeNode(tb::DeviceGamepad2, head, true, "Clips the game's scripts or code name, or that played on this character while the editor watched.")) { // rows draw their lines in rows
         rows(used);
         if (used.empty()) gui::textDisabled(c.scan.valid() ? "Looking through the game's files..." : "None named or seen yet.");
         gui::treePop();
     }
     std::snprintf(head, sizeof head, "Other clips (%zu)", other.size());
-    if (ui::treeNode(tb::Books, head, used.empty(), "The rest of this character's clips: in its files, not named by the game.")) {
+    if (ui::treeNode(tb::Books, head, used.empty(), "The rest of this character's clips: in its files, not named by the game.")) { // rows draw their lines in rows
         rows(other);
         gui::treePop();
     }

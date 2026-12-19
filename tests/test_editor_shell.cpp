@@ -462,7 +462,7 @@ TEST(EditorShell, FilesListShowsNewFilesWithoutRefresh) {
 }
 
 // G100: Delete in the Files list moves the file to the game's bin, and undo puts it back; nothing outside the game goes.
-TEST(EditorShell, DeleteMovesAFileToTheBinAndUndoPutsItBack) {
+TEST(EditorShell, DeleteMovesAFileOrFolderToTheBinAndUndoPutsItBack) {
     namespace fs = std::filesystem;
     const fs::path game = khy_test::tempRoot() / "khy_trash_test" / "game";
     const fs::path outside = game.parent_path() / "other.lua";
@@ -486,7 +486,16 @@ TEST(EditorShell, DeleteMovesAFileToTheBinAndUndoPutsItBack) {
     EXPECT_TRUE(fs::exists(outside));
     EXPECT_TRUE(editor::moveToTrash(game, game / "scripts" / "gone.lua", "x", &why).empty());
     EXPECT_NE(why.find("not a file"), std::string::npos) << why;
-    EXPECT_TRUE(editor::moveToTrash(game, game / "scripts", "x", &why).empty()) << "a folder is not deleted this way";
+    EXPECT_TRUE(editor::moveToTrash(game, game, "x", &why).empty()) << "the game's own folder is not deleted";
+    // A folder goes to the bin whole, and comes back whole.
+    fs::create_directories(game / "levels" / "parts");
+    std::ofstream(game / "levels" / "parts" / "a.json") << "{}\n";
+    const fs::path folderBinned = editor::moveToTrash(game, game / "levels", "20261219-180000", &why);
+    ASSERT_FALSE(folderBinned.empty()) << why;
+    EXPECT_FALSE(fs::exists(game / "levels"));
+    EXPECT_TRUE(fs::exists(folderBinned / "parts" / "a.json"));
+    ASSERT_TRUE(editor::restoreFromTrash(folderBinned, game / "levels", &why)) << why;
+    EXPECT_TRUE(fs::exists(game / "levels" / "parts" / "a.json"));
     // Undo after a new file of that name was made: the new one stays, and it says where the old one is.
     const fs::path again = editor::moveToTrash(game, game / "scripts" / "cube.lua", "20261126-070001", &why);
     ASSERT_FALSE(again.empty()) << why;

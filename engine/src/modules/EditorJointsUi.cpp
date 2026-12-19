@@ -35,7 +35,7 @@ bool drawJointTypes(JointLibrary& library, const std::string& file, std::string&
     for (size_t i = 0; i < rows.size(); ++i) {
         JointType t = rows[i];
         gui::pushId(int(i));
-        if (gui::treeNode(t.name.c_str())) {
+        if (gui::treeNode(t.name.c_str())) { // a section, not a tree list
             bool edited = false;
             char buf[96];
             std::snprintf(buf, sizeof buf, "%s", t.model.c_str());

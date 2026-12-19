@@ -23,6 +23,19 @@ engine/src/backends/imgui/GuiImGui.cpp, so a new panel gets it without code of i
    lines"): ImGui's tree nodes keep DrawLinesToNodes from the theme (no DrawLinesNone anywhere), and a list drawn as a
    tree by hand (a row stepped in by float(depth) * ...) in engine/src/modules calls ui::treeGuide, or draws its lines
    in ui::treeLineColour, in the same function (a line marked "not a tree list" is let through).
+7. A tree node's rows get their lines too (Kees 19 Dec 18:02Z, the Clip Viewer's clip list: "a lot of tabbed rows and
+   not the connecting lines"): ImGui draws lines only to child tree nodes, so every gui::treeNode / gui::treeNodeEx /
+   ui::treeNode outside the backend either holds other tree nodes, is a Leaf, or marks its plain rows with
+   gui::treeLeafItem / gui::treeLeafLine (or ui::treeGuide) before its treePop. A node that only folds a form or a
+   table says so on its line or the line above: "a section, not a tree list". A node whose rows come from a function
+   names it there: "rows draw their lines in <function>" (and that file draws them). A wrapper that only returns the
+   call (ui::Panel::treeNode) is left to its callers.
+8. Every popup, menu and right-click menu has room inside (Kees 19 Dec 18:09Z: the Scene view's right-click menu "looks
+   cut off as if you did not place any margins"): no code outside the backend begins one with ImGui directly, and every
+   ImGui::BeginPopup* / ImGui::BeginMenu in the backend is in a function that pushes gui::pushPopupPadding (or
+   ContextMenuLook), so a popup opened from a window that pushed no padding still gets the theme's.
+9. A docked panel's tab joins its content (Kees 19 Dec 18:10Z: the Scene view's toolbar "separated by 1 pixel" from its
+   tab): gui::begin calls joinTabs, which fills the row ImGui leaves under the tabs of a panel with no background.
 
 Comments are ignored. Exit 1 on any.
 """
@@ -39,6 +52,13 @@ BORDER_PUSH = re.compile(r"(StyleVar::|ImGuiStyleVar_)\w*BorderSize\s*,\s*([^)]*
 ONE_OR_NONE = re.compile(r"^(0|1)(\.0*)?f?$")
 DEPTH_STEP = re.compile(r"(float\([^;]*\bdepth\b[^;]*\)\s*\*|\*\s*float\([^;]*\bdepth\b)")
 TREE_LINES = re.compile(r"([tT]reeGuide\(|treeLineColour\()")
+TREE_NODE = re.compile(r"\b(gui|ui|P)::treeNode(Ex)?\s*\(")
+TREE_POP = re.compile(r"\btreePop\s*\(")
+ROW_LINES = re.compile(r"(treeLeafItem\(|treeLeafLine\(|[tT]reeGuide\(|treeLineColour\()")
+SECTION = "a section, not a tree list"
+ELSEWHERE = re.compile(r"rows draw their lines in (\w+)")
+POPUP_BEGIN = re.compile(r"\bImGui::(BeginPopup\w*|BeginMenu)\s*\(")
+POPUP_ROOM = re.compile(r"\b(pushPopupPadding|ContextMenuLook)\b")
 OWN_SCROLL = re.compile(r"\b(StyleVar::Scrollbar(Size|Rounding)|StyleColor::Scrollbar\w*|ImGuiStyleVar_Scrollbar\w*|ImGuiCol_Scrollbar\w*)\b")
 
 
@@ -48,6 +68,48 @@ def code_lines(path):
     text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
     for n, line in enumerate(text.split("\n"), 1):
         yield n, re.sub(r'"(\\.|[^"\\])*"', '""', line).split("//")[0]
+
+
+def draws_rows(lines, name):
+    """The function or lambda called name draws row lines or tree nodes (whose lines ImGui draws) within its first lines."""
+    define = re.compile(r"\b%s\s*=\s*\[|\b%s\s*\([^;]*\)\s*(const\s*)?\{?\s*$" % (name, name))
+    for i, (_, line) in enumerate(lines):
+        if define.search(line) and not re.match(r"\s*(if|for|while|return)\b", line):
+            body = "\n".join(l for _, l in lines[i:i + 80])
+            return bool(ROW_LINES.search(body) or len(TREE_NODE.findall(body)) > 0)
+    return False
+
+
+def bare_tree_rows(rel, lines, raw_lines):
+    """Rule 7: each tree node's body (to the treePop that closes it) draws lines to its rows."""
+    found = []
+    for i, (n, line) in enumerate(lines):
+        if not TREE_NODE.search(line) or "NoTreePushOnOpen" in line or re.search(r"TreeNodeFlags::Leaf\b", line):
+            continue
+        if re.match(r"\s*return\b", line):
+            continue
+        near_text = raw_lines[n - 1] + ("\n" + raw_lines[n - 2] if n >= 2 else "")
+        if SECTION in near_text:
+            continue
+        named = ELSEWHERE.search(near_text)
+        if named:
+            if draws_rows(lines, named.group(1)):
+                continue
+            found.append("%s:%d: its rows are said to draw their lines in %s, but %s draws none" % (rel, n, named.group(1), named.group(1)))
+            continue
+        depth, body = 0, []
+        for _, later in lines[i + 1:i + 900]:
+            depth += len(TREE_NODE.findall(later))
+            pops = len(TREE_POP.findall(later))
+            if pops and depth == 0:
+                break
+            depth = max(0, depth - pops)
+            body.append(later)
+        text = "\n".join(body)
+        if not ROW_LINES.search(text) and not TREE_NODE.search(text):
+            found.append("%s:%d: a tree node whose rows have no guide lines: gui::treeLeafItem() after each row, or mark it "
+                         "\"%s\"" % (rel, n, SECTION))
+    return found
 
 
 def main():
@@ -75,6 +137,19 @@ def main():
                         window = "\n".join(l for _, l in lines[max(0, n - 60):n + 700])
                         if not TREE_LINES.search(window):
                             bad.append("%s:%d: rows stepped in by depth with no guide lines: call ui::treeGuide (khy/EditorUi.h)" % (rel, n))
+                if not in_backend and not name.startswith("test_") and name != "CodeCppApi.cpp":
+                    bad.extend(bare_tree_rows(rel, lines, raw_lines))
+                for i, (n, line) in enumerate(lines):
+                    if not POPUP_BEGIN.search(line) or name.startswith("test_"):
+                        continue
+                    if not in_backend:
+                        bad.append("%s:%d: begins a popup or menu with ImGui directly: use gui::beginPopup / gui::beginMenu / ui::beginMenu" % (rel, n))
+                        continue
+                    start = i
+                    while start > 0 and not re.match(r"^\S.*\{\s*$", lines[start][1]):
+                        start -= 1
+                    if not POPUP_ROOM.search("\n".join(l for _, l in lines[start:i + 1])):
+                        bad.append("%s:%d: a popup or menu without gui::pushPopupPadding: it takes whatever padding the window under it pushed (none in the Scene view)" % (rel, n))
                 for n, line in lines:
                     if not in_backend and RAW.search(line):
                         bad.append("%s:%d: calls ImGui directly for a scrolled part or divider: use gui::beginChild / gui::separator" % (rel, n))
@@ -84,7 +159,7 @@ def main():
     with open(gui, encoding="utf-8") as f:
         src = f.read()
     for sig, need in (("bool beginChild(const char* id", "childToEdges("), ("bool beginChild(Id id", "childToEdges("),
-                      ("void separator() {", "edges::divider(")):
+                      ("void separator() {", "edges::divider("), ("bool begin(const char* name", "joinTabs(")):
         at = src.find(sig)
         body = src[at:src.find("\n}\n", at)] if at >= 0 else ""
         if need not in body:
@@ -110,7 +185,7 @@ def main():
     if bad:
         print("check_panel_style: %d problem(s)" % len(bad))
         return 1
-    print("check_panel_style: every panel goes through the shared scroll bar, divider, border, strip and tree-line look")
+    print("check_panel_style: every panel goes through the shared scroll bar, divider, border, strip, tree-line, popup and tab-join look")
     return 0
 
 

@@ -824,14 +824,22 @@ as one dragged from the Project panel.
 
 ### Right-click menus
 
-Everything has one, and every entry has its icon: the scene tree's rows and its empty space, the Project panel's files,
-folders (New Folder, New Script, Import Files, Show as Tiles, Open in File Manager, Copy Path) and its empty space (the
-same, for the game's folder), the Code view's text and line numbers (Cut, Copy, Paste, Select All) and its file tabs
+Everything has one, and every entry has its icon: the scene tree's rows and its empty space, the Project panel's files
+(Duplicate makes "name copy.ext" beside it), folders (the folder's name on top, New Folder, Rename, Duplicate, New
+Script, Import Files, Show as Tiles, Open in File Manager, Copy Path, Delete) and its empty space (the same for the
+game's folder, without Rename, Duplicate and Delete: nothing is picked there), the Code view's text and line numbers (Cut, Copy, Paste, Select All) and its file tabs
 (Save, Close, Close Others, Show in Project Panel, Copy Path), and the Output lines. A greyed entry's tooltip says why
 it is greyed (Frame in View on the camera you look through, a sun or a mood: they have no place to fly to).
 
+A thing's menu says what it is on its first line, in the scene view and on its Scene tree row alike, and both have
+Hide / Show, Lock / Unlock, Isolate and the two See inside entries. A right-click on empty ground in the scene view (or on
+the land with nothing on it) opens the ground's menu: **Add here** (a cube, light, camera... made on that spot),
+**Paste here** (the copied models with the first one on that spot), **Find overlapping things**, and **Show everything**
+while Isolate is on. The sky picks nothing: a mesh round the camera (a sky dome) is not what a click there means. Every
+popup and menu has the theme's room inside it whatever panel opens it (the scene view pushes none for its picture).
+
 **Deleting a file** (G100): right-click it in the Project panel (the Files list beside the Code view too) and pick
-**Delete...**, or pick it and press **Del**. It asks first, then moves the file to the game's bin,
+**Delete...**, or pick it and press **Del**. A folder goes the same way from its menu, with everything in it. It asks first, then moves the file to the game's bin,
 `.khy/trash/<time>/<its path>`, so nothing is lost: **Ctrl+Z** puts it back (Ctrl+Y deletes it again). The list shows
 the change at once, as it shows a file the editor made (+ Add component > Script) or another program made.
 

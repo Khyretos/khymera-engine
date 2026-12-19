@@ -3155,7 +3155,9 @@ void EditorModule::studioPanel() {
                 const std::string name = folder.empty() ? f.shown : f.shown.substr(folder.size() + 1);
                 const std::string rowLabel = std::string(ui::utf8(open ? tb::ChevronDown : tb::ChevronRight).s) + " " +
                                              ui::utf8(clipsOnly ? tb::Movie : tb::User).s + "  " + name;
-                if (gui::selectable(rowLabel.c_str(), open)) {
+                const bool picked = gui::selectable(rowLabel.c_str(), open);
+                gui::treeLeafItem(); // its folder's guide line reaches the file
+                if (picked) {
                     s.openFile = open ? std::string() : f.path;
                     if (!open && !s.loads.count(f.path))
                         s.loads.emplace(f.path, std::async(std::launch::async, [path = f.path] {
@@ -3401,7 +3403,10 @@ void EditorModule::studioClipsTab() {
                         ui::explain("Match rest pose", "Turn each arm and leg so the source's rest pose becomes this character's first (a T-pose onto an "
                                                        "A-pose). Off plays the turns as they are.");
                         if (!r.match.unmatchedTarget.empty() && gui::treeNode("studiounmatched", "%zu bones left at rest", r.match.unmatchedTarget.size())) {
-                            for (const std::string& b : r.match.unmatchedTarget) gui::textDisabled("%s", b.c_str());
+                            for (const std::string& b : r.match.unmatchedTarget) {
+                                gui::textDisabled("%s", b.c_str());
+                                gui::treeLeafItem();
+                            }
                             gui::treePop();
                         }
                     }

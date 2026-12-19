@@ -327,6 +327,7 @@ void EditorModule::surfaceInspector(const Item& item) {
                     }
                 }
                 ui::tip((img + "\nClick: draw this model with it (" + (m_textureEveryCopy ? "every copy" : "this copy") + ").").c_str());
+                gui::treeLeafItem(); // the folder's guide line reaches the row
             }
         gui::treePop();
     }
@@ -515,6 +516,7 @@ void EditorModule::surfaceAssets() {
             const std::string n = fileName(img);
             gui::selectable(n.c_str(), img == m_texturePicked);
             if (gui::isItemClicked()) m_texturePicked = img;
+            gui::treeLeafItem(); // the folder's guide line reaches the row
             if (!m_textureReveal.empty() && n == m_textureReveal) {
                 ui::reveal(n.c_str()); // the section is open now: the row's turn (outlined from the next frame)
                 m_textureReveal.clear();

@@ -233,16 +233,17 @@ uint32_t EditorModule::addThing(const std::string& what) {
     return placeAtViewCentre("add:" + what);
 }
 
-void EditorModule::addMenuItems(uint32_t childOf) {
+void EditorModule::addMenuItems(uint32_t childOf, const glm::vec3* at) {
     for (const AddEntry& e : kAddEntries) {
         if (!*e.what) {
             gui::separator();
             continue;
         }
         const bool drops = std::string(e.what) != "model" && std::string(e.what) != "viewport" && std::string(e.what) != "group";
-        if (childOf && !drops) continue; // a child is a thing: not a group, a model from Assets or a view
+        if ((childOf || at) && !drops) continue; // a child (or a thing put at a spot) is a thing: not a group, a model from Assets or a view
         if (ui::menuItem(e.icon, e.label, nullptr, false, e.why)) {
-            const uint32_t made = addThing(e.what);
+            // Add here (the scene view's right-click on empty ground): made where the click met the world.
+            const uint32_t made = at ? placeAsset(std::string("add:") + e.what, *at, 0.0f) : addThing(e.what);
             // Add child (E10, Godot's Add Child Node): made at its parent's place, on top of it, and hung under it.
             auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
             if (made && childOf && models && models->instanceModel(childOf)) {
@@ -259,7 +260,7 @@ void EditorModule::addMenuItems(uint32_t childOf) {
             }
         }
         // Drag it out of the menu into the scene view: it lands where it is let go.
-        if (!childOf && drops && gui::beginDragDropSource()) {
+        if (!childOf && !at && drops && gui::beginDragDropSource()) {
             const std::string payload = std::string("add:") + e.what;
             gui::setDragDropPayload(kAssetPayload, payload.data(), payload.size());
             gui::text("Add %s", e.label);

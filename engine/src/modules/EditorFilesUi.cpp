@@ -42,6 +42,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -272,6 +273,8 @@ void EditorModule::fileMenuItems(const std::string& path) {
         m_fileRename = path;
         m_filePopup = "renameFile";
     }
+    if (ui::menuItem(tb::Files, "Duplicate", nullptr, false, "A copy of the file beside it (\"name copy.ext\"). One undo step."))
+        duplicateInProject(path);
     gui::separator();
     if (ui::menuItem(tb::Trash, "Delete...", "Del", false, "Delete the file: it asks first, then moves it to the game's bin (.khy/trash), "
                                                            "and Ctrl+Z puts it back.")) {
@@ -364,21 +367,31 @@ void EditorModule::renameFile(const std::string& path, const std::string& newNam
 }
 
 // A folder's right-click menu (b55 sweep: folders and the empty space had none). Every entry has its icon.
-void EditorModule::folderMenuItems(const std::string& dir) {
+// On the empty space (onRow false) it is for the folder shown, without what only a picked folder takes (tester 19 Dec on
+// 5f6dd2289: Rename was offered there with nothing picked); a folder's row has its name on top, Duplicate and Delete.
+void EditorModule::folderMenuItems(const std::string& dir, bool onRow) {
     std::error_code ec;
     const fs::path rel = fs::relative(dir, fileProjectRoot(), ec);
-    const std::string shown = ec || rel.empty() || rel == "." ? std::string("the game's folder") : rel.generic_string() + "/";
+    const bool gameFolder = ec || rel.empty() || rel == ".";
+    const std::string shown = gameFolder ? std::string("the game's folder") : rel.generic_string() + "/";
+    if (onRow) {
+        gui::textDisabled("%s", gameFolder ? "The game's folder" : rel.generic_string().c_str());
+        gui::separator();
+    }
     if (ui::menuItem(tb::FolderPlus, "New Folder...", nullptr, false, ("Make a folder inside " + shown + ".").c_str())) {
         m_newFolder[0] = 0;
         m_newFolderIn = dir;
         m_newScriptProblem.clear();
         m_filePopup = "newFolder";
     }
-    if (const fs::path here = dir; !ec && !rel.empty() && rel != "." &&
+    if (onRow && !gameFolder &&
         ui::menuItem(tb::Pencil, "Rename...", nullptr, false, "A new name for the folder: everything in it moves along. One undo step.")) {
-        m_fileRename = here.string();
+        m_fileRename = dir;
         m_filePopup = "renameFile";
     }
+    if (onRow && !gameFolder &&
+        ui::menuItem(tb::Copy, "Duplicate", nullptr, false, "A copy of the folder and everything in it beside it (\"name copy\"). One undo step."))
+        duplicateInProject(dir);
     if (ui::menuItem(tb::FilePlus, "New Script...", nullptr, false, "Make a Lua script in the game's scripts/ folder (every script there runs when the game starts) and open it.")) {
         m_newScript[0] = 0;
         m_newScriptProblem.clear();
@@ -404,6 +417,60 @@ void EditorModule::folderMenuItems(const std::string& dir) {
     }
     if (ui::menuItem(tb::Copy, "Copy Path", nullptr, false, "Copies the folder's path inside the game (assets/models, ...), as scripts name it."))
         gui::setClipboardText((ec || rel.empty() ? fs::path(dir) : rel).generic_string().c_str());
+    if (onRow && !gameFolder) {
+        gui::separator();
+        if (ui::menuItem(tb::Trash, "Delete...", "Del", false, "Delete the folder and everything in it: it asks first, then moves it to the game's bin "
+                                                               "(.khy/trash), and Ctrl+Z puts it back.")) {
+            m_fileDelete = dir;
+            m_filePopup = "deleteFile";
+        }
+    }
+}
+
+void EditorModule::duplicateInProject(const std::string& path) {
+    const fs::path from = path;
+    std::error_code ec;
+    const bool folder = fs::is_directory(from, ec);
+    // "name copy", then "name copy 2" ...: beside it, with the extension kept for a file.
+    const std::string stem = folder ? from.filename().string() : from.stem().string(), ext = folder ? std::string() : from.extension().string();
+    fs::path to = from.parent_path() / (stem + " copy" + ext);
+    for (int n = 2; fs::exists(to, ec) && n < 1000; ++n) to = from.parent_path() / (stem + " copy " + std::to_string(n) + ext);
+    bool ok = true;
+    if (folder) {
+        ok = khy::isolation::makeFolders(to, ec) || !ec;
+        for (auto it = fs::recursive_directory_iterator(from, ec); ok && !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+            const fs::path target = to / fs::relative(it->path(), from, ec);
+            ok = it->is_directory(ec) ? (khy::isolation::makeFolders(target, ec) || !ec) : khy::isolation::copyFile(it->path(), target, ec);
+        }
+    } else {
+        ok = khy::isolation::copyFile(from, to, ec);
+    }
+    if (!ok || ec) {
+        m_status = "Not duplicated: " + (ec ? ec.message() : std::string("a write was refused"));
+        m_statusUntil = float(gui::time()) + 6.0f;
+        return;
+    }
+    ++m_projectFilesSerial;
+    m_fileSelected = to.string();
+    const fs::path project = fileProjectRoot();
+    const std::string name = to.filename().string();
+    m_status = "Made " + name + ". Ctrl+Z takes it away.";
+    m_statusUntil = float(gui::time()) + 6.0f;
+    // Undo moves the copy to the game's bin (nothing is destroyed); redo puts it back.
+    auto binned = std::make_shared<fs::path>();
+    m_undo.push({ "Duplicate " + from.filename().string(),
+                  [this, project, to, binned] {
+                      std::string why;
+                      char stamp[40];
+                      const std::time_t now = std::time(nullptr); // determinism: ok (the bin folder's name, not game time)
+                      std::strftime(stamp, sizeof stamp, "copy-%Y%m%d-%H%M%S", std::localtime(&now));
+                      *binned = editor::moveToTrash(project, to, stamp, &why);
+                      ++m_projectFilesSerial;
+                  },
+                  [this, to, binned] {
+                      std::string why;
+                      if (!binned->empty() && editor::restoreFromTrash(*binned, to, &why)) ++m_projectFilesSerial;
+                  } });
 }
 
 void EditorModule::inspectFile(const std::string& path) {

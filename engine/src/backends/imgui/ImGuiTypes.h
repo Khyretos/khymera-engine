@@ -14,6 +14,11 @@ namespace khy::gui {
 // name ("Rigid bodies (Jolt)"), for the tab's tooltip. Null: the tab shows its name.
 const std::string* iconOnlyTabName(ImGuiID windowId);
 
+// Room inside every popup, menu and context menu: at least the theme's padding (and a little more), whatever the window
+// that opens it pushed (gui::beginPopup and friends, ui::beginMenu). Pop with ImGui::PopStyleVar() right after the
+// popup's Begin: the window reads it while it begins.
+void pushPopupPadding();
+
 inline ImVec2 iv(Vec2 v) { return ImVec2(v.x, v.y); }
 inline ImVec4 iv(Vec4 v) { return ImVec4(v.x, v.y, v.z, v.w); }
 inline Vec2 gv(ImVec2 v) { return Vec2(v.x, v.y); }

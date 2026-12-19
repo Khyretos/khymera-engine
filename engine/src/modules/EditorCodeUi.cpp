@@ -178,6 +178,7 @@ bool jsonField(std::string& text, const jf::Node& node, const std::string& label
     using K = jf::Node::Kind;
     if (node.kind == K::Object || node.kind == K::Array) {
         // groups start closed: a file of nine items shows nine names; the one you open shows its fields
+        // rows draw their lines in jsonField (a leaf field below)
         const bool open = gui::treeNode(label.c_str(), "%s  %s", label.c_str(),
                                         node.kind == K::Array ? "(list)" : "");
         if (!why.empty()) ui::tip(why.c_str());
@@ -186,6 +187,7 @@ bool jsonField(std::string& text, const jf::Node& node, const std::string& label
         gui::treePop();
         return changed;
     }
+    const glm::vec2 rowAt = gui::cursorScreenPos();
     ui::fieldLabel(label.c_str());
     const float infoW = why.empty() ? 0.0f : gui::fontSize() * 1.6f;
     gui::setNextItemWidth(-infoW - 1.0f);
@@ -216,6 +218,7 @@ bool jsonField(std::string& text, const jf::Node& node, const std::string& label
         gui::sameLine();
         ui::info(why.c_str());
     }
+    gui::treeLeafLine(glm::vec2(rowAt.x, rowAt.y + gui::frameHeight() * 0.5f)); // its group's guide line reaches the field
     if (literal.empty()) return false;
     jf::replace(text, node, literal);
     return true;

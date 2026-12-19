@@ -152,7 +152,33 @@ const std::string* iconOnlyTabName(ImGuiID windowId) {
     return it == iconOnlyNames().end() ? nullptr : &it->second;
 }
 
+namespace {
+bool beginTabbedWindow(const char* name, bool* open, int flags);
+
+// The row under a docked panel's tabs joins them (Kees 19 Dec: "the top bar of the main scene screen with the toolbar is
+// separated by 1 pixel"): ImGui clips a window's content one pixel below its tab row (InnerClipRect keeps half the
+// FrameBorderSize, rounded up), a row a panel's own background covers. A panel without one (the Scene view: the game
+// shows through it) left that row see-through, a dark line between the tab and the toolbar: filled in the panel grey,
+// the colour of the tab and of the line under the tabs. tools/ci/check_panel_style.py keeps gui::begin calling it.
+void joinTabs(int flags) {
+    ImGuiWindow* w = ImGui::GetCurrentWindow();
+    if (!w || !(flags & ImGuiWindowFlags_NoBackground) || !w->DockIsActive || w->SkipItems) return;
+    const ImVec2 lo(w->InnerRect.Min.x, w->InnerRect.Min.y), hi(w->InnerRect.Max.x, w->InnerClipRect.Min.y);
+    if (hi.y <= lo.y || hi.x <= lo.x) return;
+    w->DrawList->PushClipRect(lo, hi, false);
+    w->DrawList->AddRectFilled(lo, hi, ImGui::GetColorU32(ImGuiCol_WindowBg));
+    w->DrawList->PopClipRect();
+}
+} // namespace
+
 bool begin(const char* name, bool* open, int flags) {
+    const bool shown = beginTabbedWindow(name, open, flags);
+    joinTabs(flags);
+    return shown;
+}
+
+namespace {
+bool beginTabbedWindow(const char* name, bool* open, int flags) {
     // A title "<icon>  Name###Id" docked in a tab row too narrow for every whole name shows "<icon>###Id": the icons
     // fit and none is cut to "Rigi..."; the name is the tab's tooltip (ui::tabTips). The id stays, so the window, its
     // place and its settings stay too. Measured with every tab's whole name (kept from its own begin), so a row
@@ -182,6 +208,7 @@ bool begin(const char* name, bool* open, int flags) {
     const std::string shortTitle = std::string(static_cast<const char*>(name), space) + hashes;
     return ImGui::Begin(shortTitle.c_str(), open, flags);
 }
+} // namespace
 void end() { ImGui::End(); }
 // One look for every panel's scrolled parts (khy/PanelEdges.h, Kees 19 Dec: "the scroll bar should be tied to the corner
 // always"): a borderless part that can scroll and reaches the panel's right side (or, filling the rest, its bottom) grows
@@ -780,6 +807,14 @@ bool treeNodeEx(const void* id, int f, const char* fmt, ...) {
     return r;
 }
 void treePop() { ImGui::TreePop(); }
+void treeLeafLine(const glm::vec2& rowStart) {
+    if (ImGui::GetCurrentWindow()->DC.TreeDepth <= 0) return; // not inside an open node: nothing stems from anything
+    ImGui::TreeNodeDrawLineToChildNode(ImVec2(rowStart.x, rowStart.y));
+}
+void treeLeafItem() {
+    const ImVec2 lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
+    treeLeafLine(glm::vec2(lo.x, (lo.y + hi.y) * 0.5f));
+}
 void setNextItemOpen(bool o, int c) { ImGui::SetNextItemOpen(o, c); }
 // Every folding header looks like ui::section (docs/editor-ui-guidelines.md rule 3; R6, Kees 2026-11-25: "distinct
 // headers: size, bold, band"): the heading font on a violet band, lighter under the mouse, with a lilac bar at its
@@ -837,24 +872,34 @@ void ListClipper::end() { static_cast<ImGuiListClipper*>(m_impl)->End(); }
 
 bool beginMainMenuBar() { return ImGui::BeginMainMenuBar(); }
 void endMainMenuBar() { ImGui::EndMainMenuBar(); }
-bool beginMenu(const char* l, bool e) { return ImGui::BeginMenu(l, e); }
+bool beginMenu(const char* l, bool e) {
+    pushPopupPadding(); // a submenu's window begins inside BeginMenu
+    const bool open = ImGui::BeginMenu(l, e);
+    ImGui::PopStyleVar();
+    return open;
+}
 void endMenu() { ImGui::EndMenu(); }
 bool menuItem(const char* l, const char* s, bool sel, bool e) { return ImGui::MenuItem(l, s, sel, e); }
 bool menuItem(const char* l, const char* s, bool* sel, bool e) { return ImGui::MenuItem(l, s, sel, e); }
 void openPopup(const char* id, int f) { ImGui::OpenPopup(id, f); }
 void openPopup(Id id, int f) { ImGui::OpenPopup(id, f); }
-bool beginPopup(const char* id, int f) { return ImGui::BeginPopup(id, f); }
-bool beginPopupModal(const char* n, bool* o, int f) { return ImGui::BeginPopupModal(n, o, f); }
-// Room around every right-click menu (Kees 2026-12-04: "the menu is cut off, it needs more margin so you can see all
-// the letters"): the window's own padding at the editor's compact size left the last letter of a row and the
-// shortcut against the edge. A wider padding, a little more space between rows and a least width of 12 font sizes;
-// the window reads them while it begins, so they are popped straight after (as TooltipLook does).
+// Room around every popup and right-click menu (Kees 2026-12-04: "the menu is cut off, it needs more margin so you can
+// see all the letters"; again 19 Dec: the Scene view's right-click menu "looks cut off as if you did not place any
+// margins"): the window's own padding at the editor's compact size left the last letter of a row and the shortcut
+// against the edge, and a popup opened from a window that pushed no padding (the Scene view, for its game picture) had
+// none at all, its title cut at the edge. At least the theme's padding and 1 x 0.75 font sizes, whatever was pushed.
+void pushPopupPadding() {
+    const float fs = ImGui::GetFontSize();
+    const ImGuiStyle& st = ImGui::GetStyle();
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(std::max(st.WindowPadding.x, std::round(fs * 1.0f)), std::max(st.WindowPadding.y, std::round(fs * 0.75f))));
+}
+// The padding and a least width of 12 font sizes; the window reads them while it begins, so they are popped straight
+// after (as TooltipLook does). A closed popup begins no window: ImGui's BeginPopupEx then clears the size constraint,
+// so it never lands on the next window.
 struct ContextMenuLook {
     ContextMenuLook() {
-        const float fs = ImGui::GetFontSize();
-        const ImGuiStyle& st = ImGui::GetStyle();
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(std::max(st.WindowPadding.x, std::round(fs * 0.9f)), std::max(st.WindowPadding.y, std::round(fs * 0.6f))));
-        ImGui::SetNextWindowSizeConstraints(ImVec2(std::round(fs * 12.0f), 0.0f), ImVec2(FLT_MAX, FLT_MAX));
+        pushPopupPadding();
+        ImGui::SetNextWindowSizeConstraints(ImVec2(std::round(ImGui::GetFontSize() * 12.0f), 0.0f), ImVec2(FLT_MAX, FLT_MAX));
     }
     ~ContextMenuLook() { ImGui::PopStyleVar(1); }
     ContextMenuLook(const ContextMenuLook&) = delete;
@@ -877,6 +922,16 @@ bool beginPopupContextItem(const char* id, int f) {
 bool beginPopupContextWindow(const char* id, int f) {
     const ContextMenuLook look;
     return ImGui::BeginPopupContextWindow(id, f);
+}
+bool beginPopup(const char* id, int f) {
+    const ContextMenuLook look;
+    return ImGui::BeginPopup(id, f);
+}
+bool beginPopupModal(const char* n, bool* o, int f) {
+    pushPopupPadding(); // a dialog sizes itself: the padding alone
+    const bool open = ImGui::BeginPopupModal(n, o, f);
+    ImGui::PopStyleVar();
+    return open;
 }
 void endPopup() { ImGui::EndPopup(); }
 void closeCurrentPopup() { ImGui::CloseCurrentPopup(); }

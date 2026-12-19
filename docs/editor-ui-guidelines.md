@@ -153,6 +153,14 @@ animation states, files) takes each row's lines from `gui::edges::treeRows(depth
 a line under the parent's icon, a dash at the row's middle that stops a small gap before its icon. The check fails a
 row stepped in by depth with no lines.
 
+ImGui draws those theme lines only to child *tree nodes*. Plain rows under an open node (the Clip Viewer's clips under
+"Used by the game", a model's materials, a folder's textures or files, a JSON group's fields) call
+`gui::treeLeafItem()` after the row's item, or `gui::treeLeafLine(rowStart)` for a row drawn by hand, so the node's
+line runs down to them and a dash reaches each one (Kees 19 Dec: "a lot of tabbed rows and not the connecting lines").
+`tools/ci/check_panel_style.py` (rule 7) fails a tree node whose body has neither; a node that only folds a form or a
+table says "a section, not a tree list" on its line, and one whose rows come from a function says "rows draw their
+lines in <function>".
+
 ## 7. Wrap, don't clip
 
 **No message is ever cut off at the panel's edge.** Warnings, errors,

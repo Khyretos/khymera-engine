@@ -84,7 +84,7 @@ void DebugControlModule::renderUi() {
 
             if (info.technicalMessage != info.friendlyMessage) {
                 gui::pushId(static_cast<int>(i));
-                if (ui::treeNode(tb::ChevronRight, "Technical details", false, "The error as the code reported it.")) {
+                if (ui::treeNode(tb::ChevronRight, "Technical details", false, "The error as the code reported it.")) { // a section, not a tree list
                     gui::textWrapped("%s", info.technicalMessage.c_str());
                     gui::treePop();
                 }

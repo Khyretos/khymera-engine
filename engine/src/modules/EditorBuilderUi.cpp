@@ -494,7 +494,7 @@ bool EditorModule::cutSelection() {
     return true;
 }
 
-bool EditorModule::pasteClipboard() {
+bool EditorModule::pasteClipboard(const glm::vec3* at) {
     m_builderNote.clear();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
@@ -521,6 +521,8 @@ bool EditorModule::pasteClipboard() {
     std::vector<Made> made;
     std::string why;
     const float step = std::max(m_prefs.snapMove, 0.01f);
+    // Paste here: everything moves by what takes the first copied model to the spot (their places round it are kept).
+    std::optional<glm::vec3> shift;
     for (const nlohmann::json& item : clip["items"]) {
         if (!item.is_object() || !item.contains("asset") || !item["asset"].is_string()) continue;
         Made m;
@@ -532,8 +534,14 @@ bool EditorModule::pasteClipboard() {
         m.at.scale = vec3(item, "scale", glm::vec3(1.0f));
         m.at.tint = vec3(item, "tint", glm::vec3(1.0f));
         m.at.visible = true;
-        // In the game it came from: one width beside the original, as Ctrl+D. Elsewhere: where it stood there.
-        if (sameGame) m.at.position.x += std::max(step, std::ceil(item.value("width", 1.0f) / step) * step);
+        // In the game it came from: one width beside the original, as Ctrl+D. Elsewhere: where it stood there. Paste here:
+        // at the spot.
+        if (at) {
+            if (!shift) shift = *at - m.at.position;
+            m.at.position += *shift;
+        } else if (sameGame) {
+            m.at.position.x += std::max(step, std::ceil(item.value("width", 1.0f) / step) * step);
+        }
         m.key = scripts->newEditorKey();
         if (sameGame) m.group = item.value("group", std::string());
         if (!m.group.empty()) scripts->setPlacedGroup(m.key, m.group);

@@ -295,6 +295,9 @@ public:
     // points, as ImGui counts them), as a click does: true when something was
     // there (the selection is cleared when nothing is).
     bool pickAt(float x, float y);
+    // Where the ray through a point of the scene view meets the world: the first physics surface, else the ground plane
+    // (y 0). False when it meets neither (looking up into the sky with nothing there).
+    bool groundAt(float x, float y, glm::vec3& at);
     // Moves the free camera (turning it on) so the selection fills the view (F).
     bool frameSelection();
     // Moves the free camera (turning it on) over what stands round where the game looks, straight down (Numpad 7,
@@ -574,7 +577,8 @@ private:
     void fileMenuItems(const std::string& path);      // the right-click menu for the file's kind
     void fileTiles(const std::string& root, const std::vector<std::pair<std::string, bool>>& entries); // a folder as tiles
     void inspectFile(const std::string& path);        // the Inspector shows this file
-    void folderMenuItems(const std::string& dir);     // a right-click on a folder, or on the Project panel's empty space (the game's folder)
+    void folderMenuItems(const std::string& dir, bool onRow = true); // a right-click on a folder's row, or (onRow false) on the Project panel's empty space
+    void duplicateInProject(const std::string& path); // a file or folder copied beside itself ("name copy"); one undo step
     bool fileInspector();                             // the Inspector on a file; false when none is picked
     std::string fileProjectRoot() const; // the open project's folder (KHY_PROJECT_DIR, else the game's)
     // The scenes (EditorScenesUi.cpp): File > New / Open / Save Scene, the scene's name in the menu bar and title.
@@ -1295,8 +1299,9 @@ public:
     bool copySelection();
     // Copy then Delete (see above).
     bool cutSelection();
-    // Pastes the clipboard's models (see above).
-    bool pasteClipboard();
+    // Pastes the clipboard's models (see above); with `at`, the first lands there and the rest keep their places around it
+    // (the scene view's right-click on empty ground: Paste here).
+    bool pasteClipboard(const glm::vec3* at = nullptr);
     // Drops the picked thing onto the surface under it; false and a note when it can't be moved.
     bool dropSelectionToSurface();
     // The surface a ray meets first: physics shapes, then models' boxes, then the ground (y = 0).
@@ -1342,7 +1347,7 @@ private:
     // + Add and components (EditorAddUi.cpp): the scene tree's + button and right-click > Add, a new shape, light,
     // camera or empty as a prefab of its own, the Inspector's Components with + Add component, their wireframes.
     void addButton();
-    void addMenuItems(uint32_t childOf = 0); // the + Add menu: shapes, lights, models, prefabs; childOf: made as its child (E10)
+    void addMenuItems(uint32_t childOf = 0, const glm::vec3* at = nullptr); // the + Add menu: shapes, lights, models, prefabs; childOf: made as its child (E10); at: made there (Add here)
     uint32_t addThing(const std::string& what);                         // "cube" ... "viewport"
     std::string makeAddPrefab(const std::string& what, std::string* why); // "prefab:<name>", "" (and why) when it can't
     void componentsInspector(const Item& item); // the Inspector's components and + Add component
@@ -1812,6 +1817,7 @@ private:
     unsigned m_mouseHeld = 0;              // the mouse buttons pressed in the scene view (bit per SDL button)
     // A right click that did not fly (short, hardly moved) opens the item's menu (158-17; EditorViewport.cpp).
     std::optional<glm::vec2> m_contextClick;
+    glm::vec3 m_groundMenuAt{ 0.0f }; // where a right-click on empty ground met the world: its menu's Add here / Paste here
     glm::vec2 m_rightDownAt{ 0.0f };
     uint64_t m_rightDownMs = 0;
     float m_rightMoved = 0.0f;

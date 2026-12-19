@@ -3576,6 +3576,9 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         }
         if (rowMenu) gui::openPopup("node");
         if (gui::beginPopupContextItem("node") || gui::beginPopup("node")) {
+            // Which row it is for, as the scene view's menu says which thing (tester 19 Dec on 5f6dd2289: no header here).
+            gui::textDisabled("%s", item ? item->label.c_str() : n.label.c_str());
+            gui::separator();
             if (ui::beginMenu(tb::Plus, "Add", "Put something new in the scene: a cube, sphere, capsule, plane, cylinder, light, camera, empty or group (EditorAddUi.cpp).")) {
                 addMenuItems();
                 gui::endMenu();
@@ -3797,6 +3800,24 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                     frameSelection();
                 }
                 gui::endDisabled();
+                // Its eye and lock, as the scene view's menu has them (tester 19 Dec: the two menus differed).
+                if (kindHasEye(item->kind) || item->kind == Kind::Model || !editKey(*item).empty()) {
+                    const bool hidden = itemHidden(*item);
+                    if (ui::menuItem(hidden ? tb::Eye : tb::EyeOff, hidden ? "Show" : "Hide", "", false,
+                                     "Not drawn and not picked (only the picture: its physics stays, nothing wakes or falls). Save keeps it. "
+                                     "Ctrl+Z takes it back. The eye on its row does the same.") &&
+                        !setItemHidden(*item, !hidden)) {
+                        m_status = m_builderNote;
+                        m_statusUntil = float(gui::time()) + 5.0f;
+                    }
+                }
+                if (kindHasLock(item->kind) || item->kind == Kind::Model || !editKey(*item).empty()) {
+                    const bool locked = itemLocked(*item);
+                    if (ui::menuItem(locked ? tb::LockOpen : tb::Lock, locked ? "Unlock" : "Lock", "", false,
+                                     "Locked: clicks in the scene view go through it to what is behind or inside it, and it can't be moved by "
+                                     "accident. The padlock on its row does the same."))
+                        setItemLocked(*item, !locked);
+                }
                 // Isolate (G923, tester row 30: a house's menu here had no Isolate): picks it and draws only it.
                 if ((item->kind == Kind::Model || item->kind == Kind::Body || item->kind == Kind::Soft) &&
                     ui::menuItem(tb::Focus2, m_isolated ? "Show Everything" : "Isolate", "H", m_isolated,
@@ -4118,14 +4139,15 @@ void EditorModule::filesView() {
     if (gui::beginPopup("deleteFile")) { // G100: asked first; the file goes to the game's bin, and Ctrl+Z brings it back
         std::error_code ec;
         const std::string rel = std::filesystem::relative(m_fileDelete, root, ec).generic_string();
-        ui::heading(tb::Trash, "Delete this file?");
+        const bool folderGoes = std::filesystem::is_directory(m_fileDelete, ec);
+        ui::heading(tb::Trash, folderGoes ? "Delete this folder and everything in it?" : "Delete this file?");
         gui::pushTextWrapPos(gui::fontSize() * 24.0f);
         gui::textWrapped("%s", rel.c_str());
         gui::textDisabled("It moves to the game's bin (.khy/trash), out of the game. Ctrl+Z (Edit > Undo) puts it back.");
         if (std::filesystem::path(m_fileDelete).extension() == ".lua")
             gui::textDisabled("A script stops running when the game starts again.");
         gui::popTextWrapPos();
-        if (ui::button(tb::Trash, "Delete", "Move the file to the game's bin. Ctrl+Z puts it back.")) {
+        if (ui::button(tb::Trash, "Delete", folderGoes ? "Move the folder to the game's bin. Ctrl+Z puts it back." : "Move the file to the game's bin. Ctrl+Z puts it back.")) {
             deleteFileToTrash(m_fileDelete);
             gui::closeCurrentPopup();
         }
@@ -4160,7 +4182,7 @@ void EditorModule::filesView() {
         m_filePopup = "deleteFile";
     }
     if (gui::beginPopupContextWindow("filesBlank", gui::PopupFlags::MouseButtonRight | gui::PopupFlags::NoOpenOverItems)) {
-        folderMenuItems(root); // the empty space below the files: the game's folder
+        folderMenuItems(root, false); // the empty space below the files: the game's folder, nothing picked
         gui::endPopup();
     }
     // The rows are drawn like the Scene tree's (Kees 2026-11-25: the arrows did not line up and the text and icons looked

@@ -1010,7 +1010,7 @@ void AudioModule::renderUi() {
     gui::checkbox("Generated sounds where the library has none", &settings.generatedSounds);
     gui::sliderFloat("Master", &m_mixer->masterGain, 0.0f, 2.0f);
     ui::tip("Loudness of everything the game plays. 1 is as mixed.");
-    if (ui::treeNode(tb::AdjustmentsAlt, "Categories", false, "Loudness per kind of sound.")) {
+    if (ui::treeNode(tb::AdjustmentsAlt, "Categories", false, "Loudness per kind of sound.")) { // a section, not a tree list
         for (int c = 0; c < int(SoundCategory::Count); ++c) {
             gui::sliderFloat(soundCategoryName(SoundCategory(c)), &m_mixer->categoryGain[c], 0.0f, 2.0f);
             ui::tip("Loudness of this kind of sound. 1 is as mixed.");

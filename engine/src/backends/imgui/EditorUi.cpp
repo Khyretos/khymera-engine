@@ -1606,7 +1606,9 @@ bool beginMenu(Icon ic, const char* label, const char* tooltip) {
     // went into the submenu's list (drawn at the parent row's place, under the submenu) and the row showed none while
     // open (Kees 2026-11-25: right-click "Put in group" without an icon). ImGui puts the row back as the last item.
     ImDrawList* row = ImGui::GetWindowDrawList();
+    gui::pushPopupPadding(); // the submenu's room, whatever the window under it pushed
     const bool open = ImGui::BeginMenu(text.c_str());
+    ImGui::PopStyleVar();
     drawMenuIcon(ic, ImGui::GetItemRectMin(), ImGui::GetItemRectSize().y, row);
     ImGui::PopFont();
     if (!open) tipIcon(ic), g_tipLabel = label;

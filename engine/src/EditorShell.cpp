@@ -537,9 +537,10 @@ std::filesystem::path moveToTrash(const std::filesystem::path& project, const st
         return fs::path();
     };
     std::error_code ec;
-    if (!fs::is_regular_file(file, ec)) return fail(file.filename().string() + " is not a file there (deleted already?)");
+    if (!fs::is_regular_file(file, ec) && !fs::is_directory(file, ec)) return fail(file.filename().string() + " is not a file there (deleted already?)");
     const fs::path rel = fs::relative(fs::weakly_canonical(file, ec), fs::weakly_canonical(project, ec), ec);
     if (ec || rel.empty() || *rel.begin() == ".." || rel.is_absolute()) return fail(file.string() + " is not inside the game's folder");
+    if (rel == ".") return fail("the game's own folder is not deleted from here");
     if (*rel.begin() == ".khy") return fail("the editor's own files (.khy) are not deleted from here");
     const fs::path to = project / ".khy" / "trash" / stamp / rel;
     if (!khy::isolation::makeFolders(to.parent_path(), ec) && ec) return fail("can't make " + to.parent_path().string() + ": " + ec.message());
@@ -554,7 +555,7 @@ bool restoreFromTrash(const std::filesystem::path& trashed, const std::filesyste
         if (why) *why = file.filename().string() + " is there again (a new file with that name): it was left in " + trashed.string();
         return false;
     }
-    if (!fs::is_regular_file(trashed, ec)) {
+    if (!fs::is_regular_file(trashed, ec) && !fs::is_directory(trashed, ec)) {
         if (why) *why = "its copy in the bin is gone (" + trashed.string() + ")";
         return false;
     }

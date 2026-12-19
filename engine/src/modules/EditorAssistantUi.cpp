@@ -1120,7 +1120,7 @@ void EditorModule::assistantPanel() {
         gui::textWrapped("No AI model answers: %s.", s.linkWhy.c_str());
         gui::popTextWrapPos();
         if (ui::button(tb::Refresh, "Retry##setupTop", "Read the config again and ask the model's server whether it is there now.")) setUp(s, m_app);
-        if (gui::treeNodeEx("How to set it up##assistantSetup", 0)) {
+        if (gui::treeNodeEx("How to set it up##assistantSetup", 0)) { // a section, not a tree list
             gui::pushTextWrapPos(0.0f);
             gui::textWrapped("1. Start a model server. The easiest is Ollama on this PC: install it from ollama.com, then run "
                              "\"ollama pull qwen3.5:9b-q8_0\" once. A server on another computer works too.");
@@ -1190,7 +1190,7 @@ void EditorModule::assistantPanel() {
                 }
             std::string what = last ? stepWords(last->text) + (last->detail.empty() ? std::string() : "  " + last->detail.substr(0, 60)) : std::string("results");
             gui::pushStyleColor(gui::StyleColor::Text, gui::toVec4(ui::colour(ui::Colour::Muted)));
-            stepsOpen = gui::treeNodeEx("steps", gui::TreeNodeFlags::SpanAvailWidth, "%d step%s: %s", calls, calls == 1 ? "" : "s", what.c_str());
+            stepsOpen = gui::treeNodeEx("steps", gui::TreeNodeFlags::SpanAvailWidth, "%d step%s: %s", calls, calls == 1 ? "" : "s", what.c_str()); // a section, not a tree list (a fold)
             gui::popStyleColor();
             if (stepsOpen) gui::treePop();
         }

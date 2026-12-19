@@ -418,6 +418,7 @@ void EditorModule::materialsTab() {
                 const std::string name = (m.name.empty() ? "material " + std::to_string(i) : m.name) + (dirty ? " *" : "");
                 gui::pushId(int(i));
                 if (ui::selectable(tb::Sphere, name.c_str(), s.pick == here, "Edit this material: every value, live on every copy of the model.")) s.pick = here;
+                gui::treeLeafItem(); // the model's guide line reaches the row
                 gui::popId();
             }
             gui::treePop();
@@ -435,10 +436,12 @@ void EditorModule::materialsTab() {
             const std::string name = (m->label.empty() ? id : m->label) + (s.dirtyLibrary.count(id) ? " *" : "");
             gui::pushId(id.c_str());
             if (ui::selectable(tb::Atom, name.c_str(), s.pick == here, m->about.empty() ? "Edit this material." : m->about.c_str())) s.pick = here;
+            gui::treeLeafItem();
             gui::popId();
         }
         gui::treePop();
     }
+    // rows draw their lines in modelRows
     if (ui::treeNode(tb::Box, "Models in the game", !s.filter.empty(),
                      "Every model the game has loaded, with the materials inside it. Open another model file from Project > right-click > "
                      "Edit materials.")) {
@@ -460,6 +463,7 @@ void EditorModule::materialsTab() {
             gui::pushId(name.c_str());
             if (ui::selectable(tb::Hierarchy2, name.c_str(), false, "Opens it in the Graph view's material graph, where its nodes are edited and baked."))
                 openCode(it->path().string());
+            gui::treeLeafItem();
             gui::popId();
         }
         if (!shown) ui::hint("None in the game's materials/ folder yet (the Graph view makes one).");

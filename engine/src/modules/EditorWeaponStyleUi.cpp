@@ -595,7 +595,7 @@ void EditorModule::weaponStylePanel() {
         v.pick = kKeyHand;
         setTool(touchedTurn ? Tool::Rotate : Tool::Move);
     }
-    if (gui::treeNode("Tip and edge as directions")) {
+    if (gui::treeNode("Tip and edge as directions")) { // a section, not a tree list
         bool dummy = false;
         ui::fieldLabel("Tip");
         if (axisRow("##tip", key->tip, 0.01f, -1.0f, 1.0f, "%.2f", dummy)) v.changed = true;
@@ -743,6 +743,7 @@ void EditorModule::weaponStylePanel() {
         if (const auto it = d->handPose.find(name); it != d->handPose.end()) turn = it->second;
         // The name picks the bone for the gizmo too (rings: turn it in the scene).
         if (gui::selectable(name.c_str(), v.pick == b, 0, glm::vec2(fs * 7.6f, 0.0f))) v.pick = b, setTool(Tool::Rotate);
+        gui::treeLeafItem(); // the hand's guide line reaches the bone's name
         gui::sameLine(fs * 8.0f);
         bool touched = false;
         if (axisRow("##turn", turn, 0.5f, -kTurnLimit, kTurnLimit, "%.1f", touched, true, fs * 2.4f)) {
@@ -756,11 +757,11 @@ void EditorModule::weaponStylePanel() {
         if (ui::iconButton(tb::Refresh, "reset", "Back to how the body holds it (no turn of its own).") && d->handPose.erase(name) > 0) v.changed = true;
         gui::popId();
     };
-    if (mainHand >= 0 && gui::treeNodeEx("Main hand's fingers", gui::TreeNodeFlags::DefaultOpen)) {
+    if (mainHand >= 0 && gui::treeNodeEx("Main hand's fingers", gui::TreeNodeFlags::DefaultOpen)) { // rows draw their lines in row
         for (int b : bonesUnder(*rig, mainHand)) row(b);
         gui::treePop();
     }
-    if (otherHand >= 0 && gui::treeNodeEx(d->hands >= 2 ? "Other hand and its fingers" : "Free hand and its fingers", gui::TreeNodeFlags::DefaultOpen)) {
+    if (otherHand >= 0 && gui::treeNodeEx(d->hands >= 2 ? "Other hand and its fingers" : "Free hand and its fingers", gui::TreeNodeFlags::DefaultOpen)) { // rows draw their lines in row
         row(otherHand);
         for (int b : bonesUnder(*rig, otherHand)) row(b);
         gui::treePop();

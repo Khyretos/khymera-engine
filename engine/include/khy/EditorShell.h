@@ -234,11 +234,12 @@ private:
 };
 
 // G100: Delete in the Files list. The file is not destroyed: it moves to <project>/.khy/trash/<stamp>/<its path in the
-// project>, so Undo (or the person, by hand) puts it back. Answers where it went, or "" and why (outside the project,
-// not there, a folder).
+// project>, so Undo (or the person, by hand) puts it back. A folder goes whole, with everything in it (tester 19 Dec: a
+// folder's menu had no Delete). Answers where it went, or "" and why (outside the project, not there, the game's own
+// folder, the editor's .khy).
 std::filesystem::path moveToTrash(const std::filesystem::path& project, const std::filesystem::path& file, const std::string& stamp,
                                   std::string* why = nullptr);
-// Puts a file moveToTrash moved back at `file`; false and why when something else is there now or the copy is gone.
+// Puts a file (or folder) moveToTrash moved back at `file`; false and why when something else is there now or the copy is gone.
 bool restoreFromTrash(const std::filesystem::path& trashed, const std::filesystem::path& file, std::string* why = nullptr);
 
 } // namespace khy::editor
