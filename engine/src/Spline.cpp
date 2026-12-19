@@ -652,8 +652,11 @@ std::vector<SplinePlace> splinePropPlaces(const Spline& spline, const SplineProp
 
 std::vector<glm::vec3> catmullRomThrough(const std::vector<glm::vec3>& pts, bool closed, float spacing, const glm::vec3& measure) {
     const size_t n = pts.size();
-    if (n < 2) return pts;
     std::vector<glm::vec3> out;
+    if (n < 2) { // nothing to join: the point as it is (one by one: GCC 13 took a whole copy for an out-of-bounds memmove)
+        if (n == 1) out.push_back(pts.front());
+        return out;
+    }
     auto span = [&](const glm::vec3& a, const glm::vec3& b) { return glm::length((b - a) * measure); };
     auto knot = [&](const glm::vec3& a, const glm::vec3& b) { return std::sqrt(std::max(span(a, b), 1e-3f)); };
     auto at = [&](long i) { return pts[static_cast<size_t>(std::clamp(i, 0L, static_cast<long>(n) - 1))]; };
