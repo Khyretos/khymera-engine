@@ -83,10 +83,19 @@ public:
         float life = 4.0f;           // s
         int maxHits = 6;             // walls it may go through or bounce off
         float diameter = 0.009f;     // m: how wide it is (ProjectileMaterial::limitSpeed)
+        // Task 187: an arrow (or a bolt): it goes through only with the energy it brings ACROSS the surface, glances off
+        // a hard one (ProjectileMaterial::ricochetBelow > 0) it can't cut and sticks in a soft one (Hit::depth). The
+        // energy rule (resistance) always, never the sheet's limitSpeed.
+        bool arrow = false;
+        float resistanceScale = 1.0f; // x ProjectileMaterial::resistance (a broad arrow head cuts, 0.25)
     };
     static Type pistol() { return Type{}; }                                             // ~9 mm, fired at ~380 m/s
     static Type rifle() { return Type{ 0.0095f, 0.0012f, 40.0f, 4.0f, 8, 0.00762f }; }  // ~7.62 mm, fired at ~850 m/s
     static Type pellet() { return Type{ 0.0035f, 0.006f, 20.0f, 2.0f, 2, 0.0084f }; }   // a shotgun pellet (00 buck)
+    // A 30 g war arrow, shot at 45-70 m/s by a bow: drag 0.0024 /m (0.5 x air 1.2 x Cd 2 x 5e-5 m^2 / 0.03 kg: a fletched
+    // shaft loses about a tenth of 70 m/s over 40 m), drops 3 m over 40 m; a 1.5 mm steel helmet (steelSheet) stops it
+    // below about 55 m/s straight on, and below about 30 degrees off its surface at any speed.
+    static Type arrow() { return Type{ 0.03f, 0.0024f, 2.0f, 10.0f, 3, 0.01f, true, 0.25f }; }
 
     // A hit: which shot, what body, where and how.
     struct Hit {
@@ -102,6 +111,7 @@ public:
         bool through = false;        // went through (on the entry hit)
         bool ricochet = false;
         bool stopped = false;        // stuck in it
+        float depth = 0.0f;          // m it went in, when it stuck (arrows: Type::arrow)
         bool other = false;          // in the other world (otherCast): body is kNoBody, otherBody names it
         uint64_t otherBody = 0;
     };

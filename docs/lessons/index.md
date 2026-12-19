@@ -705,7 +705,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rank against the budget, not against each other](performance/rank-against-the-budget.md) | method | PF1 | Systems ranked by share of the frame point at the wrong work. |
 | [When every mode slows by the same amount, look at the work they share](performance/when-every-mode-slows-look-at-shared-work.md) | method | 133g | A CPU cost looked like shadows, but 'shadows off' slowed by the same 0.37 ms. |
 
-### physics (23)
+### physics (24)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -726,6 +726,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A bullet goes through a sheet by its limit speed; one-sided art needs a thickness](physics/a-bullet-through-a-sheet-needs-its-limit-speed.md) | technique | 188 | Bullets stopped in every one-sided wall and got through sheet steel by an energy budget that did not fit thin plates. |
 | [A net catches the ball like a pocket and drops it](physics/a-net-catches-like-a-pocket.md) | technique | 199 | The net was a box: the ball bounced off it like a wall. |
 | [Add up in the same order (GPU determinism)](physics/add-up-in-the-same-order.md) | technique | PF2 | Thousands of GPU threads adding floats into one grid gave different results each run. |
+| [An arrow pierces by the energy it brings across the surface, or glances off hard ones](physics/an-arrow-pierces-by-the-energy-it-brings-across-the-surface.md) | technique | 187 | Bow arrows in khy::Projectiles (Type::arrow, bullet.fire{kind = "arrow"}): drop and drag, then through, glance or stick by speed, angle and hardness. |
 | [Deterministic games and baked data](physics/determinism-and-baked-data.md) | technique | earlier | Same inputs give the same game; baked data stays identical between machines. |
 | [Collision layers follow the editor's picker and change while the game runs](physics/layers-change-while-it-runs.md) | technique | G43 | The editor's layer picker only reached a prefab copy's body when it was made, brushes had no layers, and a script could not change a body's layers. |
 | [Metal plates fold along a crease and tear where they stretch most](physics/metal-folds-and-tears.md) | technique | 220 | Steel and aluminium plates only dimpled: no crease from a big blow, and nothing ever tore, so steel and aluminium looked alike and Kevlar never frayed. |

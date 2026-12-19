@@ -58,10 +58,12 @@ void bindBullets(ScriptVM& vm, ScriptBreakables& sb) {
         (*made)[body] = id;
         return 0;
     });
-    // bullet.fire(from, velocity [, {mass = 0.008, diameter = 0.009, drag = 0.002, life = 2, ignore = body,
-    // push = 1}]) -> the hits in order, each {pos, normal, body, material, speed (m/s arriving), out (m/s leaving,
-    // 0 = it stayed in), exit (the far side), through, ricochet, stopped, energy (J)}. The whole flight at once
-    // (a hitscan that knows walls); what it hits is pushed by its momentum.
+    // bullet.fire(from, velocity [, {kind = "round"|"arrow", mass = 0.008, diameter = 0.009, drag = 0.002, life = 2,
+    // ignore = body, push = 1}]) -> the hits in order, each {pos, normal, body, material, speed (m/s arriving), out (m/s
+    // leaving, 0 = it stayed in), exit (the far side), through, ricochet, stopped, energy (J), depth (m it went in when
+    // it stuck), dir (its way arriving)}. The whole flight at once (a hitscan that knows walls); what it hits is pushed
+    // by its momentum. kind "arrow" (task 187): Projectiles::arrow(), it drops and slows on the way, glances off a hard
+    // surface it can't cut (a slow arrow off a steel helmet) and sticks in a soft one.
     vm.registerFunction("bullet", "fire", [made, &sb](lua_State* L) {
         const glm::vec3 from = ScriptVM::toVec3(L, 1);
         const glm::vec3 velocity = ScriptVM::toVec3(L, 2);
@@ -69,10 +71,15 @@ void bindBullets(ScriptVM& vm, ScriptBreakables& sb) {
         uint32_t ignore = RigidWorld::kNoBody;
         float push = 1.0f;
         if (lua_istable(L, 3)) {
+            lua_getfield(L, 3, "kind");
+            const std::string kind = lua_isstring(L, -1) ? lua_tostring(L, -1) : "round";
+            lua_pop(L, 1);
+            if (kind == "arrow") t = Projectiles::arrow();
+            else if (kind != "round") return luaL_error(L, "bullet.fire: kind '%s' is not \"round\" or \"arrow\"", kind.c_str());
             t.mass = std::clamp(ScriptVM::fieldNumber(L, 3, "mass", t.mass), 1e-5f, 100.0f);
             t.diameter = std::clamp(ScriptVM::fieldNumber(L, 3, "diameter", t.diameter), 1e-4f, 1.0f);
             t.drag = std::max(ScriptVM::fieldNumber(L, 3, "drag", t.drag), 0.0f);
-            t.life = std::clamp(ScriptVM::fieldNumber(L, 3, "life", 2.0f), 0.01f, 10.0f);
+            t.life = std::clamp(ScriptVM::fieldNumber(L, 3, "life", t.arrow ? t.life : 2.0f), 0.01f, 10.0f);
             t.minSpeed = std::max(ScriptVM::fieldNumber(L, 3, "min_speed", t.minSpeed), 0.1f);
             t.maxHits = int(std::clamp(ScriptVM::fieldNumber(L, 3, "max_hits", float(t.maxHits)), 1.0f, 32.0f));
             lua_getfield(L, 3, "ignore");
@@ -122,7 +129,7 @@ void bindBullets(ScriptVM& vm, ScriptBreakables& sb) {
         lua_createtable(L, int(hits.size()), 0);
         for (size_t i = 0; i < hits.size(); ++i) {
             const Projectiles::Hit& h = hits[i];
-            lua_createtable(L, 0, 11);
+            lua_createtable(L, 0, 13);
             ScriptVM::pushVec3(L, h.point);
             lua_setfield(L, -2, "pos");
             ScriptVM::pushVec3(L, h.normal);
@@ -147,6 +154,11 @@ void bindBullets(ScriptVM& vm, ScriptBreakables& sb) {
             lua_setfield(L, -2, "stopped");
             lua_pushnumber(L, h.energy);
             lua_setfield(L, -2, "energy");
+            lua_pushnumber(L, h.depth);
+            lua_setfield(L, -2, "depth");
+            const float arriving = glm::length(h.velocity);
+            ScriptVM::pushVec3(L, arriving > 1e-6f ? h.velocity / arriving : glm::vec3(0.0f));
+            lua_setfield(L, -2, "dir");
             lua_rawseti(L, -2, lua_Integer(i + 1));
         }
         return 1;

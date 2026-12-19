@@ -121,6 +121,100 @@ TEST(Projectiles, AGlancingShotBouncesOffSteel) {
     EXPECT_TRUE(h.hits[0].stopped);
 }
 
+// Task 187 (research/souls-dungeon-tools.md 5b): a bow's arrow drops and slows on the way ...
+TEST(Projectiles, AnArrowDropsAndSlowsOnItsWay) {
+    Range r;
+    r.shots.fire(glm::vec3(0.0f, 10.0f, 0.0f), glm::vec3(0.0f, 0.0f, -60.0f), khy::Projectiles::arrow());
+    r.run(40.0f / 60.0f); // about 40 m
+    ASSERT_EQ(r.shots.shots().size(), 1u);
+    const khy::Projectiles::Shot& s = r.shots.shots()[0];
+    EXPECT_NEAR(s.position.y, 10.0f - 0.5f * 9.81f * (40.0f / 60.0f) * (40.0f / 60.0f), 0.15f) << "about 2.2 m of drop over 40 m";
+    const float speed = glm::length(s.velocity);
+    EXPECT_LT(speed, 58.0f) << "a fletched shaft loses speed to the air";
+    EXPECT_GT(speed, 50.0f) << "but not like a ball: about a tenth over 40 m";
+}
+
+namespace {
+enum : uint32_t { kHelmet = 7, kFlesh = 8 };
+// A 1.5 mm steel helmet plate (2 cm of collision) at z = -5 facing +z, a head of flesh 20 cm deep 1 cm behind it.
+struct HelmetRange : Range {
+    HelmetRange() {
+        shots.materialOf = [](uint32_t m) {
+            if (m == kHelmet) {
+                khy::ProjectileMaterial steel = khy::Projectiles::steelSheet();
+                steel.sheet = 0.0015f;
+                return steel;
+            }
+            return m == kFlesh ? khy::Projectiles::flesh() : m == kWood ? khy::Projectiles::wood() : khy::Projectiles::brick();
+        };
+        khy::RigidWorld::BodyDesc d;
+        d.shape = khy::RigidWorld::Shape::Box;
+        d.motion = khy::RigidWorld::Motion::Static;
+        d.halfExtents = glm::vec3(0.3f, 0.3f, 0.01f);
+        d.position = glm::vec3(0.0f, 1.0f, -5.0f);
+        d.material = kHelmet;
+        world.add(d);
+        d.halfExtents = glm::vec3(0.3f, 0.3f, 0.1f);
+        d.position = glm::vec3(0.0f, 1.0f, -5.12f); // its face 1 cm behind the helmet's
+        d.material = kFlesh;
+        world.add(d);
+    }
+};
+} // namespace
+
+// ... and by its speed, its angle and how hard the surface is, it glances off or goes in: a slow arrow bounces off a
+// steel helmet, a fast one pierces it and sticks in the head behind, slowed there; the same fast arrow on the slant
+// glances off (it brings less across the surface, and the path through is longer).
+TEST(Projectiles, ASlowArrowGlancesOffAHelmetAFastOnePiercesItAndSticksBehind) {
+    {
+        HelmetRange r;
+        r.shots.fire(glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f, 0.0f, -45.0f), khy::Projectiles::arrow());
+        r.run(0.3f);
+        ASSERT_FALSE(r.hits.empty());
+        EXPECT_TRUE(r.hits[0].ricochet) << "45 m/s straight on: off the helmet";
+        EXPECT_FALSE(r.hits[0].through);
+        for (const khy::Projectiles::Hit& h : r.hits) EXPECT_NE(h.material, uint32_t(kFlesh)) << "nothing reached the head";
+    }
+    {
+        HelmetRange r;
+        r.shots.fire(glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f, 0.0f, -80.0f), khy::Projectiles::arrow());
+        r.run(0.3f);
+        ASSERT_EQ(r.hits.size(), 3u) << "in and out of the helmet, then the head";
+        EXPECT_TRUE(r.hits[0].through) << "80 m/s straight on: through the helmet";
+        EXPECT_TRUE(r.hits[1].exit);
+        EXPECT_LT(glm::length(r.hits[1].velocity), 0.8f * glm::length(r.hits[0].velocity)) << "the plate took its share";
+        EXPECT_TRUE(r.hits[2].stopped);
+        EXPECT_EQ(r.hits[2].material, uint32_t(kFlesh));
+        EXPECT_GT(r.hits[2].depth, 0.03f) << "it went into the head";
+        EXPECT_LT(r.hits[2].depth, 0.2f) << "and stopped in it, slowed by the flesh";
+        EXPECT_TRUE(r.shots.shots().empty());
+    }
+    {
+        HelmetRange r;
+        const float off = glm::radians(45.0f); // 45 degrees off the helmet's surface: past steel's 30 degree glance
+        r.shots.fire(glm::vec3(0.0f, 1.0f + 5.0f * std::tan(off), 0.0f), glm::vec3(0.0f, -std::sin(off), -std::cos(off)) * 80.0f,
+                     khy::Projectiles::arrow());
+        r.run(0.3f);
+        ASSERT_FALSE(r.hits.empty());
+        EXPECT_TRUE(r.hits[0].ricochet) << "the same 80 m/s arrow on the slant glances off";
+    }
+}
+
+// In wood it bites and stays, as deep as its energy goes.
+TEST(Projectiles, AnArrowSticksInAWoodTargetAsDeepAsItsEnergyGoes) {
+    Range r;
+    wall(r.world, glm::vec3(0, 1, -10), 0.3f, kWood);
+    r.shots.fire(glm::vec3(0, 1, 0), glm::vec3(0, 0, -55.0f), khy::Projectiles::arrow());
+    r.run(0.4f);
+    ASSERT_EQ(r.hits.size(), 1u);
+    EXPECT_TRUE(r.hits[0].stopped);
+    EXPECT_FALSE(r.hits[0].ricochet) << "wood is soft: it bites";
+    // About 43 J into wood at 4000 J/m x 0.25: about 4 cm.
+    EXPECT_GT(r.hits[0].depth, 0.025f);
+    EXPECT_LT(r.hits[0].depth, 0.06f);
+    EXPECT_NEAR(r.hits[0].point.z, -9.85f, 0.005f);
+}
+
 TEST(Projectiles, ItPushesWhatItHits) {
     Range r;
     khy::RigidWorld::BodyDesc d;

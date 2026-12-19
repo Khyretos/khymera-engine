@@ -7042,6 +7042,13 @@
        "doc": "The round",
        "fields": [
         {
+         "name": "kind",
+         "type": "string",
+         "optional": true,
+         "default": "\"round\"",
+         "doc": "\"arrow\": a 30 g arrow (task 187): drops and slows on the way, glances off a hard surface it can't cut (a slow arrow off a steel helmet, any arrow under 30 degrees off steel) and sticks in a soft one (depth). The other fields still change it"
+        },
+        {
          "name": "mass",
          "type": "number",
          "optional": true,
@@ -7103,15 +7110,15 @@
       {
        "name": "hits",
        "type": "table",
-       "doc": "{ {pos, normal, body, material, speed, out, exit, through, ricochet, stopped, energy}, ... }"
+       "doc": "{ {pos, normal, body, material, speed, out, exit, through, ricochet, stopped, energy, depth (m in, when it stuck), dir (its way arriving)}, ... }"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBullets.cpp:65"
+      "engine/src/ScriptBullets.cpp:67"
      ],
      "stability": "stable",
-     "example": "local hits = bullet.fire(camera.position(), camera.forward() * 360)",
+     "example": "local hits = bullet.fire(camera.position(), camera.forward() * 360)\n-- an arrow: where the last hit stuck, it stands in the target along dir, depth m deep\nlocal shot = bullet.fire(camera.position(), camera.forward() * 60, {kind = \"arrow\"})\n",
      "examples": [
       {
        "path": "docs/cookbook/recipes/bullets.lua",

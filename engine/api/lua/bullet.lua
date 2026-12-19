@@ -13,8 +13,8 @@ bullet = {}
 --- the shot came in and went out.
 ---@param from Vec Where it starts
 ---@param velocity Vec m/s: its way and speed
----@param opts? {mass?: number, diameter?: number, drag?: number, life?: number, min_speed?: number, max_hits?: integer, ignore?: integer, push?: number} The round
----@return table hits { {pos, normal, body, material, speed, out, exit, through, ricochet, stopped, energy}, ... }
+---@param opts? {kind?: string, mass?: number, diameter?: number, drag?: number, life?: number, min_speed?: number, max_hits?: integer, ignore?: integer, push?: number} The round
+---@return table hits { {pos, normal, body, material, speed, out, exit, through, ricochet, stopped, energy, depth (m in, when it stuck), dir (its way arriving)}, ... }
 function bullet.fire(from, velocity, opts) end
 
 --- Breakable pieces know their own material; a body with none of its own goes by its sound material (metal is steel

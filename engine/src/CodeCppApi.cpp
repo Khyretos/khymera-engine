@@ -722,6 +722,7 @@ constexpr ApiEntry kEntries[] = {
     { "arrivesOn", "SwingFrom arrivesOn(SwingFrom from)", "The side of the target it arrives on (Any and Thrust stay as they are).", "khy/Combat.h" },
     { "Arrow", "khy::CursorShape::Arrow", "One of khy::CursorShape: The mouse pointer's look over the window (Window::setCursorShape): the tool UI's resize arrows, the text bar over a field.", "khy/Window.h" },
     { "Arrow", "khy::softlab::Case::Arrow", "One of khy::softlab::Case: The tests of the lab: shield block, sword on arm, arrow, or all.", "khy/SoftBodyLabScene.h" },
+    { "arrow", "static Type arrow() { return Type{ 0.03f, 0.0024f, 2.0f, 10.0f, 3, 0.01f, true, 0.25f }; }", "A 30 g war arrow, shot at 45-70 m/s by a bow: drag 0.0024 /m (0.5 x air 1.2 x Cd 2 x 5e-5 m^2 / 0.03 kg: a fletched shaft loses about a tenth of 70 m/s over ...", "khy/Projectiles.h" },
     { "Arrow", "struct khy::softlab::Arrow", "An arrow: where it is and how it flies.", "khy/SoftBodyLab.h" },
     { "arrowDistance", "float arrowDistance(const MachineArrow& arrow, glm::vec2 p)", "Distance from p to the arrow's drawn path (a straight line, or the loop).", "khy/EditorMachine.h" },
     { "ArrowGuard", "struct khy::editor::ArrowGuard", "What an arrow waits for besides its event (task 158-36b), as the editor's boxes hold it.", "khy/MachineDoc.h" },
