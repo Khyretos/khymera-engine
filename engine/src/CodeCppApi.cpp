@@ -7370,6 +7370,7 @@ constexpr ApiEntry kEntries[] = {
     { "levelDb", "float levelDb() const { return m_levelDb; }", "", "khy/voice/JitterBuffer.h" },
     { "levelDirty", "bool levelDirty() const", "", "khy/modules/EditorModule.h" },
     { "LevelEntity", "struct khy::LevelEntity", "A point in a level that is not a shape: a player start, a light, a thing to spawn.", "khy/Level.h" },
+    { "LevelEntry", "struct khy::LevelEntry", "game.json \"levels\": the game's levels that scripts build from a level file (not scenes/<name>.scene.json), so the editor's scene list can name them, say whic...", "khy/GameManifest.h" },
     { "levelFile", "std::string levelFile(const std::string& gameFolder, const std::string& nameOrPath)", "The file a level name or path means (also used by the editor).", "khy/ScriptLevel.h" },
     { "levelPanel", "void levelPanel()", "", "khy/modules/EditorModule.h" },
     { "LevelProblem", "struct khy::LevelProblem", "Something the problems list found wrong with a level (a leak, no player start).", "khy/Level.h" },
