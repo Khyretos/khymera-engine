@@ -1,5 +1,140 @@
 {
   "//": "KD's balance tables that are plain values (19 Dec; 00_balance.lua reads them with data.load(\"balance\")). What each field means: the comment above it in 00_balance.lua. Edit them in the editor: Inspector, nothing picked > Game data > balance.",
+  "carry": {
+    "//": "Carrying a piece (carry.lua, CarryModule; Kees 2026-11-30): hold = where it sits in front of the body, live through carry.tune. throw = the hold-to-aim throw. Game settings: carry.* (kept here).",
+    "// aimRay": "the pick-up ray from the camera through the crosshair: aimRay m long; a piece counts when the point it hit is within aimReach m of your body's middle (KHY_OPTION_AIM_RAY=old: 6 m, the piece's middle within 2.2 m of the chest)",
+    "// cbThrow": "Kees 16 Dec 00:22, like CB's crate throw (KHY_OPTION_CB_THROW=0: the throw above): lands startM m ahead just past the tap, fullM m at a full charge after charge_s s, leaving at angle degrees",
+    "// dunk": "A dunk: a throw that comes down in the skip from at least from m (watched watch s); the words take turns",
+    "// grab": "One hand or two (carry.lua handsFor; Kees 2026-11-30): one if its thickest side a hand closes round is at most wrap m and its next side at most handSized m, and it is short (a brick) under oneHandKg (+ perStrength a strength point) or long (longFrom m, a lath, a pipe) under longKg; anything else in both arms.",
+    "// place": "Place (Aim, then X to switch to place): no further than reach m from the body (a green box shows where)",
+    "// throw": "Hold Throw (Kees 2026-11-30 11:47, \"a skill shot, like a grenade\"). Let go before tap s: dropped. Held longer: a soft lob of lob m/s, then it charges over charge_s like a bow up to energy J (+ perStrength J a strength point) into its weight, v = sqrt(2E / kg). Never further than range m unless you have Super throw (superRange). up: how far up for each metre forward; aimed with Aim it goes from up at a tap to upFull at a full charge (Kees 2026-12-01). assist: m round the skip a throw is steered in (0 = off, Kees 11:49: getting them in is the skill); overRim: m over its rim. energy 250 -> 400 J, range 5 -> 7 m (Kees 2026-12-06). line: the arc drawn as a line (false: dots).",
+    "aimRay": 12,
+    "aimReach": 1.5,
+    "cbThrow": {
+      "angle": 42,
+      "charge_s": 0.6,
+      "fullM": 5,
+      "startM": 2
+    },
+    "dunk": {
+      "from": 2.0,
+      "show": 1.6,
+      "sound": "ui.toggle_on",
+      "watch": 4,
+      "words": [
+        "DUNK!",
+        "SWISH!",
+        "NOTHING BUT SKIP!",
+        "FROM DOWNTOWN!"
+      ]
+    },
+    "grab": {
+      "handSized": 0.3,
+      "longFrom": 0.8,
+      "longKg": 10,
+      "oneHandKg": 20,
+      "perStrength": 1,
+      "wrap": 0.12
+    },
+    "hold": {
+      "// ahead": "m from the body's middle to its near side",
+      "// caughtAt": "m pushed off before it drops",
+      "// chestFollow": "0..1, how much of the chest's bob in the walk and run it goes with: 1 keeps the arms still (Kees 2026-12-15 23:16). KHY_OPTION_CARRY_STILL=0: 0 (before), whatever this says.",
+      "// chestUp": "m from the feet to its middle",
+      "// followMax": "m/s its place may carry the piece along; a grip change jumps further than that and is not given to the piece as a speed (Kees 2026-12-06: pieces flew away when the grip changed)",
+      "// guard": "N·s: lighter bumps break neither a held piece nor what it bumps (BUILD 2026-11-30, the plank that split out of the hands on the hut)",
+      "// holdStiff": "1/s it settles there",
+      "// oneSide": "one hand: it hangs at the right side by its top edge, oneSide m out, the palm at oneHandY m, oneAhead m ahead",
+      "// turnRate": "rad/s it swings round when you turn",
+      "ahead": 0.28,
+      "caughtAt": 0.3,
+      "chestFollow": 1,
+      "chestUp": 1.12,
+      "followMax": 5,
+      "guard": 60,
+      "holdStiff": 20,
+      "oneAhead": 0.05,
+      "oneHandY": 0.8,
+      "oneSide": 0.3,
+      "turnRate": 7,
+      "underUp": 0.15
+    },
+    "place": {
+      "reach": 2.2
+    },
+    "throw": {
+      "assist": 0,
+      "charge_s": 1.2,
+      "dots": 40,
+      "energy": 400,
+      "line": true,
+      "lob": 2.0,
+      "overRim": 0.5,
+      "perStrength": 25,
+      "range": 7,
+      "step": 0.04,
+      "superRange": 25,
+      "tap": 0.05,
+      "up": 1.6,
+      "upFull": 0.35
+    }
+  },
+  "cart": {
+    "//": "The wheelbarrow (wheelbarrow.lua, KD CartModule; Kees 2026-12-01). What each field means: the comment over B.cart in 00_balance.lua. Game settings: cart.* (kept here).",
+    "// ramp": "The ramp beside the skip: up to its rim (+ over m), a deck landing m along it and deckWide m out at the top, width m wide rising slope m per m. at = \"end\" (K5): a plank walkway square out from the skip's short end: a deck endDeck m deep, gap m off the skip, boards board m wide slit apart, plank m thick. landings (G344): flights with a flat landingSize m square landing and a 90 degree turn between each (0: one straight); turn 1 = toward the end's outward side, -1 = the other way.",
+    "// tipReach": "G335: at full tip the hands' target stands handleAhead + tipReach ahead of the feet and tipUp up, past an arm's reach: the body must lean into it. 0.15 (he steps up instead) got 0 of 3 boards into the skip on the walkway's deck (BUILD 8c2c8d126): back to 0.6.",
+    "handleAhead": 0.42,
+    "handleUp": 1.0,
+    "ramp": {
+      "at": "end",
+      "board": 0.2,
+      "color": {
+        "x": 0.42,
+        "y": 0.33,
+        "z": 0.24
+      },
+      "deckWide": 2.2,
+      "endDeck": 2.0,
+      "gap": 0.03,
+      "landing": 3.0,
+      "landingSize": 2.6,
+      "landings": 1,
+      "lip": 0.35,
+      "over": 0.05,
+      "plank": 0.04,
+      "slit": 0.02,
+      "slope": 0.42,
+      "turn": -1,
+      "width": 1.3
+    },
+    "reach": 1.1,
+    "shape": {
+      "density": 300,
+      "floorY": 0.52,
+      "friction": 0.8,
+      "frontLean": 0.29,
+      "gripAt": -0.82,
+      "gripX": 0.36,
+      "gripY": 0.835,
+      "legsAt": -0.3,
+      "legsX": 0.22,
+      "side": 0.34,
+      "tipFriction": 0.02,
+      "tray": {
+        "x": 0.66,
+        "y": 0.03,
+        "z": 0.9
+      },
+      "trayAhead": 0.0,
+      "wall": 0.025,
+      "wheelAhead": 0.62,
+      "wheelR": 0.19
+    },
+    "slow": 0.8,
+    "tipReach": 0.6,
+    "tipUp": 1.75,
+    "turn": 180
+  },
   "houseSlab": {
     "chunk": 0.35,
     "growth": 0.6,
@@ -118,6 +253,426 @@
       "vacuum": true
     },
     "scale": 1.0
+  },
+  "look": {
+    "//": "Kees 2026-11-28 (the release): how the site looks (look.lua): a day and night clock with the site's light posts switching on at dusk, clouds, and the ground and the land round the site as a textured terrain. Every number is here or on the level's entities; nothing about it lives in the engine.",
+    "// materials": "The pictures on what you break (materials.define texture: the outer faces; broken faces show the colour), a repeat every size m. CC0 in assets/textures/; a missing file keeps the plain colour. shed_board/cladding: Wood089 (a plain grey-brown grain pulled toward fresh pine by its stylize line; fine_grained_wood came out dark and rusty, BUILD n76); tint 1 1 1 because shed_board's own colour is the near-black between boards.",
+    "// post": "A light post: the tower model, its lamp heads per model (model space: x right, y up, z its front; pitch = degrees the lens looks down), a glowing lens on each head, the light aim m in front of the lens and drop m under it; intensity is the whole post's, shared by its heads; a model without heads gets one at height. [proven] SM_Prop_Floodlights_01's four lenses measured off the FBX. G611 [proven cloud]: intensity 24 lit the ground day-bright; at 6 the pool under a post stays the brightest ground.",
+    "// stylize": "How flat (materials.stylize, by picture path; the most specific wins): soften = fine detail gone, levels = brightness steps, tint = the Synty colour each leans toward. Patterns match the whole path the engine loads (absolute), so they start with *. Wood089: the shed boards' broken faces and open sides, fresh sawn wood.",
+    "// terrain": "The land round the site: flat where the level is (plain, as a share of half the size), hills beyond.",
+    "// toon": "Kees 2026-11-29 (\"a bit more of a cartoony look\"): true = the flattened copies of the textures (color_toon.png next to each color file, made by tools/toon_textures.py)",
+    "// toonLight": "The light in soft bands on the ground and what you break (shading.toon); the Synty props keep theirs.",
+    "// viewRange": "How far the camera draws, m (G492: the engine's 100 m cut the 400 m land's hills off mid-slope). The phone draws less (visual only: the same game, Kees 8 Dec 11:46).",
+    "// weather": "engine weather (clear, partly_cloudy, overcast, ...): the clouds",
+    "clock": {
+      "// dayLength": "real seconds for a whole day (900 = 15 min)",
+      "// hour": "the hour a game starts at",
+      "// nightSaturation": "colour left in deep night (1 = engine, none taken; G611: the grass stayed noon-green at night)",
+      "// warmth": "how orange dawn and dusk are (1 = engine; BUILD 29: under an orange sun the warm textures went brown)",
+      "dayLength": 900,
+      "hour": 16.5,
+      "nightSaturation": 0.45,
+      "warmth": 0.45
+    },
+    "materials": {
+      "brick": {
+        "size": 1.5,
+        "texture": "assets/textures/brick_wall_04/color.jpg"
+      },
+      "cardboard": {
+        "size": 0.6,
+        "texture": "assets/textures/Cardboard001/color.png"
+      },
+      "cladding": {
+        "size": 0.6,
+        "texture": "assets/textures/Wood089/color.png",
+        "tint": [
+          1,
+          1,
+          1
+        ]
+      },
+      "concrete": {
+        "size": 2.0,
+        "texture": "assets/textures/gravel_concrete_03/color.jpg"
+      },
+      "shed_board": {
+        "size": 0.6,
+        "texture": "assets/textures/Wood089/color.png",
+        "tint": [
+          1,
+          1,
+          1
+        ]
+      },
+      "sheet_steel": {
+        "size": 1.0,
+        "texture": "assets/textures/metal_plate_02/color.jpg"
+      },
+      "steel": {
+        "size": 1.0,
+        "texture": "assets/textures/metal_plate_02/color.jpg"
+      },
+      "stone": {
+        "size": 2.0,
+        "texture": "assets/textures/cliff_side/color.jpg"
+      },
+      "wood": {
+        "size": 1.2,
+        "texture": "assets/textures/brown_planks_04/color.jpg"
+      }
+    },
+    "post": {
+      "aim": 0.6,
+      "color": {
+        "x": 1.0,
+        "y": 0.85,
+        "z": 0.62
+      },
+      "drop": 0.2,
+      "glow": 6,
+      "heads": {
+        "SM_Prop_Floodlights_01": [
+          {
+            "pitch": 24,
+            "pos": {
+              "x": -0.277,
+              "y": 3.249,
+              "z": 0.099
+            }
+          },
+          {
+            "pitch": 24,
+            "pos": {
+              "x": 0.273,
+              "y": 3.249,
+              "z": 0.099
+            }
+          },
+          {
+            "pitch": 24,
+            "pos": {
+              "x": -0.278,
+              "y": 3.839,
+              "z": 0.192
+            }
+          },
+          {
+            "pitch": 24,
+            "pos": {
+              "x": 0.273,
+              "y": 3.839,
+              "z": 0.192
+            }
+          }
+        ]
+      },
+      "height": 3.6,
+      "intensity": 6,
+      "inverseSquare": true,
+      "lensOut": 0.012,
+      "model": "SM_Prop_Floodlights_01",
+      "range": 20,
+      "shadows": false,
+      "stand": {
+        "x": 1.4,
+        "y": 3.9,
+        "z": 3.4
+      }
+    },
+    "stylize": {
+      "*/textures/*": {
+        "levels": 4,
+        "saturation": 1.1,
+        "soften": 0.9,
+        "step_softness": 0.3,
+        "strength": 1,
+        "tint_amount": 0.3
+      },
+      "*/textures/*planks*": {
+        "levels": 4,
+        "saturation": 1.15,
+        "soften": 0.8,
+        "step_softness": 0.3,
+        "strength": 1,
+        "tint": {
+          "x": 0.7,
+          "y": 0.49,
+          "z": 0.31
+        },
+        "tint_amount": 0.4
+      },
+      "*/textures/Wood089/*": {
+        "levels": 4,
+        "saturation": 1.0,
+        "soften": 0.85,
+        "step_softness": 0.3,
+        "strength": 1,
+        "tint": {
+          "x": 0.85,
+          "y": 0.72,
+          "z": 0.55
+        },
+        "tint_amount": 0.25
+      },
+      "*/textures/dirt_aerial_02/*": {
+        "levels": 3,
+        "saturation": 1.0,
+        "soften": 0.95,
+        "strength": 1,
+        "tint": {
+          "x": 0.72,
+          "y": 0.52,
+          "z": 0.34
+        },
+        "tint_amount": 0.6
+      },
+      "*/textures/grass_ground/*": {
+        "levels": 3,
+        "saturation": 1.2,
+        "soften": 0.9,
+        "strength": 1,
+        "tint": {
+          "x": 0.45,
+          "y": 0.62,
+          "z": 0.28
+        },
+        "tint_amount": 0.45
+      },
+      "*/textures/tarred_gravel/*": {
+        "levels": 3,
+        "saturation": 0.9,
+        "soften": 0.95,
+        "strength": 1,
+        "tint": {
+          "x": 0.36,
+          "y": 0.37,
+          "z": 0.4
+        },
+        "tint_amount": 0.5
+      }
+    },
+    "terrain": {
+      "// blades": "Grass blades on the grass layer (engine terrain.blades; colours linear 0..1, tuned to the grass picture's toon tint). false: the bare painted ground. radius 90 m, full density to near 24 m then thinning (Kees 2026-12-06 23:05, was 40 / 12).",
+      "// layers": "Up to four layers (engine terrain; 1 grass, 2 rock on steep slopes, then dirt and asphalt). texture = a picture in the game's folder repeated every scale m; without one the engine draws a ground pattern from the colour and the name. Pictures: CC0 (Poly Haven) in assets/textures/ (docs/CREDITS.md). Grass: Kees 15 Dec 19:24, as Chaos Buddies draws its ground (engine pattern, its colours).",
+      "// mountains": "Kees 16 Dec 00:22 (look.lua, KHY_OPTION_KD_MOUNTAINS=0: off): CB's ridged mountains past the plain, higher for KD's bigger land, and the PC's camera range out to them",
+      "// paint": "Which of the level's ground boxes the terrain draws instead (painted with that layer; the box stays, unseen, for walking on and its sound). Others (paving, kerb) keep their colour.",
+      "// town1": "Kees 15 Dec 11:00: with town 1 the land is made round town 1 instead, flat over the whole of it (its ground x -190..790, z -650..190), so its grass is the textured grass layer. KHY_OPTION_TOWN1_LAND=0: town1.lua's green box as before.",
+      "blades": {
+        "bend": 0.55,
+        "clumpHeight": 0.4,
+        "clumpPull": 0.55,
+        "clumpSize": 1.4,
+        "density": 90,
+        "dry": 0.2,
+        "dryColor": {
+          "x": 0.6,
+          "y": 0.52,
+          "z": 0.24
+        },
+        "height": 0.28,
+        "heightSpread": 0.4,
+        "layer": "grass",
+        "near": 24,
+        "pushRadius": 0.6,
+        "radius": 90,
+        "rootColor": {
+          "x": 0.13,
+          "y": 0.2,
+          "z": 0.05
+        },
+        "tilt": 0.45,
+        "tipColor": {
+          "x": 0.42,
+          "y": 0.56,
+          "z": 0.17
+        },
+        "translucency": 0.4,
+        "width": 0.05,
+        "wind": 1
+      },
+      "height": 22,
+      "layers": [
+        {
+          "color": {
+            "x": 0.3,
+            "y": 0.46,
+            "z": 0.18
+          },
+          "name": "grass",
+          "scale": 4
+        },
+        {
+          "color": {
+            "x": 0.46,
+            "y": 0.45,
+            "z": 0.43
+          },
+          "name": "rock",
+          "scale": 8
+        },
+        {
+          "color": {
+            "x": 0.42,
+            "y": 0.36,
+            "z": 0.28
+          },
+          "name": "dirt",
+          "scale": 4
+        },
+        {
+          "color": {
+            "x": 0.2,
+            "y": 0.2,
+            "z": 0.22
+          },
+          "name": "asphalt",
+          "roughness": 0.85,
+          "scale": 3,
+          "texture": "assets/textures/tarred_gravel/color.jpg"
+        }
+      ],
+      "mountains": {
+        "feature": 70,
+        "height": 140,
+        "rim": 0.12,
+        "roughness": 0.55,
+        "viewRange": 900
+      },
+      "paint": {
+        "asphalt": 4,
+        "dirt": 3,
+        "grass": 1
+      },
+      "plain": 0.34,
+      "resolution": 257,
+      "rim": 0.4,
+      "seed": 7,
+      "size": 400,
+      "town1": {
+        "plain": 0.64,
+        "pos": {
+          "x": 300,
+          "y": 0,
+          "z": -230
+        },
+        "resolution": 513,
+        "size": 2200
+      }
+    },
+    "toon": true,
+    "toonLight": {
+      "bands": 3,
+      "boxes": true,
+      "models": false,
+      "softness": 0.35,
+      "strength": 0.7,
+      "terrain": true
+    },
+    "viewRange": 280,
+    "viewRangePhone": 170,
+    "weather": "partly_cloudy"
+  },
+  "nails": {
+    "//": "Kees 2026-11-29: the nails (scripts/nails.lua). The hut's planks are nailed to its posts, studs and beams; a nail head rides its plank's piece. The claw hammer's alt fire puts the claw on the nail under the crosshair and pulls while you hold it, a bar like the swing's: let go in the sweet spot and it comes out at once; elsewhere by the force, full force half of it. Game settings: nails.* (kept here).",
+    "// bowReach": "the body bows in when the hand's grip is over bowReach m from the shoulder, at most maxBow degrees",
+    "// clawPoint": "the hammer is put on the nail (player.pin): the claw's slot on SM_Tool_Hammer_Claw (FBX: claw tips at (0, 0.12, 0.29), head at z 0.34), head up. handOnHandle: z of the hand's grip (interactions.json \"handle\"). startTilt: degrees the handle starts out from the wall. You crouch when the hand would be over armReach m from a standing shoulder (shoulder m over the feet).",
+    "// collect": "m: walk over a loose nail to take it; by the skip within emptyNear m it empties; fly m/s magnet pull",
+    "// focusCam": "while the hands work, the camera over the right shoulder: m back from the nail, to the side, up; s to blend",
+    "// free": "until the engine frees a plank whole: a small break where each nail was",
+    "// freeSpeed": "m/s a plank comes away with when its last nail is out",
+    "// headScale": "Kees 2026-11-29 (\"where are the nails?\"): dark steel, half again bigger than life, standing out headOut m past where the hut puts them (a model hut's faces sit 3 mm over its boards)",
+    "// highRoll": "degrees the claw hammer rolls on its side for a nail highSpan m over the shoulder (from highFrom m): the wrist stays in its range (Kees 2026-11-30); 0 = always head up",
+    "// highlight": "the nail the claw or driver would take is marked; ring: dp across",
+    "// length": "m, how far a nail comes out before it is free",
+    "// model": "the game's own nail (or a pack's, e.g. \"SM_Item_Nail_01\")",
+    "// needClaw": "aimed at a nail with the basic hammer",
+    "// oneClickStrength": "strength at which a click pulls a nail at once (a skill, later the skill tree)",
+    "// pay": "$ a nail you pull, paid when the toolbelt is emptied into the skip",
+    "// pinSeconds": "s onto the nail; releaseSeconds: s back to the hold after the pull",
+    "// pop": "the pulled nail flies off: m/s up and out, deg/s, s",
+    "// pull": "max_s: s to full force; sweet: the bar's sweet band; offSweet: full force off it pulls this share; tilt: degrees the hammer tips back",
+    "// reach": "m from the chest",
+    "// reverseGrip": "the hand turns round the handle for the claw (Kees: \"using the back of the hammer you hold it in reverse\")",
+    "// snap": "m from where the crosshair lands that the claw finds a nail",
+    "// stand": "m from the wall you stand to pull: a few steps there and a turn to face it first (at most approachMax s)",
+    "// updatePerFrame": "nail heads that look where their piece went each frame (round robin; moving ones every frame)",
+    "approachMax": 1.5,
+    "armReach": 0.62,
+    "bowReach": 0.52,
+    "clawPoint": {
+      "x": 0,
+      "y": 0.105,
+      "z": 0.305
+    },
+    "collect": {
+      "emptyNear": 1.6,
+      "fly": 6,
+      "walk": 0.6
+    },
+    "crouchHand": 0.6,
+    "focusCam": {
+      "back": 0.95,
+      "blend": 0.35,
+      "side": 1.15,
+      "up": 0.35
+    },
+    "free": {
+      "depth": 0.04,
+      "impulse": 800,
+      "radius": 0.12
+    },
+    "freeSpeed": 1.0,
+    "handOnHandle": -0.04,
+    "headOut": 0.004,
+    "headScale": 1.6,
+    "highFrom": 0.05,
+    "highRoll": 75,
+    "highSpan": 0.4,
+    "highlight": {
+      "color": {
+        "x": 1.0,
+        "y": 0.82,
+        "z": 0.2
+      },
+      "label": true,
+      "ring": 26
+    },
+    "length": 0.06,
+    "maxBow": 30,
+    "model": "models/nail.obj",
+    "needClaw": "Claw hammer needed ($10, shop)",
+    "oneClickStrength": 40,
+    "pay": 0.02,
+    "pinSeconds": 0.25,
+    "pop": {
+      "life": 1.2,
+      "out": 1.6,
+      "spin": 720,
+      "up": 2.2
+    },
+    "pull": {
+      "max_s": 0.8,
+      "offSweet": 0.5,
+      "sweet": [
+        0.72,
+        0.9
+      ],
+      "tilt": 40
+    },
+    "reach": 1.7,
+    "releaseSeconds": 0.45,
+    "reverseGrip": true,
+    "shoulder": 1.4,
+    "snap": 0.12,
+    "stand": 0.6,
+    "startTilt": 60,
+    "tint": {
+      "x": 0.22,
+      "y": 0.23,
+      "z": 0.26
+    },
+    "updatePerFrame": 40
   },
   "price": {
     "// wood": "$ per kg a delivered piece pays (D-08), times its size bonus. sheet_steel, cladding and shed_board (building.lua) are as steel, wood and cladding.",

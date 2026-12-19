@@ -10,8 +10,9 @@
 -- Nested tables (a tool's charge, the magnet's hang) go one level down: "tool_claw.charge.max_s".
 --
 -- What you can edit, and where: the editor (Inspector > Game settings). Which tables are listed: TUNED below. The tools,
--- the yard levels, the vehicles and the loadout live in data files (data/tools.json, yard_levels.json, vehicles.json,
--- balance.json; Inspector > Game data): they are listed too, but their values are kept in those files (tune.data).
+-- the yard levels, the vehicles, the loadout, carry, the cart and the nails live in data files (data/tools.json,
+-- yard_levels.json, vehicles.json, balance.json; Inspector > Game data): they are listed too, but their values are kept
+-- in those files (tune.data).
 -- shared.tuning.keys(): every key made here (tests).
 
 local B = shared.balance
@@ -78,8 +79,14 @@ hook.Add("Init", "00_tuning", function()
     for i, y in ipairs(B.yardLevels or {}) do fromFile("yard_level_" .. y.level, "yard_levels", "/" .. (i - 1), "Yard level " .. y.level) end
     for i, v in ipairs(B.vehicles or {}) do fromFile("vehicle_" .. v.kind, "vehicles", "/" .. (i - 1), "Vehicle " .. v.kind) end
   end
-  local inData = { loadout = not oldWay("kd_data_tune") }
-  if inData.loadout then fromFile("loadout", "balance", "/loadout", "Loadout") end
+  -- B.<name> tables that are data/balance.json's "<name>" (00_balance.lua), kept there (same keys as before)
+  local inData = {}
+  if not oldWay("kd_data_tune") then
+    for _, name in ipairs({ "loadout", "carry", "cart", "nails" }) do
+      inData[name] = true
+      fromFile(name, "balance", "/" .. name, name)
+    end
+  end
   for _, name in ipairs(TUNED) do
     if type(B[name]) == "table" and not inData[name] then declare(name, B[name], nil, 0) end
   end
