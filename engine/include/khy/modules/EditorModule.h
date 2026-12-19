@@ -195,7 +195,9 @@ public:
     bool undo() {
         const std::string label = m_undo.undoLabel();
         if (!m_undo.undo()) return false;
-        m_builderNote = "Undone: " + label + " (Ctrl+Y does it again).";
+        // A delete taken back says the thing is back (G931: "Undone: Delete ..." read as if it had gone).
+        m_builderNote = label.rfind("Delete ", 0) == 0 ? "Restored " + label.substr(7) + ": it is back (Ctrl+Y deletes it again)."
+                                                        : "Undone: " + label + " (Ctrl+Y does it again).";
         return true;
     }
     // Redoes the last undone edit; false when there is nothing to redo.

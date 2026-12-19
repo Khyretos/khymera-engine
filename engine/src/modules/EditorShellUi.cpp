@@ -3794,6 +3794,19 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                     frameSelection();
                 }
                 gui::endDisabled();
+                // Isolate (G923, tester row 30: a house's menu here had no Isolate): picks it and draws only it.
+                if ((item->kind == Kind::Model || item->kind == Kind::Body || item->kind == Kind::Soft) &&
+                    ui::menuItem(tb::Focus2, m_isolated ? "Show Everything" : "Isolate", "H", m_isolated,
+                                 "Only this is drawn and can be clicked in the scene view (the editor's view only: physics, Play and Save see "
+                                 "everything). Again, or H over the view: everything.")) {
+                    if (m_isolated) setIsolated(false);
+                    else {
+                        m_selected = *item;
+                        m_hasSelection = true;
+                        m_alsoPicked.clear();
+                        setIsolated(true);
+                    }
+                }
             }
             if (item && item->kind == Kind::Model) {
                 gui::separator();
