@@ -23,6 +23,7 @@
 #include "khy/modules/ModelModule.h"
 
 #include "CarryClear.h"
+#include "CarryKnees.h"
 #include "PlayerCrawl.h"
 #include "PlayerGestures.h"
 #include "khy/PoseCheck.h"
@@ -716,6 +717,8 @@ public:
 private:
     void arms(); // setUpper's and playOnce's clips on the arms' layer
     void bendSpine(khy::Pose& pose, const glm::mat4& toWorld);
+    // G409: a leg in the air turned back at the hip until its knee is out of the piece carried in front (CarryKnees.h).
+    void carryKneesClear(khy::Pose& pose, const glm::vec3& facing, const glm::mat4& toWorld, bool ground, float dt);
     void glideOverRubble(const glm::vec3& capsuleMoved, bool grounded, float dt); // G540, Weight::rubbleGlide
     void poseHeld(const khy::Locomotion& loco, khy::Pose& pose);
     void placeHeld(const khy::Pose& pose);
@@ -1138,6 +1141,9 @@ private:
     glm::quat m_pinHandTurn{ 1.0f, 0.0f, 0.0f, 0.0f };
     float m_carryInsideWorst = 0.0f;          // mm
     uint64_t m_carryFrames = 0, m_carryInsideFrames = 0;
+    float m_carryKneeTurn[2] = { 0.0f, 0.0f }; // G409: degrees each thigh is turned back now
+    uint64_t m_carryKneeFrames = 0;            // leg-frames turned
+    float m_carryKneeMost = 0.0f;              // degrees, the most
     float strideRate(float speed, float* warp = nullptr) const;
     // Weight::naturalPace: the mixer's parameter for `speed` (its blend's stride covers it) and the rate (1 inside the
     // clips' range); false when the measured strides do not rise walk < jog < sprint (then strideRate stands).

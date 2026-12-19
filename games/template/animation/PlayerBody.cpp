@@ -598,6 +598,9 @@ void PlayerBody::logStats(const char* when) const {
         khy::log::get("Player")->info("carry clear {} ({}): carrying {} frames, the carried thing over 5 mm inside the body in {} of them, {:.1f} mm at worst; "
                                       "the carrying arm let past its speed limit to stay clear in {} frames",
                                       when, m_weight.carryClear ? "on" : "off", st.carryFrames, st.carryInsideFrames, st.carryInsideMm, m_carryGuardFrames);
+    if (st.carryFrames)
+        khy::log::get("Player")->info("carry knees {} ({}): a knee turned back out of the carried piece in {} leg-frames, {:.1f} degrees at most (G409)", when,
+                                      m_ik.settings().carryKnees.on ? "on" : "off", m_carryKneeFrames, m_carryKneeMost);
     if (m_crawlFrames)
         khy::log::get("Player")->info("crawl {}: {} frames on hands and knees, {} planted hand/knee phases, sliding {:.1f} cm a phase on average ({:.1f} worst); "
                                       "limbs at most {:.2f} m/s, {:.0f} m/s^2, {} frames past the twitch limits",
@@ -2945,6 +2948,53 @@ glm::vec3 PlayerBody::carryClearOut(int side) const {
     return glm::dot(f, f) > 1e-6f ? glm::normalize(f) : glm::vec3(0.0f);
 }
 
+// G409: a leg in the air keeps its knee out of a piece carried in front (CarryKnees.h). On the clip's pose before the IK, so
+// the foot lands where the turned leg puts it (a shorter step, the foot lock plants it there) and the IK keeps the knee
+// where it is; a standing leg is left alone (its knee is where the hip and the planted foot put it).
+void PlayerBody::carryKneesClear(khy::Pose& pose, const glm::vec3& facing, const glm::mat4& toWorld, bool ground, float dt) {
+    const khy::CharacterIk::Settings::CarryKnees& set = m_ik.settings().carryKnees;
+    static const bool on = [] {
+        bool v = true;
+        envSwitch("KHY_CARRY_KNEES", v);
+        return v;
+    }();
+    const bool carrying = m_carryBox && !(m_held->model && !m_held->stowed) && glm::length(m_carryHalf) > 0.01f;
+    glm::vec3 flat(facing.x, 0.0f, facing.z);
+    if (!on || !set.on || !carrying || !ground || glm::length(flat) < 1e-4f || pose.size() != m_rig.bones.size()) {
+        m_carryKneeTurn[0] = m_carryKneeTurn[1] = 0.0f;
+        return;
+    }
+    flat = glm::normalize(flat);
+    if (!m_legChain[0].valid()) {
+        m_legChain[0] = khy::findChain(m_rig, "thigh_l", "calf_l", "foot_l");
+        m_legChain[1] = khy::findChain(m_rig, "thigh_r", "calf_r", "foot_r");
+    }
+    const glm::mat4 box = carrySurfaceBox();
+    const glm::vec3 backWorld = glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), flat); // a + turn takes a knee ahead back and down
+    std::vector<glm::mat4> now = khy::poseToModel(m_rig, pose);
+    const glm::mat3 toModel = glm::inverse(glm::mat3(toWorld));
+    for (int i = 0; i < 2; ++i) {
+        const khy::TwoBoneChain& leg = m_legChain[i];
+        if (!leg.valid()) continue;
+        const bool standing = m_ik.footDown(i == 0 ? khy::CharacterIk::Left : khy::CharacterIk::Right); // last frame's
+        const glm::vec3 hip(toWorld * now[static_cast<size_t>(leg.upper)][3]);
+        const glm::vec3 knee(toWorld * now[static_cast<size_t>(leg.lower)][3]);
+        const float need = standing ? 0.0f : carryKneeTurn(box, m_carryHalf, hip, knee, backWorld, set.margin, set.most);
+        m_carryKneeTurn[i] = std::min(carryKneeEase(m_carryKneeTurn[i], need, dt, set.letGo), std::max(0.0f, set.most));
+        if (m_carryKneeTurn[i] < 0.05f) continue;
+        // The thigh turned about the hip, what hangs from it with it (as poseStance's turn).
+        const int b = leg.upper;
+        const int parent = m_rig.bones[static_cast<size_t>(b)].parent;
+        const glm::quat parentW = parent >= 0 ? glm::quat_cast(glm::mat3(now[static_cast<size_t>(parent)])) : glm::quat(1, 0, 0, 0);
+        const glm::quat boneW = glm::quat_cast(glm::mat3(now[static_cast<size_t>(b)]));
+        const glm::vec3 axis = glm::normalize(toModel * backWorld);
+        pose[static_cast<size_t>(b)].r = glm::normalize(glm::inverse(parentW) * glm::angleAxis(glm::radians(m_carryKneeTurn[i]), axis) * boneW);
+        khy::updateModelBelow(m_rig, pose, b, now);
+        ++m_carryKneeFrames;
+        m_carryKneeMost = std::max(m_carryKneeMost, m_carryKneeTurn[i]);
+    }
+}
+
 // G155 (Kees 2026-11-28: "the hands are fists"): carrying a piece, each hand opens (the fingers at rest) and its
 // fingers close only until they touch the piece (khy::wrapFingers on its box): flat under a board, round its edge
 // where they pass it. After the arm IK, on the pose as it will be drawn.
@@ -5018,6 +5068,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         m_carryBow += (want - m_carryBow) * (1.0f - std::exp(-dt / 0.15f));
         if (m_carryBow > 0.05f) khy::bowSpine(m_rig, pose, loco.facing(), bodyToWorld, m_carryBow, m_carryBow * 0.004f);
     }
+    carryKneesClear(pose, loco.facing(), bodyToWorld, st == State::Ground, dt); // G409
     g_bodyTiming.mark(7);
     m_soleView.clear();
     m_ik.apply(m_rig, pose, bodyToWorld, ground, velocity, dt);

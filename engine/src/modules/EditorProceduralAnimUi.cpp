@@ -123,6 +123,12 @@ const std::vector<Layer>& layers() {
           { { "Hand blend (1/s)", "A hand contact fading in or out.", 1.0f, 40.0f, "%.0f", "handBlend" },
             { "Foot blend (1/s)", "A planted foot fading in or out.", 1.0f, 40.0f, "%.0f", "footBlend" },
             { "Ground blend (1/s)", "Feet on the ground switching on or off.", 1.0f, 40.0f, "%.0f", "groundBlend" } } },
+        { "Knees clear of a carried piece", "With a piece carried in front (a crate), a leg in the air whose knee is in it turns back at the hip until the knee is out: the knee lifts less and the stride is shorter.",
+          "games/template/animation/CarryKnees.h",
+          { { "On", "Knees clear of a carried piece on or off.", 0, 0, nullptr, "carryKnees.on" },
+            { "Knee room (m)", "The piece grown this much all round for the knee.", 0.0f, 0.15f, "%.3f", "carryKnees.margin" },
+            { "Turn back at most (deg)", "How far the thigh may turn back at the hip.", 0.0f, 60.0f, "%.0f", "carryKnees.most" },
+            { "Easing out (s)", "Half-life of the turn going back once the knee is clear.", 0.0f, 0.4f, "%.2f", "carryKnees.letGo" } } },
         // G879: the template's gestures (starter::Gestures) run after the layers above, on the body the game gives them.
         { "Reach and pick up", "A hand goes out to a point; the knees bend and the back leans to take a thing off the ground.", "games/template/animation/PlayerGestures.cpp",
           { { "Reach", "A hand goes out to a point (Lua player.reach).", 0, 0, nullptr, "gestures.reach" },

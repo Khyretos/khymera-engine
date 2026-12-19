@@ -63,6 +63,21 @@ public:
         // here so the editor's Procedural animation page and editor_procedural.json have them with the rest; the body
         // hands them to its gestures layer every frame.
         GestureSettings gestures;
+        // G409 (CB carry walk: the knee up to 141 mm into a crate held in front): with a piece carried in front, a leg in the
+        // air whose knee is in the piece turns back at the hip until it is out, so the knee lifts less and the stride is
+        // shorter (the template's PlayerBody, games/template/animation/CarryKnees.h). KHY_CARRY_KNEES=0 turns it off.
+        struct CarryKnees {
+            // the rule on or off
+            bool on = true;
+            // m the piece is grown all round for the knee (about a knee's radius)
+            float margin = 0.05f;
+            // degrees the thigh may turn back at most
+            float most = 35.0f;
+            // s: half-life of the turn easing out once the knee is clear
+            float letGo = 0.08f;
+        };
+        // See CarryKnees.
+        CarryKnees carryKnees;
         float footContactTilt = 70.0f; // degrees a planted foot may turn to lie on what it stands on (a wall: the ball of the foot on it)
         // Toes (task 46): a sole turned up on its ball, at push-off or on a step's edge, puts the toe tip into the ground. The ball joint
         // bends (the toes lift, as a person's do) by as much as keeps the tip out of it, eased in and out. toeBendMax 0 = off.

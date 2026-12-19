@@ -84,6 +84,7 @@ All of them are fields of `CharacterIk::Settings` (`engine/include/khy/Character
 | `steady.lightKeep` | 0.25 | Share of the walk's swing a weightless item keeps (none at `heavyKg`) |
 | `steady.bodyKg` | 75 kg | The character's weight, for the weight shift |
 | `steady.shiftMax` / `shiftHalfLife` | 0.06 m / 0.2 s | The hips' shift against the weight at most / how fast |
+| `carryKnees.on` / `margin` / `most` / `letGo` | true / 0.05 m / 35 deg / 0.08 s | With a piece carried in front, a leg in the air whose knee is in it turns back at the hip until it is out (G409, the template's `CarryKnees.h`; `KHY_CARRY_KNEES=0` off) |
 | `gestures.*` | as `khy/GestureSettings.h` | The template's gestures (`games/template/animation/PlayerGestures.cpp`), which the body runs after these layers: reach, pick up, squeeze between walls, balance on a beam, slope lean, wall touch, look. Same names as Lua `player.gestures{}` (G879) |
 | `gestures.slopeLean` / `slopeMaxLean` / `slopeDownShare` | 0.5 deg per deg / 12 deg / 0.5 | Walking up a slope the upper body leans forward this much per degree, at most this far; going down it leans back by this share of that |
 

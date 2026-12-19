@@ -1973,6 +1973,7 @@ constexpr ApiEntry kEntries[] = {
     { "carryHull", "CarryHull carryHull(const std::vector<glm::vec3>& points, const std::vector<uint32_t>& indices)", "Builds a piece from a closed bulging mesh; carryBox from a box; carryFit scores pieces like the map version.", "khy/CarryFit.h" },
     { "CarryHull", "struct khy::CarryHull", "The same for a thing made of bulging pieces (a plank, a crate, a breakable's chunks): exact at any size, where a map of a 2 m plank has cells of 3 cm.", "khy/CarryFit.h" },
     { "carrying", "uint32_t carrying(uint32_t unit) const", "What `unit` is carrying for a fetch (0 = nothing).", "khy/OrderBridge.h" },
+    { "CarryKnees", "struct khy::CarryKnees", "G409 (CB carry walk: the knee up to 141 mm into a crate held in front): with a piece carried in front, a leg in the air whose knee is in the piece turns back...", "khy/CharacterIk.h" },
     { "CarryPart", "struct khy::CarryPart", "How well a carried thing sits on the body in one pose: how deep the arms cut into it, on how many spots it rests, and whether those spots are under its weight.", "khy/CarryFit.h" },
     { "carryParts", "std::vector<CarryPart> carryParts(std::span<const CarryCapsule> capsules, float spacing = 0.015f)", "Turns body capsules into parts with surface points about `spacing` apart.", "khy/CarryFit.h" },
     { "carryWeight", "size_t carryWeight(float dt, ParticleFluid* fluid)", "Weight (MeltMaterial::carriesWeight); step() calls it before collapse().", "khy/MeltVolume.h" },
