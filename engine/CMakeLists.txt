@@ -191,6 +191,7 @@ set(ENGINE_SOURCES
     src/ImpactFracture.cpp
     src/StressSolver.cpp
     src/Dents.cpp
+    src/WakeZones.cpp
     src/Structure.cpp
     src/FractureModes.cpp
     src/MaterialLibrary.cpp
@@ -744,6 +745,7 @@ set(ENGINE_HEADERS
     include/khy/MeltVolume.h
     include/khy/StressSolver.h
     include/khy/Dents.h
+    include/khy/WakeZones.h
     include/khy/Projectiles.h
     include/khy/MeltPieces.h
     include/khy/SphereImpostors.h

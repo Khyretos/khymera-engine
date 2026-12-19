@@ -91,6 +91,7 @@ add_executable(khy_tests
     test_task_pool.cpp
     test_melt_volume.cpp
     test_stress_solver.cpp
+    test_wake_zones.cpp # wake-up zones: what a hit wakes, the awake-tet budget (row 29c)
     test_particle_library.cpp
     test_level_collision.cpp
     test_voronoi_fracture.cpp

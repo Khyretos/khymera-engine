@@ -125,6 +125,33 @@ Rubble (same run, `KHY_DEMO_BRIDGE=1`, Debug build, Xvfb, 2026-09-26):
 `khy_physics_benchmark` doesn't add the bridge, so its numbers are
 unchanged.
 
+## Wake-up zones: soft bodies only where something hit (row 29c)
+
+Things that bend (a steel beam, a car door, a brick wall) stand still as
+plain static bodies until something hits them. A hit wakes the one it
+struck into a FEMFX body (or khy::VehicleCage's springs). That body bends,
+breaks (the pieces go to Jolt as rubble, above) and settles. Then it bakes
+its new shape back and frees its tetrahedra (research/femfx-worlds.md, H1
+and H2). `khy::WakeZones` (khy/WakeZones.h) keeps the books, the same for
+any solver:
+
+- **Which thing a hit wakes.** The one whose box holds the point; the
+  smallest when boxes overlap.
+- **The awake-tet budget** (`tetBudget`, 20 000 by default). When it's
+  full, awake things that matter less (importance times how big they look
+  from the eye) bake early, the least important first, and only as many
+  as needed. If that isn't enough, the thing wakes on its coarser cage. If
+  even that doesn't fit, it's refused, and the caller's fallback (rigid
+  breakables, khy::Dents) takes the hit. The frame time stays flat, and
+  the quality bends instead.
+- **When an awake thing has settled.** Its fastest corner has been under
+  `settleSpeed` for `settleSeconds`, or `maxAwakeSeconds` have passed
+  since its last hit. With `bake` off it only rests, and keeps its tets.
+
+Step 1 is the bookkeeping, with unit tests (tests/test_wake_zones.cpp).
+The destruction demo's beam, door and wall come next. They're built on
+QW's FEMFX cage (khy/VehicleCage.h, task 200 step 2) once that is merged.
+
 ## Limits
 
 - Kinematic proxies can't be moved by FEMFX within a step. FEMFX steps
