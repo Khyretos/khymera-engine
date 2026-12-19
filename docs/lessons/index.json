@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 192
+   "count": 193
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 696,
+ "count": 697,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1655,6 +1655,7 @@
    "editor/panels-are-thin-and-the-side-bar-is-background",
    "editor/right-click-menus-have-room",
    "editor/the-asset-grid-is-aligned-and-the-list-shows-pictures",
+   "editor/the-assistant-points-at-panels-and-scene-rows-and-a-game-keeps-its-name",
    "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor",
    "editor/the-assistant-stays-usable-while-it-works",
    "editor/the-assistants-answer-file-goes-through-the-write-guard",
@@ -12907,6 +12908,35 @@
    ],
    "path": "editor/the-assets-list-shows-size-and-pivot.md",
    "words": 11
+  },
+  {
+   "id": "editor/the-assistant-points-at-panels-and-scene-rows-and-a-game-keeps-its-name",
+   "title": "The Assistant points at panels and Scene tree rows; an opened game keeps its name",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "editor",
+    "assistant",
+    "launcher",
+    "discoverability"
+   ],
+   "what": "The Assistant's point tool found only buttons and fields with a tooltip: a panel and a thing's Scene tree row could not be pointed at. A Lua game opened from the launcher whose game.json was missing or broken was still called Starter Game, the program it runs in.",
+   "why": "U2 (open since 6 Dec): the Assistant points at the part the person means; opening a folder never ends in the starter game (the 24 Nov Blank runs).",
+   "how": "ui::tabTips registers each panel's tab by its name and the whole panel as '<name> panel' with the pointer (no scrolling for them); ui::pointable lets the Scene tree register every row by its name. currentProjectManifest titles a KHY_PROJECT_DIR project with its folder's name when game.json can't be read.",
+   "purpose": "The Assistant can show the panel or the scene thing it talks about, and a game is never named after its host program.",
+   "source": "EDITOR, LIST U2 19 Dec",
+   "proof": [
+    "engine/src/backends/imgui/EditorUi.cpp",
+    "engine/src/GameManifest.cpp",
+    "tests/test_game_manifest.cpp"
+   ],
+   "path": "editor/the-assistant-points-at-panels-and-scene-rows-and-a-game-keeps-its-name.md",
+   "words": 12
   },
   {
    "id": "editor/the-assistant-sends-small-pictures-and-quit-returns-to-the-editor",
