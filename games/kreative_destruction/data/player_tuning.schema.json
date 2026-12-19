@@ -1,0 +1,48 @@
+{
+  "//": "What the editor's Game data rows for data/player_tuning.json say (khy/EditorData.h). The keys are PlayerModule's tunables (G876, player.tuning() lists them all); KD's were in src/main.cpp.",
+  "/firstPerson.bobSmoothing": {
+    "label": "Eye height smoothing",
+    "max": 20,
+    "min": 0,
+    "tip": "First person: how slowly the eye height follows the head; 0 = rigid.",
+    "unit": "1/s"
+  },
+  "/firstPerson.forward": {
+    "label": "Eyes forward",
+    "max": 0.4,
+    "min": 0,
+    "tip": "First person: eyes ahead of the head (Kees B3: a look down sees the legs).",
+    "unit": "m"
+  },
+  "/firstPerson.leadFollow": {
+    "label": "Eyes follow the run's lean",
+    "max": 1,
+    "min": 0,
+    "tip": "First person: a run's forward lean still moves the eyes ahead (0 = plain gimbal)."
+  },
+  "/firstPerson.lookDownForward": {
+    "label": "Eyes forward looking down",
+    "max": 0.5,
+    "min": 0,
+    "tip": "First person: how far more the eyes go ahead on a steep look down.",
+    "unit": "m"
+  },
+  "/firstPerson.swayFollow": {
+    "label": "Eyes follow the sway",
+    "max": 1,
+    "min": 0,
+    "tip": "First person: 0 = the gimbal, the idle's sway stays out of the view (1 = as drawn)."
+  },
+  "/fullShadowInFirstPerson": {
+    "label": "Whole body's shadow in first person",
+    "tip": "First person: the shadow has the head too (off: the folded copy's own shadow)."
+  },
+  "/rubbleGlide": {
+    "label": "Body glides over rubble",
+    "tip": "The drawn body glides with the capsule over rubble (G540)."
+  },
+  "/smoothEdges": {
+    "label": "Glide over edges",
+    "tip": "The capsule glides over plank and slab edges (G540). Counts from the next start."
+  }
+}

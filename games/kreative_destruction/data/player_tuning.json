@@ -1,0 +1,10 @@
+{
+  "firstPerson.bobSmoothing": 3.0,
+  "firstPerson.forward": 0.1,
+  "firstPerson.leadFollow": 1.0,
+  "firstPerson.lookDownForward": 0.12,
+  "firstPerson.swayFollow": 0.0,
+  "fullShadowInFirstPerson": true,
+  "rubbleGlide": true,
+  "smoothEdges": true
+}

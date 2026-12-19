@@ -86,34 +86,10 @@ int main() {
         auto& player = app.addModule<starter::PlayerModule>();
         // The game's own clips first (assets/animations here, kept outside git): the shared body looks there for UAL2.fbx.
         player.ownAnimations = (std::filesystem::path(GAME_SCRIPTS_SOURCE).parent_path() / "assets" / "animations").string();
-        // The eyes further forward (Kees B3): a steep look down sees past the chest to the legs and feet.
-        player.tuneFirstPerson = [](khy::FirstPersonBody::Settings& s) {
-            s.forward = 0.10f;
-            s.lookDownForward = 0.12f;
-            // The gimbal (Kees 2026-12-13): the idle no longer sways the view; the eye height follows the head slowly
-            // (a breath or a shift of weight stays out of the view, a crouch or a step up still comes through).
-            // KHY_OPTION_FP_GIMBAL=0: the eyes go with the head as drawn again (the before of tests/fp_idle.lua).
-            const char* gimbal = std::getenv("KHY_OPTION_FP_GIMBAL");
-            if (!(gimbal && std::string(gimbal) == "0")) {
-                s.swayFollow = 0.0f;
-                s.bobSmoothing = 3.0f;
-            }
-            // The run's forward lean still moves the eyes ahead (Kees 2026-12-15: the running body showed in the view).
-            // KHY_OPTION_FP_LEAD=0: the plain gimbal (before).
-            const char* lead = std::getenv("KHY_OPTION_FP_LEAD");
-            s.leadFollow = (lead && std::string(lead) == "0") ? 0.0f : 1.0f;
-        };
-        // The whole body's shadow in first person, head and all (Kees 2026-12-15). KHY_OPTION_FP_SHADOW=0: the folded
-        // copy's own (headless) shadow, the before.
-        if (const char* fs = std::getenv("KHY_OPTION_FP_SHADOW"); fs && std::string(fs) == "0") player.fullShadowInFirstPerson = false;
-        // Chaos Buddies' walk over uneven ground (Kees 2026-12-15 23:16: walking up the ramp "he leans in too much" and
-        // "slows down very hard"): the capsule glides over plank and slab edges instead of stepping each one (G540), the
-        // drawn body glides with it; scripts/jump_feel.lua turns the procedural slope and speed lean off (player.clipsOnly).
-        // KHY_OPTION_KD_SMOOTH=0: the walk before.
-        if (const char* sm = std::getenv("KHY_OPTION_KD_SMOOTH"); !(sm && std::string(sm) == "0")) {
-            player.smoothEdges = true;
-            player.rubbleGlide = true;
-        }
+        // The player's first-person eyes (Kees B3, the gimbal of 13 Dec, the run's lead of 15 Dec), its whole shadow in
+        // first person and the walk that glides over plank and slab edges (G540) are no longer set here: they are in
+        // data/player_tuning.json (G876; the editor's Game data, player.tune in Lua; no rebuild), and scripts/00_player.lua
+        // keeps their "before" switches (KHY_OPTION_FP_GIMBAL=0, FP_LEAD=0, FP_SHADOW=0, KD_SMOOTH=0).
         // KD's own C++ while the game runs (docs/HOT_RELOAD.md, Kees 2026-12-19): KHY_KD_HOT=1 in a hot-reload build runs
         // the carry and the cart from the hot library kd_gameplay; rebuilding that target swaps a change in (the level
         // restarts). Otherwise, or when the library won't load, the game's own copy runs.
