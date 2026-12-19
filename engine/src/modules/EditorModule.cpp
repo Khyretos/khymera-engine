@@ -923,6 +923,11 @@ bool EditorModule::groupGizmo(GizmoTarget& out) {
         centre += glm::vec3(t.matrix[3]);
     }
     if (moving.empty() && lights.empty()) return false;
+    // A hidden group (its eye off: every model and light in it hidden) shows no handles: there is nothing to see move (BUILD
+    // 19 Dec, g2_hidden drew its gizmo). One that is partly hidden still moves all it holds.
+    const bool anyShown = std::any_of(all.begin(), all.end(), [&](uint32_t id) { return models->instanceVisible(id); }) ||
+                          std::any_of(lights.begin(), lights.end(), [&](const Item& l) { return !itemHidden(l); });
+    if (!anyShown) return false;
     out.matrix = glm::translate(glm::mat4(1.0f), centre / float(moving.size() + lights.size()));
     out.allowed = out.fallback = gui::gizmo::Translate;
     out.label = "Group " + m_inspectGroup;

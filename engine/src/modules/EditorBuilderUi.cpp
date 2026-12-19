@@ -148,7 +148,7 @@ bool EditorModule::nudgeSelection(const glm::vec3& move, float yawDegrees) {
     if (!m_hasSelection && !m_inspectGroup.empty()) { // a picked group: all in it, models and lamps, as its gizmo does
         GizmoTarget target;
         if (!groupGizmo(target) || !target.set) {
-            m_builderNote = "Everything in the group " + m_inspectGroup + " is locked or can't move.";
+            m_builderNote = "Everything in the group " + m_inspectGroup + " is locked, hidden or can't move.";
             return false;
         }
         if (yawDegrees != 0.0f) {
