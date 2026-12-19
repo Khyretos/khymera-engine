@@ -112,13 +112,13 @@ def looks_like_paid_art(rel, private=False):
     # never shipped, whatever a local build folder holds.
     # private: a private art build (--cooked) carries its games' impostor cards, pictures of the packs' models, as it
     # carries the models themselves; a public build never does (cards are made on each machine and never committed).
-    # A private build carries the packs too (Kees, 8 Dec: proof APKs for our own phones carry the paid art): only a
-    # public build refuses them. --cooked is refused for a store build (below), so private never reaches a store.
     low = rel.lower()
-    if private:
+    if private and is_impostor_card(rel):
         return False
     if low in ("assets/animations/ual1_standard.fbx", "assets/animations/ual2_starter_rm.fbx"):
         return False  # Quaternius' CC0 animation libraries, in the repository (art_guard.sh lets the same two through)
+    if low.startswith("assets/animals/quaternius/") and low.endswith(".fbx") and low.count("/") == 3:
+        return False  # Quaternius' CC0 farm animals (farm_demo copies them into bin/; art_guard.sh lets them through too)
     if low.startswith("assets/kits/") and low.endswith(".kit.json") and low.count("/") == 2:
         return False  # a kit tag file (names, roles, tags, sizes: never a mesh), as tools/packaging/art_guard.sh lets through
     in_manual = low.startswith("manual/") or "/manual/" in low

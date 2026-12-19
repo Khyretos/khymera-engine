@@ -162,7 +162,9 @@ TEST(ArtGuard, TheApkPackerLetsCardsThroughOnlyForAPrivateBuild) {
         " not m.looks_like_paid_art('games/biomes/impostors/POLYGON_X.impostor_normal.png',True),\n"
         " m.looks_like_paid_art('games/biomes/impostors/POLYGON_X.fbx',True),\n"
         " m.looks_like_paid_art('games/biomes/POLYGON_X.impostor.png',True),\n"
-        " m.looks_like_paid_art('assets/synty/POLYGON_X/Textures/a.png',True)]\n"
+        " m.looks_like_paid_art('assets/synty/POLYGON_X/Textures/a.png',True),\n"
+        " not m.looks_like_paid_art('assets/animals/quaternius/Cow.fbx'),\n"
+        " m.looks_like_paid_art('assets/animals/other/Cow.fbx',True)]\n"
         "sys.exit(0 if all(ok) else 1+ok.index(False))\n";
     const fs::path file = khy_test::tempRoot() / ("khy_apk_cards_" + std::to_string(getpid()) + ".py");
     write(file, py);
