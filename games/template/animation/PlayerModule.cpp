@@ -3599,7 +3599,8 @@ void PlayerModule::registerGesturesLua() {
     });
     // player.gestures{reach = true, squeeze = true, balance = true, slope = true, wallTouch = true, look = true,
     //                 pickUp = true, squeezeTurn = 62, slopeLean = 0.5, slopeMaxLean = 12, slopeDownShare = 0.5,
-    //                 balanceArms = 1, balanceSway = 1, wallTouchReach = 0.62}
+    //                 balanceArms = 1, balanceSway = 1, wallTouchReach = 0.62,
+    //                 wallPush = false, wallPushReach = 0.7} (task 207: the free hands flat on a wall right ahead)
     // G879: written into the body's IK settings (CharacterIk::Settings::gestures), the same numbers the editor's
     // Procedural animation page shows.
     vm.registerFunction("player", "gestures", [this](lua_State* L) {
@@ -3620,6 +3621,7 @@ void PlayerModule::registerGesturesLua() {
         flag("balance", g.balance);
         flag("slope", g.slope);
         flag("wallTouch", g.wallTouch);
+        flag("wallPush", g.wallPush);
         flag("look", g.look);
         number("squeezeTurn", g.squeezeTurn, 0.0f, 90.0f);
         number("slopeLean", g.slopeLean, 0.0f, 2.0f);
@@ -3628,6 +3630,7 @@ void PlayerModule::registerGesturesLua() {
         number("balanceArms", g.balanceArms, 0.0f, 1.0f);
         number("balanceSway", g.balanceSway, 0.0f, 3.0f);
         number("wallTouchReach", g.wallTouchReach, 0.3f, 1.2f);
+        number("wallPushReach", g.wallPushReach, 0.3f, 1.2f);
         number("lookWeight", g.lookWeight, 0.0f, 1.0f);
         number("reachOverStrike", g.reachOverStrike, 0.0f, 1.0f);
         number("reachBend", g.reachBend, 0.0f, 60.0f);
@@ -3691,7 +3694,8 @@ void PlayerModule::registerGesturesLua() {
         lua_pushboolean(L, PlayerBody::clipsOnly() ? 1 : 0);
         return 1;
     });
-    // player.gesture() -> {squeeze, balance, slope, lean, reach, crouch, picking, touchLeft, touchRight} (0..1, degrees).
+    // player.gesture() -> {squeeze, balance, slope, lean, reach, crouch, picking, touchLeft, touchRight, pushLeft,
+    // pushRight} (0..1, degrees).
     vm.registerFunction("player", "gesture", [this](lua_State* L) {
         if (!m_mannequin) {
             lua_pushnil(L);
@@ -3711,6 +3715,8 @@ void PlayerModule::registerGesturesLua() {
         set("crouch", g.crouch);
         set("touchLeft", g.wallTouch[0]);
         set("touchRight", g.wallTouch[1]);
+        set("pushLeft", g.wallPush[0]); // task 207: hands flat on a wall ahead
+        set("pushRight", g.wallPush[1]);
         // Task 122d: 0 standing, 1 crouching, 2 crawling; how much the crawl owns the body; the ceiling over the feet.
         set("posture", m_posture);
         set("crawl", m_mannequin->crawl().state().weight);

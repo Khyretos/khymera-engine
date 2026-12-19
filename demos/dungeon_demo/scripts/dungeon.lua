@@ -61,6 +61,8 @@ mood.set("dungeon") -- moods/dungeon.yaml: no sky, no sun, a breath of fill
 -- (the tour's walk, the torch in the hand; the bar is set again every frame).
 if player then pcall(player.steer, nil) pcall(player.hold, nil) end
 if coop then pcall(coop.onHeld, nil) pcall(coop.hold, nil) end -- task 179: the partner's torch
+-- Task 207: walk up to a wall and the free hands go flat on it (both, or the left one while the torch is out).
+if player and player.gestures then pcall(player.gestures, { wallPush = true }) end
 if online and online.onHeld then pcall(online.onHeld, nil) end -- task 181b: the friends' torches
 local M = audio and audio.materials() or {}
 local PACK = "POLYGON_Dungeon"
@@ -1422,15 +1424,36 @@ end
 -- ------------------------------------------------------------------ every frame
 local nearestThing = nil
 local nextShadowPick = 0
+-- Task 207: an action that looks real: the hand goes out to the thing first, and the deed is done when it gets there
+-- (the torch taken off the wall in the hand, a lamp lit flame to flame).
+local pendingAct = nil -- { at, what, key }
+local REACH_SECONDS = 0.45
+local HELD_FLAME_ABOVE_HAND = 0.42 -- m from the hand on the held torch to its flame (grip 0.3 of the wall torch piece)
+local function reachThen(what, key, handAt, now)
+  if player.reach then player.reach(handAt, { hand = "right", hold = 0.35, ease = REACH_SECONDS }) end
+  pendingAct = { at = now + REACH_SECONDS, what = what, key = key }
+end
 local reported = false
+
+-- Task 207: what you can do here is shown on the thing itself ("E TAKE" on the torch: the pickup callout,
+-- docs/CALLOUT.md), not in the help bar; the bar keeps it only when the game has no callout module.
+local function worldPrompt(key, at, name, label)
+  if not (callout and callout.show) then return false end
+  return callout.show(key, { pos = at, name = name, label = label, input = "interact" }) and true or false
+end
 
 local function prompts(pos)
   local list = {}
   local door = pos and doorNear(pos)
-  if door then table.insert(list, { "interact", "open the door" })
+  if door then
+    if not worldPrompt("dungeon.door", door.pos + Vec(0, 1.2, 0), "Barred door", "Open") then table.insert(list, { "interact", "open the door" }) end
   elseif nearestThing then
     local what = nearestThing.kind == "torch" and "take the torch" or (nearestThing.kind == "brazier" and "light the brazier" or "light the torch")
-    if nearestThing.kind == "torch" or (torch.held and torch.out) then table.insert(list, { "interact", what }) end
+    if nearestThing.kind == "torch" or (torch.held and torch.out) then
+      local name = nearestThing.kind == "torch" and "Torch" or (nearestThing.kind == "brazier" and "Brazier" or "Wall torch")
+      local at = nearestThing.kind == "torch" and torch.pos or (nearestThing.flame or nearestThing.pos)
+      if not worldPrompt("dungeon.thing", at, name, nearestThing.kind == "torch" and "Take" or "Light") then table.insert(list, { "interact", what }) end
+    end
   end
   if torch.held then
     table.insert(list, { "use", torch.out and "put the torch away" or "take the torch out" })
@@ -1585,6 +1608,20 @@ hook.Add("Think", "dungeon.frame", function(dt)
     end
   end
 
+  -- Task 207: a take or a light waiting for the hand to get there.
+  if pendingAct and now >= pendingAct.at then
+    local p = pendingAct
+    pendingAct = nil
+    want(p.what, p.key, 0)
+    if p.what == "light" then
+      local n, all = litCount()
+      if n == all then
+        local took = now - started
+        if best == 0 or took < best then best = took store.save("dungeon.best", took) end
+      end
+    end
+  end
+
   -- Task 181: the door, when it is nearer than the lamp you could light (or there is none); the
   -- tour opens it on its way through.
   local door = doorNear(pos)
@@ -1592,17 +1629,21 @@ hook.Add("Think", "dungeon.frame", function(dt)
   local doorFirst = door and (not nearestThing or (Vec(door.pos.x, 0, door.pos.z) - Vec(pos.x, 0, pos.z)):length() <
     (Vec(nearestThing.pos.x, 0, nearestThing.pos.z) - Vec(pos.x, 0, pos.z)):length())
   if (controls.pressed("interact") or act == "interact") and doorFirst then
+    -- Task 207: a palm on the door as it gives.
+    local toDoor = Vec(door.pos.x - pos.x, 0, door.pos.z - pos.z)
+    if player.reach and toDoor:length() > 0.05 then player.reach(door.pos + Vec(0, 1.25, 0), { hand = "left", hold = 0.4, palm = toDoor:normalized() }) end
     want("door", door.key, 0)
-  elseif controls.pressed("interact") or act == "interact" then
+  elseif (controls.pressed("interact") or act == "interact") and not pendingAct then
     if nearestThing and nearestThing.kind == "torch" then
-      want("torch", nil, 0)
+      -- Task 207: the hand goes to the torch's stick on the wall, and takes it there.
+      reachThen("torch", nil, torch.pos - Vec(0, 0.35, 0), now)
     elseif nearestThing and torch.held and torch.out then
-      want("light", nearestThing.key, 0)
-      local n, all = litCount()
-      if n == all then
-        local took = now - started
-        if best == 0 or took < best then best = took store.save("dungeon.best", took) end
-      end
+      -- Task 207: flame to flame: the torch in your hand is held to the wall torch's head (or the brazier's bowl),
+      -- and it catches when they meet. The hand goes under the flame by about the torch's length above the grip.
+      local flame = nearestThing.flame or nearestThing.pos
+      local back = Vec(pos.x - flame.x, 0, pos.z - flame.z)
+      back = back:length() > 0.01 and back:normalized() or Vec(0, 0, 0)
+      reachThen("light", nearestThing.key, flame - Vec(0, HELD_FLAME_ABOVE_HAND, 0) + back * 0.12, now)
     end
   end
   if controls.pressed("use") and torch.held then stow(not torch.out) end
