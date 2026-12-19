@@ -355,6 +355,12 @@ Over a gradient sky (the clock's day and night, or a mood with `sky: gradient`) 
   `KHY_CLOUDS_FULL_RES=1` marches every pixel again, to compare; split screen always does. Its noise (about half a second of CPU) is
   made on a worker thread as soon as the script asks for 3D clouds, so it is ready by the first frame;
   if it is not yet, the flat layer stands in for those frames.
+- **On the GL tier** (OpenGL, old laptops, the web) there is no cloud pass and no room for the 3D noise, so a
+  game's `sky.cloudVolume` above 0 draws cheaper heaps instead (G911, sky.frag `cloudHeapsGl`): the flat layer's
+  own noise grown into columns (taller where the layer is thicker, rounded tops, flat bases), marched in 6 to 14
+  steps with the same light. Same shapes as the flat layer, so its cloud shadows on the ground match. The
+  player's "3D clouds" setting lowers the steps, and 0 brings the flat layer back. The log says
+  `volumetric clouds on the GL tier: cumulus heaps from the cloud layer` once.
 
 Each is a number for the game and a setting for the player; the two multiply. They change only what
 is drawn.

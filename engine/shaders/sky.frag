@@ -291,6 +291,89 @@ vec3 cloudsOver(vec3 c, vec3 dir, vec2 cloud, vec2 at, float relief, float cirru
     return mix(c, lit, density);
 }
 
+#ifdef KHY_GL_TIER
+// G911: the GL tier's cumulus (lighting.cloudLayer.w > 0: the game asked for volumetric clouds, sky.cloudVolume,
+// times the player's "3D clouds"). GL has no cloud pass and no 3D noise textures (GLES 3.0's 16 texture units), so the
+// heaps are grown from the flat layer's own 2D noise: where the layer has cloud, a column stands from the base up to a
+// height that follows how thick the layer is there, its shoulders rounded, its base flat. A short march through that
+// slab (6 to 14 steps by the amount, 2 light taps per step that meets cloud) with cloudVolume's light model: dual-lobe
+// phase, multiple-scattering octaves, beer-powder, sunset glow, lightning. The ground's cloud shadows (cloudShadowAt,
+// the flat layer's) fall from the same shapes.
+float heapDensityGl(vec2 xz, float h, int octaves) {
+    if (h <= 0.0 || h >= 1.0) return 0.0;
+    vec2 c = cloudCoverOf(cloudNoise(xz, octaves));
+    if (c.x <= 0.0) return 0.0;
+    float top = mix(0.3, 1.0, c.y);                                  // thicker cloud stands taller
+    return c.x * smoothstep(0.0, 0.3, 1.0 - h / top) * smoothstep(0.0, 0.05, h); // domed top, flat base
+}
+
+vec4 cloudHeapsGl(vec3 dir, float amount, vec2 pixel) {
+    float cover = lighting.weather.z;
+    if (cover <= 0.0 || dir.y < -0.02) return vec4(0.0, 0.0, 0.0, 1.0);
+    float base = lighting.cloudLayer.z, thick = kCloudThickness * mix(1.0, 2.5, smoothstep(0.5, 1.0, cover)); // storms build tall
+    float t0 = shellExit(dir.y, base), t1 = shellExit(dir.y, base + thick);
+    if (t0 > 60000.0) return vec4(0.0, 0.0, 0.0, 1.0);
+    t1 = min(t1, t0 + 12000.0);
+    float steps = floor(mix(6.0, 14.0, clamp(amount, 0.0, 1.0)));
+    float dt = (t1 - t0) / steps;
+    float jitter = fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))); // as cloudVolume: grain, not bands
+    vec3 ro = lighting.cameraPos.xyz;
+    vec3 l = sunDirection();
+    float cosL = dot(dir, l);
+    float phase = dualLobePhase(cosL);
+    vec3 key = lighting.lights[0].colorIntensity.rgb * max(lighting.lights[0].colorIntensity.a, 0.0);
+    key *= smoothstep(-0.08, 0.05, l.y);
+    vec3 skyLight = skyGradient(vec3(0.0, 1.0, 0.0)) * 0.6 + lighting.skyHorizon.rgb * 0.4;
+    float lum = dot(skyLight, vec3(0.2126, 0.7152, 0.0722));
+    vec3 tint = mix(vec3(1.0), skyLight / max(lum, 1e-5), 0.3);
+    vec3 ambientTop = tint * lum * 0.85, ambientBase = tint * lum * 0.22 + lighting.skyGround.rgb * 0.15;
+    float sigma = kCloudSigma * 0.6 * (1.0 + 1.5 * smoothstep(0.6, 1.0, cover));
+    float flash = lighting.cloudWind.z;
+    vec3 glow = cloudSunsetGlow(dir, 1.0);
+    bool glowing = dot(glow, glow) > 0.0;
+    float lit = lighting.cloudLife.y; // cloud light 0: the flat look (no taps towards the light)
+    vec3 scatter = vec3(0.0);
+    float trans = 1.0;
+    float t = t0 + dt * jitter;
+    for (int i = 0; i < 14; ++i) {
+        if (float(i) >= steps || trans < 0.02) break;
+        vec3 p = ro + dir * t;
+        float h = (cloudAltitude(p) - base) / thick;
+        float d = heapDensityGl(p.xz, h, 4);
+        if (d > 0.01) {
+            float sun = 1.0;
+            if (lit > 0.0) {
+                // The light's way in: two taps towards lights[0], the second twice as far.
+                float tauL = 0.0, seg = thick * 0.2;
+                vec3 q = p;
+                for (int j = 0; j < 2; ++j) {
+                    q += l * seg;
+                    tauL += heapDensityGl(q.xz, (cloudAltitude(q) - base) / thick, 2) * seg;
+                    seg *= 2.0;
+                }
+                tauL *= sigma;
+                float ms = 0.0, ext = 1.0, ecc = 1.0, amp = 1.0;
+                for (int k = 0; k < 3; ++k) {
+                    ms += amp * exp(-tauL * ext) * mix(1.0, phase, ecc);
+                    ext *= 0.1; ecc *= 0.2; amp *= 0.5;
+                }
+                sun = mix(1.0, ms, min(lit, 1.0));
+            }
+            float powder = mix(1.0, 1.0 - 0.65 * exp(-d * 10.0), 0.5 - 0.5 * cosL);
+            vec3 light = key * sun * powder * 0.8 + mix(ambientBase, ambientTop, clamp(h, 0.0, 1.0));
+            if (flash > 0.0) light += vec3(0.75, 0.8, 1.0) * flash * 3.0 * (1.0 - h);
+            if (glowing) { float u = 1.0 - clamp(h, 0.0, 1.0); light += glow * (0.35 + 0.65 * u * u); }
+            float stepT = exp(-d * sigma * dt);
+            scatter += trans * light * (1.0 - stepT);
+            trans *= stepT;
+        }
+        t += dt;
+    }
+    float fade = smoothstep(-0.02, 0.06, dir.y) * exp(-max(t0 - 8000.0, 0.0) / 25000.0); // far heaps melt into the haze
+    return vec4(scatter * fade, mix(1.0, trans, fade));
+}
+#endif
+
 void main() {
     vec4 a = pc.invViewProj * vec4(ndc, 0.0, 1.0), b = pc.invViewProj * vec4(ndc, 1.0, 1.0);
     vec3 dir = normalize(b.xyz / b.w - a.xyz / a.w);
@@ -326,12 +409,19 @@ void main() {
     vec2 at = vec2(0.0);
     float relief = 0.5;
     // The clouds: the flat layer, or (cloudLayer.w > 0) the volumetric one in its place.
-    bool volume = skyKind() == 1 && KHY_CLOUDS_VOLUMETRIC;
+#ifdef KHY_GL_TIER
+    bool heapsGl = skyKind() == 1 && lighting.cloudLayer.w > 0.0 && !kLeanSky; // G911 (the lean sky keeps the flat layer)
+#else
+    const bool heapsGl = false;
+#endif
+    bool volume = skyKind() == 1 && (KHY_CLOUDS_VOLUMETRIC || heapsGl);
     vec2 cloud = skyKind() == 1 && !volume && pc.debug.x != 3.0 ? cloudAt(dir, at, relief) : vec2(0.0);
     vec4 heaps = vec4(0.0, 0.0, 0.0, 1.0);
 #ifndef KHY_GL_TIER
     if (volume && pc.debug.x != 3.0) heaps = lighting.cloudImage.x > 0.5 ? textureLod(cloudImage, gl_FragCoord.xy * lighting.cloudImage.yz, 0.0)
                                                     : (kLeanSky ? vec4(0.0, 0.0, 0.0, 1.0) : cloudVolume(dir, lighting.cloudLayer.w, gl_FragCoord.xy));
+#else
+    if (heapsGl && pc.debug.x != 3.0) heaps = cloudHeapsGl(dir, lighting.cloudLayer.w, gl_FragCoord.xy);
 #endif
     float cirrus = skyKind() == 1 && pc.debug.x != 3.0 ? cirrusAt(dir) : 0.0;
     if (skyKind() == 1 && dir.y > 0.0) {

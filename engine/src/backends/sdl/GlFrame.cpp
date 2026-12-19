@@ -5,6 +5,7 @@
 #include "khy/DevTools.h"
 #include "khy/EnvMap.h"
 #include "khy/LightingBlock.h"
+#include "khy/Log.h"
 #include "khy/Pipeline.h"
 #include "khy/TextureMips.h"
 #include "khy/TextureStyle.h"
@@ -275,7 +276,7 @@ const SkyEnvironment& GlFrame::prepareSky(const Sky& sky, const Fog& fog, const 
 }
 
 void GlFrame::updateLighting(const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
-                             const glm::vec4* cascadeScaleOffsets, float skyTime) {
+                             const glm::vec4* cascadeScaleOffsets, float skyTime, const SkyLife& life) {
     glm::vec4 tiles[kCascades];
     for (uint32_t c = 0; c < kCascades; ++c) tiles[c] = tileRect(c);
     // No many-lights pass here: past 16, the lights nearest the camera are the ones drawn.
@@ -285,7 +286,13 @@ void GlFrame::updateLighting(const Lighting& lighting, const glm::vec3& cameraPo
         foldManyLights(*folded, cameraPos);
     }
     const std::vector<uint8_t> block = LightingBlock::compose(folded ? *folded : lighting, cameraPos, lightViewProj, viewProj, m_env, m_reflectionLevels,
-                                                               SkyLife{}, skyTime, tiles, cascadeScaleOffsets);
+                                                               life, skyTime, tiles, cascadeScaleOffsets);
+    // G911: say once which clouds the GL tier draws when a game asks for volumetric ones.
+    static bool told = false;
+    if (!told && life.cloudVolume > 0.0f && lighting.weather.clouds > 0.0f) {
+        told = true;
+        log::get("Render")->info("volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume {:.2f})", life.cloudVolume);
+    }
     m_lightingBuffer->upload(block.data(), block.size());
 }
 

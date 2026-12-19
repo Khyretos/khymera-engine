@@ -2398,7 +2398,8 @@ void Application::drawGlFrame(float time) {
     }
 
     m_glFrame->prepareSky(m_lighting.sky, m_lighting.fog, m_lighting.ambientColor);
-    m_glFrame->updateLighting(m_lighting, c.position, lightViewProj, proj * view, scaleOffsets.data(), time);
+    // G911: the sky as drawn (the game's SkyLife times the player's sky settings), as Vulkan's LightingBuffer::setSky gets it.
+    m_glFrame->updateLighting(m_lighting, c.position, lightViewProj, proj * view, scaleOffsets.data(), time, drawnSkyLife(m_lighting.life, m_skyQuality));
 
     // PF9: the scene is drawn at the render scale and the picture-size limit (the same scaleForPixelBudget as Vulkan's effectiveScale)
     // and the present blit stretches it to the window; the Low preset's 0.75 never reached the GL renderer (Windows HD 4600: Low and

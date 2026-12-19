@@ -107,9 +107,10 @@ public:
     const SkyEnvironment& prepareSky(const Sky& sky, const Fog& fog, const glm::vec3& flatAmbient);
     void setSkyAsync(bool on); // (see prepareSky)
 
-    // The lighting block for this frame (LightingBuffer::compose).
+    // The lighting block for this frame (LightingBuffer::compose). life: the sky as drawn (drawnSkyLife: the game's
+    // times the player's); G911: its cloudVolume above 0 draws the GL tier's cumulus heaps (sky.frag cloudHeapsGl).
     void updateLighting(const Lighting& lighting, const glm::vec3& cameraPos, const glm::mat4& lightViewProj, const glm::mat4& viewProj,
-                        const glm::vec4* cascadeScaleOffsets, float skyTime);
+                        const glm::vec4* cascadeScaleOffsets, float skyTime, const SkyLife& life = {});
 
     // Starts drawing cascade `cascade` of the shadow atlas (the first clears it all). keepOthers (G610 r6: the far cascade
     // kept from an earlier frame): only this cascade's tile is cleared, the others keep their depth.

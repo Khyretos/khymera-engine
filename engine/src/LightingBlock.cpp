@@ -112,8 +112,10 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
     data.portalInfo = glm::vec4(static_cast<float>(portals), lighting.portals.leak, 0.0f, 0.0f);
     // w: the sky's fog distance (Fog::skyDistance), 0 = to infinity (also with no fog).
     data.weather = glm::vec4(lighting.weather.wetness, lighting.weather.snowCover, lighting.weather.clouds, f.enabled ? std::max(f.skyDistance, 0.0f) : 0.0f);
-    // w: the volumetric clouds' amount; 0 (the flat layer) here, LightingBuffer::update sets it once their noise is bound.
-    data.cloudLayer = glm::vec4(lighting.weather.cloudOffset, lighting.weather.cloudHeight, 0.0f);
+    // w: the volumetric clouds' amount (SkyLife::cloudVolume; 0 = the flat layer). Vulkan's LightingBuffer::update sets it
+    // again (0 until their noise is bound); the GL tier keeps it for its cumulus heaps (G911, sky.frag cloudHeapsGl).
+    const float volume = std::isfinite(life.cloudVolume) ? std::clamp(life.cloudVolume, 0.0f, 1.0f) : 0.0f;
+    data.cloudLayer = glm::vec4(lighting.weather.cloudOffset, lighting.weather.cloudHeight, volume);
     data.skyLife = glm::vec4(life.twinkle, life.starColors, life.milkyWay, life.meteors);
     data.cloudLife = glm::vec4(lighting.weather.cloudMorph, life.cloudLight, life.cloudShadows, skyTime);
     data.cloudWind = glm::vec4(lighting.weather.wind, lighting.weather.flash, life.cloudMotion);

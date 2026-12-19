@@ -310,6 +310,7 @@ add_executable(khy_tests
     test_path_trace.cpp
     test_material_graph.cpp
     test_effect_fields.cpp
+    test_gl_clouds.cpp
     test_sound_graph.cpp
     test_motion_matching.cpp
     test_triangle_bvh.cpp
