@@ -1068,9 +1068,16 @@ void EditorModule::assetsView() {
         const std::string gridKey = m_assetRowsFor + "#" + std::to_string(m_assetRowsCount); // the rows' filter and catalog
         if (m_assetGridFor != gridKey) {
             items.clear();
-            std::set<int> seen; // a model in this game is listed first and again in its pack: one picture
-            for (const int row : m_assetRows)
-                if (row >= 0 && seen.insert(row).second) items.push_back(row);
+            // In pack order only: the grid doesn't put the models this game uses first, as the list does, or a tile
+            // jumps to the front each time a model is placed and the grid moves under the mouse (usability log 19 Dec
+            // rows 21, 28: a drag picked a 37 m ramp, Place put down the sign picked before).
+            std::set<int> seen;
+            bool inUsed = false;
+            for (const int row : m_assetRows) {
+                if (row == kUsedHeading) inUsed = true;
+                else if (row < 0) inUsed = false; // a pack's heading: the packs begin
+                else if (!inUsed && seen.insert(row).second) items.push_back(row);
+            }
             m_assetGridFor = gridKey;
         }
         const float tile = fs * 6.0f, gap = gui::style().itemSpacing.x;
@@ -1113,10 +1120,20 @@ void EditorModule::assetsView() {
                     if (a.skinned) dl.addText(glm::vec2(at.x + fs * 0.3f, at.y + fs * 0.2f), ui::iconColour(ui::colour(ui::Colour::Cyan)), ui::utf8(tb::User).s);
                     dl.addRect(at, end, ui::colour(picked ? ui::Colour::Neon : gui::isItemHovered() ? ui::Colour::Lilac : ui::Colour::Panel), fs * 0.3f,
                                 picked ? 2.0f : 1.0f);
-                    // The name under it, cut to the tile's width.
+                    // The name under it, fitted to the tile's width by its END, where names differ ("..Bush_12", not
+                    // "SM_Env_Bush_0", usability log 19 Dec rows 15, 41: 30 road tiles all read "SM_Env_Road_l"). The
+                    // pack's prefix (SM_Env_, SK_Chr_) goes first; the whole name is in the tooltip.
                     const glm::vec2 nameAt(at.x, end.y + gui::style().itemSpacing.y * 0.5f);
+                    std::string shown = a.name;
+                    if (gui::calcTextSize(shown.c_str()).x > tile) {
+                        if (const size_t u1 = shown.find('_'); u1 != std::string::npos && u1 <= 3)
+                            if (const size_t u2 = shown.find('_', u1 + 1); u2 != std::string::npos && u2 + 1 < shown.size()) shown.erase(0, u2 + 1);
+                        size_t cut = 0;
+                        while (cut + 1 < shown.size() && gui::calcTextSize((".." + shown.substr(cut)).c_str()).x > tile) ++cut;
+                        if (cut > 0) shown = ".." + shown.substr(cut);
+                    }
                     dl.pushClipRect(nameAt, glm::vec2(nameAt.x + tile, nameAt.y + gui::textLineHeightWithSpacing()), true);
-                    dl.addText(nameAt, gui::colorU32(gui::StyleColor::Text), a.name.c_str());
+                    dl.addText(nameAt, gui::colorU32(gui::StyleColor::Text), shown.c_str());
                     dl.popClipRect();
                     gui::popId();
                 }
