@@ -1451,6 +1451,11 @@ private:
     std::vector<std::string> m_dropInbox; // files dropped from the file manager: imported straight away
     std::vector<glm::vec2> m_dropAt;      // where each was let go (window points; -1 = not known)
     glm::vec4 m_overlayRect{0.0f};        // the scene view's rectangle in the last frame (x, y, w, h), for a drop from outside
+    // The asset being dragged over the scene view and its box at its own origin (G921: a ghost box shows how big it is and
+    // where it lands); m_ghostSized false: no box known (a prefab, + Add, a model that did not load).
+    std::string m_ghostAsset;
+    glm::vec3 m_ghostLo{0.0f}, m_ghostHi{0.0f};
+    bool m_ghostSized = false; // m_ghostLo/m_ghostHi hold m_ghostAsset's box
     glm::vec3 landingSpot(const Ray& ray) const; // the floor under where a camera ray meets the level
     bool groundUnder(const glm::vec4& rect, glm::vec2 mouse, glm::vec3& at); // where a drop at `mouse` lands in the scene
     void revealFile(const std::string& path); // the Project panel opens its folders and picks it; the Inspector shows it

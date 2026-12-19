@@ -969,7 +969,11 @@ void EditorModule::assetsView() {
     auto placeAtCentre = [this](const std::string& asset) { placeAtViewCentre(asset); };
     {
         gui::beginDisabled(m_assetPicked.empty());
-        if (ui::button(tb::Plus, "Place", "Put the picked model down where the middle of the scene view looks (on the surface there). Or drag a row into the scene view, so you choose the spot yourself."))
+        // Which one it puts down, on the button itself (G921, tester row 28: Place put down the sign picked before, not the
+        // road tile clicked just now).
+        const std::string placeLabel =
+            (m_assetPicked.empty() ? std::string("Place") : "Place " + std::filesystem::path(m_assetPicked).stem().string()) + "###placePicked";
+        if (ui::button(tb::Plus, placeLabel.c_str(), "Put the picked model down where the middle of the scene view looks (on the surface there). Or drag a row into the scene view, so you choose the spot yourself."))
             placeAtCentre(m_assetPicked);
         gui::endDisabled();
         gui::sameLine();
@@ -1223,18 +1227,51 @@ void EditorModule::builderOverlay(gui::DrawList dl, const glm::mat4& viewProj, c
     if (!gui::dragDropPayload(kAssetPayload, &payload)) return;
     glm::vec3 at;
     if (!groundUnder(rect, gui::mousePos(), at)) return;
+    const std::string dragged(static_cast<const char*>(payload.data), size_t(payload.size));
+    // How big it is, once per asset dragged (G921: a sign's thumbnail dropped a 37 m ramp, and nothing showed what would
+    // land until it had): its box at its own origin, from a copy made and taken away at once. Loading it here is what the
+    // drop does anyway (the model stays loaded for it).
+    if (dragged != m_ghostAsset) {
+        m_ghostAsset = dragged;
+        m_ghostSized = false;
+        auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+        if (scripts && models && dragged.rfind("add:", 0) != 0 && dragged.find("prefab") == std::string::npos)
+            if (const ModelModule::ModelId model = scripts->loadAsset(dragged))
+                if (const ModelModule::InstanceId probe = models->spawn(model)) {
+                    m_ghostSized = models->instanceBounds(probe, m_ghostLo, m_ghostHi);
+                    models->remove(probe);
+                }
+    }
+    // Its ghost: the box it will fill, its bottom on the spot (placeAsset puts the bottom there, not the origin).
+    if (m_ghostSized) {
+        const glm::vec3 shift(at.x, at.y - m_ghostLo.y, at.z);
+        const glm::vec3 lo = m_ghostLo + shift, hi = m_ghostHi + shift;
+        for (const auto& e : editor::boxEdges()) {
+            glm::vec2 a, b;
+            if (editor::projectSegment(viewProj, rect, editor::boxCorner(lo, hi, e[0]), editor::boxCorner(lo, hi, e[1]), a, b)) {
+                ui::line(dl, a, b, ui::colour(ui::Colour::Night, 0.6f), 4.0f);
+                ui::line(dl, a, b, ui::colour(ui::Colour::Neon, 0.95f), 2.0f);
+            }
+        }
+    }
     // Where it will land: a ring on the spot and its grid cell.
     glm::vec2 s;
     if (editor::projectPoint(viewProj, rect, at, s)) {
         dl.addCircle(glm::vec2(s.x, s.y), gui::fontSize() * 0.8f, ui::colour(ui::Colour::Neon), 24, 2.0f);
         dl.addCircleFilled(glm::vec2(s.x, s.y), 3.0f, ui::colour(ui::Colour::Neon));
-        char text[96];
-        std::snprintf(text, sizeof text, "%.2f, %.2f, %.2f", double(at.x), double(at.y), double(at.z));
+        char text[160];
+        const glm::vec3 size = m_ghostHi - m_ghostLo;
+        if (m_ghostSized)
+            std::snprintf(text, sizeof text, "%.2f, %.2f, %.2f   size %.2f x %.2f x %.2f m", double(at.x), double(at.y), double(at.z), double(size.x),
+                          double(size.y), double(size.z));
+        else
+            std::snprintf(text, sizeof text, "%.2f, %.2f, %.2f", double(at.x), double(at.y), double(at.z));
         dl.addText(glm::vec2(s.x + gui::fontSize(), s.y - gui::fontSize() * 0.5f), ui::colour(ui::Colour::Mist), text);
     }
     if (gui::isMouseReleased(khy::MouseButton::Left)) {
-        const std::string asset(static_cast<const char*>(payload.data), size_t(payload.size));
-        placeAsset(asset, at);
+        placeAsset(dragged, at);
+        m_ghostAsset.clear(); // the next drag measures its own
     }
 }
 
