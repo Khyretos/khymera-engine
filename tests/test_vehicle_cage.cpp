@@ -82,9 +82,9 @@ TEST(VehicleCage, TheCageHoldsItsInsideAndFloorAndFreesItsSkin) {
     for (const glm::vec3& v : cage.tets.vertices) floorY = std::min(floorY, v.y);
     for (size_t v = 0; v < cage.tets.vertices.size(); ++v) {
         const glm::vec3& p = cage.tets.vertices[v];
-        if (p.y <= floorY + 1e-4f) EXPECT_TRUE(cage.held[v]) << "a floor corner is free";
+        if (p.y <= floorY + 1e-4f) { EXPECT_TRUE(cage.held[v]) << "a floor corner is free"; }
         // A corner on the left side's skin, above the floor, bends.
-        if (p.x > kHi.x - 1e-3f && p.y > floorY + 0.5f && p.y < kHi.y - 1e-3f) EXPECT_FALSE(cage.held[v]) << "a side corner is held";
+        if (p.x > kHi.x - 1e-3f && p.y > floorY + 0.5f && p.y < kHi.y - 1e-3f) { EXPECT_FALSE(cage.held[v]) << "a side corner is held"; }
     }
 }
 
@@ -118,8 +118,8 @@ TEST(VehicleCage, TheSpringCageKeepsADentWhereItLandedAndNowhereElse) {
     EXPECT_GT(dent, 0.04f) << "the metal sprang back";
     EXPECT_LT(dent, 0.13f);
     for (size_t v = 0; v < now.size(); ++v) {
-        if (cage.held[v]) EXPECT_EQ(now[v], cage.tets.vertices[v]) << "a held corner moved";
-        if (cage.tets.vertices[v].x < kLo.x + 1e-3f) EXPECT_LT(glm::length(now[v] - cage.tets.vertices[v]), 0.01f) << "the far side moved";
+        if (cage.held[v]) { EXPECT_EQ(now[v], cage.tets.vertices[v]) << "a held corner moved"; }
+        if (cage.tets.vertices[v].x < kLo.x + 1e-3f) { EXPECT_LT(glm::length(now[v] - cage.tets.vertices[v]), 0.01f) << "the far side moved"; }
         EXPECT_LE(glm::length(now[v] - cage.tets.vertices[v]), 0.25f + 1e-4f) << "past the metal's give";
     }
     // Still bent a while later, and repaired it is as made.
@@ -145,7 +145,7 @@ TEST(VehicleCage, AFemfxCageKeepsADentWhenTheBuildHasIt) {
     EXPECT_GT(dent, 0.01f) << "FEMFX's metal sprang back (KHY_VEHICLE_CAGE_E / _YIELD to tune)";
     EXPECT_LE(dent, 0.25f + 1e-4f);
     for (size_t v = 0; v < now.size(); ++v)
-        if (cage.held[v]) EXPECT_LT(glm::length(now[v] - cage.tets.vertices[v]), 1e-3f) << "a pinned corner moved";
+        if (cage.held[v]) { EXPECT_LT(glm::length(now[v] - cage.tets.vertices[v]), 1e-3f) << "a pinned corner moved"; }
 }
 
 TEST(VehicleCage, TheBodyRidesOnTheCage) {
