@@ -571,6 +571,7 @@ void ScriptModule::init(Application& app) {
             m_pieceTextures[stored] = group;
             return bool(group.handle);
         };
+        m_rigidBreakables->textureFile = [this](const std::string& stored) { return resolveTexture(stored); };
         // The editor's "Made of" section for a breakable's body: the material of most of its pieces.
         MaterialLibrary::shared().setBodyLookup([this](uint32_t body) {
             const std::vector<std::string> made = m_rigidBreakables ? m_rigidBreakables->materialsOfBody(body) : std::vector<std::string>();

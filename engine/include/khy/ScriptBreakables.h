@@ -258,6 +258,9 @@ public:
     static bool pieceTreesFromEnvironment(); // false when KHY_PIECE_TREE=0
     // Whether a material's picture can be drawn (the file is there); unset: every one. A missing one draws the colour.
     std::function<bool(const std::string&)> textureFound;
+    // G430a: the file on this machine a material's picture (as the material names it) is read from, for breakable.bakeStatic
+    // to copy beside its OBJ ("" = not found); unset: the name as stored.
+    std::function<std::string(const std::string&)> textureFile;
     // The picture of BucketChange::texture, as the material names it ("" for 0).
     const std::string& texturePath(uint8_t texture) const;
     // The materials (MaterialLibrary ids) of the pieces on physics body `body`, most pieces first.
@@ -270,8 +273,9 @@ public:
     glm::mat4 pieceTransform(uint32_t item, uint32_t chunk) const;
     // G430: the triangles of breakables `ids` (every one when empty) as they were last drawn, in world space (a triangle soup;
     // pieces in their own space are moved by their matrix). Reads only what the drawing already made, changes nothing.
-    // Returns how many pieces gave triangles.
-    size_t worldTriangles(const std::vector<uint32_t>& ids, std::vector<Vertex>& out) const;
+    // Pictured triangles (a textured house's bricks and roof tiles) are in it too; `pictures`, when given, gets one entry per
+    // triangle: the picture's file, or "" for a plain one. Returns how many pieces gave triangles.
+    size_t worldTriangles(const std::vector<uint32_t>& ids, std::vector<Vertex>& out, std::vector<std::string>* pictures = nullptr) const;
     // What each piece of every modelled breakable wears, found now on worker threads (ScriptModule calls it when the
     // scripts have started, behind the load screen) rather than on the first frame they are drawn (G474: KD's first
     // frame spent 4.9 s here).

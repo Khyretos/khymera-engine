@@ -158,26 +158,30 @@ std::vector<uint32_t> loadWreckFile(ScriptBreakables& sb, const std::string& pat
 
 
 namespace {
-// G430: the triangles `tris` (a soup, world space) as a model: one mesh a flat colour (rounded to 1/16), so an OBJ of a wrecked house stays small.
-ModelData staticModel(const std::vector<Vertex>& tris) {
+// G430: the triangles `tris` (a soup, world space) as a model: one mesh per flat colour (rounded to 1/16) and picture, so an
+// OBJ of a wrecked house stays small. `pictures` (one per triangle, "" = none; may be empty): a pictured triangle's colour is
+// its tint over the picture (G430a: a textured house keeps its bricks and roof tiles).
+ModelData staticModel(const std::vector<Vertex>& tris, const std::vector<std::string>& pictures) {
     ModelData out;
-    std::map<uint32_t, size_t> meshOf;
+    std::map<std::pair<std::string, uint32_t>, size_t> meshOf;
     const auto q = [](float c) { return uint32_t(std::clamp(std::lround(c * 15.0f), 0l, 15l)); };
     for (size_t i = 0; i + 2 < tris.size(); i += 3) {
         const glm::vec3 col = (tris[i].color + tris[i + 1].color + tris[i + 2].color) / 3.0f;
         const uint32_t key = q(col.x) << 8 | q(col.y) << 4 | q(col.z);
-        auto it = meshOf.find(key);
+        const std::string& picture = i / 3 < pictures.size() ? pictures[i / 3] : std::string();
+        auto it = meshOf.find({ picture, key });
         if (it == meshOf.end()) {
             ModelMaterial m;
-            m.name = "c" + std::to_string(key);
+            m.name = "c" + std::to_string(key) + (picture.empty() ? std::string() : "_p" + std::to_string(meshOf.size()));
             m.baseColor = { float(q(col.x)) / 15.0f, float(q(col.y)) / 15.0f, float(q(col.z)) / 15.0f };
             m.roughness = 0.85f;
+            m.albedoTexture = picture;
             out.materials.push_back(m);
             ModelMesh mesh;
             mesh.name = m.name;
             mesh.material = uint32_t(out.materials.size() - 1);
             out.meshes.push_back(std::move(mesh));
-            it = meshOf.emplace(key, out.meshes.size() - 1).first;
+            it = meshOf.emplace(std::make_pair(picture, key), out.meshes.size() - 1).first;
         }
         ModelMesh& mesh = out.meshes[it->second];
         for (size_t k = 0; k < 3; ++k) {
@@ -252,13 +256,26 @@ void bindBreakableBake(ScriptVM& vm, ScriptBreakables& sb) {
             khy::luaError(L, "breakable.bakeStatic: the name stays inside the game's folder");
         if (name.size() < 4 || name.substr(name.size() - 4) != ".obj") name += ".obj";
         std::vector<Vertex> tris;
-        const size_t pieces = sb.worldTriangles(ids, tris);
+        std::vector<std::string> pictures;
+        const size_t pieces = sb.worldTriangles(ids, tris, &pictures);
+        if (sb.textureFile) { // each picture as the file on this machine, found once (the OBJ's writer copies it beside it)
+            std::map<std::string, std::string> fileOf;
+            for (std::string& p : pictures) {
+                if (p.empty()) continue;
+                auto it = fileOf.find(p);
+                if (it == fileOf.end()) {
+                    const std::string file = sb.textureFile(p);
+                    it = fileOf.emplace(p, file.empty() ? p : file).first;
+                }
+                p = it->second;
+            }
+        }
         if (tris.empty()) {
             lua_pushnil(L);
             lua_pushstring(L, "nothing drawn to bake (they are drawn on the frame after they are made)");
             return 2;
         }
-        ModelData model = staticModel(tris);
+        ModelData model = staticModel(tris, pictures);
         size_t trianglesOut = tris.size() / 3;
         float ratio = 1.0f;
         // G487: an impostor card of the house as baked (off unless asked): 6 x 6 views of 64 pixels (a house far away is

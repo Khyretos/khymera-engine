@@ -2,6 +2,7 @@
 // breakable.load in a fresh world puts back every piece where it was, the same bonds broken, the joints still holding,
 // all asleep; with a position the whole wreck moves there. KD: the meteorite house was simulated at every start.
 #include "khy/BreakableBake.h"
+#include "khy/MaterialLibrary.h"
 #include "khy/RigidWorld.h"
 #include "khy/ScriptBreakables.h"
 #include "khy/ScriptVM.h"
@@ -303,4 +304,38 @@ TEST(BreakableBake, BakeStaticWritesTheWreckAsDrawnAsOneObj) {
     EXPECT_TRUE(std::filesystem::exists(std::filesystem::path(folder()) / "hlod" / "wall_far.obj"));
     // Names outside the game's folder are refused.
     ASSERT_FALSE(s.vm.runString("breakable.bakeStatic({ wall }, '../escape')", "level.lua"));
+}
+
+// G430a (BUILD phone 355c830fe): a textured house baked to its window panes alone (144 triangles a row house), because the
+// pictured triangles (bricks, roof tiles) are kept apart from the plain ones. They are baked too, with their picture.
+TEST(BreakableBake, BakeStaticKeepsThePicturedTrianglesWithTheirPicture) {
+    khy::MaterialLibrary& library = khy::MaterialLibrary::shared();
+    library.reset();
+    khy::MaterialLook look;
+    look.texture = "textures/brick.png";
+    look.textureSize = 2.0f;
+    library.setLook("brick", look);
+    Scene s(folder());
+    s.sb.textured = true;
+    s.sb.textureFound = [](const std::string&) { return true; };
+    ASSERT_TRUE(s.vm.runString(kWall, "level.lua")) << s.err();
+    s.step(30);
+    std::vector<khy::Vertex> v, gv;
+    std::vector<uint32_t> idx, gidx;
+    s.sb.appendMeshes(v, idx, gv, gidx); // drawn once
+    const size_t plain = (v.size() + gv.size()) / 3;
+    std::vector<khy::Vertex> tris;
+    std::vector<std::string> pictures;
+    ASSERT_GT(s.sb.worldTriangles({}, tris, &pictures), 0u);
+    ASSERT_EQ(pictures.size() * 3, tris.size());
+    const size_t brick = size_t(std::count(pictures.begin(), pictures.end(), std::string("textures/brick.png")));
+    EXPECT_GT(brick, 0u) << "the wall's bricks are in it";
+    EXPECT_EQ(tris.size() / 3, plain + brick) << "every triangle once: the plain ones and the pictured ones";
+    ASSERT_TRUE(s.vm.runString("tris = breakable.bakeStatic({ wall }, 'hlod/wall_bricks')", "level.lua")) << s.err();
+    EXPECT_EQ(size_t(s.number("tris")), tris.size() / 3);
+    std::ifstream mtl(std::filesystem::path(folder()) / "hlod" / "wall_bricks.mtl");
+    std::stringstream text;
+    text << mtl.rdbuf();
+    EXPECT_NE(text.str().find("map_Kd brick.png"), std::string::npos) << text.str();
+    library.reset();
 }

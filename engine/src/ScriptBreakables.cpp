@@ -2635,22 +2635,32 @@ glm::mat4 ScriptBreakables::pieceTransform(uint32_t item, uint32_t chunk) const 
     return it != m_meshes.end() && chunk < it->second.at.size() ? it->second.at[chunk] : glm::mat4(1.0f);
 }
 
-size_t ScriptBreakables::worldTriangles(const std::vector<uint32_t>& ids, std::vector<Vertex>& out) const {
+size_t ScriptBreakables::worldTriangles(const std::vector<uint32_t>& ids, std::vector<Vertex>& out, std::vector<std::string>* pictures) const {
     size_t pieces = 0;
+    // G430a: a textured piece keeps its pictured triangles apart from its plain ones (ItemMesh::tex): a house of bricks and
+    // roof tiles baked from the plain ones alone was its window panes (144 triangles a row house, BUILD phone 355c830fe).
+    const auto add = [&](const std::vector<Vertex>& verts, const glm::mat4& m, bool moved, const std::string& picture) {
+        const glm::mat3 n(m);
+        for (const Vertex& v : verts) {
+            Vertex w = v;
+            if (moved) {
+                w.position = glm::vec3(m * glm::vec4(v.position, 1.0f));
+                w.normal = glm::normalize(n * v.normal);
+            }
+            out.push_back(w);
+        }
+        if (pictures) pictures->insert(pictures->end(), verts.size() / 3, picture);
+    };
     const auto take = [&](const ItemMesh& im) {
         for (size_t c = 0; c < im.verts.size() && c < im.list.size(); ++c) {
-            if (im.list[c] == kNoList || im.verts[c].empty()) continue;
+            if (im.list[c] == kNoList) continue;
+            const bool pictured = c < im.tex.size() && std::any_of(im.tex[c].begin(), im.tex[c].end(), [](const auto& t) { return !t.second.empty(); });
+            if (im.verts[c].empty() && !pictured) continue;
             const bool moved = c < im.local.size() && im.local[c] && c < im.at.size();
             const glm::mat4 m = moved ? im.at[c] : glm::mat4(1.0f);
-            const glm::mat3 n(m);
-            for (const Vertex& v : im.verts[c]) {
-                Vertex w = v;
-                if (moved) {
-                    w.position = glm::vec3(m * glm::vec4(v.position, 1.0f));
-                    w.normal = glm::normalize(n * v.normal);
-                }
-                out.push_back(w);
-            }
+            add(im.verts[c], m, moved, std::string());
+            if (pictured)
+                for (const auto& [slot, verts] : im.tex[c]) add(verts, m, moved, texturePath(slot));
             ++pieces;
         }
     };

@@ -379,8 +379,8 @@ functions:
   tip: Writes breakables as drawn now into one static OBJ, to show a house without its bodies.
   doc: |
     G430: the triangles of the breakables given (one id, a list, or nil for all) as they are drawn now, loose pieces
-    where they lie, in world space, flat colours, one mesh a colour, written to `file` in the game's folder (.obj
-    added). For a house asleep or far away: breakable.save keeps the pieces, this file is what is shown instead of
+    where they lie, in world space, one mesh a colour and picture (a textured piece's bricks and roof tiles keep their
+    picture, copied beside the OBJ; G430a), written to `file` in the game's folder (.obj added). For a house asleep or far away: breakable.save keeps the pieces, this file is what is shown instead of
     them. They must have been drawn once (the frame after they are made).
     G487: with `{card = true}` an impostor card of it is written beside the OBJ (<name>.impostor.json and two pictures, by
     the engine's CPU baker): the model loaded from the OBJ is drawn as that one card once it fills under `cardAt` of the
