@@ -838,7 +838,8 @@ void EditorModule::sceneToolbar() {
         // G901: a modular kit lines up when the step is one piece (Synty's road tiles and walls come in 2.5 m and 5 m).
         bool first = true;
         for (const float step : { 0.25f, 0.5f, 1.0f, 2.5f, 5.0f }) {
-            char label[24];
+            // Room for any "%g" (up to 13 characters, "-1.79769e+308") and the id, so -Wformat-truncation has nothing to warn of.
+            char label[40];
             std::snprintf(label, sizeof label, "%g m##snapStep", double(step));
             if (!first) ui::sameLineIfFits(gui::calcTextSize(label, nullptr, true).x + gui::style().framePadding.x * 2.0f);
             first = false;
