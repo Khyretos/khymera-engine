@@ -528,7 +528,21 @@ end
 local brazier
 do
   local s = spots.F[1]
-  if P.brazier then put(P.brazier, s.pos.x, 0, s.pos.z, 0) else solid(Vec(s.pos.x, 0.4, s.pos.z), Vec(0.8, 0.8, 0.8), true, Vec(0.15, 0.13, 0.12)) end
+  if P.brazier then put(P.brazier, s.pos.x, 0, s.pos.z, 0) else
+    -- Without the pack (Windows list E, 49e3e11e1: "a black box behind the torch"): a 0.8 m cube of
+    -- near-black stone, its sides edge-on to the fire's light 0.6 m over it. Now a brazier's shape: a
+    -- foot, a slim column and an iron bowl whose sides lean out and up, toward the fire's light.
+    local x, z = s.pos.x, s.pos.z
+    solid(Vec(x, 0.04, z), Vec(0.5, 0.08, 0.5), true, Vec(0.36, 0.33, 0.30))
+    solid(Vec(x, 0.32, z), Vec(0.2, 0.5, 0.2), true, Vec(0.36, 0.33, 0.30))
+    local bowl = {}
+    for i = 0, 7 do
+      local a = math.rad(i * 45 + 22.5)
+      bowl[#bowl + 1] = Vec(math.cos(a) * 0.17, 0, math.sin(a) * 0.17)
+      bowl[#bowl + 1] = Vec(math.cos(a) * 0.4, 0.23, math.sin(a) * 0.4)
+    end
+    physics.hull { pos = Vec(x, 0.57, z), points = bowl, static = true, material = M.Stone or 0, color = Vec(0.26, 0.22, 0.19) }
+  end
   local top = P.brazier and size(P.brazier).y or 0.8
   -- The brazier is solid (its own collider; the model is only drawn).
   if P.brazier then local sz = size(P.brazier) solid(Vec(s.pos.x, sz.y / 2, s.pos.z), Vec(sz.x * 0.8, sz.y, sz.z * 0.8), false) end

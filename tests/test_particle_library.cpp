@@ -196,6 +196,33 @@ TEST(ParticleLibrary, TheBuiltInFiresAreTonguesOfFlame) {
     EXPECT_LT(sim.count(), 40u) << "a few large tongues, not dozens of dots";
 }
 
+// Windows list E (dungeon_demo AT=hall, 49e3e11e1): the brazier's embers "look like pale rods". They rose
+// to 3 m/s (rise 1.2 over drag 0.4) and drew a streak of 0.05 s of travel, 15 cm long and 2 cm wide,
+// in a light so bright (5, 1.6, 0.3) that tone mapping bleached it. Measured on the streak as it is
+// drawn (ParticleSim::streakOf): specks no longer than three times their width, and orange.
+TEST(ParticleLibrary, TheCampfiresEmbersAreOrangeSpecksNotPaleRods) {
+    khy::ParticleSim sim;
+    khy::ParticleLibrary lib(sim);
+    khy::ParticleLibrary::Spot spot;
+    ASSERT_NE(lib.start("campfire", spot), 0u);
+    const float dt = 1.0f / 60.0f;
+    size_t embers = 0;
+    float longest = 0.0f; // streak over width, the worst one seen
+    for (int f = 0; f < 240; ++f) {
+        lib.update(dt);
+        for (const khy::ParticleSim::Particle& p : sim.particles()) {
+            if (p.kind != khy::ParticleEffects::Kind::Spark) continue;
+            ++embers;
+            const float length = glm::length(khy::ParticleSim::streakOf(p)) + 2.0f * p.radius;
+            longest = std::max(longest, length / (2.0f * p.radius));
+            EXPECT_GE(p.color.r, 2.5f * p.color.g) << "an ember is orange, not a pale yellow";
+            EXPECT_LE(p.color.r, 2.0f) << "not so bright that tone mapping bleaches it white";
+        }
+    }
+    EXPECT_GT(embers, 0u) << "the campfire still throws embers";
+    EXPECT_LE(longest, 3.0f) << "an ember is a speck, not a rod";
+}
+
 TEST(ParticleLibrary, FlameIsCheckedAndSavedWithTheEditorsEdits) {
     std::string error;
     auto bad = [&](const char* layer) {

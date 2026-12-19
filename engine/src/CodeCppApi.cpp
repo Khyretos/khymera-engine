@@ -14420,6 +14420,7 @@ constexpr ApiEntry kEntries[] = {
     { "strands", "const HairStrands& strands() const { return m_strands; }", "", "khy/HairRenderer.h" },
     { "strandVertices", "int strandVertices() const { return m_strand; }", "per guide in RigidWorld::hairPositions", "khy/HairStrands.h" },
     { "Strap", "khy::FastenerKind::Strap", "a band with a little slack: the piece hangs and swings below it; snaps at once", "khy/Fasteners.h" },
+    { "streakOf", "static glm::vec3 streakOf(const Particle& p)", "A spark's streak as it is drawn (ParticleEffects, effect_gpu.vert): from where it is back along its velocity times its stretch, metres; a hair upward when it...", "khy/ParticleSim.h" },
     { "stream", "TerrainStream* stream() { return m_stream.get(); }", "terrain.stream (ENG-F78): the streamed tiles, null when not streaming.", "khy/ScriptTerrain.h" },
     { "StreamBackend", "class khy::StreamBackend", "What loads a cell for the streamer; write one to load cells your own way.", "khy/WorldStream.h" },
     { "StreamCell", "struct khy::StreamCell", "World and level streaming (ENG-F64, ENG-F78, docs/SCENES.md \"Streaming\"): Unreal's World Partition and level streaming, Unity's additive scenes, as one small...", "khy/WorldStream.h" },

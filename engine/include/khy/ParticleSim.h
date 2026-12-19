@@ -113,6 +113,9 @@ public:
     // `fallback` when there are none.
     static float sample(const std::vector<float>& keys, float t, float fallback);
     static glm::vec3 sample(const std::vector<glm::vec3>& keys, float t, const glm::vec3& fallback); // the same for colours
+    // A spark's streak as it is drawn (ParticleEffects, effect_gpu.vert): from where it is back along
+    // its velocity times its stretch, metres; a hair upward when it stands still. Zero for other kinds.
+    static glm::vec3 streakOf(const Particle& p);
 
     // A ray from `from` to `to` against the game's world: true with the
     // first hit's point and surface normal. Without one, collide does

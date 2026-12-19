@@ -693,7 +693,7 @@ void ParticleEffects::build(std::vector<GpuInstance>& out, Kind kind, const glm:
         else if (kind == Kind::Ring)
             extra = glm::vec2(p.flat ? -1.0f : -2.0f, p.thickness);
         const glm::vec4 params(radius, p.opacity * fade, p.angle, p.seed);
-        glm::vec3 streak = kind == Kind::Spark ? p.velocity * p.stretch + glm::vec3(0.0f, 1e-3f, 0.0f) : glm::vec3(0.0f);
+        glm::vec3 streak = ParticleSim::streakOf(p);
         if (kind == Kind::Glow && p.flame > 0.0f) flameInstance(p, streak, extra);
         out.push_back(GpuInstance{ p.position, color, params, streak, extra });
     }

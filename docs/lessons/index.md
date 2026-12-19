@@ -299,11 +299,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Very fast throws of thin hollow things need 4 physics steps a frame](destruction/very-fast-thin-throws-need-four-steps.md) | technique | rule | Kontact section 59: a cup thrown into a cup at 20 m/s and more passed through about 1 throw in 100 with 2 steps a frame; with 4, none. Spin made no difference. |
 | [A scene where the whole ground is one concrete block to break](destruction/whole-ground-breaks.md) | technique | 218, 218f | The destruction demo had a flat sky and nothing big to break: one grenade spot ran out of things to destroy, so the crash was never reached. |
 
-### effects (18)
+### effects (19)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | ["Reactive" means motion you can see, caused by actions and wind](effects/reactive-means-visible-motion.md) | direction | 96, 96b | A reactive effect shows visible motion caused by what happens: an axe swing throws a gust, a run leaves a wake, the wind drifts it. A static cleared circle round the player is not reactive. |
+| [A spark's streak is its speed times its stretch, so a slow ember needs a small stretch](effects/a-spark-streak-is-its-speed-times-its-stretch.md) | fix | 203 | The campfire's embers looked like pale rods on the Windows PC (dungeon_demo AT=hall, 49e3e11e1): they rose to 3 m/s and drew 0.05 s of travel, 15 cm by 2 cm, in a light of (5, 1.6, 0.3). |
 | [A carried flame rides with its torch; a lying piece is held by its long side](effects/carried-flames-follow-their-torch.md) | fix | 133j | In the dungeon the held torch's flame left a trail of 3-4 soft puffs while he ran, TorchStick_01 showed nothing in the hand, and close-ups needed the free camera by hand. |
 | [The crack decal has pale chipped edges, so it shows on a dark wall](effects/crack-decal-shows-on-dark-walls.md) | fix | 218, 225 | PC batch 34 (CB, zz_hammer): sledgehammer hits 1-4 showed dust but no crack growing. The game places the built-in 'crack' decal each hit, but it drew only thin near-black lines: on a dark red panel in shade they vanished. |
 | [A game's own decal textures are looked for in its folder, then the packs](effects/decals-found-like-textures.md) | fix | 224 | decal.place("mud") only found assets/decals/mud.png under the run folder, never under games/<game>/assets/decals. |
