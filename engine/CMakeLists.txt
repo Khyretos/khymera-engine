@@ -518,6 +518,7 @@ set(ENGINE_SOURCES
     src/ParticleEffects.cpp
     src/ParticleLibrary.cpp
     src/HairStrands.cpp
+    src/HairCards.cpp
     src/HairRenderer.cpp
     src/ClothGpu.cpp
     src/FluidGpu.cpp

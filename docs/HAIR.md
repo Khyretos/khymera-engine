@@ -304,6 +304,72 @@ strand and its place in it, twelve points a turn, up to 161.
 exporting or a renderer of your own. It costs about 3 ms per 5,000 hairs,
 which is why the GPU builds them in the demo.
 
+## Far away: cards and a shell (G895)
+
+Close up every hair is a strand. Once the hair is small on screen that is
+far more work than it shows, so `HairRenderer` steps down a chain, as
+shipped games do: **strands, then cards, then a shell** (`khy/HairCards.h`).
+
+- **Cards.** One textured ribbon along each simulated guide, so the cards
+  still swing with the hair. Each card lies along the scalp (across = the
+  guide's way x out of the head) and is kept off the head
+  (`hair_card.vert`).
+- **The bake.** When a style is built, `bakeHairCards` (CPU, a few ms)
+  draws the groom's own hairs at rest into the card textures: for a few
+  guides (`HairCardBake::variants`, 4) their drawn hairs are laid flat into
+  that guide's card. Two RGBA8 images, with every mip level:
+  - surface: coverage, depth off the card, strand id (which hair is in
+    front), root to tip;
+  - flow: the hairs' way across and along the card.
+
+  The card's highlight then runs along the baked hairs (a flow map, as
+  Scheuermann 2004 did), lit as `hair.frag` lights a strand.
+- **The shell.** Far off, the cards read the bake's coarse levels and draw
+  1.5 times wider: the hair becomes one soft-edged solid with no gaps.
+- **Edges.** A card is cut by coverage. With MSAA it keeps a share of the
+  samples; without MSAA it cuts at half. There is no dither and no blending.
+
+The settings (`HairDrawLod`) are app-wide (`Application::setHairDrawLod`),
+in the editor's Hair panel under **Far away (all hair)**. One head can keep
+its own (`HairRenderer::setDrawLod`, `useAppDrawLod` to follow the app
+again).
+
+| Setting | Default | What it does |
+|---|---|---|
+| `enabled` | on | off: strands at every size, as before (`KHY_HAIR_CARDS=0` forces it off for A/B runs) |
+| `cardsBelow` | 120 px | the hair's height on screen where the cards start |
+| `shellBelow` | 24 px | where the cards start to close into the shell (0: never) |
+| `fade` | 0.3 | the share of each height the two levels cross over |
+| `cardWidth` | 2 | a card's width as a share of the guides' spacing on the scalp (bakes again) |
+| `cardCut` | 0.45 | coverage a texel needs to be drawn: lower is fuller |
+
+How it goes from strands to cards with no pop:
+
+1. In the first half of the band (120 to 102 px) the cards grow in under
+   the strands, fullest texels first.
+2. In the second half (102 to 84 px) the strands get thinner over the
+   cards.
+
+There is never a size where neither is drawn (test
+`HairCards.StrandsThenCardsThenShellWithNoGap`). The height on screen is
+the head's radius plus half a strand, both sides, over the distance.
+
+Once the strands are gone, `compute()` skips building their points and
+`drawShadow()` skips them: the head is small by then, and its own mesh
+casts that blob. Plaits keep their strands, because a card can't show the
+weave. The GL tier draws its CPU ribbons at every size.
+
+Not proven yet:
+- How the chain looks. The proof is a film of one character walking from
+  1 m to 50 m, with each level visible and no pop [theory, recipe "G895
+  hair LOD chain"].
+- The cost: hair ms for 1 against 20 characters [theory].
+
+Damping: `HairStyle::damping` is 0.2 here, and a reference groom uses 0.15.
+At 0.15 a groom settles in 1.1 s against 1.9 s (the row's own numbers)
+[theory]. The default is left as it is until the recipe's settle-time run
+measures both.
+
 ## No clipping
 
 - Every guide vertex is a ball of `thickness` that collides with the

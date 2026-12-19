@@ -1,5 +1,6 @@
 #include "khy/Cloth.h"
 #include "khy/Hair.h"
+#include "khy/HairCards.h"
 #include "khy/HairRenderer.h"
 #include "khy/HairStrands.h"
 #include "khy/ShadowMap.h"
@@ -1074,4 +1075,93 @@ TEST(HairShadow, ClothHairCascadesDrawUnderAThird) {
     std::printf("cloth_hair head, 3 cascades: %llu of %llu segments (%.0f%%)\n", static_cast<unsigned long long>(balanced),
                 static_cast<unsigned long long>(full), 100.0 * double(balanced) / double(full));
     EXPECT_LT(balanced * 3, full);
+}
+
+// G895: as the hair gets small on screen the cards come in under the strands, then the strands thin out, then the cards
+// close into the shell: one level is always all there, and no step between two sizes a pixel apart jumps.
+TEST(HairCards, StrandsThenCardsThenShellWithNoGap) {
+    const khy::HairDrawLod lod; // cards below 120 px, shell below 24, cross-fade 0.3
+    const khy::HairLodMix near = khy::hairLodMix(lod, 500.0f);
+    EXPECT_FLOAT_EQ(near.strands, 1.0f);
+    EXPECT_FLOAT_EQ(near.cards, 0.0f);
+    EXPECT_FLOAT_EQ(near.shell, 0.0f);
+    const khy::HairLodMix cards = khy::hairLodMix(lod, 80.0f); // under 120 x (1 - 0.3) = 84 px: cards only
+    EXPECT_FLOAT_EQ(cards.strands, 0.0f);
+    EXPECT_FLOAT_EQ(cards.cards, 1.0f);
+    EXPECT_FLOAT_EQ(cards.shell, 0.0f);
+    EXPECT_FLOAT_EQ(khy::hairLodMix(lod, 16.0f).shell, 1.0f); // under 24 x 0.7 = 16.8 px: the whole shell
+    khy::HairLodMix last = khy::hairLodMix(lod, 300.0f);
+    for (float px = 299.5f; px >= 1.0f; px -= 0.5f) {
+        const khy::HairLodMix m = khy::hairLodMix(lod, px);
+        EXPECT_FLOAT_EQ(std::max(m.strands, m.cards), 1.0f) << px; // never a size with neither
+        EXPECT_LE(m.strands, last.strands + 1e-6f) << px;
+        EXPECT_GE(m.cards, last.cards - 1e-6f) << px;
+        EXPECT_GE(m.shell, last.shell - 1e-6f) << px;
+        EXPECT_LT(std::fabs(m.strands - last.strands) + std::fabs(m.cards - last.cards) + std::fabs(m.shell - last.shell), 0.1f) << px;
+        last = m;
+    }
+    khy::HairDrawLod off = lod;
+    off.enabled = false;
+    EXPECT_FLOAT_EQ(khy::hairLodMix(off, 5.0f).strands, 1.0f);
+    EXPECT_FLOAT_EQ(khy::hairLodMix(off, 5.0f).cards, 0.0f);
+}
+
+// G895: the bake lays each variant's guide's hairs into its card: hair along the middle (where the guide is), roots at
+// the top rows and tips at the bottom, the flow's alpha exactly where there is coverage, and every mip level stored.
+TEST(HairCards, BakeLaysTheGroomIntoEachCard) {
+    Head h("long", 64);
+    khy::HairStrands strands;
+    strands.build(h.desc);
+    const std::vector<glm::vec3> rest = khy::hairRestPose(h.desc);
+    const float spacing = khy::hairGuideSpacing(rest, strands.strandVertices());
+    ASSERT_GT(spacing, 0.002f);
+    ASSERT_LT(spacing, 0.1f);
+    const khy::HairCardBake bake;
+    const khy::HairCardTextures t = khy::bakeHairCards(strands, rest, h.desc.bindPose, bake, 2.0f * spacing);
+    ASSERT_EQ(t.width, bake.width);
+    ASSERT_EQ(t.height, bake.height);
+    ASSERT_EQ(t.variants, bake.variants);
+    ASSERT_GE(t.levels, 2);
+    EXPECT_FLOAT_EQ(t.cardWidth, 2.0f * spacing);
+    size_t bytes = 0;
+    for (int l = 0; l < t.levels; ++l) bytes += size_t(std::max((t.width * t.variants) >> l, 1)) * size_t(std::max(t.height >> l, 1)) * 4;
+    ASSERT_EQ(t.surface.size(), bytes);
+    ASSERT_EQ(t.flow.size(), bytes);
+    EXPECT_GT(t.covered, 0u);
+    const int atlas = t.width * t.variants;
+    for (int v = 0; v < t.variants; ++v) {
+        double middle = 0.0, edges = 0.0, rootAlong = 0.0, tipAlong = 0.0;
+        int roots = 0, tips = 0;
+        size_t covered = 0;
+        for (int y = 0; y < t.height; ++y)
+            for (int x = 0; x < t.width; ++x) {
+                const size_t i = (size_t(y) * size_t(atlas) + size_t(v * t.width + x)) * 4;
+                const uint8_t cover = t.surface[i];
+                EXPECT_EQ(t.flow[i + 3], cover > 0 ? 255 : 0) << v << " " << x << " " << y;
+                if (cover == 0) continue;
+                ++covered;
+                if (std::abs(2 * x + 1 - t.width) <= 4) middle += cover;
+                if (x < 2 || x >= t.width - 2) edges += cover;
+                if (y < t.height / 4) {
+                    rootAlong += t.surface[i + 3];
+                    ++roots;
+                }
+                if (y >= 3 * t.height / 4) {
+                    tipAlong += t.surface[i + 3];
+                    ++tips;
+                }
+            }
+        EXPECT_GT(covered, 0u) << v;
+        EXPECT_GT(middle, edges) << v; // the middle 4 columns against the outer 4
+        if (roots > 0 && tips > 0) {
+            EXPECT_LT(rootAlong / roots, tipAlong / tips) << v;
+        }
+    }
+    // The guides the variants come from: spread over the head, all in range.
+    for (size_t v = 0; v < 4; ++v) {
+        EXPECT_LT(khy::hairCardGuide(v, 4, strands.guides()), strands.guides());
+        if (v > 0) {
+            EXPECT_GT(khy::hairCardGuide(v, 4, strands.guides()), khy::hairCardGuide(v - 1, 4, strands.guides()));
+        }
+    }
 }

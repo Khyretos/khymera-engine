@@ -12,6 +12,9 @@ layout(location = 2) out vec3 fragPosWorld;
 layout(location = 3) out vec4 fragPosLightSpace;
 layout(location = 4) out vec2 fragSideS; // x = -1..1 across the ribbon, y = root 0 .. tip 1
 
+// G895 (HairRenderer's StrandPush): x = the strands' width share while hair cards take over (1 = all of it).
+layout(push_constant) uniform StrandPush { vec4 fade; } strandPush;
+
 void main() {
     int hair, point;
     float side, s;
@@ -21,7 +24,8 @@ void main() {
     vec3 view = lighting.cameraPos.xyz - p;
     // Tapers to the tip, never thinner than most of a pixel (thinner
     // ribbons would flicker in and out between pixels).
-    float w = 0.5 * frame.look.w * max(frame.counts.z * (1.0 - 0.6 * s), 0.75 * frame.counts.w * length(view));
+    // As the cards take over (G895) the strands thin out to nothing under them, the pixel floor too: no pop.
+    float w = 0.5 * frame.look.w * strandPush.fade.x * max(frame.counts.z * (1.0 - 0.6 * s), 0.75 * frame.counts.w * length(view));
     vec3 world = p + across(t, view) * (side * w);
     gl_Position = lighting.viewProj * vec4(world, 1.0);
     fragColor = mix(frame.rootColor.rgb, frame.tipColor.rgb, s) * hairs[hair].color.rgb;

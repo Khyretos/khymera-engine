@@ -45,12 +45,27 @@ struct ShadowPush {
     glm::vec4 lod;      // x = point step, y = width scale
 };
 
+// hair.vert's push constants (G895): x = the strands' width share as the cards take over (1 = as before).
+struct StrandPush {
+    glm::vec4 fade;
+};
+
+// hair_card.vert / hair_card.frag's push constants (G895).
+struct CardPush {
+    glm::vec4 card;  // x = width (m), y = segments per card, z = variants in the atlas, w = mip levels
+    glm::vec4 mixes; // x = cards (0 none .. 1 all their coverage), y = shell (0 cards .. 1 solid), z = coverage cut, w = guides
+};
+static_assert(sizeof(CardPush) == 32);
+
 } // namespace
 
 struct HairRenderer::Shared {
     std::unique_ptr<rhi::BindGroupLayout> group; // made by the RHI device (R1d)
     std::unique_ptr<Pipeline> pipeline, shadowPipeline;
     std::unique_ptr<rhi::ComputePipeline> points; // hair_points.comp
+    // G895: the cards' two textures (set 3), and the card pipeline (hair_card.vert, hair_card.frag).
+    std::unique_ptr<rhi::BindGroupLayout> cardGroup;
+    std::unique_ptr<Pipeline> cardPipeline;
     explicit Shared(Application& app) {
         // The hairs, the frame (header, guides, frames), the built points.
         rhi::BindingLayout b[3];
@@ -63,7 +78,17 @@ struct HairRenderer::Shared {
         c.useVertexInput = false;       // hair.vert builds every vertex from the buffers
         c.cullMode = rhi::CullMode::None; // ribbons face the camera, either winding
         c.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), group.get() };
+        c.pushConstantRange = { rhi::kVertex, 0, sizeof(StrandPush) };
         pipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/hair.vert.spv", "shaders/hair.frag.spv", c);
+        const rhi::BindingLayout cardBindings[2] = { { 0, rhi::BindingType::Texture, rhi::kFragment }, { 1, rhi::BindingType::Texture, rhi::kFragment } };
+        cardGroup = app.gpu().createBindGroupLayout(cardBindings);
+        PipelineConfig k;
+        k.useVertexInput = false;        // hair_card.vert builds every vertex from the guide points
+        k.cullMode = rhi::CullMode::None; // a card is seen from both sides
+        k.fullRateShading = true;        // it cuts by coverage (sample mask or discard)
+        k.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), group.get(), cardGroup.get() };
+        k.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(CardPush) };
+        cardPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/hair_card.vert.spv", "shaders/hair_card.frag.spv", k);
         PipelineConfig s = ShadowMap::casterConfig();
         s.useVertexInput = false;
         s.cullMode = rhi::CullMode::None;
@@ -94,16 +119,26 @@ HairRenderer::HairRenderer(Application& app) : m_app(app) {
             slot = m_shared;
         }
     }
-    for (FrameData& f : m_frames) f.set = m_app.gpu().createBindGroup(*m_shared->group);
+    for (FrameData& f : m_frames) {
+        f.set = m_app.gpu().createBindGroup(*m_shared->group);
+        f.cardSet = m_app.gpu().createBindGroup(*m_shared->cardGroup);
+    }
+    // KHY_HAIR_CARDS=0 (A/B runs): strands at every size, as before G895.
+    if (const char* v = std::getenv("KHY_HAIR_CARDS"); v && v[0] == '0') m_cardsOff = true;
+    m_appLodSeen = app.hairDrawLodVersion();
+    applyLod(app.hairDrawLod()); // nothing is built yet: no bake
 }
 
 HairRenderer::~HairRenderer() {
     for (FrameData& frame : m_frames) {
         frame.buffer.reset();
         if (frame.set.handle) m_app.gpu().releaseBindGroup(frame.set);
+        if (frame.cardSet.handle) m_app.gpu().releaseBindGroup(frame.cardSet);
     }
     m_hairBuffer.reset();
     m_points.reset();
+    m_cardSurface.reset();
+    m_cardFlow.reset();
 }
 
 void HairRenderer::build(const HairDesc& desc) {
@@ -141,9 +176,78 @@ void HairRenderer::build(const HairDesc& desc) {
     m_built = false;
     for (FrameData& f : m_frames) f.bound = false;
     ++m_version;
+    m_desc = desc;
+    bakeCards();
+}
+
+void HairRenderer::bakeCards() {
+    // G895: the cards, baked from this groom at its rest pose (a few ms on the CPU, once per build or bake change).
+    m_cards = {};
+    m_cardSegments = 0;
+    if (m_lod.enabled && m_desc.style.plait <= 0 && m_strands.hairs() > 0) { // plaits keep their strands (a card can't show the weave)
+        const std::vector<glm::vec3> rest = hairRestPose(m_desc);
+        const float spacing = hairGuideSpacing(rest, m_strands.strandVertices());
+        const float width = std::max(m_lod.cardWidth, 0.25f) * (spacing > 0.0f ? spacing : 0.02f);
+        m_cards = bakeHairCards(m_strands, rest, m_desc.bindPose, m_bake, width);
+        if (!m_cards.surface.empty()) m_cardSegments = uint32_t(std::max(m_strands.strandVertices() - 2, 1)) * 2u;
+    }
+    uploadCards();
+}
+
+void HairRenderer::uploadCards() {
+    if (!m_shared) return;
+    if (m_cardSurface) m_app.renderer().retire(std::move(m_cardSurface));
+    if (m_cardFlow) m_app.renderer().retire(std::move(m_cardFlow));
+    if (m_cards.surface.empty()) return;
+    rhi::TextureDesc d;
+    d.width = uint32_t(m_cards.width * m_cards.variants);
+    d.height = uint32_t(m_cards.height);
+    d.levels = uint32_t(m_cards.levels);
+    d.format = rhi::TextureFormat::RGBA8; // data, not colour
+    d.wrap = rhi::Wrap::Clamp;
+    m_cardSurface = m_app.gpu().createTexture(d, m_cards.surface.data());
+    m_cardFlow = m_app.gpu().createTexture(d, m_cards.flow.data());
+    ++m_cardsVersion;
+}
+
+void HairRenderer::applyLod(const HairDrawLod& lod) {
+    HairDrawLod next = lod;
+    if (m_cardsOff) next.enabled = false;
+    next.cardsBelow = std::max(next.cardsBelow, 0.0f);
+    next.shellBelow = std::clamp(next.shellBelow, 0.0f, next.cardsBelow);
+    next.fade = std::clamp(next.fade, 0.0f, 1.0f);
+    next.cardWidth = std::clamp(next.cardWidth, 0.25f, 8.0f);
+    next.cardCut = std::clamp(next.cardCut, 0.02f, 0.98f);
+    const bool rebake = next.enabled != m_lod.enabled || next.cardWidth != m_lod.cardWidth;
+    m_lod = next;
+    if (rebake && m_shared && m_hairBuffer) bakeCards(); // before the first build() there is nothing to bake
+}
+
+void HairRenderer::setDrawLod(const HairDrawLod& lod) {
+    m_ownLod = true;
+    applyLod(lod);
+}
+
+void HairRenderer::useAppDrawLod() {
+    m_ownLod = false;
+    m_appLodSeen = m_app.hairDrawLodVersion();
+    applyLod(m_app.hairDrawLod());
+}
+
+void HairRenderer::setCardBake(const HairCardBake& bake) {
+    m_bake = bake;
+    m_bake.width = std::clamp(m_bake.width, 4, 256);
+    m_bake.height = std::clamp(m_bake.height, 8, 1024);
+    m_bake.variants = std::clamp(m_bake.variants, 1, 16);
+    if (m_shared && m_hairBuffer) bakeCards();
 }
 
 void HairRenderer::update(const std::vector<glm::vec3>& guides, const glm::mat4& head) {
+    // G895: the editor (or a game) changed the app-wide far-away settings: take them, baking before this frame draws.
+    if (!m_ownLod && m_app.hairDrawLodVersion() != m_appLodSeen) {
+        m_appLodSeen = m_app.hairDrawLodVersion();
+        applyLod(m_app.hairDrawLod());
+    }
     const HairStyle& st = m_strands.style();
     const size_t headerFloats = sizeof(FrameHeader) / sizeof(float);
     m_frameBytes.resize(headerFloats + guides.size() * 8); // the points, then their frames
@@ -250,6 +354,11 @@ void HairRenderer::chooseDetail(float pixel, const glm::vec3& camera) {
 
 void HairRenderer::compute(rhi::CommandList& list) {
     if (!m_hairBuffer || m_frameBytes.empty() || vertexCount() == 0) return;
+    // G895: the strands are not drawn at this size (cards or the shell instead): their points are not needed.
+    if (m_mix.strands <= 0.0f && m_cardSegments > 0 && m_cardSurface) {
+        m_built = false;
+        return;
+    }
     // The level of detail as the last draw saw the camera (it has to be
     // settled before the points are built).
     if (m_lastPixel > 0.0f) {
@@ -276,6 +385,11 @@ void HairRenderer::compute(rhi::CommandList& list) {
 
 void HairRenderer::setDetail(float detail) { m_detail = std::clamp(detail, 0.05f, 1.0f); }
 
+float HairRenderer::screenPixels(float pixel, const glm::vec3& camera) const {
+    const float distance = std::max(glm::distance(camera, m_centre), 0.05f);
+    return 2.0f * (m_radius + 0.5f * m_strandLength) / (std::max(pixel, 1e-7f) * distance);
+}
+
 void HairRenderer::draw(const RenderContext& ctx) {
     if (!m_shared) {
         drawGl(ctx);
@@ -286,11 +400,18 @@ void HairRenderer::draw(const RenderContext& ctx) {
     const glm::uvec2 e = m_app.renderer().renderSize();
     m_lastPixel = 2.0f / (std::max(std::fabs(ctx.proj[1][1]), 1e-4f) * float(std::max(e.y, 1u)));
     m_lastCamera = ctx.cameraPos;
-    if (!ready()) return;
+    // G895: which levels this size draws (compute() goes by it next frame too). Without baked cards, strands only.
+    m_screenPixels = screenPixels(m_lastPixel, ctx.cameraPos);
+    const bool cards = m_cardSegments > 0 && m_cardSurface && m_cardFlow;
+    m_mix = cards ? hairLodMix(m_lod, m_screenPixels) : HairLodMix{};
+    if (m_mix.cards > 0.0f) drawCards(ctx);
+    if (m_mix.strands <= 0.0f || !ready()) return;
     prepare(ctx.frameIndex);
     m_shared->pipeline->bind(*ctx.list);
     const rhi::BindGroup groups[] = { ctx.lightingGroup, ctx.shadowMapGroup, m_frames[ctx.frameIndex].set };
     ctx.list->bindGroups(*m_shared->pipeline, 0, groups);
+    const StrandPush push{ glm::vec4(m_mix.strands, 0.0f, 0.0f, 0.0f) };
+    ctx.list->pushConstants(*m_shared->pipeline, rhi::kVertex, 0, sizeof(push), &push);
     ctx.list->draw(vertexCount(), 1, 0, 0);
 }
 
@@ -327,6 +448,26 @@ void HairRenderer::drawGl(const RenderContext& ctx) {
         m_glDirty = false;
     }
     m_glMesh->draw(ctx, glm::mat4(1.0f), 0.0f, 0.55f);
+}
+
+void HairRenderer::drawCards(const RenderContext& ctx) {
+    if (m_frameBytes.empty() || !m_hairBuffer) return;
+    const size_t guides = m_strands.guides();
+    if (guides == 0) return;
+    prepare(ctx.frameIndex);
+    FrameData& f = m_frames[ctx.frameIndex];
+    if (f.cardsWritten != m_cardsVersion) {
+        const rhi::BindingWrite w[2] = { { .binding = 0, .texture = m_cardSurface->ref() }, { .binding = 1, .texture = m_cardFlow->ref() } };
+        m_app.gpu().writeBindGroup(f.cardSet, *m_shared->cardGroup, w);
+        f.cardsWritten = m_cardsVersion;
+    }
+    m_shared->cardPipeline->bind(*ctx.list);
+    const rhi::BindGroup groups[] = { ctx.lightingGroup, ctx.shadowMapGroup, f.set, f.cardSet };
+    ctx.list->bindGroups(*m_shared->cardPipeline, 0, groups);
+    const CardPush push{ glm::vec4(m_cards.cardWidth, float(m_cardSegments), float(m_cards.variants), float(m_cards.levels)),
+                         glm::vec4(m_mix.cards, m_mix.shell, m_lod.cardCut, float(guides)) };
+    ctx.list->pushConstants(*m_shared->cardPipeline, rhi::kVertex | rhi::kFragment, 0, sizeof(push), &push);
+    ctx.list->draw(uint32_t(guides) * m_cardSegments * 6u, 1, 0, 0);
 }
 
 bool HairRenderer::ready() const {
@@ -401,7 +542,8 @@ HairRenderer::ShadowLod HairRenderer::shadowLod(const ShadowLodInput& in, int de
 }
 
 void HairRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::vec3& towardsLight) {
-    if (!ready()) return;
+    // G895: only the strands cast; once cards stand in for them the head is small, and its own mesh casts that blob.
+    if (!ready() || m_mix.strands <= 0.0f) return;
     // PF6: sun cascades only (a point light's faces are perspective); radius + strand length covers the
     // volume's fan-out at the tips.
     if (ctx.pointLight < 0 && !shadowWorthDrawing(ctx.lightViewProj, m_app.shadowMap().tileResolution(), m_centre, m_radius + m_strandLength)) {

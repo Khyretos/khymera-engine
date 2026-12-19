@@ -94,6 +94,10 @@ struct HairViewState {
     bool dragging = false;
     HairTune dragBefore;
     double lastRetune = 0.0;
+    // G895 "Far away (all hair)": a slider being dragged there, and the app's settings before the drag (one undo step).
+    bool lodDragging = false;
+    HairDrawLod lodBefore;
+    HairDrawLod lodWorking; // the sliders' values during that drag (the card width is only applied on release)
     // The wind test: a steady wind on the hair's world while it is on, the world's own wind put back after.
     bool windOn = false;
     float windSpeed = 6.0f;
@@ -502,6 +506,67 @@ void EditorModule::hairPanel() {
         else
             gui::textColored(gui::toVec4(ui::colour(ui::Colour::Muted)), "No hair drawn into the sun's shadow last frame.");
         gui::popTextWrapPos();
+    }
+    // G895: every hair's chain past the strands (Application::hairDrawLod; a head given its own by HairRenderer::setDrawLod
+    // keeps that). Changes show at once; a drag is one undo step.
+    gui::separatorText("Far away (all hair)");
+    {
+        const HairDrawLod was = m_app->hairDrawLod();
+        Application* app = m_app;
+        auto same = [](const HairDrawLod& x, const HairDrawLod& y) {
+            return x.enabled == y.enabled && x.cardsBelow == y.cardsBelow && x.shellBelow == y.shellBelow && x.fade == y.fade &&
+                   x.cardWidth == y.cardWidth && x.cardCut == y.cardCut;
+        };
+        // A drag that ended without an edit (a click on a slider) or an undo mid-drag: start again from the app's.
+        if (c.lodDragging && !gui::isAnyItemActive()) c.lodDragging = false;
+        HairDrawLod lod = c.lodDragging ? c.lodWorking : was;
+        bool onOff = lod.enabled;
+        if (gui::checkbox("Cards and shell far away", &onOff) && onOff != was.enabled) {
+            HairDrawLod next = was;
+            next.enabled = onOff;
+            app->setHairDrawLod(next);
+            m_undo.push({ "Hair far away", [app, was] { app->setHairDrawLod(was); }, [app, next] { app->setHairDrawLod(next); } });
+            lod.enabled = onOff;
+        }
+        ui::explain("Cards and shell far away", "Off: every hair is drawn as strands at any size. On: once the hair is small on screen, one textured "
+                    "card along each simulated guide stands in for its strands (baked from this groom, so it looks like it and still moves), "
+                    "and further away the cards become a solid shell. Plaits keep their strands.");
+        bool edited = false, started = false, ended = false;
+        auto lodSlider = [&](const char* label, float* v, float lo, float hi, const char* format, const char* what, const char* why) {
+            gui::setNextItemWidth(-fs * 7.5f);
+            edited = gui::sliderFloat(label, v, lo, hi, format, 0) || edited;
+            started = started || gui::isItemActivated();
+            ended = ended || gui::isItemDeactivatedAfterEdit();
+            ui::explain(what, why);
+        };
+        lodSlider("Cards below", &lod.cardsBelow, 10.0f, 600.0f, "%.0f px", "Cards below",
+                  "Once the hair is shorter than this on screen, the cards fade in and then the strands thin out. Higher: cards sooner (cheaper).");
+        lodSlider("Shell below", &lod.shellBelow, 0.0f, 200.0f, "%.0f px", "Shell below",
+                  "Once the hair is shorter than this on screen, the cards close into a solid shell (no gaps). 0: never.");
+        lodSlider("Cross-fade", &lod.fade, 0.0f, 1.0f, "%.2f", "Cross-fade",
+                  "The share of each height over which two levels blend: the cards grow in, then the strands get thinner. 0 swaps at once.");
+        lodSlider("Card width", &lod.cardWidth, 0.25f, 8.0f, "x%.2f", "Card width",
+                  "A card's width as a share of the guides' spacing on the scalp. 2 (the default): each card overlaps its neighbours. "
+                  "Bakes every hair's cards again when you let go.");
+        lodSlider("Card cut", &lod.cardCut, 0.02f, 0.98f, "%.2f", "Card cut",
+                  "The coverage a card's texel needs to be drawn: lower is fuller, higher shows more gaps between the hairs.");
+        lod.shellBelow = std::min(lod.shellBelow, lod.cardsBelow);
+        if (started && !c.lodDragging) {
+            c.lodDragging = true;
+            c.lodBefore = was;
+        }
+        if (c.lodDragging) c.lodWorking = lod;
+        if (edited || ended) {
+            // Live while dragging, except the card width: it bakes again, so it waits for the release.
+            HairDrawLod live = lod;
+            if (c.lodDragging && !ended) live.cardWidth = was.cardWidth;
+            if (!same(live, was)) app->setHairDrawLod(live);
+        }
+        if (ended || (edited && !c.lodDragging)) {
+            const HairDrawLod before = c.lodDragging ? c.lodBefore : was;
+            if (!same(before, lod)) m_undo.push({ "Hair far away", [app, before] { app->setHairDrawLod(before); }, [app, lod] { app->setHairDrawLod(lod); } });
+            c.lodDragging = false;
+        }
     }
 
     if (activated && !c.dragging) {

@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**315 files cited, 2 still to trace** (the list is in
+**316 files cited, 2 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -3463,6 +3463,15 @@ Learned from, written anew (nothing copied):
 - Kajiya, Kay 1989, "Rendering Fur with Three Dimensional Textures" (SIGGRAPH 1989): the diffuse and tangent highlight.
 - Marschner, Jensen, Cammarano, Worley, Hanrahan 2003, "Light Scattering from Human Hair Fibers" (SIGGRAPH 2003) and
   Scheuermann 2004, "Hair Rendering and Shading" (GDC 2004): the two shifted highlights R and TRT.
+```
+
+## `engine/shaders/hair_card.frag`
+
+```text
+Learned from, written anew (nothing copied):
+- Kajiya, Kay 1989, "Rendering Fur with Three Dimensional Textures" (SIGGRAPH 1989): the diffuse and tangent highlight.
+- Scheuermann 2004, "Hair Rendering and Shading" (GDC 2004): the two shifted highlights, and hair as textured cards
+  whose texture carries the strands' way (a flow map) so the highlight runs along them.
 ```
 
 ## `engine/shaders/hiz_build.comp`

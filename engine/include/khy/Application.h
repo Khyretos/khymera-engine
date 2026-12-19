@@ -36,6 +36,7 @@
 #include "khy/RayMaterial.h"
 #include "khy/ScreenGi.h"
 #include "khy/ShadowMap.h"
+#include "khy/HairCards.h"
 #include "khy/Texture.h"
 #include "khy/LoadProgress.h"
 #include "khy/LoadingTips.h"
@@ -825,6 +826,16 @@ public:
     void setHairShadowDetail(int detail) { m_hairShadowDetail = detail < 0 ? 0 : (detail > 2 ? 2 : detail); }
     // Hair in the sun's shadow: 0 none, 1 guide strands only, 2 every hair (setHairShadowDetail).
     int hairShadowDetail() const { return m_hairShadowDetail; }
+    // G895: how every hair in this app is drawn far away (strands, then cards, then a shell). Each HairRenderer follows it
+    // unless its own HairRenderer::setDrawLod was called; the editor's Hair panel "Far away (all hair)" sets it.
+    void setHairDrawLod(const HairDrawLod& lod) {
+        m_hairDrawLod = lod;
+        ++m_hairDrawLodVersion;
+    }
+    // The app-wide far-away hair settings (setHairDrawLod).
+    const HairDrawLod& hairDrawLod() const { return m_hairDrawLod; }
+    // Counts setHairDrawLod calls, so a HairRenderer sees a change with one compare.
+    uint64_t hairDrawLodVersion() const { return m_hairDrawLodVersion; }
     // What hair drew into the sun cascades (HairRenderer::drawShadow): strands and segments, and the segments every
     // strand and point would have been. The last frame's, for the editor's Hair panel and tests.
     struct HairShadowCount {
@@ -1531,6 +1542,10 @@ private:
     int m_shadowLodBias = 2;     // EngineSettings' default
     std::optional<int> m_shadowLodBiasEnv; // KHY_SHADOW_LOD_BIAS wins over the setting
     int m_hairShadowDetail = 2;  // EngineSettings' default
+    // G895: setHairDrawLod's settings.
+    HairDrawLod m_hairDrawLod;
+    // Counts setHairDrawLod calls (hairDrawLodVersion).
+    uint64_t m_hairDrawLodVersion = 0;
     HairShadowCount m_hairShadowNow, m_hairShadowLast;
     std::optional<int> m_shadowCacheEnv; // KHY_SHADOW_CACHE
     uint32_t m_shadowCascadesDrawn = 0;

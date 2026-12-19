@@ -1,5 +1,6 @@
 #pragma once
 
+#include "khy/HairCards.h"
 #include "khy/HairStrands.h"
 #include "khy/Module.h"
 #include "khy/Pipeline.h"
@@ -107,6 +108,25 @@ public:
     // Shadow tiles drawShadow() drew and skipped since the last reset (tests, the PF6 sheet).
     uint32_t shadowTilesDrawn() const { return m_shadowDrawn; }
     uint32_t shadowTilesSkipped() const { return m_shadowSkipped; } // (see shadowTilesDrawn)
+    // G895: the level-of-detail chain past the strands (khy/HairCards.h): cards, then a solid shell, as the hair gets
+    // small on screen. On by default; HairDrawLod::enabled false (or KHY_HAIR_CARDS=0) draws strands at every size (as
+    // before). Changing enabled or the card width bakes the cards again. Until called, the renderer follows the app's
+    // Application::hairDrawLod (the editor's "Far away (all hair)"); once called, this head keeps its own.
+    void setDrawLod(const HairDrawLod& lod);
+    // Follow the app's Application::hairDrawLod again (undoes setDrawLod).
+    void useAppDrawLod();
+    // The chain's settings now.
+    const HairDrawLod& drawLod() const { return m_lod; }
+    // What the last draw() drew of each level (strands' width share, cards, shell).
+    const HairLodMix& lodMix() const { return m_mix; }
+    // The cards' bake (texture size, variants): bakes them again.
+    void setCardBake(const HairCardBake& bake);
+    // The cards' bake settings.
+    const HairCardBake& cardBake() const { return m_bake; }
+    // The last bake (tests, the editor's numbers): sizes, covered texels, the card width.
+    const HairCardTextures& cards() const { return m_cards; }
+    // The hair's height on screen (px) at the last draw(): what the chain goes by.
+    float screenHeight() const { return m_screenPixels; }
     size_t hairs() const { return m_strands.hairs(); }               // every hair the description makes
     // Hairs the last draw() drew: fewer than hairs() when the head is small
     // on screen (level of detail, docs/HAIR.md).
@@ -126,6 +146,9 @@ private:
         uint64_t version = 0;
         rhi::BindGroup set{};
         bool bound = false;
+        // G895: the cards' textures for this frame (set 3 of the card pipeline), and which bake they hold.
+        rhi::BindGroup cardSet{};
+        uint64_t cardsWritten = 0;
     };
     // The descriptor set layout and pipelines, shared by every HairRenderer
     // of an application (compiling them per head took about 20 ms each).
@@ -135,6 +158,16 @@ private:
     void chooseDetail(float pixel, const glm::vec3& camera); // every n-th hair for how big the head is on screen and setDetail
     [[nodiscard]] bool ready() const;                        // compute() has built this frame's points at this detail
     void drawGl(const RenderContext& ctx); // the GL tier: ribbons built on the CPU (G820)
+    // G895: takes `lod` (clamped; KHY_HAIR_CARDS=0 keeps it off) and bakes again when that changes the cards.
+    void applyLod(const HairDrawLod& lod);
+    // G895: bakes the cards from m_desc (bakeHairCards) and uploads them.
+    void bakeCards();
+    // G895: the cards' textures from m_cards.
+    void uploadCards();
+    // G895: the hair's height on screen (px) seen from `camera`, `pixel` the size of a pixel 1 m away.
+    float screenPixels(float pixel, const glm::vec3& camera) const;
+    // G895: the cards (and the shell) for this frame's mix.
+    void drawCards(const RenderContext& ctx);
 
     Application& m_app;
     HairStrands m_strands;
@@ -164,6 +197,30 @@ private:
     std::vector<uint32_t> m_glIndices;
     glm::vec3 m_glCamera{0.0f};
     bool m_glDirty = false;
+    // G895: the far-away chain's settings in use (the app's, or this head's own after setDrawLod).
+    HairDrawLod m_lod;
+    // True once setDrawLod was called: the app's settings no longer apply to this head.
+    bool m_ownLod = false;
+    // The Application::hairDrawLodVersion last taken (update() checks it).
+    uint64_t m_appLodSeen = 0;
+    // KHY_HAIR_CARDS=0: the chain stays off whatever the settings say.
+    bool m_cardsOff = false;
+    // The cards' bake settings (setCardBake).
+    HairCardBake m_bake;
+    // What the last draw() drew of each level.
+    HairLodMix m_mix;
+    // The last bake, on the CPU.
+    HairCardTextures m_cards;
+    // The style as last built: what the cards are baked from.
+    HairDesc m_desc;
+    // The baked surface and flow textures on the GPU.
+    std::unique_ptr<rhi::Texture> m_cardSurface, m_cardFlow;
+    // Counts the bakes uploaded (FrameData::cardsWritten).
+    uint64_t m_cardsVersion = 0;
+    // The hair's height on screen at the last draw() (px).
+    float m_screenPixels = 0.0f;
+    // Segments per card (twice the guide's).
+    uint32_t m_cardSegments = 0;
 };
 
 } // namespace khy
