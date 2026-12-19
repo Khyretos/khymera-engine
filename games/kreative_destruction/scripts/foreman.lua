@@ -254,6 +254,11 @@ local doc = ui.open([[
   /* and lower again while the money note sits under the frame-rate readout (hud.lua: about 70dp more on a 720x1600
      phone; n108 cloud shot: the readout pushed the money note over this note's title) */
   .khy-portrait #order_note.underfps { top: 272dp; }
+  /* landscape with the touch controls (G395, the Xiaomi: a finger on the note did nothing, a mouse did): up top right
+     the engine puts its pause and small buttons (a band about 0.11 of the screen's height) and down the right side
+     the action buttons (about 0.17 of the height in from the edge); a touch control under the finger wins over the
+     page, and at 2.75 px a dp the note lay under them, its coffee ring right in the band. So it sits clear of both. */
+  .khy-landscape.touch #order_note { top: 12vh; right: 18vh; }
   #card { display: none; position: relative; left: 0dp; width: 300dp; padding: 12dp 18dp 14dp 18dp;
           decorator: image(../ui/paper_order.png cover); transform: rotate(1.2deg); box-shadow: #00000070 2dp 4dp 10dp 0dp; }
   .tape { position: absolute; top: -10dp; width: 64dp; height: 22dp; decorator: image(../ui/tape.png fill); }
@@ -283,7 +288,7 @@ local doc = ui.open([[
   .khy-portrait #card { decorator: image(../ui/paper_order.png cover center top); }
   .khy-portrait #card_ring { top: 46dp; }
 </style></head>
-<body><div id="order_note" data-hud="order" data-hud-label="Work order"><div id="card"><div id="card_ring"></div><div class="tape" id="tl"></div><div class="tape" id="tr"></div>
+<body id="orderbody"><div id="order_note" data-hud="order" data-hud-label="Work order"><div id="card"><div id="card_ring"></div><div class="tape" id="tl"></div><div class="tape" id="tr"></div>
 <div id="who"></div><div id="line"></div><div id="count"></div><div id="list"></div><div id="more"></div></div></div></body></rml>]])
 ui.show(doc, shared.hudShown()) -- steps aside under a menu or a screen (01_state.lua)
 hook.Add("HudShown", "foreman", function(on) ui.show(doc, on) end)
@@ -403,7 +408,13 @@ end)
 hook.Add("JobDone", "foreman", function() did.done = true; advance() end)
 -- The first morning (intro.lua, loaded after this) holds the card back: shown again when it ends.
 local introWas
-hook.Add("InputStyle", "foreman.card", function() if cardShown then show() end end) -- the buttons in his line follow the device
+-- (G395) the note clear of the touch controls while the player plays by touch; KHY_OPTION_ORDER_NOTE_TOUCH=old: as before
+local function touchClass(style) ui.class(doc, "orderbody", "touch", style == "touch" and khy.option("order_note_touch") ~= "old") end
+if input.style then touchClass(input.style()) end
+hook.Add("InputStyle", "foreman.card", function(style)
+  touchClass(style)
+  if cardShown then show() end -- the buttons in his line follow the device
+end)
 hook.Add("Think", "foreman.intro", function()
   local on = shared.intro and shared.intro.running() or false
   if on ~= introWas then introWas = on; show() end
