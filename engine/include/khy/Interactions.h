@@ -398,8 +398,9 @@ struct Entry {
     // True when the entry has the tag.
     bool hasTag(const std::string& tag) const;
     int find(const std::string& shapeName) const; // -1: none
-    std::string uniqueName(const std::string& base) const;
-    const Shape* firstOf(ShapeKind kind) const;
+    std::string uniqueName(const std::string& base) const; // `base`, or base2, base3... when taken
+    const Shape* firstOf(ShapeKind kind) const;            // the first shape of that kind, or null
+    // Nothing set at all: no tags, shapes, directions, poses, parts or vehicle (a Table drops such an entry).
     bool empty() const { return tags.empty() && shapes.empty() && forward == glm::vec3(0.0f) && up == glm::vec3(0.0f) && gripBlocks.empty() && stillBones.empty() && holdPose.empty() && carry.empty() && worn.empty() && parts.empty() && anims.empty() && poses.empty() && vehicle.empty(); }
 };
 
@@ -428,20 +429,21 @@ bool inside(const glm::mat4& instance, const Shape& shape, const glm::vec3& worl
 // The whole file: asset -> entry. Unknown keys are skipped, a bad shape is
 // refused with the reason (the file then loads nothing, so nothing half-works).
 [[nodiscard]] bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::string* error = nullptr);
+// The whole file, written one line per shape so an editor change is a one-line diff (empty entries left out).
 std::string toJson(const std::map<std::string, Entry>& entries);
 
 // <game>/interactions.json, read on first use and again when it changes.
 class Table {
 public:
-    void setFile(const std::filesystem::path& file);
+    void setFile(const std::filesystem::path& file); // a new file forgets the entries until it is read
     const std::filesystem::path& file() const { return m_file; }
     bool refresh(); // re-reads a changed file; true when anything changed
-    const Entry* get(const std::string& asset) const;
+    const Entry* get(const std::string& asset) const; // null when the asset has none
     void put(const std::string& asset, const Entry& entry); // empty entry: removed
-    const std::map<std::string, Entry>& all() const { return m_entries; }
+    const std::map<std::string, Entry>& all() const { return m_entries; } // every entry, by asset
     const std::string& problem() const { return m_problem; } // why the file did not load ("" = fine)
     uint64_t generation() const { return m_generation; } // goes up on every change (a put, a changed file read again)
-    [[nodiscard]] bool save(std::string* error = nullptr);
+    [[nodiscard]] bool save(std::string* error = nullptr); // writes the file (folders made); false with `error`
 
 private:
     std::filesystem::path m_file;

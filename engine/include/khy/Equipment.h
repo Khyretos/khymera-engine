@@ -69,6 +69,7 @@ HandRig makeHandRig(const ModelData& model, bool left);
 // What the fingers close on, in model space: handles (capsules) and flat
 // surfaces (a rock face, a table: the fingers don't go through them).
 struct GripSurface {
+    // A flat surface: a point on it and its normal.
     struct Plane {
         glm::vec3 point{0.0f}, normal{0.0f, 1.0f, 0.0f}; // normal out of the solid
     };
@@ -195,17 +196,17 @@ public:
     bool valid() const { return m_hands[0].valid() || m_hands[1].valid(); }
 
     const HandRig& hand(int side) const { return m_hands[side & 1]; } // 0 left, 1 right
-    const Socket& socket(EquipSlot slot) const { return m_sockets[static_cast<size_t>(slot)]; }
-    void setSocket(EquipSlot slot, const Socket& s) { m_sockets[static_cast<size_t>(slot)] = s; }
+    const Socket& socket(EquipSlot slot) const { return m_sockets[static_cast<size_t>(slot)]; } // the slot's frame on its bone
+    void setSocket(EquipSlot slot, const Socket& s) { m_sockets[static_cast<size_t>(slot)] = s; } // sets that frame
 
     // Puts `item` (kept by the caller) in `slot`, held by grip `grip` when
     // the slot is a hand. A second hand on an item the other hand holds
     // (a two-handed backhand, a rifle's foregrip) is the same item equipped
     // to that hand with another grip: the first hand places it.
     bool equip(EquipSlot slot, const Equippable& item, int grip = 0);
-    void unequip(EquipSlot slot);
-    const Equippable* item(EquipSlot slot) const { return m_items[static_cast<size_t>(slot)].item; }
-    int gripIndex(EquipSlot slot) const { return m_items[static_cast<size_t>(slot)].grip; }
+    void unequip(EquipSlot slot); // the slot empty
+    const Equippable* item(EquipSlot slot) const { return m_items[static_cast<size_t>(slot)].item; } // null when empty
+    int gripIndex(EquipSlot slot) const { return m_items[static_cast<size_t>(slot)].grip; } // which of its grips it is held by
 
     // Model space, for these posed bones: where the item in `slot` is.
     // For an item in both hands, the hand listed first in EquipSlot's
@@ -215,11 +216,11 @@ public:
     // `item` by grip `grip` with the item at `itemModel`: what arm IK aims
     // at (solveHumanArm's hand and handRotation).
     glm::mat4 handFor(int side, const Equippable& item, int grip, const glm::mat4& itemModel) const;
-    ArmGoal armGoal(int side, const Equippable& item, int grip, const glm::mat4& itemModel) const;
+    ArmGoal armGoal(int side, const Equippable& item, int grip, const glm::mat4& itemModel) const; // handFor() as an ArmGoal
     // The item in hand `side`'s bone space (constant while it is held),
     // and its shape there, for BodyAvoid::held.
     glm::mat4 inHand(int side, const Equippable& item, int grip) const;
-    std::vector<Capsule> heldShape(int side) const;
+    std::vector<Capsule> heldShape(int side) const; // what hand `side` holds, as capsules in its bone space (none: empty)
     // Closes hand `side` round what it holds (after the arm IK).
     void closeHand(const ModelData& model, Pose& pose, int side, float close = 1.0f) const;
     // The same, given `world` = poseToModel(model, pose) and keeping it so.
@@ -230,6 +231,7 @@ public:
     void closeHandOn(const ModelData& model, Pose& pose, int side, float close, const glm::mat4& itemInModel) const;
 
 private:
+    // Closes the fingers on the held grip's handle and boxes, the item at `item` (model space).
     void closeHandAround(const ModelData& model, Pose& pose, int side, float close, std::vector<glm::mat4>& world, const glm::mat4& item) const;
     struct Held {
         const Equippable* item = nullptr;

@@ -41,7 +41,7 @@ float holdGrip(ClimbHold::Kind kind);
 // How far a hold sticks out of the rock (its apex); its `position` is
 // 80% of the way out.
 float holdDepth(ClimbHold::Kind kind, float size);
-const char* holdKindName(ClimbHold::Kind kind);
+const char* holdKindName(ClimbHold::Kind kind); // the kind's name, for logs and the editor
 
 // A shelf sticking out of the rock: a box, world space. Standing on one
 // is a rest (stamina comes back).
@@ -98,7 +98,7 @@ public:
     const ClimbWallDesc& desc() const { return m_desc; }
     // The rock's surface (bilinear on the grid; clamped outside it).
     float surfaceZ(float x, float y) const;
-    glm::vec3 surfaceNormal(float x, float y) const;
+    glm::vec3 surfaceNormal(float x, float y) const; // the rock's outward normal there (from the slope of surfaceZ)
     // A point on the rock at (x, y), pushed `out` metres off it.
     glm::vec3 surfacePoint(float x, float y, float out = 0.0f) const;
     // The band's lean at height y: degrees past vertical (+ overhang,
@@ -142,11 +142,11 @@ public:
     static void appendHold(const ClimbHold& hold, uint32_t seed, const glm::vec3& origin, ClimbMesh& mesh);
 
 private:
-    void buildSurface();
-    void placeLedges();
-    void placeHolds();
-    ClimbHold makeHold(float x, float y, ClimbHold::Kind kind) const;
-    bool blockedByLedge(float x, float y) const;
+    void buildSurface(); // the rock grid from the desc: bands of lean, one overhang crux
+    void placeLedges();  // the ledges, spread up the wall
+    void placeHolds();   // the holds: the route and the rest
+    ClimbHold makeHold(float x, float y, ClimbHold::Kind kind) const; // a hold of that kind on the rock at (x, y)
+    bool blockedByLedge(float x, float y) const; // inside a ledge's stone or on top where the feet stand
 
     ClimbWallDesc m_desc;
     int m_cols = 0, m_rows = 0;

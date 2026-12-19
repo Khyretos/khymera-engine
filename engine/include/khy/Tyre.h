@@ -56,13 +56,13 @@ struct GroundGrip {
     float heat = 1.0f;          // x the tyre's heating (loose ground slides without scrubbing much heat)
     // Named grounds (tuned from the numbers in docs/VEHICLES.md "Tyres").
     static GroundGrip tarmac() { return {}; }
-    static GroundGrip concrete() { return { 0.95f, 0.0f, 0.011f, 1.0f }; }
-    static GroundGrip gravel() { return { 0.62f, 0.8f, 0.04f, 0.35f }; }
-    static GroundGrip dirt() { return { 0.68f, 0.7f, 0.05f, 0.45f }; }
-    static GroundGrip grass() { return { 0.55f, 0.6f, 0.06f, 0.3f }; }
-    static GroundGrip mud() { return { 0.45f, 0.9f, 0.15f, 0.2f }; }
-    static GroundGrip snow() { return { 0.35f, 0.9f, 0.03f, 0.15f }; }
-    static GroundGrip ice() { return { 0.12f, 0.5f, 0.01f, 0.05f }; }
+    static GroundGrip concrete() { return { 0.95f, 0.0f, 0.011f, 1.0f }; } // a touch less than tarmac
+    static GroundGrip gravel() { return { 0.62f, 0.8f, 0.04f, 0.35f }; } // loose: sliding keeps most of the grip
+    static GroundGrip dirt() { return { 0.68f, 0.7f, 0.05f, 0.45f }; } // packed earth
+    static GroundGrip grass() { return { 0.55f, 0.6f, 0.06f, 0.3f }; } // slippery, soft
+    static GroundGrip mud() { return { 0.45f, 0.9f, 0.15f, 0.2f }; } // little grip, the most drag
+    static GroundGrip snow() { return { 0.35f, 0.9f, 0.03f, 0.15f }; } // packed snow
+    static GroundGrip ice() { return { 0.12f, 0.5f, 0.01f, 0.05f }; } // almost none
 };
 
 // One tyre's state and its update.
@@ -103,14 +103,14 @@ public:
     float pressure() const;                         // bar now
     float wear() const { return m_wear; }           // 0 new .. 1 gone (it blows)
     float slidePower() const { return m_slidePower; } // W the tread slid off in the last step (smoke, marks)
-    TyreCondition condition() const { return m_condition; }
+    TyreCondition condition() const { return m_condition; } // inflated, flat, rim or off
 
     // Damage and service.
     void puncture(float leak = 0.4f);  // starts losing air: `leak` of the cold pressure a second
-    void setCondition(TyreCondition c);
+    void setCondition(TyreCondition c); // anything but Inflated lets all the air out
     void setTemperature(float surface, float core); // tyre warmers, a pit stop's fresh set
     void replace();                    // a new tyre: cold (ambient), full, unworn, inflated
-    void setAmbient(float c) { m_ambient = c; }
+    void setAmbient(float c) { m_ambient = c; } // the air temperature, C: what the tyre cools toward
 
 private:
     TyreDesc m_desc;

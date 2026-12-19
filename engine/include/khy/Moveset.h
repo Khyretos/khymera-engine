@@ -52,8 +52,8 @@ struct Build {
     float speed() const;
     // How much harder it hits (strength with a little of the mass behind it).
     float power() const;
-    AttackDesc apply(AttackDesc a) const;
-    CombatStats apply(CombatStats s) const;
+    AttackDesc apply(AttackDesc a) const;   // the attack timed by speed() and hitting with power()
+    CombatStats apply(CombatStats s) const; // the body's mass, poise, stamina and dodge for this build
 };
 
 // One move of a weapon's combo table.
@@ -90,7 +90,8 @@ struct ComboMove {
 // `aimDegrees`, a forearm's turn) so the striking side leads the swing, and tilts a thrust's point up to
 // `thrustTilt` degrees onto the target.
 enum class StrikeKind : uint8_t { Edge, Face, Point };
-const char* toString(StrikeKind k);
+const char* toString(StrikeKind k); // "edge", "face" or "point"
+// What strikes, where along the weapon and how the hand turns it (above).
 struct StrikeSurface {
     StrikeKind kind = StrikeKind::Edge;
     float from = 0.3f, to = 1.0f;   // the striking part, as shares of the length from the hand
@@ -142,7 +143,7 @@ struct Weapon {
 // Reads a weapon from JSON or YAML (assets/combat/*.combo.json). False with
 // the reason in `error` if it isn't one.
 [[nodiscard]] bool loadWeapon(const std::string& text, Weapon& out, std::string* error = nullptr);
-[[nodiscard]] bool loadWeaponFile(const std::filesystem::path& file, Weapon& out, std::string* error = nullptr);
+[[nodiscard]] bool loadWeaponFile(const std::filesystem::path& file, Weapon& out, std::string* error = nullptr); // the same from a file
 // Every *.combo.json / *.combo.yml in a folder, by name.
 std::vector<Weapon> loadWeapons(const std::filesystem::path& folder, std::vector<std::string>* errors = nullptr);
 
@@ -195,9 +196,9 @@ public:
     const ComboMove* current() const { return m_current; }
     // A bow move let its arrow go this update: its speed (m/s), else 0.
     float shot() const { return m_shot; }
-    const MoveStart& last() const { return m_last; }
-    int step() const { return m_step; }
-    bool buffered() const { return m_bufferLeft > 0.0f; }
+    const MoveStart& last() const { return m_last; } // the move started most recently
+    int step() const { return m_step; }              // its place in the combo (1 = first; 0 once the combo is over)
+    bool buffered() const { return m_bufferLeft > 0.0f; } // a press is waiting for its chance
     float buffer = 0.3f; // s a press waits for its chance
     // After a move ends, the combo goes on if the next press comes within this (s).
     float grace = 0.2f;
