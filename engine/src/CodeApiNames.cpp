@@ -32,6 +32,7 @@ const std::vector<std::string>& luaApiNames() {
         "crowd.add",
         "data.exists",
         "data.list",
+        "data.load",
         "data.save",
         "editor.camera",
         "editor.dirty",

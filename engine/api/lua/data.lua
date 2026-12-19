@@ -10,6 +10,10 @@
 --- what it built from them. {"x": 1, "y": 2, "z": 3} (those three numbers and nothing else) is a Vec; a list is a
 --- Lua list. Keys starting with "//" are notes for people: they are not in the table, and data.save keeps them in
 --- the file. A new round (khy.restart, every script loading again) reads the files afresh. tune.* stays for single numbers a script declares; data.* is for lists, text, Vecs, tables in tables.
+--- "like": in a list of tables (or a table of tables), {"id": "hammer", "like": "claw", "price": 0} takes every
+--- field it does not set from its sibling "claw" (found by "id", else "name", else its key); tables inside merge
+--- field by field, lists and Vecs are taken whole, a like of a like works. data.load and the editor show the entry
+--- filled; data.save writes back only what differs. KHY_OPTION_DATA_LIKE=off: "like" is a plain field.
 --- <name>.schema.json next to a file is for the editor and is not listed.
 data = {}
 

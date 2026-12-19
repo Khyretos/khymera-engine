@@ -118,6 +118,19 @@ function breakable.hanging() end
 ---@return table|nil result {hits, depth (0..1 through), through, cut, cracked, flew, spalled (of flew, thrown back out of the hit face), breakable}, nil when nothing breakable is in reach
 function breakable.hit(pos, dir, impulse, reach) end
 
+--- Wherever two of the structure's parts touch (within gap m), the map gives the joint types for their two
+--- materials: map["wood|stone"] (either order), else map["*"]. A point type (nail, screw, bracket, rebar) is a row
+--- along the touch, one each spacing[type] m (one when spacing leaves it out); a surface type (plaster, glue, mortar)
+--- is one over the face. The map is data: a game keeps it in a data file or its balance table, and the editor edits it
+--- there. The same parts and map always make the same joints. Rigid structures only (khy/JoinTouching.h, G326).
+---@param id Handle A breakable.structure
+---@param parts table The parts list breakable.structure was given (pos, size, right, up, material)
+---@param opts table {map = {["wood|wood"] = {"nail"}, ["*"] = {"plaster"}}, spacing = {nail = 0.3}, gap = 0.02, origin = Vec}: origin is where the parts' space sits in the world
+---@return integer made How many joints it made
+---@return table byType {type = how many} (a row of 4 nails counts 4)
+---@return table unknown Type names the map gave that breakable.joint_types does not have
+function breakable.join_touching(id, parts, opts) end
+
 --- One generic joint ties two parts with a strength from its type (breakable.joint_types). A point joint (nail,
 --- screw, bracket, rebar) holds with N per joint at pos, a surface joint (plaster, glue, mortar) with Pa over the
 --- face the parts share. The strength is added to the bond between the parts, so a part marked touching holds by

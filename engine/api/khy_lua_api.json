@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1302,
-  "documented": 1292,
+  "functions": 1303,
+  "documented": 1293,
   "draft": 0,
   "missing": 10
  },
@@ -5221,6 +5221,60 @@
      ]
     },
     {
+     "id": "lua:breakable.join_touching",
+     "name": "join_touching",
+     "qualified": "breakable.join_touching",
+     "signature": "breakable.join_touching(id, parts, opts) -> made, byType, unknown",
+     "tip": "Ties every two touching parts of a structure with the joints a material map gives them.",
+     "doc": "Wherever two of the structure's parts touch (within gap m), the map gives the joint types for their two\nmaterials: map[\"wood|stone\"] (either order), else map[\"*\"]. A point type (nail, screw, bracket, rebar) is a row\nalong the touch, one each spacing[type] m (one when spacing leaves it out); a surface type (plaster, glue, mortar)\nis one over the face. The map is data: a game keeps it in a data file or its balance table, and the editor edits it\nthere. The same parts and map always make the same joints. Rigid structures only (khy/JoinTouching.h, G326).\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "Handle",
+       "doc": "A breakable.structure"
+      },
+      {
+       "name": "parts",
+       "type": "table",
+       "doc": "The parts list breakable.structure was given (pos, size, right, up, material)"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "doc": "{map = {[\"wood|wood\"] = {\"nail\"}, [\"*\"] = {\"plaster\"}}, spacing = {nail = 0.3}, gap = 0.02, origin = Vec}: origin is where the parts' space sits in the world"
+      }
+     ],
+     "returns": [
+      {
+       "name": "made",
+       "type": "integer",
+       "doc": "How many joints it made"
+      },
+      {
+       "name": "byType",
+       "type": "table",
+       "doc": "{type = how many} (a row of 4 nails counts 4)"
+      },
+      {
+       "name": "unknown",
+       "type": "table",
+       "doc": "Type names the map gave that breakable.joint_types does not have"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptJoints.cpp:161"
+     ],
+     "stability": "experimental",
+     "example": "local made, byType = breakable.join_touching(house, parts, { map = { [\"wood|wood\"] = { \"nail\" }, [\"*\"] = { \"plaster\" } },\n                                                             spacing = { nail = 0.3 }, origin = pos })\nprint(made, byType.nail)\n",
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/02_joints.lua",
+       "line": 43
+      }
+     ]
+    },
+    {
      "id": "lua:breakable.joint",
      "name": "joint",
      "qualified": "breakable.joint",
@@ -5285,7 +5339,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:63"
+      "engine/src/ScriptJoints.cpp:135"
      ],
      "stability": "experimental",
      "example": "local nail = breakable.joint(wall, {type = \"nail\", a = 4, b = 1, pos = Vec(0.03, 0.6, -0.5)})\nbreakable.joint(wall, {type = \"plaster\", a = 4, b = 2})\n",
@@ -5300,7 +5354,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/02_joints.lua",
-       "line": 79
+       "line": 87
       }
      ]
     },
@@ -5327,7 +5381,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:106"
+      "engine/src/ScriptJoints.cpp:218"
      ],
      "stability": "experimental",
      "example": "local holding = breakable.joint_get(nail) ~= nil\n",
@@ -5410,7 +5464,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:124"
+      "engine/src/ScriptJoints.cpp:236"
      ],
      "stability": "experimental",
      "example": "breakable.joint_type{name = \"staple\", pull = 80, shear = 120, undo = \"pry\", tool = \"pliers\"}\n",
@@ -5436,7 +5490,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:113"
+      "engine/src/ScriptJoints.cpp:225"
      ],
      "stability": "experimental",
      "example": "for _, t in ipairs(breakable.joint_types()) do print(t.name, t.undo, t.tool) end\n"
@@ -5470,7 +5524,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:94"
+      "engine/src/ScriptJoints.cpp:206"
      ],
      "stability": "experimental",
      "example": "for _, j in ipairs(breakable.joints(wall, 4)) do print(j.type, j.pull) end\n"
@@ -5552,7 +5606,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:146"
+      "engine/src/ScriptJoints.cpp:258"
      ],
      "stability": "experimental",
      "example": "local ok, err = breakable.load_joint_types(\"data/joints.json\")\n"
@@ -6053,7 +6107,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:154"
+      "engine/src/ScriptJoints.cpp:266"
      ],
      "stability": "experimental",
      "example": "breakable.save_joint_types(\"data/joints.json\")\n"
@@ -6090,7 +6144,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
-       "line": 84
+       "line": 97
       }
      ]
     },
@@ -6534,7 +6588,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptJoints.cpp:88"
+      "engine/src/ScriptJoints.cpp:200"
      ],
      "stability": "experimental",
      "example": "if breakable.unjoint(nail, \"pull\") then audio.play(\"clink\", hand) end\n",
@@ -14841,7 +14895,7 @@
    "name": "data",
    "module": "ScriptGameData",
    "tip": "Game data - a game's tools, vehicles, prices and other content in data/<name>.json, read as tables and kept up to date.",
-   "doc": "Game data (khy/GameData.h). A game's structured content lives in files, not in its code: data/<name>.json\n(or .yml) in the game's folder. data.load gives it as a Lua table; the script keeps only behaviour. When the\nfile changes (the editor, a text editor, a merge) the table takes the new contents in place, so a script that\nkept the table, or a table inside it, reads the new values, and DataChanged(name) runs so the game can rebuild\nwhat it built from them. {\"x\": 1, \"y\": 2, \"z\": 3} (those three numbers and nothing else) is a Vec; a list is a\nLua list. Keys starting with \"//\" are notes for people: they are not in the table, and data.save keeps them in\nthe file. A new round (khy.restart, every script loading again) reads the files afresh. tune.* stays for single numbers a script declares; data.* is for lists, text, Vecs, tables in tables.\n<name>.schema.json next to a file is for the editor and is not listed.\n",
+   "doc": "Game data (khy/GameData.h). A game's structured content lives in files, not in its code: data/<name>.json\n(or .yml) in the game's folder. data.load gives it as a Lua table; the script keeps only behaviour. When the\nfile changes (the editor, a text editor, a merge) the table takes the new contents in place, so a script that\nkept the table, or a table inside it, reads the new values, and DataChanged(name) runs so the game can rebuild\nwhat it built from them. {\"x\": 1, \"y\": 2, \"z\": 3} (those three numbers and nothing else) is a Vec; a list is a\nLua list. Keys starting with \"//\" are notes for people: they are not in the table, and data.save keeps them in\nthe file. A new round (khy.restart, every script loading again) reads the files afresh. tune.* stays for single numbers a script declares; data.* is for lists, text, Vecs, tables in tables.\n\"like\": in a list of tables (or a table of tables), {\"id\": \"hammer\", \"like\": \"claw\", \"price\": 0} takes every\nfield it does not set from its sibling \"claw\" (found by \"id\", else \"name\", else its key); tables inside merge\nfield by field, lists and Vecs are taken whole, a like of a like works. data.load and the editor show the entry\nfilled; data.save writes back only what differs. KHY_OPTION_DATA_LIKE=off: \"like\" is a plain field.\n<name>.schema.json next to a file is for the editor and is not listed.\n",
    "page": "docs/SCRIPTING.md",
    "functions": [
     {
@@ -14867,7 +14921,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGameData.cpp:268"
+      "engine/src/ScriptGameData.cpp:274"
      ],
      "stability": "stable",
      "example": "if data.exists(\"balance\") then B = data.load(\"balance\") end"
@@ -14889,7 +14943,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGameData.cpp:258"
+      "engine/src/ScriptGameData.cpp:264"
      ],
      "stability": "stable",
      "example": "for _, n in ipairs(data.list()) do print(n) end"
@@ -14928,6 +14982,12 @@
      "example": "local B = assert(data.load(\"balance\"))\nfor _, tool in ipairs(B.tools) do print(tool.id, tool.price) end\n",
      "errors": [
       "is not a data name"
+     ],
+     "examples": [
+      {
+       "path": "games/kreative_destruction/scripts/00_balance.lua",
+       "line": 11
+      }
      ]
     },
     {
@@ -14964,7 +15024,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptGameData.cpp:224"
+      "engine/src/ScriptGameData.cpp:225"
      ],
      "stability": "stable",
      "example": "local S = data.load(\"scores\")\nS.best = 1200\ndata.save(\"scores\")\n",
@@ -31060,7 +31120,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
-       "line": 79
+       "line": 92
       },
       {
        "path": "games/kreative_destruction/tests/fade_outside_kept.lua",
@@ -33502,7 +33562,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
-       "line": 96
+       "line": 109
       },
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
@@ -47386,7 +47446,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
-       "line": 39
+       "line": 41
       },
       {
        "path": "games/kreative_destruction/scripts/01_state.lua",
@@ -47440,7 +47500,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
-       "line": 70
+       "line": 83
       }
      ]
     },
