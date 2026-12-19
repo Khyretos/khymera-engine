@@ -14192,7 +14192,7 @@ constexpr ApiEntry kEntries[] = {
     { "SolidGrid", "class khy::SolidGrid", "A voxel grid round a mesh, each voxel outside, on a face or shut in by the faces (see above).", "khy/SolidGrid.h" },
     { "solidifiedPieces", "size_t solidifiedPieces() const { return m_solidified; }", "rubble made solid at rest (Options::solidAfter), so far", "khy/RigidBreakables.h" },
     { "solidifyRubble", "void solidifyRubble(float dt)", "Options::solidAfter: rubble at rest becomes solid", "khy/RigidBreakables.h" },
-    { "solidParts", "std::vector<std::vector<glm::vec3>> solidParts(float cell, float behind = 0.0f) const", "A plate's collision without its holes, for a mesh made by box() (lying in x-y, facing +z): the plate cut into squares `cell` wide, a square with a tear in it...", "khy/Dents.h" },
+    { "solidParts", "std::vector<std::vector<glm::vec3>> solidParts(float cell, float behind = 0.0f, bool bent = false) const", "A plate's collision without its holes, for a mesh made by box() (lying in x-y, facing +z): the plate cut into squares `cell` wide, a square with a tear in it...", "khy/Dents.h" },
     { "solids", "const std::vector<uint8_t>& solids() const { return m_solid; }", "Each particle: 1 solid, 0 liquid.", "khy/MpmWater.h" },
     { "solidShapes", "std::vector<Shape> solidShapes() const", "The shapes, in that order.", "khy/TwoD.h" },
     { "solve", "Outcome solve(const Built& built)", "Solves it here (call from a worker for anything big).", "khy/WfcRecipe.h" },

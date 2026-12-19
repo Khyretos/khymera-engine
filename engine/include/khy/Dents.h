@@ -73,8 +73,10 @@ public:
     // A plate's collision without its holes, for a mesh made by box() (lying in x-y, facing +z): the plate cut into
     // squares `cell` wide, a square with a tear in it left open, and each row's run of closed squares one box, from
     // the front face to `behind` m past the back face (a thick body catches a fast ball). Each box as its 8 corners
-    // (a hull for RigidWorld::Shape::Compound), in mesh space. Empty when nothing is left.
-    std::vector<std::vector<glm::vec3>> solidParts(float cell, float behind = 0.0f) const;
+    // (a hull for RigidWorld::Shape::Compound), in mesh space. Empty when nothing is left. `bent`: each row's boxes
+    // moved by how far that row's points moved from the plate as made (its folds), so a folded plate's body is where
+    // it is drawn; false = the plate as made (folds left out).
+    std::vector<std::vector<glm::vec3>> solidParts(float cell, float behind = 0.0f, bool bent = false) const;
 
     // The points.
     const std::vector<glm::vec3>& positions() const { return m_pos; }

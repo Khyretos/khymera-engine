@@ -189,6 +189,11 @@ material's own.
 - `bend` and `tear` (steel, aluminium, Kevlar): dents that stay (`dent`, `khy::Dents`), a crease along a line through
   a big blow (`crease`, `Dents::fold`) and a hole torn open where the surface was stretched most (`stretch`): aluminium
   first, steel only under a big force. As a structure they hold until a very big force.
+- Board (`tear` with a `shell`: cardboard): a blow past `crease` folds it, and that is all the blow does; in the
+  destruction demo a dent first stretched the board round the hit to its tear limit, a round hole tore and the fold had
+  no stretch left (G780). Its body follows the fold row by row (`Dents::solidParts(cell, behind, true)`), so the next
+  ball meets the board where it is drawn. Where it tears it throws its own `particles`, a dull puff (`dust`) when it has
+  none, not sparks. `KHY_BOARD_FOLDS=0`: the demo as before (dent, then fold).
 
 ## Signs
 `khy::WorldSigns` hangs a title and a line of text at a point in the scene; it faces the camera, fades out past 70% of

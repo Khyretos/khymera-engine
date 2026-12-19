@@ -285,6 +285,9 @@ private:
         glm::vec3 halfSize{ 0.0f };     // m, as made
         float behind = 0.0f;            // m its body reaches past the back face (catches a fast ball)
         size_t bodyTears = 0;           // dents.tears() its body was made with
+        bool bent = false;              // G780: folded: its body follows the fold row by row (Dents::solidParts bent)
+        uint64_t bendVersion = 0;       // counts its folds
+        uint64_t bodyBend = 0;          // bendVersion its body was made with
     };
     std::vector<Plate> m_plates;
     // After a hit: if the plate tore (more triangles gone than `before`), sparks where it tore and a log line.

@@ -351,6 +351,32 @@ TEST(Dents, AFoldBendsCardboardWithoutTearingAWholeBandAway) {
     EXPECT_GT(before.first, 1000u) << "the old way tore the whole band off";
 }
 
+// G780: the range's ball folds a cardboard plate (the demo folds board first and leaves out the dent), and the plate's
+// body follows the fold row by row (solidParts bent), so the next ball meets the board where it is drawn.
+TEST(Dents, ABallFoldsCardboardAndItsBodyFollowsTheFold) {
+    const khy::MaterialInfo& card = *khy::MaterialLibrary::shared().find("cardboard");
+    const float ball = 0.3f * 0.5f * 30.0f * 22.0f * 22.0f; // as in AFoldBendsCardboardWithoutTearingAWholeBandAway
+    khy::Dents plate = khy::Dents::box(glm::vec3(1.6f, 2.0f, 0.02f), 80);
+    plate.maxDepth = card.dent;
+    plate.tearStretch = card.stretch;
+    plate.foldStretchShare = 0.9f; // the demo's
+    const float moved = plate.fold(glm::vec3(0.0f, -0.35f, 0.01f), glm::vec3(0, 0, -1), glm::vec3(1, 0, 0), 1.0f, card.foldDepth(ball));
+    EXPECT_GT(moved, 0.4f) << "one ball bends the board well back";
+    EXPECT_EQ(plate.tornTriangles(), 0u) << "and tears nothing";
+    auto frontOf = [](const std::vector<glm::vec3>& box) {
+        float z = box[0].z;
+        for (const glm::vec3& c : box) z = std::max(z, c.z);
+        return z;
+    };
+    const auto made = plate.solidParts(0.1f, 0.38f);
+    const auto bent = plate.solidParts(0.1f, 0.38f, true);
+    ASSERT_EQ(made.size(), 20u);
+    ASSERT_EQ(bent.size(), 20u) << "still one box a row: nothing tore";
+    EXPECT_NEAR(frontOf(made[6]), 0.01f, 1e-3f) << "as made: the fold left out";
+    EXPECT_LT(frontOf(bent[6]), 0.01f - 0.3f) << "bent: the row at the crease went back with it";
+    EXPECT_NEAR(frontOf(bent[19]), 0.01f, 1e-3f) << "the top row, past the fold's reach, stays";
+}
+
 // A torn hole opens in the plate's collision too (khy::Dents::solidParts): a ball thrown at the hole goes through,
 // one thrown at the whole plate beside it bounces off.
 TEST(Dents, ABallGoesThroughATornHoleAndBouncesOffTheRest) {

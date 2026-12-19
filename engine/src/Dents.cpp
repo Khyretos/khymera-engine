@@ -156,7 +156,7 @@ size_t Dents::tear() {
     return n;
 }
 
-std::vector<std::vector<glm::vec3>> Dents::solidParts(float cell, float behind) const {
+std::vector<std::vector<glm::vec3>> Dents::solidParts(float cell, float behind, bool bent) const {
     std::vector<std::vector<glm::vec3>> parts;
     if (m_made.empty() || cell <= 0.0f) return parts;
     glm::vec3 lo = m_made[0], hi = m_made[0];
@@ -172,6 +172,19 @@ std::vector<std::vector<glm::vec3>> Dents::solidParts(float cell, float behind) 
         const int c = std::clamp(int((t.x - lo.x) / cw), 0, cols - 1), r = std::clamp(int((t.y - lo.y) / ch), 0, rows - 1);
         open[size_t(r) * size_t(cols) + size_t(c)] = 1;
     }
+    // G780: how far each row moved, on average (y and z; x is along the row): a fold bends the plate row by row.
+    std::vector<glm::vec2> shift(size_t(rows), glm::vec2(0.0f));
+    if (bent) {
+        std::vector<int> count(size_t(rows), 0);
+        const size_t n = std::min(m_pos.size(), m_made.size()); // a tear may add points past the made ones
+        for (size_t i = 0; i < n; ++i) {
+            const int r = std::clamp(int((m_made[i].y - lo.y) / ch), 0, rows - 1);
+            shift[size_t(r)] += glm::vec2(m_pos[i].y - m_made[i].y, m_pos[i].z - m_made[i].z);
+            ++count[size_t(r)];
+        }
+        for (int r = 0; r < rows; ++r)
+            if (count[size_t(r)] > 0) shift[size_t(r)] /= float(count[size_t(r)]);
+    }
     const float front = hi.z, back = lo.z - std::max(behind, 0.0f);
     for (int r = 0; r < rows; ++r)
         for (int c = 0; c < cols;) {
@@ -181,7 +194,9 @@ std::vector<std::vector<glm::vec3>> Dents::solidParts(float cell, float behind) 
             }
             const int from = c;
             while (c < cols && !open[size_t(r) * size_t(cols) + size_t(c)]) ++c;
-            const glm::vec3 a(lo.x + cw * float(from), lo.y + ch * float(r), back), b(lo.x + cw * float(c), lo.y + ch * float(r + 1), front);
+            const glm::vec2 m = shift[size_t(r)];
+            const glm::vec3 a(lo.x + cw * float(from), lo.y + ch * float(r) + m.x, back + m.y),
+                b(lo.x + cw * float(c), lo.y + ch * float(r + 1) + m.x, front + m.y);
             parts.push_back({ { a.x, a.y, a.z }, { b.x, a.y, a.z }, { a.x, b.y, a.z }, { b.x, b.y, a.z },
                               { a.x, a.y, b.z }, { b.x, a.y, b.z }, { a.x, b.y, b.z }, { b.x, b.y, b.z } });
         }

@@ -115,6 +115,8 @@ const DestructionDemoModule::Stuff& DestructionDemoModule::stuff(const std::stri
         { "ice", P::glass(), { 0.88f, 0.95f, 1.0f }, 0.05f, false, true, A::Glass },
         { "kevlar", { 200000.0f, 0.0f, 0.2f, 0.3f }, { 0.78f, 0.66f, 0.3f }, 0.015f, false, false, A::Plastic }, // soaks bullets up
         { "adamantium", { 1.0e9f, 10.0f, 0.6f, 0.05f }, { 0.45f, 0.48f, 0.52f }, 0.0f, true, false, A::Metal },
+        // G780: cardboard had no row, so a hit on it took brick's (grit and grey dust); it is soft board, no sparks.
+        { "cardboard", P::wood(), { 0.62f, 0.47f, 0.3f }, 0.012f, false, false, A::Wood },
     };
     for (const Stuff& s : table)
         if (name == s.name) return s;
@@ -567,15 +569,16 @@ khy::RigidWorld::BodyId DestructionDemoModule::plateBody(const Plate& p, const g
     khy::RigidWorld::BodyDesc d;
     d.motion = khy::RigidWorld::Motion::Static;
     d.position = centre;
-    if (p.dents.tears().empty()) {
+    if (p.dents.tears().empty() && !p.bent) {
         d.shape = khy::RigidWorld::Shape::Box;
         d.halfExtents = glm::vec3(p.halfSize.x, p.halfSize.y, p.halfSize.z + 0.5f * p.behind);
         d.position.z -= 0.5f * p.behind;
         return m_rigid->world().add(d);
     }
-    // Torn: the plate without its holes (khy::Dents::solidParts), so a ball or a bullet goes through where it tore.
+    // Torn: the plate without its holes (khy::Dents::solidParts), so a ball or a bullet goes through where it tore. Folded
+    // (G780): each row of it where the fold took it, so the next ball meets the board where it is drawn.
     d.shape = khy::RigidWorld::Shape::Compound;
-    d.parts = p.dents.solidParts(0.1f, p.behind);
+    d.parts = p.dents.solidParts(0.1f, p.behind, p.bent);
     d.hullRadius = 0.002f;
     if (d.parts.empty()) return khy::RigidWorld::kNoBody; // torn all over: nothing left to hit
     return m_rigid->world().add(d);
@@ -583,12 +586,13 @@ khy::RigidWorld::BodyId DestructionDemoModule::plateBody(const Plate& p, const g
 
 void DestructionDemoModule::reshapeTornPlates() {
     for (Plate& p : m_plates) {
-        if (p.bodyTears == p.dents.tears().size()) continue;
+        if (p.bodyTears == p.dents.tears().size() && p.bodyBend == p.bendVersion) continue;
         p.bodyTears = p.dents.tears().size();
+        p.bodyBend = p.bendVersion;
         if (p.body != khy::RigidWorld::kNoBody) m_rigid->world().remove(p.body);
         p.body = plateBody(p, glm::vec3(p.transform[3]));
-        std::printf("[destruct] the %s plate's collision now leaves out its hole (%zu parts)\n", p.material.c_str(),
-                    p.dents.solidParts(0.1f, p.behind).size());
+        std::printf("[destruct] the %s plate's collision now follows its holes and folds (%zu parts)\n", p.material.c_str(),
+                    p.dents.solidParts(0.1f, p.behind, p.bent).size());
     }
 }
 
@@ -598,7 +602,10 @@ void DestructionDemoModule::tornBy(Plate& p, size_t before, const char* by) {
     spot.position = glm::vec3(p.transform * glm::vec4(p.dents.lastTear(), 1.0f));
     spot.normal = glm::vec3(0.0f, 0.0f, 1.0f); // the plates face the range
     spot.scale = 1.2f;
-    m_fxLib->play("sparks", spot);
+    // What tears throws its own (MaterialInfo::particles: sparks off steel and aluminium); a material without one, as
+    // cardboard, a dull puff (G780: every cardboard hit threw orange sparks).
+    const khy::MaterialInfo* m = khy::MaterialLibrary::shared().find(p.material);
+    m_fxLib->play(m && !m->particles.empty() ? m->particles.c_str() : "dust", spot);
     std::printf("[destruct] %s tears the %s plate open at %.2f %.2f %.2f (%zu triangles torn so far)\n", by, p.material.c_str(),
                 double(spot.position.x), double(spot.position.y), double(spot.position.z), p.dents.tornTriangles());
 }
@@ -1837,7 +1844,7 @@ void DestructionDemoModule::onHit(const khy::Projectiles::Hit& h) {
         m_fxLib->play("sparks", spot);
     } else {
         const std::string name = st.name;
-        m_fxLib->play(name == "glass" ? "glass_shatter" : name == "wood" ? "wood_chips" : name == "soil" || name == "gravel" ? "impact_dirt" : "stone_chips", spot);
+        m_fxLib->play(name == "glass" ? "glass_shatter" : name == "wood" ? "wood_chips" : name == "soil" || name == "gravel" ? "impact_dirt" : name == "cardboard" ? "dust" : "stone_chips", spot);
         m_fx->smoke(h.point + h.normal * 0.03f, h.normal * 0.8f, st.chip, 0.12f + std::min(e, 4000.0f) * 0.00004f, 1.2f, 0.5f);
         if (m_chipsOn) {
             const int n = st.brittle ? std::clamp(int(e / 180.0f), 1, 7) : std::clamp(int(e / 600.0f), 1, 3);
@@ -2646,14 +2653,33 @@ void DestructionDemoModule::update(const khy::UpdateContext& ctx) {
                     const float depth = r.depth;
                     const glm::vec3 local = glm::vec3(inv * glm::vec4(c.point, 1.0f));
                     const size_t torn = p.dents.tornTriangles();
-                    const float moved = depth > 0.0f ? p.dents.dent(local, ld, std::max(r.radius, 0.05f), depth) : 0.0f;
+                    // A blow past the material's crease (MaterialInfo::crease) folds the plate along a level line through the
+                    // hit, over its whole width (220c-C): a sharp crease, not just a dimple.
+                    const float fold = m ? m->foldDepth(0.3f * e) : 0.0f;
+                    // G780: board (a hollow material that creases and tears: cardboard) folds first and the fold is all the blow does; a
+                    // dent before it stretched the board round the hit to its limit (a round hole tore), and the fold, which
+                    // may not stretch a side past it (foldStretchShare), then went nowhere: a hole, never a bend.
+                    // KHY_BOARD_FOLDS=0: as before (dent, then fold).
+                    static const bool boardFolds = [] {
+                        const char* v = std::getenv("KHY_BOARD_FOLDS");
+                        return !(v && v[0] == '0');
+                    }();
+                    const bool board = boardFolds && m && m->shell > 0.0f && m->crease > 0.0f && m->breaks == khy::BreakStyle::Tear;
+                    float folded = 0.0f;
+                    if (board && fold > 0.0f) {
+                        folded = p.dents.fold(local, ld, glm::vec3(1.0f, 0.0f, 0.0f), std::max(p.halfSize.y, 0.1f), fold);
+                        std::printf("[destruct] the ball folds the %s plate %.1f cm at a crease (%.0f J, asked %.1f cm)\n", p.material.c_str(),
+                                    double(folded * 100.0f), double(e), double(fold * 100.0f));
+                        if (folded > 0.0f) {
+                            p.bent = true;
+                            ++p.bendVersion; // its collision follows (reshapeTornPlates, next update)
+                        }
+                    }
+                    const float moved = depth > 0.0f && !(board && fold > 0.0f) ? p.dents.dent(local, ld, std::max(r.radius, 0.05f), depth) : 0.0f;
                     if (moved > 0.002f)
                         std::printf("[destruct] the ball dents the %s plate %.1f cm (%.0f J, deepest now %.1f cm)\n", p.material.c_str(),
                                     double(moved * 100.0f), double(e), double(p.dents.deepest() * 100.0f));
-                    // A blow past the metal's crease (MaterialInfo::crease) folds the plate along a level line through the
-                    // hit, over its whole width (220c-C): a sharp crease, not just a dimple.
-                    const float fold = m ? m->foldDepth(0.3f * e) : 0.0f;
-                    if (fold > 0.0f) {
+                    if (!board && fold > 0.0f) {
                         p.dents.fold(local, ld, glm::vec3(1.0f, 0.0f, 0.0f), std::max(p.halfSize.y, 0.1f), fold);
                         std::printf("[destruct] the ball folds the %s plate %.1f cm at a crease (%.0f J)\n", p.material.c_str(), double(fold * 100.0f), double(e));
                     }
