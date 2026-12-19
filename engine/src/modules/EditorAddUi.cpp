@@ -1575,6 +1575,28 @@ void EditorModule::collisionLayersSettings() {
                 m_status = ok ? "Allowed overlap saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
                 m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
             }
+            // How fast things that sit in each other are pushed apart (RigidWorld::setPushOutSpeed).
+            float pushOut = rb->world().pushOutSpeed();
+            gui::alignTextToFramePadding();
+            gui::textUnformatted("Push apart at most");
+            gui::sameLine();
+            gui::setNextItemWidth(std::min(gui::fontSize() * 8.0f, gui::contentRegionAvail().x));
+            const bool pushEdited = gui::dragFloat("##pushOutSpeed", &pushOut, 0.05f, 0.0f, 20.0f, pushOut > 0.0f ? "%.1f m/s" : "no cap");
+            ui::explain("Push apart at most",
+                        "How fast physics moves apart two things that sit in each other: things placed snugly in a room, or spawned "
+                        "into a wall. Without a cap a thing jammed into a wall can be moved tens of centimetres in one step, right "
+                        "through a thin wall: furniture then seems to explode out of a house. 3 m/s lets them "
+                        "slide apart over a few frames. 0 = no cap (the engine's own: rubble settles as it always did). The Problems list names the pairs that start inside each other.");
+            if (pushEdited) {
+                pushOut = std::clamp(pushOut, 0.0f, 20.0f);
+                rb->world().setPushOutSpeed(pushOut);
+                const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+                    if (!j.contains("physics") || !j["physics"].is_object()) j["physics"] = nlohmann::ordered_json::object();
+                    j["physics"]["pushOutSpeed"] = pushOut;
+                });
+                m_status = ok ? "Push apart speed saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+                m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+            }
             // The solver's rounds a step.
             int speedRounds = rb->world().solverSpeedRounds(), pushRounds = rb->world().solverPushRounds();
             gui::alignTextToFramePadding();

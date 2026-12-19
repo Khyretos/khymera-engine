@@ -1751,6 +1751,9 @@ TEST(RigidBreakables, PlanksAndBarrelsLyingOnRubbleSleepWithIt) {
     auto awakeAfter = [](bool lieWithIt, size_t& slept) {
         khy::RigidWorld::Settings s = single();
         s.overlapAllowed = 0.001f; // as CB ran it; at the default 20 mm the planks sink in and Jolt sleeps them itself
+        // As CB ran it too: before the push-out cap (Settings::pushOutSpeed), which calms the heap enough that the planks
+        // sleep without the rule (BUILD gate 19 Dec: 0 awake either way), so the fault the rule fixes shows again.
+        s.pushOutSpeed = 0.0f;
         khy::RigidWorld w(s);
         ground(w);
         khy::RigidBreakables br(w);

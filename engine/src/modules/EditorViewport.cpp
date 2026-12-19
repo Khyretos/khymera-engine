@@ -58,6 +58,22 @@ namespace tb = ui::icons::tb;
 using Kind = EditorModule::Item::Kind;
 
 namespace {
+// Things that started inside each other (RigidBodyModule::recentOverlaps, named in the Problems list): a red box round
+// each spot, as deep as the overlap and at least 20 cm, drawn over everything for 30 s of physics time after it was found.
+void drawOverlapMarks(Application& app) {
+    auto* rb = app.getModule<RigidBodyModule>();
+    auto* dd = app.getModule<DebugDrawModule>();
+    if (!rb || !dd || !rb->hasWorld()) return;
+    const double now = rb->world().simulatedTime();
+    for (const RigidBodyModule::Overlap& o : rb->recentOverlaps()) {
+        if (now - o.seconds > 30.0) continue;
+        const glm::vec3 half(std::max(0.1f, o.where.depth));
+        dd->box(o.where.point - half, o.where.point + half, glm::vec3(1.0f, 0.15f, 0.1f), 0.02f, true);
+    }
+}
+} // namespace
+
+namespace {
 
 constexpr unsigned kTranslate = gui::gizmo::Translate, kRotate = gui::gizmo::Rotate, kRotateY = gui::gizmo::RotateY, kScale = gui::gizmo::Scale;
 
@@ -2164,6 +2180,7 @@ void EditorModule::updateWorkLight() {
         auto* dd = m_app->getModule<DebugDrawModule>();
         if (scripts && dd) m_hitboxView.draw(*dd, scripts->combat().world());
     }
+    if (m_open) drawOverlapMarks(*m_app);
     Lighting& lighting = m_app->lighting();
     const bool want = m_workLight && m_open;
     if (!want) {

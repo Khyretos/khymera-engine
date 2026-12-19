@@ -1577,6 +1577,8 @@ private:
     size_t m_piecePicturesFrom = 0;                        // the breakables it has looked at (ScriptBreakables::itemCount)
     std::unique_ptr<ScriptBreakables> m_rigidBreakables; // breakable.* on Jolt (no FEMFX in the build or game)
     std::unique_ptr<FellingWorld> m_felling;             // felling.* (task 180): trees cut where an axe hits them
+    // This module's namer in RigidBodyModule (addBodyNamer: overlap lines), 0 = none.
+    uint32_t m_bodyNamer = 0;
     std::unique_ptr<ScriptTwoD> m_twod;       // twod.* (ENG-F19)
     std::unique_ptr<ScriptClock> m_clock;     // clock.*
     float m_clockSyncIn = 0.0f;               // a host's next clock sync (ENG-F82)

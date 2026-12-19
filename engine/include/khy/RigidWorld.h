@@ -178,6 +178,17 @@ public:
         // stepsPerFrame 2 ended a pile of 1 000 with no pair deeper than 7 mm; tighter without the second step and
         // the pile does not come to rest (research/contact-theory.md, section 14).
         float overlapAllowed = 0.02f;
+        // The fastest (m/s) two bodies that sit in each other are pushed apart (face on face; a single touch point, a
+        // ball's, a quarter of it). Jolt moves them apart, it doesn't speed them up, but by up to 4 cm a touch point a push
+        // round: with 6 push rounds (KD) a prop jammed into a wall could be moved tens of cm in one step, through thin
+        // walls, so things placed snugly inside a house shot out of it (Kees 19 Dec) [theory]. A cap lets an overlap come
+        // apart over a few frames (3 m/s: 5 cm a frame at 60 fps). 0 = Jolt's own (no cap). KHY_PUSH_OUT_SPEED=<m/s>
+        // overrides; game.json "physics": {"pushOutSpeed": 3}. Off by default (r4): a world-wide cap changed how rubble
+        // settles (a chisel's dug street stayed more awake: gate 687481d56, 123 vs under 120), so a game turns it on.
+        float pushOutSpeed = 0.0f;
+        // A touch that starts this deep (m) while the two barely move (a thing placed or spawned inside another, not
+        // a fast hit) is kept for takeDeepOverlaps, so a tool can say which two overlap. 0 = none kept.
+        float overlapReportDepth = 0.03f;
         // Rounds the solver takes each step. Speed rounds settle who pushes whom (Jolt: 10); push rounds move
         // overlapping bodies apart (Jolt: 2). A piece jammed between heavy neighbours is pushed into one while being
         // pushed out of another: more push rounds let that settle (KD wreck on the PC, 2026-12-01: 6 push rounds,
@@ -274,6 +285,17 @@ public:
         uint32_t materialA = 0, materialB = 0;
     };
 
+    // Two bodies found sitting in each other deeper than Settings::overlapReportDepth when their touch began, while
+    // barely moving against each other: placed or spawned overlapping (takeDeepOverlaps).
+    struct DeepOverlap {
+        // The two bodies.
+        BodyId a = kNoBody, b = kNoBody;
+        // Where, on a.
+        glm::vec3 point{0.0f};
+        // How deep, m.
+        float depth = 0.0f;
+    };
+
     // What a character controller is made of: size, slope and step limits, speed, start position.
     struct CharacterDesc {
         float radius = 0.3f;
@@ -366,6 +388,13 @@ public:
     void setOverlapAllowed(float metres);
     // How far bodies may sink into each other before they are pushed apart, in metres.
     float overlapAllowed() const;
+    // Settings::pushOutSpeed while the world runs: the fastest (m/s) bodies sitting in each other are pushed apart
+    // (0 = Jolt's own, no cap). Takes effect from the next step.
+    void setPushOutSpeed(float metresPerSecond);
+    // The cap on how fast overlapping bodies are pushed apart, m/s (0: none).
+    float pushOutSpeed() const;
+    // Deep start overlaps (DeepOverlap) found since the last call, at most 256, each pair once while it touches.
+    std::vector<DeepOverlap> takeDeepOverlaps();
     // Settings::crumbsTouchCrumbs while the world runs: whether rubble touches rubble. Pairs already touching keep
     // touching until they part; new pairs follow it from the next step.
     void setCrumbsTouchCrumbs(bool touch);

@@ -1667,6 +1667,18 @@ const std::vector<uint8_t>* ScriptBreakables::descOf(uint32_t id) const {
     return nullptr;
 }
 
+std::string ScriptBreakables::describe(uint32_t id) const {
+    for (const Item& i : m_items) {
+        if (i.id != id) continue;
+        std::string what = i.model && !i.model->asset.empty() ? i.model->asset : (i.material.empty() ? std::string("breakable") : i.material);
+        if (const size_t slash = what.find_last_of("/\\"); slash != std::string::npos) what = what.substr(slash + 1);
+        std::string out = what + " (breakable " + std::to_string(id);
+        if (!i.source.empty()) out += ", " + i.source;
+        return out + ")";
+    }
+    return {};
+}
+
 std::string ScriptBreakables::sourceOf(uint32_t id) const {
     for (const Item& i : m_items)
         if (i.id == id) return i.source;

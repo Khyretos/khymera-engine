@@ -1019,6 +1019,64 @@ TEST(RigidWorld, TheAllowedOverlapCanBeTightenedWhileTheWorldRuns) {
     EXPECT_FLOAT_EQ(second.overlapAllowed(), 0.001f);
 }
 
+// Kees 19 Dec: furniture placed snugly in a KD house "starts exploding out of the house". Jolt pushes bodies that sit in
+// each other apart by moving them (no speed), each touch point up to 4 cm a push round; with KD's 6 push rounds a crate
+// set 12 cm into a wall came out in one step [theory], through a thin wall if that is what lay past it. With
+// Settings::pushOutSpeed it slides out over a few frames, ends out of the wall without being thrown, and the pair is
+// kept once for the Problems line (takeDeepOverlaps).
+TEST(RigidWorld, AThingSetIntoAWallSlidesOutGentlyAndIsNamedOnce) {
+    struct Run {
+        float biggestStep = 0.0f, endGap = 0.0f, endSpeed = 0.0f;
+        size_t reported = 0;
+        float depth = 0.0f;
+    };
+    auto run = [](float pushOut) {
+        khy::RigidWorld::Settings s;
+        s.threads = 0;
+        s.maxBodies = 64;
+        s.gravity = glm::vec3(0.0f);
+        s.solverPushRounds = 6; // KD's
+        s.overlapAllowed = 0.01f;
+        s.pushOutSpeed = pushOut;
+        khy::RigidWorld w(s);
+        khy::RigidWorld::BodyDesc wall;
+        wall.shape = khy::RigidWorld::Shape::Box;
+        wall.halfExtents = {1.0f, 1.0f, 0.05f}; // 10 cm of drywall
+        wall.motion = khy::RigidWorld::Motion::Static;
+        w.add(wall);
+        khy::RigidWorld::BodyDesc crate;
+        crate.shape = khy::RigidWorld::Shape::Box;
+        crate.halfExtents = glm::vec3(0.2f);
+        crate.position = {0.0f, 0.0f, 0.05f + 0.2f - 0.12f}; // 12 cm into the wall's front
+        crate.density = 300.0f;
+        const auto box = w.add(crate);
+        Run r;
+        float last = crate.position.z;
+        for (int i = 0; i < 120; ++i) {
+            w.step(1.0f / 60.0f);
+            const float z = w.position(box).z;
+            r.biggestStep = std::max(r.biggestStep, std::fabs(z - last));
+            last = z;
+            for (const khy::RigidWorld::DeepOverlap& o : w.takeDeepOverlaps()) {
+                ++r.reported;
+                r.depth = o.depth;
+            }
+        }
+        r.endGap = last - 0.25f;
+        r.endSpeed = glm::length(w.velocity(box));
+        return r;
+    };
+    const Run capped = run(3.0f);
+    EXPECT_LE(capped.biggestStep, 3.0f / 60.0f * 1.5f) << "about 5 cm a frame at most";
+    EXPECT_GT(capped.endGap, -0.015f) << "and out of the wall in the end (within the allowed overlap)";
+    EXPECT_LT(capped.endSpeed, 0.1f) << "slid out, not thrown";
+    EXPECT_EQ(capped.reported, 1u) << "the pair once";
+    EXPECT_NEAR(capped.depth, 0.12f, 0.02f);
+    const Run before = run(0.0f);
+    EXPECT_GT(before.biggestStep, capped.biggestStep) << "no cap: it jumps out faster";
+    EXPECT_EQ(before.reported, 1u) << "the report is there either way";
+}
+
 // CB 2026-12-01 on Kees's PC: a player standing in a slept rubble heap kept 150 pieces awake for as long as he stood
 // there: Jolt's character leans its weight on the body under its feet and nudges every body it touches, each step,
 // and that wakes a sleeper. A character that stands still now leaves sleepers asleep; walking wakes them as before.

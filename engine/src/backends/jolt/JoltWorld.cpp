@@ -12,6 +12,7 @@
 #include "khy/Profiler.h"
 #include "khy/KinematicDriver.h"
 #include "khy/BenchRecorder.h"
+#include "khy/Parse.h"
 #include "khy/ClothEdits.h"
 #include "khy/HairEdits.h"
 #include "khy/LiveWatch.h"
@@ -489,6 +490,32 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     JPH::Ref<JPH::VehicleCollisionTester> wheelTester; // shared by every vehicle
     std::mutex contactMutex;
     std::vector<Contact> contacts;
+    // Deep start overlaps (takeDeepOverlaps), under contactMutex: each pair of bodies once (deepPairs, the two ids).
+    std::vector<DeepOverlap> deepOverlaps;
+    std::unordered_set<uint64_t> deepPairs;
+    float pushOutEnv = -1.0f; // KHY_PUSH_OUT_SPEED (m/s), wins over setPushOutSpeed; below 0: not set
+    // Settings::pushOutSpeed's cut this step before any growing (cutBase; mMaxPenetrationDistance is that times
+    // pushOutGrow), read by the workers, and the pairs found deeper than it this step (clampedSeen) and how long each has been so in a row (clampedFor, s). Two things hooked into
+    // each other (rings that start linked) are pushed out of one side and into the other; with every touch cut to the
+    // same depth neither side wins and they never come apart (DistanceMapBodies.RingsThatStartInsideEachOtherComeApart,
+    // BUILD gate 19 Dec). A pair held by the cut for half a second lets the cut grow back toward Jolt's own a quarter a
+    // step (pushOutGrow), so it comes apart as before, still gradually. It shrinks again only once no pair has been
+    // deeper than the base cut for a second (clampedQuiet): r2 shrank it whenever no pair was held, so under a settling
+    // demolition heap (600 pieces, single-threaded) the cut went up and down every few steps and the heap never slept
+    // (Demolition.TheRubbleGoesQuietWhicheverWayItFalls, BUILD gate g27; r1's fixed cut slept).
+    std::atomic<float> cutBase{ 0.2f };
+    std::mutex clampedMutex;
+    std::unordered_set<uint64_t> clampedSeen;
+    std::unordered_map<uint64_t, float> clampedFor;
+    float pushOutGrow = 1.0f;
+    float clampedQuiet = 0.0f; // s since a step last had a pair deeper than the base cut
+    // A touch deeper than the cut (OnContactAdded and OnContactPersisted, on a worker).
+    void noteClamped(const JPH::Body& b1, const JPH::Body& b2, const JPH::ContactManifold& manifold) {
+        if (settings.pushOutSpeed <= 0.0f || manifold.mPenetrationDepth <= cutBase.load(std::memory_order_relaxed) + settings.overlapAllowed) return;
+        const uint32_t a = b1.GetID().GetIndexAndSequenceNumber(), b = b2.GetID().GetIndexAndSequenceNumber();
+        std::lock_guard<std::mutex> lock(clampedMutex);
+        clampedSeen.insert((uint64_t(std::min(a, b)) << 32) | uint64_t(std::max(a, b)));
+    }
     double stepMs = 0.0;
     RigidWorld::StepParts stepParts;
     std::atomic<size_t> touching{ 0 }; // pairs the contact listener heard this step (StepParts::touchingPairs)
@@ -611,6 +638,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         touching.fetch_add(1, std::memory_order_relaxed);
         notePressed(b1, b2, manifold);
         if (!held.empty()) noteHeld(b1, b2, manifold);
+        noteClamped(b1, b2, manifold);
     }
 
     // Called from worker threads during step(): two bodies a joint lets pass through each other don't touch.
@@ -627,6 +655,11 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         JPH::RVec3 p = manifold.GetWorldSpaceContactPointOn1(0);
         JPH::Vec3 rel = b2.GetPointVelocity(p) - b1.GetPointVelocity(p);
         float speed = std::fabs(rel.Dot(manifold.mWorldSpaceNormal));
+        noteClamped(b1, b2, manifold);
+        // Placed or spawned inside each other (deep, and barely moving: not a fast hit sunk in for a step).
+        if (settings.overlapReportDepth > 0.0f && manifold.mPenetrationDepth > settings.overlapReportDepth && speed < 0.5f &&
+            !b1.IsSensor() && !b2.IsSensor() && (b1.IsDynamic() || b2.IsDynamic()))
+            noteDeepOverlap(b1, b2, manifold, p);
         if (speed < settings.contactReportSpeed) return;
         Contact c;
         c.a = b1.GetID().GetIndexAndSequenceNumber();
@@ -642,6 +675,20 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         if (contacts.size() < 4 * kContactBudget) contacts.push_back(c);
     }
     static constexpr size_t kContactBudget = 4096;
+    // A deep start overlap, once a pair (OnContactAdded, on a worker).
+    void noteDeepOverlap(const JPH::Body& b1, const JPH::Body& b2, const JPH::ContactManifold& manifold, JPH::RVec3Arg p) {
+        const uint32_t a = b1.GetID().GetIndexAndSequenceNumber(), b = b2.GetID().GetIndexAndSequenceNumber();
+        const uint64_t key = (uint64_t(std::min(a, b)) << 32) | uint64_t(std::max(a, b));
+        std::lock_guard<std::mutex> lock(contactMutex);
+        if (deepPairs.size() > 100000) deepPairs.clear(); // a world that ran for days: may name an old pair again
+        if (!deepPairs.insert(key).second || deepOverlaps.size() >= 256) return;
+        DeepOverlap o;
+        o.a = a;
+        o.b = b;
+        o.point = glm::vec3(float(p.GetX()), float(p.GetY()), float(p.GetZ()));
+        o.depth = manifold.mPenetrationDepth;
+        deepOverlaps.push_back(o);
+    }
 };
 
 JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<Impl>()) {
@@ -669,6 +716,8 @@ JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<
         for (size_t i = 0; i < m->pressedSize; ++i) m->pressed[i].store(0, std::memory_order_relaxed);
     }
     setOverlapAllowed(settings.overlapAllowed); // always: a default of ours that differs from Jolt's must still reach it
+    if (const char* push = std::getenv("KHY_PUSH_OUT_SPEED")) m->pushOutEnv = std::max(0.0f, khy::toFloat(push)); // A/B: wins over the game's
+    if (m->pushOutEnv >= 0.0f) m->settings.pushOutSpeed = m->pushOutEnv;
     setCrumbsTouchCrumbs(settings.crumbsTouchCrumbs);
     if (const char* crumbs = std::getenv("KHY_CRUMBS_TOUCH_CRUMBS")) m->crumbsEnv = crumbs[0] == '1' ? 1 : 0; // A/B: wins over the game's
     if (m->crumbsEnv >= 0) m->objectPairs.crumbsTouchCrumbs = m->crumbsEnv == 1;
@@ -974,6 +1023,21 @@ void JoltWorld::setOverlapAllowed(float metres) {
     m->settings.overlapAllowed = ps.mPenetrationSlop;
 }
 float JoltWorld::overlapAllowed() const { return m->system.GetPhysicsSettings().mPenetrationSlop; }
+void JoltWorld::setPushOutSpeed(float metresPerSecond) {
+    if (m->pushOutEnv >= 0.0f) return; // KHY_PUSH_OUT_SPEED wins (an A/B run)
+    m->settings.pushOutSpeed = std::clamp(metresPerSecond, 0.0f, 100.0f);
+}
+float JoltWorld::pushOutSpeed() const { return m->settings.pushOutSpeed; }
+std::vector<RigidWorld::DeepOverlap> JoltWorld::takeDeepOverlaps() {
+    std::vector<DeepOverlap> out;
+    {
+        std::lock_guard<std::mutex> lock(m->contactMutex);
+        out.swap(m->deepOverlaps);
+    }
+    // The workers finish in any order: sorted, the same run names them in the same order.
+    std::sort(out.begin(), out.end(), [](const DeepOverlap& x, const DeepOverlap& y) { return x.a != y.a ? x.a < y.a : x.b < y.b; });
+    return out;
+}
 void JoltWorld::setCrumbsTouchCrumbs(bool touch) {
     m->settings.crumbsTouchCrumbs = touch;
     // Pairs already touching keep their contact until they part; new pairs follow the rule from the next step.
@@ -2885,7 +2949,43 @@ void JoltWorld::step(float dt) {
             if ((v.bike || v.uprightLeft > 0.0f) && !v.parked) m->bikeBeforeStep(v, dt);
             else if (v.arcadeGrip > 0.0f && !v.parked) m->carBeforeStep(v, dt);
         if (m->timedJobs) m->timedJobs->beginStep();
+        {
+            // Settings::pushOutSpeed: a push round moves an overlapping touch point apart by Baumgarte times its depth, the
+            // depth first cut to mMaxPenetrationDistance (Jolt: 0.2 x 0.2 m = 4 cm a round). Jolt solves a pair's touch
+            // points one after another, and each still sees the cut depth while the overlap is deep, so a face on a face
+            // (4 points, as many as a reduced manifold keeps) is moved 4 times that a round [theory, read from Jolt 5.6
+            // ContactConstraintManager::sSolvePositionConstraint]. Cut so that 4 points over all the rounds of one
+            // collision step move the pair at most pushOutSpeed x the step's time; a single point (a ball) a quarter of it.
+            JPH::PhysicsSettings ps = m->system.GetPhysicsSettings();
+            float cut = JPH::PhysicsSettings{}.mMaxPenetrationDistance;
+            if (m->settings.pushOutSpeed > 0.0f) {
+                const float rounds = float(std::max<JPH::uint>(1, ps.mNumPositionSteps));
+                const float base = std::clamp(m->settings.pushOutSpeed * (dt / float(collisionSteps)) /
+                                                  (std::max(ps.mBaumgarte, 0.01f) * rounds * 4.0f), 0.001f, cut);
+                m->cutBase.store(base, std::memory_order_relaxed);
+                cut = std::min(base * m->pushOutGrow, cut);
+            }
+            if (ps.mMaxPenetrationDistance != cut) {
+                ps.mMaxPenetrationDistance = cut;
+                m->system.SetPhysicsSettings(ps);
+            }
+        }
         m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
+        if (m->settings.pushOutSpeed > 0.0f) {
+            // Pairs the cut has held for half a second in a row: the cut grows back toward Jolt's own (see clampedFor).
+            bool held = false, deep = false;
+            {
+                std::lock_guard<std::mutex> lock(m->clampedMutex);
+                std::erase_if(m->clampedFor, [&](const auto& kv) { return m->clampedSeen.count(kv.first) == 0; });
+                for (const uint64_t key : m->clampedSeen) held = (m->clampedFor[key] += dt) >= 0.5f || held;
+                deep = !m->clampedSeen.empty();
+                m->clampedSeen.clear();
+            }
+            // Grows while a pair is held; stays put while any pair is still deep; shrinks after a second with none (r3).
+            m->clampedQuiet = deep ? 0.0f : m->clampedQuiet + dt;
+            if (held) m->pushOutGrow = std::min(m->pushOutGrow * 1.25f, 1000.0f);
+            else if (m->clampedQuiet >= 1.0f) m->pushOutGrow = std::max(1.0f, m->pushOutGrow * 0.9f);
+        }
         parts.updateWaitMs = m->timedJobs ? m->timedJobs->waitedMs() : 0.0;
         m->mapLookAhead.endStep();
         if (m->cloth) m->cloth->endStep();

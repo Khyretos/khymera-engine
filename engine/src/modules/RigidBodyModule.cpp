@@ -11,6 +11,7 @@
 #include "khy/ClothGpu.h"
 #include "khy/LiveWatch.h"
 #include "khy/Log.h"
+#include "khy/MaterialLibrary.h"
 #include "khy/PhysicsBridge.h"
 #include "khy/PhysicsWorld.h"
 #include "khy/Ragdoll.h"
@@ -21,6 +22,8 @@
 #include "khy/SpawnGuard.h"
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdio>
 #include <cstdlib>
 #include <exception>
 
@@ -69,6 +72,7 @@ RigidWorld& RigidBodyModule::ensureWorld(Application& app) {
     {
         const GameManifest manifest = currentProjectManifest({});
         if (manifest.overlapAllowed >= 0.0f) m_world->setOverlapAllowed(manifest.overlapAllowed);
+        if (manifest.pushOutSpeed >= 0.0f) m_world->setPushOutSpeed(manifest.pushOutSpeed);
         m_world->setSolverRounds(manifest.solverSpeedRounds, manifest.solverPushRounds); // 0 leaves the engine's own
         if (manifest.stepsPerFrame > 0) m_world->setStepsPerFrame(manifest.stepsPerFrame);
         m_world->setCrumbsTouchCrumbs(manifest.crumbsTouchCrumbs);
@@ -104,6 +108,7 @@ void RigidBodyModule::fixedUpdate(const FixedUpdateContext& ctx) {
     }
     std::vector<RigidWorld::Contact> c = m_world->takeContacts();
     m_frameContacts.insert(m_frameContacts.end(), c.begin(), c.end());
+    noteOverlaps();
     {
         // G823: a capture's counter track, next to the module times.
         static const uint32_t waitedId = Profiler::get().intern("main thread waited for physics workers (ms)");
@@ -113,6 +118,53 @@ void RigidBodyModule::fixedUpdate(const FixedUpdateContext& ctx) {
     const double ms = m_world->lastStepMs();
     m_msAvg = m_msAvg * 0.95 + ms * 0.05;
     m_msMax = std::max(m_msMax * 0.995, ms);
+}
+
+uint32_t RigidBodyModule::addBodyNamer(std::function<std::string(RigidWorld::BodyId)> namer) {
+    const uint32_t id = m_nextNamer++;
+    m_namers.emplace_back(id, std::move(namer));
+    return id;
+}
+
+void RigidBodyModule::removeBodyNamer(uint32_t id) {
+    std::erase_if(m_namers, [id](const auto& n) { return n.first == id; });
+}
+
+std::string RigidBodyModule::bodyName(RigidWorld::BodyId body) const {
+    for (auto it = m_namers.rbegin(); it != m_namers.rend(); ++it)
+        if (std::string name = it->second(body); !name.empty()) return name;
+    // Nobody knows it: what it is made of (task 220) and where it is, so it can be found in the view.
+    const std::string made = MaterialLibrary::shared().madeOf(body);
+    const glm::vec3 at = m_world ? m_world->position(body) : glm::vec3(0.0f);
+    char where[96];
+    std::snprintf(where, sizeof where, " at (%.2f, %.2f, %.2f)", double(at.x), double(at.y), double(at.z));
+    return (made.empty() ? std::string("a body") : "a body of " + made) + where;
+}
+
+void RigidBodyModule::noteOverlaps() {
+    std::vector<RigidWorld::DeepOverlap> found = m_world->takeDeepOverlaps();
+    if (found.empty()) return;
+    constexpr size_t kKept = 64, kWarned = 24; // a wreck can start hundreds deep in each other: the first ones by name
+    for (const RigidWorld::DeepOverlap& o : found) {
+        Overlap kept;
+        kept.where = o;
+        kept.a = bodyName(o.a);
+        kept.b = bodyName(o.b);
+        kept.seconds = m_world->simulatedTime();
+        ++m_overlapsSeen;
+        if (m_overlapsWarned < kWarned) {
+            ++m_overlapsWarned;
+            log::get(name())->warn("{} and {} start {:.0f} cm inside each other at ({:.2f}, {:.2f}, {:.2f}): physics pushes them apart "
+                                   "(at most {:.1f} m/s, Game settings > Physics). Move one so they only touch.",
+                                   kept.a, kept.b, double(o.depth) * 100.0, double(o.point.x), double(o.point.y), double(o.point.z),
+                                   double(m_world->pushOutSpeed()));
+        } else if (m_overlapsWarned == kWarned) {
+            ++m_overlapsWarned;
+            log::get(name())->warn("more things start inside each other: only the first {} pairs are named (the editor's view marks the newest)", kWarned);
+        }
+        m_overlaps.push_back(std::move(kept));
+    }
+    if (m_overlaps.size() > kKept) m_overlaps.erase(m_overlaps.begin(), m_overlaps.end() - std::ptrdiff_t(kKept));
 }
 
 void RigidBodyModule::renderUi() {

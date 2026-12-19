@@ -137,6 +137,19 @@ is remembered, balanced groups rest, prepare at import.
   games with rubble; 0.001 keeps piles within millimetres and costs more.
 - `solverPushRounds`: 2 is the engine's own. 6 frees pieces jammed deep into each other in a heavy wreck or pile at
   next to no cost. `solverSpeedRounds` (10) makes tall stacks stiffer when raised, and costs more.
+- `pushOutSpeed` (m/s): the fastest two things that sit in each other are pushed apart, 0 by default (no cap); 3 lets things placed snugly in a room slide apart over a few frames.
+  Jolt moves overlapping things apart rather than speeding them up, but by up to 4 cm a touch point each push round.
+  With 6 rounds, furniture placed snugly in a house and jammed into a wall was moved tens of centimetres in one step,
+  through thin walls: it seemed to explode out of the house (Kees, 19 Dec) [theory]. With the cap it slides out at
+  about 5 cm a frame. Two things hooked into each other (rings that start linked) are pushed out of one side and
+  into the other, and with the cap neither side wins: when a pair has been held by the cap for half a second, the cap
+  grows back toward Jolt's own a quarter a step until it comes apart, then shrinks again. `KHY_PUSH_OUT_SPEED=0`
+  gives Jolt's own for an A/B run.
+- **Things that start inside each other** are named. When two things begin touching more than 3 cm deep while
+  barely moving (`RigidWorld::Settings::overlapReportDepth`, `RigidWorld::takeDeepOverlaps`), the Problems list gets
+  a line such as "Couch_01 (breakable 12, meteor_house.lua) and a body of drywall at (...) start 8 cm inside each
+  other". The editor's view shows a red box at the spot for 30 s. Only the first 24 pairs are named; the view marks
+  the newest 64. Move one of the two until they only touch.
 
 **Cloth.** `RigidWorld::Settings::mapClothOnFaces` (on): cloth lies on the real surface of exact-shape bodies.
 

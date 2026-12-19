@@ -195,6 +195,9 @@ public:
     // A box's description and owner (world saves); null / "" when unknown.
     const std::vector<uint8_t>* descOf(uint32_t id) const;
     std::string sourceOf(uint32_t id) const; // its owner (world saves); "" when unknown
+    // What it is, for a person: its model's name (or its material), its number and the script that made it
+    // ("Couch_01 (breakable 12, meteor_house.lua)"); "" when there is no such breakable.
+    std::string describe(uint32_t id) const;
     // Counts as broken already: update() won't report it (a restored save).
     void setBroken(uint32_t id);
     // (id, network id) of every box that has one.

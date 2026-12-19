@@ -25,6 +25,9 @@ public:
     size_t bodyCount() const override;
     void setOverlapAllowed(float metres) override;
     float overlapAllowed() const override;
+    void setPushOutSpeed(float metresPerSecond) override;
+    float pushOutSpeed() const override;
+    std::vector<DeepOverlap> takeDeepOverlaps() override;
     void setCrumbsTouchCrumbs(bool touch) override;
     bool crumbsTouchCrumbs() const override;
     void setSolverRounds(int speed, int push) override;

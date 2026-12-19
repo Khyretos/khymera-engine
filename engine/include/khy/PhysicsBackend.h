@@ -38,6 +38,8 @@ public:
     using RayHit = RigidWorld::RayHit;
     // RigidWorld's Contact, the same type.
     using Contact = RigidWorld::Contact;
+    // RigidWorld's DeepOverlap, the same type.
+    using DeepOverlap = RigidWorld::DeepOverlap;
     // RigidWorld's CharacterDesc, the same type.
     using CharacterDesc = RigidWorld::CharacterDesc;
     // RigidWorld's CharacterInput, the same type.
@@ -95,6 +97,12 @@ public:
     virtual void setOverlapAllowed(float metres) = 0;
     // RigidWorld::overlapAllowed: what it does is written there (khy/RigidWorld.h).
     virtual float overlapAllowed() const = 0;
+    // RigidWorld::setPushOutSpeed: what it does is written there (khy/RigidWorld.h).
+    virtual void setPushOutSpeed(float metresPerSecond) = 0;
+    // RigidWorld::pushOutSpeed: what it does is written there (khy/RigidWorld.h).
+    virtual float pushOutSpeed() const = 0;
+    // RigidWorld::takeDeepOverlaps: what it does is written there (khy/RigidWorld.h).
+    virtual std::vector<DeepOverlap> takeDeepOverlaps() = 0;
     // RigidWorld::setCrumbsTouchCrumbs: what it does is written there (khy/RigidWorld.h).
     virtual void setCrumbsTouchCrumbs(bool touch) = 0;
     // RigidWorld::crumbsTouchCrumbs: what it does is written there (khy/RigidWorld.h).
@@ -457,6 +465,9 @@ inline auto RigidWorld::remove(std::span<const BodyId> bodies) -> void { return 
 inline auto RigidWorld::bodyCount() const -> size_t { return m->bodyCount(); }
 inline auto RigidWorld::setOverlapAllowed(float metres) -> void { return m->setOverlapAllowed(metres); }
 inline auto RigidWorld::overlapAllowed() const -> float { return m->overlapAllowed(); }
+inline auto RigidWorld::setPushOutSpeed(float metresPerSecond) -> void { return m->setPushOutSpeed(metresPerSecond); }
+inline auto RigidWorld::pushOutSpeed() const -> float { return m->pushOutSpeed(); }
+inline auto RigidWorld::takeDeepOverlaps() -> std::vector<DeepOverlap> { return m->takeDeepOverlaps(); }
 inline auto RigidWorld::setCrumbsTouchCrumbs(bool touch) -> void { return m->setCrumbsTouchCrumbs(touch); }
 inline auto RigidWorld::crumbsTouchCrumbs() const -> bool { return m->crumbsTouchCrumbs(); }
 inline auto RigidWorld::setSolverRounds(int speed, int push) -> void { return m->setSolverRounds(speed, push); }

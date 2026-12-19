@@ -39,6 +39,10 @@ struct GameManifest {
     // {"overlapAllowed": 0.001}; RigidWorld::setOverlapAllowed), set in the editor's Game settings > Physics.
     // Below 0: not said, the engine's own (RigidWorld::Settings::overlapAllowed).
     float overlapAllowed = -1.0f;
+    // The fastest (m/s) physics pushes apart two things that sit in each other (game.json "physics": {"pushOutSpeed": 3};
+    // RigidWorld::setPushOutSpeed; 0 = no cap), set in the editor's Game settings > Physics. Below 0: not said, the
+    // engine's own (RigidWorld::Settings::pushOutSpeed).
+    float pushOutSpeed = -1.0f;
     // Seconds the engine's logo takes to fade out once the game has loaded, when the load was quicker than the logo's
     // moving part (game.json "intro": {"fadeOut": 0.3}), set in the editor's Game settings > Start. Below 0: not said,
     // the engine's own (Application::kIntroFadeOut). CB PC 2026-12-07: the load took 0.6-1.0 s and the logo ran on 1.2-1.6 s.

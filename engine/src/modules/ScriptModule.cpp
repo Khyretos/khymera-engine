@@ -446,6 +446,16 @@ void ScriptModule::init(Application& app) {
     if (auto* rbm = app.getModule<RigidBodyModule>()) {
         const bool hadWorld = rbm->hasWorld();
         breakWorld = &rbm->ensureWorld(app);
+        // The names in the Problems line of two things that start inside each other: a breakable by its model and the
+        // script that made it, a script's body by its script line.
+        m_bodyNamer = rbm->addBodyNamer([this](RigidWorld::BodyId body) -> std::string {
+            if (m_rigidBreakables)
+                if (const uint32_t of = uint32_t(m_rigidBreakables->rigid().ownerOf(body)); of != 0)
+                    if (std::string d = m_rigidBreakables->describe(of); !d.empty()) return d;
+            for (const Body& b : m_bodies)
+                if (b.id == body) return "the body from " + b.source + (b.line > 0 ? ":" + std::to_string(b.line) : std::string());
+            return {};
+        });
         world = (hadWorld || currentProjectManifest(gameFolder()).terrainCollision) ? breakWorld : nullptr;
     }
 #endif
@@ -3943,6 +3953,11 @@ void ScriptModule::shutdown() {
     dropAssetBodies();         // the "body" shapes' boxes, before the physics world goes
     if (m_rigidBreakables) MaterialLibrary::shared().setBodyLookup({});
     m_felling.reset();         // felling.*'s pieces and bodies, before the physics world (and the models) go
+#if KHY_ENABLE_JOLT
+    if (m_bodyNamer && m_app)
+        if (auto* rbm = m_app->getModule<RigidBodyModule>()) rbm->removeBodyNamer(m_bodyNamer);
+    m_bodyNamer = 0;
+#endif
     m_rigidBreakables.reset(); // before the physics world goes
     m_buttonDoc.close();
     m_scoreDoc.close(); // the pickups' score line

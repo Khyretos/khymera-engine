@@ -117,6 +117,8 @@ GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
         const auto& physics = json["physics"];
         if (physics.contains("overlapAllowed") && physics["overlapAllowed"].is_number())
             manifest.overlapAllowed = std::clamp(physics["overlapAllowed"].get<float>(), 0.0f, 0.05f);
+        if (physics.contains("pushOutSpeed") && physics["pushOutSpeed"].is_number())
+            manifest.pushOutSpeed = std::clamp(physics["pushOutSpeed"].get<float>(), 0.0f, 100.0f);
         if (physics.contains("solverSpeedRounds") && physics["solverSpeedRounds"].is_number_integer())
             manifest.solverSpeedRounds = std::clamp(physics["solverSpeedRounds"].get<int>(), 0, 64);
         if (physics.contains("solverPushRounds") && physics["solverPushRounds"].is_number_integer())
