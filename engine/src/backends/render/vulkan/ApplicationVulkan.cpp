@@ -1982,6 +1982,12 @@ const rhi::BindGroupLayout& Application::lightingLayout() const {
     return m_glFrame ? m_glFrame->lightingLayout() : m_lightingBuffer->bindGroupLayout();
 }
 
+// The GL tier has no m_shadowMapLayout (startGlTier): dereferencing it there was a null reference, which a Debug
+// build's checked unique_ptr aborts on at the first module's init (Windows GL Debug, ModelModule::init).
+const rhi::BindGroupLayout& Application::shadowMapLayout() const {
+    return m_glFrame ? m_glFrame->shadowLayout() : *m_shadowMapLayout;
+}
+
 rhi::BindGroup Application::textureSet(const std::string& path) {
     if (path.empty()) return {};
     if (auto it = m_textureCache.find(path); it != m_textureCache.end()) return it->second.set;

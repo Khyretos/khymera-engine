@@ -1046,7 +1046,8 @@ public:
     // pipeline-creation time, since that pipeline's layout must
     // declare a compatible set 1 whether or not that module's own
     // geometry casts a shadow.
-    const rhi::BindGroupLayout& shadowMapLayout() const { return *m_shadowMapLayout; }
+    // On the GL tier it is the GL frame's own set 1 (Vulkan's is never made there).
+    const rhi::BindGroupLayout& shadowMapLayout() const;
     // The passes a module's pipelines draw in, as the RHI names them (docs/plans/rhi.md R2):
     // the scene (lit geometry) and the shadow map's.
     rhi::RenderPassRef scenePass() const;
