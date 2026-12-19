@@ -516,6 +516,32 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         std::lock_guard<std::mutex> lock(clampedMutex);
         clampedSeen.insert((uint64_t(std::min(a, b)) << 32) | uint64_t(std::max(a, b)));
     }
+    // G697 (watchLoads, contactLoads): steady pushes on watched bodies.
+    std::vector<uint32_t> loadWatch; // by body index: the body's id while it is watched, else kNoBody (written between steps)
+    float loadInvMassMost = 0.01f;   // 1 / setLoadMinMass: lighter bodies don't count
+    // A dynamic body touching a watched one, as a worker heard it this step: where, and the way it was pushed (onDyn).
+    struct LoadTouch {
+        uint32_t dyn = 0, other = 0;
+        JPH::Vec3 at = JPH::Vec3::sZero(), onDyn = JPH::Vec3::sZero();
+        uint32_t points = 1;
+    };
+    std::mutex loadMutex;
+    std::vector<LoadTouch> loadTouches; // this step's, from the workers
+    // A body that touched a watched one: its velocity before this step, and the loads it put on them last.
+    struct Toucher {
+        JPH::Vec3 before = JPH::Vec3::sZero();
+        bool hasBefore = false;
+        std::vector<ContactLoad> loads;
+    };
+    std::unordered_map<uint32_t, Toucher> touchers;
+    std::vector<uint8_t> toucherFlag; // by body index, read by the workers: every touch of these is noted, not only those on watched bodies
+    std::vector<ContactLoad> loadsNow; // what contactLoads() gives
+    bool loadWatched(const JPH::BodyID& id) const {
+        return id.GetIndex() < loadWatch.size() && loadWatch[id.GetIndex()] == id.GetIndexAndSequenceNumber();
+    }
+    void noteLoad(const JPH::Body& b1, const JPH::Body& b2, const JPH::ContactManifold& manifold);
+    void loadsBeforeStep();
+    void loadsAfterStep(float dt, int collisionSteps);
     double stepMs = 0.0;
     RigidWorld::StepParts stepParts;
     std::atomic<size_t> touching{ 0 }; // pairs the contact listener heard this step (StepParts::touchingPairs)
@@ -639,6 +665,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         notePressed(b1, b2, manifold);
         if (!held.empty()) noteHeld(b1, b2, manifold);
         noteClamped(b1, b2, manifold);
+        if (!loadWatch.empty()) noteLoad(b1, b2, manifold);
     }
 
     // Called from worker threads during step(): two bodies a joint lets pass through each other don't touch.
@@ -652,6 +679,7 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         touching.fetch_add(1, std::memory_order_relaxed);
         notePressed(b1, b2, manifold);
         if (!held.empty()) noteHeld(b1, b2, manifold);
+        if (!loadWatch.empty()) noteLoad(b1, b2, manifold);
         JPH::RVec3 p = manifold.GetWorldSpaceContactPointOn1(0);
         JPH::Vec3 rel = b2.GetPointVelocity(p) - b1.GetPointVelocity(p);
         float speed = std::fabs(rel.Dot(manifold.mWorldSpaceNormal));
@@ -2949,6 +2977,7 @@ void JoltWorld::step(float dt) {
             if ((v.bike || v.uprightLeft > 0.0f) && !v.parked) m->bikeBeforeStep(v, dt);
             else if (v.arcadeGrip > 0.0f && !v.parked) m->carBeforeStep(v, dt);
         if (m->timedJobs) m->timedJobs->beginStep();
+        if (!m->loadWatch.empty()) m->loadsBeforeStep();
         {
             // Settings::pushOutSpeed: a push round moves an overlapping touch point apart by Baumgarte times its depth, the
             // depth first cut to mMaxPenetrationDistance (Jolt: 0.2 x 0.2 m = 4 cm a round). Jolt solves a pair's touch
@@ -2971,6 +3000,7 @@ void JoltWorld::step(float dt) {
             }
         }
         m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
+        if (!m->loadWatch.empty()) m->loadsAfterStep(dt, collisionSteps);
         if (m->settings.pushOutSpeed > 0.0f) {
             // Pairs the cut has held for half a second in a row: the cut grows back toward Jolt's own (see clampedFor).
             bool held = false, deep = false;
@@ -3920,6 +3950,183 @@ void JoltWorld::resetHair(HairId id) {
 }
 HairStats JoltWorld::hairStats(HairId id) const { return m->cloth ? m->cloth->hairStats(id) : HairStats{}; }
 double JoltWorld::simulatedTime() const { return m->simulatedTime; }
+
+// ---- steady loads (G697): what rests on or leans on a watched body, and how hard
+
+// Any thread, during a step: a dynamic body (not watched itself, heavy enough) touching a watched one, or any touch of a
+// body that touched one last step (its other touches share its push: the ground under half a drum takes half).
+void JoltWorld::Impl::noteLoad(const JPH::Body& b1, const JPH::Body& b2, const JPH::ContactManifold& manifold) {
+    for (int side = 0; side < 2; ++side) {
+        const JPH::Body& d = side == 0 ? b1 : b2;
+        const JPH::Body& o = side == 0 ? b2 : b1;
+        if (!d.IsDynamic() || loadWatched(d.GetID())) continue;
+        const JPH::uint di = d.GetID().GetIndex();
+        const bool toucher = di < toucherFlag.size() && toucherFlag[di] != 0;
+        if (!toucher && !loadWatched(o.GetID())) continue;
+        if (d.GetMotionProperties()->GetInverseMass() > loadInvMassMost) continue; // too light to count
+        const JPH::uint n = std::max<JPH::uint>(1, static_cast<JPH::uint>(manifold.mRelativeContactPointsOn1.size()));
+        JPH::Vec3 at = JPH::Vec3::sZero();
+        for (JPH::uint i = 0; i < n && i < manifold.mRelativeContactPointsOn1.size(); ++i) at += JPH::Vec3(manifold.GetWorldSpaceContactPointOn1(i));
+        // Jolt's normal points from body 1 to body 2: body 2 is pushed along it, body 1 against it.
+        LoadTouch t;
+        t.dyn = d.GetID().GetIndexAndSequenceNumber();
+        t.other = o.GetID().GetIndexAndSequenceNumber();
+        t.at = at / float(n);
+        t.onDyn = side == 1 ? manifold.mWorldSpaceNormal : -manifold.mWorldSpaceNormal;
+        t.points = n;
+        std::lock_guard<std::mutex> lock(loadMutex);
+        loadTouches.push_back(t);
+    }
+}
+
+// Before a step: the velocity of every body that touched a watched one (its momentum change over the step is what held it).
+void JoltWorld::Impl::loadsBeforeStep() {
+    loadTouches.clear();
+    for (auto it = touchers.begin(); it != touchers.end();) {
+        const JPH::BodyID id(it->first);
+        const bool added = bodies().IsAdded(id);
+        if (added && isHeld(id)) { // held still (Settings::stillPartsRest): it lies as it lay, pushing as it did
+            it->second.hasBefore = false;
+            ++it;
+            continue;
+        }
+        if (!added || bodies().GetMotionType(id) != JPH::EMotionType::Dynamic) {
+            if (id.GetIndex() < toucherFlag.size()) toucherFlag[id.GetIndex()] = 0;
+            it = touchers.erase(it);
+            continue;
+        }
+        it->second.before = bodies().GetLinearVelocity(id);
+        it->second.hasBefore = true;
+        ++it;
+    }
+}
+
+// After a step: each toucher's push, shared among what it touched; the wheels of vehicles on watched bodies.
+void JoltWorld::Impl::loadsAfterStep(float dt, int collisionSteps) {
+    loadsNow.clear();
+    const float sub = dt / float(std::max(collisionSteps, 1)); // a wheel's lambdas are its last collision step's
+    const JPH::Vec3 g = system.GetGravity();
+    // The impulses a vehicle's wheels gave its body over the step (what is not a contact's), and the wheels' loads.
+    std::unordered_map<uint32_t, JPH::Vec3> wheelsGave;
+    for (const auto& [vid, v] : vehicles) {
+        if (v.parked || !v.constraint) continue;
+        JPH::Vec3 gave = JPH::Vec3::sZero();
+        for (const JPH::Wheel* w : v.constraint->GetWheels()) {
+            if (!w->HasContact()) continue;
+            // Jolt solves the wheel along minus the contact normal (and minus its tyre directions) with the vehicle as
+            // body 1: the vehicle gets +lambda along them, the ground the opposite.
+            const JPH::Vec3 on = w->GetSuspensionLambda() * w->GetContactNormal() + w->GetLongitudinalLambda() * w->GetContactLongitudinal() +
+                                 w->GetLateralLambda() * w->GetContactLateral();
+            gave += on * float(collisionSteps);
+            if (!loadWatched(w->GetContactBodyID())) continue;
+            ContactLoad l;
+            l.body = w->GetContactBodyID().GetIndexAndSequenceNumber();
+            l.by = v.body;
+            l.point = toG(JPH::Vec3(w->GetContactPosition()));
+            l.force = toG(-on / sub);
+            loadsNow.push_back(l);
+        }
+        wheelsGave[v.body] = gave;
+    }
+    // The workers' notes in a fixed order (whatever thread heard them first): the same loads every run.
+    std::sort(loadTouches.begin(), loadTouches.end(), [](const LoadTouch& a, const LoadTouch& b) {
+        if (a.dyn != b.dyn) return a.dyn < b.dyn;
+        if (a.other != b.other) return a.other < b.other;
+        for (int k = 0; k < 3; ++k)
+            if (a.at[k] != b.at[k]) return a.at[k] < b.at[k];
+        return a.points < b.points;
+    });
+    std::unordered_set<uint32_t> heard;
+    for (size_t i = 0; i < loadTouches.size();) {
+        size_t end = i;
+        bool onWatched = false;
+        while (end < loadTouches.size() && loadTouches[end].dyn == loadTouches[i].dyn) {
+            onWatched = onWatched || loadWatched(JPH::BodyID(loadTouches[end].other));
+            ++end;
+        }
+        const uint32_t dyn = loadTouches[i].dyn;
+        const JPH::BodyID id(dyn);
+        heard.insert(dyn);
+        auto found = touchers.find(dyn);
+        if (!onWatched) { // touches only others now: no longer pushing on a watched body
+            if (found != touchers.end()) {
+                if (id.GetIndex() < toucherFlag.size()) toucherFlag[id.GetIndex()] = 0;
+                touchers.erase(found);
+            }
+            i = end;
+            continue;
+        }
+        if (found == touchers.end()) { // new: counted from the next step (its velocity before that step is needed)
+            if (toucherFlag.size() <= id.GetIndex()) toucherFlag.resize(std::max<size_t>(id.GetIndex() + 1, loadWatch.size()), 0);
+            toucherFlag[id.GetIndex()] = 1;
+            touchers.emplace(dyn, Toucher{});
+            i = end;
+            continue;
+        }
+        Toucher& t = found->second;
+        if (t.hasBefore && bodies().IsAdded(id)) { // (held still, it keeps the loads it had)
+            t.loads.clear();
+            float invMass = 0.0f;
+            {
+                JPH::BodyLockRead lock(system.GetBodyLockInterface(), id);
+                if (lock.Succeeded() && lock.GetBody().IsDynamic()) invMass = lock.GetBody().GetMotionProperties()->GetInverseMass();
+            }
+            if (invMass > 0.0f) {
+                // What its contacts gave it: its momentum change less gravity's (and less its wheels').
+                JPH::Vec3 got = (bodies().GetLinearVelocity(id) - t.before - g * dt) / invMass;
+                if (const auto w = wheelsGave.find(dyn); w != wheelsGave.end()) got -= w->second;
+                const float size = got.Length();
+                if (size > 1e-6f) {
+                    const JPH::Vec3 way = got / size;
+                    float total = 0.0f;
+                    for (size_t k = i; k < end; ++k) total += float(loadTouches[k].points) * std::max(0.0f, loadTouches[k].onDyn.Dot(way));
+                    if (total > 0.0f)
+                        for (size_t k = i; k < end; ++k) {
+                            const LoadTouch& c = loadTouches[k];
+                            const float share = float(c.points) * std::max(0.0f, c.onDyn.Dot(way)) / total;
+                            if (share <= 0.0f || !loadWatched(JPH::BodyID(c.other))) continue;
+                            // What it pushed back with; one load for each manifold (a compound's parts each have their own),
+                            // so the push lands on the piece it is on.
+                            t.loads.push_back({ c.other, dyn, toG(c.at), toG(-got * (share / dt)) });
+                        }
+                }
+            }
+        }
+        loadsNow.insert(loadsNow.end(), t.loads.begin(), t.loads.end());
+        i = end;
+    }
+    // Touchers not heard this step: asleep where they lay keep their push; awake, they have left.
+    for (auto it = touchers.begin(); it != touchers.end();) {
+        if (heard.count(it->first)) {
+            ++it;
+            continue;
+        }
+        const JPH::BodyID id(it->first);
+        if (bodies().IsAdded(id) && (!bodies().IsActive(id) || isHeld(id))) {
+            for (const ContactLoad& l : it->second.loads)
+                if (loadWatched(JPH::BodyID(l.body))) loadsNow.push_back(l);
+            ++it;
+            continue;
+        }
+        if (id.GetIndex() < toucherFlag.size()) toucherFlag[id.GetIndex()] = 0;
+        it = touchers.erase(it);
+    }
+    loadTouches.clear();
+}
+
+void JoltWorld::watchLoads(BodyId body, bool on) {
+    const JPH::BodyID id(body);
+    if (body == kNoBody) return;
+    if (on && m->loadWatch.size() <= id.GetIndex()) m->loadWatch.resize(std::max<size_t>(id.GetIndex() + 1, m->settings.maxBodies), kNoBody);
+    if (id.GetIndex() >= m->loadWatch.size()) return;
+    if (on) m->loadWatch[id.GetIndex()] = body;
+    else if (m->loadWatch[id.GetIndex()] == body) m->loadWatch[id.GetIndex()] = kNoBody;
+    if (m->toucherFlag.size() < m->loadWatch.size()) m->toucherFlag.resize(m->loadWatch.size(), 0);
+}
+
+void JoltWorld::setLoadMinMass(float kg) { m->loadInvMassMost = kg > 0.0f ? 1.0f / kg : FLT_MAX; }
+
+std::vector<RigidWorld::ContactLoad> JoltWorld::contactLoads() const { return m->loadsNow; }
 
 std::vector<RigidWorld::Contact> JoltWorld::takeContacts() {
     std::vector<Contact> out;

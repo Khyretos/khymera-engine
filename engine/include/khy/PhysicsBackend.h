@@ -76,6 +76,8 @@ public:
     using CarrierLoad = RigidWorld::CarrierLoad;
     // RigidWorld's StepParts, the same type.
     using StepParts = RigidWorld::StepParts;
+    // RigidWorld's ContactLoad, the same type.
+    using ContactLoad = RigidWorld::ContactLoad;
     static constexpr BodyId kNoBody = RigidWorld::kNoBody;
     static constexpr float kHeightHole = RigidWorld::kHeightHole;
 
@@ -440,6 +442,12 @@ public:
     virtual double simulatedTime() const = 0;
     // RigidWorld::takeContacts: what it does is written there (khy/RigidWorld.h).
     virtual std::vector<Contact> takeContacts() = 0;
+    // RigidWorld::watchLoads: what it does is written there (khy/RigidWorld.h).
+    virtual void watchLoads(BodyId body, bool on) = 0;
+    // RigidWorld::setLoadMinMass: what it does is written there (khy/RigidWorld.h).
+    virtual void setLoadMinMass(float kg) = 0;
+    // RigidWorld::contactLoads: what it does is written there (khy/RigidWorld.h).
+    virtual std::vector<ContactLoad> contactLoads() const = 0;
 };
 
 // Backends by name. "jolt" is registered when the build has it; a second backend registers itself from its own file's
@@ -635,6 +643,9 @@ inline auto RigidWorld::lastStepMs() const -> double { return m->lastStepMs(); }
 inline auto RigidWorld::lastStepParts() const -> StepParts { return m->lastStepParts(); }
 inline auto RigidWorld::simulatedTime() const -> double { return m->simulatedTime(); }
 inline auto RigidWorld::takeContacts() -> std::vector<Contact> { return m->takeContacts(); }
+inline auto RigidWorld::watchLoads(BodyId body, bool on) -> void { return m->watchLoads(body, on); }
+inline auto RigidWorld::setLoadMinMass(float kg) -> void { return m->setLoadMinMass(kg); }
+inline auto RigidWorld::contactLoads() const -> std::vector<ContactLoad> { return m->contactLoads(); }
 inline const char* RigidWorld::backendName() const { return m->backendName(); }
 
 } // namespace khy

@@ -1283,6 +1283,16 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_pushboolean(L, m_rigid.supportedSleep ? 1 : 0);
         return 1;
     });
+    // breakable.steadyLoads([kg]) -> kg, pieces, most: G697, bodies at least kg heavy resting on or leaning on a structure's
+    // fixed pieces push on them as long as they touch (RigidBreakables::sustainedLoadMass; 0 off, default 100; for pieces
+    // made after it is set), and after the last step how many pieces were pushed and the largest push (N).
+    vm.registerFunction("breakable", "steadyLoads", [this](lua_State* L) {
+        if (lua_isnumber(L, 1)) m_rigid.sustainedLoadMass = std::max(0.0f, float(lua_tonumber(L, 1)));
+        lua_pushnumber(L, lua_Number(m_rigid.sustainedLoadMass));
+        lua_pushinteger(L, lua_Integer(m_rigid.sustainedLoadsLastStep()));
+        lua_pushnumber(L, lua_Number(m_rigid.sustainedLoadMostLastStep()));
+        return 3;
+    });
     // breakable.hanging() -> now, woken: sleeping loose pieces with nothing under them now (every piece checked; for logs
     // and tests), and how many supportedSleep has woken so far.
     vm.registerFunction("breakable", "hanging", [this](lua_State* L) {

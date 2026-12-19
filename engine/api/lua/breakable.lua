@@ -289,6 +289,13 @@ function breakable.slowestHit(id, mps) end
 ---@return number total m^3 it was made with
 function breakable.standing(id) end
 
+--- G697. A body at least kg heavy (default 100) resting on or leaning on a structural breakable's fixed pieces pushes on them as long as it touches, with what holds it up (a vehicle's wheels, any other body's contacts), and the weight solve carries that like the pieces' own weight: a bond gives when weight + push beats it. 0 turns it off. Set it before the breakable is made: its pieces are watched then. KHY_CONTACT_LOADS=0 turns it off too.
+---@param kg number omit to only read
+---@return number kg the value now
+---@return integer pieces pieces pushed after the last step
+---@return number most the largest push on one piece after the last step (N)
+function breakable.steadyLoads(kg) end
+
 --- The worst load over limit of any joint still standing (0 for a breakable that doesn't carry weight).
 ---@param id Handle From breakable.structure
 ---@return number ratio 0 .. 1, at 1 it gives

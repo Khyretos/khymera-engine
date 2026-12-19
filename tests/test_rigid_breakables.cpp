@@ -2145,3 +2145,71 @@ TEST(RigidBreakables, AWreckIsAtRestOnlyWhenNoPieceOfItIsAwake) {
     EXPECT_EQ(br.awakeBodies(id), 0u) << "put to sleep where it is: at rest";
     EXPECT_EQ(br.awakeBodies(id + 1000), 0u) << "no such breakable: nothing awake";
 }
+
+// G697: an 8 t block set down gently on a wooden beam (no hit: it comes down at 0.3 m/s) breaks the beam under its
+// weight once steady loads count (RigidBreakables::sustainedLoadMass, RigidWorld::contactLoads); without them the solve
+// carries only the beam's own 70 kg and it stands under the block.
+TEST(RigidBreakables, AHeavyBlockRestingOnABeamBreaksItOnceSteadyLoadsCount) {
+    auto run = [](bool loads, size_t& pushed, float& most) {
+        std::vector<khy::StructurePart> parts;
+        auto add = [&](glm::vec3 centre, glm::vec3 size, bool anchor, uint32_t seed, float chunk) {
+            khy::StructurePart p;
+            p.centre = centre;
+            p.size = size;
+            p.anchor = anchor;
+            p.seed = seed;
+            p.chunk = chunk;
+            p.grainAxis = 0;
+            parts.push_back(p);
+        };
+        add(glm::vec3(-1.4f, 0.5f, 0.0f), glm::vec3(0.2f, 1.0f, 0.2f), true, 1, 0.0f); // two posts, held
+        add(glm::vec3(1.4f, 0.5f, 0.0f), glm::vec3(0.2f, 1.0f, 0.2f), true, 2, 0.0f);
+        add(glm::vec3(0.0f, 1.1f, 0.0f), glm::vec3(3.0f, 0.2f, 0.2f), false, 3, 0.3f); // the beam across, in pieces
+        std::vector<khy::RigidFracture::Material> mats(1);
+        EXPECT_TRUE(khy::structureMaterial("wood", mats[0]));
+        khy::StructureOptions so;
+        so.exact = true;
+        khy::RigidWorld w(single());
+        ground(w);
+        khy::ScriptBreakables sb(w);
+        sb.rigid().sustainedLoadMass = loads ? 100.0f : 0.0f;
+        khy::RigidBreakables::Options o;
+        o.structural = true;
+        o.armAfterSeconds = 0.5f;
+        o.anchorBottom = -1.0f; // only the posts hold
+        o.minHitSpeed = 3.0f;   // setting the block down is no hit
+        const auto id = sb.makeStructure(khy::makeStructure(parts, mats, so), glm::vec3(0.0f), o, {}, "test");
+        EXPECT_NE(id, 0u);
+        auto step = [&](int n) {
+            for (int i = 0; i < n; ++i) {
+                w.step(1.0f / 60.0f);
+                sb.update(1.0f / 60.0f, w.takeContacts());
+                pushed = std::max(pushed, sb.rigid().sustainedLoadsLastStep());
+                most = std::max(most, sb.rigid().sustainedLoadMostLastStep());
+            }
+        };
+        step(60);
+        const size_t before = sb.rigid().fracture(id)->brokenCount();
+        EXPECT_EQ(before, 0u) << "the beam carries itself";
+        khy::RigidWorld::BodyDesc block;
+        block.shape = khy::RigidWorld::Shape::Box;
+        block.halfExtents = glm::vec3(0.3f, 0.3f, 0.3f);
+        block.position = glm::vec3(0.0f, 1.2f + 0.3f + 0.005f, 0.0f); // 5 mm over the beam's top
+        block.mass = 8000.0f;
+        w.add(block);
+        step(240);
+        return sb.rigid().fracture(id)->brokenCount() - before;
+    };
+    size_t pushedOn = 0, pushedOff = 0;
+    float mostOn = 0.0f, mostOff = 0.0f;
+    const size_t on = run(true, pushedOn, mostOn), off = run(false, pushedOff, mostOff);
+    std::printf("[ steady loads ] with: %zu bonds broke, %zu pieces pushed, most %.1f kN; without: %zu, %zu, %.1f kN\n", on, pushedOn, mostOn / 1000.0f, off,
+                pushedOff, mostOff / 1000.0f);
+    EXPECT_EQ(off, 0u) << "without steady loads the beam stands under the block";
+    EXPECT_EQ(pushedOff, 0u);
+    EXPECT_GT(pushedOn, 0u) << "the block pushes on the beam";
+    const float weight = 8000.0f * 9.81f;
+    EXPECT_GT(mostOn, 0.25f * weight) << "with its weight, on one piece or shared by the two it stands on";
+    EXPECT_LT(mostOn, 1.35f * weight);
+    EXPECT_GT(on, 0u) << "and the beam gives under it";
+}

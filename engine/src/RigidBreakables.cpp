@@ -166,7 +166,9 @@ RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::ve
         else if (mixed && o.options.minPieceMass > 0.0f) mass = std::max(std::round(mass * 100.0f) / 100.0f, o.options.minPieceMass);
         if (mixed || tooLight) d.mass = std::max(mass, 1e-3f);
     }
-    return m_world.add(d);
+    const BodyId b = m_world.add(d);
+    if (fixed && o.options.structural && b != RigidWorld::kNoBody && sustainedLoadsOn()) m_world.watchLoads(b, true); // G697
+    return b;
 }
 
 void RigidBreakables::prepareHulls(const Object& o, const std::vector<uint32_t>& chunks) {
@@ -1148,6 +1150,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     m_stressBreaks = 0;
     m_stressIterations = 0;
     Stopwatch sw;
+    gatherLoads(dt);
     {
         // Taking turns: start after the object that went first last step, so a big one can't keep the rest waiting.
         size_t work = stressWorkPerStep > 0 ? stressWorkPerStep : std::numeric_limits<size_t>::max();
@@ -1182,6 +1185,94 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     trimDebris();
     findDebrisHits();
     laps.lap(zDebris);
+}
+
+bool RigidBreakables::sustainedLoadsOn() const {
+    static const bool off = [] {
+        const char* v = std::getenv("KHY_CONTACT_LOADS");
+        return v && v[0] == '0';
+    }();
+    return sustainedLoadMass > 0.0f && !off;
+}
+
+void RigidBreakables::gatherLoads(float dt) {
+    KHY_PROFILE_SCOPE("RigidBreakables.loads");
+    m_loadsNow = 0;
+    m_loadMost = 0.0f;
+    if (!sustainedLoadsOn()) return;
+    m_world.setLoadMinMass(sustainedLoadMass);
+    // What the world reports now, by object and weight-solve node, turned into the object's space (its fixed pieces
+    // never turn, so their frame is the solver's). Each push goes to the piece's chunk nearest where it touches.
+    std::map<ObjectId, std::vector<glm::vec3>> target;
+    size_t touches = 0;
+    for (const RigidWorld::ContactLoad& l : m_world.contactLoads()) {
+        const auto own = m_owner.find(l.body);
+        if (own == m_owner.end()) continue;
+        const auto it = m_objects.find(own->second);
+        if (it == m_objects.end()) continue;
+        Object& o = it->second;
+        if (!o.options.structural || o.follower || o.age < o.options.armAfterSeconds) continue;
+        const Piece* piece = nullptr;
+        for (const Piece& p : o.bodies)
+            if (p.body == l.body && p.fixed) piece = &p;
+        if (!piece || piece->chunks.empty()) continue;
+        const glm::mat4 inv = glm::inverse(m_world.transform(l.body));
+        const glm::vec3 local = glm::vec3(inv * glm::vec4(l.point, 1.0f));
+        uint32_t nearest = piece->chunks.front();
+        float best = std::numeric_limits<float>::max();
+        for (uint32_t c : piece->chunks) {
+            const glm::vec3 d = o.fracture.chunks[c].centre - local;
+            if (glm::dot(d, d) < best) {
+                best = glm::dot(d, d);
+                nearest = c;
+            }
+        }
+        const bool cut = o.fracture.chunks.size() > o.roots;
+        const uint32_t node = cut ? o.rootOf[nearest] : nearest;
+        std::vector<glm::vec3>& t = target[own->second];
+        if (t.empty()) t.assign(o.stress.nodes.size(), glm::vec3(0.0f));
+        if (node < t.size()) t[node] += glm::mat3(inv) * l.force;
+        ++touches;
+    }
+    const float ease = sustainedLoadEase > 0.0f ? std::min(1.0f, dt / sustainedLoadEase) : 1.0f;
+    for (auto& [id, o] : m_objects) {
+        if (!o.options.structural) continue;
+        const auto t = target.find(id);
+        if (t == target.end() && o.stress.loads.empty()) continue;
+        std::vector<glm::vec3>& now = o.stress.loads;
+        const size_t n = o.stress.nodes.size();
+        now.resize(n, glm::vec3(0.0f));
+        o.loadsSolved.resize(n, glm::vec3(0.0f));
+        float changed = 0.0f;
+        bool any = false;
+        for (size_t i = 0; i < n; ++i) {
+            const glm::vec3 want = t != target.end() && i < t->second.size() ? t->second[i] : glm::vec3(0.0f);
+            now[i] += (want - now[i]) * ease;
+            if (glm::dot(now[i], now[i]) < 1.0f) now[i] = glm::vec3(0.0f); // under 1 N: gone
+            const float size = glm::length(now[i]);
+            if (size > 0.0f) {
+                any = true;
+                ++m_loadsNow;
+                m_loadMost = std::max(m_loadMost, size);
+            }
+            changed = std::max(changed, glm::length(now[i] - o.loadsSolved[i]));
+        }
+        // A solve under way keeps the loads it started with (StressSolver::loadsChanged): the next one takes these.
+        if (changed > sustainedLoadStep && !o.stressPending) {
+            o.loadsSolved = now;
+            o.stress.loadsChanged();
+            o.stressPending = true;
+            o.stressHeldAt = SIZE_MAX; // asleep (sleep()): a new push wakes it
+        }
+        if (!any && !o.stressPending) { // nothing on it any more, and the last solve had that too
+            now.clear();
+            o.loadsSolved.clear();
+        }
+    }
+    if (blastLog() && m_loadsNow > 0 && m_time - m_loadLogAt >= 1.0) {
+        m_loadLogAt = m_time;
+        log::get("Breakables")->info("steady loads at {:.3f} s: {} piece(s) pushed by {} touch(es), the most {:.1f} kN", m_time, m_loadsNow, touches, m_loadMost / 1000.0f);
+    }
 }
 
 std::vector<RigidBreakables::Flying> RigidBreakables::flying(float minSpeed, bool resting) const {

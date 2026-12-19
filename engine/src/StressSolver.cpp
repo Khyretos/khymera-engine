@@ -112,6 +112,11 @@ void StressSolver::prepare() {
     }
 }
 
+void StressSolver::loadsChanged() {
+    m_resume = false;
+    m_nresume = false;
+}
+
 void StressSolver::resetForces() {
     m_resume = false;
     m_nresume = false;
@@ -215,8 +220,8 @@ StressSolver::Result StressSolver::solve(int maxIterations, float tolerance) {
         for (size_t k = 0; k < bonds.size(); ++k) {
             if (!m_prep[k].active) continue;
             const Bond& b = bonds[k];
-            const glm::vec3 va = nodes[b.a].anchor ? glm::vec3(0.0f) : gravity;
-            const glm::vec3 vb = nodes[b.b].anchor ? glm::vec3(0.0f) : gravity;
+            const glm::vec3 va = nodes[b.a].anchor ? glm::vec3(0.0f) : gravity + loadOf(b.a) * m_invMass[b.a];
+            const glm::vec3 vb = nodes[b.b].anchor ? glm::vec3(0.0f) : gravity + loadOf(b.b) * m_invMass[b.b];
             m_rhs[2 * k] = -(vb - va);
             m_x[2 * k] = warmStart ? b.force : glm::vec3(0.0f);
             m_x[2 * k + 1] = warmStart ? b.torque : glm::vec3(0.0f);
@@ -545,7 +550,7 @@ StressSolver::Result StressSolver::solveNodes(int maxIterations, float tolerance
         // The load: each free node's weight (one second of gravity's momentum), which the sag u takes: K u = F.
         m_nf.assign(m, glm::vec3(0.0f));
         for (size_t i = 0; i < n; ++i)
-            if (m_free[i]) m_nf[2 * i] = gravity / m_invMass[i];
+            if (m_free[i]) m_nf[2 * i] = gravity / m_invMass[i] + loadOf(i);
         applyNodes(m_u, m_nap);
         for (size_t i = 0; i < m; ++i) m_nr[i] = m_nf[i] - m_nap[i];
         res.residual = residualOf(m_nr);

@@ -233,6 +233,35 @@ tests/test_structures.cpp.
 The melt demo's block carries its weight the same way, voxel bricks for
 pieces (demos/melt_demo/README.md "Carrying its weight").
 
+### What rests on it and leans on it (G697)
+
+Hits are not the only outside loads: a body at least
+`RigidBreakables::sustainedLoadMass` kg heavy (default 100; Lua
+`breakable.steadyLoads(kg)`, 0 off) that rests on or leans on a structure's
+fixed pieces pushes on them for as long as it touches. The physics world
+reports the push (`RigidWorld::watchLoads` / `contactLoads`): a vehicle's
+wheel on a piece gives its own impulses (Jolt's suspension and tyre lambdas);
+any other dynamic body gives its contact impulses, worked out from its change
+of momentum over the step less gravity's (and less its wheels'), shared among
+what it touches by how much each faces the push, so a drum half on the
+ground puts half its weight on the floor. A body asleep on a piece keeps
+pushing. Each push goes to the chunk of the piece nearest where it touches,
+eases in over `sustainedLoadEase` (0.15 s) and enters the weight solve as an
+external load (`StressSolver::loads`, carried like the piece's own weight);
+a change over `sustainedLoadStep` (500 N) starts a new solve once the one
+under way is done. A bond gives when weight + push beats it: an 8 t roller
+drum standing on a wooden floor breaks it without a blast
+(tests/test_rigid_breakables.cpp
+`AHeavyBlockRestingOnABeamBreaksItOnceSteadyLoadsCount`).
+
+Cost: one load per touching body per step, inside the existing solve; the
+bodies touching a watched piece have every touch noted in the contact
+callbacks (profile zones `RigidBreakables.loads`, stress solve as before).
+Characters (Jolt's CharacterVirtual) are not bodies and push nothing here.
+A body held by joints counts the joints' pull as contact push [theory].
+`KHY_CONTACT_LOADS=0` turns it off (the before for A/B runs); with
+`KHY_BLAST_LOG=1` a "steady loads" line once a simulated second.
+
 ### Coming to rest
 
 A heap of hull pieces does not stop by itself: after an implosion, 50

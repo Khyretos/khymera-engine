@@ -745,6 +745,21 @@ public:
     // (0.01%) solve does, the house and the whole outer-wall cascade, with 17 steps over 6 ms (the bond form at 1%: 312).
     // Looser stops sooner but moves when the breaks land, and a cascade follows them; smaller is more exact and slower.
     float stressTolerance = 3e-4f;
+    // G697: steady pushes count, not only hits and the structure's own weight. A body at least this heavy (kg) resting on
+    // or leaning on a fixed piece of a structural object pushes on it as long as it touches, with what Jolt holds it up
+    // with (RigidWorld::contactLoads: a vehicle's wheel impulses, any other body's contact impulses), carried by the
+    // weight solve like the piece's own weight: an 8 t roller drum standing on a wooden floor, a truck leaning on a wall.
+    // A bond gives when weight + push beats it. 0: off (as before). Set before add(): the pieces made then are watched.
+    // KHY_CONTACT_LOADS=0 turns it off too (the before for A/B runs).
+    float sustainedLoadMass = 100.0f;
+    // s for a piece's push to reach what the world reports now (a bounce that comes and goes in a frame does little).
+    float sustainedLoadEase = 0.15f;
+    // N: pushes that changed less than this since the last weight solve start none of their own.
+    float sustainedLoadStep = 500.0f;
+    // Pieces (weight-solve nodes) under a steady push after the last step, and the largest push (N).
+    size_t sustainedLoadsLastStep() const { return m_loadsNow; }
+    // The largest steady push on one piece after the last step (N).
+    float sustainedLoadMostLastStep() const { return m_loadMost; }
 
 private:
     // One body of an object: its chunks, when it was made, and its rest state.
@@ -788,6 +803,9 @@ private:
         // breaks again (a hit): a wreck frozen mid-settle would otherwise keep giving under its own weight (KD 2026-11-30:
         // 383 -> 393 pieces in the 3 s after the meteorite house was put to sleep).
         size_t stressHeldAt = SIZE_MAX;
+        // G697: the steady pushes (by weight-solve node, object space) as the last weight solve started with them; the
+        // pushes now are in stress.loads.
+        std::vector<glm::vec3> loadsSolved;
         float strengthScale = 1.0f;
         // Options::landingCrush: each piece's velocity last step (y = NaN: not moving), by piece so a
         // body split by the very hit it lands with still knows how fast it came down.
@@ -847,6 +865,10 @@ private:
         const std::pair<glm::vec3, glm::vec3>& boxOf(uint32_t chunk);
     };
     void settle(float dt); // Options::settleAfter: the rubble put to sleep once it has slowed
+    // G697: the world's steady pushes on fixed pieces into the weight solvers' loads (sustainedLoadMass).
+    void gatherLoads(float dt);
+    // sustainedLoadMass > 0 and not KHY_CONTACT_LOADS=0.
+    bool sustainedLoadsOn() const;
     void restPieces(float dt); // restAfter: slow loose pieces made still one by one
     void removeFallen();       // removeBelow
     void solidifyRubble(float dt); // Options::solidAfter: rubble at rest becomes solid
@@ -937,6 +959,9 @@ private:
     std::vector<glm::vec3> m_dust;
     float m_dustVolume = 0.0f;
     double m_stressMs = 0.0;
+    size_t m_loadsNow = 0;  // sustainedLoadsLastStep
+    float m_loadMost = 0.0f; // sustainedLoadMostLastStep
+    double m_loadLogAt = 0.0; // KHY_BLAST_LOG: m_time of the last steady-loads line
     int m_stressIterations = 0;
 };
 

@@ -195,6 +195,9 @@ public:
     StepParts lastStepParts() const override;
     double simulatedTime() const override;
     std::vector<Contact> takeContacts() override;
+    void watchLoads(BodyId body, bool on) override;
+    void setLoadMinMass(float kg) override;
+    std::vector<ContactLoad> contactLoads() const override;
 
     struct Impl;
 

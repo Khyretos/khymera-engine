@@ -977,6 +977,24 @@ public:
     // Contacts since the last call.
     std::vector<Contact> takeContacts();
 
+    // G697: a steady push on a watched body (watchLoads): something resting on it or leaning on it, with what holds that
+    // up. A vehicle's wheel on it: the wheel's own impulses (Jolt's suspension and tyre lambdas). Any other dynamic body:
+    // its contact impulses, from its change of momentum over the step less gravity (and less its wheels'), shared among
+    // the bodies it touches by how much each faces the push. A body that touched a watched one last step counts; one
+    // asleep on it keeps the push it had.
+    struct ContactLoad {
+        BodyId body = kNoBody;  // the watched body pushed
+        BodyId by = kNoBody;    // the body pushing on it
+        glm::vec3 point{0.0f};  // where, world
+        glm::vec3 force{0.0f};  // N on `body`, world, over the last step
+    };
+    // Watch (on) a body's steady loads, or stop. For the bodies that hold others up: a structure's fixed pieces.
+    void watchLoads(BodyId body, bool on);
+    // Only bodies at least this heavy (kg) count as pushing on a watched one (0: any; default 100).
+    void setLoadMinMass(float kg);
+    // The loads on watched bodies as the last step left them.
+    std::vector<ContactLoad> contactLoads() const;
+
     // Which physics backend this world runs on ("jolt"): see khy/PhysicsBackend.h.
     const char* backendName() const;
 

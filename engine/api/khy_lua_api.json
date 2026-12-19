@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1326,
-  "documented": 1315,
+  "functions": 1327,
+  "documented": 1316,
   "draft": 0,
   "missing": 11
  },
@@ -4691,7 +4691,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1310",
+      "engine/src/ScriptBreakables.cpp:1320",
       "engine/src/modules/ScriptBindings.cpp:2112"
      ],
      "stability": "stable",
@@ -5039,7 +5039,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1388",
+      "engine/src/ScriptBreakables.cpp:1398",
       "engine/src/modules/ScriptBindings.cpp:2073"
      ],
      "stability": "stable",
@@ -5143,7 +5143,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1430",
+      "engine/src/ScriptBreakables.cpp:1440",
       "engine/src/modules/ScriptBindings.cpp:2127"
      ],
      "stability": "experimental",
@@ -5204,7 +5204,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1288"
+      "engine/src/ScriptBreakables.cpp:1298"
      ],
      "stability": "experimental",
      "examples": [
@@ -5260,7 +5260,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1356",
+      "engine/src/ScriptBreakables.cpp:1366",
       "engine/src/modules/ScriptBindings.cpp:2023"
      ],
      "stability": "stable",
@@ -6310,7 +6310,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/ScriptBreakables.cpp:1295"
+      "engine/src/ScriptBreakables.cpp:1305"
      ],
      "stability": "experimental",
      "example": "local left, all = breakable.standing(base)\nhud.text(\"base\", string.format(\"%d%% standing\", math.floor(100 * left / all)))\n",
@@ -6343,6 +6343,43 @@
        "line": 51
       }
      ]
+    },
+    {
+     "id": "lua:breakable.steadyLoads",
+     "name": "steadyLoads",
+     "qualified": "breakable.steadyLoads",
+     "signature": "breakable.steadyLoads(kg) -> kg, pieces, most",
+     "tip": "Heavy bodies resting or leaning on a structure push on it while they touch (kg, 0 off).",
+     "doc": "G697. A body at least kg heavy (default 100) resting on or leaning on a structural breakable's fixed pieces pushes on them as long as it touches, with what holds it up (a vehicle's wheels, any other body's contacts), and the weight solve carries that like the pieces' own weight: a bond gives when weight + push beats it. 0 turns it off. Set it before the breakable is made: its pieces are watched then. KHY_CONTACT_LOADS=0 turns it off too.\n",
+     "params": [
+      {
+       "name": "kg",
+       "type": "number",
+       "doc": "omit to only read"
+      }
+     ],
+     "returns": [
+      {
+       "name": "kg",
+       "type": "number",
+       "doc": "the value now"
+      },
+      {
+       "name": "pieces",
+       "type": "integer",
+       "doc": "pieces pushed after the last step"
+      },
+      {
+       "name": "most",
+       "type": "number",
+       "doc": "the largest push on one piece after the last step (N)"
+      }
+     ],
+     "side": "both",
+     "sources": [
+      "engine/src/ScriptBreakables.cpp:1289"
+     ],
+     "stability": "experimental"
     },
     {
      "id": "lua:breakable.stress",

@@ -87,6 +87,10 @@ public:
     std::vector<Node> nodes;
     std::vector<Bond> bonds;
     glm::vec3 gravity{0.0f, -9.81f, 0.0f};
+    // G697: a steady push from outside on each node (N, in the nodes' space; by node, empty or shorter = none): weight
+    // resting on a piece, a vehicle leaning on it. Carried like the node's own weight. After changing them on a solver
+    // that was prepared, call loadsChanged().
+    std::vector<glm::vec3> loads;
     // Start a new solve from the bonds' last forces. Off by default: a
     // redundant structure can carry its weight many ways, and forces left
     // from before a change (a slab that has since fallen off) keep loads
@@ -119,6 +123,8 @@ public:
     Result solve(int maxIterations, float tolerance = 2e-3f);
     // Forgets every force (a fresh solve from nothing).
     void resetForces();
+    // The loads changed: the next solve() starts again from the moves (or forces) it has got to, with the new loads.
+    void loadsChanged();
 
     // The load on a bond.
     Load load(uint32_t bond) const;
@@ -155,6 +161,8 @@ private:
     void prepareNodes();
     // The regions for coarseRegions and their rigid-block stiffness, factored (Cholesky).
     void prepareCoarse();
+    // loads[i], or none.
+    glm::vec3 loadOf(size_t i) const { return i < loads.size() ? loads[i] : glm::vec3(0.0f); }
     std::vector<Prepared> m_prep;
     std::vector<uint8_t> m_free;                     // node form: a node that moves (not an anchor, reaches one)
     std::vector<std::array<double, 36>> m_blockInv;  // node form: each free node's 6x6 block of K, inverted (preconditioner)

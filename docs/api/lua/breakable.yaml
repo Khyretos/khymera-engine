@@ -596,6 +596,26 @@ functions:
     doc: 'the value now'
   source: engine/src/ScriptBreakables.cpp
   stability: experimental
+- name: steadyLoads
+  tip: 'Heavy bodies resting or leaning on a structure push on it while they touch (kg, 0 off).'
+  doc: |
+    G697. A body at least kg heavy (default 100) resting on or leaning on a structural breakable's fixed pieces pushes on them as long as it touches, with what holds it up (a vehicle's wheels, any other body's contacts), and the weight solve carries that like the pieces' own weight: a bond gives when weight + push beats it. 0 turns it off. Set it before the breakable is made: its pieces are watched then. KHY_CONTACT_LOADS=0 turns it off too.
+  params:
+  - name: kg
+    type: number
+    doc: 'omit to only read'
+  returns:
+  - name: kg
+    type: number
+    doc: 'the value now'
+  - name: pieces
+    type: integer
+    doc: 'pieces pushed after the last step'
+  - name: most
+    type: number
+    doc: 'the largest push on one piece after the last step (N)'
+  source: engine/src/ScriptBreakables.cpp
+  stability: experimental
 - name: hanging
   tip: 'Sleeping loose pieces with nothing under them now, and how many were woken.'
   doc: |
