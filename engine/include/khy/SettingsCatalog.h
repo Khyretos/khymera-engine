@@ -33,6 +33,7 @@ bool settingsTabFromName(std::string_view name, SettingsTab& out);
 // machine can't run and says why, as Unity, Godot and Unreal hide or grey a quality option the hardware lacks).
 // Credit: see engine/src/SettingsReference.cpp.
 struct SettingNeed {
+    // GPU features a setting needs (flags): ray queries, software rays, variable shading rate.
     enum Gpu : uint8_t { None = 0, RayQuery = 1, SoftwareRays = 2, ShadingRate = 4 };
     uint8_t gpu = None;      // all of these (Gpu flags)
     unsigned cpuThreads = 0; // at least this many processor threads (0: any)
@@ -90,7 +91,7 @@ struct SettingInfo {
 
 // The whole list, in the menu's order (tab by tab, heading by heading).
 const std::vector<SettingInfo>& settingsCatalog();
-const SettingInfo* findSetting(std::string_view key);
+const SettingInfo* findSetting(std::string_view key); // the setting with this key, or null
 // True for a setting that only means something on a desktop (window mode, monitor, resolution, VSync): the phone's menu leaves it out.
 bool desktopOnlySetting(std::string_view key);
 // Why this machine can't use the setting ("" when it can): "Vulkan only", "Needs ray tracing hardware", ...
@@ -106,7 +107,7 @@ std::string settingsReferenceMarkdown();
 // ("fsr2", "1920x1080"). Setting it back clamps numbers into range; false (and `why`) for a value
 // the setting can't take.
 std::string settingValue(const SettingInfo& info, const EngineSettings& s);
-bool setSettingValue(const SettingInfo& info, EngineSettings& s, const std::string& value, std::string* why = nullptr);
+bool setSettingValue(const SettingInfo& info, EngineSettings& s, const std::string& value, std::string* why = nullptr); // the other way, as above
 
 // One press for the look: each preset sets the costly graphics settings together (shadows,
 // anti-aliasing, light, detail, textures, clouds, render scale). High is the engine's default;
@@ -136,7 +137,7 @@ int matchingQualityPreset(const EngineSettings& s);
 
 // The frame caps the menu offers (0 = off) and the nearest one to a cap.
 const std::vector<int>& frameCapChoices();
-int nearestFrameCap(float fps);
+int nearestFrameCap(float fps); // the offered cap nearest `fps`
 
 // "1920x1080" -> 1920, 1080; false for anything else. "auto" is no size (0 x 0).
 [[nodiscard]] bool parseResolution(std::string_view text, int& width, int& height);

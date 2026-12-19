@@ -56,7 +56,7 @@ public:
     // The version write() stamps (1 by default). Raise it when the shape of
     // what the game saves changes.
     void setVersion(uint32_t version) { m_version = version ? version : 1; }
-    uint32_t version() const { return m_version; }
+    uint32_t version() const { return m_version; } // the version write() stamps now
 
     // Writes `data` to `slot` (1-64 characters: letters, digits, space _ - .),
     // replacing what was there. False with a reason: a bad name, too much
@@ -68,8 +68,8 @@ public:
     [[nodiscard]] std::optional<SaveFile> read(const std::string& slot, std::string* error = nullptr);
     // Every slot's info, newest first (damaged ones are left out).
     std::vector<SaveInfo> list();
-    bool remove(const std::string& slot, std::string* error = nullptr);
-    bool exists(const std::string& slot);
+    bool remove(const std::string& slot, std::string* error = nullptr); // the slot and its info gone (onRemoved called)
+    bool exists(const std::string& slot); // the slot holds a save
 
     // The cloud hook. onWritten gets the slot's whole file after each write
     // (upload it as it is); onRemoved the slot's name after a remove.
@@ -81,20 +81,20 @@ public:
     // A file from elsewhere (a download): kept in its slot when it is intact
     // and saved later than what the slot holds (or the slot is empty).
     enum class Import : uint8_t { Taken, Older, Damaged, Failed };
-    Import importFile(const std::string& file, std::string* error = nullptr);
+    Import importFile(const std::string& file, std::string* error = nullptr); // Taken, or why not (`error` says more)
 
     // The file format, for tests and tools.
     static std::string encode(const SaveInfo& info, const std::string& data);
-    [[nodiscard]] static std::optional<SaveFile> decode(const std::string& file, std::string* error = nullptr);
-    static bool validSlot(const std::string& slot);
-    static uint32_t crc32(const void* data, size_t size);
+    [[nodiscard]] static std::optional<SaveFile> decode(const std::string& file, std::string* error = nullptr); // nothing when it is not intact
+    static bool validSlot(const std::string& slot); // 1-64 letters, digits, spaces, _ - or ., not starting or ending with a space
+    static uint32_t crc32(const void* data, size_t size); // the checksum the file ends with (CRC-32, 0xEDB88320)
 
     // The clock write() stamps with (milliseconds since 1970); tests set it.
     std::function<int64_t()> now;
 
 private:
-    std::string key(const std::string& slot) const { return "slot." + slot; }
-    bool fail(std::string* error, std::string message) const;
+    std::string key(const std::string& slot) const { return "slot." + slot; } // the store key of a slot's file
+    bool fail(std::string* error, std::string message) const; // sets *error, returns false
 
     storage::Store& m_store;
     std::string m_collection;

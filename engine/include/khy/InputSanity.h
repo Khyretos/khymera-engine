@@ -61,8 +61,8 @@ struct InputSanitySettings {
 
 // Spots input no human makes: too fast, too steady or macros.
 class InputSanity {
-// What it found: impossible rate, turbo, macro, steady axis and so on.
 public:
+    // What it found: impossible rate, turbo, macro, steady axis and so on.
     enum class Kind : uint8_t { ImpossibleRate, Turbo, Macro, SteadyAxis, InhumanReaction, BadValue, Count };
 
     // One finding: its kind and which control.
@@ -87,8 +87,8 @@ public:
     void update(double time);
 
     const std::deque<Finding>& findings() const { return m_findings; } // newest last, at most 64
-    size_t count(Kind kind) const { return m_counts[static_cast<size_t>(kind)]; }
-    size_t total() const;
+    size_t count(Kind kind) const { return m_counts[static_cast<size_t>(kind)]; } // findings of one kind so far
+    size_t total() const;                                                        // findings of every kind so far
     // 0 (nothing seen) .. 1 (strong evidence), from the findings so far.
     float suspicion() const;
     void reset();
@@ -97,6 +97,7 @@ public:
     std::function<void(const Finding&)> onFinding; // each new finding, as it happens
 
 private:
+    // One button's recent presses.
     struct Button {
         std::deque<double> presses;
         double lastTime = -1e300;
@@ -106,16 +107,17 @@ private:
         bool down;
         double time;
     };
+    // One axis: the value it has held, and since when.
     struct Axis {
         float runValue = 0.0f;
         double runStart = 0.0;
         double lastTime = -1e300;
         bool reported = false;
     };
-    void report(Kind kind, uint32_t control, double time, std::string detail);
-    void checkButton(uint32_t control, Button& b, double time);
-    void checkMacro(double time);
-    void checkAxis(uint32_t control, Axis& a, double time);
+    void report(Kind kind, uint32_t control, double time, std::string detail); // a finding (once per cooldown per kind and control)
+    void checkButton(uint32_t control, Button& b, double time); // press rate too fast, or too even (turbo)
+    void checkMacro(double time);   // the same sequence of two or more controls repeated with machine timing
+    void checkAxis(uint32_t control, Axis& a, double time); // held at one value (between steadyMin and steadyMax) with no noise for steadySeconds
 
     std::map<uint32_t, Button> m_buttons;
     std::map<uint32_t, Axis> m_axes;
