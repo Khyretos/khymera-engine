@@ -38,6 +38,7 @@ table SceneObject {
   group:string;          // the editor group it is filed in
   tint:Vec3;             // absent = 1, 1, 1
   hidden:bool;
+  look_json:string;      // format 3: {"colors": {"0": [r, g, b]}, "paint": {...}}, absent when it has neither
 }
 
 table SceneLight {

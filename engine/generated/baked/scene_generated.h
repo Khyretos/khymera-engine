@@ -163,7 +163,8 @@ struct SceneObject FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_LABEL = 34,
     VT_GROUP = 36,
     VT_TINT = 38,
-    VT_HIDDEN = 40
+    VT_HIDDEN = 40,
+    VT_LOOK_JSON = 42
   };
   const ::flatbuffers::String *asset() const {
     return GetPointer<const ::flatbuffers::String *>(VT_ASSET);
@@ -222,6 +223,9 @@ struct SceneObject FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   bool hidden() const {
     return GetField<uint8_t>(VT_HIDDEN, 0) != 0;
   }
+  const ::flatbuffers::String *look_json() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_LOOK_JSON);
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -253,6 +257,8 @@ struct SceneObject FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            verifier.VerifyString(group()) &&
            VerifyField<khy::baked::Vec3>(verifier, VT_TINT, 4) &&
            VerifyField<uint8_t>(verifier, VT_HIDDEN, 1) &&
+           VerifyOffset(verifier, VT_LOOK_JSON) &&
+           verifier.VerifyString(look_json()) &&
            verifier.EndTable();
   }
 };
@@ -318,6 +324,9 @@ struct SceneObjectBuilder {
   void add_hidden(bool hidden) {
     fbb_.AddElement<uint8_t>(SceneObject::VT_HIDDEN, static_cast<uint8_t>(hidden), 0);
   }
+  void add_look_json(::flatbuffers::Offset<::flatbuffers::String> look_json) {
+    fbb_.AddOffset(SceneObject::VT_LOOK_JSON, look_json);
+  }
   explicit SceneObjectBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -349,8 +358,10 @@ inline ::flatbuffers::Offset<SceneObject> CreateSceneObject(
     ::flatbuffers::Offset<::flatbuffers::String> label = 0,
     ::flatbuffers::Offset<::flatbuffers::String> group = 0,
     const khy::baked::Vec3 *tint = nullptr,
-    bool hidden = false) {
+    bool hidden = false,
+    ::flatbuffers::Offset<::flatbuffers::String> look_json = 0) {
   SceneObjectBuilder builder_(_fbb);
+  builder_.add_look_json(look_json);
   builder_.add_tint(tint);
   builder_.add_group(group);
   builder_.add_label(label);
@@ -393,7 +404,8 @@ inline ::flatbuffers::Offset<SceneObject> CreateSceneObjectDirect(
     const char *label = nullptr,
     const char *group = nullptr,
     const khy::baked::Vec3 *tint = nullptr,
-    bool hidden = false) {
+    bool hidden = false,
+    const char *look_json = nullptr) {
   auto asset__ = asset ? _fbb.CreateString(asset) : 0;
   auto pack__ = pack ? _fbb.CreateString(pack) : 0;
   auto texture__ = texture ? _fbb.CreateString(texture) : 0;
@@ -403,6 +415,7 @@ inline ::flatbuffers::Offset<SceneObject> CreateSceneObjectDirect(
   auto script__ = script ? _fbb.CreateString(script) : 0;
   auto label__ = label ? _fbb.CreateString(label) : 0;
   auto group__ = group ? _fbb.CreateString(group) : 0;
+  auto look_json__ = look_json ? _fbb.CreateString(look_json) : 0;
   return khy::baked::CreateSceneObject(
       _fbb,
       asset__,
@@ -423,7 +436,8 @@ inline ::flatbuffers::Offset<SceneObject> CreateSceneObjectDirect(
       label__,
       group__,
       tint,
-      hidden);
+      hidden,
+      look_json__);
 }
 
 struct SceneLight FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {

@@ -302,6 +302,9 @@ void EditorModule::prefabInspector(const Item& item) {
             remade |= gui::dragFloat("##Range", &edit.range, 0.05f, 0.1f, 100.0f, "%.1f m");
             remade |= gui::checkbox("Shadows", &edit.shadows);
             ui::explain("Shadows", "The light casts shadows (costs a shadow map per light; most small lamps look fine without).");
+            remade |= gui::checkbox("Falls off with distance squared", &edit.inverseSquare);
+            ui::explain("Falls off with distance squared", "Fades as real light does (inverse square), so a lamp makes a pool under it instead of "
+                        "an even disk; as light.point's inverseSquare.");
             break;
         case prefab::PartKind::Effect:
         case prefab::PartKind::Sound:
@@ -459,6 +462,7 @@ bool EditorModule::makePrefabFrom(uint32_t instance, std::string* message, uint3
             part.intensity = l.intensity;
             part.range = l.range;
             part.shadows = l.castsShadows;
+            part.inverseSquare = l.inverseSquare;
             p.parts.push_back(part);
         }
     }
@@ -581,6 +585,7 @@ bool EditorModule::makePrefabFromGroup(const std::string& group, std::string* me
         part.intensity = l.intensity;
         part.range = l.range;
         part.shadows = l.castsShadows;
+        part.inverseSquare = l.inverseSquare;
         p.parts.push_back(std::move(part));
     }
     std::string error;

@@ -394,16 +394,25 @@ public:
     // A script model its script moved, showed, hid, animated, held or nested after spawning it (models.move, aim, visible,
     // play, hold, setParent): its script drives it, so a copy in the scene would not follow. Move into Scene leaves it.
     bool modelDriven(ModelModule::InstanceId instance) const { return m_drivenModels.count(instance) != 0; }
+    // Script lights (light.point) go the same way: found by their script and where it put them ("town1.lua light@120,410,-50",
+    // cm), saved in editor_placed.json "bakedLights"; a baked-away light keeps its slot (the script's handle still works)
+    // but stays off, light.set's "on" included. A light its script moved or changed (light.move, light.set) is driven.
+    static std::string bakedLightKey(const std::string& script, const glm::vec3& placedAt);
+    std::string lightBakeKey(int slot) const;                         // "" for a slot no light.point made
+    void setLightsBaked(const std::set<std::string>& keys, bool on);  // every script light with one of these keys: off (on) or back
+    bool lightBakedAway(int slot) const;                              // its copy in the scene shines instead
+    bool lightDriven(int slot) const;                                 // its script moves or changes it after placing it
     // What one script file ("town1.lua") made that Move into Scene can take: its models and its static bodies, and the files
     // that made any, A to Z, with how many things each.
     struct ScriptContent {
         std::vector<ModelModule::InstanceId> models;
         std::vector<uint32_t> bodies;
+        std::vector<int> lights; // light.point slots
     };
     ScriptContent scriptContent(const std::string& file) const;               // what that file made, still in the scene
     std::vector<std::pair<std::string, size_t>> scriptsWithContent() const;   // the files that made any, with how many things
     // A script model's look for the scene's copy under `key`, before it is placed: its texture (models.texture, or one chosen
-    // in Surfaces) and the paint chosen for it. Material colours a script set (models.color) are not carried over yet.
+    // in Surfaces), the paint chosen for it and the material colours it draws with now (models.color).
     void giveSurfaceTo(ModelModule::InstanceId from, const std::string& key);
     // Writes the things (things.json) and remembers it, so the live reload does not take the editor's own save for an outside edit.
     [[nodiscard]] bool saveThings(std::string* error);
@@ -1130,7 +1139,14 @@ private:
     std::map<std::string, size_t> m_modelLimit;     // models.limit per script (else maxModelsPerScript)
     std::map<std::string, int> m_lightCount;        // and light.point calls
     // A light the editor placed: its lighting slot, the script that owns it, and its editor key.
-    struct PlacedLight { int slot; std::string source, key; };
+    // at: where its script put it (the bake key's place, before an editor edit); baked: moved into the scene, kept off;
+    // driven: light.move or light.set changed it since.
+    struct PlacedLight {
+        int slot;
+        std::string source, key;
+        glm::vec3 at{ 0.0f };
+        bool baked = false, driven = false;
+    };
     std::vector<PlacedLight> m_placedLights;
     // light.flash: lights that fade out and go by themselves (an explosion, a muzzle).
     struct Flash { int slot; std::string source; float intensity, seconds, age = 0.0f; };

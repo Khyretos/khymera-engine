@@ -90,34 +90,55 @@ A level a script builds (roads, pavements, trees, ground tiles) can become
 the scene's own, so you can delete, move and swap every piece of it.
 
 - **File > Move Script Content into Scene** lists the scripts that placed
-  models or static boxes, with how many. Pick one, such as `town1.lua`.
-- In the Scene tree, right-click a script's model, a static body, a group
-  of models or several picked things: **Move into Scene**.
+  models, static boxes or lights, with how many. Pick one, such as `town1.lua`.
+- In the Scene tree, right-click a script's model, a static body, a light,
+  a group of models or several picked things: **Move into Scene**.
 - From Lua: `editor.moveIntoScene("town1.lua")`.
 
 The editor places its own copy of each one. Models keep their asset,
-place, tint, texture, name and group. A static box becomes a copy of the
-`scene_box` prefab (`prefabs/scene_box.prefab.json`, a white 1 m cube with
-a collider), sized by its scale and coloured by its tint. An invisible wall
-stays a hidden copy that still collides. The script's own models and boxes
+place, tint, texture, paint, material colours (`models.color`), name and
+group. A static box becomes a copy of the `scene_box` prefab
+(`prefabs/scene_box.prefab.json`, a white 1 m cube with a collider), sized
+by its scale and coloured by its tint. A box with another friction or bounce
+gets a prefab of its own (`scene_box_f20_b10`: friction 0.2, bounce 0.1), so
+an icy ramp stays icy. An invisible wall stays a hidden copy that still
+collides. A light (`light.point`) becomes a copy of a light prefab
+(`scene_light_ffb36b_i300_r80_sq`: colour, strength in hundredths, reach in
+tenths of a metre, `_sq` for inverse-square falloff, `_sh` for shadows), one
+prefab per look. The script's own models and boxes
 are kept unseen and without a collider, so the script still has its ids and
 works as before. They are found again on every run by their script, model
 file and the place the script put them, to the centimetre, so a script
 that spawns more or fewer things first still finds the same ones.
-`editor_placed.json` keeps them in `bakedModels` and `removedBodies`.
+`editor_placed.json` keeps them in `bakedModels`, `bakedLights` and
+`removedBodies`. A script's light that was moved in keeps its slot, so the
+script's handle still works, but it stays off, even when the script calls
+`light.set{on = true}`.
 
 Some things stay with the script that made them, and the status bar says
 how many and why:
 - anything the script moves, shows, hides, animates, holds or nests after
-  making it;
+  making it, and lights it moves or changes (`light.move`, `light.set`)
+  before you move them in. A street lamp a day-night script switches on at
+  night only counts as changed once the script has switched it: move a
+  town's lights in at night, or leave the lamps with the script;
+- lights that are switched off;
 - tilted boxes, glass, spheres, capsules and wedges;
 - boxes on a collision layer of their own;
 - generator pieces, prefab copies and the game's C++ models.
 
 It is one undo step. **Save** keeps it in the open scene, or in
 `editor_placed.json` when no scene is open (**Save Scene As** then gives
-it a scene file). Material colours a script set with `models.color` are not
-carried over yet, and box copies have the default friction.
+it a scene file). Scene files keep each copy's own look as `"colors"`
+(`{"0": [r, g, b]}`, by material number) and `"paint"`.
+
+The script's own things are kept, unseen, rather than skipped. A script
+holds the ids `models.spawn` and `light.point` gave it, and the editor's
+other edits to that script's models are found by spawn order
+(`"town1.lua#12"`). A script that left them out would shift every later
+key, so edits would land on the wrong model. Breakable houses are not moved
+yet: KD's town 1 houses are already level data (`levels/town1.layout.json`:
+type, units, seed, place).
 
 ## Getting the packs
 

@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 135
+   "count": 136
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 634,
+ "count": 635,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1404,7 +1404,8 @@
   ],
   "G899": [
    "assets/baked-scenes-dropped-the-editors-fields",
-   "editor/a-scripts-level-moves-into-the-scene-by-place"
+   "editor/a-scripts-level-moves-into-the-scene-by-place",
+   "editor/move-into-scene-takes-lights-colours-and-friction"
   ],
   "G901": [
    "editor/a-copy-keeps-the-originals-texture"
@@ -10307,6 +10308,41 @@
    "related": [],
    "path": "editor/module-panels-and-missing-sounds-read-like-the-editor.md",
    "words": 68
+  },
+  {
+   "id": "editor/move-into-scene-takes-lights-colours-and-friction",
+   "title": "Move into Scene left lights, models.color colours and box friction behind",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "scene",
+    "lights",
+    "prefab",
+    "physics",
+    "kreative-destruction"
+   ],
+   "what": "G899's first cut moved a script's models and static boxes, but a level's lamps stayed in the script, a model's models.color colours fell back to the material's, and every box copy got the default friction (an icy ramp became grippy). Paint was also dropped when a scene was opened again.",
+   "why": "Coordinator 19 Dec: the whole level must be editable; the G899 limits are mine to close.",
+   "how": "Script lights are baked away by script and place (bakedLights; slot kept, forced off) and copied as scene_light_* prefabs (a light part, now with inverseSquare). giveSurfaceTo copies live material colours into materialColours; scenes keep colors and paint (.kkb format 3 look_json). Boxes read RigidWorld::surface and use scene_box_f<friction>_b<bounce> prefabs (a static body, so the prefab keeps them).",
+   "purpose": "A copy made for the scene is the thing as the game showed it: look, light and feel all go with it, or the editor says what stayed behind.",
+   "source": "EDITOR G899 follow-up, 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorScenesUi.cpp",
+    "engine/src/modules/ScriptEditorScenes.cpp",
+    "engine/src/SceneFile.cpp",
+    "tests/test_scene_bake.cpp",
+    "tests/test_editor_edits.cpp",
+    "tests/test_prefab.cpp",
+    "tests/test_ids.cpp"
+   ],
+   "path": "editor/move-into-scene-takes-lights-colours-and-friction.md",
+   "words": 59
   },
   {
    "id": "editor/name-colours-by-their-job",

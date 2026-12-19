@@ -301,6 +301,9 @@ void ScriptModule::applySurface(ModelModule::InstanceId instance, const std::str
     else if (!m_placed.assetPaints.empty())
         if (auto a = m_placed.assetPaints.find(assetOfModel(models->instanceModel(instance))); a != m_placed.assetPaints.end())
             models->setPaint(instance, resolvedPaint(a->second));
+    // models.color's colours kept for this copy (Move into Scene, Duplicate)
+    if (auto c = key.empty() ? m_placed.materialColours.end() : m_placed.materialColours.find(key); c != m_placed.materialColours.end())
+        for (const auto& [material, colour] : c->second) models->setMaterialColor(instance, material, colour);
     std::string stored;
     if (auto t = key.empty() ? m_placed.textures.end() : m_placed.textures.find(key); t != m_placed.textures.end()) stored = t->second;
     else if (!m_placed.assetTextures.empty())

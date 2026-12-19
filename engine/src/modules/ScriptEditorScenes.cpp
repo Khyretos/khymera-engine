@@ -28,6 +28,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <map>
+#include <optional>
 #include <string>
 #include <unordered_set>
 #include <utility>
@@ -99,6 +100,7 @@ bool ScriptModule::openScene(const std::string& name, std::string* why) {
         m_placed.names.erase(key);
         m_placed.textures.erase(key);
         m_placed.paints.erase(key);
+        m_placed.materialColours.erase(key);
         m_placed.locked.erase(key);
         m_placed.icons.erase(key);
     }
@@ -115,6 +117,8 @@ bool ScriptModule::openScene(const std::string& name, std::string* why) {
         // or a variant's file name in its pack (the sandbox's scenes).
         if (!o.texture.empty())
             m_placed.textures[key] = o.texture.find('/') != std::string::npos || o.pack.empty() ? o.texture : o.pack + "/Textures/" + o.texture;
+        if (!o.colours.empty()) m_placed.materialColours[key] = o.colours; // models.color's colours, kept with the scene
+        if (!o.paint.empty()) m_placed.paints[key] = o.paint;
         PlacedOverride at;
         at.position = o.position;
         at.yawDegrees = o.yaw;
@@ -128,6 +132,8 @@ bool ScriptModule::openScene(const std::string& name, std::string* why) {
             m_placed.names.erase(key);
             m_placed.groups.erase(key);
             m_placed.textures.erase(key);
+            m_placed.materialColours.erase(key);
+            m_placed.paints.erase(key);
             m_sceneRest.objects.push_back(o); // kept in the file: a save never drops what this PC could not show
             log::get("Scripts")->warn("scene {}: {} not placed: {}", name, joinAsset(o), addWhy);
         }
@@ -186,6 +192,8 @@ bool ScriptModule::saveOpenScene(std::string* where, std::string* why) {
         if (auto n = m_placed.names.find(key); n != m_placed.names.end()) o.label = n->second;
         if (auto g = m_placed.groups.find(key); g != m_placed.groups.end()) o.group = g->second;
         if (auto t = m_placed.textures.find(key); t != m_placed.textures.end()) o.texture = t->second; // kept with the scene (G899)
+        if (auto c = m_placed.materialColours.find(key); c != m_placed.materialColours.end()) o.colours = c->second;
+        if (auto p = m_placed.paints.find(key); p != m_placed.paints.end()) o.paint = p->second;
         placed.push_back(std::move(o));
     }
     sf.objects.insert(sf.objects.begin(), placed.begin(), placed.end());
@@ -289,6 +297,45 @@ void ScriptModule::setModelsBaked(const std::set<std::string>& keys, bool on) {
     syncAssetBodies();
 }
 
+std::string ScriptModule::bakedLightKey(const std::string& script, const glm::vec3& placedAt) {
+    std::string key = script + " light@";
+    for (int i = 0; i < 3; ++i) key += std::to_string(std::lround(placedAt[i] * 100.0f)) + (i < 2 ? "," : "");
+    return key; // "town1.lua light@120,410,-50"
+}
+
+std::string ScriptModule::lightBakeKey(int slot) const {
+    for (const PlacedLight& p : m_placedLights)
+        if (p.slot == slot) return bakedLightKey(std::filesystem::path(p.source).filename().string(), p.at);
+    return {};
+}
+
+bool ScriptModule::lightBakedAway(int slot) const {
+    for (const PlacedLight& p : m_placedLights)
+        if (p.slot == slot) return p.baked;
+    return false;
+}
+
+bool ScriptModule::lightDriven(int slot) const {
+    for (const PlacedLight& p : m_placedLights)
+        if (p.slot == slot) return p.driven;
+    return false;
+}
+
+void ScriptModule::setLightsBaked(const std::set<std::string>& keys, bool on) {
+    if (keys.empty()) return;
+    for (const std::string& key : keys) {
+        if (on) m_placed.bakedLights.insert(key);
+        else m_placed.bakedLights.erase(key);
+    }
+    if (!m_app) return;
+    for (PlacedLight& p : m_placedLights) {
+        if (!keys.count(bakedLightKey(std::filesystem::path(p.source).filename().string(), p.at))) continue;
+        p.baked = on;
+        const auto edit = m_placed.lights.find(p.key);
+        m_app->lighting().at(p.slot).enabled = !on && (edit == m_placed.lights.end() || edit->second.visible);
+    }
+}
+
 void ScriptModule::setBodiesRemoved(const std::vector<std::string>& keys, bool on) {
     if (keys.empty()) return;
     if (on) {
@@ -306,6 +353,13 @@ void ScriptModule::giveSurfaceTo(ModelModule::InstanceId from, const std::string
     if (auto t = m_placed.textures.find(was); !was.empty() && t != m_placed.textures.end()) m_placed.textures[key] = t->second;
     else if (const std::string file = models->textureOverride(from); !file.empty()) m_placed.textures[key] = storedTexturePath(file);
     if (auto p = m_placed.paints.find(was); !was.empty() && p != m_placed.paints.end()) m_placed.paints[key] = p->second;
+    // models.color's own colours (live, so a script's colour counts as much as one kept for its key)
+    std::map<int, glm::vec3> colours;
+    if (const ModelData* d = models->model(models->instanceModel(from)))
+        for (size_t i = 0; i < d->materials.size(); ++i)
+            if (const std::optional<glm::vec3> c = models->materialColor(from, int(i))) colours[int(i)] = *c;
+    if (colours.empty()) m_placed.materialColours.erase(key);
+    else m_placed.materialColours[key] = std::move(colours);
 }
 
 namespace {
@@ -334,6 +388,8 @@ ScriptModule::ScriptContent ScriptModule::scriptContent(const std::string& file)
     const std::unordered_set<uint32_t> still = staticBodies(m_app);
     for (const Body& b : m_bodies)
         if (mine(b.source) && still.count(b.id) && !bodyTakenOut(b.id)) out.bodies.push_back(b.id);
+    for (const PlacedLight& p : m_placedLights)
+        if (mine(p.source) && !p.baked) out.lights.push_back(p.slot);
     return out;
 }
 
@@ -344,6 +400,8 @@ std::vector<std::pair<std::string, size_t>> ScriptModule::scriptsWithContent() c
     const std::unordered_set<uint32_t> still = staticBodies(m_app);
     for (const Body& b : m_bodies)
         if (still.count(b.id) && !bodyTakenOut(b.id)) ++count[std::filesystem::path(b.source).filename().string()];
+    for (const PlacedLight& p : m_placedLights)
+        if (!p.baked) ++count[std::filesystem::path(p.source).filename().string()];
     count.erase("");
     return { count.begin(), count.end() };
 }

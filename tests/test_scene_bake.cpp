@@ -70,6 +70,10 @@ SceneFile everything() {
     a.group = "Town1/Street";
     a.tint = {0.62f, 0.62f, 0.64f};
     a.hidden = true;
+    // Its own look (format 3): models.color's colours by material number, and its paint.
+    a.colours = { { 0, { 0.9f, 0.1f, 0.1f } }, { 3, { 0.2f, 0.3f, 0.4f } } };
+    a.paint.main = glm::vec3(0.1f, 0.5f, 0.9f);
+    a.paint.decal = "assets/decals/logo.png";
     s.objects.push_back(a);
     SceneObject b;
     b.asset = "SM_Env_Grass_01";
@@ -228,4 +232,21 @@ TEST(SceneBake, TheTextLoadersLimitsHoldForBakesToo) {
     s.objects.at(0).breakable = "cheese";
     const std::string bytes2 = s.bake();
     EXPECT_FALSE(SceneFile::fromBaked(bytes2.data(), bytes2.size(), out, &why));
+}
+
+TEST(SceneBake, AnObjectsOwnColoursAndPaintReadBackAndABadOneIsRefused) {
+    const SceneFile s = everything();
+    const SceneFile again = SceneFile::parse(s.toJson(), "look.scene.json");
+    ASSERT_FALSE(again.objects.empty());
+    EXPECT_EQ(again.objects[0].colours, s.objects[0].colours);
+    EXPECT_EQ(again.objects[0].paint, s.objects[0].paint);
+    EXPECT_TRUE(again.objects[1].colours.empty()); // the grass has none: nothing written for it
+    EXPECT_EQ(again.objects[1].lookJson(), "");
+    const char* bad = R"({"format": "khy.scene", "version": 1, "objects": [{"asset": "SM_Prop_Crate_01", "colors": {"red": [1, 0, 0]}}]})";
+    EXPECT_THROW(SceneFile::parse(bad, "bad.scene.json"), std::runtime_error);
+    SceneObject o;
+    EXPECT_FALSE(o.lookFromJson("[1, 2]"));
+    EXPECT_TRUE(o.lookFromJson(R"({"colors": {"2": [0.5, 0.5, 0.5]}})"));
+    ASSERT_EQ(o.colours.count(2), 1u);
+    EXPECT_FLOAT_EQ(o.colours[2].x, 0.5f);
 }

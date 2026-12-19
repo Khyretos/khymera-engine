@@ -134,6 +134,7 @@ void ScriptModule::makePrefabParts(LivePrefab& live) {
             d.intensity = part.intensity;
             d.range = part.range;
             d.shadows = part.shadows;
+            d.inverseSquare = part.inverseSquare;
             lp.light = m_lights.add(m_app->lighting(), live.source, d);
             if (lp.light < 0) log::get(name())->warn("prefab {}: part {}: no free light slot", live.name, part.name);
             break;

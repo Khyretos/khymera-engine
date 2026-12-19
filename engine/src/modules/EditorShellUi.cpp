@@ -3580,7 +3580,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             // G899: what a script made becomes the scene's own (copies you can delete, move and swap; the script's are baked away).
             if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && models) {
                 std::vector<Item> moving;
-                if (item && (item->kind == Kind::Model || item->kind == Kind::Body) &&
+                if (item && (item->kind == Kind::Model || item->kind == Kind::Body || (item->kind == Kind::Light && !scripts->lightBakeKey(int(item->id)).empty())) &&
                     !(item->kind == Kind::Model && scripts->isEditorKey(scripts->placedKey(item->id)))) {
                     const std::vector<Item> picked = pickedAll();
                     const bool inPick = std::any_of(picked.begin(), picked.end(), [&](const Item& p) { return p.kind == item->kind && p.id == item->id; });
@@ -3596,7 +3596,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 }
                 if (!moving.empty() &&
                     ui::menuItem(tb::FileImport, moving.size() > 1 ? "Move into Scene" : "Move into Scene (this one)", nullptr, false,
-                                 "Makes what a script placed the scene's own: a copy of each model and static box that you can delete, move, "
+                                 "Makes what a script placed the scene's own: a copy of each model, static box and light that you can delete, move, "
                                  "swap for another asset and save like anything placed here. The script's own are kept unseen (no collider), "
                                  "so the script still works. What the script moves or animates stays with it. One undo step; Save keeps it.")) {
                     std::string msg;

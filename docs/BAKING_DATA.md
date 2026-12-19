@@ -78,6 +78,10 @@ change that older bakes can't be read with, raise `kSceneBakeVersion` in
 `engine/src/SceneBake.cpp`. Every older bake then counts as stale, and the
 text is read until you bake again.
 
+Format 3 added `look_json`: an object's own material colours and paint as
+one JSON text (`{"colors": {...}, "paint": {...}}`), left out when it has
+neither. It is the same text the scene file keeps under those keys.
+
 Format 2 (G899) added the editor's own fields to each object: `script`,
 `label`, `group`, `tint` and `hidden`. Format 1 dropped them without a
 word, so a shipped game lost its tinted roads and showed its invisible

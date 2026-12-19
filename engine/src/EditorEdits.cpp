@@ -9,6 +9,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <set>
@@ -257,6 +258,20 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
     if (j.contains("bakedModels") && j["bakedModels"].is_array())
         for (const auto& k : j["bakedModels"])
             if (k.is_string()) bakedModels.insert(k.get<std::string>());
+    if (j.contains("bakedLights") && j["bakedLights"].is_array())
+        for (const auto& k : j["bakedLights"])
+            if (k.is_string()) bakedLights.insert(k.get<std::string>());
+    if (j.contains("materialColours") && j["materialColours"].is_object())
+        for (const auto& [key, mats] : j["materialColours"].items()) {
+            if (!mats.is_object()) return fail("materialColours." + key + " is not {material: [r, g, b]}");
+            for (const auto& [mat, c] : mats.items()) {
+                char* end = nullptr;
+                const long index = std::strtol(mat.c_str(), &end, 10);
+                if (mat.empty() || *end || index < 0 || !c.is_array() || c.size() != 3 || !c[0].is_number() || !c[1].is_number() || !c[2].is_number())
+                    return fail("materialColours." + key + "." + mat + ": a material number and [r, g, b]");
+                materialColours[key][int(index)] = glm::vec3(c[0].get<float>(), c[1].get<float>(), c[2].get<float>());
+            }
+        }
     if (j.contains("movedBodies") && j["movedBodies"].is_object())
         for (const auto& [k, v] : j["movedBodies"].items())
             if (v.is_array() && v.size() == 7 && std::all_of(v.begin(), v.end(), [](const auto& n) { return n.is_number(); }))
@@ -325,6 +340,9 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     if (!hiddenBodies.empty()) j["hiddenBodies"] = hiddenBodies;
     if (!movedBodies.empty()) j["movedBodies"] = movedBodies;
     if (!bakedModels.empty()) j["bakedModels"] = bakedModels;
+    if (!bakedLights.empty()) j["bakedLights"] = bakedLights;
+    for (const auto& [key, mats] : materialColours)
+        for (const auto& [mat, c] : mats) j["materialColours"][key][std::to_string(mat)] = { c.x, c.y, c.z };
     if (!names.empty()) j["names"] = names;
     if (!icons.empty()) {
         nlohmann::json ic = nlohmann::json::object();

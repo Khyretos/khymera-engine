@@ -238,6 +238,7 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
             part.intensity = pj.value("intensity", part.intensity);
             part.range = pj.value("range", part.range);
             part.shadows = pj.value("shadows", part.shadows);
+            part.inverseSquare = pj.value("inverseSquare", part.inverseSquare);
             part.asset = pj.value("asset", std::string());
             part.scale = pj.value("scale", part.scale);
             part.volume = pj.value("volume", part.volume);
@@ -356,6 +357,7 @@ std::string toJson(const Prefab& prefab) {
             pj["intensity"] = tidy(part.intensity);
             pj["range"] = tidy(part.range);
             if (part.shadows) pj["shadows"] = true;
+            if (part.inverseSquare) pj["inverseSquare"] = true;
             break;
         case PartKind::Effect:
         case PartKind::Model:

@@ -17,7 +17,7 @@ namespace {
 
 // Raise when scene.fbs changes in a way older .kkb files can't be read with:
 // every older bake then counts as stale and the text is read instead.
-constexpr uint32_t kSceneBakeVersion = 2; // 2 (G899): objects keep script, label, group, tint and hidden
+constexpr uint32_t kSceneBakeVersion = 3; // 2 (G899): objects keep script, label, group, tint and hidden; 3: their colours and paint
 
 namespace fb = khy::baked;
 
@@ -61,6 +61,8 @@ std::string SceneFile::bake(uint64_t sourceHash) const {
         const auto id = optString(o.id);
         const auto script = optString(o.script);
         const auto label = optString(o.label);
+        const std::string lookText = o.lookJson();
+        const auto look = optString(lookText);
         const auto group = o.group.empty() ? flatbuffers::Offset<flatbuffers::String>() : b.CreateSharedString(o.group); // groups repeat ("Town1/Trees")
         const fb::Vec3 position = v3(o.position), scale = v3(o.scale), tint = v3(o.tint);
         const fb::IVec2 gridCount(o.gridCount.x, o.gridCount.y);
@@ -87,6 +89,7 @@ std::string SceneFile::bake(uint64_t sourceHash) const {
         ob.add_group(group);
         if (o.tint != glm::vec3(1.0f)) ob.add_tint(&tint);
         ob.add_hidden(o.hidden);
+        ob.add_look_json(look);
         objs.push_back(ob.Finish());
     }
     std::vector<flatbuffers::Offset<fb::SceneLight>> ls;
@@ -222,6 +225,7 @@ bool SceneFile::fromBaked(const void* data, size_t size, SceneFile& out, std::st
         so.group = str(o->group());
         so.tint = v3(o->tint(), glm::vec3(1.0f));
         so.hidden = o->hidden();
+        if (std::string why; o->look_json() && !so.lookFromJson(o->look_json()->str(), &why)) return fail(where + ": " + why);
         try {
             if (o->graph_json()) so.graph = NodeGraph::fromJson(o->graph_json()->str(), where + ".graph");
         } catch (const std::exception& e) {

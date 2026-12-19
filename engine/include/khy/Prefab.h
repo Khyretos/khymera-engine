@@ -53,6 +53,7 @@ struct Part {
     float intensity = 2.0f;
     float range = 6.0f;
     bool shadows = false;
+    bool inverseSquare = false; // fades with the square of the distance too, as light.point's inverseSquare (a street lamp's pool)
     // Effect, Sound, Model, Prefab: what it is (an effect name, a sound event, a model asset, a prefab's name)
     std::string asset;
     float scale = 1.0f;  // Effect: size; Model, Prefab: uniform scale

@@ -1362,7 +1362,9 @@ void ScriptModule::bindAll() {
         d.inverseSquare = ScriptVM::fieldBool(L, 1, "inverseSquare", d.inverseSquare);
         // Its stable key for the editor; an edit saved for it wins over the script's numbers.
         const std::string src = m_vm->currentSource();
-        const std::string key = std::filesystem::path(src).filename().string() + " light#" + std::to_string(++m_lightCount[src]);
+        const std::string file = std::filesystem::path(src).filename().string();
+        const std::string key = file + " light#" + std::to_string(++m_lightCount[src]);
+        const glm::vec3 scriptAt = d.position; // G899: its bake key's place is the script's own, not an edit's
         if (auto edit = m_placed.lights.find(key); edit != m_placed.lights.end()) {
             d.position = edit->second.position;
             d.color = edit->second.color;
@@ -1371,8 +1373,13 @@ void ScriptModule::bindAll() {
         }
         const int slot = m_lights.add(app->lighting(), src, d);
         if (slot >= 0) {
-            m_placedLights.push_back({ slot, src, key });
+            PlacedLight placed{ slot, src, key };
+            placed.at = scriptAt;
+            // G899: moved into the scene (Move into Scene): the scene's light copy shines, this one keeps its slot, off
+            placed.baked = !m_placed.bakedLights.empty() && m_placed.bakedLights.count(bakedLightKey(file, scriptAt)) != 0;
+            m_placedLights.push_back(placed);
             if (auto edit = m_placed.lights.find(key); edit != m_placed.lights.end() && !edit->second.visible) app->lighting().at(slot).enabled = false;
+            if (placed.baked) app->lighting().at(slot).enabled = false;
         }
         if (slot < 0) {
             lua_pushnil(L);
@@ -1388,12 +1395,25 @@ void ScriptModule::bindAll() {
         if (!m_lights.owns(slot, m_vm->currentSource())) khy::luaError(L, "%s: %d is not a light this script placed", what, slot);
         return slot;
     };
-    vm.registerFunction("light", "move", [app, ownLight](lua_State* L) {
-        app->lighting().at(ownLight(L, "light.move")).position = ScriptVM::toVec3(L, 2);
+    // G899: a light its script moves or changes is driven (Move into Scene leaves it); one moved into the scene stays off.
+    auto driveLight = [this](int slot) -> const PlacedLight* {
+        for (PlacedLight& p : m_placedLights)
+            if (p.slot == slot) {
+                p.driven = true;
+                return &p;
+            }
+        return nullptr;
+    };
+    vm.registerFunction("light", "move", [app, ownLight, driveLight](lua_State* L) {
+        const int slot = ownLight(L, "light.move");
+        driveLight(slot);
+        app->lighting().at(slot).position = ScriptVM::toVec3(L, 2);
         return 0;
     });
-    vm.registerFunction("light", "set", [app, ownLight](lua_State* L) {
-        Light& l = app->lighting().at(ownLight(L, "light.set"));
+    vm.registerFunction("light", "set", [app, ownLight, driveLight](lua_State* L) {
+        const int slot = ownLight(L, "light.set");
+        const PlacedLight* placed = driveLight(slot);
+        Light& l = app->lighting().at(slot);
         luaL_checktype(L, 2, LUA_TTABLE);
         l.color = ScriptVM::fieldVec3(L, 2, "color", l.color);
         l.intensity = ScriptVM::fieldNumber(L, 2, "intensity", l.intensity);
@@ -1402,6 +1422,7 @@ void ScriptModule::bindAll() {
         l.rayShadows = ScriptVM::fieldBool(L, 2, "rays", l.rayShadows);
         l.inverseSquare = ScriptVM::fieldBool(L, 2, "inverseSquare", l.inverseSquare);
         l.enabled = ScriptVM::fieldBool(L, 2, "on", l.enabled);
+        if (placed && placed->baked) l.enabled = false; // its copy in the scene is the one that shines
         return 0;
     });
     vm.registerFunction("light", "remove", [this, app, ownLight](lua_State* L) {

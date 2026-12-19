@@ -575,7 +575,12 @@ private:
     // other shapes and the game's C++ models stay with their maker; `note` says how many and why. Returns how many moved.
     size_t moveIntoScene(const std::vector<Item>& items, std::string* note);
     size_t moveScriptIntoScene(const std::string& file, std::string* note); // everything one script file ("town1.lua") made
-    std::string sceneBoxPrefab(std::string* why);                          // "prefab:scene_box", made once: a white 1 m cube with a collider
+    // "prefab:scene_box", made once: a white 1 m cube with a collider; another friction or bounce than the defaults (0.6, 0.1)
+    // gets a prefab of its own ("scene_box_f20_b10": friction 0.2), so an icy box stays icy in the scene.
+    std::string sceneBoxPrefab(float friction, float bounce, std::string* why);
+    // "prefab:scene_light_...": a light prefab (its one part the light) per colour, strength, reach, shadows and falloff, made
+    // once each: the scene's copies of a script's lights (light.point).
+    std::string sceneLightPrefab(const Light& light, std::string* why);
     std::string m_sceneAction, m_sceneTarget, m_sceneProblem, m_scenePopup, m_sceneSeen, m_gameTitle, m_titleShown;
     bool m_sceneKeepStart = false; // the asked open leaves game.json's startScene alone (a Studio interaction scene is for trying, not the game's start)
     char m_sceneName[64] = {};

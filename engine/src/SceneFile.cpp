@@ -50,7 +50,52 @@ bool knownBreakable(const std::string& b) {
 
 SceneFile parseScene(const nlohmann::json& j, const std::string& sourceName); // below
 
+// An object's colours and paint as JSON keys ("colors", "paint"), into `out`.
+void writeLook(const SceneObject& o, nlohmann::json& out) {
+    for (const auto& [material, c] : o.colours) out["colors"][std::to_string(material)] = arr(c);
+    if (!o.paint.empty()) out["paint"] = paintToJson(o.paint);
+}
+
+// Reads "colors" and "paint" from an object's JSON; false with `why`.
+bool readLook(const nlohmann::json& j, SceneObject& o, std::string* why) {
+    o.colours.clear();
+    o.paint = Paint{};
+    if (j.contains("colors")) {
+        const nlohmann::json& cs = j["colors"];
+        if (!cs.is_object()) {
+            if (why) *why = "\"colors\" is {material number: [r, g, b]}";
+            return false;
+        }
+        for (const auto& [key, c] : cs.items()) {
+            char* end = nullptr;
+            const long material = std::strtol(key.c_str(), &end, 10);
+            if (key.empty() || *end || material < 0 || material > 4096 || !c.is_array() || c.size() != 3) {
+                if (why) *why = "\"colors\"." + key + ": a material number and [r, g, b]";
+                return false;
+            }
+            o.colours[int(material)] = vec3(c, glm::vec3(1.0f));
+        }
+    }
+    if (j.contains("paint") && !paintFromJson(j["paint"], o.paint, why)) return false;
+    return true;
+}
+
 } // namespace
+
+std::string SceneObject::lookJson() const {
+    nlohmann::json j = nlohmann::json::object();
+    writeLook(*this, j);
+    return j.empty() ? std::string() : j.dump();
+}
+
+bool SceneObject::lookFromJson(const std::string& text, std::string* why) {
+    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    if (!j.is_object()) {
+        if (why) *why = "its look is not a JSON object";
+        return false;
+    }
+    return readLook(j, *this, why);
+}
 
 SceneFile SceneFile::parse(const std::string& text, const std::string& sourceName) {
     std::string why;
@@ -158,6 +203,7 @@ SceneFile parseScene(const nlohmann::json& j, const std::string& sourceName) {
         so.group = datafile::text(o, "group");
         if (o.contains("tint")) so.tint = vec3(o["tint"], glm::vec3(1.0f));
         so.hidden = o.value("hidden", false);
+        if (std::string why; !readLook(o, so, &why)) throw std::runtime_error(where + ": " + why);
         s.objects.push_back(std::move(so));
     }
     return s;
@@ -211,6 +257,11 @@ std::string SceneFile::toJson() const {
         if (!o.group.empty()) e["group"] = o.group;
         if (o.tint != glm::vec3(1.0f)) e["tint"] = arr(o.tint);
         if (o.hidden) e["hidden"] = true;
+        if (!o.colours.empty() || !o.paint.empty()) {
+            nlohmann::json look = nlohmann::json::object();
+            writeLook(o, look);
+            for (const auto& [k, v] : look.items()) e[k] = nlohmann::ordered_json::parse(v.dump());
+        }
         objs.push_back(std::move(e));
     }
     if (!graph.empty()) j["graph"] = nlohmann::ordered_json::parse(graph.toJson());

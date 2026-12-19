@@ -32,8 +32,8 @@ functions:
   returns: [{name: ok, type: boolean, doc: "It moved (or already rested there)"}]
   errors: ["not a model"]
 - name: moveIntoScene
-  tip: Makes a script's models and static boxes the scene's own, editable copies.
-  doc: File > Move Script Content into Scene (G899). The editor places a copy of each model and static box the script made (boxes as the scene_box prefab, sized and tinted), and keeps the script's own unseen and without a collider, found again every run by where the script put them. What the script moves, shows or animates stays with it. With no file, the picked things (the Scene tree's Move into Scene). One undo step; Save keeps it.
+  tip: Makes a script's models, static boxes and lights the scene's own, editable copies.
+  doc: File > Move Script Content into Scene (G899). The editor places a copy of each model, static box and light the script made (boxes as the scene_box prefab, sized and tinted, with their friction; lights as scene_light prefabs), and keeps the script's own unseen, without a collider and switched off, found again every run by where the script put them. Copies keep texture, paint and models.color colours. What the script moves, shows, animates or changes stays with it. With no file, the picked things (the Scene tree's Move into Scene). One undo step; Save keeps it.
   params:
   - {name: file, type: string, optional: true, doc: "The script file, as \"town1.lua\"; nil for the picked things"}
   returns:

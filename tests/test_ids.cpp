@@ -600,6 +600,9 @@ TEST(EditorScenes, AMovedScriptModelIsKnownByWhereItsScriptPutIt) {
     EXPECT_NE(ScriptModule::bakedModelKey("town1.lua", "SM_Env_Road_01.fbx", glm::vec3(120.36f, 0.02f, -53.1f)), key) << "a tile 1.6 cm on";
     EXPECT_NE(ScriptModule::bakedModelKey("yard.lua", "SM_Env_Road_01.fbx", glm::vec3(120.344f, 0.02f, -53.1f)), key) << "another script's";
     EXPECT_NE(ScriptModule::bakedModelKey("town1.lua", "SM_Env_Road_02.fbx", glm::vec3(120.344f, 0.02f, -53.1f)), key) << "another model";
+    // A script's light the same way: its script and where it put it (light.point's pos).
+    EXPECT_EQ(ScriptModule::bakedLightKey("town1.lua", glm::vec3(1.2f, 4.1f, -0.5f)), "town1.lua light@120,410,-50");
+    EXPECT_NE(ScriptModule::bakedLightKey("yard.lua", glm::vec3(1.2f, 4.1f, -0.5f)), "town1.lua light@120,410,-50");
     // With no game running there is nothing a script spawned.
     TempProject p("baked_project");
     put(p.dir / "scripts/game.lua", "");

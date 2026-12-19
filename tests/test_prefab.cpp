@@ -65,6 +65,26 @@ TEST(Prefab, AFileReadsWithItsPartsAndWritesBackTheSame) {
     EXPECT_EQ(again.parts[2].rotationDegrees, glm::vec3(0.0f, 90.0f, 0.0f));
 }
 
+TEST(Prefab, ALightPartKeepsItsSquareFalloff) {
+    // G899: a script's street lamp (light.point inverseSquare) moved into the scene keeps its pool of light.
+    prefab::Prefab p;
+    p.name = "scene_light";
+    p.model = "assets/shapes/marker.obj";
+    prefab::Part light;
+    light.name = "light";
+    light.kind = prefab::PartKind::Light;
+    EXPECT_EQ(prefab::toJson(p).find("inverseSquare"), std::string::npos);
+    p.parts.push_back(light);
+    EXPECT_EQ(prefab::toJson(p).find("inverseSquare"), std::string::npos) << "off: left out, older files read the same";
+    p.parts[0].inverseSquare = true;
+    prefab::Prefab back;
+    back.name = p.name;
+    std::string why;
+    ASSERT_TRUE(prefab::fromJson(prefab::toJson(p), back, &why)) << why;
+    ASSERT_EQ(back.parts.size(), 1u);
+    EXPECT_TRUE(back.parts[0].inverseSquare);
+}
+
 TEST(Prefab, ABadFileIsRefusedWithTheReason) {
     prefab::Prefab p;
     std::string why;

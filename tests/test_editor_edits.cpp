@@ -127,16 +127,25 @@ TEST(EditorEdits, ModelsMovedIntoTheSceneReadBack) {
     EditorOverrides out;
     out.bakedModels = { "town1.lua SM_Env_Road_01.fbx@12034,2,-5310", "town1.lua SM_Env_Tree_02.fbx@-50,0,75" };
     out.removedBodies = { "1200,-25,300,300,25,2000," };
+    out.bakedLights = { "town1.lua light@120,410,-50" };
+    out.materialColours["editor#4"] = { { 0, glm::vec3(0.9f, 0.2f, 0.1f) }, { 2, glm::vec3(0.0f, 0.5f, 1.0f) } };
     std::string error;
     ASSERT_TRUE(out.save(file, &error)) << error;
     EditorOverrides in;
     ASSERT_TRUE(in.load(file, &error)) << error;
     EXPECT_EQ(in.bakedModels, out.bakedModels);
     EXPECT_EQ(in.removedBodies, out.removedBodies);
+    EXPECT_EQ(in.bakedLights, out.bakedLights);
+    ASSERT_EQ(in.materialColours.count("editor#4"), 1u);
+    EXPECT_EQ(in.materialColours["editor#4"], out.materialColours["editor#4"]);
     std::ofstream(file) << R"({"models": {}})";
     EditorOverrides older;
     ASSERT_TRUE(older.load(file, &error)) << error;
     EXPECT_TRUE(older.bakedModels.empty());
+    EXPECT_TRUE(older.bakedLights.empty());
+    std::ofstream(file) << R"({"materialColours": {"editor#4": {"body": [1, 0, 0]}}})";
+    EditorOverrides bad;
+    EXPECT_FALSE(bad.load(file, &error)) << "a material is a number";
     std::filesystem::remove_all(dir);
 }
 

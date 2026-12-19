@@ -126,6 +126,12 @@ struct EditorOverrides {
     // Script models moved into the scene (G899, Move into Scene): not drawn, no collider, by ScriptModule::bakedModelKey (their
     // script, model file and spawn place, not their spawn number). The scene holds the editor's copies.
     std::set<std::string> bakedModels;
+    // Script lights moved into the scene the same way (light.point; ScriptModule::bakedLightKey: script and place): switched off,
+    // the scene's light copy shines instead.
+    std::set<std::string> bakedLights;
+    // A copy's own material colours (models.color carried over by Move into Scene and Duplicate): material number -> colour,
+    // by the keys above.
+    std::map<std::string, std::map<int, glm::vec3>> materialColours;
     // Names given in the editor (F2 or double-click in the Scene tree, Kees 2026-11-24): "level.lua#3" -> "Big oak".
     // The tree shows the name instead of the file's; scripts find it with models.name(instance).
     std::map<std::string, std::string> names;

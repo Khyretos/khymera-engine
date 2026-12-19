@@ -444,7 +444,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (135)
+### editor (136)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -510,6 +510,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Docs > Game showed Markdown links as raw [text](target)](editor/markdown-links-are-their-text-and-open.md) | fix | G617 | The Docs > Game page and the Code view's Markdown preview drew '`[docs/SPEC.md](docs/SPEC.md)`' exactly as written: the small Markdown reader knew bold, code and pictures on their own line, but no links. |
 | [A Markdown file opens as a page to read, with Read, Split and Text buttons](editor/markdown-opens-as-a-page-to-read.md) | fix | rule | Kees, 4 Dec: the readme viewer should be the rendered readme itself, with a toolbar on top to switch to the code, like Trilium. |
 | [A game's own panel gets a tab icon; missing sounds with no library stay out of Problems](editor/module-panels-and-missing-sounds-read-like-the-editor.md) | fix | G706, G707 | Row 158 audit, Showcase in the editor: its "Khymera Showcase" panel sat as a bare tab with no icon among Problems and Output, and Problems listed "No sound for footstep.default / impact.*" although the game has no sound library at all. |
+| [Move into Scene left lights, models.color colours and box friction behind](editor/move-into-scene-takes-lights-colours-and-friction.md) | fix | G899 | G899's first cut moved a script's models and static boxes, but a level's lamps stayed in the script, a model's models.color colours fell back to the material's, and every box copy got the default friction (an icy ramp became grippy). Paint was also dropped when a scene was opened again. |
 | [A narrow Inspector cut Position to '-0.' and pushed Z off the panel](editor/narrow-inspector-stacks-names-over-values.md) | fix | G601 | BUILD on 322e12fe7 at 1100 px: the Inspector's three-number rows showed '-0.' and '0.0', the third axis out of view; the status bar's texts drew over each other. |
 | [A narrow Animation Studio squeezed its middle column to one word a line](editor/narrow-studio-puts-the-library-above.md) | fix | G351 | BUILD on 322e12fe7 at 1200 px: the Studio's middle column broke text one word a line and its Object tab sat behind tab-bar scroll arrows. |
 | [A tab row too narrow for its names shows the icons, the names in the tips](editor/narrow-tab-rows-show-icons.md) | fix | G351 | The panel audit (EP-5): in a narrow bottom panel the tabs were cut to Rigi..., Scri..., Perf..., which name nothing. |

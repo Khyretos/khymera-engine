@@ -1,6 +1,7 @@
 #pragma once
 
 #include "khy/NodeGraph.h"
+#include "khy/Paint.h"
 
 #include <glm/glm.hpp>
 
@@ -84,6 +85,14 @@ struct SceneObject {
     std::string group;
     glm::vec3 tint{1.0f};
     bool hidden = false;
+    // Its look of its own (G899: carried over by Move into Scene): a material's own colour by its number ("colors":
+    // {"0": [r, g, b]}, as models.color sets it) and its paint ("paint", khy/Paint.h: main, secondary, tertiary, decal).
+    std::map<int, glm::vec3> colours;
+    Paint paint;
+    // Its colours and paint as one JSON text ({"colors": ..., "paint": ...}, what the .kkb keeps); "" when it has neither.
+    std::string lookJson() const;
+    // Reads lookJson()'s text back; false with `why` when it is not that shape.
+    bool lookFromJson(const std::string& text, std::string* why = nullptr);
 };
 
 // A light in a scene: where and what colour.
