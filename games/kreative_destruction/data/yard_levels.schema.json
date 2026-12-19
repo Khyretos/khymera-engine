@@ -1,0 +1,20 @@
+{
+  "/*/adds": {
+    "label": "What it adds",
+    "tip": "The line the office desk shows."
+  },
+  "/*/cost": {
+    "label": "Cost",
+    "max": 200000,
+    "min": 0,
+    "tip": "What the office desk asks for this step (G317).",
+    "unit": "$"
+  },
+  "/*/level": {
+    "label": "Yard level",
+    "max": 20,
+    "min": 2,
+    "tip": "The level this step buys (bins and garages with this prop level come with it)."
+  },
+  "//": "What the editor's Game data rows for data/yard_levels.json say (khy/EditorData.h)."
+}

@@ -1,0 +1,55 @@
+{
+  "//": "What the editor's Game data rows for data/certificates.json say (khy/EditorData.h).",
+  "/crateKg": {
+    "label": "Crate mass",
+    "max": 500,
+    "min": 1,
+    "unit": "kg"
+  },
+  "/crateModel": {
+    "kind": "model",
+    "label": "Crate model"
+  },
+  "/minutes": {
+    "label": "Minutes for a certificate",
+    "max": 30,
+    "min": 1
+  },
+  "/standIn": {
+    "kind": "model",
+    "label": "Stand-in model",
+    "tip": "The body a vehicle without its own model drives with."
+  },
+  "/steps/*": {
+    "tip": "A step's words on the certificate card."
+  },
+  "/vehicles/*/about": {
+    "label": "Certificate line"
+  },
+  "/vehicles/*/bedColor": {
+    "kind": "colour",
+    "label": "Bed colour"
+  },
+  "/vehicles/*/look": {
+    "kind": "model",
+    "label": "Look",
+    "tip": "A model drawn on it as its look (the tipper's tray)."
+  },
+  "/vehicles/*/lookTurn": {
+    "label": "Look turned",
+    "max": 180,
+    "min": -180,
+    "unit": "degrees"
+  },
+  "/vehicles/*/mass": {
+    "label": "Mass",
+    "max": 100000,
+    "min": 100,
+    "unit": "kg"
+  },
+  "/vehicles/*/model": {
+    "kind": "model",
+    "label": "Model",
+    "tip": "The model to drive (a Synty name). Drag one in from the asset browser."
+  }
+}

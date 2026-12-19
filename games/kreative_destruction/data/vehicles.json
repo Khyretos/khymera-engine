@@ -1,0 +1,43 @@
+[
+  {
+    "about": "starter, stands in garage 1",
+    "capacity": 500,
+    "cost": 0,
+    "kind": "pickup"
+  },
+  {
+    "capacity": 900,
+    "cost": 2000,
+    "kind": "flatbed"
+  },
+  {
+    "capacity": 1500,
+    "cost": 8000,
+    "kind": "small_tipper",
+    "tips": true
+  },
+  {
+    "about": "scoops rubble, tips it into a container (G444)",
+    "capacity": 400,
+    "cost": 5000,
+    "kind": "mini_loader"
+  },
+  {
+    "about": "unlocks after B.containerTruck.hauls hauls (G436)",
+    "capacity": 1800,
+    "cost": 12000,
+    "kind": "container_truck"
+  },
+  {
+    "about": "digs and grabs; no bed",
+    "capacity": 0,
+    "cost": 15000,
+    "kind": "mini_excavator"
+  },
+  {
+    "capacity": 3000,
+    "cost": 30000,
+    "kind": "semi_tipper",
+    "tips": true
+  }
+]

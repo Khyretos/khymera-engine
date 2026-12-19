@@ -1,0 +1,170 @@
+{
+  "//": "The driving certificates (certificates.lua): the course, its steps, and every fleet vehicle's model and build. ESTIMATES from the kit's bounds: tune on the PC.",
+  "course": {
+    "bay": {
+      "x": 42,
+      "y": 0,
+      "z": 0
+    },
+    "bayReach": 1.6,
+    "bayTurn": 20,
+    "bayYaw": 90,
+    "crateReach": 4.0,
+    "crateTo": {
+      "x": 34,
+      "y": 0,
+      "z": 0
+    },
+    "gates": [
+      {
+        "x": 8,
+        "y": 0,
+        "z": 0
+      },
+      {
+        "x": 16,
+        "y": 0,
+        "z": 3
+      },
+      {
+        "x": 24,
+        "y": 0,
+        "z": 0
+      }
+    ],
+    "reach": 3.0
+  },
+  "crate": {
+    "x": 0.6,
+    "y": 0.59,
+    "z": 0.6
+  },
+  "crateKg": 40,
+  "crateModel": "POLYGON_Construction/SM_Prop_Crate_01",
+  "minutes": 5,
+  "noteSeconds": 3.5,
+  "standIn": "SK_Veh_Pickup_01",
+  "steps": [
+    "Drive through the three gates",
+    "Carry the crate in the bed to the orange square",
+    "Park in the bay and stop"
+  ],
+  "still": 0.4,
+  "turnSwing": 30,
+  "turnTime": 4,
+  "vehicles": {
+    "// Container truck": "(look: SK_Veh_Truck_01_DumpsterTray is the hook-lift and container only, no wheels: drawn on the plain truck, which drives on its six wheels; lookTurn degrees if it doesn't line up; bedColor only without the look's art)",
+    "// Excavator": "(G445 rest: the level 3 excavator; ESTIMATES from the kit's bounds, 3.5 m wide, tracks under the 4.5 m cab body: tune on the PC)",
+    "// Roller": "(G445: on tracks, vehicle.spawn's tracks: back/front m along it, gauge between them, radius of the end rollers; ESTIMATES from the kit's bounds, 4 m long arm and all, 1.18 m wide: tune on the PC) (G446: its drum and back wheels as undrawn wheels, tracks; ESTIMATES from the kit's 6.5 x 3.7 m: tune on the PC)",
+    "// Small tipper": "(G305: the tippers' beds, m: bed long at the back, its floor's top, its walls, inside width; trayPart: the model's parts named with it turn with the tray (the engine logs the part names when none or all match); tail: m from the truck's origin to its tail, where E tips it. ESTIMATES from the yard entries (bed 2.2 x 3.5 and 2.5 x 7): tune on the PC. The tilt and its speed are the yard level's vehicle entry's (tilt 90 = a full quarter turn, Kees 14 Dec; tiltSpeed 20), edited in the editor.) (G305, 18d740028: SK_Veh_Truck_01_DumpTray_01 has no wheel parts, so the pickup stood in and its bed never showed the tilt. Now the truck drives (SK_Veh_Truck_01, six wheels as the container truck) with the dump tray drawn on it as its look; lookTips: the look turns up with the tray about the hinge at the bed's back, `tail` m behind the truck's origin and `bedFloor` m up. ESTIMATES: tune on the PC.) (G305, BUILD c9a3839a9: the tray stood crosswise and too big. fleet.lua now seats it by sockets: the truck's \"tray_mount\" and the tray's \"tray_hinge\" shapes (interactions.json, the editor), else from the models' bounds: lookFill = the share of the truck's length the drawn tray takes (a tipper's bed is about two thirds of it; the engine's bed and width follow the drawn tray), lookFront = \"+x\"/\"-x\"/\"+z\"/\"-z\" names the tray's front axis if the guess (the end away from its origin) is wrong, lookScale fixes its size outright.)",
+    "// Wheel loader": "(G447: level 3; ESTIMATES from the kit's bounds: the loader 9.4 m long and 2.8 m wide on its four wheels, the bulldozer 8.6 m by 4.5 m on tracks: tune on the PC)",
+    "Bulldozer": {
+      "about": "Level 3: a blade on tracks: shove rubble heaps and what is left standing.",
+      "mass": 25000,
+      "model": "SK_Veh_Bulldozer_01",
+      "steer": 30,
+      "torque": 9000,
+      "tracks": {
+        "back": -3.0,
+        "front": 2.6,
+        "gauge": 3.4,
+        "radius": 0.55
+      }
+    },
+    "Container truck": {
+      "about": "A 1.8 t container on a hook-lift: the barrow rolls up its own ramp.",
+      "bed": 4.2,
+      "bedColor": {
+        "x": 0.18,
+        "y": 0.42,
+        "z": 0.26
+      },
+      "bedFloor": 1.15,
+      "bedWall": 0.7,
+      "bedWidth": 2.1,
+      "halfWidth": 1.1,
+      "look": "SK_Veh_Truck_01_DumpsterTray",
+      "lookTurn": 0,
+      "model": "SK_Veh_Truck_01",
+      "rear": -3.9
+    },
+    "Excavator": {
+      "about": "Level 3: bucket, ripper, breaker, auger and rock drill on a 20 t machine.",
+      "mass": 20000,
+      "model": "SK_Veh_Excavator_01",
+      "steer": 30,
+      "torque": 7000,
+      "tracks": {
+        "back": -3.2,
+        "front": 1.9,
+        "gauge": 2.7,
+        "radius": 0.5
+      }
+    },
+    "Flatbed": {
+      "about": "A flat bed for long loads: beams, pipes, a whole wall panel.",
+      "model": "SK_Veh_Truck_01"
+    },
+    "Mini digger": {
+      "about": "On tracks: its bucket digs into a wall, its breaker smashes brick and slabs.",
+      "mass": 1800,
+      "model": "SK_Veh_Excavator_02",
+      "steer": 45,
+      "torque": 600,
+      "tracks": {
+        "back": -0.8,
+        "front": 0.95,
+        "gauge": 0.9,
+        "radius": 0.22
+      }
+    },
+    "Mini loader": {
+      "about": "A bucket on two arms: scoop the rubble, tip it into the container.",
+      "model": "SK_Veh_Mini_Loader_01"
+    },
+    "Roller": {
+      "about": "Heavy: drive it over a wooden house and the house is flat.",
+      "mass": 8000,
+      "model": "SK_Veh_Roller_01",
+      "steer": 35,
+      "torque": 2500,
+      "tracks": {
+        "back": -3.0,
+        "front": 2.8,
+        "gauge": 2.8,
+        "radius": 0.75
+      }
+    },
+    "Semi tipper": {
+      "about": "The big one: a whole house of rubble in one run.",
+      "bed": 7.0,
+      "bedFloor": 1.3,
+      "bedWall": 0.8,
+      "bedWidth": 2.5,
+      "model": "SK_Veh_Truck_01_DumpTray_02",
+      "tail": 5.0,
+      "trayPart": "Tray"
+    },
+    "Small tipper": {
+      "about": "Tips its load into the bin by itself.",
+      "bed": 3.5,
+      "bedFloor": 1.2,
+      "bedWall": 0.6,
+      "bedWidth": 2.2,
+      "look": "SK_Veh_Truck_01_DumpTray_01",
+      "lookFill": 0.66,
+      "lookTips": true,
+      "lookTurn": 0,
+      "model": "SK_Veh_Truck_01",
+      "tail": 3.2,
+      "trayPart": "Tray"
+    },
+    "Wheel loader": {
+      "about": "Level 3: a 3 t bucket on big wheels: scoop a whole room of rubble, tip it into the semi.",
+      "mass": 15000,
+      "model": "SK_Veh_Loader_01",
+      "steer": 35,
+      "torque": 5000
+    }
+  }
+}

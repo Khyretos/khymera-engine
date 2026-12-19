@@ -1,0 +1,26 @@
+{
+  "/*/about": {
+    "label": "Catalogue line"
+  },
+  "/*/capacity": {
+    "label": "Load",
+    "max": 10000,
+    "min": 0,
+    "unit": "kg"
+  },
+  "/*/cost": {
+    "label": "Price",
+    "max": 200000,
+    "min": 0,
+    "tip": "What the yard's computer asks (G317). 0: you start with it.",
+    "unit": "$"
+  },
+  "/*/kind": {
+    "label": "Kind",
+    "tip": "The yard catalogue's kind: small_tipper is \"Small tipper\" in certificates.json."
+  },
+  "/*/tips": {
+    "label": "Tips its load"
+  },
+  "//": "What the editor's Game data rows for data/vehicles.json say (khy/EditorData.h). The models and builds are in certificates.json."
+}

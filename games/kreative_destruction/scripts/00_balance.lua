@@ -4,6 +4,15 @@
 
 local B = {}
 
+-- KD's content in data/ files (19 Dec: game content in files, not code; the editor's Inspector, nothing picked > Game
+-- data shows and edits them): data/<name>.json as a table, the same table while the game runs (a change to the file
+-- reaches it in place). A missing or broken file stops here with why.
+local function fromData(name)
+  local t, why = data.load(name)
+  if not t then error("00_balance.lua: data/" .. name .. ".json: " .. tostring(why)) end
+  return t
+end
+
 -- The tools. power is what the shop shows (1 = the claw hammer). A swing breaks the bonds
 -- within `radius` metres of where the head lands with `impulse` newton-seconds, times your
 -- strength's bonus (B.strengthBonus); `push` throws the loose pieces off (m/s). `every` is the
@@ -169,8 +178,7 @@ end
 -- order: B.tools[1] is the claw hammer (the tests use it). `like = "claw"`: a tool made from another takes every field
 -- it does not set itself from that one (the basic hammer you start with: the claw hammer's swing, no claw).
 local function toolsFromData()
-  local list, why = data.load("tools")
-  if not list then error("00_balance.lua: the tools are in data/tools.json: " .. tostring(why)) end
+  local list = fromData("tools")
   local byId = {}
   for _, t in ipairs(list) do byId[t.id] = t end
   for _, t in ipairs(list) do
@@ -301,17 +309,8 @@ end
 -- "should cost a lot"). The 28 h pacing target earns about $128k (GDD section 8): tools $2,450 + yard $60k + vehicles
 -- $55.5k = $118k, so the last vehicle or yard level lands near the 28 h mark. The yard (in-order worker's yard.lua,
 -- level entities `yardlevel` / vehicle catalogue) reads these as "balance", like the bins read B.price. ESTIMATES.
-B.yardLevels = {
-  { level = 2, cost = 500, adds = "split bins: wood and metal pay apart" },
-  { level = 3, cost = 1000, adds = "garage 2" },
-  { level = 4, cost = 1500, adds = "tool shed slot 4, a second claw" },
-  { level = 5, cost = 2000, adds = "split bins: stone and glass" },
-  { level = 6, cost = 2500, adds = "garage 3" },
-  { level = 7, cost = 3000, adds = "tool shed slot 5, second copies of the crowbar and sledge" },
-  { level = 8, cost = 3500, adds = "garage 4" },
-  { level = 9, cost = 6000, adds = "tool shed slot 6, the bins pay 10% more" },
-  { level = 10, cost = 40000, adds = "auto sorter: drive in, tip, everything sorted and paid" },
-}
+-- The steps are in data/yard_levels.json (level, cost, what it adds).
+B.yardLevels = fromData("yard_levels")
 -- The yard (yard.lua, levels/yard.level.json): `offset` is added to every position in that file (it sits past the
 -- town, off the land, on its own ground); `townPickup` is where your pickup is parked on the town's road (pos, bed "w h d").
 -- `pickup`: your drivable pickup (pickup.lua): the model, where it is parked and which way it faces, its open bed (bed m
@@ -514,15 +513,8 @@ B.yard.town1Pond = { lo = { 464, 586 }, hi = { 478, 600 }, depth = 1.8, below = 
 -- whole health (a drowned engine at least `drowned` $); from further than `reach` m it is towed in first for `tow` $.
 -- ESTIMATES (tune after you play).
 B.care = { on = not (khy and khy.option and khy.option("care") == "0"), toughness = 1.5, wade = 0.6, perHealth = 400, drowned = 150, tow = 100, reach = 14 }
-B.vehicles = {
-  { kind = "pickup", cost = 0, capacity = 500, about = "starter, stands in garage 1" },
-  { kind = "flatbed", cost = 2000, capacity = 900 },
-  { kind = "small_tipper", cost = 8000, capacity = 1500, tips = true },
-  { kind = "mini_loader", cost = 5000, capacity = 400, about = "scoops rubble, tips it into a container (G444)" },
-  { kind = "container_truck", cost = 12000, capacity = 1800, about = "unlocks after B.containerTruck.hauls hauls (G436)" },
-  { kind = "mini_excavator", cost = 15000, capacity = 0, about = "digs and grabs; no bed" },
-  { kind = "semi_tipper", cost = 30000, capacity = 3000, tips = true },
-}
+-- What the yard's computer sells (kind, cost, capacity, tips, about): data/vehicles.json.
+B.vehicles = fromData("vehicles")
 -- G537 vehicle certificates (Kees voice note 10 Dec 17:34): before you can buy a vehicle at the yard's computer you get
 -- its certificate, a short tutorial in it (under `minutes`, as often as you like): drive through the gates, then its
 -- utility (now: carry a crate in the bed to a spot without losing it; tip / arm steps come when those vehicles drive,
@@ -547,57 +539,9 @@ B.containerTruck = { kind = "Container truck", hauls = 20, gap = 90, dump = 2.0,
                      -- edge and tips over it, BUILD 13 Dec: rolled at the floor's height it stuck against it)
                      ramp = { slope = 0.36, width = 1.4, plank = 0.42, gap = 0.05, over = 0.02, toTop = true,
                               lip = 0.4 } } -- m of boards on over the tailgate (the wheel stops over the container)
-B.certificates = {
-  minutes = 5, standIn = "SK_Veh_Pickup_01", crate = Vec(0.6, 0.59, 0.6), crateKg = 40, crateModel = "POLYGON_Construction/SM_Prop_Crate_01", still = 0.4, turnSwing = 30, noteSeconds = 3.5, turnTime = 4,
-  course = { gates = { Vec(8, 0, 0), Vec(16, 0, 3), Vec(24, 0, 0) }, reach = 3.0, crateTo = Vec(34, 0, 0), crateReach = 4.0,
-             bay = Vec(42, 0, 0), bayReach = 1.6, bayYaw = 90, bayTurn = 20 },
-  steps = { "Drive through the three gates", "Carry the crate in the bed to the orange square", "Park in the bay and stop" },
-  vehicles = {
-    Flatbed = { model = "SK_Veh_Truck_01", about = "A flat bed for long loads: beams, pipes, a whole wall panel." },
-    -- (G305: the tippers' beds, m: bed long at the back, its floor's top, its walls, inside width; trayPart: the model's
-    -- parts named with it turn with the tray (the engine logs the part names when none or all match); tail: m from the
-    -- truck's origin to its tail, where E tips it. ESTIMATES from the yard entries (bed 2.2 x 3.5 and 2.5 x 7): tune on the
-    -- PC. The tilt and its speed are the yard level's vehicle entry's (tilt 90 = a full quarter turn, Kees 14 Dec; tiltSpeed 20), edited in the editor.)
-    -- (G305, 18d740028: SK_Veh_Truck_01_DumpTray_01 has no wheel parts, so the pickup stood in and its bed never showed
-    -- the tilt. Now the truck drives (SK_Veh_Truck_01, six wheels as the container truck) with the dump tray drawn on it
-    -- as its look; lookTips: the look turns up with the tray about the hinge at the bed's back, `tail` m behind the
-    -- truck's origin and `bedFloor` m up. ESTIMATES: tune on the PC.)
-    -- (G305, BUILD c9a3839a9: the tray stood crosswise and too big. fleet.lua now seats it by sockets: the truck's
-    -- "tray_mount" and the tray's "tray_hinge" shapes (interactions.json, the editor), else from the models' bounds:
-    -- lookFill = the share of the truck's length the drawn tray takes (a tipper's bed is about two thirds of it; the
-    -- engine's bed and width follow the drawn tray), lookFront = "+x"/"-x"/"+z"/"-z" names the tray's front axis if
-    -- the guess (the end away from its origin) is wrong, lookScale fixes its size outright.)
-    ["Small tipper"] = { model = "SK_Veh_Truck_01", look = "SK_Veh_Truck_01_DumpTray_01", lookTurn = 0, lookTips = true, lookFill = 0.66,
-                         about = "Tips its load into the bin by itself.",
-                         bed = 3.5, bedFloor = 1.2, bedWall = 0.6, bedWidth = 2.2, trayPart = "Tray", tail = 3.2 },
-    ["Semi tipper"] = { model = "SK_Veh_Truck_01_DumpTray_02", about = "The big one: a whole house of rubble in one run.",
-                        bed = 7.0, bedFloor = 1.3, bedWall = 0.8, bedWidth = 2.5, trayPart = "Tray", tail = 5.0 },
-    -- (G447: level 3; ESTIMATES from the kit's bounds: the loader 9.4 m long and 2.8 m wide on its four wheels, the
-    -- bulldozer 8.6 m by 4.5 m on tracks: tune on the PC)
-    ["Wheel loader"] = { model = "SK_Veh_Loader_01", mass = 15000, steer = 35, torque = 5000,
-                         about = "Level 3: a 3 t bucket on big wheels: scoop a whole room of rubble, tip it into the semi." },
-    Bulldozer = { model = "SK_Veh_Bulldozer_01", tracks = { back = -3.0, front = 2.6, gauge = 3.4, radius = 0.55 }, mass = 25000,
-                  steer = 30, torque = 9000, about = "Level 3: a blade on tracks: shove rubble heaps and what is left standing." },
-    ["Mini loader"] = { model = "SK_Veh_Mini_Loader_01", about = "A bucket on two arms: scoop the rubble, tip it into the container." },
-    -- (G445: on tracks, vehicle.spawn's tracks: back/front m along it, gauge between them, radius of the end rollers;
-    -- ESTIMATES from the kit's bounds, 4 m long arm and all, 1.18 m wide: tune on the PC)
-    -- (G446: its drum and back wheels as undrawn wheels, tracks; ESTIMATES from the kit's 6.5 x 3.7 m: tune on the PC)
-    Roller = { model = "SK_Veh_Roller_01", tracks = { back = -3.0, front = 2.8, gauge = 2.8, radius = 0.75 }, mass = 8000, steer = 35,
-               torque = 2500, about = "Heavy: drive it over a wooden house and the house is flat." },
-    -- (G445 rest: the level 3 excavator; ESTIMATES from the kit's bounds, 3.5 m wide, tracks under the 4.5 m cab body:
-    -- tune on the PC)
-    Excavator = { model = "SK_Veh_Excavator_01", tracks = { back = -3.2, front = 1.9, gauge = 2.7, radius = 0.5 }, mass = 20000,
-                  steer = 30, torque = 7000, about = "Level 3: bucket, ripper, breaker, auger and rock drill on a 20 t machine." },
-    ["Mini digger"] = { model = "SK_Veh_Excavator_02", tracks = { back = -0.8, front = 0.95, gauge = 0.9, radius = 0.22 },
-                        mass = 1800, steer = 45, torque = 600,
-                        about = "On tracks: its bucket digs into a wall, its breaker smashes brick and slabs." },
-    -- (look: SK_Veh_Truck_01_DumpsterTray is the hook-lift and container only, no wheels: drawn on the plain truck,
-    -- which drives on its six wheels; lookTurn degrees if it doesn't line up; bedColor only without the look's art)
-    ["Container truck"] = { model = "SK_Veh_Truck_01", look = "SK_Veh_Truck_01_DumpsterTray", lookTurn = 0,
-                            bedColor = Vec(0.18, 0.42, 0.26), bedWidth = 2.1, bed = 4.2, rear = -3.9, bedFloor = 1.15, bedWall = 0.7,
-                            halfWidth = 1.1, about = "A 1.8 t container on a hook-lift: the barrow rolls up its own ramp." },
-  },
-}
+-- The driving certificates (certificates.lua) and every fleet vehicle's model and build (bed, tray, tracks, mass):
+-- data/certificates.json, with the notes that stood here before.
+B.certificates = fromData("certificates")
 -- Any tool breaks any material (G319, Kees 2026-12-06 16:08), the wrong one slower: a light tool on steel or the
 -- grinder on anything but steel bites offTool x its force; `hits` blows on one spot (within radius m, at most forget s
 -- apart) that break nothing wear it, and the next blow there hits boost x as hard, at least `reach` m wide (a small

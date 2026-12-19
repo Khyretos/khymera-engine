@@ -1,0 +1,47 @@
+[
+  {
+    "adds": "split bins: wood and metal pay apart",
+    "cost": 500,
+    "level": 2
+  },
+  {
+    "adds": "garage 2",
+    "cost": 1000,
+    "level": 3
+  },
+  {
+    "adds": "tool shed slot 4, a second claw",
+    "cost": 1500,
+    "level": 4
+  },
+  {
+    "adds": "split bins: stone and glass",
+    "cost": 2000,
+    "level": 5
+  },
+  {
+    "adds": "garage 3",
+    "cost": 2500,
+    "level": 6
+  },
+  {
+    "adds": "tool shed slot 5, second copies of the crowbar and sledge",
+    "cost": 3000,
+    "level": 7
+  },
+  {
+    "adds": "garage 4",
+    "cost": 3500,
+    "level": 8
+  },
+  {
+    "adds": "tool shed slot 6, the bins pay 10% more",
+    "cost": 6000,
+    "level": 9
+  },
+  {
+    "adds": "auto sorter: drive in, tip, everything sorted and paid",
+    "cost": 40000,
+    "level": 10
+  }
+]
