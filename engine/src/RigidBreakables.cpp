@@ -74,8 +74,8 @@ uint64_t RigidBreakables::nextHullSerial() {
 
 namespace {
 // G542: loose pieces move as their material says (MaterialInfo::rubble*). KHY_RUBBLE_FEEL=0: as before (every piece
-// the breakable's own friction and bounce, spin loss automatic).
-bool rubbleFeel() {
+// the breakable's own friction and bounce, spin loss automatic). RigidBreakables::rubbleFeel overrides it.
+bool rubbleFeelEnv() {
     static const bool on = [] {
         const char* e = std::getenv("KHY_RUBBLE_FEEL");
         return !(e && e[0] == '0' && e[1] == '\0');
@@ -112,7 +112,7 @@ RigidBreakables::BodyId RigidBreakables::makeBody(const Object& o, const std::ve
     d.restitution = o.options.restitution;
     d.material = o.options.material;
     d.gravity = o.options.gravity * s_pieceGravity;
-    if (!o.fracture.materials.empty() && rubbleFeel()) {
+    if (!o.fracture.materials.empty() && (rubbleFeel < 0 ? rubbleFeelEnv() : rubbleFeel != 0)) {
         // Its material's rubble (G542: concrete thuds down, grips and stops tumbling instead of bouncing like plastic).
         const RigidFracture::Material& m = o.fracture.materials[mainMaterial(o.fracture, chunks)];
         if (m.friction >= 0.0f) d.friction = m.friction;

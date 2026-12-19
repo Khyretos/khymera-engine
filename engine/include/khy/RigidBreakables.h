@@ -651,6 +651,10 @@ public:
     // has dropped 0.6 m 0.35 s after it was let go and hits what it lands on.
     float releaseQuietReach = 0.6f;
     size_t maxDebris = 600;           // single pieces across all objects
+    // G542: loose pieces move as their material's rubble says (MaterialInfo::rubble*: concrete grips, barely bounces and
+    // stops tumbling). -1: KHY_RUBBLE_FEEL (on unless it is 0); 0: every piece the breakable's own friction and bounce,
+    // spin loss automatic (as before G542); 1: on. Tests of other things that were measured on the old feel set 0.
+    int rubbleFeel = -1;
     // Bodies one object may have at once (task 218-12, Kees 2026-11-16: "max 300-500 pieces per
     // breakable parent"). Past it the oldest single piece at rest goes (dust), then the oldest
     // single piece. Whole held parts are never removed. 0 = no cap.

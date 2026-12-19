@@ -1184,6 +1184,10 @@ TEST(ScriptBreakables, HammerHitsCrackThenBurstAlongTheSwing) {
     khy::RigidWorld w(single());
     ground(w);
     khy::ScriptBreakables sb(w);
+    // Measured on the breakable's own friction (PC b40: 5 of 7 out the far side). G542's brick rubble grips and stops
+    // tumbling, so pieces bursting out stop nearer the wall (gate 0fd09d89e: 4 of 7); the feel is tested on its own
+    // (MaterialLibrary.RubbleMovesAsItsMaterialSays), the burst here.
+    sb.rigid().rubbleFeel = 0;
     khy::ScriptVM vm;
     sb.bind(vm);
     auto err = [&] { return vm.errors().empty() ? std::string() : vm.errors().back().message; };
