@@ -2131,7 +2131,11 @@ left out are shaded. *Play inside the trim* loops only the kept part.
 the scene view: left bones cyan, right magenta, the middle lime, a bone
 past its limit red, the picked one orange with its own x, y and z axes
 (red, green, blue). Hover a joint for its name, click it to pick it. The
-**Bones** tab on the right has the skeleton as a tree.
+**Bones** tab on the right has the skeleton as a tree. Each row has an **eye**
+(hide that bone's line and joint in the view; the character still moves it) and
+a **lock** (a click in the view passes over that joint, so the small bones round
+it are easier to hit), as the Scene tree's rows have (G774, for this session).
+An angle mark on a row means its joint limit holds it in the game.
 
 **A bone in the inspector.** How far it is turned on this frame against
 its limit, as bars; its **joint limit** (swing and twist in degrees from

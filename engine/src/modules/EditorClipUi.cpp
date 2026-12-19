@@ -123,6 +123,8 @@ struct ClipViewState {
     std::string warpNote;     // the Warp tab: why Find vault windows found none
     bool visible = false; // the panel showed last frame (a tab behind another doesn't drive the character)
     bool scrollToBone = false; // G169: a bone picked in the scene: the Bones list scrolls to its row once
+    // G774: bones (by name) the eye took out of the view, and bones the lock keeps from being picked there (this session).
+    std::set<std::string> hiddenBones, lockedBones;
     // KHY_EDITOR_CLIP: a player (and clip) to show once there.
     std::string want, wantClip, wantBone;
     float wantFrame = -1.0f;
@@ -1421,7 +1423,7 @@ void EditorModule::clipSide() {
             gui::pushId(int(b));
             const glm::vec2 at = gui::cursorScreenPos();
             const float indent = want.empty() ? float(std::min(depth[b], 14)) * fs * 0.65f : 0.0f;
-            if (gui::selectable("##bone", c.bone == int(b), 0, glm::vec2(0, gui::textLineHeightWithSpacing()))) {
+            if (gui::selectable("##bone", c.bone == int(b), gui::SelectableFlags::AllowOverlap, glm::vec2(0, gui::textLineHeightWithSpacing()))) {
                 pickBone(int(b));
                 clipFrameBone(int(b)); // G169: the camera flies to a bone picked in the list (as the Studio's Bones list does)
             }
@@ -1446,19 +1448,40 @@ void EditorModule::clipSide() {
             if (b < guides.size())
                 ui::treeGuide(dl, guides[b], at.x + fs * 0.45f, fs * 0.65f, at.y, at.y + gui::textLineHeightWithSpacing(), y + fs * 0.55f,
                               at.x + indent + fs * (0.45f - 0.26f) - std::max(2.0f, std::round(fs * 0.15f)));
-            dl.addCircleFilled(glm::vec2(at.x + indent + fs * 0.45f, y + fs * 0.55f), fs * 0.26f, ui::colour(col));
-            dl.addText(glm::vec2(at.x + indent + fs * 1.0f, y), ui::colour(ui::Colour::Mist), name.c_str());
-            float right = at.x + gui::contentRegionAvail().x - fs * 0.2f;
+            const bool boneHidden = c.hiddenBones.count(name) > 0, boneLocked = c.lockedBones.count(name) > 0;
+            dl.addCircleFilled(glm::vec2(at.x + indent + fs * 0.45f, y + fs * 0.55f), fs * 0.26f, ui::colour(col, boneHidden ? 0.35f : 1.0f));
+            dl.addText(glm::vec2(at.x + indent + fs * 1.0f, y), ui::colour(boneHidden ? ui::Colour::Muted : ui::Colour::Mist), name.c_str());
+            // The eye and the lock at the row's right end, as on the Scene tree's rows (G774).
+            const float rowEnd = at.x + gui::contentRegionAvail().x - fs * 0.2f, toggleW = fs * 1.2f;
+            const float eyeX = rowEnd - toggleW, lockX = eyeX - toggleW;
+            float right = lockX - fs * 0.2f;
             if (fixed) {
                 const ui::Utf8 g = ui::utf8(tb::Tool);
                 right -= fs * 1.1f;
                 dl.addText(glm::vec2(right, y), ui::colour(ui::Colour::Warn), g.s);
             }
-            if (lim.enforce) {
-                const ui::Utf8 g = ui::utf8(tb::Lock);
+            if (lim.enforce) { // its joint limit holds it (the angle: the lock on the row is the pick lock)
+                const ui::Utf8 g = ui::utf8(tb::Angle);
                 right -= fs * 1.1f;
                 dl.addText(glm::vec2(right, y), ui::colour(ui::Colour::Teal), g.s);
             }
+            auto rowToggle = [&](const char* id, float x, ui::Icon icon, bool lit, const char* tip) {
+                gui::setCursorScreenPos(glm::vec2(x, at.y));
+                const bool hit = gui::invisibleButton(id, glm::vec2(toggleW, gui::textLineHeightWithSpacing()));
+                const bool hover = gui::isItemHovered();
+                if (hover) gui::setTooltip("%s", tip);
+                const ui::Utf8 g = ui::utf8(icon);
+                dl.addText(glm::vec2(x + fs * 0.1f, y), ui::colour(hover ? ui::Colour::Neon : lit ? ui::Colour::Mist : ui::Colour::Muted), g.s);
+                return hit;
+            };
+            if (rowToggle("##lock", lockX, boneLocked ? tb::Lock : tb::LockOpen, boneLocked,
+                          boneLocked ? "Locked: a click on its joint in the view passes over it. Click to unlock it."
+                                     : "Lock it, so a click in the view can't pick it (the bones round it are easier to hit). This session."))
+                boneLocked ? (void)c.lockedBones.erase(name) : (void)c.lockedBones.insert(name);
+            if (rowToggle("##eye", eyeX, boneHidden ? tb::EyeOff : tb::Eye, !boneHidden,
+                          boneHidden ? "Hidden: its line and joint are not drawn in the view and can't be picked there. Click to show it."
+                                     : "Hide its line and joint in the view (the character still moves it). This session."))
+                boneHidden ? (void)c.hiddenBones.erase(name) : (void)c.hiddenBones.insert(name);
             gui::popId();
         }
         gui::endChild();
@@ -2115,7 +2138,7 @@ bool EditorModule::clipInspector() {
             ui::explain("Twist", "How far it is turned about itself from the rest pose, either way, and its limit (the white line).");
         }
         gui::dummy(glm::vec2(0, fs * 0.2f));
-        ui::heading(tb::Lock, "Joint limit");
+        ui::heading(tb::Angle, "Joint limit"); // G774: the angle, as on its Bones row (a lock there is the pick lock)
         if (gui::beginTable("##limit", 2, gui::TableFlags::SizingStretchProp)) {
             gui::tableSetupColumn("n", gui::TableColumnFlags::WidthStretch, 0.35f);
             gui::tableSetupColumn("v", gui::TableColumnFlags::WidthStretch, 0.65f);
@@ -2274,6 +2297,9 @@ bool EditorModule::clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, cons
         if (editor::projectPoint(viewProj, rect, at[b], s)) c.joints[b] = s;
     }
     const float fs = gui::fontSize();
+    // G774: bones the Bones list's eye hid are not drawn; locked ones (and hidden) can't be picked here.
+    auto boneHidden = [&](size_t b) { return b < rig.bones.size() && c.hiddenBones.count(rig.bones[b].name) > 0; };
+    auto boneUnpickable = [&](size_t b) { return boneHidden(b) || (b < rig.bones.size() && c.lockedBones.count(rig.bones[b].name) > 0); };
     const bool live = c.onCharacter && c.clip >= 0; // the over-limit colours belong to the clip shown
     auto colourOf = [&](size_t b) {
         if (int(b) == c.bone) return ui::colour(ui::Colour::Orange);
@@ -2283,7 +2309,7 @@ bool EditorModule::clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, cons
     // The bones: a dark edge under each, so they read on any background.
     for (size_t b = 0; b < n; ++b) {
         const int p = rig.bones[b].parent;
-        if (p < 0 || size_t(p) >= n) continue;
+        if (p < 0 || size_t(p) >= n || boneHidden(b)) continue;
         glm::vec2 a, d;
         if (!editor::projectSegment(viewProj, rect, at[size_t(p)], at[b], a, d)) continue;
         const float w = int(b) == c.bone ? 3.5f : 2.0f;
@@ -2292,7 +2318,7 @@ bool EditorModule::clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, cons
     }
     for (size_t b = 0; b < n; ++b) {
         const glm::vec2 j = c.joints[b];
-        if (std::isnan(j.x)) continue;
+        if (std::isnan(j.x) || boneHidden(b)) continue;
         const float r = int(b) == c.bone ? 4.5f : 2.6f;
         dl.addCircleFilled(glm::vec2(j.x, j.y), r + 1.2f, ui::colour(ui::Colour::Night, 0.75f));
         dl.addCircleFilled(glm::vec2(j.x, j.y), r, colourOf(b));
@@ -2307,6 +2333,7 @@ bool EditorModule::clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, cons
         glm::vec2 a, d;
         if (!editor::projectPoint(viewProj, rect, lines[i].joint, a) || !editor::projectPoint(viewProj, rect, lines[i].tip, d)) continue;
         const bool picked = lines[i].bone == c.bone;
+        if (lines[i].bone >= 0 && boneUnpickable(size_t(lines[i].bone)) && !(picked && !boneHidden(size_t(lines[i].bone)))) continue;
         if (!picked && glm::length(d - a) < 18.0f) continue; // too short here to grab apart: its joint still picks it
         mids[i] = 0.5f * (a + d);
         tips[i] = d;
@@ -2343,7 +2370,8 @@ bool EditorModule::clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, cons
         }
     }
     // The picked bone's own axes: what a fix's Turn x y z turns about.
-    if (c.bone >= 0 && size_t(c.bone) < n) {
+    if (c.bone >= 0 && size_t(c.bone) < n && boneHidden(size_t(c.bone))) m_boneHandleShown = false; // hidden: no rings either
+    if (c.bone >= 0 && size_t(c.bone) < n && !boneHidden(size_t(c.bone))) {
         const size_t b = size_t(c.bone);
         float len = 0.08f;
         for (size_t k = 0; k < n; ++k)
@@ -2370,11 +2398,14 @@ bool EditorModule::clipOverlay(gui::DrawList dl, const glm::mat4& viewProj, cons
     // Hover shows a joint's name; a click on one picks it (and isn't a pick in the scene).
     const bool mouseIn = gui::mousePos().x >= rect.x && gui::mousePos().y >= rect.y && gui::mousePos().x < rect.x + rect.z && gui::mousePos().y < rect.y + rect.w;
     if (!mouseIn || m_flying || m_gameInput) return false;
-    const int near = editor::nearestJoint(c.joints, glm::vec2(gui::mousePos().x, gui::mousePos().y), 9.0f);
+    std::vector<glm::vec2> pickable = c.joints; // G774: hidden and locked bones are not there to click
+    for (size_t b = 0; b < pickable.size(); ++b)
+        if (boneUnpickable(b)) pickable[b] = glm::vec2(std::numeric_limits<float>::quiet_NaN());
+    const int near = editor::nearestJoint(pickable, glm::vec2(gui::mousePos().x, gui::mousePos().y), 9.0f);
     if (near >= 0 && !gui::wantCaptureMouse()) gui::setTooltip("%s  (click to pick)", rig.bones[size_t(near)].name.c_str());
     if (m_click) {
         // A joint or a bone's middle: turn it with the rings. The picked bone's tip: aim it.
-        const int hit = editor::nearestJoint(c.joints, *m_click, 9.0f);
+        const int hit = editor::nearestJoint(pickable, *m_click, 9.0f);
         const editor::BoneHandleHit handle = editor::nearestBoneHandle(mids, tips, *m_click, 9.0f);
         const bool tipOfPicked = handle.line >= 0 && handle.tip && lines[size_t(handle.line)].bone == c.bone;
         const int bone = tipOfPicked ? c.bone : hit >= 0 ? hit : handle.line >= 0 && !handle.tip ? lines[size_t(handle.line)].bone : -1;
