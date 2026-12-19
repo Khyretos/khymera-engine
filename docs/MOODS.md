@@ -357,8 +357,9 @@ Over a gradient sky (the clock's day and night, or a mood with `sky: gradient`) 
   if it is not yet, the flat layer stands in for those frames.
 - **On the GL tier** (OpenGL, old laptops, the web) there is no cloud pass and no room for the 3D noise, so a
   game's `sky.cloudVolume` above 0 draws cheaper heaps instead (G911, sky.frag `cloudHeapsGl`): the flat layer's
-  own noise grown into columns (taller where the layer is thicker, rounded tops, flat bases), marched in 6 to 14
-  steps with the same light. Same shapes as the flat layer, so its cloud shadows on the ground match. The
+  own noise grown into columns (taller where the layer is thicker, rounded tops, flat bases), marched in 3 to 5
+  steps, lit down through each column from its top (no taps towards the sun: on an HD 4600 the first
+  version cost 53 ms looking straight up). Same shapes as the flat layer, so its cloud shadows on the ground match. The
   player's "3D clouds" setting lowers the steps, and 0 brings the flat layer back. The log says
   `volumetric clouds on the GL tier: cumulus heaps from the cloud layer` once.
 

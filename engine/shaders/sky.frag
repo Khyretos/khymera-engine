@@ -295,16 +295,39 @@ vec3 cloudsOver(vec3 c, vec3 dir, vec2 cloud, vec2 at, float relief, float cirru
 // G911: the GL tier's cumulus (lighting.cloudLayer.w > 0: the game asked for volumetric clouds, sky.cloudVolume,
 // times the player's "3D clouds"). GL has no cloud pass and no 3D noise textures (GLES 3.0's 16 texture units), so the
 // heaps are grown from the flat layer's own 2D noise: where the layer has cloud, a column stands from the base up to a
-// height that follows how thick the layer is there, its shoulders rounded, its base flat. A short march through that
-// slab (6 to 14 steps by the amount, 2 light taps per step that meets cloud) with cloudVolume's light model: dual-lobe
-// phase, multiple-scattering octaves, beer-powder, sunset glow, lightning. The ground's cloud shadows (cloudShadowAt,
-// the flat layer's) fall from the same shapes.
-float heapDensityGl(vec2 xz, float h, int octaves) {
-    if (h <= 0.0 || h >= 1.0) return 0.0;
-    vec2 c = cloudCoverOf(cloudNoise(xz, octaves));
-    if (c.x <= 0.0) return 0.0;
-    float top = mix(0.3, 1.0, c.y);                                  // thicker cloud stands taller
-    return c.x * smoothstep(0.0, 0.3, 1.0 - h / top) * smoothstep(0.0, 0.05, h); // domed top, flat base
+// height that follows how thick the layer is there, its shoulders rounded, its base flat. The ground's cloud shadows
+// (cloudShadowAt, the flat layer's) fall from the same shapes.
+// Cost (G911 round 2, Windows HD 4600: the first version cost 53 ms looking up): 3 to 5 steps by the amount, 2 or 3
+// octaves, the layer's billow warp read once per pixel instead of per step, and no taps towards the light: a column's
+// own height above the point stands in for the light's way through it (the light comes down from the top).
+float cloudNoiseGl(vec2 xz, int octaves, vec2 warp) {
+    vec2 p = (xz + lighting.cloudLayer.xy) / 1100.0;
+    vec2 w = lighting.cloudWind.xy;
+    float ws = length(w);
+    if (ws > 0.5) {
+        vec2 a = w / ws;
+        p += a * dot(p, a) * (1.0 / (1.0 + min(ws, 25.0) * 0.03) - 1.0);
+    }
+    p += warp;
+    float sum = 0.0, amp = 0.5, norm = 0.0, z = lighting.cloudLife.x;
+    for (int i = 0; i < 3; ++i) {
+        if (i >= octaves) break;
+        sum += amp * valueNoise3(vec3(p, z));
+        norm += amp;
+        p = p * 2.03 + vec2(17.1, 9.2);
+        z = z * 1.7 + 0.37;
+        amp *= 0.5;
+    }
+    return sum / norm;
+}
+
+// cloudNoise's billow warp at xz (the same field), read once for a whole ray.
+vec2 cloudWarpGl(vec2 xz) {
+    float warpAmount = 0.55 * clamp(lighting.cloudWind.w, 0.0, 1.0);
+    if (warpAmount <= 0.0) return vec2(0.0);
+    vec2 q = (xz + lighting.cloudLayer.xy) / 1100.0 * 0.6;
+    float phase = lighting.cloudLife.x;
+    return (vec2(valueNoise3(vec3(q, phase * 0.35)), valueNoise3(vec3(q + 5.2, phase * 0.35 + 3.1))) - 0.5) * warpAmount;
 }
 
 vec4 cloudHeapsGl(vec3 dir, float amount, vec2 pixel) {
@@ -314,10 +337,13 @@ vec4 cloudHeapsGl(vec3 dir, float amount, vec2 pixel) {
     float t0 = shellExit(dir.y, base), t1 = shellExit(dir.y, base + thick);
     if (t0 > 60000.0) return vec4(0.0, 0.0, 0.0, 1.0);
     t1 = min(t1, t0 + 12000.0);
-    float steps = floor(mix(6.0, 14.0, clamp(amount, 0.0, 1.0)));
+    float a = clamp(amount, 0.0, 1.0);
+    float steps = floor(mix(3.0, 5.0, a) + 0.5);
+    int octaves = a > 0.5 ? 3 : 2;
     float dt = (t1 - t0) / steps;
     float jitter = fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))); // as cloudVolume: grain, not bands
     vec3 ro = lighting.cameraPos.xyz;
+    vec2 warp = cloudWarpGl((ro + dir * (0.5 * (t0 + t1))).xz);
     vec3 l = sunDirection();
     float cosL = dot(dir, l);
     float phase = dualLobePhase(cosL);
@@ -331,27 +357,23 @@ vec4 cloudHeapsGl(vec3 dir, float amount, vec2 pixel) {
     float flash = lighting.cloudWind.z;
     vec3 glow = cloudSunsetGlow(dir, 1.0);
     bool glowing = dot(glow, glow) > 0.0;
-    float lit = lighting.cloudLife.y; // cloud light 0: the flat look (no taps towards the light)
+    float lit = lighting.cloudLife.y; // cloud light 0: the flat look (no light through the column)
+    float sunUp = max(l.y, 0.15);     // a low sun's light crosses more of the column
     vec3 scatter = vec3(0.0);
     float trans = 1.0;
     float t = t0 + dt * jitter;
-    for (int i = 0; i < 14; ++i) {
+    for (int i = 0; i < 5; ++i) {
         if (float(i) >= steps || trans < 0.02) break;
         vec3 p = ro + dir * t;
         float h = (cloudAltitude(p) - base) / thick;
-        float d = heapDensityGl(p.xz, h, 4);
+        vec2 c = (h > 0.0 && h < 1.0) ? cloudCoverOf(cloudNoiseGl(p.xz, octaves, warp)) : vec2(0.0);
+        float top = mix(0.3, 1.0, c.y);                                                        // thicker cloud stands taller
+        float d = c.x * smoothstep(0.0, 0.3, 1.0 - h / top) * smoothstep(0.0, 0.05, h);       // domed top, flat base
         if (d > 0.01) {
             float sun = 1.0;
             if (lit > 0.0) {
-                // The light's way in: two taps towards lights[0], the second twice as far.
-                float tauL = 0.0, seg = thick * 0.2;
-                vec3 q = p;
-                for (int j = 0; j < 2; ++j) {
-                    q += l * seg;
-                    tauL += heapDensityGl(q.xz, (cloudAltitude(q) - base) / thick, 2) * seg;
-                    seg *= 2.0;
-                }
-                tauL *= sigma;
+                // The light's way in: down from the column's top to here, through this column's density.
+                float tauL = sigma * c.x * max(top - h, 0.0) * thick / sunUp * 0.35;
                 float ms = 0.0, ext = 1.0, ecc = 1.0, amp = 1.0;
                 for (int k = 0; k < 3; ++k) {
                     ms += amp * exp(-tauL * ext) * mix(1.0, phase, ecc);
