@@ -70,6 +70,32 @@ TEST(TreeKit, SpeciesLookDifferent) {
     EXPECT_STRNE(treeSpeciesName(TreeSpecies::Oak), treeSpeciesName(TreeSpecies::Pine));
 }
 
+// G875 (Windows sheet on 5f6dd2289): the spruce read as a column of blobs and the willow as a round oak.
+TEST(TreeKit, ASpruceIsAConeAndAWillowHangs) {
+    for (uint32_t seed = 1; seed <= 7; ++seed) {
+        const ModelData spruce = lowPolyTree(TreeSpecies::Spruce, seed);
+        const float h = spruce.boundsMax.y;
+        float lowWidth = 0.0f, highWidth = 0.0f;
+        for (const ModelMesh& m : spruce.meshes) {
+            if (m.foliage != FoliagePart::Leaves) continue;
+            for (const ModelVertex& v : m.vertices) {
+                const float r = glm::length(glm::vec2(v.position.x, v.position.z));
+                if (v.position.y < h * 0.4f) lowWidth = std::max(lowWidth, r);
+                if (v.position.y > h * 0.7f) highWidth = std::max(highWidth, r);
+            }
+        }
+        EXPECT_GT(lowWidth, highWidth * 1.6f) << "spruce seed " << seed << " is widest at its foot and narrows to a point";
+
+        const ModelData willow = lowPolyTree(TreeSpecies::Willow, seed);
+        float lowestLeaf = 1e9f;
+        for (const ModelMesh& m : willow.meshes)
+            if (m.foliage == FoliagePart::Leaves)
+                for (const ModelVertex& v : m.vertices) lowestLeaf = std::min(lowestLeaf, v.position.y);
+        EXPECT_LT(lowestLeaf, willow.boundsMax.y * 0.35f) << "willow seed " << seed << " has leaves hanging low";
+        EXPECT_GT(lowestLeaf, 0.2f) << "willow seed " << seed << ": the curtain stops above the ground";
+    }
+}
+
 TEST(BushKit, EveryStyleAndSeedIsADifferentBushWithinItsBudget) {
     std::set<std::string> seen;
     for (int s = 0; s < kBushStyleCount; ++s)

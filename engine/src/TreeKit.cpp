@@ -31,6 +31,11 @@ struct Rng {
     float range(float a, float b) { return a + (b - a) * unit(); }                    // a..b
 };
 
+// How a species wears its leaves: round blobs on the branch ends; stacked cones round the stem (a spruce, G875: blobs on a
+// narrow crown read as a column); or blobs with long hanging fringes under the outer ones (a willow, G875: without them it
+// read as a round oak).
+enum class LeafForm : uint8_t { Blobs, Cones, Weeping };
+
 // What makes a species: crown, growth, colours, leaf blobs. All of it data, so a game can read it and a test can check it.
 struct Species {
     const char* name;
@@ -45,6 +50,7 @@ struct Species {
     glm::vec3 bark[2];   // the colour range (lerped)
     glm::vec3 leaf[2];
     float lean;          // sideways lean of the whole tree, radians (at most)
+    LeafForm form = LeafForm::Blobs;
 };
 
 const Species kSpecies[kTreeSpeciesCount] = {
@@ -55,11 +61,11 @@ const Species kSpecies[kTreeSpeciesCount] = {
     { "birch", { 6.0f, 8.5f }, { 1.3f, 1.9f }, 0.35f, 0.45f, 0.25f, 0.50f, { 0.6f, 0.9f }, { 0.9f, 1.1f },
       { { 0.80f, 0.78f, 0.72f }, { 0.90f, 0.88f, 0.82f } }, { { 0.40f, 0.55f, 0.16f }, { 0.52f, 0.62f, 0.18f } }, 0.08f },
     { "spruce", { 8.0f, 11.0f }, { 1.6f, 2.3f }, 0.12f, 0.10f, 0.30f, 0.60f, { 0.7f, 1.0f }, { 0.75f, 1.7f },
-      { { 0.26f, 0.18f, 0.12f }, { 0.32f, 0.22f, 0.14f } }, { { 0.08f, 0.24f, 0.14f }, { 0.12f, 0.31f, 0.17f } }, 0.02f },
+      { { 0.26f, 0.18f, 0.12f }, { 0.32f, 0.22f, 0.14f } }, { { 0.08f, 0.24f, 0.14f }, { 0.12f, 0.31f, 0.17f } }, 0.02f, LeafForm::Cones },
     { "pine", { 8.0f, 10.5f }, { 2.4f, 3.2f }, 0.62f, 0.85f, 0.10f, 0.60f, { 0.9f, 1.3f }, { 1.3f, 0.55f },
       { { 0.42f, 0.26f, 0.15f }, { 0.52f, 0.32f, 0.18f } }, { { 0.14f, 0.32f, 0.16f }, { 0.20f, 0.40f, 0.18f } }, 0.10f },
-    { "willow", { 5.0f, 6.5f }, { 3.0f, 3.8f }, 0.30f, 0.55f, -0.10f, 0.50f, { 0.8f, 1.1f }, { 0.8f, 1.5f },
-      { { 0.30f, 0.26f, 0.18f }, { 0.38f, 0.32f, 0.22f } }, { { 0.32f, 0.48f, 0.18f }, { 0.42f, 0.55f, 0.20f } }, 0.06f },
+    { "willow", { 5.0f, 6.5f }, { 3.0f, 3.8f }, 0.30f, 0.55f, -0.10f, 0.50f, { 0.8f, 1.1f }, { 1.0f, 0.8f },
+      { { 0.30f, 0.26f, 0.18f }, { 0.38f, 0.32f, 0.22f } }, { { 0.32f, 0.48f, 0.18f }, { 0.42f, 0.55f, 0.20f } }, 0.06f, LeafForm::Weeping },
     { "bushy", { 2.5f, 3.8f }, { 1.4f, 2.0f }, 0.10f, 0.45f, 0.10f, 0.35f, { 0.6f, 0.9f }, { 1.1f, 0.9f },
       { { 0.30f, 0.22f, 0.14f }, { 0.36f, 0.26f, 0.17f } }, { { 0.22f, 0.40f, 0.14f }, { 0.34f, 0.50f, 0.16f } }, 0.05f },
     { "gnarled", { 4.0f, 6.0f }, { 1.6f, 2.4f }, 0.35f, 0.60f, 0.05f, 0.45f, { 0.5f, 0.8f }, { 1.0f, 0.7f },
@@ -251,14 +257,21 @@ ModelData lowPolyTree(TreeSpecies species, uint32_t seed, const LowPolyTreeOptio
     float minRadius = trunkRadius * 0.05f;
     Cut cut;
     int clusters = 0;
+    // Cones: one per tier (kConeSides x 2 jagged sides + the same under it), the branches hidden inside. Weeping: a fringe under each blob.
+    constexpr int kConeSides = 9;
+    const int tiers = sp.form == LeafForm::Cones ? std::clamp(int(std::lround((sp.height[0] + sp.height[1]) * 0.5f * (1.0f - sp.bottom) / 1.5f)), 4, 7) : 0;
+    auto cost = [&](const Cut& c, int n) {
+        if (sp.form == LeafForm::Cones) return c.segments * sides * 2 + tiers * kConeSides * 2;
+        return c.segments * sides * 2 + n * (sp.form == LeafForm::Weeping ? 40 : 20);
+    };
     for (int round = 0; round < 24; ++round) {
         cut = cutBranches(skeleton, minRadius);
         clusters = std::min(int(cut.tips.size()), std::max(options.maxClusters, 1));
-        if (cut.segments * sides * 2 + clusters * 20 <= budget) break;
+        if (cost(cut, clusters) <= budget) break;
         minRadius *= 1.3f;
     }
     // A last resort for a tiny budget: fewer clusters.
-    while (clusters > 1 && cut.segments * sides * 2 + clusters * 20 > budget) --clusters;
+    while (clusters > 1 && cost(cut, clusters) > budget) --clusters;
 
     ModelData d;
     ModelMaterial bark, leaf, light;
@@ -321,9 +334,16 @@ ModelData lowPolyTree(TreeSpecies species, uint32_t seed, const LowPolyTreeOptio
             wood.vertices.push_back(vx);
         }
     };
+    // Under cones only the stem shows: the thickest child of each stem node, from the root up.
+    std::vector<char> stem(nodes.size(), 0);
+    for (const int i : cut.keep) {
+        const int p = nodes[size_t(i)].parent;
+        stem[size_t(i)] = p < 0 ? 1 : char(stem[size_t(p)] && thickest[size_t(p)] == i);
+    }
     for (const int i : cut.keep) {
         const int p = nodes[size_t(i)].parent;
         if (p < 0) continue;
+        if (sp.form == LeafForm::Cones && !stem[size_t(i)]) continue;
         const TreeNode& from = nodes[size_t(p)];
         const float r0 = thickest[size_t(p)] == i ? from.radius : nodes[size_t(i)].radius;
         const uint32_t base = uint32_t(wood.vertices.size());
@@ -335,7 +355,7 @@ ModelData lowPolyTree(TreeSpecies species, uint32_t seed, const LowPolyTreeOptio
         }
     }
     // Leaf clusters on the kept branch ends; the sunny upper third gets the lighter leaf.
-    const std::vector<int> at = spread(cut.tips, clusters);
+    const std::vector<int> at = sp.form == LeafForm::Cones ? std::vector<int>{} : spread(cut.tips, clusters);
     float topY = 0.0f;
     for (const int i : at) topY = std::max(topY, nodes[size_t(i)].position.y);
     for (const int i : at) {
@@ -343,6 +363,38 @@ ModelData lowPolyTree(TreeSpecies species, uint32_t seed, const LowPolyTreeOptio
         const float r = rng.range(sp.cluster[0], sp.cluster[1]);
         ModelMesh& m = p.y > topY * 0.72f ? top : dark;
         addBlob(m, place(p + glm::vec3(0.0f, r * 0.3f, 0.0f)), r, sp.blobSquash, rng);
+        if (sp.form != LeafForm::Weeping) continue;
+        // A willow's curtain: a long narrow fringe hanging from the blob, a little further out, ending well above the ground.
+        const glm::vec2 out(p.x, p.z);
+        const glm::vec2 dir = glm::length(out) > 1e-3f ? glm::normalize(out) : glm::vec2(1.0f, 0.0f);
+        const float hang = std::min(rng.range(2.0f, 2.8f), std::max(0.6f, (p.y - 0.9f) / (2.0f * r)));
+        const glm::vec3 c = p + glm::vec3(dir.x * r * 0.35f, -r * hang * 0.75f, dir.y * r * 0.35f);
+        addBlob(dark, place(c), r * 0.8f, glm::vec2(0.45f, hang), rng);
+    }
+    // A spruce: stacked cones round the stem, widest at the crown's foot, each tier's rim jagged and turned its own way.
+    if (sp.form == LeafForm::Cones) {
+        const float foot = g.crownBottom, span = std::max(1.0f, g.crownTop - g.crownBottom);
+        for (int t = 0; t < tiers; ++t) {
+            const float share = float(t) / float(tiers);
+            const float y0 = foot + span * share * 0.92f;
+            const float h = span / float(tiers) * 1.9f;
+            const float rad = (g.crownRadius * 1.1f * (1.0f - share) + 0.35f) * rng.range(0.92f, 1.08f);
+            const float turn = rng.range(0.0f, 2.0f * kPi);
+            const glm::vec3 apex(0.0f, std::min(y0 + h, g.crownTop + 0.4f), 0.0f), hub(0.0f, y0 + h * 0.18f, 0.0f);
+            ModelMesh& m = t + 1 >= tiers - 1 ? top : dark;
+            glm::vec3 rim[kConeSides];
+            for (int k = 0; k < kConeSides; ++k) {
+                const float a = turn + float(k) / float(kConeSides) * 2.0f * kPi;
+                const float rk = rad * (k % 2 ? 0.78f : 1.0f);
+                rim[k] = glm::vec3(std::cos(a) * rk, y0 - (k % 2 ? 0.0f : 0.12f * rad), std::sin(a) * rk);
+            }
+            for (int k = 0; k < kConeSides; ++k) {
+                const glm::vec3 a = rim[k], b = rim[(k + 1) % kConeSides];
+                const glm::vec3 mid = (a + b) * 0.5f;
+                addTri(m, place(a), place(b), place(apex), place(glm::vec3(mid.x, rad * 0.6f, mid.z))); // faces out and up
+                addTri(m, place(a), place(b), place(hub), place(glm::vec3(0.0f, -1.0f, 0.0f)));          // the underside, seen from below
+            }
+        }
     }
 
     glm::vec3 lo(1e30f), hi(-1e30f);
