@@ -648,8 +648,13 @@ local function build()
   local land = shared.look and shared.look.town1Land
   local wall = { color = grass.color, material = grass.material, static = true }
   if land then grass.visible = false end
+  -- Kees 19 Dec ("I could not remove part of the terrain"): the unseen grass box under the land filled every hole cut in
+  -- it. Once the land carries the editor's saved work (look.landEdited), the land itself is the ground (it collides):
+  -- no grass box. KHY_OPTION_TOWN1_GROUND=box keeps the box (before).
+  local landIsGround = land and shared.look.landEdited and khy.option("town1_ground") ~= "box"
   local function slab(a, b, top, thick, look) -- a box from corner a to b on the ground, its top at `top`
     if b.x - a.x < 0.01 or b.z - a.z < 0.01 then return end
+    if look == nil and landIsGround then return end -- the grass ground: the edited land is it
     local o = { pos = Vec((a.x + b.x) / 2, top - thick / 2, (a.z + b.z) / 2), size = Vec(b.x - a.x, thick, b.z - a.z) }
     for k, v in pairs(look or grass) do o[k] = v end
     physics.box(o)

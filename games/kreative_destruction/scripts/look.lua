@@ -59,9 +59,15 @@ if T and terrain and terrain.create then
     rim = MTN and MTN.rim or T.rim, ridged = MTN and true or nil, feature = MTN and MTN.feature or nil,
     roughness = MTN and MTN.roughness or nil, layers = layers }
   look.town1Land = (ok and round1) and true or false
+  -- Kees 19 Dec ("I could not remove part of the terrain"): once the land was edited in the editor (Terrain panel, Save:
+  -- terrain_editor.kkterrain, heights, paint and holes), that work is the land: this script and town1.lua no longer
+  -- paint, sink or cut it again on every run. KHY_OPTION_LAND_EDITS=ignore: the scripts' own work again (before).
+  local handEdited = ok and terrain.info and terrain.info().edited and khy.option("land_edits") ~= "ignore" or false
+  look.landEdited = handEdited
+  if handEdited then print("look.lua: the land has the editor's saved work on it: no script paint, sinks or holes over it") end
   if ok then
     -- A hole in the land (town1.lua's pond): the land is this script's, so others ask with hook "HoleLand"
-    hook.Add("HoleLand", "look.holeLand", function(pos, radius) if terrain.hole then terrain.hole(pos, radius) end end)
+    hook.Add("HoleLand", "look.holeLand", function(pos, radius) if terrain.hole and not handEdited then terrain.hole(pos, radius) end end)
   end
   if not ok then
     print("look.lua: no terrain: " .. tostring(why))
@@ -77,7 +83,7 @@ if T and terrain and terrain.create then
         -- and no blades on it at all: the paint's soft edges left a quarter of the grass under a road (cloud frame 5 Dec)
         groundBoxes[#groundBoxes + 1] = { lo = b.pos - b.size * 0.5, hi = b.pos + b.size * 0.5 }
       end
-      if layer and b.shape == "box" and not b.cut and layer ~= 1 then
+      if layer and b.shape == "box" and not b.cut and layer ~= 1 and not handEdited then
         local hx, hz = b.size.x / 2, b.size.z / 2
         for x = -hx + 0.5, hx, 1 do
           for z = -hz + 0.5, hz, 1 do terrain.paint(Vec(b.pos.x + x, 0, b.pos.z + z), 0.9, layer, 1) end
@@ -126,6 +132,7 @@ if T and terrain and terrain.create then
         -- through it in patches (town.lua: the land ends mid-town). The terrain is this script's (the engine lets only
         -- it change the land), so others ask with hook "SinkLand".
         hook.Add("SinkLand", "look.sinkLand", function(lo, hi, height, sink)
+          if handEdited then return end -- the editor's saved land already has it (see look.landEdited)
           for x = lo.x, hi.x + 10, 20 do
             for z = lo.z, hi.z + 10, 20 do terrain.flatten(Vec(math.min(x, hi.x), 0, math.min(z, hi.z)), 25, height - sink, 1) end
           end
