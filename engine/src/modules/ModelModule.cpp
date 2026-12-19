@@ -2383,7 +2383,9 @@ std::vector<ModelModule::InstanceId> ModelModule::stillInstances() const {
     for (const auto& [id, inst] : m_instances) {
         if (!inst.wanted || inst.toon || inst.isTwin || inst.hasAlphaParts || inst.opacity < 1.0f) continue;
         if (!inst.deformed.empty() && !inst.lightmapSet) continue; // dented, broken or moved by physics
-        const LoadedModel& lm = *m_models[inst.model];
+        const auto model = m_models.find(inst.model); // const: no operator[]
+        if (model == m_models.end() || !model->second) continue;
+        const LoadedModel& lm = *model->second;
         bool suits = !lm.data.meshes.empty();
         for (const ModelMesh& mesh : lm.data.meshes) suits = suits && !mesh.skinned;
         for (const GpuMaterial& mat : lm.materials) suits = suits && !mat.cutout;
