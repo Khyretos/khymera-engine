@@ -34,14 +34,14 @@ public:
     // Which chunk a tet is in.
     uint32_t chunkOf(uint32_t tet) const { return m_chunk[tet]; }
     uint32_t neighbour(uint32_t tet, int face) const { return m_neighbour[tet][static_cast<size_t>(face)]; } // UINT32_MAX = outside
-    bool isBorderTet(uint32_t tet) const { return m_border[tet] != 0; }
+    bool isBorderTet(uint32_t tet) const { return m_border[tet] != 0; } // has a face on another chunk
     // Bit f set: face f of the tet was on the outside of the whole object.
     uint8_t originalExterior(uint32_t tet) const { return m_exterior[tet]; }
 
     // Thresholds: base x strength, plus `restFactor` x the stress each
     // tet carried at rest (settle-then-arm, BUG-043). `rest` empty = 0.
     void arm(float baseThreshold, const std::vector<float>& rest = {}, float restFactor = 1.25f);
-    float threshold(uint32_t tet) const { return m_threshold[tet]; }
+    float threshold(uint32_t tet) const { return m_threshold[tet]; } // the stress that breaks it when new (wear lowers it)
 
     // A tet reported `stress` this step. If over its threshold, every
     // border it has with a neighbour in the same body (`sameBody`) breaks.
@@ -53,7 +53,7 @@ public:
     // report(); fully worn, its borders in the same body break now (true
     // if one broke that wasn't). Arming again keeps the wear.
     bool wear(uint32_t tet, float amount, const std::function<bool(uint32_t)>& sameBody);
-    float worn(uint32_t tet) const { return tet < m_wear.size() ? m_wear[tet] : 0.0f; }
+    float worn(uint32_t tet) const { return tet < m_wear.size() ? m_wear[tet] : 0.0f; } // 0 new .. 1 worn through
 
     // True when the border between two chunks is broken.
     bool isBroken(uint32_t chunkA, uint32_t chunkB) const;
@@ -73,7 +73,8 @@ public:
     std::vector<std::vector<uint32_t>> groups(const std::vector<uint32_t>& bodyTets, const std::function<bool(uint32_t)>& sameBody) const;
 
 private:
-    static uint64_t key(uint32_t a, uint32_t b);
+    static uint64_t key(uint32_t a, uint32_t b); // one key for a chunk pair, either order
+    // Breaks the borders between tet's chunk and its neighbours' in the same body; true if one was new.
     bool breakAround(uint32_t tet, const std::function<bool(uint32_t)>& sameBody);
     std::vector<uint32_t> m_chunk;
     std::vector<std::array<uint32_t, 4>> m_neighbour;

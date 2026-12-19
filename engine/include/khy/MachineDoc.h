@@ -56,8 +56,8 @@ public:
     bool dirty() const { return m_dirty; }
     // Up by one with every change, so a view knows to rebuild.
     uint64_t revision() const { return m_revision; }
-    const std::string& name() const { return m_name; }
-    void setName(const std::string& name);
+    const std::string& name() const { return m_name; } // the machine's name ("" when it has none)
+    void setName(const std::string& name); // "" removes it; undoable like any change
 
     // ---- Edits: each returns "" when done, or the reason it was refused (nothing changed) --------------------
     // Adds a state under `parent` ("" = the top level). A leaf that gets a child becomes a compound state.
@@ -94,8 +94,8 @@ public:
     std::string setBehaviour(const std::string& state, const std::string& behaviour);
     // A tag on a state: free text for tools and games ("ui": "menu"); the machine does not use it. value "" removes it.
     std::string setTag(const std::string& state, const std::string& key, const std::string& value);
-    std::string removeTransition(size_t index);
-    size_t transitionCount() const;
+    std::string removeTransition(size_t index); // "" when removed, else why not
+    size_t transitionCount() const; // arrows between states
 
     // There is a change to take back.
     bool canUndo() const { return !m_undo.empty(); }
@@ -107,6 +107,7 @@ public:
     void redo();
 
 private:
+    // Takes `next` if it checks out (undo keeps the old one): "" or the error.
     std::string commit(nlohmann::json next);
     nlohmann::json m_spec;
     std::string m_name;

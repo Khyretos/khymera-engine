@@ -31,8 +31,8 @@ enum class PromptStyle : uint8_t {
 };
 
 const char* toString(PromptStyle s);                 // "keyboard", "xbox", "playstation", ...
-bool promptStyleFromString(const std::string& s, PromptStyle& out);
-bool isPadStyle(PromptStyle s);
+bool promptStyleFromString(const std::string& s, PromptStyle& out); // toString's names, any case, + "ps5", "deck", "pad", "mouse"...
+bool isPadStyle(PromptStyle s); // any gamepad style (not keyboard or touch)
 
 // SDL_GamepadType (as an int, so this header needs no SDL) plus the USB
 // ids: the Steam Deck and Steam Controller report as plain pads to SDL.
@@ -56,7 +56,7 @@ public:
     // "/..." is relative to the working directory in RmlUi, which the
     // engine sets to the executable's folder.
     void setRoot(std::string root) { m_root = std::move(root); }
-    const std::string& root() const { return m_root; }
+    const std::string& root() const { return m_root; } // the glyph folder setRoot set
     // Keyboard keys: dark caps (default) or light ones.
     void setLightKeys(bool light) { m_lightKeys = light; }
     // What a touch player does for an action: a gesture name ("tap",
@@ -122,8 +122,8 @@ public:
 
     // Pure mappings, public for the tests.
     static std::string padButtonFile(PromptStyle style, int sdlGamepadButton);
-    static std::string padAxisFile(PromptStyle style, int sdlGamepadAxis);
-    static std::string mouseFile(int sdlMouseButton, bool light = false);
+    static std::string padAxisFile(PromptStyle style, int sdlGamepadAxis); // stick or trigger picture ("" for none)
+    static std::string mouseFile(int sdlMouseButton, bool light = false); // left, right, middle, or a plain mouse
     static int padButtonFromName(const std::string& name); // SDL_GamepadButton or -1
     static int padAxisFromName(const std::string& name);   // SDL_GamepadAxis or -1
 

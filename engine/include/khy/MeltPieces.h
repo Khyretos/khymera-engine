@@ -91,7 +91,7 @@ public:
     float solidAmount() const; // all pieces, voxels' worth
     // The block and every piece: for the fluid's collider.
     float signedDistance(const glm::vec3& p, glm::vec3& normal) const;
-    const Stats& stats() const { return m_stats; }
+    const Stats& stats() const { return m_stats; } // counts and the last step's time
 
 private:
     struct Piece {
@@ -105,9 +105,12 @@ private:
     };
     // Boxes over a volume's solid bricks, merged greedily (grid space). Returns the mass.
     static float boxes(const MeltVolume& v, std::vector<std::vector<glm::vec3>>& parts);
+    // A dynamic body of boxes over the piece's solid; false when it has none.
     bool makeBody(Piece& p, const glm::vec3& velocity, const glm::vec3& spin);
+    // A loose piece with its own body (dropped when under half a voxel of solid).
     void add(MeltVolume&& volume, const glm::vec3& velocity, const glm::vec3& spin);
-    void rebuildBlock();
+    void rebuildBlock(); // the standing block's static collider again, from its solid now
+    // Piece `index` into `parts` pieces, the first round the voxel nearest worldPoint (whole if too little solid).
     void breakUp(size_t index, int parts, const glm::vec3& worldPoint, float speed);
 
     RigidWorld& m_world;

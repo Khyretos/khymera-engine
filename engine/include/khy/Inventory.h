@@ -109,8 +109,8 @@ class ItemCatalog {
 public:
     // False (and nothing added) when the id is empty or already there.
     bool add(ItemDef def);
-    const ItemDef* find(const std::string& id) const;
-    const std::vector<ItemDef>& all() const { return m_items; }
+    const ItemDef* find(const std::string& id) const; // nullptr when there is none
+    const std::vector<ItemDef>& all() const { return m_items; } // in the order added
     // Adds every item of `data` ({ "items": [...] }); false with `error`
     // at the first bad one (the items before it stay added).
     [[nodiscard]] bool load(const nlohmann::json& data, std::string* error = nullptr);
@@ -179,7 +179,7 @@ public:
     const InventoryItem* find(uint32_t uid) const;
     // The item covering a cell (nullptr = empty, or outside the grid).
     const InventoryItem* at(int x, int y) const;
-    int count(const std::string& id) const;
+    int count(const std::string& id) const; // how many of this item, every stack and slot together
     // Everything, equipped things included, in kg.
     float weight(const ItemCatalog& catalog) const;
     // Rearranges the grid: biggest first, top-left first. False (nothing
@@ -194,7 +194,8 @@ public:
     int load(const ItemCatalog& catalog, const nlohmann::json& data);
 
 private:
-    InventoryItem* findMutable(uint32_t uid);
+    InventoryItem* findMutable(uint32_t uid); // find, changeable
+    // The first cell, row by row, where def fits (unturned first, then turned); `ignore` = an item not to count.
     bool firstFree(const ItemDef& def, int& x, int& y, bool& rotated, uint32_t ignore = 0) const;
     int m_cols, m_rows;
     float m_maxWeight;

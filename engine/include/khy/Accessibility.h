@@ -19,6 +19,7 @@ struct EngineSettings;
 // EngineSettings::graphics.uiScale.
 class Accessibility {
 public:
+    // What the player chose (from EngineSettings' accessibility settings).
     struct Options {
         std::string colorBlind = "off"; // "off" | "protanopia" | "deuteranopia" | "tritanopia"
         float colorBlindStrength = 1.0f;
@@ -35,9 +36,9 @@ public:
     // Replaces the options; listeners hear it when something changed.
     void set(const Options& options);
     void apply(const EngineSettings& settings); // from the player's settings
-    bool reduceMotion() const { return m_options.reduceMotion; }
-    bool highContrast() const { return m_options.highContrast; }
-    bool screenReader() const { return m_options.screenReader; }
+    bool reduceMotion() const { return m_options.reduceMotion; } // no screen shake, motion blur or camera sway
+    bool highContrast() const { return m_options.highContrast; } // UI white on black, thicker outlines
+    bool screenReader() const { return m_options.screenReader; } // menus and notices are spoken
 
     // Colour correction for the colour-blind (daltonisation, Machado et al.
     // 2009): the 3x3 matrix, rows = output red, green, blue, applied to
@@ -80,7 +81,7 @@ public:
 
     // Called after set() changes something. Returns an id.
     int onChange(std::function<void()> callback);
-    void removeOnChange(int id);
+    void removeOnChange(int id); // stops onChange's listener `id`
 
 private:
     Options m_options;
