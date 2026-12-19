@@ -58,6 +58,9 @@ public:
     // vsync and cap), KHY_BENCH_HITCH=<factor>:<ms> (the hitch rule). Nothing set: nullopt. Read with SDL_getenv (UTF-8),
     // not dev::env: a player can run the benchmark in a shipping build.
     [[nodiscard]] static std::optional<Options> fromEnvironment();
+    // G946: where a report goes: `benchDir` (KHY_BENCH_DIR; a phone proof run points it at the app's external files folder,
+    // which adb can pull) when set, else `fallback`. Console scenarios (KHY_SCENARIO) use it as well as KHY_BENCHMARK runs.
+    [[nodiscard]] static std::string reportDir(const std::string& benchDir, const std::string& fallback);
     // "<factor>:<ms>" (KHY_BENCH_HITCH) into o's hitch rule; false (o unchanged) if it doesn't read.
     [[nodiscard]] static bool parseHitchRule(const char* text, Options& o);
 

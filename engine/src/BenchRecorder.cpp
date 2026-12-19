@@ -105,6 +105,10 @@ const char* BenchRecorder::stageName(int stage) {
     return stage >= 0 && stage < kStageCount ? kNames[stage] : "?";
 }
 
+std::string BenchRecorder::reportDir(const std::string& benchDir, const std::string& fallback) {
+    return benchDir.empty() ? fallback : benchDir;
+}
+
 std::optional<BenchRecorder::Options> BenchRecorder::fromEnvironment() {
     const std::string vs = platform::environment("KHY_BENCHMARK");
     const char* v = vs.c_str();
@@ -113,7 +117,7 @@ std::optional<BenchRecorder::Options> BenchRecorder::fromEnvironment() {
     const double seconds = envNumber("KHY_BENCHMARK", o.seconds);
     if (seconds > 1.0) o.seconds = seconds; // "1" = on, default length
     o.warmup = std::max(0.0, envNumber("KHY_BENCH_WARMUP", o.warmup));
-    if (const std::string d = platform::environment("KHY_BENCH_DIR"); !d.empty()) o.dir = d;
+    o.dir = reportDir(platform::environment("KHY_BENCH_DIR"), o.dir);
     if (const std::string n = platform::environment("KHY_BENCH_NAME"); !n.empty()) o.name = n;
     if (const std::string s = platform::environment("KHY_BENCH_VSYNC"); !s.empty() && s != "0") o.uncapped = false;
     if (platform::environment("KHY_BENCH_SHOTS") == "0") o.screenshots = false;

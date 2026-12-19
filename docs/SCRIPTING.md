@@ -839,7 +839,8 @@ Break the Targets (games/first_lua_game) has `round`, `score`, `time` and the `i
 A scenario is a named test situation the game sets up (a full wheelbarrow, a hundred pieces falling, a raid), then
 the engine measures it like the benchmark (docs/BENCHMARKS.md): `scenario run <name> [seconds] [capped] [words...]`
 calls the scenario's function with the words, waits a 1 s warm-up, records for the seconds (10 by default), then
-writes `benchmark/scenario_<name>_<date>-<time>.json` in the game's user data folder and shows one line: frames,
+writes `benchmark/scenario_<name>_<date>-<time>.json` in the game's user data folder (or in `$KHY_BENCH_DIR` when set,
+as a phone proof run does to reach the external files folder adb can pull) and shows one line: frames,
 frame ms (avg, p99, max), physics ms (every module's fixed step), GPU ms and the three costliest modules. The game keeps
 running. It measures uncapped (vsync and the frame cap off, given back after) unless `capped` is given. `scenario`
 lists them.

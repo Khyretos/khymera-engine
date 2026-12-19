@@ -413,3 +413,12 @@ TEST(BenchRecorder, CountsKeepTheLargestOfAFrameAndGoInTheReportAndSummary) {
     EXPECT_NE(line.find("gpu 0.00 ms"), std::string::npos) << line;
     EXPECT_NE(line.find("counts: Jolt: awake bodies 25/30, Jolt: touching pairs 16/40"), std::string::npos) << line;
 }
+
+// G946: a console scenario (KHY_SCENARIO) wrote its report to the app's private folder even when a phone proof run set
+// KHY_BENCH_DIR to the external files folder adb can pull; both kinds of run now take the folder from reportDir.
+TEST(BenchRecorder, KhyBenchDirSaysWhereEveryReportGoes) {
+    EXPECT_EQ(BenchRecorder::reportDir("", "app/benchmark"), "app/benchmark");
+    EXPECT_EQ(BenchRecorder::reportDir("/sdcard/Android/data/com.example/files", "app/benchmark"),
+              "/sdcard/Android/data/com.example/files");
+    EXPECT_EQ(BenchRecorder::reportDir("", ""), "") << "a KHY_BENCHMARK run's own default stays as it was";
+}

@@ -121,7 +121,7 @@ std::string DevConsoleModule::scenarioCommand(const std::vector<std::string>& ar
     o.warmup = 1.0; // the set-up's first frames (spawns, first-use uploads)
     o.uncapped = !run.capped;
     o.screenshots = false;
-    o.dir = userDataFolder("benchmark");
+    o.dir = BenchRecorder::reportDir(platform::environment("KHY_BENCH_DIR"), userDataFolder("benchmark")); // G946: KHY_BENCH_DIR wins, as for KHY_BENCHMARK runs
     char stamp[32] = "";
     const std::time_t now = std::time(nullptr);
     if (const std::tm* t = std::localtime(&now)) std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", t);
