@@ -81,10 +81,22 @@
   },
   "cart": {
     "//": "The wheelbarrow (wheelbarrow.lua, KD CartModule; Kees 2026-12-01). What each field means: the comment over B.cart in 00_balance.lua. Game settings: cart.* (kept here).",
+    "// pushing": "G876, were fixed in src/CartModule.h: maxSpeed m/s and maxSpin rad/s it is moved and turned at most pushed; liftTime s the grips take to come up; edgeDrop m of drop ahead of the wheel that is an edge it stops at; wheelClimb m the wheel rolls up in one step (a kerb); solid m the floor and sides are thick (a cart made after); bodyTurn share of the cart's turn the body turns pushing; guard N s knocks lighter than this break nothing; stepOffMin s and stepOffRadius m: let go, your capsule passes through it; catch m/s a piece moving with the tray within this rides along; legClear m its legs pass over what is under them, legLiftMax m the most the hands lift it for that; standMass kg a body this heavy holds the wheel up (a trailer); letSlide tipped past this the load slides; tipRiseMax m the grips go up for a wheel higher than the feet when tipped; tipShort m past his reach tipped and he steps in (G335); gripsTop m the highest the grips go over the ground under the feet. KHY_OPTION_KD_CART_TUNE=off: as built.",
     "// ramp": "The ramp beside the skip: up to its rim (+ over m), a deck landing m along it and deckWide m out at the top, width m wide rising slope m per m. at = \"end\" (K5): a plank walkway square out from the skip's short end: a deck endDeck m deep, gap m off the skip, boards board m wide slit apart, plank m thick. landings (G344): flights with a flat landingSize m square landing and a 90 degree turn between each (0: one straight); turn 1 = toward the end's outward side, -1 = the other way.",
     "// tipReach": "G335: at full tip the hands' target stands handleAhead + tipReach ahead of the feet and tipUp up, past an arm's reach: the body must lean into it. 0.15 (he steps up instead) got 0 of 3 boards into the skip on the walkway's deck (BUILD 8c2c8d126): back to 0.6.",
+    "bodyTurn": 0.7,
+    "catch": 1.0,
+    "edgeDrop": 0.35,
+    "gripsTop": 1.9,
+    "guard": 40.0,
     "handleAhead": 0.42,
     "handleUp": 1.0,
+    "legClear": 0.04,
+    "legLiftMax": 0.5,
+    "letSlide": 0.3,
+    "liftTime": 0.6,
+    "maxSpeed": 6.0,
+    "maxSpin": 5.0,
     "ramp": {
       "at": "end",
       "board": 0.2,
@@ -131,9 +143,16 @@
       "wheelR": 0.19
     },
     "slow": 0.8,
+    "solid": 0.08,
+    "standMass": 150.0,
+    "stepOffMin": 0.3,
+    "stepOffRadius": 0.35,
     "tipReach": 0.6,
+    "tipRiseMax": 1.0,
+    "tipShort": 0.04,
     "tipUp": 1.75,
-    "turn": 180
+    "turn": 180,
+    "wheelClimb": 0.3
   },
   "houseSlab": {
     "chunk": 0.35,

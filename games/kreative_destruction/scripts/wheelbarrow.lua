@@ -13,7 +13,20 @@ local A = shared.assets
 
 if not cart then print("wheelbarrow.lua: no cart module in this build"); return end
 cart.clear() -- a reload makes them again
-cart.tune { handleUp = C.handleUp, handleAhead = C.handleAhead, tipUp = C.tipUp, tipReach = C.tipReach, turn = C.turn }
+-- The cart's feel from B.cart (data/balance.json "cart"; G876: the pushing numbers were fixed in src/CartModule.h),
+-- again whenever the file changes (the editor's Game data or Game settings).
+local CART_KEYS = { "handleUp", "handleAhead", "tipUp", "tipReach", "turn", "maxSpeed", "maxSpin", "liftTime", "edgeDrop",
+                    "wheelClimb", "solid", "bodyTurn", "guard", "stepOffMin", "stepOffRadius", "catch", "legClear",
+                    "legLiftMax", "standMass", "letSlide", "tipRiseMax", "tipShort", "gripsTop" }
+local function tuneCart()
+  local t = {}
+  for _, k in ipairs(CART_KEYS) do t[k] = C[k] end
+  cart.tune(t)
+end
+tuneCart()
+hook.Add("DataChanged", "wheelbarrow.tune", function(name)
+  if name == "balance" then tuneCart() end
+end)
 
 local carts = {} -- each {id, spot, inst, wheelInst, wheelAt}
 local pushing = nil -- the cart in your hands

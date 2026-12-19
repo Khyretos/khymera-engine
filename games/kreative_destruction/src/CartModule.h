@@ -62,7 +62,7 @@ public:
         float gripX = 0.27f, gripY = 0.55f, gripAt = -0.96f; // the handles' ends (where the hands go)
         float density = 700.0f, friction = 0.8f;
         float frontLean = 0.0f;   // how far the front side's top stands out ahead of its foot (a barrow's sloped lip)
-        float tipFriction = 0.8f; // its friction while tipped past kLetSlide (the shake that empties it)
+        float tipFriction = 0.8f; // its friction while tipped past m_letSlide (the shake that empties it)
     };
 
 private:
@@ -104,24 +104,24 @@ private:
     khy::Application* m_app = nullptr;
     khy::RigidWorld* m_world = nullptr;
     khy::ScriptModule* m_scripts = nullptr;
-    static constexpr float kMaxSpeed = 6.0f; // m/s a pushed cart is moved at most
-    static constexpr float kMaxSpin = 5.0f;  // rad/s it is turned at most
-    static constexpr float kLiftTime = 0.6f; // s the grips take to come up when taken
-    static constexpr float kEdgeDrop = 0.35f; // m: ground this far under the feet ahead of the wheel is an edge it stops at
-    static constexpr float kWheelClimb = 0.3f; // m: the most the wheel rolls up in one step (a kerb, a deck's edge); higher is a side it stops at
-    static constexpr float kSolid = 0.08f;   // m: the floor and sides are at least this thick, outward
-    static constexpr float kBodyTurn = 0.7f; // pushing, the body turns at this share of the cart's turn (it keeps up)
-    static constexpr float kGuard = 40.0f;   // N s: lighter knocks by the cart break nothing
-    static constexpr float kStepOffMin = 0.3f;    // s his capsule passes through a cart let go, at least
-    static constexpr float kStepOffRadius = 0.35f; // m round his feet that must be clear of it then
-    static constexpr float kCatch = 1.0f;    // m/s: a piece moving with the tray within this rides along
-    static constexpr float kLegClear = 0.04f;   // m: its legs pass this far over what is under them while pushed
-    static constexpr float kLegLiftMax = 0.5f;  // m: at most this much higher the hands lift it for that
-    static constexpr float kStandMass = 150.0f; // kg: a dynamic body at least this heavy holds the wheel up (a trailer)
-    static constexpr float kLetSlide = 0.3f; // tipped past this (cart.tip), the load slides freely
-    static constexpr float kTipRiseMax = 1.0f; // most the grips go up for a wheel higher than the feet when tipped (m)
-    static constexpr float kTipShort = 0.04f; // m: tipped, grips farther than this past his leaned reach and he steps in (G335)
-    static constexpr float kGripsTop = 1.9f; // highest the grips go over the ground under the feet: hands above the shoulders, not overhead (m)
+    float m_maxSpeed = 6.0f; // m/s a pushed cart is moved at most
+    float m_maxSpin = 5.0f;  // rad/s it is turned at most
+    float m_liftTime = 0.6f; // s the grips take to come up when taken
+    float m_edgeDrop = 0.35f; // m: ground this far under the feet ahead of the wheel is an edge it stops at
+    float m_wheelClimb = 0.3f; // m: the most the wheel rolls up in one step (a kerb, a deck's edge); higher is a side it stops at
+    float m_solid = 0.08f;   // m: the floor and sides are at least this thick, outward
+    float m_bodyTurn = 0.7f; // pushing, the body turns at this share of the cart's turn (it keeps up)
+    float m_guard = 40.0f;   // N s: lighter knocks by the cart break nothing
+    float m_stepOffMin = 0.3f;    // s his capsule passes through a cart let go, at least
+    float m_stepOffRadius = 0.35f; // m round his feet that must be clear of it then
+    float m_catch = 1.0f;    // m/s: a piece moving with the tray within this rides along
+    float m_legClear = 0.04f;   // m: its legs pass this far over what is under them while pushed
+    float m_legLiftMax = 0.5f;  // m: at most this much higher the hands lift it for that
+    float m_standMass = 150.0f; // kg: a dynamic body at least this heavy holds the wheel up (a trailer)
+    float m_letSlide = 0.3f; // tipped past this (cart.tip), the load slides freely
+    float m_tipRiseMax = 1.0f; // most the grips go up for a wheel higher than the feet when tipped (m)
+    float m_tipShort = 0.04f; // m: tipped, grips farther than this past his leaned reach and he steps in (G335)
+    float m_gripsTop = 1.9f; // highest the grips go over the ground under the feet: hands above the shoulders, not overhead (m)
     std::vector<Cart> m_carts;
     std::vector<khy::RigidWorld::BodyBox> m_near;
     struct Rider {

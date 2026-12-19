@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <optional>
+#include <string>
 #include <typeindex>
 
 namespace starter {
@@ -65,7 +66,7 @@ bool wheelClimbOn() {
 }
 // Kees 16 Dec 00:22: "the wheelbarrow acts as a vehicle": once taken it holds its spot in front of him and turns with
 // him (no lag behind his facing, no catching up), so the hands stay on the handles. KHY_OPTION_BARROW_VEHICLE=0: the
-// heading swung after his facing and the barrow chased its spot at kMaxSpeed / kMaxSpin (before).
+// heading swung after his facing and the barrow chased its spot at m_maxSpeed / m_maxSpin (before).
 bool vehicleOn() {
     static const bool on = [] {
         const char* v = std::getenv("KHY_OPTION_BARROW_VEHICLE");
@@ -235,7 +236,7 @@ void CartModule::placePushed(Cart& c, float dt) {
     glm::vec3 f = player->facing();
     f.y = 0.0f;
     if (glm::length(f) > 1e-4f && vehicleOn()) {
-        c.heading = glm::normalize(f); // (his turn is already held to m_turn x kBodyTurn: limitTurn)
+        c.heading = glm::normalize(f); // (his turn is already held to m_turn x m_bodyTurn: limitTurn)
     } else if (glm::length(f) > 1e-4f) {
         f = glm::normalize(f);
         const float cross = c.heading.x * f.z - c.heading.z * f.x;
@@ -249,16 +250,16 @@ void CartModule::placePushed(Cart& c, float dt) {
             c.heading = glm::normalize(glm::vec3(glm::angleAxis(a, glm::vec3(0.0f, 1.0f, 0.0f)) * c.heading));
         }
     }
-    // Tipped past kLetSlide its tray is slick (tipFriction): the shake a real one gets to empty it.
-    if ((c.tip > kLetSlide) != c.tipSlick) {
-        c.tipSlick = c.tip > kLetSlide;
+    // Tipped past m_letSlide its tray is slick (tipFriction): the shake a real one gets to empty it.
+    if ((c.tip > m_letSlide) != c.tipSlick) {
+        c.tipSlick = c.tip > m_letSlide;
         RigidWorld::Surface sf = m_world->surface(c.body);
         sf.friction = c.tipSlick ? c.shape.tipFriction : c.shape.friction;
         m_world->setSurface(c.body, sf);
     }
     float up = m_handleUp + (m_tipUp - m_handleUp) * std::clamp(c.tip, 0.0f, 1.0f);
-    // Taken: the grips come up from where they lay over kLiftTime s, eased, so what lies in it stays.
-    c.lift = std::min(1.0f, c.lift + dt / kLiftTime);
+    // Taken: the grips come up from where they lay over m_liftTime s, eased, so what lies in it stays.
+    c.lift = std::min(1.0f, c.lift + dt / m_liftTime);
     const float e = c.lift * c.lift * (3.0f - 2.0f * c.lift);
     up = c.liftFrom + (up - c.liftFrom) * e;
     glm::vec3 hands = feet + c.heading * m_handleAhead + glm::vec3(0.0f, up, 0.0f);
@@ -279,7 +280,7 @@ void CartModule::placePushed(Cart& c, float dt) {
         const glm::vec3 from(at.x, rayFrom, at.z), down(0.0f, -1.0f, 0.0f);
         RigidWorld::RayHit hit = m_world->raycast(from, down, 4.0f, standable);
         // a loose piece under the wheel is pushed aside, not climbed (light dynamic bodies don't hold a barrow up)
-        if (hit.hit && m_world->mass(hit.body) > 0.0f && m_world->mass(hit.body) < kStandMass) hit = m_world->raycast(from, down, 4.0f, onlyStatic);
+        if (hit.hit && m_world->mass(hit.body) > 0.0f && m_world->mass(hit.body) < m_standMass) hit = m_world->raycast(from, down, 4.0f, onlyStatic);
         return hit.hit ? hit.point.y : feet.y;
     };
     // An edge ahead (the ramp's deck over the skip, a drop off a wall): the wheel stops on it and the barrow with it,
@@ -293,36 +294,36 @@ void CartModule::placePushed(Cart& c, float dt) {
     if (c.tip <= 0.01f) {
         c.tipGround = c.lastAxleSet ? groundAt(c.lastAxle) : underFeet;
     } else {
-        hands.y += std::clamp(c.tip, 0.0f, 1.0f) * std::clamp(c.tipGround - underFeet, 0.0f, kTipRiseMax);
+        hands.y += std::clamp(c.tip, 0.0f, 1.0f) * std::clamp(c.tipGround - underFeet, 0.0f, m_tipRiseMax);
     }
-    // (G334, 18d740028: tipUp 1.75 m plus a wheel up to kTipRiseMax higher put the grips 2.75 m over the ground, and
+    // (G334, 18d740028: tipUp 1.75 m plus a wheel up to m_tipRiseMax higher put the grips 2.75 m over the ground, and
     // the hands went with them: arms straight up over the head at the walkway.) The grips go no higher than a
-    // person's hands reach, kGripsTop over the ground under the feet; the barrow stands that much less steep.
-    hands.y = std::min(hands.y, underFeet + kGripsTop);
+    // person's hands reach, m_gripsTop over the ground under the feet; the barrow stands that much less steep.
+    hands.y = std::min(hands.y, underFeet + m_gripsTop);
     // Tipping, a barrow turns over its wheel: the steeper it stands the nearer the wheel comes to the hands, so the hands
     // reach forward (at most m_tipReach m) to keep the wheel where it stood, and past that he steps up behind it; else it
     // rolled 1.4 m back from the tailgate.
     const float toWheel = c.tip > 0.01f ? glm::dot(c.tipWheel - hands, c.heading) : 0.0f;
-    // A side ahead of the wheel (a stack of barrels, a wall's foot): the wheel rolls up at most kWheelClimb over the ground
+    // A side ahead of the wheel (a stack of barrels, a wall's foot): the wheel rolls up at most m_wheelClimb over the ground
     // it stood on, and stops at anything higher, as at an edge. (G336, BUILD b302d76a4 f840: pushed into the yard's barrel
     // stack, the ray under the wheel met the barrels' top and the barrow stood on them, 1.16 m up in one step, grips 2 m up.)
     // Not while tipped: tipping rolls the wheel on over the rim it stopped at.
     const bool climbLimit = c.tip <= 0.01f && wheelClimbOn();
-    const float wheelTop = (c.lastAxleSet ? c.lastAxle.y - s.wheelR : underFeet) + kWheelClimb;
+    const float wheelTop = (c.lastAxleSet ? c.lastAxle.y - s.wheelR : underFeet) + m_wheelClimb;
     float back = 0.0f, ahead = 0.0f, axleY = 0.0f;
     for (int round = 0; round < 3; ++round) {
         ahead = c.tip > 0.01f ? std::clamp(toWheel - lh, 0.0f, m_tipReach) : 0.0f;
         const glm::vec3 wheelAt = hands + c.heading * (lh + ahead - back);
         float ground = groundAt(wheelAt);
-        if (round == 2 && ground < underFeet - kEdgeDrop) {
+        if (round == 2 && ground < underFeet - m_edgeDrop) {
             float b = 0.0f;
-            while (b < lh + ahead && groundAt(wheelAt - c.heading * b) < underFeet - kEdgeDrop) b += 0.02f;
+            while (b < lh + ahead && groundAt(wheelAt - c.heading * b) < underFeet - m_edgeDrop) b += 0.02f;
             back += b;
             ground = groundAt(wheelAt - c.heading * b);
         }
         if (climbLimit && ground > wheelTop) {
             if (round < 2) {
-                ground = wheelTop - kWheelClimb; // (the tilt of the rounds before: as on the ground it stood on)
+                ground = wheelTop - m_wheelClimb; // (the tilt of the rounds before: as on the ground it stood on)
             } else {
                 float b = 0.0f;
                 while (b < lh + ahead && groundAt(wheelAt - c.heading * b) > wheelTop) b += 0.02f;
@@ -332,7 +333,7 @@ void CartModule::placePushed(Cart& c, float dt) {
         }
         axleY = ground + s.wheelR;
         // (Tipped it may stand almost on end over the wheel: a dump goes as far as the hands lift it.)
-        const float most = c.tip > kLetSlide ? 0.995f : 0.95f;
+        const float most = c.tip > m_letSlide ? 0.995f : 0.95f;
         tiltWorld = std::asin(std::clamp((axleY - hands.y) / len, -most, 0.95f));
         lh = len * std::cos(tiltWorld);
     }
@@ -352,7 +353,7 @@ void CartModule::placePushed(Cart& c, float dt) {
                 // ramp too, the tip at the tailgate went differently and spilled the 17.6 kg piece (pickup_ramp)
                 const float under = groundAt(foot + c.heading * 0.06f); // a little ahead: before the leg reaches the edge
                 if (under < axleY - s.wheelR - 0.03f) continue;
-                const float short_ = under + kLegClear - foot.y;
+                const float short_ = under + m_legClear - foot.y;
                 if (short_ > lift) {
                     lift = short_;
                     reach = std::max(0.2f, glm::dot(axleNow - foot, c.heading));
@@ -360,7 +361,7 @@ void CartModule::placePushed(Cart& c, float dt) {
             }
             if (lift <= 0.0f) break;
             // turned about the wheel: the hands go up by the legs' shortfall times how much farther they are from it
-            hands.y += std::min(lift * lh / reach, kLegLiftMax);
+            hands.y += std::min(lift * lh / reach, m_legLiftMax);
             tiltWorld = std::asin(std::clamp((axleY - hands.y) / len, -0.95f, 0.95f));
             lh = len * std::cos(tiltWorld);
         }
@@ -368,7 +369,7 @@ void CartModule::placePushed(Cart& c, float dt) {
     hands += c.heading * (ahead - back);
     // ...and while the grips stand past what his arms reach with the body leaned (G335, HARD r2: full-tip grips ~2.03 m
     // from the ankles are at the edge of reach at any lean; BUILD 322e12fe7 hands 13-18 cm off): he steps in behind it.
-    const bool walk = c.tip > 0.01f && (toWheel - lh > m_tipReach + 0.05f || player->handsShort() > kTipShort);
+    const bool walk = c.tip > 0.01f && (toWheel - lh > m_tipReach + 0.05f || player->handsShort() > m_tipShort);
     if (walk != c.tipWalk) {
         c.tipWalk = walk;
         player->steer(walk ? std::optional<glm::vec3>(c.heading) : std::nullopt, true);
@@ -378,7 +379,7 @@ void CartModule::placePushed(Cart& c, float dt) {
     // Turned about its own x by tiltLocal - tiltWorld, so grip-to-axle points down to the wheel, then to the heading.
     const glm::quat want = yawQuat(c.heading) * glm::angleAxis(tiltLocal - tiltWorld, glm::vec3(1.0f, 0.0f, 0.0f));
     const glm::vec3 wantPos = hands - want * grip;
-    // There at most kMaxSpeed m/s and kMaxSpin rad/s (taking the handles lifts it smoothly; a sudden jump would throw
+    // There at most m_maxSpeed m/s and m_maxSpin rad/s (taking the handles lifts it smoothly; a sudden jump would throw
     // what lies in it out).
     const glm::vec3 nowPos = m_world->position(c.body);
     glm::quat nowRot = m_world->rotation(c.body);
@@ -388,9 +389,9 @@ void CartModule::placePushed(Cart& c, float dt) {
     const glm::vec3 move = wantPos - nowPos;
     // (held in place once lifted: only the lift itself eases in)
     const bool locked = vehicleOn() && c.lift >= 1.0f;
-    if (!locked && glm::length(move) > kMaxSpeed * step) pos = nowPos + glm::normalize(move) * (kMaxSpeed * step);
+    if (!locked && glm::length(move) > m_maxSpeed * step) pos = nowPos + glm::normalize(move) * (m_maxSpeed * step);
     const float angle = 2.0f * std::acos(std::clamp(glm::dot(nowRot, want), -1.0f, 1.0f));
-    const glm::quat rot = !locked && angle > kMaxSpin * step ? glm::slerp(nowRot, want, kMaxSpin * step / angle) : want;
+    const glm::quat rot = !locked && angle > m_maxSpin * step ? glm::slerp(nowRot, want, m_maxSpin * step / angle) : want;
     m_world->moveKinematic(c.body, pos, rot, step);
     // the wheel's turn, from how far its axle went along the heading
     const glm::vec3 axle = pos + rot * axleLocal(s);
@@ -415,12 +416,12 @@ void CartModule::placePushed(Cart& c, float dt) {
 // moving platform: Unity parents it to the platform, Godot's AnimatableBody3D carries it; a held piece is made
 // kinematic and moved with its holder, Unity's isKinematic while grabbed). Physics alone dropped it: a game's cart turns
 // and climbs as fast as the stick, and the boards slid out over its back in the tests (2026-12-01). A piece that comes
-// to rest in it is taken along (moving with it within kCatch m/s); one picked up (carry) is let go; tipped past
-// kLetSlide, or let go, all of it is loose again with the cart's motion, and slides out over the wheel.
+// to rest in it is taken along (moving with it within m_catch m/s); one picked up (carry) is let go; tipped past
+// m_letSlide, or let go, all of it is loose again with the cart's motion, and slides out over the wheel.
 void CartModule::holdLoad(const Cart& c, const glm::vec3& from, const glm::vec3& vel, const glm::vec3& cartSpin, const glm::quat& rot,
                           const glm::vec3& pos, float dt) {
     if (dt <= 0.0f) return;
-    if (c.tip > kLetSlide) {
+    if (c.tip > m_letSlide) {
         releaseLoad(from, vel, cartSpin);
         return;
     }
@@ -454,7 +455,7 @@ void CartModule::holdLoad(const Cart& c, const glm::vec3& from, const glm::vec3&
         const glm::vec3 l = inv * (b.center - from) - mid;
         if (std::abs(l.x) > half.x || std::abs(l.y) > half.y || std::abs(l.z) > half.z) continue;
         const glm::vec3 vCart = vel + glm::cross(cartSpin, b.center - from);
-        if (glm::length(b.velocity - vCart) > kCatch) continue; // still falling in, or bouncing
+        if (glm::length(b.velocity - vCart) > m_catch) continue; // still falling in, or bouncing
         const glm::vec3 bodyAt = m_world->position(b.id);
         Rider r;
         r.body = b.id;
@@ -462,7 +463,7 @@ void CartModule::holdLoad(const Cart& c, const glm::vec3& from, const glm::vec3&
         r.turn = inv * m_world->rotation(b.id);
         m_world->setMotion(b.id, RigidWorld::Motion::Kinematic);
         m_world->moveKinematic(b.id, pos + rot * r.at, rot * r.turn, dt);
-        if (sb) sb->rigid().guardBody(b.id, kGuard); // its knocks while it rides break nothing
+        if (sb) sb->rigid().guardBody(b.id, m_guard); // its knocks while it rides break nothing
         m_riders.push_back(r);
     }
 }
@@ -520,11 +521,11 @@ void CartModule::update(const khy::UpdateContext& ctx) {
         m_stepOffFor += ctx.dt;
         PlayerModule* player = m_app->getModule<PlayerModule>();
         bool clear = !m_world->exists(m_stepOff) || !player;
-        if (!clear && m_stepOffFor > kStepOffMin) {
-            // clear: his capsule (feet to head, kStepOffRadius round) is outside the cart's bounds
+        if (!clear && m_stepOffFor > m_stepOffMin) {
+            // clear: his capsule (feet to head, m_stepOffRadius round) is outside the cart's bounds
             m_near.clear();
             const glm::vec3 feet = player->position();
-            const glm::vec3 r(kStepOffRadius, 0.0f, kStepOffRadius);
+            const glm::vec3 r(m_stepOffRadius, 0.0f, m_stepOffRadius);
             m_world->bodiesInBox(feet - r, feet + r + glm::vec3(0.0f, 1.8f, 0.0f), m_near, true);
             clear = std::none_of(m_near.begin(), m_near.end(), [&](const RigidWorld::BodyBox& b) { return b.id == m_stepOff; });
         }
@@ -540,10 +541,10 @@ void CartModule::update(const khy::UpdateContext& ctx) {
             continue;
         }
         // A barrow carries breakable pieces: its knocks on them (taking the handles, a turn, the ramp) break nothing, as
-        // CarryModule guards a carried piece (RigidBreakables::guardBody); a real crash, over kGuard N s, still does.
+        // CarryModule guards a carried piece (RigidBreakables::guardBody); a real crash, over m_guard N s, still does.
         if (!c.guarded)
             if (khy::ScriptBreakables* sb = m_scripts ? m_scripts->rigidBreakables() : nullptr) {
-                sb->rigid().guardBody(c.body, kGuard);
+                sb->rigid().guardBody(c.body, m_guard);
                 c.guarded = true;
             }
         if (c.pushing) placePushed(c, ctx.dt);
@@ -570,11 +571,11 @@ void CartModule::registerLua() {
         RigidWorld::BodyDesc desc;
         desc.shape = RigidWorld::Shape::Compound;
         const glm::vec3 T = s.tray * 0.5f;
-        // The floor and sides are solid kSolid thick at least, grown outward (the inside stays the tray's): a thin side
+        // The floor and sides are solid m_solid thick at least, grown outward (the inside stays the tray's): a thin side
         // moved fast as a kinematic body steps through a thin board instead of pushing it.
-        const float fy = std::max(T.y, kSolid * 0.5f);
+        const float fy = std::max(T.y, m_solid * 0.5f);
         desc.parts.push_back(boxPart(glm::vec3(0.0f, T.y - fy, 0.0f), glm::vec3(T.x, fy, T.z)));
-        const float sideY = T.y + s.side * 0.5f + 0.002f, w = s.wall * 0.5f, cw = std::max(w, kSolid * 0.5f);
+        const float sideY = T.y + s.side * 0.5f + 0.002f, w = s.wall * 0.5f, cw = std::max(w, m_solid * 0.5f);
         const float inX = T.x - 2.0f * w, inZ = T.z - 2.0f * w; // the inner faces
         // The front side leans out by frontLean at its top (the sides reach as far up there), as the barrow's lip: tipped,
         // the load slides out over it instead of resting against an upright wall.
@@ -631,7 +632,7 @@ void CartModule::registerLua() {
             if (player && player->character() != 0) m_world->setCharacterIgnore(player->character(), c->body);
             m_stepOff = RigidWorld::kNoBody;
             if (player) {
-                player->limitTurn(m_turn * kBodyTurn);
+                player->limitTurn(m_turn * m_bodyTurn);
                 handsOnHandles();
             }
         } else if (!on && c->pushing) {
@@ -662,6 +663,32 @@ void CartModule::registerLua() {
             m_tipUp = std::clamp(khy::ScriptVM::fieldNumber(L, 1, "tipUp", m_tipUp), 0.5f, 2.2f);
             m_tipReach = std::clamp(khy::ScriptVM::fieldNumber(L, 1, "tipReach", m_tipReach), 0.0f, 1.2f);
             m_turn = std::clamp(khy::ScriptVM::fieldNumber(L, 1, "turn", m_turn), 10.0f, 720.0f);
+            // G876: what was fixed in this file (B.cart in data/balance.json, the editor's Game data). KHY_OPTION_KD_CART_TUNE=off:
+            // only the five above, the rest as built (the before).
+            const char* off = std::getenv("KHY_OPTION_KD_CART_TUNE");
+            if (!(off && std::string(off) == "off")) {
+                const auto num = [L](const char* key, float& v, float lo, float hi) {
+                    v = std::clamp(khy::ScriptVM::fieldNumber(L, 1, key, v), lo, hi);
+                };
+                num("maxSpeed", m_maxSpeed, 0.5f, 20.0f);
+                num("maxSpin", m_maxSpin, 0.5f, 20.0f);
+                num("liftTime", m_liftTime, 0.05f, 3.0f);
+                num("edgeDrop", m_edgeDrop, 0.05f, 2.0f);
+                num("wheelClimb", m_wheelClimb, 0.0f, 1.0f);
+                num("solid", m_solid, 0.01f, 0.3f); // (a cart spawned after this)
+                num("bodyTurn", m_bodyTurn, 0.1f, 2.0f);
+                num("guard", m_guard, 0.0f, 500.0f);
+                num("stepOffMin", m_stepOffMin, 0.0f, 3.0f);
+                num("stepOffRadius", m_stepOffRadius, 0.1f, 1.0f);
+                num("catch", m_catch, 0.0f, 10.0f);
+                num("legClear", m_legClear, 0.0f, 0.5f);
+                num("legLiftMax", m_legLiftMax, 0.0f, 2.0f);
+                num("standMass", m_standMass, 1.0f, 5000.0f);
+                num("letSlide", m_letSlide, 0.0f, 1.0f);
+                num("tipRiseMax", m_tipRiseMax, 0.0f, 3.0f);
+                num("tipShort", m_tipShort, 0.0f, 1.0f);
+                num("gripsTop", m_gripsTop, 0.5f, 3.0f);
+            }
         }
         return 0;
     });
