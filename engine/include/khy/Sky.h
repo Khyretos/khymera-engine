@@ -23,6 +23,7 @@ namespace khy {
 
 // The sky drawn behind the scene.
 struct Sky {
+    // What is drawn behind the scene.
     enum class Kind : uint8_t {
         None = 0,     // the renderer's clear colour (setClearColor)
         Gradient = 1, // zenith / horizon / ground colours plus a sun disc
@@ -229,7 +230,7 @@ public:
     uint32_t height() const { return m_height; }
     // Rows of the full equirect sphere this image covers (>= height()).
     uint32_t fullHeight() const { return m_width / 2 > m_height ? m_width / 2 : m_height; }
-    const std::vector<float>& rgb() const { return m_rgb; }
+    const std::vector<float>& rgb() const { return m_rgb; } // linear RGB floats, row by row from the top
 
     // Bilinear sample towards `dir` (y up), before any yaw or intensity.
     glm::vec3 sample(const glm::vec3& dir) const;
@@ -256,8 +257,8 @@ public:
     std::vector<uint16_t> toHalfRgba(float scale) const;
 
 private:
-    glm::vec3 texel(int x, int y) const;
-    Analysis analyse() const;
+    glm::vec3 texel(int x, int y) const; // one pixel (x wraps, y clamped)
+    Analysis analyse() const;            // works out analysis() from the pixels
     uint32_t m_width = 0, m_height = 0;
     std::vector<float> m_rgb;
     Analysis m_analysis;
@@ -315,15 +316,15 @@ public:
     const SkyEnvironment& resolve(const Sky& sky, const Fog& fog, const glm::vec3& flatAmbient);
     // Waits for reflections being built on the worker and takes them (tests, screenshots).
     void finish();
-    [[nodiscard]] bool building() const;
-    void setAsync(bool on) { m_async = on; }
+    [[nodiscard]] bool building() const;          // reflections are being built (or waiting to be)
+    void setAsync(bool on) { m_async = on; }      // false: build them in resolve() itself (KHY_SKY_ASYNC=0)
 
     // How many times resolve() built the sky again (for tests and the log).
     unsigned rebuilds() const { return m_rebuilds; }
 
 private:
-    void startJob();
-    void collect(bool wait);
+    void startJob();         // the newest waiting sky goes to the worker (one job at a time)
+    void collect(bool wait); // takes a finished job's reflections (`wait`: waits for it)
 
     std::future<std::shared_ptr<const EnvMap>> m_job;
     std::unique_ptr<SkyFill> m_wanted; // the newest sky waiting for the worker
@@ -344,7 +345,7 @@ private:
 // Direction <-> equirect coordinates, shared with shaders/sky_common.glsl:
 // u = 0.5 + atan(x, -z) / 2pi, v = acos(y) / pi.
 glm::vec2 equirectUv(const glm::vec3& dir);
-glm::vec3 equirectDir(const glm::vec2& uv);
+glm::vec3 equirectDir(const glm::vec2& uv); // (and back)
 
 // ---------------------------------------------------------------- inline
 
@@ -361,7 +362,7 @@ SkySH SkySH::project(Fn&& radiance, int thetaSteps, int phiSteps) {
         const float dOmega = std::sin(theta) * (pi / static_cast<float>(thetaSteps)) * (2.0f * pi / static_cast<float>(phiSteps));
         for (int p = 0; p < phiSteps; ++p) {
             const float phi = (static_cast<float>(p) + 0.5f) * 2.0f * pi / static_cast<float>(phiSteps);
-            const glm::vec3 d(std::sin(theta) * std::cos(phi), std::cos(theta), std::sin(theta) * std::sin(phi));
+            const glm::vec3 d(std::sin(theta) * std::cos(phi), std::cos(theta), std::sin(theta) * std::sin(phi)); // the cell's direction
             const glm::vec3 r = radiance(d) * dOmega;
             L[0] += r * 0.282095f;
             L[1] += r * (0.488603f * d.y);

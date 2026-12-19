@@ -120,15 +120,15 @@ public:
     // The corner of the grid.
     glm::vec3 min() const { return m_min; }
     glm::vec3 cell() const { return m_cell; } // metres between neighbouring probes on each axis
-    glm::vec3 max() const { return m_min + m_cell * glm::vec3(glm::max(m_dims - 1, glm::ivec3(0))); }
-    const std::vector<Coeffs>& probes() const { return m_probes; }
+    glm::vec3 max() const { return m_min + m_cell * glm::vec3(glm::max(m_dims - 1, glm::ivec3(0))); } // the far corner (the last probe)
+    const std::vector<Coeffs>& probes() const { return m_probes; } // every probe's light, x fastest, then y, then z
     // How much of each probe's light came from the sun (or the moon: the key light), 0..1, directly
     // on what its rays hit or bounced on from there. Lit shaders take that part away under a cloud's
     // shadow (the living sky), so the bounce light dims with the sunlight it came from.
     const std::vector<float>& sunShares() const { return m_sunShare; }
     float sunShareAt(const glm::vec3& position) const; // trilinear, as irradiance()
-    glm::vec3 probePosition(int x, int y, int z) const { return m_min + m_cell * glm::vec3(x, y, z); }
-    const Coeffs& at(int x, int y, int z) const { return m_probes[index(x, y, z)]; }
+    glm::vec3 probePosition(int x, int y, int z) const { return m_min + m_cell * glm::vec3(x, y, z); } // where probe (x, y, z) stands
+    const Coeffs& at(int x, int y, int z) const { return m_probes[index(x, y, z)]; }                   // its light
     // Probes inside solid geometry (most of their rays start in it); their
     // light is their valid neighbours' average.
     int invalidProbes() const { return m_invalid; }
@@ -152,6 +152,7 @@ public:
     // returns. Returns how many probes it relit.
     size_t relightRange(const ProbeScene& scene, const ProbeBakeSettings& settings, size_t first, size_t count, float keep,
                         const std::atomic<bool>* cancel = nullptr);
+    // A whole grid in one go: laid out from the settings and every probe traced, once per bounce.
     static LightProbeGrid bake(const ProbeScene& scene, const ProbeBakeSettings& settings);
 
     // Under the test harness (screenshots, videos, harness profiles) the live probes relight, and
@@ -178,13 +179,13 @@ public:
     // Probe visibility's data (above): kDepthTileTexels per probe, in probe order; empty when the
     // grid has none (loaded from a file from before it).
     const std::vector<glm::vec2>& depthMoments() const;
-    bool hasVisibility() const { return m_depth && m_depth->size() == m_probes.size() * kDepthTileTexels; }
-    float depthRange() const { return 1.5f * glm::length(m_cell); }
+    bool hasVisibility() const { return m_depth && m_depth->size() == m_probes.size() * kDepthTileTexels; } // the grid has distances
+    float depthRange() const { return 1.5f * glm::length(m_cell); } // the longest distance kept (m): 1.5 cell diagonals
     // Goes up every time the distances change (the GPU copy is sent again only then).
     uint64_t depthVersion() const { return m_depthVersion; }
     // Whether irradiance() and sunShareAt() weigh by visibility (ProbeBakeSettings::visibility).
     void setUseVisibility(bool on) { m_useVisibility = on; }
-    bool useVisibility() const { return m_useVisibility; }
+    bool useVisibility() const { return m_useVisibility; } // (see setUseVisibility)
     // How much of probe `probe`'s light reaches `point` past what is between them: 1 in the open, down
     // towards 0 behind a wall (Chebyshev's bound on its distances there). 1 without visibility data.
     float visibility(size_t probe, const glm::vec3& point) const;
@@ -193,12 +194,13 @@ public:
     void applyPendingDepth();
     // Octahedral mapping of a unit direction to [0,1]^2 and back (the shader's octEncode/octDecode).
     static glm::vec2 octEncode(const glm::vec3& dir);
-    static glm::vec3 octDecode(const glm::vec2& uv);
+    static glm::vec3 octDecode(const glm::vec2& uv); // (and back)
+    // A probe's light toward `n`: its four spherical-harmonic coefficients evaluated there (never below 0).
     static glm::vec3 evaluate(const Coeffs& c, const glm::vec3& n);
 
     // A small binary file (.kkprobes): dims, min, cell, then the probes.
     [[nodiscard]] bool save(const std::string& path) const;
-    [[nodiscard]] bool load(const std::string& path);
+    [[nodiscard]] bool load(const std::string& path); // false for a missing or damaged file (the grid stays as it was)
 
     // The same directions every bake (golden-angle spiral).
     static std::vector<glm::vec3> directions(int count);
@@ -228,6 +230,7 @@ private:
     void weights(const glm::vec3& position, const glm::vec3* normal, std::array<size_t, 8>& probes, std::array<float, 8>& w) const;
     // directions(rays), kept: relightRange is called a probe at a time.
     std::vector<glm::vec3> m_dirs;
+    // A probe's place in m_probes (x fastest, then y, then z).
     size_t index(int x, int y, int z) const {
         return static_cast<size_t>(x) + static_cast<size_t>(m_dims.x) * (static_cast<size_t>(y) + static_cast<size_t>(m_dims.y) * static_cast<size_t>(z));
     }
