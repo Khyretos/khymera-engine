@@ -621,6 +621,14 @@ void EditorModule::physicsInspector(const Item& item) {
     for (const interact::BodyForm f : { interact::BodyForm::Box, interact::BodyForm::Convex, interact::BodyForm::Exact }) {
         if (f != interact::BodyForm::Box) ui::sameLineIfFits(ui::buttonWidth(formIcon(f), formLabel(f)));
         if (!ui::button(formIcon(f), formLabel(f), formWhy(f))) continue;
+        // Already that, as one part: no second undo step that changes nothing (tester 19 Dec: a second click on Exact
+        // shape, made because the first showed no change yet, left an undo step that "skipped": Ctrl+Z seemed to do
+        // nothing once).
+        if (f != interact::BodyForm::Box && bodies.size() == 1 && cur.shapes[bodies.front()].bodyForm == f) { // a Box again fits it afresh
+            m_status = std::string("It is ") + formLabel(f) + " already: the lines in the view are its collider.";
+            m_statusUntil = float(gui::time()) + 4.0f;
+            return;
+        }
         interact::Entry next = cur;
         std::erase_if(next.shapes, [](const interact::Shape& sh) { return sh.kind == interact::ShapeKind::Body; });
         next.shapes.push_back(newPart(next, f));

@@ -1005,7 +1005,7 @@ For a floor, road tile or pavement, **Components > Kind > Static ground
 
 | Part | What it does |
 |---|---|
-| Make it solid | One click: **Box** (its own box: a tile or a wall is walked on exactly where it shows), **Convex (automatic)** (the model's points wrapped in one shape with no dents: rocks, crates, props) or **Exact shape** (its own triangles, dents and holes too: floors, road tiles, ramps, stairs, a wall with a door hole). It replaces the parts there were. |
+| Make it solid | One click: **Box** (its own box: a tile or a wall is walked on exactly where it shows), **Convex (automatic)** (the model's points wrapped in one shape with no dents: rocks, crates, props) or **Exact shape** (its own triangles, dents and holes too: floors, road tiles, ramps, stairs, a wall with a door hole). It replaces the parts there were. Convex or Exact again on one part of that form changes nothing (no empty undo step). |
 | Add a part | **+ Box**, **+ Sphere**, **+ Capsule**: more parts for an L, a table's top and legs, a post. |
 | A part's row | Click: its handles in the scene view (W moves, E turns, R sizes it). Double-click: the camera goes to it too. The picked row shows its **Shape** (change it any time), **Size** and **Middle** in metres, and **Remove this part**. Every change is one undo step. |
 | Not solid | Takes every part off. |
@@ -2925,7 +2925,8 @@ the step's name in the tip, when the next one is something else).
 **Ctrl+S** (or the disk, or File > Save) saves everything: the open scene's
 file (or `editor_placed.json` with no scene open), `interactions.json`, the
 mood and the terrain; an orange dot means there is something unsaved.
-Esc closes an open dropdown or menu. Put in group on one of several picked
+Esc closes an open dropdown or menu, a whole chain of submenus at once (File > Open Scene > a level). The Assets
+grid shows each model's pack under its name (Town, City...), so the same name from two packs reads apart. Put in group on one of several picked
 models files them all; the Scene tree's filter also finds a group by name.
 
 | What | Edits | Kept by Save |

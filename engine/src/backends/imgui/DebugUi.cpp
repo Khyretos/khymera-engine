@@ -264,12 +264,20 @@ void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
     // Escape closes the open dropdown, menu or right-click menu (editor usability log 19 Dec row 36: Esc left a Kind list
     // open). ImGui does it only with keyboard navigation on, which the editor leaves off. Not a modal ask ("Save
     // changes?"): its own buttons answer it. The key is spent on the popup, so nothing else takes it this frame.
+    // The whole chain at once, down to the first modal ask (tester 19 Dec on 5f6dd2289: in File > Open Scene > a level,
+    // Esc closed only the last submenu and the mouse, still over its parent row, opened it again at once, so the menu
+    // seemed to stay; the next click then landed on "Analyze Project").
     if (m_visible) {
         ImGuiContext& g = *ImGui::GetCurrentContext();
         if (!g.OpenPopupStack.empty() && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
-            const ImGuiPopupData& top = g.OpenPopupStack.back();
-            if (!top.Window || !(top.Window->Flags & ImGuiWindowFlags_Modal)) {
-                ImGui::ClosePopupToLevel(g.OpenPopupStack.Size - 1, true);
+            int level = g.OpenPopupStack.Size;
+            while (level > 0) {
+                const ImGuiPopupData& p = g.OpenPopupStack[level - 1];
+                if (p.Window && (p.Window->Flags & ImGuiWindowFlags_Modal)) break;
+                --level;
+            }
+            if (level < g.OpenPopupStack.Size) {
+                ImGui::ClosePopupToLevel(level, true);
                 ImGui::SetKeyOwner(ImGuiKey_Escape, ImGui::GetID("##escapeClosedAPopup"), ImGuiInputFlags_LockThisFrame);
             }
         }

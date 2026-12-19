@@ -1127,7 +1127,9 @@ void EditorModule::assetsView() {
         const float tile = fs * 6.0f, gap = gui::style().itemSpacing.x;
         const int across = std::max(1, int((gui::contentRegionAvail().x + gap) / (tile + gap)));
         const int rows = (int(items.size()) + across - 1) / across;
-        const float rowH = tile + gui::textLineHeightWithSpacing() + gui::style().itemSpacing.y;
+        // The name and, under it, its pack: the same name comes in several packs (row 41 recheck on 5f6dd2289: five
+        // "Road_01" from the Casino, Town and City packs, seven "Bush_01").
+        const float rowH = tile + gui::textLineHeightWithSpacing() + gui::textLineHeight() + gui::style().itemSpacing.y;
         gui::ListClipper clip;
         clip.begin(rows, rowH);
         if (revealRow >= 0) {
@@ -1148,7 +1150,7 @@ void EditorModule::assetsView() {
                     const ThumbnailModule::View v = thumbs->get(a.path, a.pack, [&cat, &a] { return packLoadOptions(cat, a); });
                     const glm::vec2 at = gui::cursorScreenPos();
                     const bool picked = m_assetPicked == q;
-                    gui::invisibleButton("tile", glm::vec2(tile, tile + gui::textLineHeightWithSpacing()));
+                    gui::invisibleButton("tile", glm::vec2(tile, tile + gui::textLineHeightWithSpacing() + gui::textLineHeight()));
                     ui::revealItem(a.name.c_str());
                     rowActions(a, q, false);
                     gui::DrawList dl = gui::windowDrawList();
@@ -1176,8 +1178,20 @@ void EditorModule::assetsView() {
                         while (cut + 1 < shown.size() && gui::calcTextSize((".." + shown.substr(cut)).c_str()).x > tile) ++cut;
                         if (cut > 0) shown = ".." + shown.substr(cut);
                     }
-                    dl.pushClipRect(nameAt, glm::vec2(nameAt.x + tile, nameAt.y + gui::textLineHeightWithSpacing()), true);
+                    // Its pack, muted, without the vendor's word ("POLYGON_Town" reads "Town"), fitted by its end too.
+                    std::string pack = a.pack;
+                    if (const size_t u = pack.find('_'); u != std::string::npos && u + 1 < pack.size() &&
+                                                          pack.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ") == u)
+                        pack.erase(0, u + 1);
+                    if (!pack.empty() && gui::calcTextSize(pack.c_str()).x > tile) {
+                        size_t cut = 0;
+                        while (cut + 1 < pack.size() && gui::calcTextSize((".." + pack.substr(cut)).c_str()).x > tile) ++cut;
+                        if (cut > 0) pack = ".." + pack.substr(cut);
+                    }
+                    const float lineH = gui::textLineHeight();
+                    dl.pushClipRect(nameAt, glm::vec2(nameAt.x + tile, nameAt.y + gui::textLineHeightWithSpacing() + lineH), true);
                     dl.addText(nameAt, gui::colorU32(gui::StyleColor::Text), shown.c_str());
+                    if (!pack.empty()) dl.addText(glm::vec2(nameAt.x, nameAt.y + lineH), ui::colour(ui::Colour::Muted), pack.c_str());
                     dl.popClipRect();
                     gui::popId();
                 }
