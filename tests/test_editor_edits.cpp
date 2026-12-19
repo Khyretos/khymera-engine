@@ -509,3 +509,13 @@ TEST(EditorEdits, BreakablesMovedIntoTheSceneReadBack) {
     EXPECT_EQ(in.removedBodies, out.removedBodies);
     std::filesystem::remove_all(dir);
 }
+
+// G926: the Assets list says where a model's pivot sits (Synty road tiles turn about a corner).
+TEST(EditorEdits, APivotIsNamedByWhereItSitsInTheModelsBox) {
+    EXPECT_EQ(khy::pivotSpot(glm::vec3(0.0f), glm::vec3(3.86f, 0.1f, 3.86f)), "bottom corner"); // a Synty road tile
+    EXPECT_EQ(khy::pivotSpot(glm::vec3(-0.5f, 0.0f, -0.5f), glm::vec3(0.5f, 1.0f, 0.5f)), "bottom middle"); // a crate
+    EXPECT_EQ(khy::pivotSpot(glm::vec3(-1.0f), glm::vec3(1.0f)), "middle");
+    EXPECT_EQ(khy::pivotSpot(glm::vec3(-2.0f, 0.0f, 0.0f), glm::vec3(2.0f, 3.0f, 0.2f)), "bottom edge"); // a wall on its back face
+    EXPECT_EQ(khy::pivotSpot(glm::vec3(-0.5f, -1.0f, -0.5f), glm::vec3(0.5f, 0.0f, 0.5f)), "top middle"); // a lamp hanging down
+    EXPECT_EQ(khy::pivotSpot(glm::vec3(1.0f, 0.0f, 1.0f), glm::vec3(2.0f, 1.0f, 2.0f)), "outside");
+}

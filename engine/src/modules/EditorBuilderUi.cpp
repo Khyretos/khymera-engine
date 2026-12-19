@@ -1057,9 +1057,20 @@ void EditorModule::assetsView() {
         ui::hasTip(); // what it is and how to place it (built when hovered, or always for the mouse tests' control list)
         if (uiprobe::active()) uiprobe::noteName(a.name.c_str()); // the tile is "##tile" to ImGui: the tests read its model's name
         if (gui::isItemHovered(gui::HoveredFlags::DelayNormal) || uiprobe::active()) {
-            char tip[640];
-            std::snprintf(tip, sizeof tip, "%s%s%s, %s. Drag it into the scene view, or pick it and press Place (double-click places it at once). In Lua: models.load(\"%s\").",
-                          a.pack.empty() ? "" : a.pack.c_str(), a.pack.empty() ? "" : ": ", a.category.empty() ? "model" : a.category.c_str(), a.path.c_str(), q.c_str());
+            // Its size and where its pivot sits, once its picture was made (G926: 30 road tiles alike, pivots at a corner).
+            std::string measured;
+            glm::vec3 blo, bhi;
+            if (thumbs && thumbs->boxOf(a.path, blo, bhi)) {
+                char m[200];
+                const glm::vec3 size = bhi - blo;
+                std::snprintf(m, sizeof m, " Size %.2f x %.2f x %.2f m (x, y, z); pivot (what Move and Turn hold, what typed X/Y/Z place): %s.",
+                              double(size.x), double(size.y), double(size.z), pivotSpot(blo, bhi).c_str());
+                measured = m;
+            }
+            char tip[900];
+            std::snprintf(tip, sizeof tip, "%s%s%s, %s.%s Drag it into the scene view, or pick it and press Place (double-click places it at once). In Lua: models.load(\"%s\").",
+                          a.pack.empty() ? "" : a.pack.c_str(), a.pack.empty() ? "" : ": ", a.category.empty() ? "model" : a.category.c_str(), a.path.c_str(),
+                          measured.c_str(), q.c_str());
             ui::explain(a.name.c_str(), tip);
             if (withPicture && thumbs && gui::isItemHovered(gui::HoveredFlags::DelayNormal) && gui::beginTooltip()) {
                 const ThumbnailModule::View v = thumbs->get(a.path, a.pack, [&cat, &a] { return packLoadOptions(cat, a); });
@@ -1213,6 +1224,17 @@ void EditorModule::assetsView() {
                 gui::sameLine(kindW + gui::style().windowPadding.x);
             }
             gui::selectable(label, m_assetPicked == q, gui::SelectableFlags::AllowDoubleClick);
+            // Its size in metres at the row's right end, where the full name leaves room (G926: which of 30 road tiles is
+            // which); known once its mini picture was made. Pivot and size are in the tip too.
+            if (glm::vec3 blo, bhi; thumbs && thumbs->boxOf(a.path, blo, bhi)) {
+                const glm::vec3 size = bhi - blo;
+                char dims[64];
+                std::snprintf(dims, sizeof dims, "%.2f x %.2f x %.2f m", double(size.x), double(size.y), double(size.z));
+                const glm::vec2 rowLo = gui::itemRectMin(), rowHi = gui::itemRectMax();
+                const float w = gui::calcTextSize(dims).x;
+                if (rowLo.x + gui::calcTextSize(label).x + fs + w <= rowHi.x)
+                    gui::windowDrawList().addText(glm::vec2(rowHi.x - w - fs * 0.3f, rowLo.y), ui::colour(ui::Colour::Muted), dims);
+            }
             ui::revealItem(a.name.c_str());
             rowActions(a, q, true);
             gui::popId();
@@ -1271,6 +1293,11 @@ void EditorModule::builderOverlay(gui::DrawList dl, const glm::mat4& viewProj, c
                 ui::line(dl, a, b, ui::colour(ui::Colour::Neon, 0.95f), 2.0f);
             }
         }
+    }
+    // Its pivot (G926): the point Move and Turn will hold, where the model's own origin lands.
+    if (glm::vec2 p; m_ghostSized && editor::projectPoint(viewProj, rect, glm::vec3(at.x, at.y - m_ghostLo.y, at.z), p)) {
+        dl.addCircleFilled(glm::vec2(p.x, p.y), 4.0f, ui::colour(ui::Colour::Orange));
+        dl.addText(glm::vec2(p.x + 6.0f, p.y + 2.0f), ui::colour(ui::Colour::Orange), "pivot");
     }
     // Where it will land: a ring on the spot and its grid cell.
     glm::vec2 s;

@@ -212,3 +212,19 @@ TEST(Thumbnails, PosedPortraitSkinsTurnsAndBounds) {
     const glm::vec3 restB = glm::vec3(glm::rotate(glm::mat4(1.0f), turnBy, glm::vec3(0, 1, 0)) * glm::vec4(0.0f, 1.0f, 0.0f, 1.0f));
     EXPECT_NEAR(glm::length(bind.meshes[0].vertices[1].position - restB), 0.0f, 1e-5f);
 }
+
+// G926: a picture's box is kept beside it, so the Assets list shows sizes without loading the model again.
+TEST(Thumbnails, APicturesBoxReadsBackAndBadTextIsRefused) {
+    const glm::vec3 lo(-0.25f, 0.0f, -1.5f), hi(3.86f, 0.125f, 3.86f);
+    glm::vec3 a(9.0f), b(9.0f);
+    ASSERT_TRUE(khy::readThumbnailBox(khy::thumbnailBoxText(lo, hi), a, b));
+    for (int i = 0; i < 3; ++i) {
+        EXPECT_NEAR(a[i], lo[i], 1e-5f);
+        EXPECT_NEAR(b[i], hi[i], 1e-5f);
+    }
+    glm::vec3 c(7.0f), d(7.0f);
+    EXPECT_FALSE(khy::readThumbnailBox("", c, d));
+    EXPECT_FALSE(khy::readThumbnailBox("1 2 3", c, d));
+    EXPECT_FALSE(khy::readThumbnailBox("1 0 0 0 1 1", c, d)); // lo.x past hi.x
+    EXPECT_EQ(c, glm::vec3(7.0f)); // left alone when refused
+}

@@ -1515,6 +1515,17 @@ void EditorModule::sceneOverlay() {
     if (m_prefs.showOutlines && m_hovered && !(m_hasSelection && m_hovered->kind == m_selected.kind && m_hovered->id == m_selected.id) && selectionBounds(*m_hovered, lo, hi))
         box(lo, hi, ui::colour(ui::Colour::Lilac, 0.45f), 1.0f);
     if (m_prefs.showOutlines && m_hasSelection && !(m_selected.kind != Kind::Model && itemHidden(m_selected)) && selectionBounds(m_selected, lo, hi)) box(lo, hi, ui::colour(ui::Colour::Orange, 0.95f), 1.5f);
+    // A picked model's pivot (G926: Synty tiles turn about a corner, which only showed once they turned): a dot where its
+    // own origin is, the point Move and Turn hold and typed X/Y/Z place.
+    if (m_prefs.showOutlines && m_hasSelection && m_selected.kind == Kind::Model && !m_gameInput)
+        if (auto* placedModels = m_app->getModule<ModelModule>(); placedModels && placedModels->instanceVisible(m_selected.id)) {
+            glm::vec2 p;
+            if (editor::projectPoint(viewProj, rect, glm::vec3(placedModels->transform(m_selected.id)[3]), p)) {
+                dl.addCircleFilled(glm::vec2(p.x, p.y), 5.0f, ui::colour(ui::Colour::Night, 0.8f));
+                dl.addCircleFilled(glm::vec2(p.x, p.y), 3.5f, ui::colour(ui::Colour::Orange));
+                dl.addText(glm::vec2(p.x + 7.0f, p.y + 2.0f), ui::colour(ui::Colour::Orange), "pivot");
+            }
+        }
     if (m_prefs.showOutlines && !pickedAll().empty())
         for (const Item& it : m_alsoPicked)
             if (selectionBounds(it, lo, hi)) box(lo, hi, ui::colour(ui::Colour::Orange, 0.95f), 1.5f);

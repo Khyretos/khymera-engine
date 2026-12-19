@@ -574,6 +574,23 @@ std::vector<std::pair<size_t, size_t>> overlappingBoxes(const std::vector<Overla
     return out;
 }
 
+std::string pivotSpot(const glm::vec3& lo, const glm::vec3& hi) {
+    // Each axis: 0 off the box, 1 inside, 2 in its middle, 3 on a side.
+    const auto where = [&](int i) {
+        const float size = hi[i] - lo[i], close = std::max(size * 0.05f, 0.005f);
+        if (lo[i] - close > 0.0f || hi[i] + close < 0.0f) return 0;
+        if (std::abs(lo[i]) <= close || std::abs(hi[i]) <= close) return 3;
+        if (std::abs((lo[i] + hi[i]) * 0.5f) <= close) return 2;
+        return 1;
+    };
+    const int x = where(0), y = where(1), z = where(2);
+    if (x == 0 || y == 0 || z == 0) return "outside";
+    const int sides = (x == 3 ? 1 : 0) + (z == 3 ? 1 : 0);
+    const std::string across = sides == 2 ? "corner" : sides == 1 ? "edge" : x == 2 && z == 2 ? "middle" : "inside";
+    if (y == 3) return (std::abs(lo.y) <= std::abs(hi.y) ? "bottom " : "top ") + across;
+    return across;
+}
+
 std::string colliderName(const glm::vec3& centre, const glm::quat& turn, const glm::vec3& halfExtents, const glm::vec3& middle) {
     int thin = 0;
     for (int i = 1; i < 3; ++i)

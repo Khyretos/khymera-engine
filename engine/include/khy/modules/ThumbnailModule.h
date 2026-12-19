@@ -93,6 +93,10 @@ public:
     // time (another path replaces it); never written to the cache. Call it each frame the preview is on screen.
     View turntable(const std::string& path, const std::function<ModelLoadOptions()>& options, float yawDeg, float pitchDeg);
 
+    // The model's own box (metres, as loaded for its picture; its origin, the pivot, at 0) once its picture was drawn or
+    // read from the cache with its .box: the Assets list's size and pivot (G926). False until then.
+    bool boxOf(const std::string& path, glm::vec3& lo, glm::vec3& hi) const;
+
     // Why thumbnails can't be made at all (no GPU format for them), or empty.
     const std::string& unavailable() const { return m_unavailable; }
     struct Stats { size_t ready = 0, working = 0, failed = 0, rendered = 0, fromDisk = 0, written = 0; };
@@ -105,6 +109,8 @@ private:
         State state = State::Missing;
         uint64_t wanted = 0;           // frame last asked for
         std::string error;
+        glm::vec3 lo{ 0.0f }, hi{ 0.0f }; // boxOf, once `boxed`
+        bool boxed = false;
     };
     // Work coming back from the worker thread.
     struct Loaded {
@@ -115,10 +121,16 @@ private:
         std::string error;
         bool rendered = false;         // rgba was just drawn here (not read from disk)
         bool turn = false;             // for turntable(): kept loaded, drawn at each new angle
+        glm::vec3 lo{ 0.0f }, hi{ 0.0f }; // a cached picture's box (its .box file), when `boxed`
+        bool boxed = false;
     };
     struct Job { std::string path, pack; ModelLoadOptions options; bool turn = false; };
     struct Readback { std::string path, cacheFile; uint32_t index; };
-    struct WriteJob { std::string file; std::vector<uint8_t> rgba; };
+    struct WriteJob {
+        std::string file;
+        std::vector<uint8_t> rgba;
+        std::string text; // not empty: the file is this text (a picture's .box), not a PNG
+    };
 
     static constexpr uint32_t kMaxTurnFrames = Renderer::kMaxFramesInFlight;
     // turntable()'s one model: uploaded once, drawn into its tile ("turn:" + path) whenever the angle changes.

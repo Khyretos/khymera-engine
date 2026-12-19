@@ -220,6 +220,12 @@ std::array<glm::vec3, 8> boxCorners(const glm::vec3& lo, const glm::vec3& hi, co
 // `move` left alone) when no pair is that close. `at` gets the corner it lands on.
 bool cornerSnap(const std::vector<glm::vec3>& moving, const std::vector<glm::vec3>& others, float reach, glm::vec3& move, glm::vec3* at = nullptr);
 
+// Where a model's own origin, its pivot (what Move and Turn hold and typed X/Y/Z place), sits in its box `lo`..`hi` (G926:
+// Synty road tiles turn about a corner, so typed positions didn't line up): across, "middle", "edge" or "corner" (a side or
+// two sides of the box, within 5% of its size), "inside" or "outside"; "bottom " or "top " in front when it is on that
+// face. "bottom corner", "bottom middle", "middle", "outside".
+std::string pivotSpot(const glm::vec3& lo, const glm::vec3& hi);
+
 // What an invisible collider is, from its shape (G930: "Invisible wall 1" was a 120 m floor slab): "Floor" or "Ceiling"
 // for a flat slab (under or over `middle`, the middle of the level's invisible colliders), "Wall north" / "south" / "east"
 // / "west" for an upright one on that side of `middle` (north is -z, east +x), "Block" for anything not thin.

@@ -13,6 +13,8 @@
 #include <cstdlib>
 #include <filesystem>
 #include <limits>
+#include <locale>
+#include <sstream>
 #include <system_error>
 
 namespace khy {
@@ -52,6 +54,26 @@ std::string sanitizePackFolder(const std::string& pack) {
     // Never "", "." or "..": always a real folder of its own.
     if (out.empty() || out.find_first_not_of('_') == std::string::npos) out = "_pack" + out;
     return out;
+}
+
+std::string thumbnailBoxText(const glm::vec3& lo, const glm::vec3& hi) {
+    std::ostringstream out;
+    out.imbue(std::locale::classic()); // a point, whatever the player's language writes
+    out.precision(6);
+    out << lo.x << ' ' << lo.y << ' ' << lo.z << ' ' << hi.x << ' ' << hi.y << ' ' << hi.z;
+    return out.str();
+}
+
+bool readThumbnailBox(const std::string& text, glm::vec3& lo, glm::vec3& hi) {
+    std::istringstream in(text);
+    in.imbue(std::locale::classic());
+    glm::vec3 a(0.0f), b(0.0f);
+    if (!(in >> a.x >> a.y >> a.z >> b.x >> b.y >> b.z)) return false;
+    for (int i = 0; i < 3; ++i)
+        if (!std::isfinite(a[i]) || !std::isfinite(b[i]) || a[i] > b[i]) return false;
+    lo = a;
+    hi = b;
+    return true;
 }
 
 std::string thumbnailCacheFile(const std::string& root, const std::string& pack, const std::string& assetPath) {

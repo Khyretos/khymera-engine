@@ -29,6 +29,12 @@ std::string defaultThumbnailCacheRoot();
 // `root` is empty or the asset file can't be read.
 std::string thumbnailCacheFile(const std::string& root, const std::string& pack, const std::string& assetPath);
 
+// A model's own box kept beside its cached picture (<png>.box: "lo.x lo.y lo.z hi.x hi.y hi.z", metres as loaded), so the
+// Assets list shows each model's size and pivot without loading it again (G926). readThumbnailBox is false unless `text`
+// holds six numbers with lo <= hi.
+std::string thumbnailBoxText(const glm::vec3& lo, const glm::vec3& hi);
+bool readThumbnailBox(const std::string& text, glm::vec3& lo, glm::vec3& hi); // the other way; `lo`, `hi` untouched when false
+
 // A pack name made safe as one folder name (no separators, no "..").
 std::string sanitizePackFolder(const std::string& pack);
 

@@ -1118,6 +1118,12 @@ in use lit: **Pictures** (each model rendered once and kept in the cache folder,
 thumbnail module; a game run alone pays nothing for them. Click to pick,
 double-click to place, drag one into the scene.
 
+Each model's size and pivot (G926): a list row shows the full name and, at its right end, the size in metres
+(x, y, z); the tip of a row or picture says the same and where the model's **pivot** sits ("bottom corner" for a Synty
+road tile, "bottom middle" for most props): the point Move and Turn hold and typed X/Y/Z place. The box is kept beside
+the picture in the cache (`<picture>.box`), so a picture made before this is drawn once more. While dragging a model in,
+an orange dot marks where its pivot will land; a picked model shows its pivot as an orange dot too (Outlines on).
+
 **Import** (next to Place) opens the system's file dialog; dropping files
 on the window works too. The **Import** window lists each file with:
 

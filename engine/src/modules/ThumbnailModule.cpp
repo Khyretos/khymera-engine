@@ -14,6 +14,7 @@
 #include <array>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <system_error>
 
 namespace khy {
@@ -123,6 +124,14 @@ ThumbnailModule::View ThumbnailModule::get(const std::string& path, const std::s
     v.state = e.state;
     if (e.state == State::Failed || e.state == State::NoMesh) v.error = &e.error;
     return v;
+}
+
+bool ThumbnailModule::boxOf(const std::string& path, glm::vec3& lo, glm::vec3& hi) const {
+    const auto it = m_entries.find(path);
+    if (it == m_entries.end() || !it->second.boxed) return false;
+    lo = it->second.lo;
+    hi = it->second.hi;
+    return true;
 }
 
 ThumbnailModule::View ThumbnailModule::turntable(const std::string& path, const std::function<ModelLoadOptions()>& options, float yawDeg,
@@ -258,6 +267,12 @@ void ThumbnailModule::workerLoop() {
             namespace fs = std::filesystem;
             std::error_code ec;
             fs::create_directories(fs::path(write.file).parent_path(), ec);
+            if (!ec && !write.text.empty()) { // a picture's box: one line beside it
+                std::ofstream box(write.file, std::ios::binary | std::ios::trunc);
+                box << write.text << '\n';
+                if (!box) log::get(name())->warn("Can't write thumbnail box '{}'", write.file);
+                continue;
+            }
             if (ec) {
                 log::get(name())->warn("Can't create thumbnail cache folder for '{}': {}", write.file, ec.message());
             } else if (const std::string part = write.file + ".part"; // renamed once whole: a game's UI never reads half a file
@@ -289,6 +304,17 @@ void ThumbnailModule::workerLoop() {
                 stbi_image_free(px);
             } else {
                 log::get(name())->warn("Thumbnail cache '{}' can't be read ({}): making it again", cacheFile, stbi_failure_reason());
+            }
+        }
+        if (haveCached) {
+            // Its box beside it; a picture from before there were boxes (G926) is drawn again once, so the list learns its size.
+            std::ifstream box(cacheFile + ".box", std::ios::binary);
+            std::string text;
+            std::getline(box, text);
+            out.boxed = readThumbnailBox(text, out.lo, out.hi);
+            if (!out.boxed) {
+                haveCached = false;
+                out.rgba.clear();
             }
         }
         if (!haveCached) {
@@ -379,6 +405,11 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
     std::vector<ThumbnailGpu::TileCopy> copies;
     for (Loaded& l : uploads) {
         Entry& e = m_entries[l.path];
+        if (l.boxed) { // known from now on, shown or not
+            e.lo = l.lo;
+            e.hi = l.hi;
+            e.boxed = true;
+        }
         if (m_frame > e.wanted + kStaleFrames) { // scrolled away long ago: leave it on disk
             e.state = State::Missing;
             continue;
@@ -413,6 +444,17 @@ void ThumbnailModule::prepass(const PrepassContext& ctx) {
             continue;
         }
         const glm::mat4 framing = thumbnailFraming(l.model->boundsMin, l.model->boundsMax);
+        {
+            Entry& e = m_entries[l.path];
+            e.lo = glm::min(l.model->boundsMin, l.model->boundsMax);
+            e.hi = glm::max(l.model->boundsMin, l.model->boundsMax);
+            e.boxed = true;
+            if (!l.cacheFile.empty()) {
+                std::lock_guard<std::mutex> lock(m_mutex);
+                m_writes.push_back(WriteJob{ l.cacheFile + ".box", {}, thumbnailBoxText(e.lo, e.hi) });
+            }
+            m_wake.notify_one();
+        }
         const ModelModule::ModelId id = m_models->add(std::move(*l.model), "thumbnail:" + l.path, true);
         if (!id) {
             m_slots.release(l.path);
