@@ -1657,11 +1657,11 @@ void EditorModule::defaultLayout(unsigned dockId) {
     gui::Id middle = dockId;
     gui::Id left = gui::dock::split(middle, gui::Dir::Left, 0.2f, &middle);
     // The Project panel (the game's folder) under the scene tree: always in sight.
-    const gui::Id project = gui::dock::split(left, gui::Dir::Down, 0.4f, &left);
+    const gui::Id project = gui::dock::split(left, gui::Dir::Down, editor::kProjectShare, &left); // editor::defaultLayoutRooms reads the same
     gui::Id right = m_panelsTabbed ? left : gui::dock::split(middle, gui::Dir::Right, 0.3f, &middle); // room for a name and three numbers that breathe
     // The assistant at the lower right, its own node: the inspector never covers it (Kees 2026-11-24). A narrow window
     // (the inspector a tab beside the scene tree) keeps it a tab there too.
-    const gui::Id assistant = m_panelsTabbed ? right : gui::dock::split(right, gui::Dir::Down, 0.45f, &right);
+    const gui::Id assistant = m_panelsTabbed ? right : gui::dock::split(right, gui::Dir::Down, editor::kAssistantShare, &right);
     const gui::Id bottom = gui::dock::split(middle, gui::Dir::Down, 0.3f, &middle);
     gui::dock::put(kSideBar, left);
     for (const char* tab : { "###SideFiles", "###SideSearch", "###SideSystems", "###SideAssets", "###SideTools" }) gui::dock::put(tab, left);
@@ -1811,6 +1811,10 @@ void EditorModule::fitPanelsToWindow() {
     m_fitW = W;
     m_fitH = H;
     m_fitSettle = 2;
+    // G935: say once per window size when the default layout can't keep a panel readable here (the 1080p check on the
+    // shadow desktop reads this line; tests/test_editor_shell.cpp holds 1920 x 1080 to it).
+    for (const std::string& p : editor::unreadablePanels(editor::defaultLayoutRooms(m_prefs, W, H, gui::fontSize(), m_panelsTabbed), gui::fontSize()))
+        log::get(name())->warn("editor: at {:.0f} x {:.0f} the default layout leaves a panel too small to read: {}", W, H, p);
     if (fit.tabbed != m_panelsTabbed && (fit.tabbed ? found[1] : tabbedNow)) {
         // Too narrow for two side panels, or wide enough again: lay out afresh.
         m_panelsTabbed = fit.tabbed;

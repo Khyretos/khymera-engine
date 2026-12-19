@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -93,13 +94,18 @@ struct Prefs {
 // is, in a dock space `width` x `height` pixels big (task 150). The game view
 // in the middle keeps at least kGameMinShare of the width: the side panels
 // share what is left, in proportion, and never get narrower than
-// kPanelMinFonts font sizes. When both can't have that, the inspector goes in
+// kPanelMinFonts font sizes (the inspector kInspectorMinFonts). When both can't have that, the inspector goes in
 // as a tab next to the scene tree (`tabbed`), which holds until there is room
 // for both again with a margin (so a window at the edge doesn't flip back and
 // forth). A side that isn't shown (`hasLeft`/`hasRight` false) gets 0.
 inline constexpr float kGameMinShare = 0.5f;
 inline constexpr float kPanelMaxShare = 0.35f;  // one side panel, of the width
 inline constexpr float kPanelMinFonts = 15.0f;  // a side panel's narrowest, in font sizes: its four tabs fit
+// The inspector's narrowest (G935, 1080p): its names column (8 font sizes) and a row of three numbers (x, y, z) that read
+// whole. An old layout's 5% share made it 255 px at 1920 x 1080, where "-12.34" no longer fits a field.
+inline constexpr float kInspectorMinFonts = 21.0f;
+inline constexpr float kProjectShare = 0.4f;   // the Project panel's part of the left column, under the scene tree
+inline constexpr float kAssistantShare = 0.45f; // the assistant's part of the right column, under the inspector
 inline constexpr float kBottomMinFonts = 6.0f;  // the bottom panel's lowest
 inline constexpr float kBottomMaxShare = 0.6f;  // of the height
 // How the panels fit the window: the sizes of each side.
@@ -110,6 +116,25 @@ struct PanelFit {
 // Works out how to fit the panels in the window.
 PanelFit fitPanels(float shareLeft, float shareRight, float shareBottom, float width, float height, float fontSize, bool hasLeft, bool hasRight,
                    bool wasTabbed);
+// G935 (Kees 19 Dec: a generic 1920 x 1080 monitor must be fully supported): where each panel of the default layout
+// (EditorModule::defaultLayout) lands in a dock space `width` x `height`, with the panels fitted as fitPanels fits them
+// from the shares in `prefs` (an old layout's shares come in through them too: Prefs keeps them between 5% and 60%).
+struct PanelRoom {
+    std::string panel;          // "Scene tree", "Project", "Inspector", "Assistant", "Bottom panel", "Scene view"
+    float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+};
+// The default layout's rooms (both side panels shown, the inspector tabbed beside the scene tree when narrow).
+std::vector<PanelRoom> defaultLayoutRooms(const Prefs& prefs, float width, float height, float fontSize, bool wasTabbed = false);
+// What a panel needs to stay readable, in font sizes (its rows, its fields, its toolbar).
+struct PanelNeed {
+    const char* panel;
+    float widthFonts, heightFonts;
+};
+// The default layout's panels and what each needs.
+std::span<const PanelNeed> panelNeeds();
+// The rooms smaller than their panel needs at `fontSize`: "Inspector 255 x 560 px, needs 357 x 306", one line each.
+// Empty when every panel reads. tests/test_editor_shell.cpp holds every default layout to it at 1920 x 1080.
+std::vector<std::string> unreadablePanels(const std::vector<PanelRoom>& rooms, float fontSize);
 // A window that counts as a panel shown this frame for the lost-panels watch (G284): drawn, not hidden, not a dock's own
 // host, not in the left column (the side bar and the Project panel stayed when the rest went black), not ImGui's fallback
 // "Debug##" window, and bigger than 4 by 2 font sizes.

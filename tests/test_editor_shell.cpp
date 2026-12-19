@@ -74,7 +74,7 @@ TEST(EditorShell, CommandsRunOnlyWhenEnabledAndSearchRanks) {
 
 // Task 150: the side panels follow the window's width as shares, and the game
 // view in the middle keeps at least half of it. Font size 16: a side panel's
-// narrowest is 15 font sizes, 240 px.
+// narrowest is 15 font sizes, 240 px; the inspector's 21, 336 px (G935).
 TEST(EditorShell, PanelsFitTheWindowAndTheGameViewKeepsHalf) {
     const editor::Prefs d;
     const auto fit = [&](float w, float l = 0.2f, float r = 0.24f, bool was = false, bool hasL = true, bool hasR = true) {
@@ -85,7 +85,7 @@ TEST(EditorShell, PanelsFitTheWindowAndTheGameViewKeepsHalf) {
         const editor::PanelFit f = fit(w);
         EXPECT_FALSE(f.tabbed) << w;
         EXPECT_NEAR(f.left, w * 0.2f, 1.0f) << w;
-        EXPECT_NEAR(f.right, w * 0.24f, 1.0f) << w;
+        EXPECT_NEAR(f.right, std::max(w * 0.24f, 336.0f), 1.0f) << w; // 1280: its share (307) is under its narrowest
         EXPECT_GE(w - f.left - f.right, w * editor::kGameMinShare) << w;
     }
     // What soucouyant showed: panels sized for a 3840 px window kept their
@@ -97,27 +97,28 @@ TEST(EditorShell, PanelsFitTheWindowAndTheGameViewKeepsHalf) {
     EXPECT_GE(1900.0f - wide.left - wide.right, 950.0f);
     // One panel never takes more than 35% of the width, nor less than its narrowest.
     EXPECT_FLOAT_EQ(fit(2560.0f, 0.6f, 0.05f).left, 896.0f);
-    EXPECT_FLOAT_EQ(fit(2560.0f, 0.6f, 0.05f).right, 240.0f);
+    EXPECT_FLOAT_EQ(fit(2560.0f, 0.6f, 0.05f).right, 336.0f);
     // Sharing the budget never squeezes one below its narrowest: the other gives way.
-    const editor::PanelFit lop = fit(1000.0f, 0.05f, 0.6f);
+    const editor::PanelFit lop = fit(1200.0f, 0.05f, 0.6f);
+    EXPECT_FALSE(lop.tabbed);
     EXPECT_FLOAT_EQ(lop.left, 240.0f);
-    EXPECT_FLOAT_EQ(lop.right, 260.0f);
-    // Too narrow for two panels next to the game (2 x 240 > 350): the
-    // inspector becomes a tab beside the scene tree, and the one place keeps
-    // its narrowest.
+    EXPECT_FLOAT_EQ(lop.right, 360.0f);
+    // Too narrow for two panels next to the game (240 + 336 > 350): the
+    // inspector becomes a tab beside the scene tree, and the one place is as
+    // wide as the inspector needs.
     const editor::PanelFit narrow = fit(700.0f);
     EXPECT_TRUE(narrow.tabbed);
-    EXPECT_FLOAT_EQ(narrow.left, 240.0f);
+    EXPECT_FLOAT_EQ(narrow.left, 336.0f);
     EXPECT_FLOAT_EQ(narrow.right, 0.0f);
-    // It stays tabbed until both fit with 15% to spare (no flipping at the edge).
-    EXPECT_FALSE(fit(980.0f).tabbed);
-    EXPECT_TRUE(fit(980.0f, 0.2f, 0.24f, true).tabbed);
-    EXPECT_FALSE(fit(1120.0f, 0.2f, 0.24f, true).tabbed);
+    // It stays tabbed until both fit with 15% to spare (no flipping at the edge): 576 px, 662 with the spare.
+    EXPECT_FALSE(fit(1200.0f).tabbed);
+    EXPECT_TRUE(fit(1200.0f, 0.2f, 0.24f, true).tabbed);
+    EXPECT_FALSE(fit(1340.0f, 0.2f, 0.24f, true).tabbed);
     // A hidden side gets nothing, and one panel alone never tabs.
     const editor::PanelFit noTree = fit(700.0f, 0.2f, 0.24f, false, false, true);
     EXPECT_FALSE(noTree.tabbed);
     EXPECT_FLOAT_EQ(noTree.left, 0.0f);
-    EXPECT_FLOAT_EQ(noTree.right, 240.0f); // its share (168) is under its narrowest
+    EXPECT_FLOAT_EQ(noTree.right, 336.0f); // its share (168) is under its narrowest
     // The bottom panel: its share of the height, between 6 font sizes and 60%.
     EXPECT_FLOAT_EQ(fit(1900.0f).bottom, std::round(2104.0f * 0.3f));
     EXPECT_FLOAT_EQ(editor::fitPanels(0.2f, 0.24f, 0.9f, 1900.0f, 1000.0f, 16.0f, true, true, false).bottom, 600.0f);
@@ -503,6 +504,43 @@ TEST(EditorShell, DeleteMovesAFileOrFolderToTheBinAndUndoPutsItBack) {
     EXPECT_FALSE(editor::restoreFromTrash(again, game / "scripts" / "cube.lua", &why));
     EXPECT_NE(why.find("there again"), std::string::npos) << why;
     fs::remove_all(game.parent_path(), ec);
+}
+
+// G935 (Kees 19 Dec: a generic 1920 x 1080 monitor must be fully supported): the default layout keeps every panel
+// readable there, at the text sizes a 1080p screen is used with (80% to 150%, 17 px at 100%), with the default shares,
+// and with an old layout's shares at either end of what Prefs keeps (5% and 60%: a layout made on a 4K screen, or one
+// dragged small). The dock space is the screen less the menu bar and the status bar (a frame height each). At 150% the
+// inspector may go in as a tab beside the scene tree (after a narrower window), still readable. 200% on 1080p is a
+// 960 x 540 screen: the panels can't all read there, and the editor's log says so (fitPanelsToWindow).
+TEST(EditorShell, EveryDefaultPanelReadsOnA1080pScreen) {
+    editor::Prefs defaults, small, big;
+    small.panelLeft = small.panelRight = small.panelBottom = 0.05f;
+    big.panelLeft = big.panelRight = big.panelBottom = 0.6f;
+    for (const float zoom : { 0.8f, 1.0f, 1.25f, 1.5f })
+        for (const editor::Prefs* p : { &defaults, &small, &big })
+            for (const bool wasTabbed : { false, true }) {
+                const float fs = std::round(17.0f * zoom), bar = fs + 14.0f;
+                const std::vector<editor::PanelRoom> rooms = editor::defaultLayoutRooms(*p, 1920.0f, 1080.0f - 2.0f * bar, fs, wasTabbed);
+                ASSERT_EQ(rooms.size(), editor::panelNeeds().size());
+                std::string all;
+                for (const std::string& line : editor::unreadablePanels(rooms, fs)) all += line + "; ";
+                EXPECT_TRUE(all.empty()) << "zoom " << zoom << ", shares " << p->panelLeft << ": " << all;
+                float sides = 0.0f;
+                for (const editor::PanelRoom& r : rooms) {
+                    EXPECT_GE(r.x, 0.0f) << r.panel;
+                    EXPECT_LE(r.x + r.w, 1920.5f) << r.panel << " runs off the screen";
+                    if (r.panel == "Scene view") sides = 1920.0f - r.w;
+                }
+                EXPECT_LE(sides, 1920.0f * (1.0f - editor::kGameMinShare) + 1.0f) << "the game keeps half the width";
+            }
+    // The check itself: a room under its need is named, with what it has and what it needs.
+    std::vector<editor::PanelRoom> cramped = editor::defaultLayoutRooms(defaults, 1920.0f, 1018.0f, 17.0f);
+    for (editor::PanelRoom& r : cramped)
+        if (r.panel == "Inspector") r.w = 255.0f;
+    const std::vector<std::string> bad = editor::unreadablePanels(cramped, 17.0f);
+    ASSERT_EQ(bad.size(), 1u);
+    EXPECT_EQ(bad[0].rfind("Inspector 255 x ", 0), 0u) << bad[0];
+    EXPECT_NE(bad[0].find("needs 357 x 306"), std::string::npos) << bad[0];
 }
 
 // G284: the lost-panels watch counts only real panels: the left column, the dock's hosts, ImGui's fallback window, hidden

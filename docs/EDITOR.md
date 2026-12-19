@@ -3000,8 +3000,9 @@ keep a share of the window, not a number of pixels, so a layout made on
 a 4K screen still fits a half-width window:
 
 - the game view in the middle keeps at least half of the width; the side
-  bar and the inspector share the rest, each at most 35% of the width and
-  at least 12 font sizes wide;
+  bar and the inspector share the rest, each at most 35% of the width;
+  the side bar is at least 15 font sizes wide and the inspector 21, so
+  its names and three numbers read whole;
 - the bottom panel keeps its share of the height, between 6 font sizes
   and 60%;
 - dragging a panel's edge sets its share, and the editor's settings
@@ -3010,7 +3011,13 @@ a 4K screen still fits a half-width window:
 - a window too narrow for both side panels next to the game puts the
   inspector in as a tab beside the scene tree, and back on the right once
   the window is wide enough again (that change lays the panels out
-  afresh, like Reset).
+  afresh, like Reset);
+- a generic 1920 x 1080 screen fits every panel of the default layout
+  readably, from 80% to 150% text size, also with an old layout's shares
+  (G935, the test `EditorShell.EveryDefaultPanelReadsOnA1080pScreen`).
+  When a window is too small for that, the editor's log says which panel
+  and how much room it needs: "the default layout leaves a panel too
+  small to read".
 
 The taller-panel button (`view.tallPanel`) still decides the bottom
 panel's height while it is on. A layout of your own that moves a panel

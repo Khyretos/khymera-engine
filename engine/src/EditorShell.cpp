@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <type_traits>
 #include <sstream>
@@ -233,16 +234,19 @@ PanelFit fitPanels(float shareLeft, float shareRight, float shareBottom, float w
     PanelFit f;
     if (width <= 0.0f || height <= 0.0f) return f;
     const float minW = std::max(fontSize, 1.0f) * kPanelMinFonts;
+    const float minR = std::max(fontSize, 1.0f) * kInspectorMinFonts; // the inspector: its names and three numbers (G935)
     const float budget = width * (1.0f - kGameMinShare); // what the side panels may take together
-    const float maxW = std::max(minW, width * kPanelMaxShare);
-    const auto side = [&](bool shown, float share) { return shown ? std::clamp(share * width, minW, maxW) : 0.0f; };
-    float left = side(hasLeft, shareLeft), right = side(hasRight, shareRight);
+    const auto side = [&](bool shown, float share, float least) {
+        return shown ? std::clamp(share * width, least, std::max(least, width * kPanelMaxShare)) : 0.0f;
+    };
+    float left = side(hasLeft, shareLeft, minW), right = side(hasRight, shareRight, minR);
     // Both at their narrowest still don't fit next to the game's share: one
     // place for both. Back to two once both fit with 15% to spare.
     const bool both = hasLeft && hasRight;
-    f.tabbed = both && (wasTabbed ? 2.0f * minW * 1.15f > budget : 2.0f * minW > budget);
+    f.tabbed = both && (wasTabbed ? (minW + minR) * 1.15f > budget : minW + minR > budget);
     if (f.tabbed) {
-        left = std::clamp(std::max(shareLeft, shareRight) * width, std::min(minW, budget), std::max(budget, 1.0f));
+        // The one place shows the inspector too: as wide as it needs, where the game's share leaves room.
+        left = std::clamp(std::max(shareLeft, shareRight) * width, std::min(minR, budget), std::max(budget, 1.0f));
         right = 0.0f;
     } else if (left + right > budget) {
         // Shrink in proportion, but neither below its narrowest.
@@ -251,7 +255,7 @@ PanelFit fitPanels(float shareLeft, float shareRight, float shareBottom, float w
         right *= scale;
         // Not tabbed, so two narrowest panels fit in the budget.
         if (left > 0.0f && left < minW) right = std::max(0.0f, budget - (left = minW));
-        if (right > 0.0f && right < minW) left = std::max(0.0f, budget - (right = minW));
+        if (right > 0.0f && right < minR) left = std::max(0.0f, budget - (right = minR));
         // One panel alone only gets here when its narrowest is wider than the budget: the budget wins.
         if (!both) (hasLeft ? left : right) = budget;
     }
@@ -260,6 +264,56 @@ PanelFit fitPanels(float shareLeft, float shareRight, float shareBottom, float w
     const float minH = std::max(fontSize, 1.0f) * kBottomMinFonts;
     f.bottom = std::round(std::clamp(shareBottom * height, std::min(minH, height * kBottomMaxShare), height * kBottomMaxShare));
     return f;
+}
+
+std::vector<PanelRoom> defaultLayoutRooms(const Prefs& prefs, float width, float height, float fontSize, bool wasTabbed) {
+    std::vector<PanelRoom> rooms;
+    if (width <= 0.0f || height <= 0.0f) return rooms;
+    const PanelFit fit = fitPanels(prefs.panelLeft, prefs.panelRight, prefs.panelBottom, width, height, fontSize, true, true, wasTabbed);
+    // As EditorModule::defaultLayout splits the dock space: the left column (the Project panel under the scene tree),
+    // the right one (the assistant under the inspector), then the bottom panel under the game in what is left.
+    const float projectH = std::round(height * kProjectShare), treeH = height - projectH;
+    rooms.push_back({ "Scene tree", 0.0f, 0.0f, fit.left, treeH });
+    rooms.push_back({ "Project", 0.0f, treeH, fit.left, projectH });
+    if (fit.tabbed) { // the inspector and the assistant are tabs in the scene tree's place
+        rooms.push_back({ "Inspector", 0.0f, 0.0f, fit.left, treeH });
+        rooms.push_back({ "Assistant", 0.0f, 0.0f, fit.left, treeH });
+    } else {
+        const float assistantH = std::round(height * kAssistantShare), inspectorH = height - assistantH;
+        rooms.push_back({ "Inspector", width - fit.right, 0.0f, fit.right, inspectorH });
+        rooms.push_back({ "Assistant", width - fit.right, inspectorH, fit.right, assistantH });
+    }
+    const float middleW = width - fit.left - fit.right;
+    rooms.push_back({ "Scene view", fit.left, 0.0f, middleW, height - fit.bottom });
+    rooms.push_back({ "Bottom panel", fit.left, height - fit.bottom, middleW, fit.bottom });
+    return rooms;
+}
+
+std::span<const PanelNeed> panelNeeds() {
+    // Widths: a tree row with its arrow, icon, name, eye and lock (15); the inspector's names and three numbers (21); the
+    // scene view's toolbar in two rows (30). Heights in font sizes, a row about 1.8: the tree's 10 rows, the Project
+    // panel's 6, the inspector's header and a section, the assistant's box and a few lines, the bottom's log lines.
+    static const PanelNeed kNeeds[] = {
+        { "Scene tree", kPanelMinFonts, 18.0f },  { "Project", kPanelMinFonts, 11.0f },     { "Inspector", kInspectorMinFonts, 18.0f },
+        { "Assistant", kPanelMinFonts, 12.0f },   { "Scene view", 30.0f, 15.0f },           { "Bottom panel", 30.0f, kBottomMinFonts },
+    };
+    return kNeeds;
+}
+
+std::vector<std::string> unreadablePanels(const std::vector<PanelRoom>& rooms, float fontSize) {
+    std::vector<std::string> out;
+    const float fs = std::max(fontSize, 1.0f);
+    for (const PanelRoom& r : rooms)
+        for (const PanelNeed& n : panelNeeds()) {
+            if (r.panel != n.panel) continue;
+            const float needW = std::round(n.widthFonts * fs), needH = std::round(n.heightFonts * fs);
+            if (r.w + 0.5f >= needW && r.h + 0.5f >= needH) continue;
+            char line[160];
+            std::snprintf(line, sizeof line, "%s %.0f x %.0f px, needs %.0f x %.0f", r.panel.c_str(), double(r.w), double(r.h), double(needW),
+                          double(needH));
+            out.emplace_back(line);
+        }
+    return out;
 }
 
 float panelShare(float pixels, float total) {
