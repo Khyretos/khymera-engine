@@ -40,6 +40,8 @@ CHECKS=(
   "lua and/or tests|python3 tools/ci/test_check_lua_and_multi.py"
   "const calls (G409)|python3 tools/ci/check_const_calls.py"
   "const calls tests|python3 tools/ci/test_check_const_calls.py"
+  "isolation reads and writes (G913)|python3 tools/ci/check_isolation_io.py"
+  "isolation reads and writes tests|python3 tools/ci/test_check_isolation_io.py"
   "tools unittests|bash tools/ci/run_tools_unittests.sh"
 )
 

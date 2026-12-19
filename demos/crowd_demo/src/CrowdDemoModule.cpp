@@ -608,8 +608,8 @@ bool CrowdDemoModule::setBlueprintEdits(int id, const khy::blueprint::Edits& edi
             return true;
         }
     }
-    fs::create_directories(file.parent_path(), ec);
-    std::ofstream out(file, std::ios::binary);
+    khy::isolation::makeFolders(file.parent_path(), ec);
+    khy::isolation::ofstream out(file, std::ios::binary);
     if (!out) {
         if (why) *why = "cannot write " + file.string();
         return false;
@@ -1520,7 +1520,7 @@ void CrowdDemoModule::init(khy::Application& app) {
     if (const char* v = std::getenv("KHY_TOWN_ROOM_CLIP"); v && *v) m_roomClip = khy::toInt(v) != 0;
     if (const char* v = std::getenv("KHY_LIFE_STATS"); v && *v) {
         m_lifeStatsFile = v;
-        if (std::FILE* f = std::fopen(m_lifeStatsFile.c_str(), "w")) {
+        if (std::FILE* f = std::fopen(m_lifeStatsFile.c_str(), "w")) { // R7 allowed: the file KHY_LIFE_STATS names
             std::fputs("day,hour,asleep,at_home,at_work,lunch,shopping,out,on_the_way,indoors,outdoors\n", f);
             std::fclose(f);
         }
@@ -1538,7 +1538,7 @@ void CrowdDemoModule::init(khy::Application& app) {
         if (const char* t = std::getenv("KHY_CROWD_BENCH_SECONDS"); t && *t) m_benchSeconds = std::clamp(static_cast<float>(khy::toDouble(t)), 1.0f, 600.0f);
         // KHY_CROWD_BENCH_TOWN=1: only the town at its 3,000 people (a night or light setting measured alone).
         if (const char* t = std::getenv("KHY_CROWD_BENCH_TOWN"); t && khy::toInt(t) != 0) m_bench = { { Scene::Town, 3000u, true, 0 } };
-        if (std::FILE* f = std::fopen(m_benchFile.c_str(), "w")) {
+        if (std::FILE* f = std::fopen(m_benchFile.c_str(), "w")) { // R7 allowed: the file KHY_CROWD_BENCH names
             std::fputs("scene,people,collision,scenario,frames,avg_ms,p95_ms,max_ms,budget_share,gpu_ms,full,mid,low,cards,triangles_m,draw_calls,town_tick_ms,p99_ms,lights_on,lamp_shadows,missed_refreshes,shown_p95_ms,model_copies,model_full_tris_m,model_coarsest_tris_m,models_with_levels,models_kept_full,models_small,lod_bias_now\n", f);
             std::fclose(f);
         }
@@ -2158,7 +2158,7 @@ void CrowdDemoModule::benchStep(float dt) {
     khy::log::get(name())->info("bench models: {} copies ({} with levels), {:.2f} M triangles at full detail, {:.2f} M at their coarsest level; {} models with levels, {} kept whole, {} too small for levels; detail distance now {:.2f}",
                                 lod.copies, lod.copiesWithLevels, static_cast<double>(lod.fullTriangles) / 1e6, static_cast<double>(lod.coarsestTriangles) / 1e6, lod.modelsWithLevels,
                                 lod.modelsKeptFull, lod.modelsSmall, static_cast<double>(lod.biasNow));
-    if (std::FILE* f = std::fopen(m_benchFile.c_str(), "a")) {
+    if (std::FILE* f = std::fopen(m_benchFile.c_str(), "a")) { // R7 allowed: the file KHY_CROWD_BENCH names
         std::fputs(row, f);
         std::fclose(f);
     }
@@ -2331,7 +2331,7 @@ void CrowdDemoModule::lifeStats() {
     m_lastStatsHour = hour;
     const khy::LifeCensus c = m_life.census();
     auto d = [&](khy::LifeActivity a) { return c.doing[static_cast<size_t>(a)]; };
-    if (std::FILE* f = std::fopen(m_lifeStatsFile.c_str(), "a")) {
+    if (std::FILE* f = std::fopen(m_lifeStatsFile.c_str(), "a")) { // R7 allowed: the file KHY_LIFE_STATS names
         std::fprintf(f, "%ld,%ld,%u,%u,%u,%u,%u,%u,%u,%u,%u\n", hour / 24, hour % 24, d(khy::LifeActivity::Sleep), d(khy::LifeActivity::AtHome),
                      d(khy::LifeActivity::Work), d(khy::LifeActivity::Lunch), d(khy::LifeActivity::Shopping), d(khy::LifeActivity::Leisure), c.walking,
                      c.inside, c.outside);

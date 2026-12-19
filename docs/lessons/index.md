@@ -860,7 +860,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
 | [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 
-### process (30)
+### process (31)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -889,6 +889,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Crash reports are grouped by reason and the first game frames, not by address](process/grouping-crash-reports.md) | technique | F68 | Players' crash reports arrived one by one, so ten reports of one bug looked like ten bugs. |
 | [A build break the cloud threads can't see gets a static check in the hand gate](process/a-build-break-the-cloud-cannot-see-gets-a-static-check.md) | method | G409 | HARD's G409 patch called CharacterIk::settings() (non-const only) from the const PlayerBody::logStats(); only the PC's build said so, a gate round later. |
 | [An agent reads the part of a big doc it needs, and a build's errors, not its whole output](process/an-agent-reads-the-part-it-needs-and-the-end-of-a-build.md) | method | rule | Kees's housekeeping review 2026-11-30: agents read docs/SCRIPTING.md (about 21k tokens), AGENT_TOOLS.md (9k) and AI_GUIDE.md (4k) whole, and pasted full build and test output into their context, filling it with lines nobody needed. |
+| [An isolation rule the C++ tests check also runs as a static check in the hand gate](process/an-isolation-rule-a-test-checks-gets-a-static-copy.md) | method | G913 | Raw readers and writers round khy::isolation were caught only by Isolation.NoRawReadersOrOpenSettingsInGamesAndDemos and IsolationWrites.NoRawWritersInTheEditor, which need a PC build (Known mistake 48). Games' own writes were not checked at all: 17 raw writes in games and demos on 404fd35ac. |
 | [An override switch should say whose choice it replaces](process/an-override-says-whose-choice-it-replaces.md) | method | 138b | KHY_MOOD swallowed the person's own picks in the editor and left undo steps that did nothing. |
 | [Before changing a setting's value, check how every reader parses it](process/check-every-reader-of-a-setting.md) | method | 104 | Making relative KHY_* paths absolute also turned KHY_NET_REPLAY=0 into a path, which reads as 'on'. |
 | [Check what the engine already does before writing code](process/check-what-exists-before-building.md) | method | earlier | Getting tennis playable on the phone mostly needed what already existed. |

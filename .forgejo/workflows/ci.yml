@@ -177,6 +177,10 @@ jobs:
         run: python3 -W error tools/ci/check_const_calls.py
       - name: The const-call check finds the G409 break and leaves const, static and pointer calls alone
         run: python3 -W error tools/ci/test_check_const_calls.py
+      - name: Games and demos read and write through khy::isolation, the editor writes through its guard (G913, the isolation tests' rules without a build)
+        run: python3 -W error tools/ci/check_isolation_io.py
+      - name: The isolation read and write check flags a raw reader or writer and leaves R7-allowed lines alone
+        run: python3 -W error tools/ci/test_check_isolation_io.py
       - name: Every generated file (Lua API index, C++ names, search index, icon names) is what its generator makes, never hand-edited (G695)
         run: python3 -W error tools/ci/check_generated.py
       - name: No deprecated VMA memory-usage value (task 115)
