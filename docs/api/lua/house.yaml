@@ -90,7 +90,7 @@ functions:
   source: engine/src/HouseKitLua.cpp:504
   stability: experimental
 - name: generate
-  tip: Generates a whole town of house-kit houses along a grid of streets, and can save it as a layout file.
+  tip: A whole town of house-kit houses on a street grid, saved as a layout file if asked.
   doc: |
     A town made from numbers (G485): count buildings in the mix asked (rows, semis and villas spread evenly along every
     street), on straight streets of streetLength metres along x with a cross street at each end, every house facing its

@@ -12,6 +12,16 @@
 --- garden, the shed and the brandgang; the result and a walk-through route per storey come with the plan.
 house = {}
 
+--- A town made from numbers (G485): count buildings in the mix asked (rows, semis and villas spread evenly along every
+--- street), on straight streets of streetLength metres along x with a cross street at each end, every house facing its
+--- street and checked with the livable rule. The same seed gives the same town. The result has the shape of house.layout's
+--- (lots with their verdicts, houses, homes, livable, overlaps, pieces, and data = the town as a layout file's table), so
+--- a game places it the same way. save = "name" also writes levels/<name>.layout.json in the game's folder: house.layout
+--- and the editor then read it like a drawn layout, and it can be edited by hand from there (move a lot, delete one).
+---@param spec table {count = 36 (1 to 2000), seed = 1, mix = {row = 4, semi = 1, villa = 1} (weights), rowUnits = 3 (1 to 12), streetLength = 140 (20 to 2000 m), roof = "loft", save = "name"}; all optional
+---@return table town {lots, houses, homes, livable, overlaps, pieces, data}
+function house.generate(spec) end
+
 --- A town layout file (levels/<name>.layout.json, G485): the streets as polylines and the lots, each a house of the house
 --- kit (khy/StreetPlan.h). Every lot's house is generated and checked with the livable rule (as house.plan does), so a
 --- game places the houses itself, at the lot's pos and yaw, from house.plan{type = lot.building, units = lot.units,

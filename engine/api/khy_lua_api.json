@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1310,
-  "documented": 1298,
+  "functions": 1311,
+  "documented": 1299,
   "draft": 0,
   "missing": 12
  },
@@ -8218,6 +8218,10 @@
      ],
      "examples": [
       {
+       "path": "demos/walk_demo/scripts/town.lua",
+       "line": 83
+      },
+      {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
        "line": 666
       },
@@ -8236,10 +8240,6 @@
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
        "line": 200
-      },
-      {
-       "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 43
       }
      ]
     },
@@ -20372,6 +20372,50 @@
    "doc": "The engine's house kit (khy/HouseKit.h, G433; docs/HOUSE_KIT.md), part of the general town-making system: a house\nis generated as data (rooms, walls with doors and windows, stairs, gardens, a shed, a brandgang, a pool) with real\nDutch proportions, its walls, floors and roof cut into their layers (brick, cavity insulation, calcium-silicate inner\nleaf, plaster; concrete and screed floors; pantiles on timber), each layer a box a game builds as it likes (breakable\npieces joined by the joint library, plain physics boxes, or models). Every house passes the livable check\n(khy/WalkReach.h): from the street a person 0.6 m across walks to every room, stair foot, fixture they use, the back\ngarden, the shed and the brandgang; the result and a walk-through route per storey come with the plan.\n",
    "functions": [
     {
+     "id": "lua:house.generate",
+     "name": "generate",
+     "qualified": "house.generate",
+     "signature": "house.generate(spec) -> town",
+     "tip": "A whole town of house-kit houses on a street grid, saved as a layout file if asked.",
+     "doc": "A town made from numbers (G485): count buildings in the mix asked (rows, semis and villas spread evenly along every\nstreet), on straight streets of streetLength metres along x with a cross street at each end, every house facing its\nstreet and checked with the livable rule. The same seed gives the same town. The result has the shape of house.layout's\n(lots with their verdicts, houses, homes, livable, overlaps, pieces, and data = the town as a layout file's table), so\na game places it the same way. save = \"name\" also writes levels/<name>.layout.json in the game's folder: house.layout\nand the editor then read it like a drawn layout, and it can be edited by hand from there (move a lot, delete one).\n",
+     "params": [
+      {
+       "name": "spec",
+       "type": "table",
+       "doc": "{count = 36 (1 to 2000), seed = 1, mix = {row = 4, semi = 1, villa = 1} (weights), rowUnits = 3 (1 to 12), streetLength = 140 (20 to 2000 m), roof = \"loft\", save = \"name\"}; all optional"
+      }
+     ],
+     "returns": [
+      {
+       "name": "town",
+       "type": "table",
+       "doc": "{lots, houses, homes, livable, overlaps, pieces, data}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/HouseKitLua.cpp:606"
+     ],
+     "stability": "experimental",
+     "example": "local t = house.generate { count = 60, seed = 4, save = \"gen_town\" }\nprint(t.houses, t.livable, t.overlaps)\nfor _, lot in ipairs(t.lots) do\n  local h = house.plan { type = lot.building, units = lot.units, seed = lot.seed }\nend\n",
+     "errors": [
+      "count is 1 to 2000 buildings",
+      "rowUnits is 1 to 12",
+      "streetLength is 20 to 2000 m",
+      "roof is \"loft\", \"attic\" or \"flat\"",
+      "mix = {row = 4, semi = 1, villa = 1} (weights, at least one above 0)",
+      "save is a plain name (levels/<name>.layout.json)",
+      "save: this game has no folder to write in",
+      "save: can't write"
+     ],
+     "examples": [
+      {
+       "path": "demos/walk_demo/scripts/town.lua",
+       "line": 33
+      }
+     ]
+    },
+    {
      "id": "lua:house.layout",
      "name": "layout",
      "qualified": "house.layout",
@@ -20394,7 +20438,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/HouseKitLua.cpp:537"
+      "engine/src/HouseKitLua.cpp:581"
      ],
      "stability": "experimental",
      "example": "local t = house.layout { file = \"town1\" }\nfor i, lot in ipairs(t.lots) do\n  if not lot.livable then print(\"lot\", i, lot.problems[1]) end\nend\n",
@@ -20434,7 +20478,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/HouseKitLua.cpp:196"
+      "engine/src/HouseKitLua.cpp:240"
      ],
      "stability": "experimental",
      "example": "local h = house.plan { type = \"row\", units = 3, seed = 7 }\nprint(h.width, h.depth, h.report.ok, #h.pieces)\nfor _, p in ipairs(h.pieces) do\n  physics.box { pos = Vec(20, 0, 0) + p.pos, size = p.size, quat = p.quat, static = true }\nend\n",
@@ -20453,6 +20497,10 @@
       {
        "path": "demos/walk_demo/scripts/houses.lua",
        "line": 108
+      },
+      {
+       "path": "demos/walk_demo/scripts/town.lua",
+       "line": 71
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
@@ -25816,6 +25864,10 @@
       {
        "path": "docs/cookbook/recipes/levels_of_detail.lua",
        "line": 28
+      },
+      {
+       "path": "demos/walk_demo/scripts/town.lua",
+       "line": 99
       }
      ]
     },
