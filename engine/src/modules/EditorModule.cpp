@@ -877,19 +877,41 @@ bool EditorModule::groupGizmo(GizmoTarget& out) {
         moving.emplace_back(key, id);
         centre += glm::vec3(models->transform(id)[3]);
     }
-    if (moving.empty()) return false;
-    out.matrix = glm::translate(glm::mat4(1.0f), centre / float(moving.size()));
+    // Its lights come along (19 Dec: a lamp and its lights are one group): each by its own handles.
+    std::vector<Item> lights;
+    for (const Item& l : groupLights(m_inspectGroup)) {
+        GizmoTarget t;
+        if (itemLocked(l) || !gizmoTarget(l, t) || !t.set || !(t.allowed & gui::gizmo::Translate)) continue;
+        lights.push_back(l);
+        centre += glm::vec3(t.matrix[3]);
+    }
+    if (moving.empty() && lights.empty()) return false;
+    out.matrix = glm::translate(glm::mat4(1.0f), centre / float(moving.size() + lights.size()));
     out.allowed = out.fallback = gui::gizmo::Translate;
     out.label = "Group " + m_inspectGroup;
-    out.set = [this, moving](const glm::mat4& to) {
+    out.set = [this, moving, lights](const glm::mat4& to) {
         auto* m = m_app->getModule<ModelModule>();
         auto* s = m_app->getModule<ScriptModule>();
         if (!m || !s) return;
         auto now = [&](const std::pair<std::string, uint32_t>& one) { return one.first.empty() ? one.second : s->placedInstance(one.first); };
         glm::vec3 at(0.0f);
         for (const auto& one : moving) at += glm::vec3(m->transform(now(one))[3]);
-        const glm::vec3 delta = glm::vec3(to[3]) - at / float(moving.size());
+        std::vector<GizmoTarget> lightTargets;
+        for (const Item& l : lights) {
+            GizmoTarget t;
+            if (!gizmoTarget(l, t) || !t.set) continue;
+            at += glm::vec3(t.matrix[3]);
+            lightTargets.push_back(std::move(t));
+        }
+        const size_t count = moving.size() + lightTargets.size();
+        if (count == 0) return;
+        const glm::vec3 delta = glm::vec3(to[3]) - at / float(count);
         if (glm::dot(delta, delta) < 1e-10f) return;
+        for (GizmoTarget& t : lightTargets) {
+            glm::mat4 lm = t.matrix;
+            lm[3] += glm::vec4(delta, 0.0f);
+            t.set(lm);
+        }
         for (const auto& one : moving) {
             const uint32_t id = now(one);
             if (!id) continue;
@@ -940,6 +962,60 @@ std::string EditorModule::placeModel(uint32_t instance, const PlacedOverride& af
     applyPlacement(key, to);
     m_undo.push({ "Edit " + key, [this, key, before] { applyPlacement(key, before); }, [this, key, to] { applyPlacement(key, to); } });
     return key;
+}
+
+std::vector<EditorModule::Item> EditorModule::groupLights(const std::string& group) {
+    std::vector<Item> out;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || group.empty()) return out;
+    for (const Item& it : outline()) {
+        if (it.kind != Item::Kind::Light) continue;
+        const std::string g = scripts->lightGroup(int(it.id));
+        if (g == group || (g.size() > group.size() && g.compare(0, group.size(), group) == 0 && g[group.size()] == '/')) out.push_back(it);
+    }
+    return out;
+}
+
+std::vector<EditorModule::Item> EditorModule::groupMembers(const std::string& group) {
+    std::vector<Item> out;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (models && !group.empty())
+        for (const Item& it : outline())
+            if (it.kind == Item::Kind::Model) {
+                const std::string& g = models->group(it.id);
+                if (g == group || (g.size() > group.size() && g.compare(0, group.size(), group) == 0 && g[group.size()] == '/')) out.push_back(it);
+            }
+    const std::vector<Item> lights = groupLights(group);
+    out.insert(out.end(), lights.begin(), lights.end());
+    return out;
+}
+
+void EditorModule::setLightGroup(uint32_t slot, const std::string& group) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const std::string key = scripts ? scripts->lightKey(int(slot)) : std::string();
+    if (key.empty()) return; // the sun, a mood's or the game's C++ light: no key to save its group under
+    const std::string before = scripts->lightGroup(int(slot));
+    auto apply = [this, key](const std::string& g) {
+        if (auto* s = m_app->getModule<ScriptModule>()) s->setPlacedGroup(key, g);
+        m_frameItemsValid = false;
+    };
+    apply(group);
+    m_undo.push({ group.empty() ? "Take light out of group" : "Put light in group " + group, [apply, before] { apply(before); }, [apply, group] { apply(group); } });
+}
+
+bool EditorModule::deleteGroup(const std::string& group) {
+    const std::vector<Item> all = groupMembers(group);
+    if (all.empty()) {
+        m_builderNote = "The group " + group + " has nothing in it to delete.";
+        return false;
+    }
+    pickWith(all, all.front()); // as a multi-pick's Delete: one undo step, each thing by its own rule
+    const bool any = deleteSelection();
+    if (any) {
+        m_inspectGroup.clear();
+        m_builderNote = "Deleted the group " + group + ": " + m_builderNote;
+    }
+    return any;
 }
 
 void EditorModule::setModelGroup(uint32_t instance, const std::string& group) {
@@ -1168,6 +1244,7 @@ bool EditorModule::itemHidden(const Item& item) const {
         return l && !l->enabled;
     }
     if (item.kind == Item::Kind::Effect || item.kind == Item::Kind::Sound) return watchHidden(item);
+    if (item.kind == Item::Kind::Mesh && watchHidden(item)) return true; // not drawn (DynamicMeshRenderer::setHidden)
     if (item.kind != Item::Kind::Model) return m_editorHidden.count({ int(item.kind), item.id }) > 0;
     auto* models = m_app->getModule<ModelModule>();
     return item.kind == Item::Kind::Model && models && !models->instanceVisible(item.id);
@@ -1191,6 +1268,10 @@ bool EditorModule::setItemHidden(const Item& item, bool hidden) {
     if (item.kind == Item::Kind::Effect || item.kind == Item::Kind::Sound) {
         if (itemHidden(item) == hidden) return true;
         return watchSetHidden(item, hidden);
+    }
+    if (item.kind == Item::Kind::Mesh) { // a module's mesh: really not drawn; balls and liquids fall back to the editor's hide
+        if (itemHidden(item) == hidden) return true;
+        if (watchSetHidden(item, hidden)) return true;
     }
     auto* models = m_app->getModule<ModelModule>();
     if (item.kind != Item::Kind::Model && kindHasEye(item.kind)) { // hidden in the editor for this run: not picked, not outlined

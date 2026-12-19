@@ -978,6 +978,12 @@ private:
     };
     bool gizmoTarget(const Item& item, GizmoTarget& out);
     bool groupGizmo(GizmoTarget& out); // the picked group (m_inspectGroup)
+    // A group holds models and script lights (light.point's group=, or Put in group on a light's row; 19 Dec: a lamp and its
+    // lights move, hide, lock and delete as one). Everything in `group` or a group inside it, as Scene tree items.
+    std::vector<Item> groupMembers(const std::string& group);
+    std::vector<Item> groupLights(const std::string& group); // only its lights
+    void setLightGroup(uint32_t slot, const std::string& group); // a script light's group, one undo step, kept by Save
+    bool deleteGroup(const std::string& group);                // Del on a picked group: all in it, one undo step
     bool townLotGizmo(GizmoTarget& out); // the Town layout panel's picked lot: moved and turned about up (EditorTownUi.cpp)
     bool weaponStyleGizmo(GizmoTarget& out); // the scene's gizmo on the point the view picked (a hand, a hand bone)
     bool watchGizmo(const Item& item, GizmoTarget& out); // an emitter or a sound: move it (live)

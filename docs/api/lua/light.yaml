@@ -35,6 +35,7 @@ functions:
     - {name: shadows, type: boolean, optional: true, default: "false", doc: "Cast shadows (key lights only, 16 in all)"}
     - {name: rays, type: boolean, optional: true, default: "false", doc: "With shadows: ray-traced where the shadow rays are on (rays.shadows), sharp and from everything; the first such light only (a hand-held torch)"}
     - {name: inverseSquare, type: boolean, optional: true, default: "false", doc: "Also fades with the square of the distance, 1 / (1 + d^2), as real light does: a torch that lights the wall beside you and leaves the far end dark"}
+    - {name: group, type: string, optional: true, doc: "The editor's group it is filed under with models of that group (models.spawn's group): a lamp and its lights move, hide, lock and delete together"}
   returns:
   - {name: light, type: Handle|nil, doc: "For move, set and remove"}
   - {name: reason, type: string|nil, doc: "When the slots are full"}

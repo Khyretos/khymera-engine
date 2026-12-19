@@ -149,6 +149,13 @@ uint64_t seenTick(const editor::watch::Mesh& m) {
     return m.mesh ? m.mesh->seen().tick : m.spheres ? m.spheres->seen().tick : m.liquid->seen().tick;
 }
 
+// A mesh renderer by its slot (null for balls, a liquid, or one gone): the Scene tree's eye flips only its drawn flag
+// (DynamicMeshRenderer::setHidden), so the watch list's read-only pointer is made writable for that.
+DynamicMeshRenderer* meshRendererAt(const std::vector<editor::watch::Mesh>& list, uint32_t slot) {
+    const editor::watch::Mesh* m = meshIn(list, slot);
+    return m && m->mesh ? const_cast<DynamicMeshRenderer*>(m->mesh) : nullptr;
+}
+
 // A liquid by its slot, while it is there (its settings are edited through this).
 FluidSurfaceRenderer* liquidAt(uint32_t slot) {
     for (const editor::watch::Mesh& m : editor::watch::meshes())
@@ -668,6 +675,8 @@ std::map<uint32_t, float>& mutedSounds() {
 
 bool EditorModule::watchHidden(const Item& item) const {
     if (item.kind == Kind::Sound) return mutedSounds().count(item.id) != 0;
+    if (item.kind == Kind::Mesh)
+        if (const DynamicMeshRenderer* r = m_watchView ? meshRendererAt(m_watchView->meshes, item.id) : nullptr) return r->hidden();
     if (item.kind == Kind::Effect && !finishedOf(item.id)) {
         const ParticleLibrary* lib = editor::watch::library(slotOf(item.id));
         const ParticleLibrary::Emitter* e = emitterIn(lib, emitterOf(item.id));
@@ -677,6 +686,23 @@ bool EditorModule::watchHidden(const Item& item) const {
 }
 
 bool EditorModule::watchSetHidden(const Item& item, bool hidden) {
+    if (item.kind == Kind::Mesh) {
+        // A mesh a module draws (19 Dec: every row can be made invisible): not drawn while hidden, for this run (its owner
+        // makes it again next run). "Mesh 1 (Scripts, lit)" is every script body at once: hide one body by its own row.
+        const uint32_t slot = item.id;
+        DynamicMeshRenderer* r = m_watchView ? meshRendererAt(m_watchView->meshes, slot) : nullptr;
+        if (!r) {
+            m_builderNote = "Balls and liquids are drawn by their owner each frame: this row can't be hidden here.";
+            return false;
+        }
+        auto apply = [slot](bool h) { // by its slot again: an undo much later finds it in the list as it is then
+            if (DynamicMeshRenderer* m = meshRendererAt(editor::watch::meshes(), slot)) m->setHidden(h);
+        };
+        apply(hidden);
+        m_undo.push({ (hidden ? "Hide " : "Show ") + item.label, [apply, hidden] { apply(!hidden); }, [apply, hidden] { apply(hidden); } });
+        m_builderNote = hidden ? "Hidden: not drawn until you show it or the game starts again." : "Shown again.";
+        return true;
+    }
     if (item.kind == Kind::Sound) {
         auto* audio = m_app ? m_app->getModule<AudioModule>() : nullptr;
         if (!audio) return false;

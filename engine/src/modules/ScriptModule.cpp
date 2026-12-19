@@ -1388,6 +1388,7 @@ void ScriptModule::bindAll() {
         if (slot >= 0) {
             PlacedLight placed{ slot, src, key };
             placed.at = scriptAt;
+            placed.group = ScriptVM::fieldString(L, 1, "group", ""); // filed with models of that group (models.spawn's group)
             // G899: moved into the scene (Move into Scene): the scene's light copy shines, this one keeps its slot, off
             placed.baked = !m_placed.bakedLights.empty() && m_placed.bakedLights.count(bakedLightKey(file, scriptAt)) != 0;
             m_placedLights.push_back(placed);

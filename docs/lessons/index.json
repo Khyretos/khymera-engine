@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 146
+   "count": 147
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 649,
+ "count": 650,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1422,6 +1422,7 @@
   ],
   "G899": [
    "assets/baked-scenes-dropped-the-editors-fields",
+   "editor/a-group-and-every-row-move-hide-and-delete-as-one",
    "editor/a-paused-edit-is-drawn-at-once",
    "editor/a-road-is-its-box-and-the-tiles-on-it",
    "editor/a-scripts-level-moves-into-the-scene-by-place",
@@ -8412,6 +8413,38 @@
    "purpose": "Settings behind a button stay reachable even while the button itself can't be pressed.",
    "path": "editor/a-greyed-buttons-menu-still-opens.md",
    "words": 27
+  },
+  {
+   "id": "editor/a-group-and-every-row-move-hide-and-delete-as-one",
+   "title": "A group moves, hides and deletes all it holds, lamps too; every row can go",
+   "area": "editor",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "scene",
+    "lights",
+    "groups"
+   ],
+   "what": "Groups held models only and could not be deleted, so a headlamp mesh and its four light panels could not be one thing. Lamps now join groups (editor or light.point group=), a group's eye, padlock, move and Del act on all of it in one undo step, and Del works on every Scene row kind: script lamps stay off for good, game-made things go for this run, the land opens Cut hole.",
+   "why": "User 19 Dec 15:34 NL: if I select the group, can I move, hide and delete all 5 elements? Everything should be deletable, toggleable and selectable.",
+   "how": "PlacedLight::group + ScriptModule::lightGroup; EditorModule::groupMembers/groupLights/deleteGroup; groupGizmo moves unlocked lamps by their gizmoTargets; deleteOne per kind (setLightsBaked, setInWorld, setItemHidden); DynamicMeshRenderer::setHidden stops drawing and shadows; runCommand group=<name> + scene.hide/lock + edit.delete.",
+   "purpose": "What a person grouped is one thing in every action, and no row is left that the editor cannot take away.",
+   "source": "EDITOR, user ask 19 Dec 15:34 NL",
+   "proof": [
+    "engine/src/modules/EditorModule.cpp",
+    "engine/src/modules/EditorBuilderUi.cpp",
+    "engine/src/modules/EditorShellUi.cpp",
+    "engine/src/modules/EditorWatchUi.cpp",
+    "engine/src/SphereImpostors.cpp",
+    "engine/src/modules/ScriptEditorScenes.cpp"
+   ],
+   "path": "editor/a-group-and-every-row-move-hide-and-delete-as-one.md",
+   "words": 52
   },
   {
    "id": "editor/a-joint-is-added-by-two-clicks-in-the-scene",

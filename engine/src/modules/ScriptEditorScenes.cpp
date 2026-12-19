@@ -364,6 +364,15 @@ std::string ScriptModule::lightBakeKey(int slot) const {
     return {};
 }
 
+std::string ScriptModule::lightGroup(int slot) const {
+    for (const PlacedLight& p : m_placedLights)
+        if (p.slot == slot) {
+            if (const auto g = m_placed.groups.find(p.key); g != m_placed.groups.end()) return g->second;
+            return p.group;
+        }
+    return {};
+}
+
 bool ScriptModule::lightBakedAway(int slot) const {
     for (const PlacedLight& p : m_placedLights)
         if (p.slot == slot) return p.baked;

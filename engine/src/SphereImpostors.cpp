@@ -234,6 +234,7 @@ Pipeline& DynamicMeshRenderer::culledPipeline(bool textured, int mode) {
 void DynamicMeshRenderer::draw(const RenderContext& ctx, const glm::mat4& model, float metallic, float roughness) {
     if (m_indices.empty()) return;
     noteDraw("lit", model);
+    if (m_hidden) return; // the editor's eye (setHidden): still listed where it was, not drawn
     if (m_texture.handle && !m_texturedPipeline) { // glow.frag reads uv.x as glow: a picture is drawn with cube.frag
         Application& app = m_app;
         m_texturedPipeline = sharedPipeline(app, app.scenePass(), "mesh textured", [&app] {
@@ -255,6 +256,7 @@ void DynamicMeshRenderer::draw(const RenderContext& ctx, const glm::mat4& model,
 void DynamicMeshRenderer::drawTranslucent(const RenderContext& ctx, const glm::mat4& model, float roughness, float ior) {
     if (m_indices.empty()) return;
     noteDraw("see-through", model);
+    if (m_hidden) return; // the editor's eye (setHidden): still listed where it was, not drawn
     if (!m_absorbPipeline) {
         // Front faces only (CCW seen from outside, like every closed mesh
         // here), depth tested against the opaque scene but not written,
@@ -355,6 +357,7 @@ void DynamicMeshRenderer::prepareSeeThroughFade() {
 void DynamicMeshRenderer::drawSeeThroughFade(const RenderContext& ctx, const glm::mat4& model, float metallic, float roughness) {
     if (m_indices.empty()) return;
     noteDraw("see-through fade", model);
+    if (m_hidden) return; // the editor's eye (setHidden): still listed where it was, not drawn
     prepareSeeThroughFade();
     // KHY_SEE_THROUGH_DEPTH=0 (developer builds): colour only, as before (the before of a proof film).
     static const bool depthFirst = [] { const char* v = dev::env("KHY_SEE_THROUGH_DEPTH"); return !(v && *v == '0'); }();
@@ -367,6 +370,7 @@ void DynamicMeshRenderer::drawGlass(const RenderContext& ctx, const glm::mat4& m
 void DynamicMeshRenderer::drawCloth(const RenderContext& ctx, const Fabric& fabric, const glm::mat4& model) {
     if (m_indices.empty()) return;
     noteDraw("cloth", model);
+    if (m_hidden) return; // the editor's eye (setHidden): still listed where it was, not drawn
     if (!m_clothPipeline) {
         Application& app = m_app;
         m_clothPipeline = sharedPipeline(app, app.scenePass(), "mesh cloth", [&app] {
@@ -393,7 +397,7 @@ void DynamicMeshRenderer::drawCloth(const RenderContext& ctx, const Fabric& fabr
 
 void DynamicMeshRenderer::drawWith(const RenderContext& ctx, Pipeline& pipeline, rhi::BindGroup materialSet, const void* push, uint32_t pushSize,
                                    uint32_t stages) {
-    if (m_indices.empty()) return;
+    if (m_indices.empty() || m_hidden) return;
     noteDraw("own material", glm::mat4(1.0f));
     ensureUploaded(ctx.frameIndex);
     FrameBuffers& fb = m_frames[ctx.frameIndex];
@@ -431,7 +435,7 @@ void DynamicMeshRenderer::bindAndDraw(const RenderContext& ctx, Pipeline& pipeli
 }
 
 void DynamicMeshRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::mat4& model) {
-    if (m_indices.empty()) return;
+    if (m_indices.empty() || m_hidden) return;
     const ShadowSplit split(m_app, ctx, "mesh");
     ensureUploaded(ctx.frameIndex);
     FrameBuffers& fb = m_frames[ctx.frameIndex];

@@ -633,6 +633,10 @@ public:
     // The same for light.point lights, by slot.
     std::string lightKey(int slot) const;
     int lightSlot(const std::string& key) const; // -1: none now
+    // The group a script light is filed under in the editor's Scene tree, beside models (19 Dec: a lamp and its lights move,
+    // hide, lock and delete as one group): the editor's (Put in group, editor_placed.json "groups" under its key), else
+    // light.point's own group="...". "" for none.
+    std::string lightGroup(int slot) const;
     // Sets the editor's edit for the light placed under `key`.
     void setLightOverride(const std::string& key, const LightOverride& o) { m_placed.lights[key] = o; }
     // The editor's group for a model a script placed ("" takes it out), applied when the script places it.
@@ -1158,6 +1162,7 @@ private:
     struct PlacedLight {
         int slot;
         std::string source, key;
+        std::string group; // light.point's group="..." (the editor's Put in group, saved under key, wins)
         glm::vec3 at{ 0.0f };
         bool baked = false, driven = false;
     };

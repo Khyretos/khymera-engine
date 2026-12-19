@@ -144,6 +144,22 @@ uint32_t EditorModule::placeAtViewCentre(const std::string& asset) {
 bool EditorModule::nudgeSelection(const glm::vec3& move, float yawDegrees) {
     m_builderNote.clear();
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!m_hasSelection && !m_inspectGroup.empty()) { // a picked group: all in it, models and lamps, as its gizmo does
+        GizmoTarget target;
+        if (!groupGizmo(target) || !target.set) {
+            m_builderNote = "Everything in the group " + m_inspectGroup + " is locked or can't move.";
+            return false;
+        }
+        if (yawDegrees != 0.0f) {
+            m_builderNote = "A group moves but doesn't turn yet: turn its things one by one.";
+            return false;
+        }
+        const glm::mat4 before = target.matrix, after = glm::translate(glm::mat4(1.0f), move) * before;
+        auto set = target.set;
+        set(after);
+        m_undo.push({ target.label + ": move", [set, before] { set(before); }, [set, after] { set(after); } });
+        return true;
+    }
     if (m_hasSelection && m_selected.kind != Kind::Model) {
         // Anything else with handles (a static body with its look, a breakable, a light): as a drag of its handles, one
         // undo step (the real KD check, 19 Dec: editor.move worked on models only).
@@ -629,8 +645,20 @@ bool EditorModule::deleteOne() {
         for (const RigidWorld::BodyBox& b : boxes) {
             if (b.id != m_selected.id) continue;
             if (b.motion != RigidWorld::Motion::Static) {
-                m_builderNote = "Delete works on static bodies; this one moves (the script that makes it decides).";
-                return false;
+                // A moving body has no place to be known by on the next run: out of the world for this run (19 Dec:
+                // every row can be deleted). Its script makes it again next run.
+                const RigidWorld::BodyId id = b.id;
+                auto out = [this, id](bool gone) {
+                    if (auto* r = m_app->getModule<RigidBodyModule>()) r->world().setInWorld(id, !gone);
+                    m_hasSelection = false;
+                    m_frameItemsValid = false;
+                };
+                const std::string label = m_selected.label;
+                out(true);
+                m_undo.push({ "Delete " + label, [out] { out(false); }, [out] { out(true); } });
+                m_builderNote = "Deleted " + label + " for this run: it moves, so its script makes it again next run (take it out of that "
+                                "script to remove it for good). Ctrl+Z brings it back.";
+                return true;
             }
             const std::string key = scripts->bodyKey(b.id);
             // Its look goes with it (the real KD check, 19 Dec): the script models lying flat on it, a road's tiles on its
@@ -657,8 +685,38 @@ bool EditorModule::deleteOne() {
     }
 #endif
     if (m_hasSelection && m_selected.kind == Kind::Soft) return deleteBreakable();
+    if (m_hasSelection && m_selected.kind == Kind::Light && scripts) {
+        // A script's lamp (light.point): off for good, as Move into Scene keeps its originals (slot kept, the script's handle
+        // still works; Save keeps it). The sun, a mood's or the game's C++ light: off for this run.
+        const Item picked = m_selected;
+        if (const std::string bake = scripts->lightBakeKey(int(picked.id)); !bake.empty()) {
+            auto set = [this, bake](bool on) {
+                if (auto* s = m_app->getModule<ScriptModule>()) s->setLightsBaked({ bake }, on);
+                m_hasSelection = false;
+                m_frameItemsValid = false;
+            };
+            set(true);
+            m_undo.push({ "Delete " + picked.label, [this, set, picked] { set(false); restorePick(true, picked); }, [set] { set(true); } });
+            m_builderNote = "Deleted " + picked.label + ": its script still places it, but it stays off (Save keeps it deleted; Ctrl+Z brings it back).";
+            return true;
+        }
+        if (!setItemHidden(picked, true)) return false;
+        m_hasSelection = false;
+        m_builderNote = picked.label + " is made by the game's code or its mood, so it is switched off for this run (Ctrl+Z switches it on).";
+        return true;
+    }
+    if (m_hasSelection && m_selected.kind != Kind::Model && kindHasEye(m_selected.kind)) {
+        // A module's mesh, an effect, a sound, a particle pool, a portal, probes (19 Dec: every row can be deleted): the game's
+        // code makes them every run, so they go for this run: not drawn or heard, and not picked.
+        const Item picked = m_selected;
+        if (!setItemHidden(picked, true)) return false;
+        m_hasSelection = false;
+        m_builderNote = "Removed " + picked.label + " for this run: the game's code makes it again next run (change that code, or its "
+                        "settings in the Inspector, to keep it away). Ctrl+Z brings it back.";
+        return true;
+    }
     if (!m_hasSelection || m_selected.kind != Kind::Model || !models) {
-        m_builderNote = "Delete works on a model or a static body (pick one in the scene or the tree).";
+        m_builderNote = "Pick something in the scene or the tree first.";
         return false;
     }
     const uint32_t id = m_selected.id;

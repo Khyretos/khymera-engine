@@ -597,6 +597,29 @@ bool EditorModule::runCommand(const std::string& id) {
     if (id.rfind("graph.addvar=", 0) == 0 || id.rfind("graph.newblock=", 0) == 0 || id.rfind("graph.addpin=", 0) == 0) return graphStep(id);
     // "select=crate": picks the first scene thing with those words in its name (as the live link's select).
     if (id.rfind("select=", 0) == 0) return select(id.substr(7));
+    // "group=Town/Lamp 3": picks that group as a click on its folder row does (the Inspector shows it, the gizmo moves it all,
+    // Del deletes it all); scene.hide/show/lock/unlock then act on everything in it.
+    if (id.rfind("group=", 0) == 0) {
+        const std::string g = id.substr(6);
+        if (groupMembers(g).empty()) return false;
+        m_hasSelection = false;
+        m_alsoPicked.clear();
+        m_inspectGroup = g;
+        m_showInspector = true;
+        return true;
+    }
+    if (!m_hasSelection && !m_inspectGroup.empty() && (id == "scene.hide" || id == "scene.show" || id == "scene.lock" || id == "scene.unlock")) {
+        const std::vector<Item> all = groupMembers(m_inspectGroup);
+        const bool on = id == "scene.hide" || id == "scene.lock";
+        const bool hide = id == "scene.hide" || id == "scene.show";
+        const size_t from = m_undo.mark();
+        for (const Item& it : all) {
+            if (hide && itemHidden(it) != on) setItemHidden(it, on);
+            if (!hide && itemLocked(it) != on) setItemLocked(it, on);
+        }
+        m_undo.mergeFrom(from, std::string(on ? (hide ? "Hide" : "Lock") : (hide ? "Show" : "Unlock")) + " group " + m_inspectGroup);
+        return !all.empty();
+    }
     // "scene.lock" / "scene.unlock": the Scene tree's padlock on the picked thing.
     if (id == "scene.lock" || id == "scene.unlock") {
         if (!m_hasSelection || (lockKey(m_selected).empty() && !kindHasLock(m_selected.kind))) return false; // as the tree's padlock
@@ -1199,8 +1222,15 @@ void EditorModule::registerCommands() {
         "first is picked.",
         [this, said] { pasteClipboard(); said(); });
     add("edit.delete", "Edit", "Delete", "Del", tb::Trash,
-        "Removes a model placed in the editor; one a script or the game's code makes is hidden instead (the script would make it again).",
-        [this, said] { deleteSelection(); said(); }, [this] { return m_hasSelection && (m_selected.kind == Kind::Model || m_selected.kind == Kind::Body || m_selected.kind == Kind::Soft); });
+        "Removes what is picked: a model, a script's model, box or lamp for good (Save keeps it deleted; a road box takes its tiles), "
+        "a picked group with everything in it; what the game's code makes (a mesh, an effect, a moving body) for this run.",
+        [this, said] {
+            if (!m_hasSelection && !m_inspectGroup.empty()) deleteGroup(m_inspectGroup);
+            else deleteSelection();
+            said();
+        },
+        [this] { return (m_hasSelection && (m_selected.kind == Kind::Model || m_selected.kind == Kind::Light || kindHasEye(m_selected.kind))) ||
+                        (!m_hasSelection && !m_inspectGroup.empty()); });
     add("edit.dropToSurface", "Edit", "Drop to Surface", "End", tb::ArrowDown, "Moves the picked thing straight down until it rests on what is under it.",
         [this, said] { dropSelectionToSurface(); said(); }, [this] { return m_hasSelection; });
     add("view.assets", "View", "Show Assets", "Ctrl+Shift+A", tb::Package,
@@ -2965,6 +2995,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     for (const Item& it : items)
         if (it.kind == Kind::Model && (!models || models->group(it.id).empty())) ++perStem[stemOf(it.label)];
     int selectedRow = -1;
+    auto* groupScripts = app.getModule<ScriptModule>(); // lights' groups
     std::string folderKey; // "kind/folder", written over for each row
     for (const Item& it : items) {
         if (it.kind == Kind::Module || it.kind == Kind::Script || it.kind == Kind::Event) continue;
@@ -2972,12 +3003,23 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             continue;
         const bool picked = selectable(it);
         std::string_view folder;
+        Kind filedAs = it.kind;
         if (it.kind == Kind::Model) {
             if (models && !models->group(it.id).empty()) folder = models->group(it.id);
             else if (const std::string_view stem = stemOf(it.label); perStem[stem] >= 2) folder = stem;
         }
+        // A lamp in a group (light.point group=, or Put in group) stands in that group beside its models (19 Dec: a lamp
+        // and its lights are one group to move, hide, lock and delete).
+        std::string lightGroupName;
+        if (it.kind == Kind::Light && groupScripts) {
+            lightGroupName = groupScripts->lightGroup(int(it.id));
+            if (!lightGroupName.empty()) {
+                folder = lightGroupName;
+                filedAs = Kind::Model;
+            }
+        }
         ++perKind[int(it.kind)];
-        folderKey.assign(std::to_string(int(it.kind))).append("/").append(folder);
+        folderKey.assign(std::to_string(int(filedAs))).append("/").append(folder);
         if (++perFolder[folderKey] > kMaxGroupRows && !picked) {
             ++hiddenRows;
             continue;
@@ -2986,7 +3028,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         rowsItems.push_back(&it);
         if (rowCount == rows.size()) rows.emplace_back();
         editor::TreeRow& row = rows[rowCount++];
-        row.group.assign(kindGroup(it.kind));
+        row.group.assign(kindGroup(filedAs));
         row.label.assign(it.label);
         row.groupAlone = it.kind == Kind::Camera || it.kind == Kind::Look || it.kind == Kind::Probes;
         row.folder.assign(folder);
@@ -3072,11 +3114,11 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
 
     // A folder row's group ("Town/Shop 3"), or "" for a fold of copies of one file and every other row.
     std::set<std::string> realGroups;
-    if (models)
-        for (const Item* r : rowsItems)
-            if (r->kind == Kind::Model)
-                for (std::string g = models->group(r->id); !g.empty(); g = g.find('/') == std::string::npos ? std::string() : g.substr(0, g.rfind('/')))
-                    realGroups.insert(g);
+    for (const Item* r : rowsItems) {
+        std::string g = r->kind == Kind::Model && models ? models->group(r->id)
+                        : r->kind == Kind::Light && groupScripts ? groupScripts->lightGroup(int(r->id)) : std::string();
+        for (; !g.empty(); g = g.find('/') == std::string::npos ? std::string() : g.substr(0, g.rfind('/'))) realGroups.insert(g);
+    }
     const std::string groupsPrefix = "/" + nodes[0].label + "/" + kindGroup(Kind::Model) + "/";
     auto modelGroupOf = [&](const std::string& path) -> std::string {
         if (path.rfind(groupsPrefix, 0) != 0) return {};
@@ -3240,13 +3282,22 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         const float buttonW = gui::frameHeight() + gui::style().itemSpacing.x;
         // A folder of models (a group, or copies of one file): its padlock and eye act on everything in it.
         std::vector<uint32_t> members;
+        std::vector<Item> lightMembers; // the group's lamps: its padlock and eye act on them too
         if (!item && n.folder && models) {
-            if (const std::string g = modelGroupOf(path); !g.empty()) members = models->inGroup(g);
-            else
+            if (const std::string g = modelGroupOf(path); !g.empty()) {
+                members = models->inGroup(g);
+                if (groupScripts)
+                    for (const Item* r : rowsItems)
+                        if (r->kind == Kind::Light) {
+                            const std::string lg = groupScripts->lightGroup(int(r->id));
+                            if (lg == g || (lg.size() > g.size() && lg.compare(0, g.size(), g) == 0 && lg[g.size()] == '/')) lightMembers.push_back(*r);
+                        }
+            } else
                 for (const int c : n.children)
                     if (const int r = nodes[size_t(c)].row; r >= 0 && rowsItems[size_t(r)]->kind == Kind::Model) members.push_back(rowsItems[size_t(r)]->id);
         }
-        const float clipRight = rowHi.x - (eye || !members.empty() ? buttonW : 0.0f) - (lockable || !members.empty() ? buttonW : 0.0f) - (scripted ? buttonW : 0.0f);
+        const bool groupButtons = !members.empty() || !lightMembers.empty();
+        const float clipRight = rowHi.x - (eye || groupButtons ? buttonW : 0.0f) - (lockable || groupButtons ? buttonW : 0.0f) - (scripted ? buttonW : 0.0f);
         char count[24] = {};
         if (!item && hasKids && i != 0) {
             size_t shownCount = n.children.size();
@@ -3378,22 +3429,36 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             }
             gui::popStyleColor();
         }
-        if (!members.empty()) {
+        if (groupButtons) {
             const float side = gui::frameHeight();
-            const bool locked = groupAllLocked(members), shown = !groupAllHidden(members);
+            bool locked = members.empty() || groupAllLocked(members), shown = !members.empty() && !groupAllHidden(members);
+            for (const Item& l : lightMembers) {
+                locked = locked && itemLocked(l);
+                shown = shown || !itemHidden(l);
+            }
             gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
             {
                 gui::sameLine(ui::contentRight() - side - buttonW);
                 const Tint tint(locked ? ui::Colour::Orange : ui::Colour::Muted);
                 if (ui::iconButton(locked ? tb::Lock : tb::LockOpen, "lock",
-                                   locked ? "Unlock everything in it (one undo step)." : "Lock everything in it: not picked in the view or moved (one undo step)."))
-                    setGroupLocked(members, !locked);
+                                   locked ? "Unlock everything in it (one undo step)." : "Lock everything in it: not picked in the view or moved (one undo step).")) {
+                    const size_t from = m_undo.mark();
+                    if (!members.empty()) setGroupLocked(members, !locked);
+                    for (const Item& l : lightMembers)
+                        if (itemLocked(l) == locked) setItemLocked(l, !locked);
+                    m_undo.mergeFrom(from, locked ? "Unlock group" : "Lock group");
+                }
             }
             {
                 gui::sameLine(ui::contentRight() - side);
                 const Tint tint(shown ? ui::Colour::Mist : ui::Colour::Muted);
-                if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye", shown ? "Hide everything in it (one undo step)." : "Show everything in it."))
-                    setGroupHidden(members, shown);
+                if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye", shown ? "Hide everything in it (one undo step)." : "Show everything in it.")) {
+                    const size_t from = m_undo.mark();
+                    if (!members.empty()) setGroupHidden(members, shown);
+                    for (const Item& l : lightMembers)
+                        if (itemHidden(l) != shown) setItemHidden(l, shown);
+                    m_undo.mergeFrom(from, shown ? "Hide group" : "Show group");
+                }
             }
             gui::popStyleColor();
         }
@@ -3637,6 +3702,29 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 if (!now.empty() && ui::menuItem(tb::X, "Take out of group", nullptr, false, "Back to the kind's list (or its file's fold)."))
                     setModelGroup(item->id, "");
             }
+            // A script's lamp joins a group too, so a lamp model and its lights move, hide, lock and delete as one (19 Dec).
+            if (item && item->kind == Kind::Light)
+                if (auto* sm = m_app->getModule<ScriptModule>(); sm && !sm->lightKey(int(item->id)).empty()) {
+                    gui::separator();
+                    const std::string now = sm->lightGroup(int(item->id));
+                    if (ui::beginMenu(tb::FolderPlus, "Put in group", "File this lamp in a group with models: the group moves, hides, locks and deletes it with them.")) {
+                        for (const std::string& g : realGroups)
+                            if (ui::menuItem(tb::Folder, g.c_str(), nullptr, g == now, "File it under this group.")) setLightGroup(item->id, g);
+                        if (!realGroups.empty()) gui::separator();
+                        gui::setNextItemWidth(fs * 12.0f);
+                        if (gui::isWindowAppearing()) gui::setKeyboardFocusHere();
+                        const bool enter = gui::inputTextWithHint("##newlightgroup", "New group (Enter)", m_newGroup, sizeof m_newGroup, gui::InputTextFlags::EnterReturnsTrue);
+                        ui::explain("New group", "Type a name and press Enter. Slashes nest groups: Town/Lamp 3. Kept by Save (editor_placed.json).");
+                        if (enter && m_newGroup[0]) {
+                            setLightGroup(item->id, m_newGroup);
+                            m_newGroup[0] = 0;
+                            gui::closeCurrentPopup();
+                        }
+                        gui::endMenu();
+                    }
+                    if (!now.empty() && ui::menuItem(tb::X, "Take out of group", nullptr, false, "Back to the Lights list."))
+                        setLightGroup(item->id, "");
+                }
             if (item) {
                 const std::string why = whyNotFramed(*item);
                 gui::beginDisabled(!why.empty());
@@ -3672,10 +3760,31 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                     m_hasSelection = true;
                     runCommand("edit.dropToSurface"); // as the key does: what it did shows in the status bar
                 }
-                if (ui::menuItem(tb::Trash, "Delete", "Del", false, "Removes a model placed in the editor; hides one a script or the game's code makes.")) {
+                if (ui::menuItem(tb::Trash, "Delete", "Del", false,
+                                 "Removes it: placed in the editor or by a script (it stays away; Save keeps it deleted); the game's C++ model is hidden for this run.")) {
                     m_selected = *item;
                     m_hasSelection = true;
                     runCommand("edit.delete"); // as the key does: what it did shows in the status bar
+                }
+            }
+            // Every other row deletes too (19 Dec): a script's box, breakable or lamp for good, what the game's code makes for this run.
+            if (item && item->kind != Kind::Model && (item->kind == Kind::Light || kindHasEye(item->kind))) {
+                gui::separator();
+                if (ui::menuItem(tb::Trash, "Delete", "Del", false,
+                                 "Removes it: a script's static box, breakable or lamp for good (Save keeps it deleted); a moving body, a mesh, an "
+                                 "effect or a sound the game's code makes, for this run. Ctrl+Z brings it back.")) {
+                    m_selected = *item;
+                    m_hasSelection = true;
+                    runCommand("edit.delete");
+                }
+            }
+            // A group: everything in it goes, each as Delete does (19 Dec: "if I delete the group, do I delete all the elements in it").
+            if (const std::string gp = !item && n.folder ? modelGroupOf(path) : std::string(); !gp.empty()) {
+                gui::separator();
+                if (ui::menuItem(tb::Trash, "Delete Group", "Del", false, "Deletes the group and everything in it, its models and lamps, each as Delete does. One undo step.")) {
+                    m_hasSelection = false;
+                    m_inspectGroup = gp;
+                    runCommand("edit.delete");
                 }
             }
             gui::endPopup();

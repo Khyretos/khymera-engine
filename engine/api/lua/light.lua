@@ -24,7 +24,7 @@ function light.flash(opts) end
 function light.move(light, pos) end
 
 --- A light shining every way from a point, fading out by range.
----@param opts {pos?: Vec, color?: Color, intensity?: number, range?: number, shadows?: boolean, rays?: boolean, inverseSquare?: boolean} The light
+---@param opts {pos?: Vec, color?: Color, intensity?: number, range?: number, shadows?: boolean, rays?: boolean, inverseSquare?: boolean, group?: string} The light
 ---@return Handle|nil light For move, set and remove
 ---@return string|nil reason When the slots are full
 function light.point(opts) end

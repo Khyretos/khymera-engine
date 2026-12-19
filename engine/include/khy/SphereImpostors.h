@@ -87,6 +87,10 @@ public:
     uint32_t indexTotal() const { return static_cast<uint32_t>(m_indices.size()); }
     // A picture for draw(): the vertex colours times it at uv (Application::textureSet), uv no longer glow; {} = none.
     void setTexture(rhi::BindGroup texture) { m_texture = texture; }
+    // Hidden by the editor's eye on its Scene tree row (19 Dec: every row can be made invisible): nothing drawn, shadow
+    // included, while its owner keeps uploading it; shown again with false.
+    void setHidden(bool hidden) { m_hidden = hidden; }
+    bool hidden() const { return m_hidden; } // setHidden(true) and not shown again yet
     // Draws the mesh.
     void draw(const RenderContext& ctx, const glm::mat4& model = glm::mat4(1.0f), float metallic = 0.0f, float roughness = 0.6f);
     // Draws the mesh into the shadow map.
@@ -197,6 +201,7 @@ private:
     // The culled lit pipeline for setFaceCull, made on first use.
     Pipeline& culledPipeline(bool textured, int mode);
     rhi::BindGroup m_texture{}; // setTexture
+    bool m_hidden = false;      // setHidden
     std::vector<uint32_t> m_indices;
     uint64_t m_version = 0;
     glm::vec3 m_lo{0.0f}, m_hi{0.0f}, m_color{1.0f}; // upload(): for rayView()
