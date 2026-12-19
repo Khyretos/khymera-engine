@@ -32,8 +32,9 @@ namespace khy {
 //   m_fx->draw(ctx);                                                     // renderTranslucent()
 class ParticleLibrary {
 public:
+    // Effects drawn by `sim`, the built-in ones loaded; `seed` makes the randomness repeatable.
     explicit ParticleLibrary(ParticleSim& sim, uint32_t seed = 0x2545f491u);
-    explicit ParticleLibrary(ParticleEffects& fx, uint32_t seed = 0x2545f491u) : ParticleLibrary(fx.sim(), seed) {}
+    explicit ParticleLibrary(ParticleEffects& fx, uint32_t seed = 0x2545f491u) : ParticleLibrary(fx.sim(), seed) {} // the same on fx's sim
     ~ParticleLibrary();
     // The editor lists every library by its address (khy/EditorWatch.h): not copied.
     ParticleLibrary(const ParticleLibrary&) = delete;
@@ -53,7 +54,7 @@ public:
     // YAML), replacing any of the same name. False with `error` if it
     // can't be read or any effect in it is wrong (then none are added).
     [[nodiscard]] bool load(const std::filesystem::path& file, std::string* error = nullptr);
-    bool add(const nlohmann::json& effects, std::string* error = nullptr);
+    bool add(const nlohmann::json& effects, std::string* error = nullptr); // the same from data already read
     // Checks a map of effects without adding them (a tool, a test, a mod
     // loader): false with `error` naming the effect and what's wrong.
     static bool validate(const nlohmann::json& effects, std::string* error = nullptr);
@@ -75,13 +76,13 @@ public:
     // Keeps going until stop(): bursts fire once, streams go on.
     using EmitterId = uint32_t;
     EmitterId start(const std::string& name, const Spot& spot); // 0 for an unknown name
-    void move(EmitterId id, const Spot& spot);
-    void stop(EmitterId id);
+    void move(EmitterId id, const Spot& spot); // the emitter goes there (following layers carry their particles)
+    void stop(EmitterId id);                   // no new particles; those in the air live out their life
     // The editor's eye (task 40t): a hidden emitter emits nothing, so what is in the air finishes and no new particles come; showing it
     // again picks up the stream where it is (no backlog). False when no such emitter is playing.
     bool setHidden(EmitterId id, bool hidden);
     void stopAll();
-    size_t running() const { return m_emitters.size(); }
+    size_t running() const { return m_emitters.size(); } // emitters going now
 
     // Emits for everything running, moves every particle (sim.update), then
     // plays each dying particle's onDeath effect where it died (at most
@@ -193,7 +194,7 @@ public:
     // An entry {"effect": {...}} (toJson's form) is the whole effect instead: it replaces the effect of that name, or
     // adds it when there is none (the editor's Effects panel saves effects this way, new ones too).
     static void setEdits(std::shared_ptr<const nlohmann::json> edits);
-    static std::shared_ptr<const nlohmann::json> edits();
+    static std::shared_ptr<const nlohmann::json> edits(); // the saved edits now (null: none)
     // The editor's Effects panel: `effect` (toJson's form) becomes the whole effect `name` in the saved edits and on
     // every library at once (a new name adds it). Checked first: false with `error` (the same text load() gives) and
     // nothing changed when it is wrong. Write edits() to editsFileIn(scriptsDir) to keep it.
@@ -208,6 +209,7 @@ public:
     static nlohmann::json editsOf(const Effect& effect);
     // Lays `patch` (editsOf's form) over `effect`, layer by layer.
     static void applyEdits(Effect& effect, const nlohmann::json& patch);
+    // Where a game keeps those edits: <scripts>/editor_effects.json.
     static std::filesystem::path editsFileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_effects.json"; }
 
     // What is playing now, for the editor (docs/EDITOR.md "Effects"): every
@@ -256,12 +258,12 @@ private:
     // `carrier`: the emitter whose move()s carry the layer's particles (0: none; Layer::follow).
     void emitLayer(const Layer& layer, const Spot& spot, int count, uint32_t ribbon = 0, uint32_t carrier = 0);
     float random01();
-    float pick(const Range& r) { return r.min + (r.max - r.min) * random01(); }
+    float pick(const Range& r) { return r.min + (r.max - r.min) * random01(); } // a random value in r
 
     ParticleSim& m_sim;
     std::map<std::string, Effect> m_effects;
     std::vector<std::string> m_deathNames; // the onDeath effects layers name
-    void finish(const Emitter& e, bool stopped);
+    void finish(const Emitter& e, bool stopped); // dev builds: remembers it for the editor's list of finished emitters
     std::vector<Emitter> m_emitters;
     std::vector<Finished> m_finished;
     float m_clock = 0.0f;

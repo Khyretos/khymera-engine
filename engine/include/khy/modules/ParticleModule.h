@@ -23,10 +23,10 @@ namespace khy {
 // destruction fragments, cloth, etc).
 class ParticleModule : public Module {
 public:
-    explicit ParticleModule(uint32_t particleCount = 20000);
+    explicit ParticleModule(uint32_t particleCount = 20000); // how many particles the buffer holds
     ~ParticleModule() override;
 
-    const char* name() const override { return "Particles"; }
+    const char* name() const override { return "Particles"; } // in logs and the module list
 
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
@@ -36,9 +36,9 @@ public:
     void shutdown() override;
 
 private:
-    void createBuffer();
-    void createDescriptors();
-    void createComputePipeline();
+    void createBuffer();          // the particle storage buffer, zeroed (every particle starts dead and respawns)
+    void createDescriptors();     // its bind group, for the compute step and the draw
+    void createComputePipeline(); // particle.comp
 
     rhi::Device* m_gpu = nullptr;
     uint32_t m_particleCount;
