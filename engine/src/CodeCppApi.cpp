@@ -12967,7 +12967,7 @@ constexpr ApiEntry kEntries[] = {
     { "settings", "const GroundMistSettings& settings() const { return m_settings; }", "The settings.", "khy/GroundMist.h" },
     { "settings", "const LifeSettings& settings() const { return m_settings; }", "The settings (read only).", "khy/LifeSim.h" },
     { "settings", "const NavMeshSettings& settings() const", "", "khy/ai/NavMesh.h" },
-    { "settings", "const Settings& settings() const { return m_s; }", "The settings.", "khy/Climber.h" },
+    { "settings", "const Settings& settings() const { return m_s; }", "The settings, to read (a const body can still log them).", "khy/CharacterIk.h" },
     { "settings", "const Settings& settings() const { return m_set; }", "The limits and window now in use.", "khy/DynamicResolution.h" },
     { "settings", "const Settings& settings() const { return m_settings; }", "The settings.", "khy/FluidSpray.h" },
     { "settings", "const SwingSettings& settings() const { return m_settings; }", "The swing settings.", "khy/PlayBlocks.h" },

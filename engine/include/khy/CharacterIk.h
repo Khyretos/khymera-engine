@@ -522,6 +522,8 @@ public:
     const HumanArm& arm(Side side) const { return m_arm[side]; }
     // The settings, to change in place.
     Settings& settings() { return m_s; }
+    // The settings, to read (a const body can still log them).
+    const Settings& settings() const { return m_s; }
 
     // The settings the editor's Procedural animation page shows and a game saves (G351 EP-6), by key: "feet.maxDrop".
     struct SettingField {
