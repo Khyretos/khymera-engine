@@ -192,6 +192,7 @@ void DuelModule::animateBody(Fighter& f, const Fighter& other, float dt) {
         break;
     case S::Knockdown: // the get-up clip plays (getUp())
     case S::Dead:
+    case S::Crawling: // only with wounds (combat.body {wounds = true}), which the duel doesn't use
         break;
     case S::Idle:
     case S::Active:
