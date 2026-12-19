@@ -6,6 +6,7 @@
 
 #include <cstdint>
 
+// Credit: original (written here for CB TASKS 1.28/1.29; no outside source).
 // A point pinned to one piece of a breakable (CB TASKS 1.28/1.29: a C4 stuck to a wall rides the piece it
 // is on when the wall cracks and that piece falls or flies). The pin keeps where it sits in the piece's own
 // space, so it follows the piece through every split; a piece cut again by real fracture

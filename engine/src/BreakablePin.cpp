@@ -1,3 +1,5 @@
+// Credit: see khy/BreakablePin.h.
+
 // A point pinned to one piece of a breakable (khy/BreakablePin.h).
 #include "khy/BreakablePin.h"
 

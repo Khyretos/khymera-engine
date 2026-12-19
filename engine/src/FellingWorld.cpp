@@ -1,3 +1,5 @@
+// Credit: see khy/FellingWorld.h.
+
 // Trees that can be felled in a game (khy/FellingWorld.h, task 180 step 1).
 #include "khy/FellingWorld.h"
 

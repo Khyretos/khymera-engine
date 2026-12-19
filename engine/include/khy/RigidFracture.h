@@ -24,6 +24,7 @@ namespace khy {
 // near it, and the groups left over become bodies of their own, which
 // collide with everything and can be broken again.
 struct RigidFracture {
+    // One piece: its hull, centre and volume.
     struct Chunk {
         std::vector<glm::vec3> hull;   // corner points for a convex hull (object space)
         glm::vec3 centre{0.0f};        // centre of volume
@@ -133,7 +134,7 @@ struct RigidFracture {
 
     // Mass-weighted centre and total volume of some pieces.
     glm::vec3 centreOf(const std::vector<uint32_t>& chunks) const;
-    float volumeOf(const std::vector<uint32_t>& chunks) const;
+    float volumeOf(const std::vector<uint32_t>& chunks) const; // m^3
 };
 
 // From a tet mesh cut into pieces (khy::VoronoiCut: mesh + chunkOfTet).

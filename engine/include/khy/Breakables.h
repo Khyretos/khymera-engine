@@ -71,6 +71,7 @@ bool guessBreakKind(const std::string& name, BreakKind& out);
 // Makes props from a model pack bendable and breakable.
 class Breakables {
 public:
+    // Breakables drawn through `app`'s model module.
     explicit Breakables(Application& app);
     ~Breakables();
     Breakables(const Breakables&) = delete;
@@ -136,7 +137,7 @@ private:
     std::vector<ModelModule::InstanceId> m_lost;
     std::unique_ptr<RigidBreakables> m_rigid;
     [[maybe_unused]] double m_lastUpdate = -1.0; // the Jolt pieces only (unused with FEMFX)
-    Entry* find(ModelModule::InstanceId instance) const;
+    Entry* find(ModelModule::InstanceId instance) const; // the breakable drawn as that model copy, or null
 };
 
 } // namespace khy

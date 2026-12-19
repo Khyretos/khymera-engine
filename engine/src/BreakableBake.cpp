@@ -1,3 +1,5 @@
+// Credit: see khy/BreakableBake.h.
+
 // BreakableBake: the baked wreck file (khy/BreakableBake.h, G331).
 #include "khy/BreakableBake.h"
 

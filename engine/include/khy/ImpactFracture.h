@@ -44,7 +44,7 @@ struct ConvexSolid {
     glm::vec3 centre() const;
     // Corners without repeats (within 1e-5 m).
     std::vector<glm::vec3> corners() const;
-    void bounds(glm::vec3& lo, glm::vec3& hi) const;
+    void bounds(glm::vec3& lo, glm::vec3& hi) const; // the box round its corners
 };
 
 // What is left where dot(n, x) <= d; the cut is closed with a face tagged
@@ -61,6 +61,7 @@ ConvexSolid dopSolid(const std::vector<glm::vec3>& points, int directions = 26, 
 ConvexSolid planesSolid(const std::vector<glm::vec4>& planes, const glm::vec3& lo, const glm::vec3& hi, uint32_t tag = 0);
 // An axis-aligned box.
 ConvexSolid boxSolid(const glm::vec3& lo, const glm::vec3& hi, uint32_t tag = 0);
+// A flat polygon's area (either winding).
 float polygonArea(const std::vector<glm::vec3>& poly);
 // The part of a polygon over a triangle lying in about the same plane
 // (where two faces touch: Müller 2013 §3.1, pieces bonded where coplanar
@@ -70,6 +71,7 @@ std::vector<glm::vec3> overlapOnTriangle(std::vector<glm::vec3> poly, const glm:
 // per seed, outside faces tagged `outsideTag`, cuts tagged kSiblingTag | the
 // seed on the other side. Empty cells are left out (cells[i] = its seed).
 std::vector<ConvexSolid> voronoiCells(const ConvexSolid& box, const std::vector<glm::vec3>& seeds, std::vector<uint32_t>& cells);
+// A flat polygon's centre of area.
 glm::vec3 polygonCentre(const std::vector<glm::vec3>& poly);
 
 // The shapes a hit cuts.

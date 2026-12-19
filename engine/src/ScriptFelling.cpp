@@ -1,3 +1,5 @@
+// Credit: see khy/FellingWorld.h.
+
 // felling.* (khy/ScriptFelling.h).
 #include "khy/ScriptFelling.h"
 

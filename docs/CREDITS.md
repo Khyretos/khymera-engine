@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**305 files cited, 3 still to trace** (the list is in
+**309 files cited, 3 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -241,6 +241,37 @@ source taken).
 ```text
 pragma once
 Credit: idea only (no code taken): the support graph of NVIDIA Blast (https://github.com/NVIDIAGameWorks/Blast, its own licence) and Unreal Chaos geometry collections.
+```
+
+## `engine/include/khy/BreakableBake.h`
+
+```text
+pragma once
+Credit: original (written here for G331; no outside source: the file keeps the engine's own breakable state).
+BreakableBake: a baked wreck, breakables kept in a file as they lie and rebuilt from it (G331, Kees's KD house:
+the meteorite's aftermath was simulated at every start; now the editor's "Bake wreck" or Lua breakable.save
+writes it once and breakable.load puts it back, asleep, piece for piece).
+
+The file is JSON (levels/<name>.json by default): a list of breakables, each with its pieces and every cut made
+since (RigidFracture, hulls and faces as base64 floats), each bond's health, the bodies its pieces are in and where
+they are, which the world holds, the joints still holding and how it is drawn (colours, model pictures).
+include "khy/RigidBreakables.h"
+include "khy/ScriptBreakables.h"
+```
+
+## `engine/include/khy/BreakablePin.h`
+
+```text
+Credit: original (written here for CB TASKS 1.28/1.29; no outside source).
+A point pinned to one piece of a breakable (CB TASKS 1.28/1.29: a C4 stuck to a wall rides the piece it
+is on when the wall cracks and that piece falls or flies). The pin keeps where it sits in the piece's own
+space, so it follows the piece through every split; a piece cut again by real fracture
+(RigidBreakables::Options::fracture) is found again as the nearest piece still there. Lua:
+breakable.pin / breakable.pinned / breakable.unpin (ScriptBreakables.cpp).
+
+  khy::BreakablePin pin;
+  if (khy::pinBreakable(rb, hit.body, hit.point, hit.normal, pin)) ...
+  const khy::PinPose p = khy::followPin(rb, pin); // each frame: p.point, p.normal, p.loose, p.gone
 ```
 
 ## `engine/include/khy/CameraRig.h`
@@ -721,6 +752,49 @@ pragma once
 Credit: original for the lip-sync rule (the jaw follows loudness, a new vowel about every 110 ms;
 task 60: no source found in the code, docs or notes, so written here).
 The expression names follow Apple ARKit's blend shapes, VRM 1.0 (MIT) and the Oculus visemes: names only, no code.
+```
+
+## `engine/include/khy/Felling.h`
+
+```text
+pragma once
+Credit: original (written here for task 180). The hinge holds while the bending stress it can take, strength * I / c
+(I the second moment of area of the wood left, c its reach from the bending axis), meets the tree's weight times its
+lean: plain beam bending, as in Gere and Timoshenko 1997, "Mechanics of Materials". The notch and hinge follow how
+trees are felled by hand; no code or numbers were taken from anywhere. Cutting the model: see Felling.cpp.
+Tree felling (task 180, step 1): an axe's hits cut a notch into a tree's trunk where they land; once the wood left
+(the hinge) can't hold the tree's weight, the tree tips over on it, and it is the same model that falls: its own
+triangles cut at the notch into a stump that stays and a top that falls. Each piece is named by its volume from a
+data file (assets/materials/wood.pieces.json: log, block, plank, splinter, debris; Kees 2026-11-15: "the same model
+stays ... each is just a determined amount of volume"). Plan: research/souls-dungeon-tools.md, section 4.
+
+  const khy::Trunk trunk = khy::fitTrunk(model, pieces.felling);  // once, from the tree's model (model space, up +Y)
+  khy::TreeFelling tree(trunk, pieces.felling);
+  khy::ChopResult r = tree.chop(hitPoint, bladeDirection, 60.0f);  // a 60 J swing
+  const khy::FellingCut cut = khy::cutTree(model, tree, pieces);   // the stump and the top, notch and all
+  if (r.falls) { const khy::FallStart f = tree.fall(); ... }       // a hinge at f.pivot about f.axis
+
+khy/FellingWorld.h puts this into a physics world and the model module; Lua: felling.* (docs/api/lua/felling.yaml).
+include "khy/ModelAsset.h"
+```
+
+## `engine/include/khy/FellingWorld.h`
+
+```text
+pragma once
+Credit: original (written here for task 180; no outside source). The physics: khy/Felling.h.
+Trees that can be felled in a game (task 180 step 1): khy/Felling.h's notch and hinge, with the tree's own model
+cut into a stump and a top drawn in its place, and the top falling in the physics world on a hinge that tears.
+
+  khy::FellingWorld felling(world, models);
+  const auto tree = felling.add(treeInstance, "scripts/forest.lua");
+  felling.chop(tree, hitPoint, swingDirection, 60.0f);   // world space; joules
+  every fixed step: felling.update(dt);
+
+The tree's own collider (if its game gave it one) is the game's: take it away when the tree falls (onFall).
+Lua: felling.* (khy/ScriptFelling.h).
+include "khy/Felling.h"
+include "khy/RigidWorld.h"
 ```
 
 ## `engine/include/khy/FluidSpray.h`
@@ -5270,6 +5344,7 @@ include "khy/ui/Ring.h"
 - `engine/include/khy/Renderer.h`: see `khy/Smaa.h`
 - `engine/include/khy/Rollback.h`: see `khy/Random.h`
 - `engine/include/khy/ScriptBreakables.h`: see `khy/VoronoiFracture.h`
+- `engine/include/khy/ScriptFelling.h`: see `khy/FellingWorld.h`
 - `engine/include/khy/ScriptVoxels.h`: see `khy/Isosurface.h`
 - `engine/include/khy/ScriptWfc.h`: see `khy/Wfc.h`
 - `engine/include/khy/SettingsCatalog.h`: see `engine/src/SettingsReference.cpp`
@@ -5318,6 +5393,8 @@ include "khy/ui/Ring.h"
 - `engine/src/BenchRecorder.cpp`: see `khy/BenchRecorder.h`
 - `engine/src/BigCrowd.cpp`: see `khy/BigCrowd.h`
 - `engine/src/BreakGraph.cpp`: see `khy/BreakGraph.h`
+- `engine/src/BreakableBake.cpp`: see `khy/BreakableBake.h`
+- `engine/src/BreakablePin.cpp`: see `khy/BreakablePin.h`
 - `engine/src/Breakables.cpp`: see `khy/VoronoiFracture.h`
 - `engine/src/City.cpp`: see `khy/City.h`
 - `engine/src/Cloth.cpp`: see `khy/Cloth.h`
@@ -5332,6 +5409,7 @@ include "khy/ui/Ring.h"
 - `engine/src/EngineKinds.cpp`: see `khy/ToneMap.h`
 - `engine/src/EngineSettings.cpp`: see `khy/Smaa.h`
 - `engine/src/FaceRig.cpp`: see `khy/FaceRig.h`
+- `engine/src/FellingWorld.cpp`: see `khy/FellingWorld.h`
 - `engine/src/FluidSpray.cpp`: see `khy/FluidSpray.h`
 - `engine/src/FluidSurface.cpp`: see `khy/FluidSurface.h`
 - `engine/src/FracturePattern.cpp`: see `khy/VoronoiFracture.h`
@@ -5370,6 +5448,7 @@ include "khy/ui/Ring.h"
 - `engine/src/Random.cpp`: see `khy/Random.h`
 - `engine/src/Refraction.cpp`: see `shaders/translucent.glsl`
 - `engine/src/RigidBreakables.cpp`: see `khy/Random.h`
+- `engine/src/RigidBreakablesSnapshot.cpp`: see `khy/BreakableBake.h`
 - `engine/src/RigidFracture.cpp`: see `khy/RigidFracture.h`
 - `engine/src/RigidWorld2D.cpp`: see `khy/RigidWorld2D.h`
 - `engine/src/RoomAcoustics.cpp`: see `khy/RoomAcoustics.h`
@@ -5378,6 +5457,8 @@ include "khy/ui/Ring.h"
 - `engine/src/ScreenGi.cpp`: see `khy/ScreenGi.h`
 - `engine/src/ScriptBehavior.cpp`: see `khy/ai/Utility.h`
 - `engine/src/ScriptBreakables.cpp`: see `khy/VoronoiFracture.h`
+- `engine/src/ScriptBreakablesBake.cpp`: see `khy/BreakableBake.h`
+- `engine/src/ScriptFelling.cpp`: see `khy/FellingWorld.h`
 - `engine/src/ScriptRagdoll.cpp`: see `khy/ScriptRagdoll.h`
 - `engine/src/ScriptWfc.cpp`: see `khy/Wfc.h`
 - `engine/src/SettingsCatalog.cpp`: see `khy/Smaa.h`

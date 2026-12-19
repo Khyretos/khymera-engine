@@ -1,3 +1,5 @@
+// Credit: see khy/BreakableBake.h.
+
 // RigidBreakables::snapshot / restore: a breakable as it lies, kept and rebuilt (G331, a baked wreck: khy/BreakableBake.h).
 #include "khy/RigidBreakables.h"
 

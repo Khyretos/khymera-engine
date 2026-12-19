@@ -1,4 +1,5 @@
 #pragma once
+// Credit: original (written here for task 180; no outside source). The physics: khy/Felling.h.
 // Trees that can be felled in a game (task 180 step 1): khy/Felling.h's notch and hinge, with the tree's own model
 // cut into a stump and a top drawn in its place, and the top falling in the physics world on a hinge that tears.
 //

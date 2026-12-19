@@ -1,4 +1,6 @@
 #pragma once
+
+// Credit: see khy/FellingWorld.h.
 // felling.* for scripts (khy/FellingWorld.h, task 180): trees cut where an axe hits them, falling on the wood left.
 //
 //   local tree = felling.tree(oak)                               -- a placed model (models.spawn)

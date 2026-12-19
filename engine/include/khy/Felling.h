@@ -1,4 +1,8 @@
 #pragma once
+// Credit: original (written here for task 180). The hinge holds while the bending stress it can take, strength * I / c
+// (I the second moment of area of the wood left, c its reach from the bending axis), meets the tree's weight times its
+// lean: plain beam bending, as in Gere and Timoshenko 1997, "Mechanics of Materials". The notch and hinge follow how
+// trees are felled by hand; no code or numbers were taken from anywhere. Cutting the model: see Felling.cpp.
 // Tree felling (task 180, step 1): an axe's hits cut a notch into a tree's trunk where they land; once the wood left
 // (the hinge) can't hold the tree's weight, the tree tips over on it, and it is the same model that falls: its own
 // triangles cut at the notch into a stump that stays and a top that falls. Each piece is named by its volume from a

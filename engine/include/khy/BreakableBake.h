@@ -1,4 +1,5 @@
 #pragma once
+// Credit: original (written here for G331; no outside source: the file keeps the engine's own breakable state).
 // BreakableBake: a baked wreck, breakables kept in a file as they lie and rebuilt from it (G331, Kees's KD house:
 // the meteorite's aftermath was simulated at every start; now the editor's "Bake wreck" or Lua breakable.save
 // writes it once and breakable.load puts it back, asleep, piece for piece).
