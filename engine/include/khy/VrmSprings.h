@@ -24,14 +24,14 @@ namespace khy {
 // Cheap: a few hundred joints a character, no allocation per step.
 class VrmSprings {
 public:
-    explicit VrmSprings(const VrmAvatar& avatar);
+    explicit VrmSprings(const VrmAvatar& avatar); // a joint per bone from each spring root down (avatar must outlive this)
 
     // Puts every tail at rest for this pose: no swing.
     void reset(const std::vector<glm::mat4>& locals, const glm::mat4& modelToWorld);
     // Moves the tails on by dt seconds and turns the spring bones' locals
     // in `locals` to follow them. Steps longer than 1/30 s are split.
     void step(float dt, std::vector<glm::mat4>& locals, const glm::mat4& modelToWorld);
-    size_t joints() const { return m_joints.size(); }
+    size_t joints() const { return m_joints.size(); } // spring bones being moved
 
 private:
     struct Joint {
@@ -42,7 +42,8 @@ private:
         glm::quat restRotation{ 1, 0, 0, 0 }; // the bone's local rotation at rest
         glm::vec3 tail{ 0.0f }, prevTail{ 0.0f };
     };
-    void worlds(const std::vector<glm::mat4>& locals, const glm::mat4& modelToWorld);
+    void worlds(const std::vector<glm::mat4>& locals, const glm::mat4& modelToWorld); // bone worlds + collider spheres now
+    // One step of at most 1/30 s (step splits longer ones): tails swing, locals follow.
     void substep(float dt, std::vector<glm::mat4>& locals, const glm::mat4& modelToWorld);
 
     const VrmAvatar& m_avatar;

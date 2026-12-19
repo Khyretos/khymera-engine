@@ -73,7 +73,7 @@ public:
     void clear();
     // Changes a zone's shape and place. Anything inside that is outside the new one gets a Leave at the next update.
     bool set(int zone, ZoneDesc desc);
-    const ZoneDesc* get(int zone) const;
+    const ZoneDesc* get(int zone) const; // nullptr when there is no such zone
     std::vector<int> ids() const; // oldest first
     size_t size() const { return m_zones.size(); }
     int find(const std::string& name) const; // the first zone with that name, or 0
@@ -93,6 +93,7 @@ public:
     std::vector<std::pair<std::string, uint32_t>> insideKeys() const;
 
 private:
+    // One tracked thing (kind + id): where it was last seen and the zones it is in.
     struct Rec {
         std::string kind;
         uint32_t id = 0;
@@ -104,7 +105,7 @@ private:
         float reach = 0.0f;
         std::set<uint64_t> in; // the Rec keys inside
     };
-    static uint64_t key(const std::string& kind, uint32_t id);
+    static uint64_t key(const std::string& kind, uint32_t id); // a Rec's key (kind hashed with id)
     std::map<int, Item> m_zones;
     std::unordered_map<uint64_t, Rec> m_recs;
     int m_next = 1;
@@ -128,7 +129,7 @@ struct ZoneEdits {
     [[nodiscard]] bool save(const std::string& file, std::string* error = nullptr) const;
     // `desc` as the edits say it should be (by name); false when none apply.
     bool apply(ZoneDesc& desc) const;
-    bool empty() const { return added.empty() && changed.empty(); }
+    bool empty() const { return added.empty() && changed.empty(); } // no zone added or changed
 };
 
 } // namespace khy

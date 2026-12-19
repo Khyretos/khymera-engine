@@ -46,9 +46,9 @@ public:
     void add(const RigidWorld& world, RigidWorld::BodyId body, const glm::vec3& point, const glm::vec3& velocity, float scale = 1.0f);
     // Drops the rounds whose body left the world.
     void update(const RigidWorld& world);
-    void removeBody(RigidWorld::BodyId body);
-    void clear() { m_rounds.clear(); }
-    size_t count() const { return m_rounds.size(); }
+    void removeBody(RigidWorld::BodyId body); // drops the rounds stuck in that body
+    void clear() { m_rounds.clear(); } // drops them all
+    size_t count() const { return m_rounds.size(); } // rounds stuck now
 
     // A stuck round: where it went in, and its direction.
     struct Placed {
@@ -62,6 +62,7 @@ public:
     void build(const RigidWorld& world, std::vector<Vertex>& v, std::vector<uint32_t>& idx) const;
 
 private:
+    // One stuck round: the body it is in (kNoBody = the static world) and where.
     struct Round {
         RigidWorld::BodyId body = RigidWorld::kNoBody;
         bool follows = false;    // a moving body: local is in its frame

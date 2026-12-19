@@ -41,10 +41,10 @@ public:
     void flown(const Projectiles& shots);
     // The stretch that ended in a hit (Projectiles::Hit::from to point).
     void hit(const Projectiles::Hit& h);
-    void add(const glm::vec3& from, const glm::vec3& to);
+    void add(const glm::vec3& from, const glm::vec3& to); // a stretch ending at `to`, cut to maxLength (the oldest drops out past maxStretches)
     void update(float dt);
-    void clear() { m_stretches.clear(); }
-    size_t count() const { return m_stretches.size(); }
+    void clear() { m_stretches.clear(); } // drops them all
+    size_t count() const { return m_stretches.size(); } // stretches still showing
 
     // Ribbons turned toward `eye`, widest and brightest at the head, fading
     // with age (alpha in the colour's brightness: they are drawn lit by
@@ -52,6 +52,7 @@ public:
     void build(const glm::vec3& eye, std::vector<Vertex>& v, std::vector<uint32_t>& idx) const;
 
 private:
+    // One trail: from, to and how long it has shown.
     struct Stretch {
         glm::vec3 from{ 0.0f }, to{ 0.0f };
         float age = 0.0f;
