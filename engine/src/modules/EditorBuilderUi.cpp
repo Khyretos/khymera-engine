@@ -347,6 +347,9 @@ bool EditorModule::duplicateSelection() {
     // ("cube5.obj #2", b41 check of the scene tree's Duplicate).
     const std::string copyName = nextCopyName(*models, models->name(id));
     if (!copyName.empty()) scripts->setPlacedName(key, copyName);
+    // Its look too (G901): a Synty road tile drawn with its road picture (Surfaces, or models.texture from its script) gave
+    // a copy with the pack's sign atlas, so a street could not be made longer with Ctrl+D.
+    scripts->giveSurfaceTo(id, key);
     std::string why;
     const Clock::time_point tPlace = Clock::now();
     const uint32_t inst = scripts->addEditorModel(key, asset, p, &why, model);

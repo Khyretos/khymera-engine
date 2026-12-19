@@ -808,6 +808,33 @@ void EditorModule::sceneToolbar() {
         gui::setNextItemWidth(gui::fontSize() * 7.0f);
         changed |= gui::dragFloat("##Move step (m)", &m_prefs.snapMove, 0.01f, 0.01f, 100.0f, "%.2f");
         ui::tip("How far one step of the move handle goes.");
+        // G901: a modular kit lines up when the step is one piece (Synty's road tiles and walls come in 2.5 m and 5 m).
+        bool first = true;
+        for (const float step : { 0.25f, 0.5f, 1.0f, 2.5f, 5.0f }) {
+            char label[24];
+            std::snprintf(label, sizeof label, "%g m##snapStep", double(step));
+            if (!first) ui::sameLineIfFits(gui::calcTextSize(label, nullptr, true).x + gui::style().framePadding.x * 2.0f);
+            first = false;
+            if (gui::smallButton(label)) {
+                m_prefs.snapMove = step;
+                changed = true;
+            }
+            ui::tip("One step of this many metres. 2.5 and 5 fit the Synty road, pavement and wall pieces.");
+        }
+        if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr; models && m_hasSelection && m_selected.kind == Kind::Model) {
+            glm::vec3 lo, hi;
+            if (models->instanceBounds(m_selected.id, lo, hi)) {
+                const float piece = std::max(hi.x - lo.x, hi.z - lo.z);
+                char label[64];
+                std::snprintf(label, sizeof label, "The picked one's length (%.2f m)##snapPiece", double(piece));
+                if (piece >= 0.01f && gui::smallButton(label)) {
+                    m_prefs.snapMove = std::min(piece, 100.0f);
+                    changed = true;
+                }
+                ui::tip("One step is the picked model's longer side on the ground, so copies of a kit piece (a road tile, a wall) "
+                        "placed from the asset browser or moved with the handles land edge to edge.");
+            }
+        }
         ui::fieldLabel("Turn step (deg)");
         gui::setNextItemWidth(gui::fontSize() * 7.0f);
         changed |= gui::dragFloat("##Turn step (deg)", &m_prefs.snapAngle, 0.5f, 1.0f, 90.0f, "%.0f");

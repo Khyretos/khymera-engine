@@ -444,7 +444,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (133)
+### editor (134)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -452,6 +452,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A game's design pages live in its docs/ folder; the editor and assistant read them](editor/game-design-docs-in-the-project.md) | direction | G454 | Kees 8 Dec: a game's design documents and their pictures belong in the game's project, shown in the editor with no other site, and the tool assistant must read them to answer questions and build the missing systems. |
 | [A click on a script opens it in the Code view; any model gets a script from its menu](editor/a-click-on-a-script-opens-it-and-any-model-can-get-one.md) | fix | rule | Kees, 4 Dec: any item should be able to get a script from the Inspector and the right-click menu, and clicking a script (the Inspector or the tree's script mark) should open it in the Code tab at once. |
 | [G601: the Inspector's Tint read "1.0(" in three cut boxes at 1100 px](editor/a-colour-field-too-narrow-shows-hex.md) | fix | G601 | BUILD on 15ad44dee, 1100 px window: the Inspector column was so narrow that the Tint colour's three 0-1 boxes each showed "1.0("; you could not read the colour. |
+| [Ctrl+D gave a Synty road tile the sign atlas: a copy keeps its texture and paint](editor/a-copy-keeps-the-originals-texture.md) | fix | G901 | KD draws its Synty road tiles with the road picture (models.texture; the FBX points at the sign atlas). Duplicate copied asset, place and tint but not texture or paint, so a street made longer with Ctrl+D showed signs. The snap popup also had no quick step that fits a kit piece. |
 | [A game's words (a model's file, a slot, a clip) are editor settings too](editor/a-games-words-are-settings-too.md) | fix | G293 | KD moved every tool number into tune.number so it shows in Inspector > Game settings, but a tool's model file, its holster slot and its clip names had no way into the editor: tune did only numbers and flags. |
 | [A greyed button's right-click menu still opens (the assistant's microphone pick)](editor/a-greyed-buttons-menu-still-opens.md) | fix | G297 | The assistant's mic button is greyed until a speech server is set up, and while an answer runs. Its right-click menu, where you pick the microphone, then never opened: a greyed item is not hovered, so beginPopupContextItem never fires. |
 | [A joint is added in the editor by two clicks: the spot, then the part it ties to](editor/a-joint-is-added-by-two-clicks-in-the-scene.md) | fix | G326 | After the joint markers, joints could be seen and removed in the editor but only made by a script's breakable.joint, so a house's nails could not be placed where they are tuned. |
