@@ -413,6 +413,44 @@ TEST(EngineKinds, ABodysStateIsReadOnlyAndItsSurfaceCanBeChanged) {
     for (const FieldDesc& f : probeGridKind().fields) EXPECT_NE(valueText(probeGridValue(probes, 0.0f, f.name)), "") << f.name;
 }
 
+// G696: the inspector's collision layer rows come from the body's description, not hand-written rows.
+TEST(EngineKinds, ABodysCollisionLayersAreDescribedAndItsLayerCanBeChanged) {
+    using namespace khy::parts;
+    const KindDesc& k = bodyKind();
+    ASSERT_GE(k.find("layer"), 0);
+    ASSERT_GE(k.find("collidesWith"), 0);
+    EXPECT_EQ(k.fields[size_t(k.find("layer"))].type, FieldType::Int);
+    EXPECT_DOUBLE_EQ(k.fields[size_t(k.find("layer"))].max, 31.0);
+    EXPECT_EQ(k.fields[size_t(k.find("collidesWith"))].type, FieldType::String);
+
+    const std::vector<std::string> names = { "ground", "players", "debris" };
+    khy::RigidWorld::Surface surface;
+    surface.layers = 1u << 2;
+    surface.collidesWith = (1u << 0) | (1u << 2) | (1u << 5);
+    EXPECT_EQ(std::get<int64_t>(bodyValue({}, surface, "layer")), 2);
+    EXPECT_EQ(std::get<std::string>(bodyValue({}, surface, "collidesWith", names)), "ground, debris, layer 5") << "a layer the game didn't name";
+    surface.layers = (1u << 4) | (1u << 1);
+    EXPECT_EQ(std::get<int64_t>(bodyValue({}, surface, "layer")), 1) << "several layers: the lowest";
+    EXPECT_EQ(layerListText(~0u, names), "every layer");
+    EXPECT_EQ(layerListText(0u, names), "nothing");
+
+    EXPECT_TRUE(setBodySurfaceValue(surface, "layer", int64_t(1)));
+    EXPECT_EQ(surface.layers, 1u << 1) << "a layer puts it on that one layer";
+    EXPECT_TRUE(setBodySurfaceValue(surface, "layer", int64_t(40)));
+    EXPECT_EQ(surface.layers, 1u << 31) << "kept to 0..31";
+    EXPECT_FALSE(setBodySurfaceValue(surface, "collidesWith", std::string("ground"))) << "read only: the script's line or a prefab says it";
+
+    // The inspector's Layer list: the game's names, picked by position; the plain number without names.
+    const FieldDesc choice = bodyLayerChoice(names);
+    EXPECT_EQ(choice.type, FieldType::Enum);
+    EXPECT_EQ(choice.options, names);
+    const khy::editor::Prop row = khy::editor::fieldProp(choice, "Physics body", [] { return khy::editor::PropValue(1); }, [](const khy::editor::PropValue&) {}, "");
+    EXPECT_EQ(row.kind, khy::editor::PropKind::Choice);
+    EXPECT_EQ(row.name, "Layer");
+    EXPECT_EQ(row.choices, names);
+    EXPECT_EQ(bodyLayerChoice({}).type, FieldType::Int);
+}
+
 TEST(EngineKinds, AnInspectorRowIsMadeFromAFieldDescription) {
     using namespace khy::parts;
     using khy::editor::PropKind;

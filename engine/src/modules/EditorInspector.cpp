@@ -915,28 +915,21 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         if (auto* scripts = app->getModule<ScriptModule>()) {
             const std::vector<std::string> names = scripts->collisionLayerNames();
             if (!names.empty()) {
-                Prop layer = prop("Physics body", "Layer", "The collision layer it is on (Game settings > Collision layers names them).", PropKind::Choice,
-                                  [world, id] {
-                                      const uint32_t bits = world().surface(id).layers;
-                                      int first = 0;
-                                      while (first < 31 && !(bits & (1u << first))) ++first;
-                                      return PropValue(first);
-                                  },
-                                  [setSurface](const PropValue& v) { setSurface([&](RigidWorld::Surface& s) { s.layers = 1u << std::clamp(asInt(v), 0, 31); }); },
-                                  surfaceKept);
-                layer.choices = names;
-                out.push_back(std::move(layer));
-                out.push_back(readOnly("Physics body", "Collides with", "The layers it bumps into (physics.box collidesWith); others pass through it.",
-                                       PropKind::Text,
-                                       [world, id, names] {
-                                           const uint32_t bits = world().surface(id).collidesWith;
-                                           if (bits == ~0u) return PropValue(std::string("every layer"));
-                                           std::string list;
-                                           for (size_t i = 0; i < names.size() && i < 32; ++i)
-                                               if (bits & (1u << i)) list += (list.empty() ? "" : ", ") + names[i];
-                                           return PropValue(list.empty() ? std::string("nothing") : list);
-                                       },
-                                       "Set by the script's physics.box{collidesWith = ...}, or edit it in a prefab's Collision layers."));
+                // Its collision layer and what it collides with, from the body's description too (G696): the game's layer
+                // names make the Layer list (parts::bodyLayerChoice), the list's position is the layer's number.
+                const parts::FieldDesc layer = parts::bodyLayerChoice(names);
+                Prop row = fieldProp(
+                    layer, "Physics body",
+                    [world, id] { return PropValue(int(std::get<int64_t>(parts::bodyValue({}, world().surface(id), "layer")))); },
+                    [setSurface](const PropValue& v) {
+                        setSurface([&](RigidWorld::Surface& s) { parts::setBodySurfaceValue(s, "layer", int64_t(asInt(v))); });
+                    },
+                    surfaceKept);
+                row.reset.reset(); // its start is the script's line, not the description's layer 0
+                out.push_back(std::move(row));
+                describedProps(parts::bodyKind(), { "collidesWith" }, "Physics body",
+                               [world, id, names](const parts::FieldDesc& f) { return propValue(f, parts::bodyValue({}, world().surface(id), f.name, names)); },
+                               {}, "", out, false, "Set by the script's physics.box{collidesWith = ...}, or edit it in a prefab's Collision layers.");
             }
             ScriptModule::ScriptBodyInfo info;
             if (scripts->scriptBody(id, info)) {

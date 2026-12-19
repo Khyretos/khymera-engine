@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 139
+   "count": 140
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 638,
+ "count": 639,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1321,6 +1321,9 @@
   ],
   "G691": [
    "process/run-check-credits-before-a-bundle"
+  ],
+  "G696": [
+   "editor/collision-layers-come-from-the-body-description"
   ],
   "G703": [
    "editor/the-build-line-goes-in-the-status-bar"
@@ -9343,6 +9346,30 @@
    "kees": "I press control plus and the whole UI is scaled; I would like a code editor toolbar where you can just scale things in there.",
    "path": "editor/code-view-has-its-own-zoom.md",
    "words": 20
+  },
+  {
+   "id": "editor/collision-layers-come-from-the-body-description",
+   "title": "G696: the Inspector's collision layer rows come from the body's description",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G696"
+   ],
+   "tags": [
+    "editor",
+    "inspector",
+    "parts",
+    "physics",
+    "layers"
+   ],
+   "what": "The Inspector wrote a physics body's Layer list and its Collides with line by hand, so the API index, the docs and any other tool reading the body's description never saw them.",
+   "why": "bodyKind (khy/EngineKinds.h) described only how a body moves and its surface; the layers were added to the Inspector later as hand-made rows.",
+   "how": "bodyKind now has layer (Int 0..31) and collidesWith (String, read only). bodyValue reads them (the game's layer names name the list), setBodySurfaceValue puts a body on one layer, bodyLayerChoice turns the layer field into the game's names for the list. The Inspector makes both rows with fieldProp / describedProps like the friction and bounce rows.",
+   "purpose": "Everything the editor edits is described once (docs/PARTS.md): a new tool, a test or the docs get the layers from the description.",
+   "path": "editor/collision-layers-come-from-the-body-description.md",
+   "words": 24
   },
   {
    "id": "editor/components-row-wraps-when-narrow",

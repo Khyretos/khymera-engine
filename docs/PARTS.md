@@ -68,7 +68,9 @@ where the engine keeps them: `parts::lightValue` / `setLightValue`, `cameraValue
 `setMoodValue`, `portalValue` / `setPortalValue` and `materialValue` / `setMaterialValue` read and write by field name,
 kept to the field's range. A body's state (how it moves, centre, size, velocity, spin, mass) and the probe grid are the
 engine's to change, so `bodyValue` and `probeGridValue` only read them; `setBodySurfaceValue` changes a body's friction,
-bounce and surface number.
+bounce, surface number and collision layer. The layer is a number 0 to 31 in the description; the Inspector shows it as a
+list of the game's layer names (`bodyLayerChoice`, Game settings > Collision layers), and "Collides with" names the
+layers the body bumps into (`layerListText`; read only, the script's `physics.box{collidesWith = ...}` or a prefab says it).
 
 Where a reset arrow goes back to something other than the field's default, the Inspector says so: a mood's rows go back
 to the mood as its file had it, and lights, bodies and materials have none (their start is the script's or the
@@ -76,5 +78,5 @@ materials file's, not the engine's).
 
 ## Not yet
 The existing Zones, Wires and
-prefab panels still have their own editors. In the Inspector, the tone curve, ambient colour, collision layers, material
-pictures and the model file's numbers are still written by hand. The Things panel is generic and draws every kind from its description.
+prefab panels still have their own editors. In the Inspector, the tone curve, ambient colour, material pictures and the
+model file's numbers are still written by hand (G696 moves them one at a time; the collision layers are done). The Things panel is generic and draws every kind from its description.

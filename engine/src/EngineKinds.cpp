@@ -6,6 +6,9 @@
 #include "khy/MaterialLibrary.h"
 #include "khy/Mood.h"
 
+#include <algorithm>
+#include <cstddef>
+
 namespace khy::parts {
 
 namespace {
@@ -290,13 +293,42 @@ const KindDesc& bodyKind() {
                       "A number the game gives its surfaces (wood, metal, ...): contacts report it, so the game picks the sound and dust. What it is "
                       "made of is under Made of.",
                       0.0, 1000.0, "", 1.0),
+            // G696: the collision layer rows come from the description too (the inspector wrote them by hand).
+            described("layer", "Layer", FT::Int, int64_t(0),
+                      "The collision layer it is on (Game settings > Collision layers names them). A body on several layers shows the "
+                      "lowest.",
+                      0.0, 31.0, "", 1.0),
+            described("collidesWith", "Collides with", FT::String, std::string("every layer"),
+                      "The layers it bumps into (physics.box collidesWith); others pass through it."),
         };
         return k;
     }();
     return kind;
 }
 
-Value bodyValue(const RigidWorld::BodyBox& box, const RigidWorld::Surface& surface, std::string_view field) {
+std::string layerListText(uint32_t bits, const std::vector<std::string>& layerNames) {
+    if (bits == ~0u) return "every layer";
+    std::string list;
+    for (uint32_t i = 0; i < 32; ++i)
+        if (bits & (1u << i)) {
+            const std::string name = i < layerNames.size() && !layerNames[i].empty() ? layerNames[i] : "layer " + std::to_string(i);
+            list += (list.empty() ? "" : ", ") + name;
+        }
+    return list.empty() ? "nothing" : list;
+}
+
+FieldDesc bodyLayerChoice(const std::vector<std::string>& layerNames) {
+    const KindDesc& k = bodyKind();
+    FieldDesc f = k.fields[size_t(k.find("layer"))];
+    if (layerNames.empty()) return f;
+    f.type = FieldType::Enum;
+    f.options.assign(layerNames.begin(), layerNames.begin() + std::ptrdiff_t(std::min<size_t>(layerNames.size(), 32)));
+    f.def = f.options.front();
+    f.min = f.max = 0.0; // the list is the range
+    return f;
+}
+
+Value bodyValue(const RigidWorld::BodyBox& box, const RigidWorld::Surface& surface, std::string_view field, const std::vector<std::string>& layerNames) {
     using M = RigidWorld::Motion;
     if (field == "moves") return std::string(box.motion == M::Static ? "static" : box.motion == M::Kinematic ? "kinematic" : "dynamic");
     if (field == "centre") return box.center;
@@ -307,16 +339,23 @@ Value bodyValue(const RigidWorld::BodyBox& box, const RigidWorld::Surface& surfa
     if (field == "friction") return double(surface.friction);
     if (field == "bounce") return double(surface.restitution);
     if (field == "surface") return int64_t(surface.material);
+    if (field == "layer") {
+        int64_t lowest = 0;
+        while (lowest < 31 && !(surface.layers & (1u << lowest))) ++lowest;
+        return surface.layers ? lowest : int64_t(0);
+    }
+    if (field == "collidesWith") return layerListText(surface.collidesWith, layerNames);
     return std::string();
 }
 
 bool setBodySurfaceValue(RigidWorld::Surface& surface, std::string_view field, const Value& value) {
-    if (field != "friction" && field != "bounce" && field != "surface") return false; // the rest is the physics world's
+    if (field != "friction" && field != "bounce" && field != "surface" && field != "layer") return false; // the rest is the physics world's
     const KindDesc& k = bodyKind();
     Value v;
     if (!fitValue(k.fields[size_t(k.find(std::string(field)))], value, v)) return false;
     if (field == "friction") surface.friction = num(v);
     else if (field == "bounce") surface.restitution = num(v);
+    else if (field == "layer") surface.layers = 1u << uint32_t(std::get<int64_t>(v));
     else surface.material = uint32_t(std::get<int64_t>(v));
     return true;
 }

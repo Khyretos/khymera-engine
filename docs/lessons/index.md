@@ -444,7 +444,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (139)
+### editor (140)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -489,6 +489,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Code shown outside the Code view has its colours and says its language](editor/code-outside-the-code-view-is-coloured.md) | fix | G349 | Kees 6 Dec: the Inspector showed a .json file's first lines as plain white text, and Source Control's diffs had only green and red lines, so it was not clear that it was code. |
 | [A script's hover preview wrapped long lines into one-letter columns](editor/code-pieces-never-wrap.md) | fix | G759 | BUILD on 1bad4bd02: hovering a .lua file in Files showed its lines broken into columns one letter wide. |
 | [Ctrl+plus in the code grew the whole editor](editor/code-view-has-its-own-zoom.md) | fix | G546 | Zooming while reading code scaled every panel, menu and button. |
+| [G696: the Inspector's collision layer rows come from the body's description](editor/collision-layers-come-from-the-body-description.md) | fix | G696 | The Inspector wrote a physics body's Layer list and its Collides with line by hand, so the API index, the docs and any other tool reading the body's description never saw them. |
 | [Inspector Components row wraps its buttons instead of cutting the last one off](editor/components-row-wraps-when-narrow.md) | fix | G779, G103 | At 1920x1080 the Inspector's Components row cut 'Shape code (C++)' off at the right edge ('Shape o...'). |
 | [The Assistant's dock button sat past the panel's edge](editor/count-every-button-in-a-row.md) | fix | G764 | BUILD on 1bad4bd02: the AI Assistant panel's header row ran past the panel at 1920x1080 and 2560x1440, so the Dock button (G141) was off-screen. |
 | [A list's room is counted in the rows it draws, not in frame heights](editor/count-list-room-in-the-rows-it-draws.md) | fix | G794, G839 | Windows dfa439c21: a 580 px narrow Clip Viewer with a clip picked showed 6 clip names, not the 9 promised; and Filter clips 'a' kept Idle_Loop and ClimbUp_1m. |

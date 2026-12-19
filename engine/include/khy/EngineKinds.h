@@ -7,7 +7,10 @@
 #include "khy/Parts.h"
 #include "khy/RigidWorld.h"
 
+#include <cstdint>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace khy {
 struct Camera;
@@ -47,13 +50,22 @@ Value moodValue(const Mood& mood, std::string_view field);
 bool setMoodValue(Mood& mood, std::string_view field, const Value& value);
 
 // A physics body (RigidWorld, G627): how it moves, centre, half size, velocity, spin and mass (the physics world's, read
-// only) and its surface (friction, bounce, surface number), which can be changed.
+// only), its surface (friction, bounce, surface number) and collision layer, which can be changed, and the layers it
+// collides with (read only: the script's physics.box collidesWith, or a prefab's Collision layers).
 const KindDesc& bodyKind();
 // A body's value of `field` from its box and its surface; an empty string for a name bodyKind() doesn't describe.
-Value bodyValue(const RigidWorld::BodyBox& box, const RigidWorld::Surface& surface, std::string_view field);
-// Sets a surface field of a body (friction, bounce, surface) to `value` made to fit. False: not a surface field, or it
-// can't fit.
+// `layerNames` (the game's, ScriptModule::collisionLayerNames) name the layers in "collidesWith"; a layer without a name
+// is "layer N".
+Value bodyValue(const RigidWorld::BodyBox& box, const RigidWorld::Surface& surface, std::string_view field,
+                const std::vector<std::string>& layerNames = {});
+// Sets a surface field of a body (friction, bounce, surface, layer) to `value` made to fit. False: not a surface field,
+// or it can't fit. A layer puts the body on that one layer.
 bool setBodySurfaceValue(RigidWorld::Surface& surface, std::string_view field, const Value& value);
+// bodyKind()'s "layer" as a list of the game's layer names (an Enum; the value is still the layer's number, as the list's
+// position), for the inspector. No names: the plain number field.
+FieldDesc bodyLayerChoice(const std::vector<std::string>& layerNames);
+// The layers in `bits` by name: "every layer", "nothing", or "ground, players" (a layer without a name is "layer N").
+std::string layerListText(uint32_t bits, const std::vector<std::string>& layerNames);
 
 // The level's light probe grid (G627), read only: how many probes, from, to, spacing and how much is baked.
 const KindDesc& probeGridKind();
