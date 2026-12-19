@@ -25,7 +25,7 @@ namespace xr {
 // Ask for a headset (call before making the Application). KHY_XR=1 asks
 // too, KHY_XR=0 refuses whatever the game asked.
 void request(bool on = true);
-bool wanted();
+bool wanted(); // KHY_XR if set (0 = no), else what request() asked
 
 // An image's size in pixels.
 struct Size {
@@ -135,26 +135,28 @@ public:
     // `error`, when there is no runtime or no headset.
     static std::unique_ptr<XrSession> start(const std::string& appName, std::string* error);
     ~XrSession();
-    XrSession(const XrSession&) = delete;
+    XrSession(const XrSession&) = delete;            // one per headset
     XrSession& operator=(const XrSession&) = delete;
 
+    // What bind() needs from the render backend (its own header defines it: the device and queue the headset draws with).
+    struct GpuBinding;
     // Once the device exists: the session, the eye swapchains, the
     // tracking space and the controller actions. `windowFormat` is the
     // window's swapchain format: the eyes get one that copies to it
     // unchanged (sRGB stays sRGB).
     // `gpu` is the render backend's (its own header defines it: the device and queue the headset draws with).
-    struct GpuBinding;
     [[nodiscard]] bool bind(const GpuBinding& gpu, std::string* error);
 
     // The start of a frame: runtime events, then (while the session runs)
     // xrWaitFrame, xrBeginFrame and this frame's eye and hand poses.
     // Returns true when the frame should be drawn into the headset.
     [[nodiscard]] bool beginFrame();
-    bool frameBegun() const;
-    bool shouldRender() const;
+    bool frameBegun() const;   // beginFrame() began a frame that endFrame() has not ended
+    bool shouldRender() const; // a frame is begun and the runtime wants it drawn
+    // A copy from the render backend (its own header defines it).
+    struct ImageCopy;
     // Copies the frame's picture into this frame's eye images, one rectangle per eye (the render backend's ImageCopy:
     // its command buffer, the image, left as it was, and the two rectangles).
-    struct ImageCopy;
     void copyEyes(const ImageCopy& from);
     // The HUD panel: what is drawn over the frame (menus, HUDs: the
     // Renderer's overlay) shown in the headset on a flat panel
@@ -162,7 +164,7 @@ public:
     // (xr::followHead). On by default; a game drawing its HUD in the world
     // itself turns it off.
     void setPanel(bool on, float distanceMetres = 1.5f, float widthMetres = 1.2f);
-    bool panelOn() const;
+    bool panelOn() const; // setPanel() turned it on
     // Copies the overlay picture (premultiplied alpha, the window's format, left as it was) into this frame's panel image.
     void copyPanel(const ImageCopy& from);
     xr::Pose panelPose() const; // in tracking space
@@ -185,8 +187,8 @@ public:
     // glasses, additive (black is see-through). False when it has neither:
     // the headset stays opaque.
     bool setPassthrough(bool on);
-    bool passthroughAvailable() const;
-    bool passthrough() const;
+    bool passthroughAvailable() const; // the runtime can show the real world (alpha blend or additive)
+    bool passthrough() const;          // passthrough is on now
     const xr::TrackedHand& trackedHand(int i) const; // 0 = left, 1 = right
     // Buzz a controller (0 left, 1 right) for `seconds` at `amplitude` 0..1.
     void vibrate(int hand, float amplitude, float seconds);
@@ -199,16 +201,16 @@ public:
     xr::Size eyeExtent() const;
     // OpenXR's session state (XrSessionState: 1 idle .. 5 focused, 6 stopping).
     int state() const;
-    bool running() const;
+    bool running() const; // the session runs (frames are being asked for)
     // The runtime ended the session (the headset's "quit" or it was unplugged).
     bool exitRequested() const;
-    uint64_t framesSubmitted() const;
+    uint64_t framesSubmitted() const; // frames ended with eyes in them so far
 
     // Tests: after the next copy, the mean colour (0..1, linear in what the
     // image holds) of each eye's image as copied, read back once the frame's
     // fence passed (call takeEyeMeans() a few frames later).
     void requestEyeReadback();
-    bool takeEyeMeans(std::array<glm::vec3, 2>& means);
+    bool takeEyeMeans(std::array<glm::vec3, 2>& means); // false until the readback is in
     // With takeEyeMeans(): the panel's mean (rgb premultiplied, a = how
     // much of it is covered), and whether it was read.
     bool panelMean(glm::vec4& mean) const;
@@ -216,9 +218,9 @@ public:
     float eyeCoverage() const;
 
 private:
-    XrSession();
-    struct Impl;
-    std::unique_ptr<Impl> m;
+    XrSession();                 // start() makes them
+    struct Impl;                 // the OpenXR handles (Xr.cpp)
+    std::unique_ptr<Impl> m;     // them
 };
 
 } // namespace khy

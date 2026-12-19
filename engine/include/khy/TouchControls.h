@@ -33,7 +33,13 @@ struct InputSource;
 // applies it, UiModule draws it (khy/TouchOverlay). Tested in
 // tests/test_touch_controls.cpp. See docs/TOUCH.md.
 struct TouchControl {
-    enum class Kind : uint8_t { Stick, Button, Look, Pause };
+    // What a control is.
+    enum class Kind : uint8_t {
+        Stick,  // a thumbstick: moves a controller stick's axes
+        Button, // presses an action while held
+        Look,   // a drag anywhere no other control is: turns the view as fast as the finger moves
+        Pause,  // the pause button
+    };
     Kind kind = Kind::Button;
     int stick = 0;            // Stick: 0 = a controller's left stick, 1 = its right stick
     std::string action;       // Button: the action it holds; Look: the axis action it turns
@@ -230,20 +236,21 @@ public:
     static const char* kindName(TouchControl::Kind kind);
 
 private:
+    // A finger on the screen and what it holds.
     struct Finger {
         uint64_t id = 0;
         int control = -1;  // -1: the look drag
-        glm::vec2 pos{ 0.0f }, grab{ 0.0f };
+        glm::vec2 pos{ 0.0f }, grab{ 0.0f }; // where it is; its offset from the control's centre when it took hold
     };
-    Finger* finger(uint64_t id);
-    void moveTo(TouchControl& c, const glm::vec2& centrePx) const;
-    void edge(const std::string& action, bool down);
+    Finger* finger(uint64_t id); // the finger with this id, or null
+    void moveTo(TouchControl& c, const glm::vec2& centrePx) const; // anchors c to the nearest third of the safe area
+    void edge(const std::string& action, bool down); // queues a press or release of the action
 
     std::vector<TouchControl> m_defaults, m_layout;
     bool m_haveDefaults = false;
     std::vector<std::pair<std::string, std::string>> m_buttonLabels; // setButtonLabels
     bool m_labelsGiven = false;
-    void labelButtons(std::vector<TouchControl>& controls) const;
+    void labelButtons(std::vector<TouchControl>& controls) const; // the game's button labels, if it gave any
     std::vector<uint8_t> m_latched; // per control
     std::vector<std::string> m_notOffered; // setOffered(action, false)
     glm::vec2 m_size{ 0.0f };

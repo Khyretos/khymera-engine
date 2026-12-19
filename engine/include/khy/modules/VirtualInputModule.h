@@ -26,25 +26,26 @@ class UiModule;
 // The on-screen keyboard and the switch for the on-screen controller (see the top of this file).
 class VirtualInputModule : public Module {
 public:
-    const char* name() const override { return "VirtualInput"; }
+    const char* name() const override { return "VirtualInput"; } // in logs and the module list
     bool drawsOnGlTier() const override { return true; } // the keyboard is an RmlUi page (task 205, G872)
-    std::vector<ModuleDependency> dependencies() const override;
-    void init(Application& app) override;
-    void frameStart(const UpdateContext& ctx) override;
-    void onInput(const InputEvent& event) override;
-    void shutdown() override;
+    std::vector<ModuleDependency> dependencies() const override; // UiModule, InputModule, ScriptModule (all optional)
+    void init(Application& app) override;                 // the keyboard types through Window::inject*
+    void frameStart(const UpdateContext& ctx) override;    // Lua bindings, key timing, pad typing, auto show, redraw
+    void onInput(const InputEvent& event) override;        // presses on the keys; which device was used last
+    void shutdown() override;                              // lets go of held keys, closes the page
 
-    // The keyboard along the bottom of the screen: height as a share of the window (default 0.4), kept 0.2 to 0.7.
+    // Shows or hides the keyboard along the bottom of the screen.
     void showKeyboard(bool on);
-    bool keyboardShown() const { return m_shown; }
+    bool keyboardShown() const { return m_shown; } // the keyboard is shown
     // Draws the keyboard over the other pages again (a page that opened later covers it).
     void raise();
+    // Its height as a share of the window (default 0.4), kept 0.2 to 0.7.
     void setKeyboardHeight(float share);
     // Opens the keyboard when a text field takes the keyboard and closes it when it lets go (off by default; for touch games).
     void setAutoShow(bool on) { m_auto = on; }
     // The touch controls on a computer with a keyboard and mouse: forces the touch style (on) or lets it follow the device (off).
     void showPad(bool on);
-    bool padShown() const { return m_pad; }
+    bool padShown() const { return m_pad; } // showPad(true) is in force
     // Takes the switches from the game's game.json: "virtualInput": {"keyboard": false, "pad": false, "autoShow": false,
     // "height": 0.4}. `gameFolder` as for currentProjectManifest (KHY_PROJECT_DIR wins). A game with no such block keeps the
     // defaults. Every game that uses the module calls this one line, so the switches are data, not code.
@@ -82,9 +83,9 @@ private:
     int keyAtWindowPoint(float nx, float ny) const; // the key under a point (0..1 of the window), -1 for none
     // Tells the touch controls how much of the screen the keyboard covers, so they leave it alone.
     void shareScreen();
-    void build();
-    void redraw();
-    void bindLua();
+    void build();   // the keyboard page again (layout or height changed)
+    void redraw();  // the keys' labels and held looks
+    void bindLua(); // vkeyboard.* and vpad.* once ScriptModule has a VM
 
     Application* m_app = nullptr;
     VirtualKeyboard m_kb;
