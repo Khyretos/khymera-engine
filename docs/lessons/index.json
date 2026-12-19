@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 196
+   "count": 198
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 715,
+ "count": 717,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -140,6 +140,9 @@
   ],
   "62": [
    "editor/a-shortcut-the-menu-shows-is-bound"
+  ],
+  "87": [
+   "editor/a-baked-lightmap-is-kept-with-its-scene-by-copy-ids"
   ],
   "96": [
    "effects/reactive-means-visible-motion",
@@ -1430,6 +1433,7 @@
   "G781": [
    "editor/roads-are-drawn-as-curves-and-baked-into-scene-models",
    "editor/roads-that-meet-give-way-and-props-bake-into-scene-models",
+   "editor/streams-walls-and-tags-are-path-kinds-not-scripts",
    "process/gcc13-array-bounds-on-a-small-vector-copy-return"
   ],
   "G782": [
@@ -8531,6 +8535,35 @@
    "words": 95
   },
   {
+   "id": "editor/a-baked-lightmap-is-kept-with-its-scene-by-copy-ids",
+   "title": "A baked lightmap is kept with its scene by its copies' ids, and loads with no script",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "87"
+   ],
+   "tags": [
+    "editor",
+    "lightmaps",
+    "scenes"
+   ],
+   "what": "The editor's Bake lightmap (87 step 3) drew the copies with the picture for that session only: nothing said which copies use it, so a game had to call models.lightmap with the same copies from a script.",
+   "why": "Row 87 rest (coordinator 19 Dec): the level keeps which copies use which lightmap, the game loads it without a script.",
+   "how": "Bake writes lightmaps/<name>.lightmap.json (khy::LightmapRecord: picture, scene, unwrap options, the copies' entity ids in bake order), baking only copies with a stable id. ScriptModule reads the open scene's records when the scene changes and, once every copy stands, draws them with bakeLightmaps reuse. A sidecar, not a scene-file field: the baked .kkb scene format needs flatc to grow.",
+   "purpose": "A level baked once in the editor is drawn with its lightmap in the game, and a missing copy says to bake again instead of drawing a wrong unwrap.",
+   "source": "EDITOR, row 87 after QW's step 3",
+   "proof": [
+    "engine/src/Lightmap.cpp",
+    "engine/src/modules/ScriptIds.cpp",
+    "engine/src/modules/EditorLightsUi.cpp",
+    "tests/test_lightmap.cpp"
+   ],
+   "path": "editor/a-baked-lightmap-is-kept-with-its-scene-by-copy-ids.md",
+   "words": 18
+  },
+  {
    "id": "editor/a-breakable-moved-into-the-scene-hands-its-id-over",
    "title": "A breakable moved into the scene hands its id over to the game's scripts",
    "area": "editor",
@@ -12773,6 +12806,39 @@
    "purpose": "The status bar never has two items on top of each other.",
    "path": "editor/status-message-fits-its-room.md",
    "words": 24
+  },
+  {
+   "id": "editor/streams-walls-and-tags-are-path-kinds-not-scripts",
+   "title": "Streams, retaining walls and AI tags are kinds of editor path, not script content",
+   "area": "editor",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G781"
+   ],
+   "tags": [
+    "editor",
+    "paths",
+    "water",
+    "walls",
+    "tags",
+    "scene-content"
+   ],
+   "what": "A path of kind stream is the engine's flowing water along it (ScriptWater::addRiver, owner 'scene paths'), made again whenever its path changes and when a scene opens; Dig the bed digs the terrain under it. Kind wall bakes a retaining wall mesh with an exact collider. Tags on a path are read by scripts with spline.paths(tag).",
+   "why": "Only terrain comes from scripts (Kees 19 Dec): water, walls and the roads AI drives are level content, so they must be drawn, kept and edited in the editor, while a game's Lua only reads them.",
+   "how": "water.river's body was split into finishRiver so C++ can add a river; ScriptModule::setPathWater releases the old streams and adds one per stream path, loadPathWater reads the scene's paths file on open, close and start; the editor's pathsTick compares the streams' JSON a few times a second (not mid-drag) and refreshes the water.",
+   "purpose": "Draw a brook down a valley and a wall along a hillside road in the editor, and give AI its roads by tag, with no script and no rebuild.",
+   "source": "EDITOR, LIST G781 step 4, 20 Dec",
+   "proof": [
+    "engine/src/Spline.cpp",
+    "engine/src/ScriptWater.cpp",
+    "engine/src/modules/ScriptEditorScenes.cpp",
+    "engine/src/modules/EditorPathsUi.cpp",
+    "tests/test_spline.cpp"
+   ],
+   "path": "editor/streams-walls-and-tags-are-path-kinds-not-scripts.md",
+   "words": 55
   },
   {
    "id": "editor/studio-character-row-gives-way-to-isolate",

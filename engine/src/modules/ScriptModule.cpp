@@ -3180,7 +3180,9 @@ void ScriptModule::buildDrawLists(float dt, const std::function<void(const char*
 }
 
 // While paused (the editor's pause) update() doesn't run: an edit's change is drawn here (buildDrawLists).
-void ScriptModule::frameStart(const UpdateContext&) {
+void ScriptModule::frameStart(const UpdateContext& ctx) {
+    // The level's kept lightmaps (task 87) also while paused: the editor opens a scene paused, and update() does not run then.
+    if (m_app && m_app->isPaused()) tickLightmaps(std::max(ctx.dt, 1.0f / 60.0f));
     if (!m_drawListsStale || !m_app || !m_app->isPaused()) return;
     m_drawListsStale = false;
     buildDrawLists(0.0f, [](const char*) {});
@@ -3246,6 +3248,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         }
     }
     runSceneSwitch(); // scene.switch asked last frame
+    tickLightmaps(ctx.dt); // the open scene's kept lightmaps (lightmaps/*.lightmap.json), once their copies stand
     if (!m_surfacesApplied) { // textures chosen in the editor for every copy of an asset: the game's C++ models too (task 158-7)
         m_surfacesApplied = true;
         applyAssetSurfaces();

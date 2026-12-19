@@ -464,3 +464,48 @@ TEST(Lightmap, AMeshOfVerticesComesBackWithItsAtlasPlaceAsUvAndItsOwnColours) {
         EXPECT_LE(a.uv.y, 1.0f);
     }
 }
+
+// Task 87, the rest after step 3: the editor's bake is kept beside its picture as lightmaps/<name>.lightmap.json, which
+// copies (by their ids) in which order, how fine and for which scene, so the game draws them with it again, no script.
+TEST(Lightmap, ABakeIsKeptWithItsSceneAndReadBack) {
+    khy::LightmapRecord r;
+    r.picture = "town.png";
+    r.scene = "town1";
+    r.texelsPerMeter = 6.0f;
+    r.padding = 3;
+    r.copies = { "3f2b8c1e-0000-4000-8000-000000000001", "3f2b8c1e-0000-4000-8000-000000000002" };
+    EXPECT_EQ(khy::lightmapRecordFile("lightmaps/town.png"), std::filesystem::path("lightmaps/town.lightmap.json"));
+
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_lightmap_records";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    std::ofstream(dir / "town.lightmap.json") << khy::lightmapRecordJson(r);
+    khy::LightmapRecord world = r;
+    world.picture = "fields.png";
+    world.scene.clear(); // the game's own world (no scene file)
+    std::ofstream(dir / "fields.lightmap.json") << khy::lightmapRecordJson(world);
+    std::ofstream(dir / "broken.lightmap.json") << "{ \"picture\": \"x.png\", \"copies\": [\"not an id\"] }";
+    std::ofstream(dir / "old.lightmap.json.cleared") << khy::lightmapRecordJson(r); // set aside by Clear lightmap: not read
+    std::ofstream(dir / "town.png") << "picture";
+
+    std::vector<std::string> problems;
+    const std::vector<khy::LightmapRecord> read = khy::lightmapRecordsIn(dir, &problems);
+    ASSERT_EQ(read.size(), 2u);
+    EXPECT_EQ(read[0].picture, "fields.png"); // by file name
+    EXPECT_EQ(read[0].scene, "");
+    EXPECT_EQ(read[1].picture, "town.png");
+    EXPECT_EQ(read[1].scene, "town1");
+    EXPECT_FLOAT_EQ(read[1].texelsPerMeter, 6.0f);
+    EXPECT_EQ(read[1].maxSize, 4096u);
+    EXPECT_EQ(read[1].padding, 3u);
+    EXPECT_EQ(read[1].copies, r.copies) << "the order is the bake's: the same unwrap needs it";
+    ASSERT_EQ(problems.size(), 1u);
+    EXPECT_EQ(problems[0].rfind("broken.lightmap.json: ", 0), 0u) << problems[0];
+
+    khy::LightmapRecord out;
+    std::string why;
+    EXPECT_FALSE(khy::parseLightmapRecord("{\"picture\": \"../x.png\", \"copies\": [\"3f2b8c1e-0000-4000-8000-000000000001\"]}", out, &why));
+    EXPECT_FALSE(khy::parseLightmapRecord("{\"picture\": \"x.png\", \"copies\": []}", out, &why)) << "nothing to draw";
+    EXPECT_FALSE(khy::parseLightmapRecord("not json", out, &why));
+    std::filesystem::remove_all(dir);
+}

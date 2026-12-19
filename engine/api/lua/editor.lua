@@ -59,7 +59,7 @@ function editor.groupInfo(path, opts) end
 
 --- Changes a script-placed light the way the inspector does; the edit is saved under the light's key and wins over the script's numbers next time.
 ---@param light Handle From light.point
----@param edit {pos?: Vec, color?: Color, intensity?: number, range?: number} What to change
+---@param edit {pos?: Vec, color?: Color, intensity?: number, range?: number, dir?: Vec, inner?: number, outer?: number} What to change
 ---@return string key The key the edit is saved under
 function editor.light(light, edit) end
 

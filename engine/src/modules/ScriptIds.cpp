@@ -24,6 +24,9 @@
 #include <filesystem>
 #include <string>
 #include <system_error>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 
 namespace khy {
 
@@ -82,6 +85,83 @@ std::string ScriptModule::entityId(ModelModule::InstanceId instance) {
         m_transientBack[id] = instance;
     }
     return it->second.str();
+}
+
+std::vector<ModelModule::InstanceId> ScriptModule::stableCopies(const std::vector<ModelModule::InstanceId>& instances) const {
+    std::unordered_set<ModelModule::InstanceId> keyed;
+    for (const ModelInstance& m : m_models)
+        if (!m.key.empty()) keyed.insert(m.id);
+    std::vector<ModelModule::InstanceId> out;
+    for (const ModelModule::InstanceId id : instances)
+        if (keyed.count(id)) out.push_back(id);
+    return out;
+}
+
+void ScriptModule::loadSceneLightmaps() {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    // The copies the scene before was drawn with go back to live light (the scene's own copies are gone already).
+    if (models)
+        for (const ModelModule::InstanceId id : m_lightmapped)
+            if (models->instanceModel(id) && !models->lightmapOf(id).empty()) models->clearLightmap(id);
+    m_lightmapped.clear();
+    m_lightmapsToLoad.clear();
+    m_lightmapScene = m_placed.scene;
+    m_lightmapsRead = true;
+    m_lightmapWait = m_lightmapTry = 0.0;
+    const std::string game = projectFolder();
+    if (game.empty()) return;
+    std::vector<std::string> problems;
+    for (LightmapRecord& r : lightmapRecordsIn(std::filesystem::path(game) / "lightmaps", &problems))
+        if (r.scene == m_placed.scene) m_lightmapsToLoad.push_back(std::move(r));
+    for (const std::string& p : problems) log::get("Scripts")->error("lightmaps/{} (not used)", p);
+}
+
+void ScriptModule::tickLightmaps(float dt) {
+    if (!m_addedPlaced) return; // the editor's own copies are not placed yet
+    if (!m_lightmapsRead || m_lightmapScene != m_placed.scene) loadSceneLightmaps();
+    if (m_lightmapsToLoad.empty()) return;
+    m_lightmapWait += double(dt);
+    if ((m_lightmapTry -= double(dt)) > 0.0) return;
+    m_lightmapTry = 0.25;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return;
+    // Every keyed copy by its id, once a look: the scripts may still be spawning the scene's copies.
+    std::unordered_map<std::string, ModelModule::InstanceId> byId;
+    const Uuid project = projectId();
+    for (const ModelInstance& m : m_models)
+        if (!m.key.empty() && models->instanceModel(m.id)) byId.emplace(idForKey(m_placed, project, m.key), m.id);
+    const std::filesystem::path folder = std::filesystem::path(projectFolder()) / "lightmaps";
+    constexpr double kWaitForCopies = 30.0; // a level whose scripts spawn over its first seconds
+    for (auto it = m_lightmapsToLoad.begin(); it != m_lightmapsToLoad.end();) {
+        std::vector<ModelModule::InstanceId> ids;
+        size_t missing = 0;
+        for (const std::string& id : it->copies) {
+            const auto at = byId.find(id);
+            if (at == byId.end()) ++missing;
+            else ids.push_back(at->second);
+        }
+        if (missing > 0 && m_lightmapWait < kWaitForCopies) {
+            ++it;
+            continue;
+        }
+        if (missing > 0) {
+            log::get("Scripts")->warn("lightmaps/{}: {} of its {} copies are not in the scene (deleted, or a script spawns them otherwise now): "
+                                      "they keep live light; bake it again in the editor's light panel",
+                                      it->picture, missing, it->copies.size());
+        } else {
+            ModelModule::LightmapBakeRequest request;
+            request.maskFile = (folder / it->picture).string();
+            request.layout.texelsPerMeter = it->texelsPerMeter;
+            request.layout.maxSize = it->maxSize;
+            request.layout.padding = it->padding;
+            request.reuse = true; // the same copies, order and options: the same unwrap as the bake
+            if (const std::string why = models->bakeLightmaps(ids, request); !why.empty())
+                log::get("Scripts")->warn("lightmaps/{} not drawn: {}", it->picture, why);
+            else
+                m_lightmapped.insert(m_lightmapped.end(), ids.begin(), ids.end());
+        }
+        it = m_lightmapsToLoad.erase(it);
+    }
 }
 
 std::string ScriptModule::lightEntityId(int slot) {

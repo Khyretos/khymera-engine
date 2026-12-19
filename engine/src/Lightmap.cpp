@@ -8,12 +8,17 @@
 #include "khy/SoftwareBvh.h"
 #include "khy/SpotLight.h"
 
+#include "khy/Isolation.h"
+#include "khy/Uuid.h"
+
+#include <nlohmann/json.hpp>
 #include <stb_image_write.h>
 #include <xatlas.h>
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <system_error>
@@ -463,6 +468,72 @@ bool writeLightmapHdr(const LightmapImage& image, const std::filesystem::path& f
     std::error_code ec;
     if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), ec);
     return stbi_write_hdr(file.string().c_str(), int(image.width), int(image.height), 3, &image.texels[0].x) != 0;
+}
+
+std::filesystem::path lightmapRecordFile(const std::filesystem::path& picture) {
+    std::filesystem::path file = picture;
+    file.replace_extension(".lightmap.json");
+    return file;
+}
+
+std::string lightmapRecordJson(const LightmapRecord& record) {
+    nlohmann::json j;
+    j["picture"] = record.picture;
+    j["scene"] = record.scene;
+    j["texelsPerMeter"] = record.texelsPerMeter;
+    j["maxSize"] = record.maxSize;
+    j["padding"] = record.padding;
+    j["copies"] = record.copies;
+    return j.dump(2) + "\n";
+}
+
+bool parseLightmapRecord(const std::string& text, LightmapRecord& out, std::string* error) {
+    const auto fail = [&](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    if (!j.is_object()) return fail("not a JSON object");
+    LightmapRecord r;
+    try { // a field of the wrong kind ("texelsPerMeter": "four") throws from value()
+        r.picture = j.value("picture", std::string());
+        if (r.picture.empty() || r.picture.find_first_of("/\\") != std::string::npos) return fail("\"picture\" is not a file name beside the record");
+        r.scene = j.value("scene", std::string());
+        r.texelsPerMeter = j.value("texelsPerMeter", r.texelsPerMeter);
+        r.maxSize = j.value("maxSize", r.maxSize);
+        r.padding = j.value("padding", r.padding);
+        if (!(r.texelsPerMeter > 0.0f)) return fail("\"texelsPerMeter\" is not above 0");
+        const auto copies = j.find("copies");
+        if (copies == j.end() || !copies->is_array() || copies->empty()) return fail("no \"copies\"");
+        for (const auto& c : *copies) {
+            if (!c.is_string() || !Uuid::parse(c.get<std::string>())) return fail("a copy that is no id: " + c.dump());
+            r.copies.push_back(c.get<std::string>());
+        }
+    } catch (const nlohmann::json::exception& e) {
+        return fail(e.what());
+    }
+    out = std::move(r);
+    return true;
+}
+
+std::vector<LightmapRecord> lightmapRecordsIn(const std::filesystem::path& folder, std::vector<std::string>* problems) {
+    std::vector<std::filesystem::path> files;
+    std::error_code ec;
+    for (std::filesystem::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+        const std::string name = it->path().filename().string();
+        if (it->is_regular_file(ec) && name.size() > 14 && name.ends_with(".lightmap.json")) files.push_back(it->path());
+    }
+    std::sort(files.begin(), files.end());
+    std::vector<LightmapRecord> out;
+    for (const std::filesystem::path& f : files) {
+        isolation::ifstream in(f, std::ios::binary);
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        LightmapRecord r;
+        std::string why;
+        if (parseLightmapRecord(text, r, &why)) out.push_back(std::move(r));
+        else if (problems) problems->push_back(f.filename().string() + ": " + why);
+    }
+    return out;
 }
 
 } // namespace khy

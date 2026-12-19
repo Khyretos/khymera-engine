@@ -631,16 +631,22 @@ void EditorModule::giPanel() {
             gui::inputText("##lmname", lightmapName, sizeof lightmapName, gui::InputTextFlags::CharsNoBlank);
             gui::endTable();
         }
-        const std::vector<ModelModule::InstanceId> still = models ? models->stillInstances() : std::vector<ModelModule::InstanceId>{};
+        auto* lmScripts = app->getModule<ScriptModule>();
+        // Only copies with an id that is the same every run (a script's or the editor's): the level keeps them by it, so the
+        // game draws the same copies with the picture again (task 87; a copy C++ made has no such id).
+        const std::vector<ModelModule::InstanceId> suits = models ? models->stillInstances() : std::vector<ModelModule::InstanceId>{};
+        const std::vector<ModelModule::InstanceId> still = lmScripts ? lmScripts->stableCopies(suits) : std::vector<ModelModule::InstanceId>{};
         gui::textDisabled("%d model copies a lightmap suits (no skin, no leaves or glass)", int(still.size()));
+        if (suits.size() > still.size())
+            ui::tip(("Left out: " + std::to_string(suits.size() - still.size()) + " copies the game's C++ made, which the level can't name.").c_str());
+        const std::filesystem::path lmFile = std::filesystem::path(lmScripts ? lmScripts->projectFolder() : std::string()) / "lightmaps" /
+                                             (std::string(lightmapName) + ".png"); // in the game's folder (R7)
         gui::beginDisabled(still.empty() || lightmapName[0] == 0);
         ui::pushIconTint(ui::colour(ui::Colour::Teal));
         if (ui::button(tb::PlayerPlay, "Bake lightmap",
                        "Bakes the sun's shadows and the sky each spot sees onto every model copy a lightmap suits, as they stand, and draws them "
                        "with it. Moving things still shade them live. Can take a while for a big level.")) {
-            auto* scripts = app->getModule<ScriptModule>();
-            const std::filesystem::path file = std::filesystem::path(scripts ? scripts->projectFolder() : std::string()) / "lightmaps" /
-                                               (std::string(lightmapName) + ".png"); // in the game's folder (R7)
+            const std::filesystem::path& file = lmFile;
             std::string why;
             if (!khy::isolation::checkWrite(file, &why)) {
                 say("Not baked: " + why);
@@ -652,21 +658,56 @@ void EditorModule::giPanel() {
                 const Light& key = l.lights[0];
                 if (key.enabled && key.isDirectional && glm::length(key.direction) > 1e-6f) request.sunDirection = -glm::normalize(key.direction);
                 const std::string error = models->bakeLightmaps(still, request);
-                say(error.empty() ? "Baked " + std::to_string(still.size()) + " copies into " + request.maskFile : "Not baked: " + error);
+                // Kept with the level (task 87): which copies, in this order, and how fine, beside the picture, for the scene
+                // open now; opening that scene (in the game too) draws them with it again, no script needed.
+                std::string kept;
+                if (error.empty() && lmScripts) {
+                    LightmapRecord record;
+                    record.picture = file.filename().string();
+                    record.scene = lmScripts->openSceneName();
+                    record.texelsPerMeter = request.layout.texelsPerMeter;
+                    record.maxSize = request.layout.maxSize;
+                    record.padding = request.layout.padding;
+                    for (const ModelModule::InstanceId id : still) record.copies.push_back(lmScripts->entityId(id));
+                    const std::filesystem::path recordFile = lightmapRecordFile(file);
+                    khy::isolation::ofstream out(recordFile, std::ios::binary | std::ios::trunc);
+                    out << lightmapRecordJson(record);
+                    out.close();
+                    if (out) {
+                        kept = ", kept for " + (record.scene.empty() ? std::string("the game's own world") : "the scene " + record.scene) + " (lightmaps/" +
+                               recordFile.filename().string() + ")";
+                        lmScripts->loadSceneLightmaps(); // from now on the scene's copies are drawn with it when it opens
+                    } else {
+                        kept = ", but lightmaps/" + recordFile.filename().string() + " could not be written: the game won't load it";
+                    }
+                }
+                say(error.empty() ? "Baked " + std::to_string(still.size()) + " copies into " + request.maskFile + kept : "Not baked: " + error);
             }
         }
         ui::popIconTint();
         gui::endDisabled();
         gui::sameLine();
-        if (ui::button(tb::Trash, "Clear lightmap", "Every copy drawn with a lightmap goes back to live light only (the file stays).")) {
+        if (ui::button(tb::Trash, "Clear lightmap",
+                       "The copies drawn with this lightmap (its name above) go back to live light only, and the level no longer loads it. "
+                       "The picture stays; its record is kept as .lightmap.json.cleared, to rename back.")) {
             int cleared = 0;
             if (models)
-                for (ModelModule::InstanceId id : still)
-                    if (!models->lightmapOf(id).empty()) {
+                for (const ModelModule::InstanceId id : suits)
+                    if (models->lightmapOf(id) == lmFile.string()) {
                         models->clearLightmap(id);
                         ++cleared;
                     }
-            say("Live light again on " + std::to_string(cleared) + " copies.");
+            std::string note;
+            const std::filesystem::path recordFile = lightmapRecordFile(lmFile);
+            std::error_code ec;
+            if (std::filesystem::is_regular_file(recordFile, ec)) {
+                std::filesystem::path off = recordFile;
+                off += ".cleared";
+                if (khy::isolation::rename(recordFile, off, ec)) note = "; the level no longer loads it";
+                else note = "; its record could not be set aside (" + ec.message() + "): the level still loads it";
+            }
+            if (lmScripts) lmScripts->loadSceneLightmaps();
+            say("Live light again on " + std::to_string(cleared) + " copies" + note + ".");
         }
     }
     gui::endChild();

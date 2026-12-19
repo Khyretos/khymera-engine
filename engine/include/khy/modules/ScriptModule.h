@@ -655,6 +655,14 @@ public:
     // (a model C++ made, a spawn with no key) gets a random one for this run, which findEntity also answers.
     // "" for an instance or slot that does not exist.
     std::string entityId(ModelModule::InstanceId instance);
+    // Of `instances`, the ones with an id that is the same on every run (a script's or the editor's copy, not one C++
+    // made), in the same order: what a lightmap kept with the level can name (task 87).
+    std::vector<ModelModule::InstanceId> stableCopies(const std::vector<ModelModule::InstanceId>& instances) const;
+    // Lightmaps kept with the level (task 87, lightmaps/*.lightmap.json, written by the editor's Bake lightmap): reads the
+    // ones for the open scene ("" = the game's own world) and draws their copies with them once all of them stand; the
+    // copies drawn for the scene before go back to live light. Runs by itself when the scene changes; the editor calls
+    // it after a bake or a clear.
+    void loadSceneLightmaps();
     // The same for a light by its slot.
     std::string lightEntityId(int slot);
     // What an id stands for now.
@@ -1217,6 +1225,12 @@ private:
                                   // the things that could not be placed (an asset not installed), so a save keeps them
     std::string m_pendingScene;   // scene.switch: opened between frames
     void runSceneSwitch();        // m_pendingScene, at the start of an update
+    void tickLightmaps(float dt); // the open scene's kept lightmaps, drawn once their copies stand (ScriptIds.cpp)
+    std::vector<LightmapRecord> m_lightmapsToLoad;     // the open scene's kept lightmaps not drawn yet
+    std::vector<ModelModule::InstanceId> m_lightmapped; // the copies drawn with one of them now
+    std::string m_lightmapScene;                        // the scene they were read for
+    bool m_lightmapsRead = false;                       // read once at all
+    double m_lightmapWait = 0.0, m_lightmapTry = 0.0;   // seconds waited for their copies; till the next look
     void sceneOpened(const SceneFile& file); // moves the player to the spawn point and runs the SceneChanged hook
     // Live reload of the data files (developer builds): the scene file (editor_placed.json) and things.json, by modification time.
     std::filesystem::file_time_type m_placedMtime{}, m_thingsMtime{};

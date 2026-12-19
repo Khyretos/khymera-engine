@@ -24,7 +24,7 @@ function light.flash(opts) end
 function light.move(light, pos) end
 
 --- A light shining every way from a point, fading out by range.
----@param opts {pos?: Vec, color?: Color, intensity?: number, range?: number, shadows?: boolean, rays?: boolean, inverseSquare?: boolean, group?: string} The light
+---@param opts {pos?: Vec, color?: Color, intensity?: number, range?: number, shadows?: boolean, rays?: boolean, inverseSquare?: boolean, group?: string, dir?: Vec, inner?: number, outer?: number} The light
 ---@return Handle|nil light For move, set and remove
 ---@return string|nil reason When the slots are full
 function light.point(opts) end
@@ -35,6 +35,12 @@ function light.remove(light) end
 
 --- Changes the fields given; the rest stay.
 ---@param light Handle From light.point
----@param opts {color?: Color, intensity?: number, range?: number, shadows?: boolean, rays?: boolean, inverseSquare?: boolean, on?: boolean} What to change
+---@param opts {color?: Color, intensity?: number, range?: number, shadows?: boolean, rays?: boolean, inverseSquare?: boolean, dir?: Vec, inner?: number, outer?: number, on?: boolean} What to change
 function light.set(light, opts) end
+
+--- G837: light.point with a cone round `dir`: full light within `inner` degrees of the axis, fading to nothing at `outer` (both from the axis, at most 89). A street lamp's pool, a headlamp, a stage light. Range, inverseSquare, shadows, group and the editor's saved edits work as for light.point; light.set changes the cone (outer 0 makes it a point light again).
+---@param opts {pos?: Vec, dir?: Vec, inner?: number, outer?: number, color?: Color, intensity?: number, range?: number, shadows?: boolean, inverseSquare?: boolean, group?: string} The light: every field of light.point, and the cone
+---@return Handle|nil light For move, set and remove
+---@return string|nil reason When the slots are full
+function light.spot(opts) end
 

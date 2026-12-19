@@ -116,11 +116,35 @@ folder, with the key light as it stands, and drawn with it at once. **Clear ligh
 (the file stays). It does not know what the game moves: a crate the game pushes later keeps its baked shading where it
 stood, so bake a level's still things, not its props.
 
+## Kept with the level
+
+**Bake lightmap** also writes `lightmaps/<name>.lightmap.json` beside the picture (`khy::LightmapRecord`,
+`khy/Lightmap.h`):
+
+```json
+{ "picture": "level.png", "scene": "town1", "texelsPerMeter": 4, "maxSize": 4096, "padding": 2,
+  "copies": ["3f2b8c1e-...", "..."] }
+```
+
+- `scene` is the scene that was open (`""`: the game's own world, no scene file);
+- `copies` are the baked copies' entity ids ([UUIDs](UUIDS.md)), in the bake's order. Only copies with an id that is
+  the same on every run are baked: a script's copy (by its script and spawn number) or the editor's (saved with it);
+  a copy the game's C++ makes is left out.
+
+When that scene opens (in the editor or the game, by `startScene`, File > Open Scene or `scene.switch`), the script
+module reads the folder's records for it and, once every named copy stands (scripts may spawn them over the first
+seconds; it waits up to 30 s), draws them with the picture (`ModelModule::bakeLightmaps` with `reuse`: the same
+copies, order and options give the same unwrap). No script is needed. A copy that is gone by then (deleted, or a
+script that now spawns differently) leaves the whole record unused, with a warning to bake again; a damaged record is
+an error in Problems. Leaving the scene puts its copies back on live light.
+
+**Clear lightmap** takes the copies drawn with that name back to live light and sets its record aside as
+`<name>.lightmap.json.cleared` (rename it back to use it again). The picture and the record are files of the game's
+folder, like its scenes: keep them with the game.
+
 ## Not yet (the steps after)
 
-- Kept with the level: the level file saying which copies are lightmapped with which file, so the game loads it
-  without a script (now: the game calls `models.lightmap(..., {bake = false})` with the same copies), and the editor's
-  Bake for code-built meshes.
+- The editor's Bake for code-built meshes (the tennis park bakes itself, `KHY_TENNIS_LIGHTMAP`).
 - Still casters out of the shadow map (far cascades first), if the A/B shows the frame time needs it.
 - The proof: an A/B on the tennis park on the PC (frame time against 16.7 ms, and stills side by side), and a look
   by eye.

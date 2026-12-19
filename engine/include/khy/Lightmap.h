@@ -147,4 +147,24 @@ struct LightmappedPart {
 // one per part, in ModelData::meshes order. Empty when `mesh` has no part ranges or they don't match the model.
 std::vector<LightmappedPart> lightmappedParts(const ModelData& model, const LightmapMesh& mesh, const LightmapLayout::Placed& placed);
 
+// A bake kept with its level (task 87, the rest after step 3): which copies, in which order, how fine, and for which
+// scene, so the game draws the same copies with the picture again with no script. The editor's Bake writes it beside
+// the picture as lightmaps/<name>.lightmap.json; opening that scene (or the game's own world, scene "") loads it.
+struct LightmapRecord {
+    std::string picture;            // the mask's file name, in the record's folder ("level.png")
+    std::string scene;              // the scene it belongs to; "" = the game's own world (no scene file open)
+    float texelsPerMeter = 4.0f;    // the unwrap's options: the same unwrap needs the same ones
+    uint32_t maxSize = 4096;
+    uint32_t padding = 2;
+    std::vector<std::string> copies; // the copies' entity ids (khy/Uuid.h, ScriptModule::entityId), in bake order
+};
+// The record's file for a picture: "lightmaps/level.png" -> "lightmaps/level.lightmap.json".
+std::filesystem::path lightmapRecordFile(const std::filesystem::path& picture);
+// As JSON text, as the editor writes it.
+std::string lightmapRecordJson(const LightmapRecord& record);
+// Read back from that text: false and why (not JSON, no picture, no copies, a copy that is no id).
+bool parseLightmapRecord(const std::string& text, LightmapRecord& out, std::string* error = nullptr);
+// Every record in a folder (*.lightmap.json), by file name; a damaged one is left out and named in `problems`.
+std::vector<LightmapRecord> lightmapRecordsIn(const std::filesystem::path& folder, std::vector<std::string>* problems = nullptr);
+
 } // namespace khy
