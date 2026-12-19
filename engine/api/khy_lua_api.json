@@ -12406,7 +12406,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:846"
+      "engine/src/ScriptCombat.cpp:859"
      ],
      "stability": "stable",
      "example": "local hero = combat.add({ team = 0, weapon = \"sword_shield\", build = \"light\", pos = Vec(0, 0, 0) })\nlocal brute = combat.add({ team = 1, weapon = \"hammer\", build = \"heavy\", pos = Vec(0, 0, -2), facing = Vec(0, 0, 1) })\n",
@@ -12461,7 +12461,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1277"
+      "engine/src/ScriptCombat.cpp:1301"
      ],
      "stability": "stable",
      "example": "local s = combat.approach(hero, dt)\nif s and not s.arrived then models.move(heroBody, heroPos + s.velocity * dt) end\n",
@@ -12498,7 +12498,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:935"
+      "engine/src/ScriptCombat.cpp:948"
      ],
      "stability": "stable",
      "example": "combat.block(hero, input.held(\"block\"), \"left\")\n",
@@ -12517,9 +12517,9 @@
      "id": "lua:combat.body",
      "name": "body",
      "qualified": "combat.body",
-     "signature": "combat.body(id, body) -> boxes",
+     "signature": "combat.body(id, body, options?) -> boxes",
      "tip": "The fighter's hurt boxes ride its model's bones, so a hit lands where the blade touches.",
-     "doc": "The model's body is fitted once (head, chest, belly, arms, legs: the duel's exact hitboxes) and\nevery combat.step places the capsules on the bones as posed, so only a blade that touches the body\nhits, and the hit says the zone. nil takes them off (the plain capsule again).\n",
+     "doc": "The model's body is fitted once (head, chest, belly, arms, legs: the duel's exact hitboxes) and\nevery combat.step places the capsules on the bones as posed, so only a blade that touches the body\nhits, and the hit says the zone. nil takes them off (the plain capsule again). With wounds = true a blade's\nedge cuts the neck and the limbs off once it has cut deep enough, and a thrust into the head or the neck kills\nat once (docs/COMBAT.md \"Vital points and wounds\").\n",
      "params": [
       {
        "name": "id",
@@ -12530,6 +12530,12 @@
        "name": "body",
        "type": "integer|nil",
        "doc": "The fighter's model instance, or nil"
+      },
+      {
+       "name": "options",
+       "type": "table",
+       "optional": true,
+       "doc": "{wounds = false}"
       }
      ],
      "returns": [
@@ -12541,7 +12547,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:972"
+      "engine/src/ScriptCombat.cpp:987"
      ],
      "stability": "stable",
      "errors": [
@@ -12590,7 +12596,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1173"
+      "engine/src/ScriptCombat.cpp:1197"
      ],
      "stability": "stable",
      "example": "combat.bodyContact(hero)\nlocal i = combat.formInfo(hero)\nprint(i.selfBefore * 100, i.selfAfter * 100) -- cm inside the body as placed, and left\n",
@@ -12614,7 +12620,7 @@
      "qualified": "combat.brain",
      "signature": "combat.brain(id, personality?)",
      "tip": "Gives a fighter an enemy mind (patrol, circle, attack, guard, flee); nil takes it away.",
-     "doc": "The personality table is all optional numbers: sightRange, sightCone, hearRange, alertTime, attackRange, circleRadius,\npatrolSpeed, walkSpeed, runSpeed, aggression, reaction (seconds it needs to read a swing), accuracy (how often it reads\nthe side right), parryChance, dodgeChance, woundedHealth, woundedTime, courage, fleeMorale, woundMorale, allyDeathMorale,\nmoraleRecovery, cowerTime. seed fixes its random choices. patrol is a list of Vecs it walks round while nothing is wrong.\nTwo sets of numbers make a grunt and a boss; reaction and accuracy are the difficulty.\n",
+     "doc": "The personality table is all optional numbers: sightRange, sightCone, hearRange, alertTime, attackRange, circleRadius,\npatrolSpeed, walkSpeed, runSpeed, aggression, reaction (seconds it needs to read a swing), accuracy (how often it reads\nthe side right), parryChance, dodgeChance, woundedHealth, woundedTime, courage, fleeMorale, woundMorale, allyDeathMorale,\nmoraleRecovery, cowerTime, maimMorale (morale lost per limb cut off), crawlSpeed (m/s it crawls without a leg). seed fixes its random choices. patrol is a list of Vecs it walks round while nothing is wrong.\nTwo sets of numbers make a grunt and a boss; reaction and accuracy are the difficulty.\n",
      "params": [
       {
        "name": "id",
@@ -12631,7 +12637,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1306"
+      "engine/src/ScriptCombat.cpp:1330"
      ],
      "stability": "stable",
      "errors": [
@@ -12661,7 +12667,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:948"
+      "engine/src/ScriptCombat.cpp:961"
      ],
      "stability": "stable",
      "errors": [
@@ -12697,7 +12703,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:928"
+      "engine/src/ScriptCombat.cpp:941"
      ],
      "stability": "stable",
      "errors": [
@@ -12738,7 +12744,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1266"
+      "engine/src/ScriptCombat.cpp:1290"
      ],
      "stability": "stable",
      "errors": [
@@ -12768,7 +12774,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1539"
+      "engine/src/ScriptCombat.cpp:1595"
      ],
      "stability": "stable",
      "example": "heroPos = heroPos + heroFacing * combat.formAdvance(hero)\n",
@@ -12819,7 +12825,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1528"
+      "engine/src/ScriptCombat.cpp:1584"
      ],
      "stability": "stable",
      "example": "combat.formAim(hero, 20, -10)\ncombat.press(hero, \"light\", \"top\")\n",
@@ -12871,7 +12877,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1548"
+      "engine/src/ScriptCombat.cpp:1604"
      ],
      "stability": "stable",
      "errors": [
@@ -12908,7 +12914,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1580"
+      "engine/src/ScriptCombat.cpp:1636"
      ],
      "stability": "stable",
      "errors": [
@@ -12963,7 +12969,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1562"
+      "engine/src/ScriptCombat.cpp:1618"
      ],
      "stability": "stable",
      "example": "combat.formStyle(hero, \"longsword_plough\")\n",
@@ -13004,7 +13010,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:962"
+      "engine/src/ScriptCombat.cpp:975"
      ],
      "stability": "stable",
      "errors": [
@@ -13040,7 +13046,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1194"
+      "engine/src/ScriptCombat.cpp:1218"
      ],
      "stability": "stable",
      "example": "player.holdAdjust(combat.heldAdjust(me))",
@@ -13060,7 +13066,7 @@
      "qualified": "combat.info",
      "signature": "combat.info(id) -> info",
      "tip": "A fighter's state, move, bars and guard.",
-     "doc": "phase is how far through its state (0..1); speed is how fast it moves with its build and weapon (1 = average).",
+     "doc": "phase is how far through its state (0..1); speed is how fast it moves with its build and weapon (1 = average).\nWounds: armed is false once its weapon arm was cut off; holdsWound is true below half its health (play the hold-wound\npose on woundPart); limbsOff and partsOff list what was cut off.\n",
      "params": [
       {
        "name": "id",
@@ -13072,12 +13078,12 @@
       {
        "name": "info",
        "type": "table",
-       "doc": "{state = idle|windup|active|recovery|stunned|dodging|knockdown|dead, phase, move, step, from, health, maxHealth, stamina, maxStamina, poise, maxPoise, blocking, guard, canAttack, canFeint, held, weaponLifted, weaponKeptOut, hurtBoxes, windupLeft, alive, team, feet, facing, weapon, build, hand, speed}"
+       "doc": "{state = idle|windup|active|recovery|stunned|dodging|knockdown|dead|crawling, phase, move, step, from, health, maxHealth, stamina, maxStamina, poise, maxPoise, blocking, guard, canAttack, canFeint, held, weaponLifted, weaponKeptOut, hurtBoxes, armed, crawling, holdsWound, woundPart, limbsOff, partsOff, cut, windupLeft, alive, team, feet, facing, weapon, build, hand, speed}"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1467"
+      "engine/src/ScriptCombat.cpp:1496"
      ],
      "stability": "stable",
      "errors": [
@@ -13125,7 +13131,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1255"
+      "engine/src/ScriptCombat.cpp:1279"
      ],
      "stability": "stable",
      "errors": [
@@ -13218,7 +13224,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1230"
+      "engine/src/ScriptCombat.cpp:1254"
      ],
      "stability": "stable",
      "example": "local foe = combat.pickTarget(hero, Vec(stickX, 0, stickY))\n",
@@ -13253,7 +13259,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:907"
+      "engine/src/ScriptCombat.cpp:920"
      ],
      "stability": "stable",
      "errors": [
@@ -13307,7 +13313,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:916"
+      "engine/src/ScriptCombat.cpp:929"
      ],
      "stability": "stable",
      "example": "if input.pressed(\"attack\") then combat.press(hero, \"light\", \"left\") end\n",
@@ -13351,7 +13357,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:895"
+      "engine/src/ScriptCombat.cpp:908"
      ],
      "stability": "stable",
      "errors": [
@@ -13389,7 +13395,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:955"
+      "engine/src/ScriptCombat.cpp:968"
      ],
      "stability": "stable",
      "errors": [
@@ -13425,7 +13431,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1636"
+      "engine/src/ScriptCombat.cpp:1692"
      ],
      "stability": "stable",
      "errors": [
@@ -13461,7 +13467,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1516"
+      "engine/src/ScriptCombat.cpp:1572"
      ],
      "stability": "stable",
      "example": "local s = combat.started(hero)\nif s then anim.play(body, s.clips[1], { mode = \"fromStart\", loop = false, speed = s.rate }) end\n",
@@ -13485,7 +13491,7 @@
      "qualified": "combat.step",
      "signature": "combat.step(dt) -> events",
      "tip": "Moves every fight on by dt and returns what landed.",
-     "doc": "outcome is hit, blocked, guard broken, parried, knockdown or killed. push is the velocity to give\nthe target; returned the impulse a parry throws back at the attacker's weapon; wrongGuard says a\nblock was held to the other side; hitStop is how long both should freeze. zone is the body part\nthe blade touched (head, chest, arm, leg...) when the target has a body (combat.body).\n",
+     "doc": "outcome is hit, blocked, guard broken, parried, knockdown or killed. push is the velocity to give\nthe target; returned the impulse a parry throws back at the attacker's weapon; wrongGuard says a\nblock was held to the other side; hitStop is how long both should freeze. zone is the body part\nthe blade touched (head, chest, arm, leg...) when the target has a body (combat.body), part its name.\nWounds (combat.body with wounds = true): cut is how the weapon met it (blunt, edge or point); vital says it\nkilled at once on a vital point; severed that the part came off (limb names which); dropsWeapon that the weapon\narm came off; pain that an arm came off (held in pain); crawls that a leg came off (down for good, crawling).\n",
      "params": [
       {
        "name": "dt",
@@ -13497,12 +13503,12 @@
       {
        "name": "events",
        "type": "table",
-       "doc": "{{attacker, target, outcome, damage, point, push, returned, attack, from, wrongGuard, hitStop, height, armored, zone}, ...}"
+       "doc": "{{attacker, target, outcome, damage, point, push, returned, attack, from, wrongGuard, hitStop, height, armored, zone, part, surface, strikeScale, cut, vital, severed, limb, dropsWeapon, pain, crawls}, ...}"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1644"
+      "engine/src/ScriptCombat.cpp:1700"
      ],
      "stability": "stable",
      "example": "for _, e in ipairs(combat.step(dt)) do\n  if e.outcome == \"parried\" then audio.event(\"parry\", { pos = e.point }) end\nend\n",
@@ -13556,7 +13562,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1448"
+      "engine/src/ScriptCombat.cpp:1477"
      ],
      "stability": "stable",
      "errors": [
@@ -13592,7 +13598,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1246"
+      "engine/src/ScriptCombat.cpp:1270"
      ],
      "stability": "stable",
      "errors": [
@@ -13605,7 +13611,7 @@
      "qualified": "combat.think",
      "signature": "combat.think(id, dt, target?) -> step",
      "tip": "Runs a fighter's mind one step and does what it decides (swing, guard, dodge).",
-     "doc": "It looks at target (default the nearest living enemy). Returns velocity (m/s on the ground: the game moves the body),\nfacing (a Vec), mode (\"patrol\", \"alert\", \"approach\", \"circle\", \"attack\", \"guard\", \"dodge\", \"retreat\", \"wounded\",\n\"flee\", \"cower\", \"dead\"), action (\"light\", \"heavy\", \"guard\", \"dodge\" or \"\" for what it did this step), wounded\n(true on the frame it starts to hold its wound: play the scream) and target. Only the enemies holding a token swing.\n",
+     "doc": "It looks at target (default the nearest living enemy). Returns velocity (m/s on the ground: the game moves the body),\nfacing (a Vec), mode (\"patrol\", \"alert\", \"approach\", \"circle\", \"attack\", \"guard\", \"dodge\", \"retreat\", \"wounded\",\n\"flee\", \"cower\", \"dead\", \"crawl\"), action (\"light\", \"heavy\", \"guard\", \"dodge\" or \"\" for what it did this step), wounded\n(true on the frame it starts to hold its wound or loses a limb: play the scream) and target. Only the enemies holding a\ntoken swing. A fighter that lost its weapon arm flees and does not come back; one that lost a leg crawls away.\n",
      "params": [
       {
        "name": "id",
@@ -13633,7 +13639,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1366"
+      "engine/src/ScriptCombat.cpp:1392"
      ],
      "stability": "stable",
      "example": "combat.brain(orc, { aggression = 0.7, reaction = 0.3 })\nlocal s = combat.think(orc, dt)\nmodels.move(orcBody, orcPos + s.velocity * dt)\n",
@@ -13677,7 +13683,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1354"
+      "engine/src/ScriptCombat.cpp:1380"
      ],
      "stability": "stable"
     },
@@ -13698,7 +13704,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:789"
+      "engine/src/ScriptCombat.cpp:802"
      ],
      "stability": "stable",
      "example": "for _, w in ipairs(combat.weapons()) do print(w.name, #w.moves) end\n",
@@ -13762,7 +13768,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptCombat.cpp:1007"
+      "engine/src/ScriptCombat.cpp:1031"
      ],
      "stability": "stable",
      "errors": [

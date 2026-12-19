@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**295 files cited, 5 still to trace** (the list is in
+**296 files cited, 5 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -680,6 +680,8 @@ sets of numbers, and difficulty is how fast it reads a swing and how often it re
 
   patrol -> alert -> approach -> circle -> attack -> (guard | dodge) -> circle ...
   wounded (holds the wound, screams) -> flee when its morale is gone -> cower, then back to alert once it has recovered
+  a limb cut off (task 186): wounded at once (it screams, holds the stump); without its weapon arm it flees and never
+  comes back; without a leg it crawls away
 
 AttackTokens: only a few enemies of a team strike at once (default 2); the rest circle until a token is free.
 include "khy/Combat.h"
@@ -2945,6 +2947,33 @@ include "khy/ui/Element.h"
 
 ```text
 Non-positive threshold or step falls back to the defaults (2000 and 1000).
+```
+
+## `engine/include/khy/Wounds.h`
+
+```text
+pragma once
+Vital points and wounds (task 186): what a hit does to the body beyond its health. A thrust into the neck or the head
+kills at once; an edge that has cut deep enough into a limb takes it off (and everything further out on it); a lost
+weapon arm drops the weapon and puts the fighter in pain; a lost leg puts it on the ground, crawling; the neck cut
+through kills. Plain bookkeeping over the hurt boxes' parts (khy/Hitboxes.h), no physics and no drawing: khy::Combatant
+keeps one (Combatant::setParts) and says what happened in each HitEvent; the game drops the weapon, plays the scream,
+hides the cut part and spawns it as a piece (task 177 draws the cut itself).
+
+  khy::HitboxSet set = khy::hitboxesFromBodyShape(khy::BodyShape::fit(model));
+  khy::applyZoneScales(set);
+  khy::applyWoundDefaults(set);          // the neck and the limbs can be cut off, the head and the neck are vital
+  combat.get(fighter).setParts(set);
+  ...
+  attack.cut = khy::StrikeCut::Edge;     // a sword's cut (a fist, a hammer or a blade's flat stays Blunt)
+  for (const khy::HitEvent& h : combat.step(dt))
+      if (h.severed) hidePart(h.target, h.part);
+
+Only edged hits cut and only points kill on a vital point, so a game that never sets a cut (fists, the presets) and
+never calls applyWoundDefaults plays as before.
+
+Credit: original (task 186, from Kees's direction of 2026-11-15 in research/souls-dungeon-tools.md section 5b; the
+rules are ours, no source).
 ```
 
 ## `engine/include/khy/ai/BehaviorTree.h`

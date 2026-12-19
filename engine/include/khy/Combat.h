@@ -1,6 +1,7 @@
 #pragma once
 
 #include "khy/Hitboxes.h"
+#include "khy/Wounds.h"
 
 #include <glm/glm.hpp>
 
@@ -128,6 +129,10 @@ struct AttackDesc {
     // a Recoil (sparks, a clang). A greatsword in a corridor; not a fist.
     bool wallRecoil = false;
     float recoilStun = 0.45f;
+    // Task 186: how it meets flesh. Blunt (fists, kicks, hammers) only hurts; an Edge cuts limbs off
+    // (BoneCapsule::severHealth); a Point kills on a vital point. Combatant::setStrikeCut overrides it per step (a
+    // wielded blade that lands flat is Blunt).
+    StrikeCut cut = StrikeCut::Blunt;
 
     // Presets for a person-sized fighter (the demos use these).
     static AttackDesc light();     // quick jab / slash
@@ -163,6 +168,11 @@ struct CombatStats {
     bool dodgeCancel = true;
     float dodgeChainAt = 0.6f;
     float knockdownTime = 2.2f;    // s on the ground before getting up
+    // Task 186, wounds: the weapon is in the left hand (losing that arm drops it); seconds held in pain after
+    // losing an arm; below this share of its health a fighter holds its wound (holdsWound()).
+    bool leftHanded = false;
+    float painTime = 2.5f;
+    float holdWoundBelow = 0.5f;
     float radius = 0.35f, height = 1.8f; // hurt capsule, from the feet up
     // Presets.
     static CombatStats fighter();  // a duellist
@@ -214,13 +224,22 @@ struct HitEvent {
     // Task 196: the attacker's strike quality when it landed (Combatant::setStrikeScale): 1 = the
     // edge, face or point the weapon strikes with; less = it landed wrong (a blade's flat).
     float strikeScale = 1.0f;
+    // Task 186, wounds (khy/Wounds.h): how the strike met the body, and what it did beyond the damage. `vital`: it
+    // killed at once on a vital point (a thrust into the neck, the neck cut through). `severed`: `part` came off
+    // with every part further out on `limb` (Combatant::wounds() lists them). `dropsWeapon`: the weapon arm came off.
+    // `pain`: an arm came off, the target is held in pain. `crawls`: a leg came off, the target is down for good and
+    // crawls (State::Crawling).
+    StrikeCut cut = StrikeCut::Blunt;
+    bool vital = false, severed = false, dropsWeapon = false, pain = false, crawls = false;
+    Limb limb = Limb::None;
 };
 
 // One fighter: its health, stamina, and which phase of an attack or defence it is in.
 class Combatant {
 public:
     // What a fighter is doing: idle, winding up, striking, recovering, stunned, dodging, knocked down or dead.
-    enum class State : uint8_t { Idle, Windup, Active, Recovery, Stunned, Dodging, Knockdown, Dead };
+    // Crawling (task 186): a leg was cut off; down for good, it can still be hit (finished off).
+    enum class State : uint8_t { Idle, Windup, Active, Recovery, Stunned, Dodging, Knockdown, Dead, Crawling };
 
     Combatant(CombatantId id, int team, const CombatStats& stats);
 
@@ -245,7 +264,15 @@ public:
     // Breakable parts: each capsule's BoneCapsule::breakHealth (0 = not
     // breakable). A clean hit on a part takes its damage (zone scale
     // included) from it; at 0 the HitEvent says partBroken, once.
+    // Also the parts' wounds (task 186): severHealth and vital (khy/Wounds.h).
     void setParts(const HitboxSet& set);
+    // Task 186: what is cut off, what each part took, whether it still holds its weapon. Hurt boxes of parts that
+    // are cut off are left out of setHurtBoxes.
+    const Wounds& wounds() const { return m_wounds; }
+    // True while alive, standing and below CombatStats::holdWoundBelow of its health: hold the wound (woundPart()).
+    bool holdsWound() const;
+    // The part it holds: the one that took the most damage (-1 = none known).
+    int woundPart() const { return m_wounds.worstPart(); }
     float partHealth(int part) const;  // 0 for a part that doesn't break
     // True once a breakable part's health is used up.
     bool partBroken(int part) const;
@@ -262,6 +289,13 @@ public:
     void setStrikeScale(float scale) { m_strikeScale = scale < 0.0f ? 0.0f : (scale > 2.0f ? 2.0f : scale); }
     // This step's strike scale (0 to 2).
     float strikeScale() const { return m_strikeScale; }
+    // Task 186: how the weapon meets flesh this step (a wielded blade: Edge while its edge leads, Point in a thrust,
+    // Blunt when it lands flat). Set every step; clearStrikeCut goes back to the attack's own AttackDesc::cut.
+    void setStrikeCut(StrikeCut cut) { m_cutNow = cut; m_hasCut = true; }
+    // Back to the attack's own cut.
+    void clearStrikeCut() { m_hasCut = false; }
+    // The cut a hit lands with now: setStrikeCut's, else the current attack's.
+    StrikeCut strikeCut() const { return m_hasCut ? m_cutNow : m_attack.cut; }
     // True when strike volumes are set.
     bool hasStrikeVolumes() const { return !m_volumes.empty(); }
     // The strike volumes set for this step (empty = the strike sphere is used).
@@ -269,7 +303,7 @@ public:
     // Where the same volumes were last step: the start of this step's sweep (equal to strikeVolumes() after a change of count).
     const std::vector<Capsule>& strikeVolumesBefore() const { return m_volumesBefore; }
 
-    // ---- actions (false = not now: busy, stunned, down or tired)
+    // ---- actions (false = not now: busy, stunned, down, tired, or its weapon arm cut off)
     bool attack(const AttackDesc& a);
     // Raises or lowers the guard (it holds only while idle).
     void setBlocking(bool on);
@@ -285,7 +319,7 @@ public:
     bool canFeint() const;
     // Starts a dodge for dodgeCost stamina; false when busy, still blocking or too tired.
     bool dodge();
-    // Back up early from a knockdown (e.g. once a ragdoll has settled).
+    // Back up early from a knockdown (e.g. once a ragdoll has settled). A fighter that lost a leg crawls instead.
     void getUp();
     // Everything back to full (a new round).
     void reset();
@@ -396,6 +430,9 @@ private:
     float m_hurtRadius = 0.0f;
     float m_strikeScale = 1.0f;
     std::vector<float> m_partHealth, m_partMax; // per capsule, 0 max = not breakable
+    Wounds m_wounds;
+    StrikeCut m_cutNow = StrikeCut::Blunt;
+    bool m_hasCut = false;
     std::vector<Capsule> m_volumes, m_volumesBefore;
 };
 

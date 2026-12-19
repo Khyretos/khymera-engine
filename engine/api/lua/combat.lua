@@ -37,11 +37,14 @@ function combat.block(id, on, side) end
 
 --- The model's body is fitted once (head, chest, belly, arms, legs: the duel's exact hitboxes) and
 --- every combat.step places the capsules on the bones as posed, so only a blade that touches the body
---- hits, and the hit says the zone. nil takes them off (the plain capsule again).
+--- hits, and the hit says the zone. nil takes them off (the plain capsule again). With wounds = true a blade's
+--- edge cuts the neck and the limbs off once it has cut deep enough, and a thrust into the head or the neck kills
+--- at once (docs/COMBAT.md "Vital points and wounds").
 ---@param id integer The fighter
 ---@param body integer|nil The fighter's model instance, or nil
+---@param options? table {wounds = false}
 ---@return integer boxes How many hurt boxes the body has (0 when cleared)
-function combat.body(id, body) end
+function combat.body(id, body, options) end
 
 --- Body contact (docs/KONTACT.md, "Body contact"): the body model is cut into a piece per bone; pieces joined at a
 --- joint ignore each other, the rest may touch and cannot pass. While the fighter holds a weapon with a style file
@@ -58,7 +61,7 @@ function combat.bodyContact(id, on, measureOnly) end
 --- The personality table is all optional numbers: sightRange, sightCone, hearRange, alertTime, attackRange, circleRadius,
 --- patrolSpeed, walkSpeed, runSpeed, aggression, reaction (seconds it needs to read a swing), accuracy (how often it reads
 --- the side right), parryChance, dodgeChance, woundedHealth, woundedTime, courage, fleeMorale, woundMorale, allyDeathMorale,
---- moraleRecovery, cowerTime. seed fixes its random choices. patrol is a list of Vecs it walks round while nothing is wrong.
+--- moraleRecovery, cowerTime, maimMorale (morale lost per limb cut off), crawlSpeed (m/s it crawls without a leg). seed fixes its random choices. patrol is a list of Vecs it walks round while nothing is wrong.
 --- Two sets of numbers make a grunt and a boss; reaction and accuracy are the difficulty.
 ---@param id integer The fighter
 ---@param personality? table The numbers; nil takes the mind away
@@ -135,8 +138,10 @@ function combat.getUp(id) end
 function combat.heldAdjust(id) end
 
 --- phase is how far through its state (0..1); speed is how fast it moves with its build and weapon (1 = average).
+--- Wounds: armed is false once its weapon arm was cut off; holdsWound is true below half its health (play the hold-wound
+--- pose on woundPart); limbsOff and partsOff list what was cut off.
 ---@param id integer The fighter
----@return table info {state = idle|windup|active|recovery|stunned|dodging|knockdown|dead, phase, move, step, from, health, maxHealth, stamina, maxStamina, poise, maxPoise, blocking, guard, canAttack, canFeint, held, weaponLifted, weaponKeptOut, hurtBoxes, windupLeft, alive, team, feet, facing, weapon, build, hand, speed}
+---@return table info {state = idle|windup|active|recovery|stunned|dodging|knockdown|dead|crawling, phase, move, step, from, health, maxHealth, stamina, maxStamina, poise, maxPoise, blocking, guard, canAttack, canFeint, held, weaponLifted, weaponKeptOut, hurtBoxes, armed, crawling, holdsWound, woundPart, limbsOff, partsOff, cut, windupLeft, alive, team, feet, facing, weapon, build, hand, speed}
 function combat.info(id) end
 
 --- Without on it toggles. The lock stays on its enemy until that enemy dies or is further than lockRange;
@@ -191,9 +196,12 @@ function combat.started(id) end
 --- outcome is hit, blocked, guard broken, parried, knockdown or killed. push is the velocity to give
 --- the target; returned the impulse a parry throws back at the attacker's weapon; wrongGuard says a
 --- block was held to the other side; hitStop is how long both should freeze. zone is the body part
---- the blade touched (head, chest, arm, leg...) when the target has a body (combat.body).
+--- the blade touched (head, chest, arm, leg...) when the target has a body (combat.body), part its name.
+--- Wounds (combat.body with wounds = true): cut is how the weapon met it (blunt, edge or point); vital says it
+--- killed at once on a vital point; severed that the part came off (limb names which); dropsWeapon that the weapon
+--- arm came off; pain that an arm came off (held in pain); crawls that a leg came off (down for good, crawling).
 ---@param dt number Seconds, 0 to 1
----@return table events {{attacker, target, outcome, damage, point, push, returned, attack, from, wrongGuard, hitStop, height, armored, zone}, ...}
+---@return table events {{attacker, target, outcome, damage, point, push, returned, attack, from, wrongGuard, hitStop, height, armored, zone, part, surface, strikeScale, cut, vital, severed, limb, dropsWeapon, pain, crawls}, ...}
 function combat.step(dt) end
 
 --- Only while the fighter is free: idle, in the recovery of a swing, or in the last part of a dodge. True when it
@@ -211,8 +219,9 @@ function combat.target(id) end
 
 --- It looks at target (default the nearest living enemy). Returns velocity (m/s on the ground: the game moves the body),
 --- facing (a Vec), mode ("patrol", "alert", "approach", "circle", "attack", "guard", "dodge", "retreat", "wounded",
---- "flee", "cower", "dead"), action ("light", "heavy", "guard", "dodge" or "" for what it did this step), wounded
---- (true on the frame it starts to hold its wound: play the scream) and target. Only the enemies holding a token swing.
+--- "flee", "cower", "dead", "crawl"), action ("light", "heavy", "guard", "dodge" or "" for what it did this step), wounded
+--- (true on the frame it starts to hold its wound or loses a limb: play the scream) and target. Only the enemies holding a
+--- token swing. A fighter that lost its weapon arm flees and does not come back; one that lost a leg crawls away.
 ---@param id integer The fighter (combat.brain first)
 ---@param dt number Seconds this frame (above 0, at most 1)
 ---@param target? integer The fighter to look at

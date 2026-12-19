@@ -154,6 +154,7 @@ add_executable(khy_tests
     test_weapon_form.cpp
     test_powered_ragdoll.cpp
     test_ragdoll_bumps.cpp # khy/RagdollBumps.h: bodies react to each other (task 176)
+    test_wounds.cpp # khy/Wounds.h: vital points and wounds (task 186)
     test_hitboxes.cpp
     test_hitbox_history.cpp
     test_sidekick.cpp

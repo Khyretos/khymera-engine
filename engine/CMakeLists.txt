@@ -265,6 +265,7 @@ set(ENGINE_SOURCES
     src/Climber.cpp
     src/HoldClimbPose.cpp
     src/Combat.cpp
+    src/Wounds.cpp
     src/CombatTargeting.cpp
     src/EnemyBrain.cpp
     src/Moveset.cpp
@@ -961,6 +962,7 @@ if(KHY_UNITY_BUILD)
         src/ScriptFelling.cpp
         src/VehicleFlex.cpp # task 200: private helpers (Tri, length2, smooth01...)
         src/RagdollBumps.cpp # task 176: private helpers (onSegment...)
+        src/Wounds.cpp # task 186: private helpers (lower, has, endsWith, sideOf)
     )
     set_source_files_properties(${KHY_UNITY_SKIP} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
     set_target_properties(khy_engine PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 16)

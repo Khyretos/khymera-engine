@@ -190,6 +190,8 @@ void readAttack(const nlohmann::json& j, AttackDesc& a) {
     a.unblockable = flag(j, "unblockable", a.unblockable);
     a.sweep = flag(j, "sweep", a.sweep);
     a.wallRecoil = flag(j, "wallRecoil", a.wallRecoil);
+    // Task 186: "blunt", "edge" or "point" (khy/Wounds.h); anything else keeps what it was.
+    if (StrikeCut cut = a.cut; strikeCutNamed(text(j, "cut", ""), cut)) a.cut = cut;
     auto window = [&](const char* key, AttackWindowKind kind) {
         auto it = j.find(key);
         if (it != j.end() && it->is_array() && it->size() == 2 && (*it)[0].is_number() && (*it)[1].is_number())

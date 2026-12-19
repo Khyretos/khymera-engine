@@ -49,8 +49,18 @@ const char* stateName(Combatant::State s) {
     case Combatant::State::Dodging: return "dodging";
     case Combatant::State::Knockdown: return "knockdown";
     case Combatant::State::Dead: return "dead";
+    case Combatant::State::Crawling: return "crawling";
     }
     return "?";
+}
+
+// Task 186: how a wielded weapon meets flesh now. A blade's edge cuts, a point (a thrust, a spear) stabs; a hammer's
+// face, a stick, or a blade landing flat or on its side is blunt.
+StrikeCut cutOfSurface(const std::string& surface, StrikeKind kind, bool round) {
+    if (round || kind == StrikeKind::Face) return StrikeCut::Blunt;
+    if (surface == "edge") return StrikeCut::Edge;
+    if (surface == "point") return StrikeCut::Point;
+    return StrikeCut::Blunt;
 }
 
 bool sideOf(const char* s, SwingFrom& out) {
@@ -756,7 +766,9 @@ void ScriptCombat::follow(Fighter& f, float dt) {
         }
         // Down (knocked down, dead, getting up): the grip goes loose and the weapon lies on the floor
         // beside the body, pointing away from it (the 202b run: a sword stood on its point by the body).
-        const bool down = c.state() == Combatant::State::Knockdown || c.state() == Combatant::State::Dead;
+        // Task 186: a fighter whose weapon arm was cut off, or that crawls, has dropped it too.
+        const bool down = c.state() == Combatant::State::Knockdown || c.state() == Combatant::State::Dead ||
+                          c.state() == Combatant::State::Crawling || !c.wounds().armed();
         f.down = std::clamp(f.down + (down ? 5.0f : -4.0f) * dt, 0.0f, 1.0f);
         if (f.down > 0.0f) {
             const glm::vec3 hand(held * glm::vec4(f.held.handle, 1.0f));
@@ -772,6 +784,7 @@ void ScriptCombat::follow(Fighter& f, float dt) {
         else models->attach(f.item, f.body, f.bone, f.inHand);
     }
     c.setStrikeScale(f.quality);
+    c.setStrikeCut(cutOfSurface(f.surface, f.combo->weapon().strike.kind, f.round));
     if (f.length > 0.0f) {
         // The blade from just past the hand to its tip, along the item's handle axis.
         const glm::vec3 p(held * glm::vec4(f.held.handle, 1.0f));
@@ -965,10 +978,12 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         return 0;
     });
 
-    // combat.body(id, instance) : the fighter's hurt boxes ride that body's bones (task 175b): the
+    // combat.body(id, instance [, {wounds = true}]) : the fighter's hurt boxes ride that body's bones (task 175b): the
     // per-part capsules the duel uses (khy::hitboxesFromBodyShape: head, torso, arms, hands, legs),
     // fitted to its skin once per model, placed every combat.step. A blade then hits what it touches
     // and the event says where (zone). combat.body(id, nil) goes back to the upright capsule.
+    // {wounds = true} (task 186, khy/Wounds.h): its neck and limbs can be cut off by a blade's edge and a thrust into
+    // its head or neck kills at once (khy::applyWoundDefaults).
     vm.registerFunction("combat", "body", [this](lua_State* L) {
         Fighter* f = fighter(L, 1, "combat.body");
         if (lua_isnoneornil(L, 2)) {
@@ -982,14 +997,23 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         const auto body = static_cast<uint32_t>(luaL_checkinteger(L, 2));
         const ModelData* rig = models->model(models->instanceModel(body));
         if (!rig) return luaL_error(L, "combat.body: %d is not a model instance", static_cast<int>(body));
-        std::shared_ptr<const HitboxSet>& set = m_bodies[rig];
+        bool wounds = false;
+        if (lua_istable(L, 3)) {
+            lua_getfield(L, 3, "wounds");
+            wounds = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+        }
+        std::shared_ptr<const HitboxSet>& set = (wounds ? m_woundBodies : m_bodies)[rig];
         if (!set) {
             HitboxSet s = hitboxesFromBodyShape(BodyShape::fit(*rig));
             applyZoneScales(s);
+            if (wounds) applyWoundDefaults(s);
             set = std::make_shared<const HitboxSet>(std::move(s));
         }
         if (set->empty()) return luaL_error(L, "combat.body: %d has no skinned body to fit hurt boxes to", static_cast<int>(body));
         f->hurtBody = body;
+        // A new set of parts starts its wounds afresh; the same set again (a body bound again) keeps them.
+        if (f->hitboxes != set) m_world.get(f->id).setParts(*set);
         f->hitboxes = set;
         placeHurtBoxes(*f);
         lua_pushinteger(L, static_cast<lua_Integer>(set->capsules.size()));
@@ -1302,7 +1326,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
     // combat.brain(id [, personality]) : gives the fighter an enemy mind (khy::enemy::Brain), or with nil takes it away. Every field of the
     // personality is optional (sightRange, sightCone, hearRange, alertTime, attackRange, circleRadius, patrolSpeed, walkSpeed, runSpeed,
     // aggression, reaction, accuracy, parryChance, dodgeChance, woundedHealth, woundedTime, courage, fleeMorale, woundMorale,
-    // allyDeathMorale, moraleRecovery, cowerTime); `seed` fixes its random choices; `patrol` is a list of Vecs it walks round.
+    // allyDeathMorale, moraleRecovery, cowerTime, maimMorale, crawlSpeed); `seed` fixes its random choices; `patrol` is a list of Vecs it walks round.
     vm.registerFunction("combat", "brain", [this](lua_State* L) {
         Fighter* f = fighter(L, 1, "combat.brain");
         if (lua_isnoneornil(L, 2)) {
@@ -1334,6 +1358,8 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         num("allyDeathMorale", p.allyDeathMorale, 0.0f, 1.0f);
         num("moraleRecovery", p.moraleRecovery, 0.0f, 1.0f);
         num("cowerTime", p.cowerTime, 0.0f, 60.0f);
+        num("maimMorale", p.maimMorale, 0.0f, 10.0f);
+        num("crawlSpeed", p.crawlSpeed, 0.0f, 3.0f);
         const auto seed = static_cast<uint32_t>(ScriptVM::fieldNumber(L, 2, "seed", static_cast<float>(f->id) + 1.0f));
         f->brain = std::make_unique<enemy::Brain>(p, seed);
         lua_getfield(L, 2, "patrol");
@@ -1388,6 +1414,9 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         s.healthFraction = c.healthFraction();
         s.alive = c.alive();
         s.busy = c.state() != Combatant::State::Idle;
+        s.limbsOff = c.wounds().limbsOff();
+        s.armed = c.wounds().armed();
+        s.crawling = c.state() == Combatant::State::Crawling;
         if (t && t->alive()) {
             s.hasTarget = true;
             s.targetFeet = t->feet();
@@ -1426,7 +1455,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             break;
         case A::None: break;
         }
-        if (d.mode == enemy::Mode::Flee || d.mode == enemy::Mode::Dead) c.setBlocking(false);
+        if (d.mode == enemy::Mode::Flee || d.mode == enemy::Mode::Dead || d.mode == enemy::Mode::Crawl) c.setBlocking(false);
         lua_createtable(L, 0, 6);
         ScriptVM::pushVec3(L, d.velocity);
         lua_setfield(L, -2, "velocity");
@@ -1491,6 +1520,33 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         setField(L, "weaponLifted", static_cast<float>(f->lifted)); // task 175b: frames the floor guard lifted its weapon
         setField(L, "weaponKeptOut", static_cast<float>(f->kept)); // task 175b: frames its blade was turned out of its own body
         setField(L, "hurtBoxes", static_cast<float>(c.hurtBoxes().size()));
+        // Task 186, wounds: whether it still holds its weapon, crawls, holds its wound (and which part), the limbs cut off.
+        {
+            const Wounds& w = c.wounds();
+            setBool(L, "armed", w.armed());
+            setBool(L, "crawling", c.state() == Combatant::State::Crawling);
+            setBool(L, "holdsWound", c.holdsWound());
+            const int wp = c.woundPart();
+            const bool named = f->hitboxes && wp >= 0 && static_cast<size_t>(wp) < f->hitboxes->capsules.size();
+            setField(L, "woundPart", named ? f->hitboxes->capsules[static_cast<size_t>(wp)].name.c_str() : "");
+            lua_createtable(L, 0, 0);
+            int n = 0;
+            for (Limb l : { Limb::Head, Limb::ArmLeft, Limb::ArmRight, Limb::LegLeft, Limb::LegRight }) {
+                if (!w.limbOff(l)) continue;
+                lua_pushstring(L, toString(l));
+                lua_rawseti(L, -2, ++n);
+            }
+            lua_setfield(L, -2, "limbsOff");
+            lua_createtable(L, 0, 0);
+            n = 0;
+            for (size_t i = 0; f->hitboxes && i < f->hitboxes->capsules.size(); ++i) {
+                if (!w.off(static_cast<int>(i))) continue;
+                lua_pushstring(L, f->hitboxes->capsules[i].name.c_str());
+                lua_rawseti(L, -2, ++n);
+            }
+            lua_setfield(L, -2, "partsOff");
+            setField(L, "cut", toString(c.strikeCut()));
+        }
         // Task 196, strike surfaces: what leads now and the frames it rolled to lead, landed wrong
         // (a blade's flat), was held out of a body it hit.
         setField(L, "surface", f->surface.c_str());
@@ -1710,7 +1766,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         lua_createtable(L, static_cast<int>(events.size()), 0);
         for (size_t i = 0; i < events.size(); ++i) {
             const HitEvent& e = events[i];
-            lua_createtable(L, 0, 13);
+            lua_createtable(L, 0, 24);
             setField(L, "attacker", static_cast<float>(e.attacker));
             setField(L, "target", static_cast<float>(e.target));
             setField(L, "outcome", toString(e.outcome));
@@ -1725,6 +1781,20 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             setField(L, "height", e.heightFraction);
             setBool(L, "armored", e.armored);
             setField(L, "zone", e.part >= 0 ? toString(e.zone) : ""); // task 175b: where it landed (combat.body); "" on the upright capsule
+            // Task 186, wounds: the part's name, how the weapon met it, and what it did beyond the damage.
+            {
+                auto tf = m_fighters.find(e.target);
+                const HitboxSet* parts = tf != m_fighters.end() ? tf->second.hitboxes.get() : nullptr;
+                const bool named = parts && e.part >= 0 && static_cast<size_t>(e.part) < parts->capsules.size();
+                setField(L, "part", named ? parts->capsules[static_cast<size_t>(e.part)].name.c_str() : "");
+            }
+            setField(L, "cut", toString(e.cut));
+            setBool(L, "vital", e.vital);
+            setBool(L, "severed", e.severed);
+            setField(L, "limb", toString(e.limb));
+            setBool(L, "dropsWeapon", e.dropsWeapon);
+            setBool(L, "pain", e.pain);
+            setBool(L, "crawls", e.crawls);
             // Task 196: what of the weapon landed ("edge", "face", "point"; "flat" / "side" = the wrong way, softer)
             // and its share of the damage for that.
             {

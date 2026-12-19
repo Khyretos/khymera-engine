@@ -160,7 +160,7 @@ functions:
     The personality table is all optional numbers: sightRange, sightCone, hearRange, alertTime, attackRange, circleRadius,
     patrolSpeed, walkSpeed, runSpeed, aggression, reaction (seconds it needs to read a swing), accuracy (how often it reads
     the side right), parryChance, dodgeChance, woundedHealth, woundedTime, courage, fleeMorale, woundMorale, allyDeathMorale,
-    moraleRecovery, cowerTime. seed fixes its random choices. patrol is a list of Vecs it walks round while nothing is wrong.
+    moraleRecovery, cowerTime, maimMorale (morale lost per limb cut off), crawlSpeed (m/s it crawls without a leg). seed fixes its random choices. patrol is a list of Vecs it walks round while nothing is wrong.
     Two sets of numbers make a grunt and a boss; reaction and accuracy are the difficulty.
   params:
   - {name: id, type: integer, doc: "The fighter"}
@@ -181,8 +181,9 @@ functions:
   doc: |
     It looks at target (default the nearest living enemy). Returns velocity (m/s on the ground: the game moves the body),
     facing (a Vec), mode ("patrol", "alert", "approach", "circle", "attack", "guard", "dodge", "retreat", "wounded",
-    "flee", "cower", "dead"), action ("light", "heavy", "guard", "dodge" or "" for what it did this step), wounded
-    (true on the frame it starts to hold its wound: play the scream) and target. Only the enemies holding a token swing.
+    "flee", "cower", "dead", "crawl"), action ("light", "heavy", "guard", "dodge" or "" for what it did this step), wounded
+    (true on the frame it starts to hold its wound or loses a limb: play the scream) and target. Only the enemies holding a
+    token swing. A fighter that lost its weapon arm flees and does not come back; one that lost a leg crawls away.
   params:
   - {name: id, type: integer, doc: "The fighter (combat.brain first)"}
   - {name: dt, type: number, doc: "Seconds this frame (above 0, at most 1)"}
@@ -220,10 +221,13 @@ functions:
   doc: |
     The model's body is fitted once (head, chest, belly, arms, legs: the duel's exact hitboxes) and
     every combat.step places the capsules on the bones as posed, so only a blade that touches the body
-    hits, and the hit says the zone. nil takes them off (the plain capsule again).
+    hits, and the hit says the zone. nil takes them off (the plain capsule again). With wounds = true a blade's
+    edge cuts the neck and the limbs off once it has cut deep enough, and a thrust into the head or the neck kills
+    at once (docs/COMBAT.md "Vital points and wounds").
   params:
   - {name: id, type: integer, doc: "The fighter"}
   - {name: body, type: integer|nil, doc: "The fighter's model instance, or nil"}
+  - {name: options, type: table, optional: true, doc: "{wounds = false}"}
   returns: [{name: boxes, type: integer, doc: "How many hurt boxes the body has (0 when cleared)"}]
   errors: ["not a fighter", "not a model instance"]
 - name: wield
@@ -266,9 +270,12 @@ functions:
   example: player.holdAdjust(combat.heldAdjust(me))
 - name: info
   tip: A fighter's state, move, bars and guard.
-  doc: phase is how far through its state (0..1); speed is how fast it moves with its build and weapon (1 = average).
+  doc: |
+    phase is how far through its state (0..1); speed is how fast it moves with its build and weapon (1 = average).
+    Wounds: armed is false once its weapon arm was cut off; holdsWound is true below half its health (play the hold-wound
+    pose on woundPart); limbsOff and partsOff list what was cut off.
   params: [{name: id, type: integer, doc: "The fighter"}]
-  returns: [{name: info, type: table, doc: "{state = idle|windup|active|recovery|stunned|dodging|knockdown|dead, phase, move, step, from, health, maxHealth, stamina, maxStamina, poise, maxPoise, blocking, guard, canAttack, canFeint, held, weaponLifted, weaponKeptOut, hurtBoxes, windupLeft, alive, team, feet, facing, weapon, build, hand, speed}"}]
+  returns: [{name: info, type: table, doc: "{state = idle|windup|active|recovery|stunned|dodging|knockdown|dead|crawling, phase, move, step, from, health, maxHealth, stamina, maxStamina, poise, maxPoise, blocking, guard, canAttack, canFeint, held, weaponLifted, weaponKeptOut, hurtBoxes, armed, crawling, holdsWound, woundPart, limbsOff, partsOff, cut, windupLeft, alive, team, feet, facing, weapon, build, hand, speed}"}]
   errors: ["not a fighter"]
 - name: started
   tip: The move that began in the last combat.step, to play its clip.
@@ -370,9 +377,12 @@ functions:
     outcome is hit, blocked, guard broken, parried, knockdown or killed. push is the velocity to give
     the target; returned the impulse a parry throws back at the attacker's weapon; wrongGuard says a
     block was held to the other side; hitStop is how long both should freeze. zone is the body part
-    the blade touched (head, chest, arm, leg...) when the target has a body (combat.body).
+    the blade touched (head, chest, arm, leg...) when the target has a body (combat.body), part its name.
+    Wounds (combat.body with wounds = true): cut is how the weapon met it (blunt, edge or point); vital says it
+    killed at once on a vital point; severed that the part came off (limb names which); dropsWeapon that the weapon
+    arm came off; pain that an arm came off (held in pain); crawls that a leg came off (down for good, crawling).
   params: [{name: dt, type: number, doc: "Seconds, 0 to 1"}]
-  returns: [{name: events, type: table, doc: "{{attacker, target, outcome, damage, point, push, returned, attack, from, wrongGuard, hitStop, height, armored, zone}, ...}"}]
+  returns: [{name: events, type: table, doc: "{{attacker, target, outcome, damage, point, push, returned, attack, from, wrongGuard, hitStop, height, armored, zone, part, surface, strikeScale, cut, vital, severed, limb, dropsWeapon, pain, crawls}, ...}"}]
   errors: ["dt outside 0 to 1"]
   example: |
     for _, e in ipairs(combat.step(dt)) do

@@ -66,6 +66,10 @@ struct BoneCapsule {
     // A part that breaks (a horn, a tail, a claw): the damage it takes
     // before it does. 0 = it doesn't. Combatant::setParts tracks it.
     float breakHealth = 0.0f;
+    // Task 186, wounds (khy/Wounds.h): the damage from edged hits before the part is cut off (with every part further
+    // out on its limb); 0 = never. And a vital point (the neck, the head): a thrust into it kills at once.
+    float severHealth = 0.0f;
+    bool vital = false;
     // Not hit at all (a tail that was cut off): placeHitboxes skips it,
     // the other parts keep their numbers.
     bool off = false;

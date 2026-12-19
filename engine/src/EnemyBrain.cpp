@@ -36,6 +36,7 @@ const char* modeName(Mode m) {
     case Mode::Flee: return "flee";
     case Mode::Cower: return "cower";
     case Mode::Dead: return "dead";
+    case Mode::Crawl: return "crawl";
     }
     return "?";
 }
@@ -89,6 +90,10 @@ Decision Brain::think(const Senses& s, float dt, AttackTokens* tokens, Combatant
     m_lastHealth = s.healthFraction;
     if (s.alliesDeadNearby > m_alliesDead) m_morale -= static_cast<float>(s.alliesDeadNearby - m_alliesDead) * m_p.allyDeathMorale;
     m_alliesDead = s.alliesDeadNearby;
+    // A limb cut off (task 186) takes its heart too, and it screams.
+    const bool maimed = s.limbsOff > m_limbsOff;
+    if (maimed) m_morale -= static_cast<float>(s.limbsOff - m_limbsOff) * m_p.maimMorale;
+    m_limbsOff = s.limbsOff;
     m_morale = std::clamp(m_morale + m_p.moraleRecovery * dt, 0.0f, std::max(m_p.courage, 0.0f));
     if (m_morale < 0.0f) m_morale = 0.0f;
 
@@ -98,9 +103,30 @@ Decision Brain::think(const Senses& s, float dt, AttackTokens* tokens, Combatant
     const bool inFront = glm::dot(d.face, toward) > std::cos(glm::radians(m_p.sightCone * 0.5f));
     const bool noticed = s.hasTarget && (dist <= m_p.hearRange || (dist <= m_p.sightRange && inFront));
 
-    // What it does when it is hurt or has lost heart comes before everything but dying.
+    // Without a leg it drags itself away from its target, whatever else it wanted (task 186).
+    if (s.crawling) {
+        release();
+        if (m_mode != Mode::Crawl) enter(Mode::Crawl);
+        d.mode = Mode::Crawl;
+        d.wounded = maimed;
+        if (s.hasTarget) {
+            d.face = -toward;
+            d.velocity = -toward * m_p.crawlSpeed;
+        }
+        return d;
+    }
+
+    // What it does when it is hurt or has lost heart comes before everything but dying. Without its weapon (its
+    // weapon arm cut off) it has no heart for a fight at all.
+    const bool lostHeart = m_morale < m_p.fleeMorale || !s.armed;
     const bool fighting = m_mode != Mode::Patrol && m_mode != Mode::Alert && m_mode != Mode::Flee && m_mode != Mode::Cower && m_mode != Mode::Wounded;
-    if (s.hasTarget && m_mode != Mode::Flee && m_mode != Mode::Cower && m_morale < m_p.fleeMorale && m_mode != Mode::Wounded) {
+    if (maimed) {
+        // A limb came off: it holds the stump and screams first, then flees or backs off (Wounded below).
+        release();
+        m_woundedDone = true;
+        enter(Mode::Wounded);
+        d.wounded = true;
+    } else if (s.hasTarget && m_mode != Mode::Flee && m_mode != Mode::Cower && lostHeart && m_mode != Mode::Wounded) {
         release();
         enter(Mode::Flee);
     } else if (fighting && !m_woundedDone && s.healthFraction < m_p.woundedHealth && !s.busy) {
@@ -285,7 +311,7 @@ Decision Brain::think(const Senses& s, float dt, AttackTokens* tokens, Combatant
     case Mode::Wounded:
         // It holds the wound and stands still, hurt, facing what hurt it.
         if (m_time >= m_p.woundedTime) {
-            if (m_morale < m_p.fleeMorale) enter(Mode::Flee);
+            if (lostHeart) enter(Mode::Flee);
             else enter(Mode::Retreat);
         }
         break;
@@ -301,9 +327,13 @@ Decision Brain::think(const Senses& s, float dt, AttackTokens* tokens, Combatant
     }
     case Mode::Cower:
         d.velocity = glm::vec3(0.0f);
-        if (m_time >= m_p.cowerTime && m_morale >= m_p.fleeMorale + 0.1f) enter(s.hasTarget && noticed ? Mode::Alert : Mode::Patrol);
+        if (s.armed && m_time >= m_p.cowerTime && m_morale >= m_p.fleeMorale + 0.1f) enter(s.hasTarget && noticed ? Mode::Alert : Mode::Patrol);
         break;
     case Mode::Dead: break;
+    case Mode::Crawl:
+        // Crawling no more (a new round put the leg back): it starts over.
+        enter(Mode::Patrol);
+        break;
     }
     d.mode = m_mode;
     return d;

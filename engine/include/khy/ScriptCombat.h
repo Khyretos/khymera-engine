@@ -252,6 +252,7 @@ private:
     std::map<std::string, Weapon> m_weapons;
     std::map<std::string, std::shared_ptr<WeaponFormData>> m_forms; // style files by name, read once (the editor changes them in place)
     std::map<const ModelData*, std::shared_ptr<const HitboxSet>> m_bodies; // hurt boxes per body model, fitted once
+    std::map<const ModelData*, std::shared_ptr<const HitboxSet>> m_woundBodies; // the same with wounds (combat.body {wounds = true})
     std::vector<std::filesystem::path> m_folders;
     std::function<ModelModule*()> m_models;
     GrabLookup m_grab;

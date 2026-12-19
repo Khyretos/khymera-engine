@@ -375,6 +375,35 @@ touch. The `RagdollBump(body, by, r)` hook says so (`r.reaction`,
 `r.part`, `r.push`) for damage and sound; `ragdoll.add(body, {bump =
 false})` keeps a body out of it; `KHY_RAGDOLL_BUMPS=1` logs each.
 
+## Vital points and wounds (task 186)
+
+A hit can do more than take health. `khy/Wounds.h` keeps, per fighter, which parts are cut off and what each part took;
+`Combatant::setParts` reads the parts and every clean hit goes through it.
+
+- **How the weapon meets flesh.** `AttackDesc::cut` is `Blunt` (fists, kicks, hammers: they only hurt), `Edge` (a sword's
+  cut) or `Point` (a thrust). A wielded weapon in Lua sets it every step from what leads (task 196): its edge, its point in
+  a thrust, or blunt when a blade lands flat. Combo files may say `"cut": "edge"` per move or in `defaults`.
+- **Vital points.** A capsule with `vital` (the head and the neck) dies at once from a `Point`: a thrust into the neck or
+  the head kills whatever health is left (`HitEvent::vital`). Zone scales (a head hit hurts 1.5x) still apply to every hit.
+- **Cut off.** A capsule with `severHealth` comes off once edged hits have taken that much from it, with every part
+  further out on the same limb (an upper arm takes the forearm and the hand). Cut-off parts are no longer hit.
+  `HitEvent::severed`, `part` and `limb` say what; `Combatant::wounds()` lists them.
+  - The neck cut through takes the head: dead (`vital`).
+  - The weapon arm (`CombatStats::leftHanded` picks which) drops the weapon (`dropsWeapon`); the fighter cannot attack
+    again. Either arm puts it in pain for `painTime` (2.5 s; `pain`), through super armour too: scream, hold the stump.
+  - A leg: down (`Knockdown`) and it never stands again: `State::Crawling` (`crawls`). A crawler can still be hit.
+- **Holds the wound.** `Combatant::holdsWound()` is true below `holdWoundBelow` (half) of its health while it stands, and
+  `woundPart()` is the part that took the most: put the hand there (the devlog's case).
+- **Enemy AI.** A limb cut off makes the mind scream and hold the stump at once (`wounded`) and costs `maimMorale` heart;
+  without its weapon it flees and does not come back; without a leg it crawls away (`crawl`, `crawlSpeed`).
+
+`applyWoundDefaults(set)` gives a person's capsules (by name, `limbOf`: neck, upper arm, forearm, hand, thigh, calf, foot,
+left and right) their sever health (neck 45, upper arm 40, forearm 30, hand 20, thigh 60, calf 45, foot 30) and makes the
+head and the neck vital. In Lua: `combat.body(id, body, {wounds = true})`; the hit events carry `part`, `cut`, `vital`,
+`severed`, `limb`, `dropsWeapon`, `pain` and `crawls`, and `combat.info` `armed`, `crawling`, `holdsWound`, `woundPart`,
+`limbsOff` and `partsOff`. Without `wounds` (and with blunt attacks) nothing changes. Drawing the cut (hiding the part,
+a loose piece, the cap) is task 177's.
+
 ## Around it
 
 - Animation: pick the clip from `Combatant::state()` and `currentAttack()`;
