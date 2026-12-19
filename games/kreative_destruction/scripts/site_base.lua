@@ -168,11 +168,16 @@ end
 local function sayBoard()
   local title, text = signText()
   if not boardSign and sign and sign.add then
-    -- (BUILD r2 16 Dec: over the board's top it sat high on the screen, under the mission card at the top right: now at
-    -- the board's lower third and read from 3 m; KHY_OPTION_BOARD_SIGN=old: over the top, 4 m)
-    local old = khy.option("board_sign") == "old"
-    local at = old and bc + Vec(0, (Bd.y1 - Bd.y0) / 2 + 0.25, 0.1) or bc + Vec(0, -(Bd.y1 - Bd.y0) / 6, 0.15)
-    boardSign = sign.add { pos = toWorld(at), title = title, text = text, reach = old and 4 or 3 }
+    -- (BUILD r2 16 Dec: over the board's top it sat high on the screen, under the mission card at the top right. r8 16 Dec:
+    -- at the board's lower third it was faint: there it lies over your own body on the screen (the base is 2.9 m wide,
+    -- the camera close behind you), and a sign over the body fades to 0.15 (WorldSigns bodyAlpha); read from 3 m it also
+    -- faded from 2.1 m. Now overBody (stays full over you) and read from 5 m. KHY_OPTION_BOARD_SIGN=old: over the top,
+    -- 4 m; =third: the lower third, 3 m, fading over you, as before)
+    local how = khy.option("board_sign")
+    local at, reach, over = bc + Vec(0, -(Bd.y1 - Bd.y0) / 6, 0.15), 5, true
+    if how == "old" then at, reach, over = bc + Vec(0, (Bd.y1 - Bd.y0) / 2 + 0.25, 0.1), 4, false
+    elseif how == "third" then reach, over = 3, false end
+    boardSign = sign.add { pos = toWorld(at), title = title, text = text, reach = reach, overBody = over }
   elseif boardSign then
     sign.text(boardSign, title, text)
   end

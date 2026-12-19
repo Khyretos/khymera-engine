@@ -1,5 +1,5 @@
 -- board_sign.lua: the tool board's sign in the base ("On you: belt 0/4 ..."; BUILD r2 16 Dec: it lay under the mission
--- card; chunk E moved it to the board's lower third, read from 3 m, KHY_OPTION_BOARD_SIGN=old: over the top, 4 m).
+-- card; chunk E moved it to the board's lower third, faint over your body; now overBody, read from 5 m. KHY_OPTION_BOARD_SIGN=old/third).
 -- --frames 200. You are put 2 m in front of the board, facing it; a shot at f150 (KHY_SHOTS=@150).
 -- TEST line: where the board is, where you stand, how far.
 local f = 0
@@ -39,6 +39,6 @@ hook.Add("Think", "zz_boardsign", function()
   if f == 140 then
     local me = player.position()
     print(("TEST board at %.1f %.1f %.1f, you at %.1f %.1f %.1f, %.1f m (board sign %s)"):format(b.x, b.y, b.z, me.x, me.y, me.z,
-      (Vec(b.x - me.x, 0, b.z - me.z)):length(), khy.option("board_sign") == "old" and "old" or "new"))
+      (Vec(b.x - me.x, 0, b.z - me.z)):length(), khy.option("board_sign") or "overBody"))
   end
 end)

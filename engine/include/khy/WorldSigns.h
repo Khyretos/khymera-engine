@@ -39,6 +39,9 @@ public:
         /// "" a box; "bare" no box, a big shadowed glyph/title (CB G591: a skull over an enemy); "bubble" a speech
         /// bubble with a pointer down to whoever speaks (CB G558, G571)
         std::string style{}; // (the {} of these three: aggregate inits that stop at reach stay warning-free)
+        /// true: stays full over the player's own body on the screen (KD's tool board, read while you stand at it in a
+        /// small room where your body fills the screen); false: fades to 0.15 there (bodyAlpha), so it never hides you
+        bool overBody{};
     };
     // A sign placed on the screen this frame.
     struct Placed {

@@ -215,7 +215,7 @@ void WorldSigns::show(UiModule& ui, const Camera& camera) {
         const float y = p.anchor.y - origin.y;
         const float band = m_clearTop * frame.y, height = e.height() * p.scale;
         float alpha = p.alpha * bandAlpha(y, height, band);
-        if (bodyMax.x > bodyMin.x) alpha *= bodyAlpha(glm::vec2(x - half, y - height), glm::vec2(x + half, y), bodyMin, bodyMax);
+        if (!s.overBody && bodyMax.x > bodyMin.x) alpha *= bodyAlpha(glm::vec2(x - half, y - height), glm::vec2(x + half, y), bodyMin, bodyMax);
         std::snprintf(buf, sizeof(buf), "%.1fpx", double(y));
         e.setProperty("top", buf);
         std::snprintf(buf, sizeof(buf), "translate(-50%%, -100%%) scale(%.3f)", double(p.scale));
