@@ -1501,12 +1501,16 @@ void EditorModule::buildOutline(std::vector<Item>& out, size_t* modelsAt) const 
         rb->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
         // By id, not the search tree's order: that changes when anything moves, so rows jumped and numbers changed.
         std::sort(boxes.begin(), boxes.end(), [](const RigidWorld::BodyBox& a, const RigidWorld::BodyBox& c) { return a.id < c.id; });
-        size_t n = 0; // counted from 1, not the physics library's own body number (8388608 means nothing to a person)
         for (const RigidWorld::BodyBox& b : boxes) {
             const char* m = b.motion == RigidWorld::Motion::Static ? "static" : b.motion == RigidWorld::Motion::Kinematic ? "kinematic" : "dynamic";
             // What it is made of too when the game says (task 220): "Body 12 (static, steel)".
             const std::string made = MaterialLibrary::shared().madeOf(b.id);
-            ++n; // a deleted one keeps its number, so the others don't change theirs
+            // Counted from 1, not the physics library's own body number (8388608 means nothing to a person), and kept:
+            // a body's number is given once, when it is first listed, so a deleted one (out of the world, so not in
+            // `boxes`) leaves a gap and the others keep theirs (usability log 19 Dec row 39: Invisible wall 3 became 2).
+            auto [numbered, fresh] = m_bodyNumber.try_emplace(b.id, 0u);
+            if (fresh) numbered->second = ++m_bodyNumberLast;
+            const uint32_t n = numbered->second;
             if (auto* scripts = app.getModule<ScriptModule>(); scripts && scripts->bodyTakenOut(b.id)) continue;
             std::string name = "Body " + std::to_string(n) + " (" + m + (made.empty() ? "" : ", " + made) + ")";
             if (auto* scripts = app.getModule<ScriptModule>()) {

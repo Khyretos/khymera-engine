@@ -316,9 +316,12 @@ uint32_t EditorModule::placeAsset(const std::string& assetIn, const glm::vec3& a
         log::get(name())->warn("{}", m_builderNote);
         return 0;
     }
-    // Its bottom on the spot, not its origin (a crate's origin may be its middle).
+    // Its bottom on the spot, not its origin (a crate's origin may be its middle). A flat piece (a road tile, a
+    // pavement slab, a decal-like plane: under 15 cm high) sits 2 cm over it, or it is drawn in the same plane as the
+    // surface it lands on and flickers or vanishes (editor usability log 19 Dec row 14: a road tile on the road's box).
     if (glm::vec3 lo, hi; models->instanceBounds(inst, lo, hi)) {
-        p.position.y += at.y - lo.y;
+        const bool flat = hi.y - lo.y < 0.15f && std::max(hi.x - lo.x, hi.z - lo.z) > 0.3f;
+        p.position.y += at.y - lo.y + (flat ? 0.02f : 0.0f);
         applyPlacement(key, p);
     }
     // Undo puts back what was picked before; redo picks the model again (Kees 2026-11-24: Ctrl+Z after an edit lost the pick).
@@ -334,6 +337,12 @@ uint32_t EditorModule::placeAsset(const std::string& assetIn, const glm::vec3& a
                           if (const uint32_t again = s->addEditorModel(key, asset, p)) pickModelItem(again);
                   } });
     pickModelItem(inst);
+    // Where it went, in words, and the picked box shows it (a new piece on a busy street is easy to miss).
+    char where[160];
+    std::snprintf(where, sizeof where, "Placed %s at %.2f, %.2f, %.2f (picked: W moves it, Ctrl+Z takes it back).", (addName.empty() ? asset : addName).c_str(),
+                  double(p.position.x), double(p.position.y), double(p.position.z));
+    m_status = where;
+    m_statusUntil = float(gui::time()) + 6.0f;
     return inst;
 }
 
@@ -1487,11 +1496,22 @@ void EditorModule::blueprintPanes() {
                         }
                     }
                     if (best) {
+                        // A breakable's piece is no row of its own: its breakable's row is picked (usability log 19 Dec
+                        // row 48: a click on the house furniture's green boxes picked nothing).
+                        const ScriptModule* planScripts = bestKind == Kind::Body ? m_app->getModule<ScriptModule>() : nullptr;
+                        const uint32_t ofBreakable = planScripts ? planScripts->bodyBreakable(best) : 0;
+                        bool found = false;
                         for (const Item& it : frameItems())
-                            if (it.kind == bestKind && it.id == best) {
+                            if ((it.kind == bestKind && it.id == best) || (ofBreakable != 0 && it.kind == Kind::Soft && breakableObject(it.id) == ofBreakable)) {
                                 m_selected = it;
                                 m_hasSelection = true;
+                                found = true;
+                                break;
                             }
+                        if (!found) {
+                            m_status = "That box has no row to pick (a body the game keeps to itself).";
+                            m_statusUntil = float(gui::time()) + 4.0f;
+                        }
                     } else {
                         m_hasSelection = false;
                     }

@@ -36,6 +36,7 @@
 #include <set>
 #include <span>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 
@@ -1200,6 +1201,8 @@ private:
     static bool kindHasEye(Item::Kind kind);
     static bool kindHasLock(Item::Kind kind);
     std::set<std::pair<int, uint32_t>> m_editorLocked, m_editorHidden; // (kind, id)
+    mutable std::unordered_map<uint32_t, uint32_t> m_bodyNumber; // a body's row number ("Body 7"), given once (buildOutline)
+    mutable uint32_t m_bodyNumberLast = 0;                       // the last number given
     void paintGaps();
     // G284 (Kees 4 Dec: every panel went black, only the side bar left): logs the editor's state once when no panel but the
     // side bar has drawn for two seconds, so the fault can be read if it comes back.
