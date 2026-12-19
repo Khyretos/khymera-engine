@@ -28,6 +28,8 @@ struct FellingWood {
     float strength = 4.0e7f;    // Pa: what its fibres hold in bending before they tear (green wood, about 40 MPa)
     float density = 600.0f;     // kg/m^3
     float crownShare = 0.3f;    // the crown's (branches and leaves) mass as a share of the trunk's
+    float branchSnap = 4.0f;    // m/s a branch's speed must drop by in one step (the crown landing) for it to snap off
+    float debrisFade = 6.0f;    // s a piece of the last class (debris) lies before it fades away
     float hingeSnap = 40.0f;    // degrees the top tips over on its hinge before the hinge tears and it falls free
 };
 // A class of piece (a log, a block...): the least a piece must be to be one. A piece's sides are its box's, any order.
@@ -86,6 +88,7 @@ struct ChopResult {
     float depth = 0.0f;    // m: its side's cut now
     float share = 1.0f;    // of the cross-section left
     bool falls = false;    // this chop was the one it falls on
+    bool bucked = false;   // this chop cut a lying log through (step 2: bucking)
 };
 // The cross-section left at the notch, and what holds against what.
 struct TreeSection {
@@ -150,5 +153,50 @@ struct FellingCut {
 };
 // Cuts `tree` (model space) where `felling` notched it: the stump, the top and their pieces' classes.
 FellingCut cutTree(const ModelData& tree, const TreeFelling& felling, const WoodPieces& pieces);
+
+// Step 2 (task 180): what becomes of the top once it is down. Model space as the tree's: the trunk up +Y from its base,
+// so a piece lying in the world is its body's transform of these points.
+
+// The top's crown taken apart into branches, the same model's own triangles: its trunk's (parts marked
+// FoliagePart::Trunk; with none so marked, triangles within twice the trunk's radius of its middle) and the fresh wood
+// stay in `log`; the rest go by `band` m of height and `sectors` ways round the trunk, each group a branch (with its
+// leaves). A branch's wood is taken as 1.5% of its box (twigs and leaves are mostly air); its class from `pieces`.
+struct BranchSplit {
+    ModelData log;
+    std::vector<ModelData> branches;
+    std::vector<glm::vec3> centres;    // each branch's middle (model space)
+    std::vector<float> volumes;        // m^3 of wood
+    std::vector<std::string> classes;  // from `pieces`
+};
+// Takes the top's crown apart (as above), `band` m by `sectors` ways.
+BranchSplit splitBranches(const ModelData& top, const Trunk& trunk, const WoodPieces& pieces, float band = 1.5f, int sectors = 4);
+
+// A model of `a`'s meshes and `b`'s (the same materials: two parts of one model, as a log and the branches that
+// stayed on it).
+ModelData joinPieces(const ModelData& a, const ModelData& b);
+
+// A log (the trunk from `from` to `to` m above its base) bucked across `at` m up: the same triangles below and above,
+// each closed with a face of fresh wood on the trunk's circle there. Not `ok` when `at` is not inside the log (5 cm in
+// from each end at least).
+struct BuckCut {
+    bool ok = false;
+    ModelData lower, upper;
+    float lowerVolume = 0.0f, upperVolume = 0.0f; // m^3 of wood
+    std::string lowerClass, upperClass;
+};
+// Bucks the log `from`..`to` across `at` (as above).
+BuckCut buckLog(const ModelData& log, const Trunk& trunk, float from, float to, float at, const WoodPieces& pieces);
+
+// A cut across a lying log, chop by chop: where it is (m above the trunk's base) and the cross-section it took.
+struct LogKerf {
+    float at = -1.0f;  // -1: none yet
+    float area = 0.0f; // m^2
+};
+// A chop at `local` (model space) by a blade along `blade` with `energy` J on a log from `from` to `to`: the share of the
+// swing across the grain (across +Y) cuts energy x share / toughness of its cross-section. A chop farther along the log
+// than the kerf's reach (the larger of 12 cm and the radius there) starts a new kerf there. Off the log (past its ends,
+// or farther from its middle than its radius and 15 cm): no cut. Returns what it did (`bucked` once the kerf is through).
+ChopResult chopLog(LogKerf& kerf, const Trunk& trunk, float from, float to, const glm::vec3& local, const glm::vec3& blade, float energy,
+                   const FellingWood& wood);
 
 } // namespace khy

@@ -61,6 +61,13 @@
   args:
     - {name: id, type: Handle, doc: "The tree"}
     - {name: t, type: table, doc: "{standing, chops, cut_height, top_class, stump_class, top_volume, stump_volume, top, stump, ...}"}
+- name: TreeLand
+  side: both
+  tip: A felled tree's top hit the ground; its branches that stopped hardest snapped off.
+  doc: "felling.* (task 180 step 2): t.pieces lists the log and the snapped branches ({inst, log, class, volume, from, to}); chops now buck the log. Play the crash, spawn leaves."
+  args:
+    - {name: id, type: Handle, doc: "The tree"}
+    - {name: t, type: table, doc: "As felling.get gives it, with landed = true and pieces"}
 - name: RagdollBump
   side: both
   tip: A ragdoll knocked or flung into another body passed the blow on.

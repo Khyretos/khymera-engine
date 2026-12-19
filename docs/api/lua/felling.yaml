@@ -8,6 +8,8 @@ doc: |
   stump below the notch's floor and a top with the notch's wedges cut out, faces of fresh wood on the cuts. Once the
   wood left can't hold the tree's weight (its fibres' strength against the weight's turn), the top tips over on a
   hinge at that wood, towards where the weight is, until the hinge tears and it falls free; the TreeFall hook says so.
+  When its crown hits the ground hard, the branches that stopped hardest snap off as pieces of their own and the rest
+  stays on the log (the TreeLand hook); chops then buck the log into pieces. Debris fades after a few seconds.
   Each piece is named by its volume from assets/materials/wood.pieces.json (the game's materials/ folder first): log,
   block, plank, splinter or debris. The tree's own collider, if the game gave it one, is the game's to remove.
 page: docs/BREAKABLES.md
@@ -33,14 +35,16 @@ functions:
   doc: |
     A chop more than the notch's reach above or below it (the larger of 12 cm and the trunk's radius) doesn't cut;
     neither does one under 2 cm up or over 60% of the tree's height. A 60 J swing takes about 25 cm^2 of the trunk's
-    cross-section across the grain; a 30 cm trunk falls after about 25 such chops from one side.
+    cross-section across the grain; a 30 cm trunk falls after about 25 such chops from one side. Once the tree is down
+    (TreeLand), a chop on one of its logs cuts across it (the same energy over toughness) and, through, bucks it in two:
+    bucked is true and felling.get lists the two logs.
   params:
   - {name: id, type: integer, doc: "The tree"}
   - {name: pos, type: Vec, doc: "Where the blade hit (world)"}
   - {name: dir, type: Vec, doc: "The way the blade was moving"}
   - {name: energy, type: number, doc: "J the swing brought"}
   returns:
-  - {name: r, type: table, doc: "{cut, removed (m^2), depth (m, that side's cut), share (of the cross-section left), falls}"}
+  - {name: r, type: table, doc: "{cut, removed (m^2), depth (m, that side's cut), share (of the cross-section left), falls, bucked}"}
   example: local r = felling.chop(tree, hit.pos, swing, 60)
 - name: get
   tip: "A tree's state: standing or falling, its notch, what holds it and its pieces' classes."
@@ -48,5 +52,5 @@ functions:
   params:
   - {name: id, type: integer, doc: "The tree"}
   returns:
-  - {name: t, type: "table|nil", doc: "{standing, notched, chops, cut_height, share, weight_moment, hold_moment, height, width, mass, fallen, tipped, hinged, stump_class, top_class, stump_volume, top_volume, top, stump}"}
+  - {name: t, type: "table|nil", doc: "{standing, notched, chops, cut_height, share, weight_moment, hold_moment, height, width, mass, fallen, tipped, hinged, stump_class, top_class, stump_volume, top_volume, top, stump, landed, pieces = {{inst, log, class, volume, from, to}, ...}}"}
   example: local t = felling.get(tree)

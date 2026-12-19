@@ -9,23 +9,27 @@
 --- stump below the notch's floor and a top with the notch's wedges cut out, faces of fresh wood on the cuts. Once the
 --- wood left can't hold the tree's weight (its fibres' strength against the weight's turn), the top tips over on a
 --- hinge at that wood, towards where the weight is, until the hinge tears and it falls free; the TreeFall hook says so.
+--- When its crown hits the ground hard, the branches that stopped hardest snap off as pieces of their own and the rest
+--- stays on the log (the TreeLand hook); chops then buck the log into pieces. Debris fades after a few seconds.
 --- Each piece is named by its volume from assets/materials/wood.pieces.json (the game's materials/ folder first): log,
 --- block, plank, splinter or debris. The tree's own collider, if the game gave it one, is the game's to remove.
 felling = {}
 
 --- A chop more than the notch's reach above or below it (the larger of 12 cm and the trunk's radius) doesn't cut;
 --- neither does one under 2 cm up or over 60% of the tree's height. A 60 J swing takes about 25 cm^2 of the trunk's
---- cross-section across the grain; a 30 cm trunk falls after about 25 such chops from one side.
+--- cross-section across the grain; a 30 cm trunk falls after about 25 such chops from one side. Once the tree is down
+--- (TreeLand), a chop on one of its logs cuts across it (the same energy over toughness) and, through, bucks it in two:
+--- bucked is true and felling.get lists the two logs.
 ---@param id integer The tree
 ---@param pos Vec Where the blade hit (world)
 ---@param dir Vec The way the blade was moving
 ---@param energy number J the swing brought
----@return table r {cut, removed (m^2), depth (m, that side's cut), share (of the cross-section left), falls}
+---@return table r {cut, removed (m^2), depth (m, that side's cut), share (of the cross-section left), falls, bucked}
 function felling.chop(id, pos, dir, energy) end
 
 --- hold_moment against weight_moment says how close it is to going (N m); top and stump are the cut pieces' models.
 ---@param id integer The tree
----@return table|nil t {standing, notched, chops, cut_height, share, weight_moment, hold_moment, height, width, mass, fallen, tipped, hinged, stump_class, top_class, stump_volume, top_volume, top, stump}
+---@return table|nil t {standing, notched, chops, cut_height, share, weight_moment, hold_moment, height, width, mass, fallen, tipped, hinged, stump_class, top_class, stump_volume, top_volume, top, stump, landed, pieces = {{inst, log, class, volume, from, to}, ...}}
 function felling.get(id) end
 
 --- For a hit on whatever was struck (a ray's model) to find the tree to chop.

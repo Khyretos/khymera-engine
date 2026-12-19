@@ -5,7 +5,9 @@
     "strength": 40000000,
     "density": 600,
     "crownShare": 0.3,
-    "hingeSnap": 40
+    "hingeSnap": 40,
+    "branchSnap": 4,
+    "debrisFade": 6
   },
   "classes": [
     { "name": "log", "minVolume": 0.05, "minLength": 1.0 },

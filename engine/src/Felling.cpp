@@ -53,6 +53,8 @@ bool woodPiecesFromText(const std::string& text, WoodPieces& out, std::string* e
         w.felling.density = std::max(1.0f, readNumber(*f, "density", w.felling.density));
         w.felling.crownShare = std::clamp(readNumber(*f, "crownShare", w.felling.crownShare), 0.0f, 10.0f);
         w.felling.hingeSnap = std::clamp(readNumber(*f, "hingeSnap", w.felling.hingeSnap), 1.0f, 89.0f);
+        w.felling.branchSnap = std::clamp(readNumber(*f, "branchSnap", w.felling.branchSnap), 0.1f, 100.0f);
+        w.felling.debrisFade = std::clamp(readNumber(*f, "debrisFade", w.felling.debrisFade), 0.0f, 600.0f);
     }
     if (const auto c = j.find("classes"); c != j.end()) {
         if (!c->is_array() || c->empty()) {
@@ -430,6 +432,45 @@ void addFace(ModelMesh& mesh, const std::vector<glm::vec3>& ring, const glm::vec
     }
 }
 
+// The model's box from its points.
+void setBounds(ModelData& m) {
+    bool any = false;
+    for (const ModelMesh& mesh : m.meshes)
+        for (const ModelVertex& v : mesh.vertices) {
+            m.boundsMin = any ? glm::min(m.boundsMin, v.position) : v.position;
+            m.boundsMax = any ? glm::max(m.boundsMax, v.position) : v.position;
+            any = true;
+        }
+}
+
+// A mesh with `from`'s name, material and kind, and no triangles yet.
+ModelMesh emptyLike(const ModelMesh& from) {
+    ModelMesh m;
+    m.name = from.name;
+    m.foliage = from.foliage;
+    m.material = from.material;
+    return m;
+}
+
+// Triangle `t` (its first index) of `from` added to `to`, its own three corners.
+void addTriangle(ModelMesh& to, const ModelMesh& from, size_t t) {
+    const uint32_t first = uint32_t(to.vertices.size());
+    for (size_t k = 0; k < 3; ++k) to.vertices.push_back(from.vertices[from.indices[t + k]]);
+    to.indices.insert(to.indices.end(), { first, first + 1, first + 2 });
+}
+
+// A model of `meshes` (those with triangles), `from`'s materials and source.
+ModelData pieceOf(const ModelData& from, std::vector<ModelMesh>&& meshes) {
+    ModelData m;
+    m.sourcePath = from.sourcePath;
+    m.splitPart = true;
+    m.materials = from.materials;
+    for (ModelMesh& mesh : meshes)
+        if (!mesh.indices.empty()) m.meshes.push_back(std::move(mesh));
+    setBounds(m);
+    return m;
+}
+
 void finishModel(ModelData& m, const ModelData& from, ModelMesh&& wood) {
     m.sourcePath = from.sourcePath;
     m.splitPart = true; // its bounds are not the file's: no impostor card of the whole tree for it
@@ -438,16 +479,16 @@ void finishModel(ModelData& m, const ModelData& from, ModelMesh&& wood) {
     fresh.name = "fresh wood (cut)";
     fresh.baseColor = glm::vec3(0.78f, 0.62f, 0.42f);
     fresh.roughness = 0.85f;
-    wood.material = uint32_t(m.materials.size());
-    m.materials.push_back(fresh);
+    // A piece cut again (a log bucked) has the fresh wood's material already: the same one.
+    const auto had = std::find_if(m.materials.begin(), m.materials.end(), [&](const ModelMaterial& x) { return x.name == fresh.name; });
+    if (had != m.materials.end()) {
+        wood.material = uint32_t(had - m.materials.begin());
+    } else {
+        wood.material = uint32_t(m.materials.size());
+        m.materials.push_back(fresh);
+    }
     if (!wood.indices.empty()) m.meshes.push_back(std::move(wood));
-    bool any = false;
-    for (const ModelMesh& mesh : m.meshes)
-        for (const ModelVertex& v : mesh.vertices) {
-            m.boundsMin = any ? glm::min(m.boundsMin, v.position) : v.position;
-            m.boundsMax = any ? glm::max(m.boundsMax, v.position) : v.position;
-            any = true;
-        }
+    setBounds(m);
 }
 
 } // namespace
@@ -512,6 +553,118 @@ FellingCut cutTree(const ModelData& tree, const TreeFelling& felling, const Wood
     cut.stumpClass = classifyPiece(pieces, cut.stumpVolume, cut.stumpSize);
     cut.topClass = classifyPiece(pieces, cut.topVolume, cut.topSize);
     return cut;
+}
+
+BranchSplit splitBranches(const ModelData& top, const Trunk& trunk, const WoodPieces& pieces, float band, int sectors) {
+    BranchSplit out;
+    band = std::max(band, 0.2f);
+    sectors = std::clamp(sectors, 1, 16);
+    const int bands = std::max(1, int(std::ceil(std::max(trunk.height, band) / band)));
+    const glm::vec2 mid(trunk.base.x, trunk.base.z);
+    const bool marked = std::any_of(top.meshes.begin(), top.meshes.end(), [](const ModelMesh& m) { return m.foliage == FoliagePart::Trunk; });
+    std::vector<ModelMesh> logMeshes;
+    std::vector<std::vector<ModelMesh>> groups(size_t(bands * sectors)); // per group, per mesh of the top
+    for (size_t m = 0; m < top.meshes.size(); ++m) {
+        const ModelMesh& mesh = top.meshes[m];
+        logMeshes.push_back(emptyLike(mesh));
+        const bool trunkPart = mesh.name == "cut" || mesh.foliage == FoliagePart::Trunk; // the fresh wood is the trunk's
+        for (size_t t = 0; t + 2 < mesh.indices.size(); t += 3) {
+            if (mesh.indices[t] >= mesh.vertices.size() || mesh.indices[t + 1] >= mesh.vertices.size() || mesh.indices[t + 2] >= mesh.vertices.size()) continue;
+            const glm::vec3 c = (mesh.vertices[mesh.indices[t]].position + mesh.vertices[mesh.indices[t + 1]].position +
+                                 mesh.vertices[mesh.indices[t + 2]].position) / 3.0f;
+            const float h = c.y - trunk.base.y;
+            const glm::vec2 off(c.x - mid.x, c.z - mid.y);
+            const bool onTrunk = marked ? trunkPart : (trunkPart || glm::length(off) <= 2.0f * std::max(trunk.radiusAt(h), 0.03f));
+            if (onTrunk) {
+                addTriangle(logMeshes.back(), mesh, t);
+                continue;
+            }
+            const int b = std::clamp(int(h / band), 0, bands - 1);
+            const float turn = std::atan2(off.y, off.x) + kPi; // 0 .. 2 pi
+            const int sec = std::clamp(int(turn / (2.0f * kPi) * float(sectors)), 0, sectors - 1);
+            std::vector<ModelMesh>& g = groups[size_t(b * sectors + sec)];
+            if (g.empty())
+                for (const ModelMesh& each : top.meshes) g.push_back(emptyLike(each));
+            addTriangle(g[m], mesh, t);
+        }
+    }
+    out.log = pieceOf(top, std::move(logMeshes));
+    for (std::vector<ModelMesh>& g : groups) {
+        if (g.empty()) continue;
+        ModelData branch = pieceOf(top, std::move(g));
+        if (branch.meshes.empty()) continue;
+        const glm::vec3 size = branch.boundsMax - branch.boundsMin;
+        const float volume = 0.015f * size.x * size.y * size.z; // twigs and leaves are mostly air
+        out.centres.push_back(0.5f * (branch.boundsMin + branch.boundsMax));
+        out.volumes.push_back(volume);
+        out.classes.push_back(classifyPiece(pieces, volume, size));
+        out.branches.push_back(std::move(branch));
+    }
+    return out;
+}
+
+ModelData joinPieces(const ModelData& a, const ModelData& b) {
+    ModelData out = a;
+    out.meshes.insert(out.meshes.end(), b.meshes.begin(), b.meshes.end());
+    setBounds(out);
+    return out;
+}
+
+BuckCut buckLog(const ModelData& log, const Trunk& trunk, float from, float to, float at, const WoodPieces& pieces) {
+    BuckCut c;
+    if (at < from + 0.05f || at > to - 0.05f) return c;
+    const float y = trunk.base.y + at, r = trunk.radiusAt(at);
+    const std::vector<Keep> below = { { glm::vec3(0.0f, 1.0f, 0.0f), y } };
+    const std::vector<Keep> above = { { glm::vec3(0.0f, -1.0f, 0.0f), -y } };
+    for (const ModelMesh& mesh : log.meshes) {
+        ModelMesh l = clipMesh(mesh, below), u = clipMesh(mesh, above);
+        if (!l.indices.empty()) c.lower.meshes.push_back(std::move(l));
+        if (!u.indices.empty()) c.upper.meshes.push_back(std::move(u));
+    }
+    // The two faces of fresh wood, on the trunk's circle at the cut (32 sides).
+    std::vector<glm::vec3> ring;
+    for (int i = 0; i < 32 && r > 0.0f; ++i) {
+        const float a = 2.0f * kPi * float(i) / 32.0f;
+        ring.push_back(glm::vec3(trunk.base.x + std::cos(a) * r, y, trunk.base.z + std::sin(a) * r));
+    }
+    ModelMesh lowerWood, upperWood;
+    lowerWood.name = upperWood.name = "cut";
+    addFace(lowerWood, ring, glm::vec3(0.0f, 1.0f, 0.0f));
+    addFace(upperWood, ring, glm::vec3(0.0f, -1.0f, 0.0f));
+    finishModel(c.lower, log, std::move(lowerWood));
+    finishModel(c.upper, log, std::move(upperWood));
+    c.lowerVolume = trunk.volumeBetween(from, at);
+    c.upperVolume = trunk.volumeBetween(at, to);
+    c.lowerClass = classifyPiece(pieces, c.lowerVolume, glm::vec3(2.0f * trunk.radiusAt(0.5f * (from + at)), at - from, 2.0f * trunk.radiusAt(0.5f * (from + at))));
+    c.upperClass = classifyPiece(pieces, c.upperVolume, glm::vec3(2.0f * trunk.radiusAt(0.5f * (at + to)), to - at, 2.0f * trunk.radiusAt(0.5f * (at + to))));
+    c.ok = !c.lower.meshes.empty() && !c.upper.meshes.empty();
+    return c;
+}
+
+ChopResult chopLog(LogKerf& kerf, const Trunk& trunk, float from, float to, const glm::vec3& local, const glm::vec3& blade, float energy,
+                   const FellingWood& wood) {
+    ChopResult r;
+    const float at = local.y - trunk.base.y;
+    if (energy <= 0.0f || at < from + 0.05f || at > to - 0.05f) return r;
+    const float radius = trunk.radiusAt(at);
+    if (glm::length(glm::vec2(local.x - trunk.base.x, local.z - trunk.base.z)) > radius + 0.15f) return r; // off the log
+    const float len = glm::length(blade);
+    const float across = len > 1e-6f ? glm::length(glm::vec2(blade.x, blade.z)) / len : 1.0f; // the grain runs along +Y
+    if (kerf.at < 0.0f || std::fabs(at - kerf.at) > std::max(0.12f, radius)) {
+        kerf.at = at;
+        kerf.area = 0.0f;
+    }
+    const float rk = trunk.radiusAt(kerf.at);
+    const float full = kPi * rk * rk;
+    const float removed = energy * across / std::max(wood.toughness, 1.0f);
+    if (removed <= 0.0f) return r;
+    kerf.area = std::min(full, kerf.area + removed);
+    r.cut = true;
+    r.removed = removed;
+    r.share = full > 0.0f ? 1.0f - kerf.area / full : 0.0f;
+    r.depth = 2.0f * rk * (1.0f - r.share); // how far across the log the cut has gone
+    r.bucked = kerf.area >= full - 1e-9f;
+    return r;
 }
 
 } // namespace khy

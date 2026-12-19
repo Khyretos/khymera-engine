@@ -202,3 +202,105 @@ TEST(Felling, TheSameModelIsCutIntoAStumpAndATopWithTheNotchOut) {
     EXPECT_NEAR(cut.topVolume, kPi * r * r * (6.25f - y), 0.02f);
     EXPECT_NEAR(cut.stumpVolume, kPi * 0.15f * 0.15f * y, 0.002f);
 }
+
+// Step 2: what becomes of the top once it is down.
+namespace {
+
+// The top of treeModel() once a notch half a metre up felled it.
+khy::ModelData felledTop(const khy::ModelData& model, const khy::WoodPieces& pieces, khy::TreeFelling& tree) {
+    for (int i = 0; i < 6; ++i) tree.chop(glm::vec3(0.0f, 0.5f, 0.15f), glm::vec3(0, 0, -1), 60.0f);
+    return khy::cutTree(model, tree, pieces).top;
+}
+
+size_t triangles(const khy::ModelData& m) { return m.triangleCount(); }
+
+} // namespace
+
+TEST(Felling, TheCrownComesApartIntoBranchesAndTheTrunkStaysALog) {
+    const khy::ModelData model = treeModel();
+    const khy::WoodPieces pieces = khy::defaultWoodPieces();
+    khy::TreeFelling tree(khy::fitTrunk(model, pieces.felling), pieces.felling);
+    const khy::ModelData top = felledTop(model, pieces, tree);
+    const khy::BranchSplit split = khy::splitBranches(top, tree.trunk(), pieces);
+    // The crown (y 4..7, radius 1.2) in 1.5 m bands, four ways round: several branches, all of it the crown's.
+    EXPECT_GE(split.branches.size(), 4u);
+    EXPECT_LE(split.branches.size(), 12u);
+    ASSERT_EQ(split.centres.size(), split.branches.size());
+    ASSERT_EQ(split.classes.size(), split.branches.size());
+    size_t all = triangles(split.log);
+    for (const khy::ModelData& b : split.branches) {
+        all += triangles(b);
+        EXPECT_EQ(b.materials.size(), top.materials.size()) << "a branch keeps the top's materials";
+        for (const khy::ModelMesh& m : b.meshes) {
+            EXPECT_EQ(m.foliage, khy::FoliagePart::Leaves);
+            for (const khy::ModelVertex& v : m.vertices) EXPECT_GT(glm::length(glm::vec2(v.position.x, v.position.z)), 1.0f);
+        }
+    }
+    EXPECT_EQ(all, triangles(top)) << "every triangle goes somewhere, once";
+    bool freshWood = false;
+    for (const khy::ModelMesh& m : split.log.meshes) {
+        EXPECT_NE(m.foliage, khy::FoliagePart::Leaves) << "leaves left on the log";
+        freshWood = freshWood || m.name == "cut";
+    }
+    EXPECT_TRUE(freshWood) << "the log keeps its face of fresh wood";
+    // Joined back, the log and its branches are the top again.
+    khy::ModelData joined = split.log;
+    for (const khy::ModelData& b : split.branches) joined = khy::joinPieces(joined, b);
+    EXPECT_EQ(triangles(joined), triangles(top));
+    // A tree with no part marked as its trunk: what lies within twice its radius of the middle is the log.
+    khy::ModelData plain = model;
+    for (khy::ModelMesh& m : plain.meshes) m.foliage = khy::FoliagePart::Unknown;
+    khy::TreeFelling plainTree(khy::fitTrunk(plain, pieces.felling), pieces.felling);
+    const khy::BranchSplit p2 = khy::splitBranches(felledTop(plain, pieces, plainTree), plainTree.trunk(), pieces);
+    EXPECT_FALSE(p2.branches.empty());
+    for (const khy::ModelMesh& m : p2.log.meshes)
+        for (const khy::ModelVertex& v : m.vertices)
+            if (m.name != "cut") EXPECT_LT(glm::length(glm::vec2(v.position.x, v.position.z)), 0.5f);
+}
+
+TEST(Felling, ALyingLogIsBuckedByChopsAcrossIt) {
+    const khy::ModelData model = treeModel();
+    const khy::WoodPieces pieces = khy::defaultWoodPieces();
+    khy::TreeFelling tree(khy::fitTrunk(model, pieces.felling), pieces.felling);
+    const khy::ModelData top = felledTop(model, pieces, tree);
+    const khy::Trunk& trunk = tree.trunk();
+    const float from = tree.cutHeight(), to = trunk.height;
+    // Chops across the grain at 3 m: 60 J takes 25 cm^2 of the 707 cm^2 there; through on the 29th.
+    khy::LogKerf kerf;
+    int chops = 0;
+    khy::ChopResult r;
+    do {
+        r = khy::chopLog(kerf, trunk, from, to, glm::vec3(0.15f, 3.0f, 0.0f), glm::vec3(-1, 0, 0), 60.0f, pieces.felling);
+        ASSERT_TRUE(r.cut);
+        ++chops;
+    } while (!r.bucked && chops < 100);
+    EXPECT_TRUE(r.bucked);
+    EXPECT_EQ(chops, 29);
+    EXPECT_NEAR(kerf.at, 3.0f, 1e-4f);
+    // Along the grain it only splits; off the log or past its ends nothing.
+    khy::LogKerf other;
+    EXPECT_FALSE(khy::chopLog(other, trunk, from, to, glm::vec3(0.15f, 3.0f, 0.0f), glm::vec3(0, -1, 0), 60.0f, pieces.felling).cut);
+    EXPECT_FALSE(khy::chopLog(other, trunk, from, to, glm::vec3(1.0f, 3.0f, 0.0f), glm::vec3(-1, 0, 0), 60.0f, pieces.felling).cut);
+    EXPECT_FALSE(khy::chopLog(other, trunk, from, to, glm::vec3(0.15f, 0.2f, 0.0f), glm::vec3(-1, 0, 0), 60.0f, pieces.felling).cut);
+    // A chop a metre along starts its cut there.
+    khy::chopLog(other, trunk, from, to, glm::vec3(0.15f, 3.0f, 0.0f), glm::vec3(-1, 0, 0), 60.0f, pieces.felling);
+    khy::chopLog(other, trunk, from, to, glm::vec3(0.15f, 4.0f, 0.0f), glm::vec3(-1, 0, 0), 60.0f, pieces.felling);
+    EXPECT_NEAR(other.at, 4.0f, 1e-4f);
+    EXPECT_NEAR(other.area, 60.0f / pieces.felling.toughness, 1e-6f);
+    // Through: the same triangles below and above 3 m, each closed with fresh wood (the top's own material for it).
+    const khy::BuckCut c = khy::buckLog(top, trunk, from, to, 3.0f, pieces);
+    ASSERT_TRUE(c.ok);
+    for (const khy::ModelMesh& m : c.lower.meshes)
+        for (const khy::ModelVertex& v : m.vertices) ASSERT_LE(v.position.y, 3.0f + 1e-4f);
+    for (const khy::ModelMesh& m : c.upper.meshes)
+        for (const khy::ModelVertex& v : m.vertices) ASSERT_GE(v.position.y, 3.0f - 1e-4f);
+    EXPECT_EQ(c.lower.materials.size(), top.materials.size()) << "no second fresh-wood material";
+    EXPECT_EQ(c.lower.meshes.back().name, "cut");
+    for (const khy::ModelVertex& v : c.lower.meshes.back().vertices) EXPECT_GT(v.normal.y, 0.99f);
+    for (const khy::ModelVertex& v : c.upper.meshes.back().vertices) EXPECT_LT(v.normal.y, -0.99f);
+    EXPECT_NEAR(c.lowerVolume, kPi * 0.15f * 0.15f * (3.0f - from), 0.01f);
+    EXPECT_EQ(c.lowerClass, "log");
+    EXPECT_GT(c.upperVolume, 0.0f);
+    // Too near an end: no buck.
+    EXPECT_FALSE(khy::buckLog(top, trunk, from, to, from + 0.02f, pieces).ok);
+}
