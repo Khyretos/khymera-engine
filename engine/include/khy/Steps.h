@@ -41,8 +41,8 @@ public:
     Iterator end() const { return Iterator(this, 0); }
 
 private:
-    T at(int64_t i) const { return m_start + static_cast<T>(i) * m_step; }
-    bool inside(int64_t i) const {
+    T at(int64_t i) const { return m_start + static_cast<T>(i) * m_step; } // the i-th value: start + i * step
+    bool inside(int64_t i) const { // the i-th value is before the end (or on it when inclusive); never with step 0
         const T v = at(i);
         if (m_step == T(0)) return false;
         if (m_step > T(0)) return m_inclusive ? v <= m_end : v < m_end;

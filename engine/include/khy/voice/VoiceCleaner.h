@@ -39,7 +39,7 @@ public:
     };
 
     VoiceCleaner();
-    explicit VoiceCleaner(const Settings& s);
+    explicit VoiceCleaner(const Settings& s); // with these settings
     ~VoiceCleaner();
     VoiceCleaner(const VoiceCleaner&) = delete;
     VoiceCleaner& operator=(const VoiceCleaner&) = delete;
@@ -62,7 +62,7 @@ public:
     // How much quieter the echo filter made the last frame, dB (0 when off
     // or nothing was playing): a check that it's working.
     float echoReductionDb() const { return m_echoReductionDb; }
-    int tailMs() const { return m_tailMs; }
+    int tailMs() const { return m_tailMs; } // the echo tail it cancels (settings.echoTailMs, 20..1000)
 
     static constexpr int kSubFrame = 480; // both libraries work in 10 ms
 

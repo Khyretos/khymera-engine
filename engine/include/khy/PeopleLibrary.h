@@ -28,8 +28,8 @@ public:
 
     // Finds the pack (KHY_ASSETS_DIR, KHY_SYNTY_DIR, assets/synty).
     void scan(const std::string& logName);
-    bool any() const { return !m_paths.empty() && m_found > 0; }
-    bool has(int person) const;
+    bool any() const { return !m_paths.empty() && m_found > 0; } // scan found at least one person
+    bool has(int person) const; // person (from 1) was found
 
     // One body: its model and how its pose is retargeted.
     struct Body {

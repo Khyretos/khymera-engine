@@ -271,7 +271,9 @@ public:
 private:
     // valuesOnly: a nested timeline that has ended keeps its last values, but its spans, clips and events are over.
     void collect(float t, State& state, int depth, bool valuesOnly = false) const;
+    // Events and markers in (from, to] ([from, to] with includeStart), nested timelines' too.
     void fireRange(float from, float to, bool includeStart, TimelineSink& sink, int depth) const;
+    // What changed since the last apply goes to the sink (all of it with force); seeking: running clips get Seek.
     void apply(float t, TimelineSink& sink, bool force, bool seeking);
 
     std::vector<TimelineTrack> m_tracks;

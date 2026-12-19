@@ -37,7 +37,7 @@ glm::vec2 taaReproject(const glm::vec2& uv, float depth, const glm::mat4& invVie
 // The history colour pulled inside the box of mean +- spread * deviation
 // of this frame's colours around the pixel (in YCoCg, along the line to the mean).
 glm::vec3 taaClip(const glm::vec3& history, const glm::vec3& mean, const glm::vec3& deviation, float spread);
-glm::vec3 taaToYCoCg(const glm::vec3& rgb);
-glm::vec3 taaFromYCoCg(const glm::vec3& ycocg);
+glm::vec3 taaToYCoCg(const glm::vec3& rgb); // RGB into YCoCg (the space taaClip works in)
+glm::vec3 taaFromYCoCg(const glm::vec3& ycocg); // and back
 
 } // namespace khy

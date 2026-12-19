@@ -74,12 +74,12 @@ std::vector<LodLevel> lodChain(const ModelMesh& mesh, const LodSettings& setting
 
 // The bytes read() takes (tests).
 std::vector<uint8_t> serialize(const Baked& baked);
-[[nodiscard]] bool deserialize(const std::vector<uint8_t>& bytes, Baked& out);
+[[nodiscard]] bool deserialize(const std::vector<uint8_t>& bytes, Baked& out); // and back; false for another version or cut short
 
 // The file helpers the engine's disk caches share (pipelines too): a whole
 // file, empty when missing; and a write to a temporary name then renamed,
 // so a crash leaves no half file and two threads never mix their bytes.
 std::vector<uint8_t> readAll(const std::string& path);
-bool writeAtomically(const std::string& path, const std::vector<uint8_t>& bytes);
+bool writeAtomically(const std::string& path, const std::vector<uint8_t>& bytes); // false when it could not write
 
 } // namespace khy::modelcache

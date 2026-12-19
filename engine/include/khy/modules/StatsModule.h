@@ -24,7 +24,7 @@ namespace khy {
 // same "keep a small history buffer, plot it" shape.
 class StatsModule : public Module {
 public:
-    const char* name() const override { return "Stats"; }
+    const char* name() const override { return "Stats"; } // in logs and the module list
     bool drawsOnGlTier() const override { return true; } // ImGui panels; no GPU timings there yet
 
     void init(Application& app) override;
@@ -38,7 +38,7 @@ private:
     Application* m_app = nullptr;
     std::deque<float> m_cpuFrameTimesMs;
     std::deque<float> m_gpuFrameTimesMs;
-    void shadingRateUi();
+    void shadingRateUi(); // the variable-rate shading lines (only where the GPU has it, not on GL)
     // The stall sampler's panel.
     void stallSamplerUi();
     void renderUiOverlay() override; // ENG-F06: the shading tiles over the picture (Renderer::shadingRateTiles)

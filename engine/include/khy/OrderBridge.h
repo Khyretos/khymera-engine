@@ -53,12 +53,12 @@ public:
     uint32_t carrying(uint32_t unit) const;
 
 private:
-    void apply(uint32_t unit, const UnitOrder& o);
+    void apply(uint32_t unit, const UnitOrder& o); // the order as an ai::Order for that unit's agent (not a player's)
 
     OrderBoard& m_board;
     ai::AiWorld& m_world;
     int m_listener = 0;
-    struct Fetch { uint32_t thing = 0, issuer = 0; bool carrying = false; };
+    struct Fetch { uint32_t thing = 0, issuer = 0; bool carrying = false; }; // a fetch in progress: what, for whom, held yet
     std::map<uint32_t, Fetch> m_fetch;
 };
 

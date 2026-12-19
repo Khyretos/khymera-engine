@@ -32,6 +32,7 @@
 
 namespace khy {
 
+// One cut: the faces of `from` with their UVs in a rectangle (and middle in the box, when given) become `name`.
 struct ModelFaceCut {
     std::string from;                        // the material the faces are in now (its name)
     std::string name;                        // the new material's name
@@ -48,7 +49,7 @@ public:
     bool fromJson(const nlohmann::json& j, std::string* error = nullptr);
     // The cuts of a model: an entry whose name equals `model`, or that `model` ends with.
     std::vector<ModelFaceCut> forModel(const std::string& model) const;
-    bool empty() const { return m_all.empty(); }
+    bool empty() const { return m_all.empty(); } // no cuts for any model
 
 private:
     std::map<std::string, std::vector<ModelFaceCut>> m_all;

@@ -38,7 +38,7 @@ namespace khy::voxel {
 // The way the surface is made: smooth, sharp, nets or blocks.
 enum class Mesher : uint8_t { Smooth, Sharp, Nets, Blocks };
 const char* mesherName(Mesher m);              // "smooth", "sharp", "nets", "blocks"
-bool mesherFromName(const std::string& name, Mesher& out);
+bool mesherFromName(const std::string& name, Mesher& out); // those names back; false (out untouched) for others
 
 // How to mesh a chunk: the mesher and its settings.
 struct MeshOptions {
@@ -83,6 +83,6 @@ void meshChunk(const ChunkInput& in, const MeshOptions& options, ChunkMesh& out)
 // triangle) for each of the 256 corner cases. Corner k is at
 // (k & 1, k >> 1 & 1, k >> 2 & 1); edge e joins edgeCorners(e).
 const std::vector<std::vector<uint8_t>>& marchingCubesTable();
-void edgeCorners(int edge, int& a, int& b);
+void edgeCorners(int edge, int& a, int& b); // the two corners (0..7) edge 0..11 joins
 
 } // namespace khy::voxel

@@ -149,10 +149,10 @@ public:
     const MantleAsset& asset() const;
     // Seconds into the clip (start position + timeline): pose the clip here.
     float clipTime() const { return m_startPosition + m_time; }
-    float playRate() const { return m_playRate; }
+    float playRate() const { return m_playRate; } // how fast the clip plays for this ledge's height (at least 0.05)
     // 0..1 through the timeline, and its length in real seconds.
     float progress() const { return m_length > 0.0f ? glm::clamp(m_time / m_length, 0.0f, 1.0f) : 1.0f; }
-    float duration() const { return m_playRate > 0.0f ? m_length / m_playRate : m_length; }
+    float duration() const { return m_playRate > 0.0f ? m_length / m_playRate : m_length; } // the length at playRate
     // Warp mode: the asset follows MantleFollow::Warp and has a path.
     bool warping() const { return m_warp.active(); }
 

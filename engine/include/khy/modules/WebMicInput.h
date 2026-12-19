@@ -38,9 +38,10 @@ public:
     void drain(const std::function<void(const float* samples, size_t count)>& take);
     // "asking", "on", "refused: <why>"
     std::string state() const;
-    uint32_t overruns() const { return m_shared ? m_shared->overruns.load(std::memory_order_relaxed) : 0; }
+    uint32_t overruns() const { return m_shared ? m_shared->overruns.load(std::memory_order_relaxed) : 0; } // times the ring filled before the game read it
 
 private:
+    // The sample ring shared with the browser's audio worklet, and its counters.
     struct Shared {
         std::atomic<uint32_t> write{ 0 }; // samples written by the worklet, wrapping
         std::atomic<uint32_t> read{ 0 };  // samples the game took

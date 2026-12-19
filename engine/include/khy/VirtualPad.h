@@ -39,8 +39,8 @@ public:
     void setButton(PadButton button, bool down);
     // A flight stick's axis or button by number (axis -1..1, the throttle sweeps the whole range), and its hat.
     void setStickAxis(int axis, float value);
-    void setStickButton(int button, bool down);
-    void setHat(Hat direction);
+    void setStickButton(int button, bool down); // flight stick button `button` down or up
+    void setHat(Hat direction); // the stick's hat
     // A gamepad's gyro (rad/s) and accelerometer (m/s^2).
     void setSensors(const float gyro[3], const float accel[3]);
     // Why attach() failed.

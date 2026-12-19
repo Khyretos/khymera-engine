@@ -40,8 +40,8 @@ std::vector<uint8_t> write(const Image& image);
 // Bytes in one level of `format`: 16 per block for BC7 (4x4) and ASTC
 // (4x4 or 6x6), 4 per texel for RGBA8; 0 for a format this subset doesn't know.
 size_t levelSize(uint32_t pixelFormat, uint32_t width, uint32_t height);
-bool isSrgb(uint32_t pixelFormat);
-bool isAstc(uint32_t pixelFormat);
+bool isSrgb(uint32_t pixelFormat); // one of the sRGB formats this subset knows
+bool isAstc(uint32_t pixelFormat); // ASTC 4x4 or 6x6
 // ASTC's block width (= height here), 0 for other formats.
 uint32_t astcBlock(uint32_t pixelFormat);
 
