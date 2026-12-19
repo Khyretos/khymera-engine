@@ -8321,6 +8321,8 @@ constexpr ApiEntry kEntries[] = {
     { "ModelFaceCut", "struct khy::ModelFaceCut", "", "khy/ModelFaceCut.h" },
     { "ModelFaceCuts", "class khy::ModelFaceCuts", "Every cut of a game: model name (as model_materials.json names it) -> its cuts.", "khy/ModelFaceCut.h" },
     { "ModelFacts", "struct khy::editor::ModelFacts", "What the editor knows about a picked model, for the hints.", "khy/EditorHints.h" },
+    { "modelFileKind", "const KindDesc& modelFileKind()", "A model file's numbers (G696), read only: meshes, triangles at full detail, materials, bones and clips.", "khy/EngineKinds.h" },
+    { "modelFileValue", "Value modelFileValue(const ModelData* model, std::string_view field)", "The file's value of `field` (0 for every field when `model` is null, a model not loaded); an empty string for a name modelFileKind() doesn't describe.", "khy/EngineKinds.h" },
     { "modelForward", "glm::vec3 modelForward(const ModelData& model)", "Which way the character faces in its model space (horizontal unit vector), from where its left and right thighs (or upper arms) are in the rest pose.", "khy/AnimRig.h" },
     { "modelHandleEnd", "int modelHandleEnd(const ModelData& d, int axis)", "Which end of a long thing the hand holds, along model axis `axis` (0 x, 1 y, 2 z), task 202b: -1 the low end, +1 the high end, 0 can't tell.", "khy/ModelShape.h" },
     { "modelHandleEnd", "int modelHandleEnd(const std::vector<glm::vec3>& points, int axis)", "", "khy/ModelShape.h" },

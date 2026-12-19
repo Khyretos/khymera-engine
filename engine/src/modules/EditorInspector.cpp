@@ -850,22 +850,10 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         const ModelModule::ModelId mid = models->instanceModel(id);
         auto data = [models, mid] { return models->model(mid); };
         constexpr const char* fromFile = "Comes from the model file.";
-        out.push_back(readOnly("Model file", "Meshes", "How many parts the file has (each drawn with one material).", PropKind::Int,
-                               [data] { return PropValue(data() ? int(data()->meshes.size()) : 0); }, fromFile));
-        out.push_back(readOnly("Model file", "Triangles", "How many triangles one copy draws at full detail.", PropKind::Int,
-                               [data] {
-                                   size_t t = 0;
-                                   if (const ModelData* d = data())
-                                       for (const ModelMesh& m : d->meshes) t += m.indices.size() / 3;
-                                   return PropValue(int(t));
-                               },
-                               fromFile));
-        out.push_back(readOnly("Model file", "Materials", "How many materials (colours and textures) the file has.", PropKind::Int,
-                               [data] { return PropValue(data() ? int(data()->materials.size()) : 0); }, fromFile));
-        out.push_back(readOnly("Model file", "Bones", "How many bones it has: 0 for a model that doesn't bend (a prop).", PropKind::Int,
-                               [data] { return PropValue(data() ? int(data()->bones.size()) : 0); }, fromFile));
-        out.push_back(readOnly("Model file", "Clips", "How many animations come with it (Animation > Clip viewer plays them).", PropKind::Int,
-                               [data] { return PropValue(data() ? int(data()->animations.size()) : 0); }, fromFile));
+        // Made from the model file's description (G696, khy/EngineKinds.h modelFileKind), read only.
+        describedProps(parts::modelFileKind(), { "meshes", "triangles", "materials", "bones", "clips" }, "Model file",
+                       [data](const parts::FieldDesc& f) { return propValue(f, parts::modelFileValue(data(), f.name)); }, {}, "", out, false,
+                       fromFile);
         out.push_back(readOnly("Drawn", "Detail", "Which level of detail it is drawn at now: 0 is full detail, higher is simpler (farther away).",
                                PropKind::Int, [models, id] { return PropValue(models->lodOf(id)); }, "Picked each frame from how far it is."));
         out.push_back(readOnly("Drawn", "Texture", "A texture drawn instead of its own (Surfaces > Texture), or \"its own\".", PropKind::Text,

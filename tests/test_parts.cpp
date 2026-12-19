@@ -8,6 +8,7 @@
 #include "khy/LightPortals.h"
 #include "khy/LightProbes.h"
 #include "khy/MaterialLibrary.h"
+#include "khy/ModelAsset.h"
 #include "khy/Mood.h"
 #include "khy/PartSync.h"
 #include "khy/Parts.h"
@@ -449,6 +450,34 @@ TEST(EngineKinds, ABodysCollisionLayersAreDescribedAndItsLayerCanBeChanged) {
     EXPECT_EQ(row.name, "Layer");
     EXPECT_EQ(row.choices, names);
     EXPECT_EQ(bodyLayerChoice({}).type, FieldType::Int);
+}
+
+// G696: the Inspector's "Model file" rows come from a description, not hand-written rows.
+TEST(EngineKinds, AModelFilesNumbersAreDescribedAndReadOnly) {
+    using namespace khy::parts;
+    khy::ModelData model;
+    model.meshes.resize(2);
+    model.meshes[0].indices.resize(6);
+    model.meshes[1].indices.resize(3);
+    model.materials.resize(1);
+    model.bones.resize(4);
+    model.animations.resize(2);
+    EXPECT_EQ(std::get<int64_t>(modelFileValue(&model, "meshes")), 2);
+    EXPECT_EQ(std::get<int64_t>(modelFileValue(&model, "triangles")), 3) << "6 + 3 indices";
+    EXPECT_EQ(std::get<int64_t>(modelFileValue(&model, "materials")), 1);
+    EXPECT_EQ(std::get<int64_t>(modelFileValue(&model, "bones")), 4);
+    EXPECT_EQ(std::get<int64_t>(modelFileValue(&model, "clips")), 2);
+    for (const FieldDesc& f : modelFileKind().fields) {
+        EXPECT_EQ(f.type, FieldType::Int) << f.name;
+        EXPECT_EQ(std::get<int64_t>(modelFileValue(nullptr, f.name)), 0) << "not loaded: " << f.name;
+        EXPECT_FALSE(f.tip.empty()) << f.name;
+    }
+    EXPECT_EQ(std::get<std::string>(modelFileValue(&model, "weight")), "") << "not a field of the kind";
+    const khy::editor::Prop clips = khy::editor::fieldProp(modelFileKind().fields[size_t(modelFileKind().find("clips"))], "Model file",
+                                                           [] { return khy::editor::PropValue(2); }, {}, "");
+    EXPECT_EQ(clips.name, "Clips");
+    EXPECT_EQ(clips.kind, khy::editor::PropKind::Int);
+    EXPECT_FALSE(clips.editable());
 }
 
 TEST(EngineKinds, AnInspectorRowIsMadeFromAFieldDescription) {

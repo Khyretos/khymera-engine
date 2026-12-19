@@ -59,7 +59,8 @@ of an open field (set it to a value instead).
 ## The engine's objects
 The engine's own objects are described the same way (`khy/EngineKinds.h`): lights (`parts::lightKind()`), placed
 models (`placedModelKind()`), the game camera (`cameraKind()`), the scene's mood (`moodKind()`: sky, exposure, sun,
-fill light, fog, colour grade), physics bodies (`bodyKind()`), the light probe grid (`probeGridKind()`), light portals
+fill light, fog, colour grade), physics bodies (`bodyKind()`), a model file's numbers (`modelFileKind()`: meshes, triangles, materials, bones, clips, read
+only through `modelFileValue`), the light probe grid (`probeGridKind()`), light portals
 (`portalKind()`) and shared materials (`materialKind()`). The editor's Inspector makes their rows from that description
 (`editor::fieldProp`): the label, tip, kind (a Float in `deg` is an angle, a Vec3 in `dir` a direction, a Colour past 1
 a bright light colour, an Enum a list to pick from), range, unit, drag step and reset arrow (the field's default) all
@@ -78,5 +79,5 @@ materials file's, not the engine's).
 
 ## Not yet
 The existing Zones, Wires and
-prefab panels still have their own editors. In the Inspector, the tone curve, ambient colour, material pictures and the
-model file's numbers are still written by hand (G696 moves them one at a time; the collision layers are done). The Things panel is generic and draws every kind from its description.
+prefab panels still have their own editors. In the Inspector, the tone curve, ambient colour and material pictures are
+still written by hand (G696 moves them one at a time; the collision layers and the model file's numbers are done). The Things panel is generic and draws every kind from its description.

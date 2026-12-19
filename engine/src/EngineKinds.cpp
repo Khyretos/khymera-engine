@@ -4,6 +4,7 @@
 #include "khy/LightPortals.h"
 #include "khy/LightProbes.h"
 #include "khy/MaterialLibrary.h"
+#include "khy/ModelAsset.h"
 #include "khy/Mood.h"
 
 #include <algorithm>
@@ -358,6 +359,41 @@ bool setBodySurfaceValue(RigidWorld::Surface& surface, std::string_view field, c
     else if (field == "layer") surface.layers = 1u << uint32_t(std::get<int64_t>(v));
     else surface.material = uint32_t(std::get<int64_t>(v));
     return true;
+}
+
+// ---- a model file (G696: the Inspector's "Model file" rows were written by hand)
+
+const KindDesc& modelFileKind() {
+    static const KindDesc kind = [] {
+        using FT = FieldType;
+        KindDesc k;
+        k.name = "modelFile";
+        k.tip = "The numbers of the model file a placed model is a copy of, read only.";
+        k.fields = {
+            described("meshes", "Meshes", FT::Int, int64_t(0), "How many parts the file has (each drawn with one material)."),
+            described("triangles", "Triangles", FT::Int, int64_t(0), "How many triangles one copy draws at full detail."),
+            described("materials", "Materials", FT::Int, int64_t(0), "How many materials (colours and textures) the file has."),
+            described("bones", "Bones", FT::Int, int64_t(0), "How many bones it has: 0 for a model that doesn't bend (a prop)."),
+            described("clips", "Clips", FT::Int, int64_t(0), "How many animations come with it (Animation > Clip viewer plays them)."),
+        };
+        return k;
+    }();
+    return kind;
+}
+
+Value modelFileValue(const ModelData* model, std::string_view field) {
+    const KindDesc& k = modelFileKind();
+    if (k.find(std::string(field)) < 0) return std::string();
+    if (!model) return int64_t(0);
+    if (field == "meshes") return int64_t(model->meshes.size());
+    if (field == "triangles") {
+        size_t t = 0;
+        for (const ModelMesh& m : model->meshes) t += m.indices.size() / 3;
+        return int64_t(t);
+    }
+    if (field == "materials") return int64_t(model->materials.size());
+    if (field == "bones") return int64_t(model->bones.size());
+    return int64_t(model->animations.size()); // clips
 }
 
 // ---- the light probe grid

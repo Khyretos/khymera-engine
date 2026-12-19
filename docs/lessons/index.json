@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 140
+   "count": 141
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 639,
+ "count": 640,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1323,7 +1323,8 @@
    "process/run-check-credits-before-a-bundle"
   ],
   "G696": [
-   "editor/collision-layers-come-from-the-body-description"
+   "editor/collision-layers-come-from-the-body-description",
+   "editor/model-file-numbers-come-from-a-description"
   ],
   "G703": [
    "editor/the-build-line-goes-in-the-status-bar"
@@ -10397,6 +10398,29 @@
    ],
    "path": "editor/markdown-opens-as-a-page-to-read.md",
    "words": 30
+  },
+  {
+   "id": "editor/model-file-numbers-come-from-a-description",
+   "title": "G696: the Inspector's Model file numbers come from a description",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G696"
+   ],
+   "tags": [
+    "editor",
+    "inspector",
+    "parts",
+    "models"
+   ],
+   "what": "The Inspector's Model file section (meshes, triangles, materials, bones, clips) was five hand-written rows that no other tool could read.",
+   "why": "The engine's objects were described in khy/EngineKinds.h one by one (G627); a model file's numbers never got a description.",
+   "how": "parts::modelFileKind() describes the five numbers (labels and tips as the rows had them) and modelFileValue(model, field) reads them from a ModelData (0 when it is not loaded). The Inspector makes the rows with describedProps, read only, \"Comes from the model file.\"",
+   "purpose": "Everything the editor shows is described once (docs/PARTS.md), so the docs, tests and other tools read the same numbers.",
+   "path": "editor/model-file-numbers-come-from-a-description.md",
+   "words": 22
   },
   {
    "id": "editor/module-panels-and-missing-sounds-read-like-the-editor",

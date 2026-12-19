@@ -18,6 +18,7 @@ struct Light;
 struct LightPortal;
 class LightProbeGrid;
 struct MaterialInfo;
+struct ModelData;
 struct Mood;
 } // namespace khy
 
@@ -66,6 +67,12 @@ bool setBodySurfaceValue(RigidWorld::Surface& surface, std::string_view field, c
 FieldDesc bodyLayerChoice(const std::vector<std::string>& layerNames);
 // The layers in `bits` by name: "every layer", "nothing", or "ground, players" (a layer without a name is "layer N").
 std::string layerListText(uint32_t bits, const std::vector<std::string>& layerNames);
+
+// A model file's numbers (G696), read only: meshes, triangles at full detail, materials, bones and clips.
+const KindDesc& modelFileKind();
+// The file's value of `field` (0 for every field when `model` is null, a model not loaded); an empty string for a name
+// modelFileKind() doesn't describe.
+Value modelFileValue(const ModelData* model, std::string_view field);
 
 // The level's light probe grid (G627), read only: how many probes, from, to, spacing and how much is baked.
 const KindDesc& probeGridKind();
