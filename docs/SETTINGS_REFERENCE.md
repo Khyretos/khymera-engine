@@ -497,6 +497,19 @@ The glossy shine of lamps on surfaces. Off with lite shading leaves it out of th
 | Takes effect | the next time the game starts |
 | Lua | `settings.set("graphics.lampHighlights", true)` |
 
+#### Clustered lamps
+
+Lamps without shadows light only the parts of the view they reach (many street lamps cost less at night). Restart.
+
+| | |
+|---|---|
+| Key | `graphics.clusteredLamps` |
+| Kind | on / off (`true`, `false`) |
+| Default | `false` |
+| Needs | Vulkan only |
+| Takes effect | the next time the game starts |
+| Lua | `settings.set("graphics.clusteredLamps", false)` |
+
 #### Lean surfaces
 
 Leaves out normal maps and shine textures: a few percent less GPU time, flatter detail up close. With flat clouds, a simpler sky. Restart.
