@@ -12,6 +12,7 @@
 #include "khy/EditorUi.h"
 #include "khy/GameManifest.h"
 #include "khy/Gui.h"
+#include "khy/Isolation.h"
 #include "khy/Log.h"
 #include "khy/Prefab.h"
 #include "khy/ShapeMesh.h"
@@ -24,14 +25,18 @@
 #include "khy/modules/RigidBodyModule.h"
 #endif
 
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <set>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -73,6 +78,7 @@ void EditorModule::sceneRun() {
     else if (m_sceneAction == "new") ok = scripts->newScene(m_sceneTarget, &why);
     else if (m_sceneAction == "saveas") ok = scripts->saveSceneAs(m_sceneTarget, &where, &why);
     if (!ok) {
+        m_sceneNewTab = false;
         m_status = "Scene " + m_sceneTarget + ": " + why;
         m_statusUntil = float(gui::time()) + 8.0f;
         return;
@@ -123,6 +129,14 @@ void EditorModule::sceneMenuItems() {
         for (const std::string& s : scenes)
             if (ui::menuItem(tb::Map, s.c_str(), nullptr, s == open, s == open ? "The scene open now." : "Open this scene: its things replace the ones placed now.") && s != open)
                 sceneRequest("open", s);
+        gui::endMenu();
+    }
+    sceneTabsRecall();
+    if (ui::beginMenu(tb::History, "Open Recent Scene", "The scenes you opened last, newest first.")) {
+        if (m_recentScenes.empty()) gui::textDisabled("None yet.");
+        for (const std::string& s : m_recentScenes)
+            if (ui::menuItem(tb::Map, s.c_str(), nullptr, s == open, s == open ? "The scene open now." : "Open this scene in the current tab.") && s != open)
+                openSceneIn(s, false);
         gui::endMenu();
     }
     gui::beginDisabled(open.empty());
@@ -187,7 +201,22 @@ void EditorModule::scenePopups() {
     // A scene switched by a script (scene.switch) or by the editor itself: the undo steps name things that are gone.
     if (scripts->openSceneName() != m_sceneSeen) {
         if (!m_sceneSeen.empty()) sceneChangedUnderUs();
-        m_sceneSeen = scripts->openSceneName();
+        // The tabs follow: the new scene takes the old one's tab, or a tab of its own when asked (Open in new tab, +).
+        sceneTabsRecall();
+        const std::string now = scripts->openSceneName();
+        if (!now.empty()) {
+            if (std::find(m_sceneTabs.begin(), m_sceneTabs.end(), now) == m_sceneTabs.end()) {
+                const auto was = std::find(m_sceneTabs.begin(), m_sceneTabs.end(), m_sceneSeen);
+                if (!m_sceneNewTab && was != m_sceneTabs.end()) *was = now;
+                else m_sceneTabs.push_back(now);
+            }
+            std::erase(m_recentScenes, now);
+            m_recentScenes.insert(m_recentScenes.begin(), now);
+            if (m_recentScenes.size() > 8) m_recentScenes.resize(8);
+            sceneTabsRemember();
+        }
+        m_sceneNewTab = false;
+        m_sceneSeen = now;
     }
     // The window's title: the game, the scene, and * for unsaved changes.
     {
@@ -223,7 +252,10 @@ void EditorModule::scenePopups() {
             sceneRun();
         }
         gui::sameLine();
-        if (ui::button(tb::X, "Cancel", "Stay in this scene with its changes.")) gui::closeCurrentPopup();
+        if (ui::button(tb::X, "Cancel", "Stay in this scene with its changes.")) {
+            m_sceneNewTab = false;
+            gui::closeCurrentPopup();
+        }
         if (!m_sceneProblem.empty()) ui::message(ui::Colour::Bad, m_sceneProblem.c_str());
         gui::endPopup();
     }
@@ -249,9 +281,138 @@ void EditorModule::scenePopups() {
         }
         gui::endDisabled();
         gui::sameLine();
-        if (ui::button(tb::X, "Cancel", "Close without a new scene.")) gui::closeCurrentPopup();
+        if (ui::button(tb::X, "Cancel", "Close without a new scene.")) {
+            m_sceneNewTab = false;
+            gui::closeCurrentPopup();
+        }
         gui::endPopup();
     }
+}
+
+// ---------------------------------------------------------------- scene tabs (Kees 19 Dec 16:21 NL)
+
+std::string EditorModule::sceneViewTitle() const {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const std::string open = scripts ? scripts->openSceneName() : std::string();
+    // The open scene in brackets on the panel's tab, * while it has unsaved changes; "no scene file" when the game builds
+    // its world from scripts alone (File > Save Scene As makes one). The ### id stays, so the panel keeps its place.
+    const std::string what = open.empty() ? std::string("no scene file") : open + (m_undo.dirty() ? " *" : "");
+    return std::string(ui::utf8(tb::Movie).s) + "  Scene view [" + what + "]###SceneView";
+}
+
+std::string EditorModule::projectSceneOf(const std::string& path) const {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || scripts->projectFolder().empty()) return {};
+    const std::string file = std::filesystem::path(path).filename().string();
+    constexpr std::string_view kEnd = ".scene.json";
+    if (file.size() <= kEnd.size() || !file.ends_with(kEnd)) return {};
+    const std::string name = file.substr(0, file.size() - kEnd.size());
+    std::error_code ec;
+    if (!std::filesystem::equivalent(scripts->sceneFileOf(name), path, ec)) return {}; // a scene file elsewhere (a prefab's, a test's)
+    return name;
+}
+
+void EditorModule::openSceneIn(const std::string& scene, bool newTab) {
+    if (scene.empty()) return;
+    m_sceneNewTab = newTab;
+    sceneRequest("open", scene);
+}
+
+void EditorModule::sceneTabsRecall() {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const std::string game = scripts ? scripts->projectFolder() : std::string();
+    if (game == m_sceneTabsGame) return;
+    m_sceneTabsGame = game;
+    m_sceneTabs.clear();
+    m_recentScenes.clear();
+    if (game.empty()) return;
+    std::ifstream in(std::filesystem::path(game) / ".khy" / "scene_tabs.json");
+    if (!in) return;
+    const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+    if (!j.is_object()) return;
+    const std::vector<std::string> have = scripts->projectScenes();
+    auto known = [&](const nlohmann::json& v) { return v.is_string() && std::find(have.begin(), have.end(), v.get<std::string>()) != have.end(); };
+    for (const auto& v : j.value("tabs", nlohmann::json::array()))
+        if (known(v)) m_sceneTabs.push_back(v.get<std::string>());
+    for (const auto& v : j.value("recent", nlohmann::json::array()))
+        if (known(v)) m_recentScenes.push_back(v.get<std::string>());
+}
+
+void EditorModule::sceneTabsRemember() {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || scripts->projectFolder().empty()) return;
+    const std::filesystem::path dir = std::filesystem::path(scripts->projectFolder()) / ".khy";
+    std::error_code ec;
+    isolation::makeFolders(dir, ec);
+    isolation::ofstream out(dir / "scene_tabs.json", std::ios::binary | std::ios::trunc); // the editor's own note in the game's scratch folder
+    if (!out) return;
+    out << nlohmann::json{ { "tabs", m_sceneTabs }, { "recent", m_recentScenes } }.dump(2) << "\n";
+}
+
+void EditorModule::sceneTabs() {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return;
+    sceneTabsRecall();
+    const std::string open = scripts->openSceneName();
+    const std::vector<std::string> scenes = scripts->projectScenes();
+    // A tab whose scene file went away (renamed or deleted outside) goes too.
+    const size_t before = m_sceneTabs.size();
+    std::erase_if(m_sceneTabs, [&](const std::string& t) { return t != open && std::find(scenes.begin(), scenes.end(), t) == scenes.end(); });
+    if (m_sceneTabs.size() != before) sceneTabsRemember();
+    if (m_sceneTabs.empty()) return; // no scene open: nothing to show tabs for (the panel's title says "no scene file")
+    const float fs = gui::fontSize();
+    const uint32_t fill = gui::colorU32(gui::StyleColor::WindowBg); // the panels' grey, as the toolbar strip under it
+    gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(fs * 0.3f, 2.0f));
+    gui::pushStyleColor(gui::StyleColor::WindowBg, fill);
+    gui::pushStyleColor(gui::StyleColor::ChildBg, fill);
+    if (gui::beginChild("##sceneTabs", glm::vec2(0.0f, gui::frameHeight() + 4.0f), gui::ChildFlags::AlwaysUseWindowPadding,
+                        gui::WindowFlags::NoScrollbar | gui::WindowFlags::NoScrollWithMouse)) {
+        if (gui::beginTabBar("##scenes", gui::TabBarFlags::FittingPolicyScroll | gui::TabBarFlags::NoTooltip)) {
+            std::string pick, close;
+            for (const std::string& name : m_sceneTabs) {
+                const bool here = name == open;
+                bool keep = true;
+                const std::string label = std::string(ui::utf8(tb::Map).s) + "  " + name + (here && m_undo.dirty() ? " *" : "") + "###scene_" + name;
+                // The open scene's tab is the selected one, always: another tab is a scene one click away, not open yet.
+                const int flags = here ? gui::TabItemFlags::SetSelected : 0;
+                if (gui::beginTabItem(label.c_str(), m_sceneTabs.size() > 1 ? &keep : nullptr, flags)) gui::endTabItem();
+                if (gui::isItemClicked() && !here) pick = name;
+                ui::tip(here ? (m_undo.dirty() ? "The scene open now, with unsaved changes (*): Ctrl+S saves them." : "The scene open now.")
+                             : "Click to open this scene (asks to save the open one's changes first). Its x closes the tab.");
+                if (!keep) close = name;
+            }
+            if (gui::tabItemButton("+##sceneTabAdd", gui::TabItemFlags::Trailing | gui::TabItemFlags::NoTooltip)) gui::openPopup("##sceneTabAdd");
+            ui::tip("Open another of the game's scenes in a new tab, or make a new scene.");
+            if (gui::beginPopup("##sceneTabAdd")) {
+                bool any = false;
+                for (const std::string& sc : scenes)
+                    if (std::find(m_sceneTabs.begin(), m_sceneTabs.end(), sc) == m_sceneTabs.end()) {
+                        any = true;
+                        if (ui::menuItem(tb::Map, sc.c_str(), nullptr, false, "Open this scene in a new tab.")) openSceneIn(sc, true);
+                    }
+                if (!any) gui::textDisabled("Every scene of the game has a tab.");
+                gui::separator();
+                if (ui::menuItem(tb::FilePlus, "New Scene...", nullptr, false, "An empty scene of its own, in a new tab.")) {
+                    m_sceneNewTab = true;
+                    sceneRequest("new", "");
+                }
+                gui::endPopup();
+            }
+            gui::endTabBar();
+            if (!close.empty()) {
+                const auto at = std::find(m_sceneTabs.begin(), m_sceneTabs.end(), close);
+                const size_t i = size_t(at - m_sceneTabs.begin());
+                m_sceneTabs.erase(at);
+                // Closing the open scene's tab opens its neighbour (asking about unsaved changes first).
+                if (close == open && !m_sceneTabs.empty()) pick = m_sceneTabs[std::min(i, m_sceneTabs.size() - 1)];
+                sceneTabsRemember();
+            }
+            if (!pick.empty()) openSceneIn(pick, false);
+        }
+    }
+    gui::endChild();
+    gui::popStyleColor(2);
+    gui::popStyleVar();
 }
 
 // ---------------------------------------------------------------- G899: Move into Scene

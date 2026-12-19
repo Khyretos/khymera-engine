@@ -243,6 +243,16 @@ void EditorModule::fileMenuItems(const std::string& path) {
     if (kind == "video" && ui::menuItem(tb::PlayerPlay, "Play##video", nullptr, false, "Opens the video player on it: its pictures and sound.")) previewVideo(path);
     if (kind == "picture" && ui::menuItem(tb::Photo, "Show in Inspector", nullptr, false, "Shows the picture big in the Inspector, with its size."))
         inspectFile(path);
+    // A scene file of this game: open it as the scene, in the current tab or a new one (Kees 19 Dec 16:21 NL).
+    if (const std::string scene = projectSceneOf(path); !scene.empty()) {
+        if (ui::menuItem(tb::Map, "Open", nullptr, false, "Opens this scene in the Scene view's current tab (asks to save the open one's changes first)."))
+            openSceneIn(scene, false);
+        if (ui::menuItem(tb::LayoutNavbar, "Open in New Tab", nullptr, false, "Opens this scene in a tab of its own over the Scene view."))
+            openSceneIn(scene, true);
+    }
+    if (kind == "level" && ui::menuItem(tb::LayoutDashboard, "Open in Level Panel", nullptr, false,
+                                        "Opens the blockout level in the Level panel: its boxes and things in four views, to change and save."))
+        openByKind(path);
     if (kind == "script" && ui::menuItem(tb::Code, "Open Script", nullptr, false, "Opens it in the Code view to read and change; it runs again when you save."))
         openCode(path);
     if ((kind == "text" || kind == "scene" || kind == "prefab" || kind == "level" || kind == "file") &&

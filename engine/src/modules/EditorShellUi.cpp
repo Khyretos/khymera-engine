@@ -3853,6 +3853,11 @@ bool EditorModule::openByKind(const std::string& path, std::string* error) {
         openLevel(name.substr(0, name.size() - 11));
         return true;
     }
+    // One of the game's scenes opens as the scene (double-click in Project, the levels list), not as text.
+    if (const std::string scene = projectSceneOf(path); !scene.empty()) {
+        openSceneIn(scene, false);
+        return true;
+    }
     const std::string ext = lowerCase(std::filesystem::path(path).extension().string());
     static const char* const kMedia[] = { ".png", ".jpg", ".jpeg", ".ktx2", ".hdr", ".exr", ".tga", ".bmp", ".wav", ".ogg", ".opus", ".mp3", ".flac",
                                           ".glb", ".gltf", ".fbx", ".obj", ".vrm" };
@@ -4439,12 +4444,13 @@ void EditorModule::centre() {
             m_sceneViewPlaced = true;
         }
         gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(0.0f, 0.0f));
-        const std::string title = std::string(ui::utf8(tb::Movie).s) + "  Scene view###SceneView";
+        const std::string title = sceneViewTitle(); // "Scene view [town1] *": which scene is open, and unsaved changes
         const int sceneFlags = gui::WindowFlags::NoBackground | gui::WindowFlags::NoMouseInputs | gui::WindowFlags::NoScrollbar |
                                gui::WindowFlags::NoScrollWithMouse | gui::WindowFlags::NoCollapse;
         const bool shownNow = gui::begin(title.c_str(), nullptr, sceneFlags);
         gui::popStyleVar();
         if (shownNow) {
+            sceneTabs(); // the open scenes as tabs over the toolbar (none while no scene file is open)
             pos = gui::cursorScreenPos();
             size = gui::contentRegionAvail();
         }

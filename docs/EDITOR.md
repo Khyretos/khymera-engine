@@ -602,6 +602,26 @@ Known limits:
   click again from another side or pick in the scene tree.
 - The grid is drawn over the picture (no depth), so it shows through hills.
 
+## Scenes: which one is open, tabs, open and save
+
+A scene is a file in the game's `scenes/` folder (`scenes/<name>.scene.json`). It holds what you place in the editor.
+What scripts place, and your changes to it, are kept in `scripts/editor_placed.json` and show in every scene.
+
+- **Which scene is open:** the Scene view's tab says it, for example "Scene view [town1]". A * means the scene has
+  unsaved changes, and Ctrl+S saves them. "[no scene file]" means the game builds its world from scripts alone.
+  File > Save Scene As makes the first scene.
+- **Scenes as tabs:** each scene you open gets a tab over the toolbar. Click a tab to open that scene. If the open scene
+  has changes, you're asked first: Save, Don't Save or Cancel. Use + to open another scene in a new tab or make a new
+  one. A tab's x closes it, and closing the open scene's tab opens its neighbour. Tabs are remembered per game, in
+  `.khy/scene_tabs.json`.
+- **Opening a scene:** in the Project panel, double-click a scene file, or right-click it and pick Open (current tab)
+  or Open in New Tab. File > Open Scene lists every scene. File > Open Recent Scene lists the last eight. The Scene
+  tree's Levels and scenes button lists both scenes and blockout levels.
+- **Levels:** a blockout level (`levels/<name>.level.json`) opens in the Level panel. Double-click it or use Open in
+  Level Panel. The game's scripts build the world from it.
+
+The world holds one scene at a time, so another tab is a scene one click away, not a second world running beside it.
+
 ## The scene view (phase 2)
 
 The game draws in the middle only, at that size, so the panels never

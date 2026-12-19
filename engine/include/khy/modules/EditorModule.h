@@ -582,6 +582,19 @@ private:
     // "prefab:scene_light_...": a light prefab (its one part the light) per colour, strength, reach, shadows and falloff, made
     // once each: the scene's copies of a script's lights (light.point).
     std::string sceneLightPrefab(const Light& light, std::string* why);
+    // Scenes as tabs over the Scene view (Kees 19 Dec 16:21 NL: "multiple tabs with multiple scenes open ... right click a
+    // scene, open it in a new tab or open it in the current tab"): the world holds one scene at a time, so a tab is a
+    // scene one click away; clicking it opens that scene (Save / Don't Save / Cancel first when this one has changes).
+    void sceneTabs();                                            // the tab row in the Scene view panel (EditorScenesUi.cpp)
+    void openSceneIn(const std::string& scene, bool newTab);     // open a scene in the current tab or in a new one
+    std::string sceneViewTitle() const;                          // "Scene view [town1] *": the panel's tab names the open scene
+    std::string projectSceneOf(const std::string& path) const;   // "town1" for <game>/scenes/town1.scene.json; "" for any other file
+    void sceneTabsRemember();                                    // the tabs and recent scenes to <game>/.khy/scene_tabs.json
+    void sceneTabsRecall();                                      // ... and back, once per game
+    std::vector<std::string> m_sceneTabs;                        // the scenes open as tabs, in their order
+    std::vector<std::string> m_recentScenes;                     // the scenes opened last, newest first (File > Open Recent Scene)
+    std::string m_sceneTabsGame;                                 // the game the tabs were read for
+    bool m_sceneNewTab = false;                                  // the asked open goes into a tab of its own
     std::string m_sceneAction, m_sceneTarget, m_sceneProblem, m_scenePopup, m_sceneSeen, m_gameTitle, m_titleShown;
     bool m_sceneKeepStart = false; // the asked open leaves game.json's startScene alone (a Studio interaction scene is for trying, not the game's start)
     char m_sceneName[64] = {};

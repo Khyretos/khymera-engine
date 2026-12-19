@@ -69,7 +69,10 @@ namespace {
 constexpr const char* kMoodKept = "Saved with the mood (Ctrl+S): written to the game's own copy in its moods folder.";
 constexpr const char* kLiveKept = "Live only: not saved. The game's code sets it again when it runs.";
 constexpr const char* kIdTip = "Its UUID: a name that never changes when the thing is renamed or moved. Scripts find it with scene.byId(id); the .khy registry and saved levels use it too.";
-constexpr const char* kPlacedKept = "Saved (Ctrl+S) in the scripts folder's editor_placed.json and used again on the next run.";
+// Where Ctrl+S keeps it (usability check 19 Dec: the old text named editor_placed.json alone, so a scene looked unsafe).
+constexpr const char* kPlacedKept = "Saved with Ctrl+S and used again on the next run: a thing placed in the editor goes into the open scene's "
+                                    "file (scenes/<name>.scene.json, the name on the Scene view's tab); a change to what a script made goes "
+                                    "into scripts/editor_placed.json.";
 
 glm::vec4 colourVec(ui::Colour c, float alpha = 1.0f) { return gui::toVec4(ui::colour(c, alpha)); }
 
