@@ -131,6 +131,13 @@ From Lua, the starter player and every game copied from it have these calls:
   move: 5 to 10 situations, each one checked by the verifier (KD's TASKS.md, B7).
 - **Look at it.** A number passing is not proof. Film it, or take pictures with `./khy run
   <game> --shots 60,240`, and look at the frames before you call it done (rule R8).
+- **Only the frames worth a look (G531).** A long film hides a few bad moments. With the run's log
+  (`KHY_VERIFY_MOTION=1`) and its numbered shots, `python3 tools/animation/frames_worth_a_look.py
+  run.log out/ --frames shots/` groups the verifier's lines into moments (a hand inside the body, a sole
+  under the floor, a foot floating or half off an edge, crossed legs, a limb through a wall ...), keeps
+  the 12 worst and copies the worst frame of each, with `out/index.md` saying when, what and by how much.
+  `--film run.mp4` cuts the pictures from a film instead; `--soft` adds twitches, floating feet and toe
+  tips. The stairs proof (`tools/anim_weight/stairs_proof.sh`) writes them to `stairs-proof-<run>/look/`.
 
 ## 6. A first exercise
 

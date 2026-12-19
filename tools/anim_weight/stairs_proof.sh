@@ -9,6 +9,7 @@
 # when a second build or a walk_demo program is given):
 #   stairs-proof-<run>.mp4      the run, each frame's part of the scenario and problems written on it
 #   stairs-proof-<run>/report.md, timeline.csv   tools/anim_weight/stairs_proof.py's report
+#   stairs-proof-<run>/look/index.md + look-NN-*.png  the frames worth a look (G531, tools/animation/frames_worth_a_look.py)
 #   stairs-proof-<run>.log      the game's log
 # and with an old one stairs-proof-old-vs-new.mp4, the two side by side (same script, same frames).
 # KHY_PROOF_START=jumpproof runs the jump proof instead (walk.lua START=jumpproof: the three jumps standing, walking and
@@ -76,6 +77,8 @@ record() { # record NAME PROGRAM
         (cd "$(dirname "$exe")/.." && headless "${run[@]}") > "$dir.log" 2>&1 || true
     fi
     python3 "$here/stairs_proof.py" "$dir.log" "$dir" --frames "$dir-frames" --title "$name" --fps "$fps"
+    # G531: the moments the motion verifier flagged, one picture each (the worst frame, as drawn above), before the frames go.
+    python3 "$here/../animation/frames_worth_a_look.py" "$dir.log" "$dir/look" --frames "$dir-frames" || true
     ffmpeg -y -loglevel error -framerate $((fps / step)) -pattern_type glob -i "$dir-frames/*.png" -c:v libx264 -pix_fmt yuv420p -crf 20 "$dir.mp4"
     rm -rf "$dir-frames" "$dir.shots"
 }
