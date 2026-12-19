@@ -24,7 +24,7 @@ class Application;
 // buffer per frame in flight, grown to the high-water mark, one draw.
 class SphereImpostorRenderer {
 public:
-    explicit SphereImpostorRenderer(Application& app);
+    explicit SphereImpostorRenderer(Application& app); // draws through app's renderer; listed in the editor
     ~SphereImpostorRenderer();
     SphereImpostorRenderer(const SphereImpostorRenderer&) = delete; // the editor lists it by address
     SphereImpostorRenderer& operator=(const SphereImpostorRenderer&) = delete;
@@ -66,7 +66,7 @@ private:
 // reused; nothing allocated per frame unless the mesh grows.
 class DynamicMeshRenderer {
 public:
-    explicit DynamicMeshRenderer(Application& app);
+    explicit DynamicMeshRenderer(Application& app); // draws through app's renderer; nothing until upload()
     ~DynamicMeshRenderer();
     DynamicMeshRenderer(const DynamicMeshRenderer&) = delete;
     DynamicMeshRenderer& operator=(const DynamicMeshRenderer&) = delete;
@@ -182,13 +182,14 @@ public:
     // How many triangles there are.
     size_t triangleCount() const { return m_indices.size() / 3; }
     glm::vec3 boundsLo() const { return m_lo; } // model space
-    glm::vec3 boundsHi() const { return m_hi; }
+    glm::vec3 boundsHi() const { return m_hi; } // (as boundsLo)
 
 private:
-    void noteDraw(const char* how, const glm::mat4& model);
+    void noteDraw(const char* how, const glm::mat4& model); // tells the editor how and where it drew this frame (developer builds)
     Seen m_seen;
+    // One frame in flight's copy of the mesh on the GPU.
     struct FrameBuffers { std::unique_ptr<rhi::Buffer> vertices, indices; size_t vCap = 0, iCap = 0, iUsed = 0; uint64_t version = 0; };
-    void ensureUploaded(uint32_t frame);
+    void ensureUploaded(uint32_t frame); // that frame's buffers hold the newest mesh (grown when needed)
     Application& m_app;
     // Shared by every DynamicMeshRenderer of the application (made once).
     std::shared_ptr<Pipeline> m_pipeline, m_shadowPipeline;

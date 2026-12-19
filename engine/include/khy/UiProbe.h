@@ -55,8 +55,8 @@ struct TextRun {
 };
 
 void start();  // forget what was seen, start listening
-void stop();
-bool active();
+void stop();   // stop listening (what was seen stays readable)
+bool active(); // between start() and stop()
 // The next control is a drop-down list (gui::beginCombo, gui::combo): its label, the value it shows, its choices.
 void nextCombo(const char* label, const char* value, std::vector<std::string> options = {});
 void noteName(const char* text); // the last item shows this text (ui::button and friends call it)
@@ -67,6 +67,6 @@ std::vector<TextRun> textRuns(); // the last harvested frame
 std::vector<Item> items();      // the last complete frame
 bool tabsSettled();             // false while a docked tab's rectangle changed since the frame before (or is still empty): ImGui's tab layout is a frame late, ask again
 Hover hover();             // what is under the mouse now
-std::vector<std::string> openPopups();
+std::vector<std::string> openPopups(); // the popups and menus open now, by window name
 
 } // namespace khy::uiprobe

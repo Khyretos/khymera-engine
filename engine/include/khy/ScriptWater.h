@@ -86,15 +86,15 @@ public:
     // The player's river flow setting (graphics.waterFlow, 0 still .. 2 twice): read from
     // the app's lighting each update; set here without one (tests).
     void setFlowSetting(float scale) { m_flowSetting = std::clamp(scale, 0.0f, 2.0f); }
-    float flowSetting() const { return m_flowSetting; }
-    void render(const RenderContext& ctx);
-    void release(const std::string& source);
-    void clear();
+    float flowSetting() const { return m_flowSetting; } // (see setFlowSetting)
+    void render(const RenderContext& ctx);               // draws every lake and river
+    void release(const std::string& source);             // takes away the water that script made
+    void clear();                                        // takes away all of it
 
     // The water's surface at (x, z) now, if a lake or river covers it, or the sea (everywhere else).
     bool height(const glm::vec2& xz, float& out) const;
-    const std::vector<std::unique_ptr<Lake>>& lakes() const { return m_lakes; }
-    float time() const { return m_time; }
+    const std::vector<std::unique_ptr<Lake>>& lakes() const { return m_lakes; } // every lake and river
+    float time() const { return m_time; }                                       // seconds update() has moved on
 
     static constexpr size_t kMaxLakes = 16;
     // The sea's grid round the camera (water.sea): cells, the fine part's half-size and how far it reaches (m).
@@ -135,7 +135,7 @@ public:
     static FlowBlend flowBlend(float time);
 
 private:
-    Lake* find(int id);
+    Lake* find(int id); // the lake or river with this id, or null
     // Takes away the lakes `gone` picks, their drawing retired (khy::Application::retire), not destroyed under frames in flight.
     void eraseIf(const std::function<bool(const Lake&)>& gone);
     // A river's drawn surface, made again (its velocities baked in) with flow x the setting.

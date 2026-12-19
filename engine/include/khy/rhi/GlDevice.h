@@ -51,17 +51,17 @@ public:
     // The device's one command list (GL plays commands at once).
     CommandList& commandList();
 
-    std::unique_ptr<Buffer> createBuffer(const BufferDesc& desc, const void* initial = nullptr) override;
-    std::unique_ptr<BindGroupLayout> createBindGroupLayout(std::span<const BindingLayout> bindings) override;
-    BindGroup createBindGroup(const BindGroupLayout& layout) override;
-    void writeBindGroup(BindGroup group, const BindGroupLayout& layout, std::span<const BindingWrite> writes) override;
-    void releaseBindGroup(BindGroup group) override;
-    std::unique_ptr<Texture> createTexture(const TextureDesc& desc, const void* pixels) override;
+    std::unique_ptr<Buffer> createBuffer(const BufferDesc& desc, const void* initial = nullptr) override; // rhi::Device's, on GL
+    std::unique_ptr<BindGroupLayout> createBindGroupLayout(std::span<const BindingLayout> bindings) override; // rhi::Device's, on GL
+    BindGroup createBindGroup(const BindGroupLayout& layout) override; // rhi::Device's, on GL
+    void writeBindGroup(BindGroup group, const BindGroupLayout& layout, std::span<const BindingWrite> writes) override; // rhi::Device's, on GL
+    void releaseBindGroup(BindGroup group) override; // rhi::Device's, on GL
+    std::unique_ptr<Texture> createTexture(const TextureDesc& desc, const void* pixels) override; // rhi::Device's, on GL
     // New pixels for level 0 of an uncompressed texture this device made
     // (data the CPU remakes each frame; GL orders it after earlier draws).
     void updateTexture(const Texture& texture, const void* pixels);
-    std::unique_ptr<ShaderModule> createShaderModule(std::span<const uint32_t> spirv) override;
-    std::unique_ptr<GraphicsPipeline> createGraphicsPipeline(const GraphicsPipelineDesc& desc) override;
+    std::unique_ptr<ShaderModule> createShaderModule(std::span<const uint32_t> spirv) override; // rhi::Device's, on GL
+    std::unique_ptr<GraphicsPipeline> createGraphicsPipeline(const GraphicsPipelineDesc& desc) override; // rhi::Device's, on GL
 
     // A colour (and depth-stencil) target the GL frame draws into. 0: the window.
     struct Target {
@@ -76,7 +76,7 @@ public:
     // A depth-only target whose depth a later pass reads through a sampler2DShadow
     // (compare less-or-equal, linear: 2x2 PCF in hardware, as Vulkan's shadow sampler).
     Target createShadowTarget(uint32_t width, uint32_t height);
-    void destroyTarget(Target& target);
+    void destroyTarget(Target& target); // frees its framebuffer, textures and sampler
     // The target's colour (or a shadow target's depth) as a texture for a later pass: linear, clamped.
     TextureRef sampled(const Target& target) const;
     // Draws into `target` from here on, the whole of it cleared to `clear` (depth 1, stencil 0) when `clearIt`.

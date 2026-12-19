@@ -79,6 +79,6 @@ void setHashedAlphaTest(bool on);
 void setLiteShadingBits(uint32_t bits);
 // The most anisotropic filtering textures made after this get (1 = off; the device may allow less). Default 8 (G461: a phone sets 2).
 void setMaxAnisotropy(float level);
-float maxAnisotropy();
+float maxAnisotropy(); // (see setMaxAnisotropy)
 
 } // namespace khy::rhi

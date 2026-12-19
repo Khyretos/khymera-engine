@@ -22,7 +22,7 @@ enum class ShadowRays : uint8_t { Off, Khy, Classic };
 // (ENG-F86) even on a GPU with ray query, to compare the two:
 // shadowRaysSoftwareFromName says which.
 ShadowRays shadowRaysFromName(const std::string& name, ShadowRays fallback);
-bool shadowRaysSoftwareFromName(const std::string& name);
+bool shadowRaysSoftwareFromName(const std::string& name); // (see above)
 
 // The settings of ray-traced shadows: distances and more.
 struct ShadowRaySettings {

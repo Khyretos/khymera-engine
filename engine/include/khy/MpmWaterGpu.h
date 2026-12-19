@@ -33,8 +33,9 @@ class Device;
 // One MpmWaterGpu serves one MpmWater.
 class MpmWaterGpu {
 public:
+    // The water's steps on `device`; null when KHY_MPM_GPU=0, no queue fits, or its shaders fail (the CPU steps it).
     static std::shared_ptr<MpmWaterGpu> create(rhi::Device& device);
-    ~MpmWaterGpu();
+    ~MpmWaterGpu(); // waits for work in flight
     MpmWaterGpu(const MpmWaterGpu&) = delete;
     MpmWaterGpu& operator=(const MpmWaterGpu&) = delete;
 
@@ -62,7 +63,7 @@ public:
     // water shows, and what it did to the bodies, is one step late (1/60
     // s). Off: step() waits and reads back the step it just ran.
     void setPipelined(bool pipelined);
-    bool pipelined() const;
+    bool pipelined() const; // (see setPipelined)
 
     // Sorted (on by default; KHY_MPM_GPU_SORT=0 turns it off): once a step
     // the particles are sorted by grid block on the GPU, and each substep's
@@ -73,11 +74,11 @@ public:
     // integers, so both ways give the same water to the last bit. Off: the
     // straight version, kept to compare against.
     void setSorted(bool sorted);
-    bool sorted() const;
+    bool sorted() const; // (see setSorted)
 
 private:
     struct Impl;
-    explicit MpmWaterGpu(std::unique_ptr<Impl> impl);
+    explicit MpmWaterGpu(std::unique_ptr<Impl> impl); // create() makes it
     std::unique_ptr<Impl> m_impl;
 };
 

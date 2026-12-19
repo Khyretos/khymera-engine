@@ -32,7 +32,7 @@ struct HairTune {
 
 // A description's tune, and a tune laid over a description.
 HairTune hairTuneOf(const HairDesc& desc);
-void applyHairTune(HairDesc& desc, const HairTune& tune);
+void applyHairTune(HairDesc& desc, const HairTune& tune); // (see hairTuneOf)
 bool operator==(const HairTune& a, const HairTune& b);
 inline bool operator!=(const HairTune& a, const HairTune& b) { return !(a == b); }
 
@@ -44,8 +44,10 @@ struct HairEdits {
     static std::filesystem::path fileIn(const std::filesystem::path& scriptsDir) { return scriptsDir / "editor_hair.json"; }
     // load: a missing file is no edits and not an error.
     [[nodiscard]] bool load(const std::filesystem::path& file, std::string* error = nullptr);
+    // Writes the file (false and why when it can't).
     [[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
-    std::string toJson() const;
+    std::string toJson() const; // the file's text
+    // Reads the file's text; false and why for a damaged one.
     [[nodiscard]] bool fromJson(const std::string& text, std::string* error = nullptr);
     // The edit for this description's name over it; false when there is none (or it has no name).
     bool apply(HairDesc& desc) const;

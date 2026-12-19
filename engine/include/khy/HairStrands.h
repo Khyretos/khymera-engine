@@ -71,19 +71,19 @@ public:
     // rise further off the scalp (up to 3 cm more, a fifth of the hair's
     // length at most) and fan out from their guides towards the tips.
     void setVolume(float volume) { m_volume = volume < 0.0f ? 0.0f : (volume > 1.0f ? 1.0f : volume); }
-    float volume() const { return m_volume; }
+    float volume() const { return m_volume; } // (see setVolume)
     // What the drawn hairs use now: the clump (below zero, tips fan out)
     // and the lift off the scalp (m), from the style and the volume.
     float drawnClump() const;
-    float drawnLift() const;
+    float drawnLift() const; // (see drawnClump)
     // A guide's length at rest (m).
     float guideLength(size_t guide) const { return guide < m_restLength.size() ? m_restLength[guide] : m_style.length; }
-    size_t hairs() const { return m_hairs.size(); }
-    size_t guides() const { return m_restLength.size(); }
-    const std::vector<Hair>& list() const { return m_hairs; }
+    size_t hairs() const { return m_hairs.size(); }             // drawn hairs build() made
+    size_t guides() const { return m_restLength.size(); }       // guide strands
+    const std::vector<Hair>& list() const { return m_hairs; }   // the drawn hairs
     int pointsPerHair() const { return m_points; }  // the follicle to the tip
     int strandVertices() const { return m_strand; } // per guide in RigidWorld::hairPositions
-    const HairStyle& style() const { return m_style; }
+    const HairStyle& style() const { return m_style; } // the description's style
 
 private:
     std::vector<Hair> m_hairs;

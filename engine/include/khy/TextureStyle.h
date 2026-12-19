@@ -67,8 +67,8 @@ public:
     uint64_t revision() const { return m_revision; }
     // Every rule as data ({pattern: style}), and back (replacing all).
     nlohmann::json toJson() const;
-    bool fromJson(const nlohmann::json& in, std::string* error = nullptr);
-    void clear();
+    bool fromJson(const nlohmann::json& in, std::string* error = nullptr); // (see toJson)
+    void clear(); // every rule gone (a change: the revision goes up)
 
     // True when `pattern` (with * as any run of characters) matches all of `path`.
     static bool matches(const std::string& pattern, const std::string& path);

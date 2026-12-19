@@ -62,7 +62,7 @@ public:
     // The KTX2 file `filePath` loads from when there is one (the cooked twin, else the
     // texture cache's copy), "" when it decodes the image itself.
     static std::string ktx2Source(rhi::Device& device, const std::string& filePath, bool srgb);
-    struct LinearData {};
+    struct LinearData {}; // picks the constructors below: data, not colour (no sRGB decode)
     Texture(rhi::Device& device, const std::string& filePath, LinearData);
     Texture(rhi::Device& device, const uint8_t* rgbaPixels, uint32_t width, uint32_t height, LinearData);
     ~Texture();
@@ -84,12 +84,14 @@ public:
 
 private:
     explicit Texture(rhi::Device& device) : m_device(device) {} // nothing on the GPU (ktx2Source's probe)
-    void loadFile(const std::string& filePath, bool srgb);
+    void loadFile(const std::string& filePath, bool srgb); // its cooked twin when it can, else the image decoded and its mips made
     // False when the file isn't a KTX2 this colour space can use (the
     // caller falls back to the source image), with the reason.
     [[nodiscard]] bool loadKtx2(const std::string& ktxPath, bool srgb, std::string& why);
-    void createFromKtx2(const ktx2::Image& image, uint32_t firstLevel, bool srgb);
+    void createFromKtx2(const ktx2::Image& image, uint32_t firstLevel, bool srgb); // the levels from firstLevel down, as they are
+    // Where the texture cache keeps a BC7 copy of these bytes; "" where it doesn't (no BC7, a cooked file, no cache).
     std::string cachePath(const std::string& filePath, const std::vector<uint8_t>& bytes, bool srgb) const;
+    // RGBA8 pixels with their mip chain made here.
     void createFromPixels(const uint8_t* rgbaPixels, uint32_t width, uint32_t height, bool srgb = true);
     // A mip chain made already (buildMipChainRgba8, e.g. on a prefetch worker: texprefetch::Mips) sent to the GPU as it is.
     void createFromChain(const uint8_t* chain, uint32_t mipLevels, uint32_t width, uint32_t height, bool srgb);

@@ -57,7 +57,7 @@ float decalFade(const Decal& d, float age);
 // The textures made in code, so decals work with no assets: scorch, splat, crack, hole, puddle,
 // footprint. RGBA8 sRGB, `size` x `size`, alpha the coverage; empty for an unknown name.
 const std::vector<std::string>& decalBuiltIns();
-std::vector<uint8_t> decalTexture(const std::string& name, int size);
+std::vector<uint8_t> decalTexture(const std::string& name, int size); // (see decalBuiltIns)
 
 // Every decal placed and not yet gone: khy::Application keeps one (decals()).
 class DecalSet {
@@ -66,16 +66,17 @@ public:
 
     // `layer` is the texture's layer in the decal textures (khy::Application finds it).
     DecalId place(const Decal& d, float now, uint16_t layer);
-    bool remove(DecalId id);
-    void clear();
+    bool remove(DecalId id); // false when it is not there (gone already)
+    void clear();            // every decal gone
     // Drops the ones that have faded out by `now`.
     void update(float now);
-    size_t count() const { return m_decals.size(); }
+    size_t count() const { return m_decals.size(); } // decals placed and not gone
 
     // The GPU records and, for the cells, each one's bounding sphere (xyz centre, w radius).
     void build(float now, std::vector<GpuDecal>& out, std::vector<glm::vec4>& spheres) const;
 
 private:
+    // One decal: its id, description, when it was placed and its texture layer.
     struct Placed {
         DecalId id;
         Decal decal;

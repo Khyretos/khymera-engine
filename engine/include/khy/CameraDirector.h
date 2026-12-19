@@ -45,6 +45,7 @@ public:
     // Shots are sorted by time and shifted so the first is at 0. A single
     // shot is the same as hold().
     void play(std::vector<Shot> shots, const PathOptions& options);
+    // Holds one shot (blending in over `blendIn` seconds) until release().
     void hold(const Shot& shot, float blendIn = 0.5f);
     // Back to gameplay over `blendOut` seconds (0 = cut). Nothing if idle.
     void release(float blendOut = 0.5f);
@@ -63,10 +64,10 @@ public:
 
     // The camera is the director's (a path, a hold, or blending out of one).
     bool directing() const { return m_phase != Phase::Idle; }
-    bool playing() const { return m_phase == Phase::Playing; }
-    bool shaking() const { return m_shakeLeft > 0.0f; }
-    float duration() const { return m_shots.empty() ? 0.0f : m_shots.back().time; }
-    float time() const { return m_time; }
+    bool playing() const { return m_phase == Phase::Playing; }                          // a path is running
+    bool shaking() const { return m_shakeLeft > 0.0f; }                                 // a shake is running
+    float duration() const { return m_shots.empty() ? 0.0f : m_shots.back().time; }     // the path's length (s)
+    float time() const { return m_time; }                                               // seconds into it
 
     // What the director did this frame.
     struct Result {
@@ -80,7 +81,9 @@ public:
     static Shot sample(const std::vector<Shot>& shots, float time);
 
 private:
+    // Gameplay, a path, a held shot, or going back to gameplay.
     enum class Phase : uint8_t { Idle, Playing, Holding, BlendingOut };
+    // Starts a path or a hold, blending from what is on screen now (a shot already running, else gameplay).
     void begin(Phase phase, float blendIn);
 
     Phase m_phase = Phase::Idle;

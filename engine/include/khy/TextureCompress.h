@@ -30,6 +30,7 @@ ktx2::Image cookBc7(const uint8_t* rgba, uint32_t width, uint32_t height, bool s
 // presets: 10 fast, 60 thorough).
 std::vector<uint8_t> encodeAstc(const uint8_t* rgba, uint32_t width, uint32_t height, uint32_t block, bool srgb, float quality = 60.0f,
                                 unsigned threads = 0);
+// ASTC blocks back to RGBA8 pixels (`block` 4 or 6), for a GPU that cannot sample ASTC, and tests.
 void decodeAstc(const uint8_t* blocks, uint32_t width, uint32_t height, uint32_t block, bool srgb, uint8_t* rgba);
 // What khy_texcook --astc writes: the same mips as cookBc7, every level ASTC.
 ktx2::Image cookAstc(const uint8_t* rgba, uint32_t width, uint32_t height, bool srgb, uint32_t block = 4, float quality = 60.0f, unsigned threads = 0);

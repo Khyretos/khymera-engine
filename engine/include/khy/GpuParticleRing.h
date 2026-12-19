@@ -13,10 +13,10 @@ namespace khy {
 // `max` the living one is overwritten (the oldest goes, as on the CPU).
 class GpuParticleRing {
 public:
-    explicit GpuParticleRing(size_t initial = 1024, size_t max = 262144);
+    explicit GpuParticleRing(size_t initial = 1024, size_t max = 262144); // `initial` slots, growing up to `max`
     // A slot for a particle that dies at `diesAt` (seconds on the sim's clock); `now` is the clock.
     uint32_t allocate(float now, float diesAt);
-    size_t capacity() const { return m_diesAt.size(); }
+    size_t capacity() const { return m_diesAt.size(); } // slots now
     // One past the highest slot ever handed out: what a draw covers.
     size_t used() const { return m_used; }
     // How many slots hold a living particle at `now`.

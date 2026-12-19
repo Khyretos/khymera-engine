@@ -26,7 +26,7 @@ struct BindGroup {
 // A reference to a buffer.
 struct BufferRef {
     uint64_t handle = 0;
-    explicit operator bool() const { return handle != 0; }
+    explicit operator bool() const { return handle != 0; } // refers to a buffer (not the null ref)
     bool operator==(const BufferRef&) const = default;
 };
 
@@ -48,13 +48,16 @@ public:
     virtual void bindPipeline(const Pipeline& pipeline) = 0;
     // Sets `firstSet` .. firstSet + groups.size() - 1 of `pipeline`'s layout.
     virtual void bindGroups(const Pipeline& pipeline, uint32_t firstSet, std::span<const BindGroup> groups) = 0;
+    // `size` bytes of push constants at `offset`, for these shader stages.
     virtual void pushConstants(const Pipeline& pipeline, uint32_t stages, uint32_t offset, uint32_t size, const void* data) = 0;
-    virtual void bindVertexBuffer(uint32_t slot, BufferRef buffer, uint64_t offset) = 0;
-    virtual void bindIndexBuffer(BufferRef buffer, uint64_t offset, IndexType type) = 0;
+    virtual void bindVertexBuffer(uint32_t slot, BufferRef buffer, uint64_t offset) = 0;      // vertices from this buffer for that slot
+    virtual void bindIndexBuffer(BufferRef buffer, uint64_t offset, IndexType type) = 0;      // indices from this buffer
+    // Draws `vertices` vertices `instances` times.
     virtual void draw(uint32_t vertices, uint32_t instances, uint32_t firstVertex, uint32_t firstInstance) = 0;
+    // Draws `indices` indices of the bound index buffer `instances` times.
     virtual void drawIndexed(uint32_t indices, uint32_t instances, uint32_t firstIndex, int32_t vertexOffset, uint32_t firstInstance) = 0;
-    virtual void setViewport(float x, float y, float width, float height) = 0;
-    virtual void setScissor(int32_t x, int32_t y, uint32_t width, uint32_t height) = 0;
+    virtual void setViewport(float x, float y, float width, float height) = 0;      // pixels of the target
+    virtual void setScissor(int32_t x, int32_t y, uint32_t width, uint32_t height) = 0; // pixels outside are not drawn
     // Draws whose arguments the GPU wrote (drawCount records of `stride` bytes at `offset`:
     // VkDrawIndexedIndirectCommand's layout, five 32-bit numbers).
     virtual void drawIndexedIndirect(BufferRef /*args*/, uint64_t /*offset*/, uint32_t /*drawCount*/, uint32_t /*stride*/) {}
@@ -64,7 +67,8 @@ public:
     // GL tier) makes no compute pipelines (Device::createComputePipeline gives null),
     // so these are never reached there and do nothing.
     virtual void bindComputePipeline(const ComputePipeline& /*pipeline*/) {}
-    virtual void bindComputeGroups(const ComputePipeline& /*pipeline*/, uint32_t /*firstSet*/, std::span<const BindGroup> /*groups*/) {}
+    virtual void bindComputeGroups(const ComputePipeline& /*pipeline*/, uint32_t /*firstSet*/, std::span<const BindGroup> /*groups*/) {} // as bindGroups
+    // As pushConstants, for the compute stage.
     virtual void pushComputeConstants(const ComputePipeline& /*pipeline*/, uint32_t /*offset*/, uint32_t /*size*/, const void* /*data*/) {}
     // Runs the bound compute pipeline over x * y * z work groups.
     virtual void dispatch(uint32_t /*x*/, uint32_t /*y*/, uint32_t /*z*/) {}
@@ -83,9 +87,9 @@ public:
 } // namespace khy
 
 // Bind groups and buffers as keys of unordered maps.
-template <> struct std::hash<khy::rhi::BindGroup> {
+template <> struct std::hash<khy::rhi::BindGroup> { // by handle
     size_t operator()(const khy::rhi::BindGroup& g) const noexcept { return std::hash<uint64_t>{}(g.handle); }
 };
-template <> struct std::hash<khy::rhi::BufferRef> {
+template <> struct std::hash<khy::rhi::BufferRef> { // by handle
     size_t operator()(const khy::rhi::BufferRef& b) const noexcept { return std::hash<uint64_t>{}(b.handle); }
 };

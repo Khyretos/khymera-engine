@@ -86,6 +86,7 @@ public:
     // A surface made again every frame (the breaking waves, khy/SurfBreakers.h) goes in HostVisible memory: no
     // upload wait.
     void setSurface(const std::vector<Vertex>& vertices, const std::vector<uint32_t>& indices, Mesh::Memory memory = Mesh::Memory::DeviceLocal);
+    // Draws the surface with these waves at `time`.
     void drawOcean(const RenderContext& ctx, const OceanWaves& waves, float time, const glm::vec3& cameraPos);
     // The hulls the water stays out of this frame (at most kMaxMasks; the rest are
     // ignored). Set before drawOcean each frame they move; an empty list clears them.
@@ -98,7 +99,7 @@ public:
     static bool masked(const WaterMask& m, const glm::vec3& world);
 
 private:
-    void makePipeline(Application& app);
+    void makePipeline(Application& app); // its pipeline, and the mask layout shared per Application
     struct Shared; // the mask group's layout and an empty one (per Application)
     Application* m_app = nullptr;
     std::shared_ptr<Shared> m_shared;
