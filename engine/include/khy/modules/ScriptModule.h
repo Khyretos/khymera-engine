@@ -45,6 +45,8 @@
 #include "khy/VehicleDamage.h"
 #include "khy/RulesScript.h"
 #include "khy/TuneScript.h"
+#include "khy/GameData.h"
+#include "khy/ScriptGameData.h"
 #include "khy/ScriptVM.h"
 #include "khy/VehicleModel.h"
 #include "khy/ai/AiWorld.h"
@@ -627,6 +629,8 @@ public:
     Mods& mods() { return m_mods; }
     // tune.*: the game settings scripts declare (khy/TuneScript.h), which the Inspector edits; null before init.
     ScriptTune* tuning() { return m_tune.get(); }
+    // data.*: the game's data files (khy/GameData.h), which the editor's Data panel edits; null before init.
+    GameData* gameData() { return m_gameData.get(); }
     // Saves mods().list and loads and unloads scripts to match; false and `error` when it can't.
     [[nodiscard]] bool applyMods(std::string* error = nullptr);
     // The game's own folder: the one holding scriptsDir() (games/<game>
@@ -1027,6 +1031,8 @@ private:
     // unload hook still reaches them while it goes.
     std::unique_ptr<ScriptRules> m_rules;
     std::unique_ptr<ScriptTune> m_tune; // tune.*: the game settings (khy/TuneScript.h)
+    std::unique_ptr<GameData> m_gameData;         // data.*: the game's data/ files (khy/GameData.h)
+    std::unique_ptr<ScriptGameData> m_dataScript; // data.* on the VM, the tables it handed out
     std::unique_ptr<ScriptVM> m_vm;
     std::unique_ptr<ScriptCalls> m_calls;   // net.call / net.handle (after m_vm: they go first)
     std::unique_ptr<ScriptTables> m_tables; // net.table / net.watch

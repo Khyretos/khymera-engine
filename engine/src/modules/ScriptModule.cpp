@@ -635,6 +635,15 @@ void ScriptModule::init(Application& app) {
         else if (n > 0) log::get(name())->info("{} game setting(s) from {}/tuning.json", n, folder);
     }
     bindTune(*m_vm, *m_tune);
+    // data.* (19 Dec, game content in files): the game's data/ folder, in the same folder tuning.json is read from.
+    m_gameData = std::make_unique<GameData>();
+    {
+        std::string folder = gameFolder();
+        if (const char* project = dev::env("KHY_PROJECT_DIR"); project && *project) folder = project;
+        m_gameData->setFolder(folder);
+    }
+    m_dataScript = std::make_unique<ScriptGameData>(*m_gameData);
+    m_dataScript->bind(*m_vm);
     loadMaterialLooks();
     m_clock = std::make_unique<ScriptClock>(&app);
     m_clock->bind(*m_vm);
@@ -998,6 +1007,10 @@ void ScriptModule::reloadChangedData() {
         }
         log::get(name())->info("scene file reloaded: {} placed model(s), {} wire(s)", m_placed.models.size(), m_placed.wires.size());
     }
+    // A data file a script loaded (data.load) changed: its table takes the new contents in place, then DataChanged(name).
+    // The game decides what to rebuild (KD: a level restart for what its levels build from).
+    if (m_dataScript)
+        for (const std::string& changed : m_dataScript->sync()) log::get(name())->info("data/{} changed: its table is up to date", changed);
     // A level a script built from was saved (the editor's Level panel): the scripts build it again (Chaos Buddies gap 11).
     for (auto& [file, when] : m_levelsRead) {
         const auto now = std::filesystem::last_write_time(file, ec);

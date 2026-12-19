@@ -558,6 +558,24 @@ A table exists only when its module is in the game (no RigidBodyModule,
 no `physics`); `store` is always there. Script bodies are drawn by ScriptModule as one batched
 mesh with shadows.
 
+### Game data (`data`)
+
+A game's content (its tools, vehicles, prices, shops, signs) lives in files, not in its code: `data/<name>.json` (or
+`.yml`) in the game's folder. A script reads one as a table and keeps only the behaviour (khy/GameData.h,
+docs/api/lua/data.yaml):
+
+```lua
+local B = data.load("balance")              -- data/balance.json; the same table on every call
+for _, tool in ipairs(B.tools) do shop.add(tool.id, tool.price) end
+hook.Add("DataChanged", "shop", function(name) if name == "balance" then shop.rebuild() end end)
+```
+
+- When the file changes (the editor, a text editor, a merge), its table takes the new contents in place: a script
+  that kept `B.tools` or one tool reads the new values. Then `DataChanged(name)` runs, for what was built from it.
+- `{"x": 1, "y": 2, "z": 3}` (those three numbers only) is a `Vec`; `[...]` is a list.
+- `data.save(name)` writes the loaded table back; `data.list()` names every file; `data.exists(name)` asks first.
+- `tune.*` stays for single numbers a script declares; `data.*` is for lists, text, Vecs and tables in tables.
+
 ## Building worlds from pieces
 
 `wfc.solve{...}` fills a grid with pieces that fit their neighbours (Wave
