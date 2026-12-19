@@ -18,6 +18,8 @@
 #include "khy/MaterialLibrary.h"
 #include "khy/Steps.h"
 #include "khy/Parse.h"
+#include "khy/GameData.h"
+#include "khy/modules/ScriptModule.h"
 #include "PlayerBody.h"
 #include "PlayerModule.h"
 
@@ -163,7 +165,25 @@ void DestructionDemoModule::loadTools() {
     for (int i = khy::Lighting::kMaxLights - 1; i >= 1 && m_flashSlot < 0; --i)
         if (!lights.lights[size_t(i)].enabled) m_flashSlot = i;
     if (!m_models) return;
-    m_arsenal.load(*m_models);
+    {
+        // Row 26: which pack files the tools are is data (data/arsenal.json, the editor's Game data): its "look" (or
+        // KHY_DESTRUCT_TOOL_LOOK=<look>), the "fallback" look's files after them. KHY_OPTION_DESTRUCT_TOOL_LOOK=off: the
+        // fallback look only (POLYGON_BattleRoyale and POLYGON_Construction, as before).
+        nlohmann::json data = nlohmann::json::object();
+        std::string why;
+        auto* scripts = m_app->getModule<khy::ScriptModule>();
+        khy::GameData* files = scripts ? scripts->gameData() : nullptr;
+        if (!files || !files->load("arsenal", data, &why)) {
+            khy::log::get(name())->warn("tools: data/arsenal.json not read ({}): every tool is blocks", files ? why : std::string("no script module"));
+            data = nlohmann::json::object();
+        }
+        if (khy::GameData::likesOn()) khy::GameData::fillLikes(data);
+        std::string look = data.value("look", std::string());
+        if (const char* e = std::getenv("KHY_DESTRUCT_TOOL_LOOK"); e && *e) look = e;
+        const char* off = std::getenv("KHY_OPTION_DESTRUCT_TOOL_LOOK");
+        if (look.empty() || (off && (std::string(off) == "off" || std::string(off) == "0"))) look = data.value("fallback", std::string());
+        m_arsenal.load(*m_models, data, look);
+    }
     // The tool wheel's pictures and a line on each (Kees 2026-11-25: icons on the ring, not words; the one
     // pointed at large in the middle with what it does). Each is a snapshot of the model held in the hand.
     if (m_controls) {

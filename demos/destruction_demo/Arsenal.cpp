@@ -16,28 +16,63 @@ namespace {
 
 struct Want {
     Arsenal::Item item;
-    const char* pack;
-    std::vector<const char*> assets; // most fitting first
+    const char* key;                 // its name in data/arsenal.json ("pistol")
     float size;                      // m: its longest side in real life (the unit fix aims for it)
     glm::vec3 blocks;                // the stand-in block's size (x across, y up, z along)
     glm::vec3 color;
 };
 
+// What each item is in real life. Which pack file is used for it is data (row 26): data/arsenal.json.
 const std::vector<Want>& wanted() {
     static const std::vector<Want> w = {
-        { Arsenal::Pistol, "POLYGON_BattleRoyale", { "SM_Wep_Pistol_Heavy_01", "SM_Wep_Pistol_Revolver_01" }, 0.24f, { 0.035f, 0.15f, 0.22f }, { 0.2f, 0.2f, 0.22f } },
-        { Arsenal::Rifle, "POLYGON_BattleRoyale", { "SM_Wep_Rifle_Assault_01", "SM_Wep_Rifle_Assault_02" }, 0.9f, { 0.05f, 0.25f, 0.9f }, { 0.22f, 0.22f, 0.2f } },
-        { Arsenal::Fifty, "POLYGON_BattleRoyale", { "SM_Wep_Sniper_Heavy_01", "SM_Wep_Sniper_Mil_01", "SM_Wep_Sniper_01" }, 1.4f, { 0.06f, 0.28f, 1.4f }, { 0.25f, 0.27f, 0.2f } },
-        { Arsenal::Grenade, "POLYGON_BattleRoyale", { "SM_Wep_Grenade_01" }, 0.11f, { 0.06f, 0.1f, 0.06f }, { 0.25f, 0.32f, 0.16f } },
-        { Arsenal::C4, "POLYGON_BattleRoyale", { "SM_Prop_C4_01", "SM_Prop_C4_02" }, 0.25f, { 0.16f, 0.06f, 0.24f }, { 0.36f, 0.38f, 0.26f } },
-        { Arsenal::Detonator, "POLYGON_Construction", { "SM_Item_WalkieTalkie_01" }, 0.2f, { 0.06f, 0.18f, 0.035f }, { 0.15f, 0.15f, 0.15f } },
-        { Arsenal::Breaker, "POLYGON_Construction", { "SM_Tool_Concrete_Breaker_Jackhammer_01" }, 0.95f, { 0.18f, 0.7f, 0.18f }, { 0.75f, 0.12f, 0.08f } },
-        { Arsenal::BreakerBit, "POLYGON_Construction", { "SM_Tool_Concrete_Breaker_Jackhammer_01_Bit" }, 0.3f, { 0.03f, 0.26f, 0.03f }, { 0.35f, 0.35f, 0.37f } },
-        { Arsenal::Bullet, "POLYGON_BattleRoyale", { "SM_Wep_Pistol_Bullet_01", "SM_Wep_Ammo_BulletLarge_01" }, 0.03f, { 0.009f, 0.009f, 0.03f }, { 0.8f, 0.6f, 0.25f } },
+        { Arsenal::Pistol, "pistol", 0.24f, { 0.035f, 0.15f, 0.22f }, { 0.2f, 0.2f, 0.22f } },
+        { Arsenal::Rifle, "rifle", 0.9f, { 0.05f, 0.25f, 0.9f }, { 0.22f, 0.22f, 0.2f } },
+        { Arsenal::Fifty, "fifty", 1.4f, { 0.06f, 0.28f, 1.4f }, { 0.25f, 0.27f, 0.2f } },
+        { Arsenal::Grenade, "grenade", 0.11f, { 0.06f, 0.1f, 0.06f }, { 0.25f, 0.32f, 0.16f } },
+        { Arsenal::C4, "c4", 0.25f, { 0.16f, 0.06f, 0.24f }, { 0.36f, 0.38f, 0.26f } },
+        { Arsenal::Detonator, "detonator", 0.2f, { 0.06f, 0.18f, 0.035f }, { 0.15f, 0.15f, 0.15f } },
+        { Arsenal::Breaker, "breaker", 0.95f, { 0.18f, 0.7f, 0.18f }, { 0.75f, 0.12f, 0.08f } },
+        { Arsenal::BreakerBit, "breakerBit", 0.3f, { 0.03f, 0.26f, 0.03f }, { 0.35f, 0.35f, 0.37f } },
+        { Arsenal::Bullet, "bullet", 0.03f, { 0.009f, 0.009f, 0.03f }, { 0.8f, 0.6f, 0.25f } },
         // Kees 2026-11-25: the sledgehammer in the destruction demo too (Chaos Buddies' and Kreative Destruction's).
-        { Arsenal::Sledge, "POLYGON_Construction", { "SM_Tool_Hammer_Sledge", "SM_Tool_Sledgehammer_01" }, 0.9f, { 0.09f, 0.9f, 0.2f }, { 0.45f, 0.3f, 0.18f } },
+        { Arsenal::Sledge, "sledge", 0.9f, { 0.09f, 0.9f, 0.2f }, { 0.45f, 0.3f, 0.18f } },
     };
     return w;
+}
+
+// One pack file an item may be: "Pack/Name", and whether to scale it to the item's real size (a mech's rifle is
+// mech-sized: only the shape is wanted).
+struct Candidate {
+    std::string asset;
+    bool fit = false;
+};
+
+// An item's pack files, most fitting first: the look's own list, then the fallback look's (data/arsenal.json "looks").
+// An entry is "Pack/Name" or {"asset": "Pack/Name", "fit": true}.
+std::vector<Candidate> candidates(const nlohmann::json& data, const std::string& look, const char* key) {
+    std::vector<Candidate> out;
+    const auto looks = data.find("looks");
+    if (looks == data.end() || !looks->is_object()) return out;
+    std::vector<std::string> order{ look };
+    if (const auto f = data.find("fallback"); f != data.end() && f->is_string() && f->get<std::string>() != look) order.push_back(f->get<std::string>());
+    for (const std::string& name : order) {
+        const auto l = looks->find(name);
+        if (l == looks->end() || !l->is_object()) continue;
+        const auto list = l->find(key);
+        if (list == l->end() || !list->is_array()) continue;
+        for (const nlohmann::json& e : *list) {
+            Candidate c;
+            if (e.is_string()) {
+                c.asset = e.get<std::string>();
+            } else if (e.is_object() && e.contains("asset") && e["asset"].is_string()) {
+                c.asset = e["asset"].get<std::string>();
+                c.fit = e.value("fit", false);
+            }
+            const bool seen = std::any_of(out.begin(), out.end(), [&](const Candidate& o) { return o.asset == c.asset; });
+            if (!c.asset.empty() && !seen) out.push_back(c);
+        }
+    }
+    return out;
 }
 
 // The power of ten that brings `measured` nearest `expected` (a file in
@@ -118,35 +153,53 @@ khy::ModelData blocks(const Want& w) {
 
 } // namespace
 
-void Arsenal::load(khy::ModelModule& models) {
+void Arsenal::load(khy::ModelModule& models, const nlohmann::json& data, const std::string& look) {
     if (m_loaded) return;
     m_loaded = true;
     auto log = khy::log::get("DestructionDemo");
+    m_look = look;
+    // Every item's pack files, and the packs they are in (only those are scanned).
+    std::array<std::vector<Candidate>, kCount> lists;
+    std::vector<std::string> packs;
+    for (const Want& w : wanted()) {
+        lists[w.item] = candidates(data, look, w.key);
+        for (const Candidate& c : lists[w.item]) {
+            const std::string pack = c.asset.substr(0, c.asset.find('/'));
+            if (c.asset.find('/') != std::string::npos && std::find(packs.begin(), packs.end(), pack) == packs.end()) packs.push_back(pack);
+        }
+    }
     const char* base = khy::runtimeBasePath();
     const std::string folder = khy::findAssetFolder("assets/synty", { "KHY_ASSETS_DIR", "KHY_SYNTY_DIR" }, base ? base : "");
     khy::AssetCatalog catalog;
-    if (!folder.empty()) {
+    if (!folder.empty() && !packs.empty()) {
         khy::CatalogScanOptions scan;
-        scan.onlyPacks = { "POLYGON_BattleRoyale", "POLYGON_Construction" };
+        scan.onlyPacks = packs;
         catalog = khy::AssetCatalog::scan(folder, scan);
     }
     std::string fromPacks, standIns;
     for (const Want& w : wanted()) {
         Piece& p = m_pieces[w.item];
         khy::ModelData d;
-        for (const char* name : w.assets) {
-            const khy::CatalogAsset* a = folder.empty() ? nullptr : catalog.find(name, { w.pack });
-            if (!a) continue;
+        bool fit = false;
+        for (const Candidate& c : lists[w.item]) {
+            std::string why;
+            // "Pack/Name": from that pack only (packs reuse names: SM_Wep_Pistol_01 is in four of them).
+            const khy::CatalogAsset* a = folder.empty() ? nullptr : catalog.findQualified(c.asset, &why);
+            if (!a) {
+                if (!why.empty()) log->info("{}: {}", c.asset, why);
+                continue;
+            }
             try {
                 khy::ModelLoadOptions opts = khy::packLoadOptions(catalog, *a);
                 opts.loadAnimations = false;
                 d = khy::loadModel(a->path, opts);
             } catch (const std::exception& e) {
-                log->warn("{} didn't load ({})", name, e.what());
+                log->warn("{} didn't load ({})", c.asset, e.what());
                 continue;
             }
             if (d.meshes.empty()) continue;
-            p.asset = name;
+            p.asset = a->name;
+            fit = c.fit;
             break;
         }
         if (p.asset.empty()) d = blocks(w);
@@ -157,7 +210,9 @@ void Arsenal::load(khy::ModelModule& models) {
                 lo = glm::min(lo, v.position);
                 hi = glm::max(hi, v.position);
             }
-        const float fix = p.asset.empty() ? 1.0f : unitFix(std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z }), w.size);
+        const float longest = std::max({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z });
+        // "fit": scaled to the item's real size (a mech's gun); else only a file in the wrong unit is fixed.
+        const float fix = p.asset.empty() ? 1.0f : fit && longest > 0.0f ? w.size / longest : unitFix(longest, w.size);
         if (fix != 1.0f) {
             for (khy::ModelMesh& m : d.meshes)
                 for (khy::ModelVertex& v : m.vertices) v.position *= fix;
@@ -165,7 +220,7 @@ void Arsenal::load(khy::ModelModule& models) {
             d.boundsMax *= fix;
             lo *= fix;
             hi *= fix;
-            log->info("{}: scaled x{} (its file is in another unit)", p.asset, fix);
+            log->info("{}: scaled x{} ({})", p.asset, fix, fit ? "fitted to the real size" : "its file is in another unit");
         }
         p.lo = lo;
         p.hi = hi;
@@ -177,7 +232,7 @@ void Arsenal::load(khy::ModelModule& models) {
         }
         p.model = models.add(std::move(d), std::string("destruct:") + (p.asset.empty() ? "blocks:" + std::to_string(int(w.item)) : p.asset));
         std::string& list = p.asset.empty() ? standIns : fromPacks;
-        list += (list.empty() ? "" : ", ") + (p.asset.empty() ? std::string(w.assets.front()) : p.asset);
+        list += (list.empty() ? "" : ", ") + (p.asset.empty() ? std::string(w.key) : p.asset);
     }
     for (int g = Pistol; g <= Fifty; ++g) {
         m_guns[size_t(g)] = khy::fitGun(m_pieces[size_t(g)].points);
@@ -197,10 +252,13 @@ void Arsenal::load(khy::ModelModule& models) {
               double(m_breaker.gripRadius * 2000.0f), double(m_breaker.gripHalfLength * 2000.0f), double(m_breaker.handleLeft.y - m_breaker.tip.y),
               double(m_breaker.gripLeftDir.x), double(m_breaker.gripLeftDir.y), double(m_breaker.gripLeftDir.z), double(m_breaker.gripRightDir.x),
               double(m_breaker.gripRightDir.y), double(m_breaker.gripRightDir.z));
-    m_status = fromPacks.empty() ? std::string() : "From the packs: " + fromPacks + ".";
+    m_status = "Tool look: " + look + ".";
+    if (!fromPacks.empty()) m_status += " From the packs: " + fromPacks + ".";
     if (!standIns.empty()) {
-        m_status += (m_status.empty() ? "" : " ") + std::string("Blocks for: ") + standIns +
-                    " (POLYGON_BattleRoyale and POLYGON_Construction aren't in assets/synty; KHY_ASSETS_DIR points elsewhere).";
+        std::string named;
+        for (const std::string& pk : packs) named += (named.empty() ? "" : ", ") + pk;
+        m_status += " Blocks for: " + standIns + (named.empty() ? std::string(" (data/arsenal.json names no pack file for them).")
+                                                                 : " (not found in " + named + " under assets/synty, KHY_ASSETS_DIR or KHY_SYNTY_DIR).");
         log->warn("tools: {}", m_status);
     } else {
         log->info("tools: {}", m_status);

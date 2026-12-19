@@ -1,8 +1,12 @@
 #pragma once
-// The destruction demo's tools as things you can see in the hands: Synty's
-// POLYGON_BattleRoyale guns, grenade and C4, POLYGON_Construction's
-// concrete breaker (its chisel a part of its own) and walkie-talkie (the
-// C4's detonator), and a bullet. Each is loaded once from the packs on
+// The destruction demo's tools as things you can see in the hands: guns,
+// grenade, C4, a concrete breaker (its chisel a part of its own), a
+// walkie-talkie (the C4's detonator), a sledgehammer and a bullet. Which
+// pack file each one is comes from data/arsenal.json (row 26): "looks" of
+// pack files, most fitting first (POLYGON_BattleRoyale's guns, SciFi_City's,
+// Heist's, Mech's...), the look picked by its "look" or
+// KHY_DESTRUCT_TOOL_LOOK, and the fallback look's files after them. Each
+// is loaded once from the packs on
 // this machine (assets/synty, KHY_ASSETS_DIR or KHY_SYNTY_DIR) and
 // measured (khy/HandheldFit.h): where the hand goes, where the muzzle or
 // the chisel's tip is. A pack that isn't there gets plain blocks of the
@@ -10,6 +14,8 @@
 // (and the panel) says which.
 #include "khy/HandheldFit.h"
 #include "khy/modules/ModelModule.h"
+
+#include <nlohmann/json.hpp>
 
 #include <glm/glm.hpp>
 
@@ -30,8 +36,10 @@ public:
         std::vector<glm::vec3> points;    // its vertices (model space), for fitting
     };
 
-    // Loads every item (pack files when there, blocks otherwise).
-    void load(khy::ModelModule& models);
+    // Loads every item (pack files when there, blocks otherwise): `data` is data/arsenal.json, `look` one of its looks.
+    void load(khy::ModelModule& models, const nlohmann::json& data, const std::string& look);
+    // The look loaded.
+    const std::string& look() const { return m_look; }
     bool loaded() const { return m_loaded; }
     const Piece& piece(Item i) const { return m_pieces[i]; }
     bool fromPack(Item i) const { return !m_pieces[i].asset.empty(); }
@@ -47,6 +55,7 @@ private:
     std::array<khy::GunFit, 3> m_guns{};
     khy::BreakerFit m_breaker;
     std::string m_status;
+    std::string m_look;
     bool m_loaded = false;
 };
 

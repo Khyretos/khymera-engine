@@ -2,7 +2,7 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (93)
+## Copied here (110)
 
 - `synty/POLYGON_Casino/Textures/Misc/Concrete.png` (74.4 KB)
 - `unity-store/Procedural fire/Assets/Hovl Studio/Procedural fire/Demo scene/Concrete slab.png` (18953.6 KB)
@@ -21,6 +21,23 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/FBX/SK_Veh_Crane_01_WreckingBall_02.fbx` (38.5 KB)
 - `synty/POLYGON_Construction/FBX/SK_Veh_Excavator_02.fbx` (276.5 KB)
 - `synty/POLYGON_Construction/FBX/SK_Veh_Excavator_02_Breaker_01.fbx` (28.5 KB)
+- `synty/POLYGON_Construction/FBX/SM_Tool_Concrete_Breaker_Hand_01.fbx` (53.0 KB)
+- `synty/POLYGON_Construction/FBX/SM_Tool_Concrete_Breaker_Hand_01_Bit.fbx` (30.2 KB)
+- `synty/POLYGON_Heist/FBX/SM_Wep_PistolBandit_01.fbx` (40.8 KB)
+- `synty/POLYGON_Heist/FBX/SM_Wep_PistolSwat_01.fbx` (42.7 KB)
+- `synty/POLYGON_Heist/FBX/SM_Wep_RifleBandit_01.fbx` (61.7 KB)
+- `synty/POLYGON_Heist/FBX/SM_Wep_RifleSwat_01.fbx` (84.9 KB)
+- `synty/POLYGON_Heist/FBX/SM_Wep_SniperSwat_01.fbx` (50.2 KB)
+- `synty/POLYGON_Mech/FBX/SM_Wep_ArcRifle_01.fbx` (527.8 KB)
+- `synty/POLYGON_Mech/FBX/SM_Wep_AssaultRifle_01.fbx` (436.0 KB)
+- `synty/POLYGON_Mech/FBX/SM_Wep_PowerRifle_01.fbx` (644.2 KB)
+- `synty/POLYGON_SciFi_City/FBX/SM_Wep_Pistol_01.fbx` (51.5 KB)
+- `synty/POLYGON_SciFi_City/FBX/SM_Wep_Rifle_Base_01.fbx` (86.6 KB)
+- `synty/POLYGON_SciFi_City/FBX/SM_Wep_Rifle_Plasma_01.fbx` (54.8 KB)
+- `synty/POLYGON_SciFi_City/FBX/SM_Wep_Sniper_01.fbx` (94.0 KB)
+- `synty/POLYGON_SciFi_City/FBX/SM_Wep_Sniper_Plasma_02.fbx` (56.1 KB)
+- `synty/POLYGON_Spy_Kit/FBX/SK_Wep_Pistol_01.fbx` (51.8 KB)
+- `synty/POLYGON_Spy_Kit/FBX/SK_Wep_SMG_01.fbx` (73.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Hook_Wire_01.fbx` (28.7 KB)
 - `synty/POLYGON_Construction/FBX/SM_Bld_Crane_Section_01.fbx` (75.9 KB)
 - `synty/POLYGON_Construction/Textures/Misc/Fence_Alpha.tga` (1024.0 KB)

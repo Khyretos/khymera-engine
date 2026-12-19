@@ -1,0 +1,109 @@
+{
+  "//": "Which pack file each tool in the hands is (row 26), read once at the start: a look lists, per tool, pack files as \"Pack/Name\" (most fitting first; {\"asset\": ..., \"fit\": true} scales it to the tool's real size, for a mech's gun). Tools a look leaves out, or whose files aren't on this machine, take the fallback look's; with none of them, blocks. KHY_DESTRUCT_TOOL_LOOK=<look> picks another look; KHY_OPTION_DESTRUCT_TOOL_LOOK=off uses the fallback only (as before row 26).",
+  "fallback": "Battle Royale",
+  "look": "Battle Royale",
+  "looks": {
+    "Battle Royale": {
+      "breaker": [
+        "POLYGON_Construction/SM_Tool_Concrete_Breaker_Jackhammer_01"
+      ],
+      "breakerBit": [
+        "POLYGON_Construction/SM_Tool_Concrete_Breaker_Jackhammer_01_Bit"
+      ],
+      "bullet": [
+        "POLYGON_BattleRoyale/SM_Wep_Pistol_Bullet_01",
+        "POLYGON_BattleRoyale/SM_Wep_Ammo_BulletLarge_01"
+      ],
+      "c4": [
+        "POLYGON_BattleRoyale/SM_Prop_C4_01",
+        "POLYGON_BattleRoyale/SM_Prop_C4_02"
+      ],
+      "detonator": [
+        "POLYGON_Construction/SM_Item_WalkieTalkie_01"
+      ],
+      "fifty": [
+        "POLYGON_BattleRoyale/SM_Wep_Sniper_Heavy_01",
+        "POLYGON_BattleRoyale/SM_Wep_Sniper_Mil_01",
+        "POLYGON_BattleRoyale/SM_Wep_Sniper_01"
+      ],
+      "grenade": [
+        "POLYGON_BattleRoyale/SM_Wep_Grenade_01"
+      ],
+      "pistol": [
+        "POLYGON_BattleRoyale/SM_Wep_Pistol_Heavy_01",
+        "POLYGON_BattleRoyale/SM_Wep_Pistol_Revolver_01"
+      ],
+      "rifle": [
+        "POLYGON_BattleRoyale/SM_Wep_Rifle_Assault_01",
+        "POLYGON_BattleRoyale/SM_Wep_Rifle_Assault_02"
+      ],
+      "sledge": [
+        "POLYGON_Construction/SM_Tool_Hammer_Sledge",
+        "POLYGON_Construction/SM_Tool_Sledgehammer_01"
+      ]
+    },
+    "Hand breaker": {
+      "//": "Construction's smaller hand-held breaker instead of the jackhammer; everything else the fallback's.",
+      "breaker": [
+        "POLYGON_Construction/SM_Tool_Concrete_Breaker_Hand_01"
+      ],
+      "breakerBit": [
+        "POLYGON_Construction/SM_Tool_Concrete_Breaker_Hand_01_Bit"
+      ]
+    },
+    "Heist": {
+      "fifty": [
+        "POLYGON_Heist/SM_Wep_SniperSwat_01"
+      ],
+      "pistol": [
+        "POLYGON_Heist/SM_Wep_PistolSwat_01",
+        "POLYGON_Heist/SM_Wep_PistolBandit_01"
+      ],
+      "rifle": [
+        "POLYGON_Heist/SM_Wep_RifleSwat_01",
+        "POLYGON_Heist/SM_Wep_RifleBandit_01"
+      ]
+    },
+    "Mech": {
+      "//": "The mech pack's guns are a mech's: fitted to a person's size. It has no pistol (the fallback's).",
+      "fifty": [
+        {
+          "asset": "POLYGON_Mech/SM_Wep_PowerRifle_01",
+          "fit": true
+        }
+      ],
+      "rifle": [
+        {
+          "asset": "POLYGON_Mech/SM_Wep_AssaultRifle_01",
+          "fit": true
+        },
+        {
+          "asset": "POLYGON_Mech/SM_Wep_ArcRifle_01",
+          "fit": true
+        }
+      ]
+    },
+    "Sci-fi city": {
+      "fifty": [
+        "POLYGON_SciFi_City/SM_Wep_Sniper_01",
+        "POLYGON_SciFi_City/SM_Wep_Sniper_Plasma_02"
+      ],
+      "pistol": [
+        "POLYGON_SciFi_City/SM_Wep_Pistol_01"
+      ],
+      "rifle": [
+        "POLYGON_SciFi_City/SM_Wep_Rifle_Base_01",
+        "POLYGON_SciFi_City/SM_Wep_Rifle_Plasma_01"
+      ]
+    },
+    "Spy kit": {
+      "//": "The spy kit has a pistol and an SMG (the rifle); the .50 is the fallback's.",
+      "pistol": [
+        "POLYGON_Spy_Kit/SK_Wep_Pistol_01"
+      ],
+      "rifle": [
+        "POLYGON_Spy_Kit/SK_Wep_SMG_01"
+      ]
+    }
+  }
+}
