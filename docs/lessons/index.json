@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 148
+   "count": 149
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 651,
+ "count": 652,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1424,6 +1424,7 @@
    "assets/baked-scenes-dropped-the-editors-fields",
    "editor/a-group-and-every-row-move-hide-and-delete-as-one",
    "editor/a-made-land-shows-its-maker-and-its-settings",
+   "editor/a-new-editor-save-goes-through-the-write-guard",
    "editor/a-paused-edit-is-drawn-at-once",
    "editor/a-road-is-its-box-and-the-tiles-on-it",
    "editor/a-scripts-level-moves-into-the-scene-by-place",
@@ -1431,7 +1432,8 @@
    "editor/move-into-scene-takes-lights-colours-and-friction"
   ],
   "G901": [
-   "editor/a-copy-keeps-the-originals-texture"
+   "editor/a-copy-keeps-the-originals-texture",
+   "editor/a-new-editor-save-goes-through-the-write-guard"
   ],
   "G904": [
    "ui/every-sign-in-the-scene-shares-one-depth-order"
@@ -8605,6 +8607,36 @@
    "purpose": "Any layout change that moves the game's area shows a whole picture on every frame.",
    "path": "editor/a-moved-game-area-is-presented-not-left-black.md",
    "words": 34
+  },
+  {
+   "id": "editor/a-new-editor-save-goes-through-the-write-guard",
+   "title": "A new editor save goes through the write guard; a label buffer fits any number",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899",
+    "G901"
+   ],
+   "tags": [
+    "editor",
+    "isolation",
+    "warnings",
+    "build"
+   ],
+   "what": "BUILD round 1 (g1219) failed on two EDITOR commits: Town layout's Save wrote with a raw std::ofstream (IsolationWrites.NoRawWritersInTheEditor), and the snap-step buttons printed %g into a 24-byte label, which GCC's -Wformat-truncation warns about (zero-warning rule). Save now uses khy::isolation::ofstream; the label buffer is 40 bytes.",
+   "why": "BUILD round 1 report via coordinator, 19 Dec 16:10 NL.",
+   "how": "EditorTownUi.cpp includes khy/Isolation.h and opens the layout file with khy::isolation::ofstream (a refused write takes the existing 'Could not write' path). EditorViewport.cpp: char label[40], room for the longest %g (13 characters) plus ' m##snapStep'.",
+   "purpose": "Every file the editor saves stays inside the open game, and the engine builds with no warnings.",
+   "source": "EDITOR, BUILD round 1 g1219",
+   "proof": [
+    "engine/src/modules/EditorTownUi.cpp",
+    "engine/src/modules/EditorViewport.cpp",
+    "tests/test_isolation.cpp"
+   ],
+   "path": "editor/a-new-editor-save-goes-through-the-write-guard.md",
+   "words": 47
   },
   {
    "id": "editor/a-new-game-keeps-the-engines-folder-out-of-git",
