@@ -15,6 +15,7 @@
 #include <fstream>
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 using namespace khy;
 
@@ -227,4 +228,21 @@ TEST(Thumbnails, APicturesBoxReadsBackAndBadTextIsRefused) {
     EXPECT_FALSE(khy::readThumbnailBox("1 2 3", c, d));
     EXPECT_FALSE(khy::readThumbnailBox("1 0 0 0 1 1", c, d)); // lo.x past hi.x
     EXPECT_EQ(c, glm::vec3(7.0f)); // left alone when refused
+}
+
+// G939: unavailable() said nothing, so a GPU without the formats left every thumbnail "working" for ever.
+TEST(Thumbnails, UnavailableNamesEveryMissingFormatAndIsEmptyWhenAllAreThere) {
+    khy::ThumbnailFormatSupport all;
+    all.sceneDrawn = all.sceneCopiedOut = all.atlasCopiedIn = all.atlasSampled = true;
+    EXPECT_EQ(khy::thumbnailsUnavailableWhy(all), "");
+
+    khy::ThumbnailFormatSupport noCopyOut = all;
+    noCopyOut.sceneCopiedOut = false;
+    EXPECT_EQ(khy::thumbnailsUnavailableWhy(noCopyOut), "no thumbnails: this GPU can't do copying out of the scene's HDR colour format");
+
+    const std::string none = khy::thumbnailsUnavailableWhy(khy::ThumbnailFormatSupport{});
+    for (const char* what : { "drawing into the scene's HDR colour format", "copying out of the scene's HDR colour format",
+                              "copying into the RGBA8 atlas", "sampling the RGBA8 atlas" })
+        EXPECT_NE(none.find(what), std::string::npos) << what;
+    EXPECT_EQ(none.rfind("no thumbnails: ", 0), 0u);
 }

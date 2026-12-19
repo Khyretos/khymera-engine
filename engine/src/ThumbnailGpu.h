@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <string>
 
 namespace khy {
 
@@ -25,8 +26,9 @@ public:
 
     // A `tile` px scene-like target, a `atlas` px atlas, read back space for `renders` tiles and upload space for `uploads`
     // tiles in each of `frames` frame slots. `light`: the studio light the tiles are drawn with (the thumbnail camera's view).
+    // nullptr when the GPU can't (G939): `why` then says what is missing (thumbnailsUnavailableWhy) or what failed.
     static std::unique_ptr<ThumbnailGpu> make(Application& app, uint32_t tile, uint32_t atlas, uint32_t renders, uint32_t uploads,
-                                              uint32_t frames, const Lighting& light);
+                                              uint32_t frames, const Lighting& light, std::string* why = nullptr);
     virtual ~ThumbnailGpu() = default;
 
     // The atlas as the tool UI draws it (gui::image), and the lighting a tile is drawn with.

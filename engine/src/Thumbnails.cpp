@@ -293,4 +293,18 @@ void thumbnailToDisplay(const uint16_t* rgbaHalf, size_t pixels, const PostParam
     }
 }
 
+std::string thumbnailsUnavailableWhy(const ThumbnailFormatSupport& s) {
+    std::string missing;
+    auto add = [&](bool ok, const char* what) {
+        if (ok) return;
+        if (!missing.empty()) missing += ", ";
+        missing += what;
+    };
+    add(s.sceneDrawn, "drawing into the scene's HDR colour format");
+    add(s.sceneCopiedOut, "copying out of the scene's HDR colour format");
+    add(s.atlasCopiedIn, "copying into the RGBA8 atlas");
+    add(s.atlasSampled, "sampling the RGBA8 atlas");
+    return missing.empty() ? std::string() : "no thumbnails: this GPU can't do " + missing;
+}
+
 } // namespace khy

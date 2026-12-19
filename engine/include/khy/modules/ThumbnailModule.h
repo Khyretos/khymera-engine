@@ -99,7 +99,8 @@ public:
     // read from the cache with its .box: the Assets list's size and pivot (G926). False until then.
     bool boxOf(const std::string& path, glm::vec3& lo, glm::vec3& hi) const;
 
-    // Why thumbnails can't be made at all (no GPU format for them), or empty.
+    // Why thumbnails can't be made at all (a format this GPU can't use, or the GPU side failed), or empty. One model
+    // that fails to load is not this: get() answers it with State::Failed and its own error.
     const std::string& unavailable() const { return m_unavailable; }
     // Counts for a stats line: entries by state, and renders, disk reads and PNG writes so far.
     struct Stats { size_t ready = 0, working = 0, failed = 0, rendered = 0, fromDisk = 0, written = 0; };
@@ -165,7 +166,7 @@ private:
 
     Application* m_app = nullptr;      // set in init()
     ModelModule* m_models = nullptr;   // draws the models
-    std::string m_unavailable;         // unavailable() (nothing sets it at present)
+    std::string m_unavailable;         // unavailable(): set by createGpu when the GPU side can't be made (G939)
     uint64_t m_frame = 1;              // frames so far (frameEnd)
     std::unordered_map<std::string, Entry> m_entries; // by asset path
     std::unordered_map<std::string, std::string> m_files; // pictureFile: the PNGs found on disk

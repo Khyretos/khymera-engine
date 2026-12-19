@@ -106,4 +106,15 @@ struct PostParams;
 // (AgX, exposure 1, no look), as thumbnails are cached for every game.
 void thumbnailToDisplay(const uint16_t* rgbaHalf, size_t pixels, const PostParams& post, uint8_t* rgbaOut);
 
+// G939: what the GPU can do with the two formats thumbnails need: the scene's HDR colour (drawn into, then copied out
+// for the read back) and the atlas (copied into, then sampled by the tool UI).
+struct ThumbnailFormatSupport {
+    bool sceneDrawn = false;    // the scene colour format can be a colour attachment
+    bool sceneCopiedOut = false; // ... and a copy source
+    bool atlasCopiedIn = false; // the atlas format can be a copy destination
+    bool atlasSampled = false;  // ... and sampled
+};
+// Why thumbnails can't be made with that support (ThumbnailModule::unavailable() shows it), or "" when they can.
+std::string thumbnailsUnavailableWhy(const ThumbnailFormatSupport& support);
+
 } // namespace khy
