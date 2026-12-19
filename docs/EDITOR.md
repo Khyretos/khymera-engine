@@ -2445,6 +2445,14 @@ and range: the same list feeds the inspector, the text dump (`inspect`)
 and the tests.
 
 
+## The Town layout panel (G899 follow-up)
+
+View > Town layout edits a town's houses where the game reads them: its layout file
+(`levels/<name>.layout.json`, `house.layout`). Each lot is a row (building, homes, seed, place, turn); the lots'
+grounds are drawn in the scene view, a click on one picks it and the scene's gizmo moves it and turns it about up.
+Add, Copy, Delete, New seed and the fields change the file in memory, each one undo step; Save writes it and Save
+and rebuild runs the game's scripts again so the town is built from it. See docs/SCENES.md "A town's houses".
+
 ## The Terrain panel (task 63)
 
 Where: View menu, Terrain (command `view.terrain`), or the command palette. It lists nothing until the game's scripts have made land with `terrain.create` (docs/TERRAIN.md); the biomes game (`./khy game biomes`) is the one to try.

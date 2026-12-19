@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 136
+   "count": 137
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 635,
+ "count": 636,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1405,6 +1405,7 @@
   "G899": [
    "assets/baked-scenes-dropped-the-editors-fields",
    "editor/a-scripts-level-moves-into-the-scene-by-place",
+   "editor/a-towns-houses-are-edited-by-lot-not-copied",
    "editor/move-into-scene-takes-lights-colours-and-friction"
   ],
   "G901": [
@@ -8792,6 +8793,36 @@
    "purpose": "Every tool's grip, rest pose and holster can be seen and corrected in the editor while the game runs.",
    "path": "editor/a-tools-carry-is-set-in-the-editor.md",
    "words": 28
+  },
+  {
+   "id": "editor/a-towns-houses-are-edited-by-lot-not-copied",
+   "title": "A town's breakable houses are edited as their layout lots, not copied into the scene",
+   "area": "editor",
+   "kind": "direction",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "houses",
+    "layout",
+    "kreative-destruction",
+    "level-data"
+   ],
+   "what": "Move into Scene could not take KD's breakable houses: each is a game structure with gardens, medals and sleep built from a layout lot. The editor now edits the lots themselves (View > Town layout): pick a lot's ground in the scene, move and turn it with the gizmo, change building, homes or seed, add, copy, delete, Save and rebuild.",
+   "why": "Coordinator 19 Dec: houses (plan, seed and place) must be editable with the rest of the level.",
+   "how": "EditorTownUi.cpp reads levels/*.layout.json as ordered JSON (the game's keys kept), draws each lot's ground (streetplan::groundCorners at the file's origin), picks by a click on the ground plane, and gives the gizmo streetplan::lotFrame / lotFromFrame. Each change is one undo step of the lots' text.",
+   "purpose": "Level data stays where the game reads it: the editor edits the file the game builds from, so a house keeps its game rules.",
+   "source": "EDITOR G899 follow-up, 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorTownUi.cpp",
+    "engine/src/StreetPlan.cpp",
+    "tests/test_street_plan.cpp"
+   ],
+   "path": "editor/a-towns-houses-are-edited-by-lot-not-copied.md",
+   "words": 43
   },
   {
    "id": "editor/a-whole-table-is-editable",

@@ -15,6 +15,8 @@
 
 #include "khy/HouseKit.h"
 
+#include <glm/glm.hpp>
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -100,5 +102,14 @@ housekit::House houseFor(const Town& town, size_t lot);
 bool parseLayout(const std::string& text, Town* town, std::string* why);
 // Generates every house, checks the layout and counts what it all needs.
 Summary build(const Town& town);
+
+// The editor's Town layout panel (G899: a level's houses edited as their plan, seed and place). `origin` is where the game
+// puts the town's (0, 0) in the world (a layout file's "origin": [x, y, z], 0 when it has none).
+// A lot's place in the world: its origin (the front wall's corner) at pos, turned by yaw (degrees) about +y as the file means it.
+glm::mat4 lotFrame(const glm::vec3& origin, const glm::vec2& pos, float yawDegrees);
+// Back from such a frame (a gizmo dragged it): pos to the centimetre, yaw in degrees 0..360 to a tenth.
+void lotFromFrame(const glm::mat4& frame, const glm::vec3& origin, glm::vec2& pos, float& yawDegrees);
+// A placement's ground as its four corners in the town (x, z), turned any way.
+void groundCorners(const Placement& lot, glm::vec2 out[4]);
 
 } // namespace khy::streetplan

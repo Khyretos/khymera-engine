@@ -444,11 +444,12 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (136)
+### editor (137)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A game's own switch sits on its script's Inspector page, not in the engine's bars](editor/a-games-switches-sit-on-its-script.md) | direction | G140 | Kees (voice note 5): the see-through was an engine setting on the Camera page, though it is Chaos Buddies' own feature; he wants to click the script and tick its booleans in the Inspector. |
+| [A town's breakable houses are edited as their layout lots, not copied into the scene](editor/a-towns-houses-are-edited-by-lot-not-copied.md) | direction | G899 | Move into Scene could not take KD's breakable houses: each is a game structure with gardens, medals and sleep built from a layout lot. The editor now edits the lots themselves (View > Town layout): pick a lot's ground in the scene, move and turn it with the gizmo, change building, homes or seed, add, copy, delete, Save and rebuild. |
 | [A game's design pages live in its docs/ folder; the editor and assistant read them](editor/game-design-docs-in-the-project.md) | direction | G454 | Kees 8 Dec: a game's design documents and their pictures belong in the game's project, shown in the editor with no other site, and the tool assistant must read them to answer questions and build the missing systems. |
 | [A click on a script opens it in the Code view; any model gets a script from its menu](editor/a-click-on-a-script-opens-it-and-any-model-can-get-one.md) | fix | rule | Kees, 4 Dec: any item should be able to get a script from the Inspector and the right-click menu, and clicking a script (the Inspector or the tree's script mark) should open it in the Code tab at once. |
 | [G601: the Inspector's Tint read "1.0(" in three cut boxes at 1100 px](editor/a-colour-field-too-narrow-shows-hex.md) | fix | G601 | BUILD on 15ad44dee, 1100 px window: the Inspector column was so narrow that the Tint colour's three 0-1 boxes each showed "1.0("; you could not read the colour. |

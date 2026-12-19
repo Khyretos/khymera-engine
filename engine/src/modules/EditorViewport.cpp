@@ -1269,7 +1269,8 @@ void EditorModule::sceneOverlay() {
     const bool handles = !m_gameInput && (placing || (!m_boneHandleShown && m_tool != Tool::Select));
     if (handles &&
         (placing ? studioPlaceGizmo(target)
-                 : (studioItemGizmo(target) || studioWornGizmo(target) || weaponStyleGizmo(target) || severalGizmo(target) || (m_hasSelection && m_alsoPicked.empty() && gizmoTarget(m_selected, target)) || (!m_hasSelection && !m_inspectGroup.empty() && groupGizmo(target)))) &&
+                 : (studioItemGizmo(target) || studioWornGizmo(target) || weaponStyleGizmo(target) || severalGizmo(target) || (m_hasSelection && m_alsoPicked.empty() && gizmoTarget(m_selected, target)) || (!m_hasSelection && !m_inspectGroup.empty() && groupGizmo(target)) ||
+                    (!m_hasSelection && m_inspectGroup.empty() && townLotGizmo(target)))) &&
         target.set) {
         unsigned wanted = m_tool == Tool::Move ? kTranslate : m_tool == Tool::Rotate ? kRotate : kScale;
         // A target that turns about up only (a model a script placed upright) gets the one ring:
@@ -1337,6 +1338,7 @@ void EditorModule::sceneOverlay() {
 
     m_overHandle = overHandle || m_overHandle; // the bone rings (clipOverlay) may have said so already
     if (viewCubeOverlay(dl, view, rect)) m_click.reset(); // the view cube's click looks from a side, it picks nothing
+    if (townOverlay(dl, viewProj, rect)) m_click.reset(); // the Town layout panel's lots: a click on one's ground picks that lot
     // A click that wasn't on a handle picks.
     if (m_click) {
         const bool also = gui::keyCtrl() || gui::keyShift();

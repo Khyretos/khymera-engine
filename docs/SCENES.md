@@ -136,9 +136,27 @@ The script's own things are kept, unseen, rather than skipped. A script
 holds the ids `models.spawn` and `light.point` gave it, and the editor's
 other edits to that script's models are found by spawn order
 (`"town1.lua#12"`). A script that left them out would shift every later
-key, so edits would land on the wrong model. Breakable houses are not moved
-yet: KD's town 1 houses are already level data (`levels/town1.layout.json`:
-type, units, seed, place).
+key, so edits would land on the wrong model.
+
+### A town's houses: View > Town layout
+
+Breakable houses are not copied into the scene. A town's houses are level
+data already: a layout file (`levels/<name>.layout.json`, read by
+`house.layout`) lists each one as a lot with its building (`row`, `semi`,
+`villa`), homes, seed, place (`pos`, the front wall's corner, `[x, z]`) and
+turn (`yaw`), and the game builds every house from it with its own rules
+(KD: breakable pieces, gardens, medals, sleeping houses). The **Town
+layout** panel edits that file:
+
+- pick a lot in its list, or click its ground in the scene view (drawn as
+  an outline at the town's `"origin"`, `[x, y, z]`, 0 when the file has none);
+- move and turn it with the scene's gizmo (one undo step per drag), or type
+  its place and turn;
+- change its building, homes or seed (**New seed** gives another house of
+  the same kind), **Copy** it or **Delete** it, or **Add** a new lot;
+- **Save** writes the file (the game's own keys stay), **Save and rebuild**
+  also runs the game's scripts again, so the level restarts with every house
+  built from the file. A snapshot of the old file is kept (History).
 
 ## Getting the packs
 

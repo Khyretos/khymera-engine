@@ -80,6 +80,7 @@ struct LevelViewState;   // the Level panel's (EditorLevelUi.cpp)
 struct WiresViewState;   // the Wires panel's (EditorWiresUi.cpp)
 struct SurfViewState;    // the Surf spot panel's (EditorSurfUi.cpp, G369)
 struct HouseViewState;   // the House kit panel's (EditorHouseUi.cpp, G433)
+struct TownViewState;    // the Town layout panel's (EditorTownUi.cpp, G899 follow-up)
 struct ZonesViewState;   // the Zones panel's (EditorZonesUi.cpp)
 struct DocsViewState;    // the Docs panel's (EditorDocsUi.cpp)
 struct CrowdViewState;   // the Crowd panel's (EditorCrowdUi.cpp)
@@ -813,6 +814,12 @@ private:
     // View > House kit (G433): the engine's house generator (khy/HouseKit.h): its parameters, a plan per storey, the
     // livable check; saved to houses/<name>.house.json for house.plan{file = "<name>"}.
     void housePanel();
+    // The Town layout panel (EditorTownUi.cpp): a layout file's lots (the houses' plan, seed and place) edited, their
+    // ground drawn in the scene view (a click there picks one; true: the click was taken) and moved by the scene's gizmo.
+    void townPanel();
+    bool townOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // the lots' grounds; true: a click picked one
+    TownViewState& townView() const;       // the panel's state, made on first use
+    void townStep(const std::string& label, const std::string& before); // one undo step: the lots before (as text) and now
     // Opens View > House kit.
     void showHouse();
     // The House kit panel's state.
@@ -971,6 +978,7 @@ private:
     };
     bool gizmoTarget(const Item& item, GizmoTarget& out);
     bool groupGizmo(GizmoTarget& out); // the picked group (m_inspectGroup)
+    bool townLotGizmo(GizmoTarget& out); // the Town layout panel's picked lot: moved and turned about up (EditorTownUi.cpp)
     bool weaponStyleGizmo(GizmoTarget& out); // the scene's gizmo on the point the view picked (a hand, a hand bone)
     bool watchGizmo(const Item& item, GizmoTarget& out); // an emitter or a sound: move it (live)
     bool claimEvent(const InputEvent& e);
@@ -1878,6 +1886,8 @@ private:
     bool m_showSurf = false;  // the Surf spot panel (EditorSurfUi.cpp)
     mutable std::shared_ptr<SurfViewState> m_surfView;
     bool m_showHouse = false; // the House kit panel (EditorHouseUi.cpp)
+    bool m_showTown = false;  // the Town layout panel (EditorTownUi.cpp)
+    mutable std::shared_ptr<TownViewState> m_townView;
     mutable std::shared_ptr<HouseViewState> m_houseView;
     bool m_showZones = false; // the Zones panel (EditorZonesUi.cpp)
     mutable std::shared_ptr<DocsViewState> m_docsView;

@@ -153,3 +153,34 @@ TEST(StreetPlan, HouseLayoutInLuaGivesTheLotsWithTheirVerdict) {
     EXPECT_EQ(str("noArg"), "false");
     std::filesystem::remove_all(dir);
 }
+
+TEST(StreetPlan, ALotsFrameIsWhereItsGroundStandsAndReadsBack) {
+    // G899 follow-up: the editor's Town layout panel puts a gizmo on a lot with lotFrame and writes the drag back with
+    // lotFromFrame; its ground lines must be where the game builds the house (the town at `origin`).
+    Town t;
+    std::string why;
+    ASSERT_TRUE(parseLayout(R"({"lots":[{"building":"row","units":3,"seed":4,"pos":[12.5,40],"yaw":30}]})", &t, &why)) << why;
+    ASSERT_EQ(t.lots.size(), 1u);
+    const Placement& lot = t.lots[0];
+    const glm::vec3 origin(300.0f, 2.0f, 180.0f);
+    const glm::mat4 frame = lotFrame(origin, lot.origin, 30.0f);
+    glm::vec2 corners[4];
+    groundCorners(lot, corners);
+    const glm::vec2 lo = lot.groundLocal.min, hi = lot.groundLocal.max;
+    const glm::vec2 local[4] = { lo, { hi.x, lo.y }, hi, { lo.x, hi.y } };
+    for (int i = 0; i < 4; ++i) {
+        const glm::vec3 world = glm::vec3(frame * glm::vec4(local[i].x, 0.0f, local[i].y, 1.0f));
+        EXPECT_NEAR(world.x, origin.x + corners[i].x, 1e-3f) << i;
+        EXPECT_NEAR(world.y, origin.y, 1e-4f) << i;
+        EXPECT_NEAR(world.z, origin.z + corners[i].y, 1e-3f) << i;
+    }
+    glm::vec2 pos;
+    float yaw = 0.0f;
+    lotFromFrame(frame, origin, pos, yaw);
+    EXPECT_FLOAT_EQ(pos.x, 12.5f);
+    EXPECT_FLOAT_EQ(pos.y, 40.0f);
+    EXPECT_NEAR(yaw, 30.0f, 0.05f);
+    lotFromFrame(lotFrame(origin, { -3.0f, 7.25f }, 270.0f), origin, pos, yaw);
+    EXPECT_NEAR(yaw, 270.0f, 0.05f) << "a turn past 180 reads 0..360, as the file writes it";
+    EXPECT_FLOAT_EQ(pos.y, 7.25f);
+}

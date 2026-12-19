@@ -408,7 +408,7 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
             const auto box = boxes.find(it.id);
             if (!scripts->scriptBody(it.id, info)) { ++left["made by the game's C++"]; continue; }
             if (box == boxes.end() || box->second.motion != RigidWorld::Motion::Static || scripts->bodyTakenOut(it.id)) { ++left["not standing still"]; continue; }
-            if (scripts->bodyBreakable(it.id)) { ++left["a breakable's piece"]; continue; }
+            if (scripts->bodyBreakable(it.id)) { ++left["breakable pieces (a town's houses are edited by lot: View > Town layout)"]; continue; }
             if (!info.box) { ++left["a sphere, capsule or wedge"]; continue; }
             if (info.look == script_net::BodySpawn::Glass) { ++left["glass"]; continue; }
             auto* rbm = m_app->getModule<RigidBodyModule>();

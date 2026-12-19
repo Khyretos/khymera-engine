@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 
+#include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
 
 namespace khy::streetplan {
@@ -30,19 +31,39 @@ housekit::Params houseParams(const Params& p, const Building& b, size_t index) {
     return h;
 }
 
+} // namespace
+
 // A lot's ground in the town: the corners of its local ground rectangle turned by yaw about the vertical and moved to its origin.
-void corners(const Placement& p, glm::vec2 out[4]) {
+void groundCorners(const Placement& p, glm::vec2 out[4]) {
     const float c = std::cos(p.yaw), s = std::sin(p.yaw);
     const glm::vec2 lo = p.groundLocal.min, hi = p.groundLocal.max;
     const glm::vec2 local[4] = { lo, { hi.x, lo.y }, hi, { lo.x, hi.y } };
     for (int i = 0; i < 4; ++i) out[i] = p.origin + glm::vec2(local[i].x * c + local[i].y * s, -local[i].x * s + local[i].y * c);
 }
 
+glm::mat4 lotFrame(const glm::vec3& origin, const glm::vec2& pos, float yawDegrees) {
+    // (x, z) -> (x cos + z sin, -x sin + z cos): a turn about +y, as groundCorners turns the ground
+    const glm::mat4 turn = glm::rotate(glm::mat4(1.0f), yawDegrees * kPi / 180.0f, glm::vec3(0.0f, 1.0f, 0.0f));
+    return glm::translate(glm::mat4(1.0f), origin + glm::vec3(pos.x, 0.0f, pos.y)) * turn;
+}
+
+void lotFromFrame(const glm::mat4& frame, const glm::vec3& origin, glm::vec2& pos, float& yawDegrees) {
+    const glm::vec3 at = glm::vec3(frame[3]) - origin;
+    pos = glm::vec2(std::round(at.x * 100.0f) / 100.0f, std::round(at.z * 100.0f) / 100.0f);
+    float yaw = std::atan2(frame[2].x, frame[2].z) * 180.0f / kPi; // where its +z (the house's back) points
+    yaw = std::round(yaw * 10.0f) / 10.0f;
+    if (yaw < 0.0f) yaw += 360.0f;
+    if (yaw >= 360.0f) yaw -= 360.0f;
+    yawDegrees = yaw;
+}
+
+namespace {
+
 // Two ground rectangles (turned any way) overlap: separating axis test, touching edges do not count.
 bool overlap(const Placement& a, const Placement& b) {
     glm::vec2 ca[4], cb[4];
-    corners(a, ca);
-    corners(b, cb);
+    groundCorners(a, ca);
+    groundCorners(b, cb);
     for (const glm::vec2* poly : { ca, cb })
         for (int i = 0; i < 2; ++i) { // the two edge directions of this rectangle
             const glm::vec2 e = poly[i + 1] - poly[i];

@@ -607,6 +607,7 @@ set(ENGINE_SOURCES
     src/modules/EditorWiresUi.cpp
     src/modules/EditorSurfUi.cpp
     src/modules/EditorHouseUi.cpp
+    src/modules/EditorTownUi.cpp
     src/modules/EditorLevelUi.cpp
     src/modules/EditorJointsUi.cpp
     src/modules/DayNightModule.cpp
