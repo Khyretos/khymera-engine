@@ -1537,6 +1537,29 @@ void EditorModule::sceneOverlay() {
     m_overHandle = overHandle || m_overHandle; // the bone rings (clipOverlay) may have said so already
     if (viewCubeOverlay(dl, view, rect)) m_click.reset(); // the view cube's click looks from a side, it picks nothing
     if (townOverlay(dl, viewProj, rect)) m_click.reset(); // the Town layout panel's lots: a click on one's ground picks that lot
+    // Tab with the mouse over the view: the next thing under it, nearest first (G933: furniture behind a wall or inside
+    // a house's box could only be reached by clicking the same spot again, which nobody guesses).
+    if (mouseIn && !m_gameInput && !m_flying && !gui::wantTextInput() && gui::isKeyPressed(khy::Key::Tab, false)) {
+        const bool had = m_hasSelection;
+        const Item was = m_selected;
+        if (pickAt(gui::mousePos().x, gui::mousePos().y) && !m_underMouse.empty()) {
+            size_t next = 0;
+            if (had)
+                for (size_t i = 0; i < m_underMouse.size(); ++i)
+                    if (m_underMouse[i].kind == was.kind && m_underMouse[i].id == was.id) {
+                        next = (i + 1) % m_underMouse.size();
+                        break;
+                    }
+            m_selected = m_underMouse[next];
+            m_alsoPicked.clear();
+            m_status = "Tab: " + std::to_string(next + 1) + " of " + std::to_string(m_underMouse.size()) + " under the mouse: " + m_selected.label +
+                       " (Tab again for the next)";
+            m_statusUntil = float(gui::time()) + 6.0f;
+        } else {
+            m_selected = was; // nothing there: the pick stays
+            m_hasSelection = had;
+        }
+    }
     // A click that wasn't on a handle picks.
     if (m_click) {
         const bool also = gui::keyCtrl() || gui::keyShift();

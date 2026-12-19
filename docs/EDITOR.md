@@ -696,6 +696,7 @@ tools wait. Panels floating over the view keep their own clicks.
 | Do | How |
 |---|---|
 | Pick | Click it. Lights show as bulb icons: click the bulb. Click empty space to clear. What a click would pick is outlined faintly under the mouse; the selection is outlined in orange. |
+| Pick what is behind | Several things under the mouse (furniture in a house, a tile on its road box): press **Tab** with the mouse over the view for the next one, nearest first; the status line says "Tab: 2 of 4 under the mouse: ...". Clicking the same spot again does the same. |
 | Select tool | **Q**: picks only, no handles. |
 | Move | **W**: drag an arrow along its axis, or a square across its plane. |
 | Snap to corners | The toolbar's corner button: a model moved with the arrows clicks its nearest box corner onto a corner of a model beside it (within a tenth of its size, at most half a metre), so road tiles, pavement and wall pieces meet edge to edge. A yellow square shows the corner it landed on; move it further away and it lets go. |
