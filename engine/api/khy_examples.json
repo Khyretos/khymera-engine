@@ -4,9 +4,9 @@
  "counts": {
   "examples": 75,
   "functions_shown": 276,
-  "functions": 1291,
+  "functions": 1295,
   "tables_shown": 62,
-  "tables": 108
+  "tables": 109
  },
  "chapters": [
   {
@@ -2719,6 +2719,7 @@
    "example:cookbook/recipes/market",
    "example:cookbook/recipes/sentry"
   ],
+  "data": [],
   "decal": [
    "example:cookbook/recipes/decals"
   ],
@@ -4441,6 +4442,7 @@
   "console",
   "controls",
   "coop",
+  "data",
   "dep",
   "door",
   "dormancy",

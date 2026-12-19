@@ -113,6 +113,7 @@ function Asset:as(what) end
 ---| "Think" # Runs every frame with the frame's time step, in seconds.
 ---| "Tick" # Runs at the fixed simulation rate, for rules that must be the same everywhere.
 ---| "Shutdown" # Runs once as the game or server stops; tidy up here.
+---| "DataChanged" # A data file a script loaded (data.load) changed on disk; its table already holds the new contents.
 ---| "ConsoleFlag" # A developer console flag was switched (god, infinite_time ...); gets the name and on.
 ---| "Contact" # Two physics bodies touched; e has a, b, speed, materialA, materialB and pos.
 ---| "FastenerLetGo" # A nail, screw, bolt, strap or glue let go (pulled out, sheared, snapped or released).
