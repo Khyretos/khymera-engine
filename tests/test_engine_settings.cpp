@@ -638,6 +638,18 @@ TEST(EngineSettings, CatchUpStepsAreTheGamesUnlessChosen) {
     EXPECT_NE(khy::settingsToJson(EngineSettings{}).find("\"catchUpSteps\""), std::string::npos);
 }
 
+// G640: "Local players" is split screen or separate windows, saved with the rest; anything else is split screen.
+TEST(EngineSettings, LocalPlayersAreSplitOrWindows) {
+    EXPECT_EQ(EngineSettings{}.gameplay.localPlayers, "split");
+    EngineSettings s;
+    s.gameplay.localPlayers = "windows";
+    EXPECT_EQ(khy::settingsFromJson(khy::settingsToJson(s)).gameplay.localPlayers, "windows");
+    EngineSettings odd = khy::settingsFromJson(R"({"gameplay": {"localPlayers": "tabs"}})");
+    odd.sanitize();
+    EXPECT_EQ(odd.gameplay.localPlayers, "split");
+    EXPECT_TRUE(khy::desktopOnlySetting("gameplay.localPlayers")); // a phone has one screen
+}
+
 // Revision 7: a phone test build (developer tools in) starts with the frame-rate readout on; a release build (KHY_SHIPPING)
 // starts it off. A file still off as written moves to the build's default; one turned off on revision 7 stays off.
 TEST(EngineSettings, PhoneTestBuildsShowTheFrameRate) {

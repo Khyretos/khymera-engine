@@ -170,7 +170,7 @@ void ScriptModule::updateImpact(float dt) {
         }
         // its player's part of the window (split screen), or all of it
         ViewRect r;
-        if (count > 1) r = m_app->views()[vi].rect;
+        if (count > 1) r = m_app->viewInMain(m_app->views()[vi]); // an extra window's view: beside the main one (G640)
         doc.setProperty("left", percent(r.x));
         doc.setProperty("top", percent(r.y));
         doc.setProperty("width", percent(r.w));

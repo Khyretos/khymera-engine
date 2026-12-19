@@ -1368,17 +1368,25 @@ hook.Add("Think", "cb.hud.me", function()
   local slow = now >= nextSlow
   if slow then nextSlow = now + 0.1; underFps() end
   local split = cbs.count() > 1
+  -- separate windows (G640, players.windows): player 1 has the whole main window, the others a window each (their
+  -- views are beside it, x from 1, and the HUD draws over those windows): the main window's badges and events line
+  -- are the one-player ones. (The base badges show in the main window only.)
+  local mainShared = split
+  if split and players and players.windows and players.windows() then
+    local _, _, w1, h1 = shared.cb.view(1)
+    mainShared = not ((w1 or 1) >= 0.999 and (h1 or 1) >= 0.999)
+  end
   -- split screen: the base badges at the top middle of the window, smaller (Kees 13 Dec; the maps sit at the right
   -- middle of each view now, minimap.lua, so nothing is under them); the events line stays just under the window's
   -- middle, smaller, off the item bars
-  local stacked = split and OLD1213
+  local stacked = mainShared and OLD1213
   if slow then
     ui.class(hud, "top", "cross", stacked)
-    ui.class(hud, "top", "split", split and not stacked)
+    ui.class(hud, "top", "split", mainShared and not stacked)
     -- the events line: under the cross, unless a view's map sits there (2 views side by side: the left view's map is
     -- at the window's middle), then under the top badges
     local feedTop = false
-    if split and not OLD1213 and players and players.view then
+    if mainShared and not OLD1213 and players and players.view then
       for i = 1, 4 do
         local q = (cbs.people or {})["p" .. i]
         if q and q.playing and q.playing() then
@@ -1387,10 +1395,10 @@ hook.Add("Think", "cb.hud.me", function()
         end
       end
     end
-    ui.class(hud, "feed", "cross", split and not feedTop)
+    ui.class(hud, "feed", "cross", mainShared and not feedTop)
     ui.class(hud, "feed", "undertop", feedTop)
     crossNow = stacked
-    splitNow = split and not stacked
+    splitNow = mainShared and not stacked
     local people = cbs.people or {}
     for i = 2, 4 do
       local q = people["p" .. i]

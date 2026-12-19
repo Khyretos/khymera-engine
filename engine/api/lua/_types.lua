@@ -185,5 +185,6 @@ function Asset:as(what) end
 ---| "SceneChanged" # Another of the editor's scenes is open now (scene.switch); its name, spawn and turn.
 ---| "WeaponStylePicked" # Weapon Styles view picked a style for another weapon; the game can take that weapon up.
 ---| "PlayerJoined" # A player joined on this screen (split screen, players 2 to 4).
+---| "WindowClosed" # The player closed one of the game's extra windows (window.open, players.windows).
 ---| "PlayerLeft" # A player on this screen left (players.leave).
 

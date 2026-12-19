@@ -15,11 +15,20 @@
 //   players.join()             -> the index of a player brought in on no device (nil: no room)
 //   players.leave(i)           -> player i (2 .. count) out; the window splits again
 //   players.split(on)          -> false: one view (player 1's: a lobby, a cut scene); true: split again
+//   players.windows([on])      -> whether each player after the first has an OS window of their own (G640); on/off
+//   players.window(i)          -> the window player i is shown in: 0 the main one, else its id (window.* in khy.yaml)
 //   hook "PlayerJoined" (i), "PlayerLeft" (i)
 // Developer switches: KHY_OPTION_PLAYERS=<n> brings n-1 players in at the start (standing, for pictures);
 // KHY_OPTION_SPLIT=stacked puts two players one above the other.
+// Separate windows (G640): the "Local players" setting (gameplay.localPlayers "windows") or KHY_OPTION_LOCAL_WINDOWS=1
+// gives player 2 to 4 each an OS window of their own as they join (Application::openWindow, on the next screen when
+// there is one), closed as they leave; closing it takes that player out. Player 1 keeps the main window. Where a window
+// can't open (the GL tier, a VR headset) the game stays on split screen. players.view(i) then gives that window's place
+// beside the main one (x from 1, Application::windowInMain): the engine's UI is drawn over every window from there, so
+// a HUD placed by players.view shows in each player's own window unchanged.
 #include "PlayerModule.h"
 
+#include "khy/Capabilities.h"
 #include "khy/Module.h"
 #include "khy/Viewports.h"
 
@@ -50,7 +59,7 @@ public:
 };
 
 // Joins, leaves, the split views and the `players` Lua table for the players on this screen.
-class LocalPlayersModule : public khy::Module {
+class LocalPlayersModule : public khy::Module, public khy::ISettingsListener {
 public:
     static constexpr int kMax = 4; // khy::splitScreen's and the renderer's views (kMaxViews)
 
@@ -62,6 +71,8 @@ public:
     void update(const khy::UpdateContext& ctx) override;
     void onInput(const khy::InputEvent& event) override;
     void shutdown() override;
+    // The "Local players" setting (gameplay.localPlayers): split screen or separate windows.
+    void onSettingsChanged(const khy::EngineSettings& settings) override;
 
     // Called as a player comes in (index 1 .. 3; 0 is player 1), before the "PlayerJoined" hook: a game's own tuning,
     // its colours. Set it before the first join.
@@ -84,12 +95,21 @@ public:
     void leave(int index);
     // false: one view, player 1's (a lobby, a cut scene); true (the default): one view per player in.
     void setSplit(bool on) { m_split = on; }
-    // Player `index`'s part of the window now (the whole window while one plays or the split is off).
+    // Player `index`'s part of the window now (the whole window while one plays or the split is off). A player with a
+    // window of their own: that window's place beside the main one (Application::windowInMain, x from 1).
     khy::ViewRect view(int index) const;
+    // Separate windows (G640): players 2 to 4 each in an OS window of their own, opened as they join (see the top).
+    void setWindows(bool on);
+    bool windows() const { return m_windows; }
+    // The window player `index` is shown in: 0 the main one, else the id Application::openWindow gave.
+    int windowOf(int index) const;
 
 private:
     void registerLua();
     void updateViews();
+    void updateWindows();
+    // Player `index`'s part of the main window, shared by the players who have no window of their own.
+    khy::ViewRect mainRect(int index) const;
     glm::vec3 freeSpot(float* yaw) const;
 
     khy::Application* m_app = nullptr;
@@ -104,6 +124,10 @@ private:
     int m_forcedJoins = 0;    // KHY_OPTION_PLAYERS: standing players still to bring in
     int m_forcedIn = 0;       // frames until they come
     int m_lastViews = -1;     // how many views were set last frame
+    bool m_windows = false;        // separate windows (setWindows)
+    bool m_windowsForced = false;  // KHY_OPTION_LOCAL_WINDOWS=1: the setting does not turn them off
+    bool m_windowsRefused = false; // a window would not open: split screen from then on (said once)
+    std::array<int, kMax> m_windowId{}; // player i's own window (0: the main window's split)
 };
 
 // Adds players 2 .. maxPlayers (LocalPlayer<2..4>) and the LocalPlayersModule to `app` (after its PlayerModule).

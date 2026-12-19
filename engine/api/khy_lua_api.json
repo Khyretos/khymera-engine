@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1329,
-  "documented": 1318,
+  "functions": 1336,
+  "documented": 1325,
   "draft": 0,
   "missing": 11
  },
@@ -1135,7 +1135,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4638"
+      "engine/src/modules/ScriptBindings.cpp:4692"
      ],
      "stability": "stable",
      "example": "ai.actor(1000001, playerPos, \"farmer\", playerVel)",
@@ -1214,7 +1214,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4654"
+      "engine/src/modules/ScriptBindings.cpp:4708"
      ],
      "stability": "stable",
      "example": "ai.anims(sheep, {idle = \"Idle\", walk = \"Walk\", run = \"Run\"})",
@@ -7944,7 +7944,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:180"
+      "engine/src/modules/ScriptCamera.cpp:181"
      ],
      "stability": "stable",
      "example": "camera.hold(camera.clear(Vec(0, 1.6, 0), Vec(0, 3, 4)), Vec(0, 1.6, 0), {blend = 0})",
@@ -7996,7 +7996,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:207"
+      "engine/src/modules/ScriptCamera.cpp:208"
      ],
      "stability": "stable",
      "examples": [
@@ -8125,7 +8125,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:164"
+      "engine/src/modules/ScriptCamera.cpp:165"
      ],
      "stability": "stable",
      "example": "camera.hold(Vec(0, 3, 6), Vec(0, 1, 0), {fov = 40, blend = 1})",
@@ -8223,7 +8223,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:127"
+      "engine/src/modules/ScriptCamera.cpp:128"
      ],
      "stability": "stable",
      "example": "camera.path({\n  {pos = Vec(-10, 6, 10), look = Vec(0, 0, 0)},\n  {pos = Vec(10, 4, 10), look = Vec(0, 1, 0), fov = 35},\n}, {seconds = 6})\n",
@@ -8319,7 +8319,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:116"
+      "engine/src/modules/ScriptCamera.cpp:117"
      ],
      "stability": "stable",
      "errors": [
@@ -8371,7 +8371,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:203"
+      "engine/src/modules/ScriptCamera.cpp:204"
      ],
      "stability": "stable",
      "examples": [
@@ -8425,7 +8425,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:208"
+      "engine/src/modules/ScriptCamera.cpp:209"
      ],
      "stability": "stable",
      "example": "camera.shake(0.6, 0.5)",
@@ -8501,7 +8501,7 @@
      "qualified": "camera.toScreen",
      "signature": "camera.toScreen(pos, view?) -> x, y",
      "tip": "Where a world point shows on screen (0..1 across and down), nil when behind the camera.",
-     "doc": "Projects a world position through the camera the player saw last frame: x from the left edge,\ny from the top, both 0..1 (outside that range is off screen). For health bars and markers over\nthings (the dungeon demo's sparring bars). In split screen the point goes through one view's\ncamera (the first, player 1's, unless `view` says) and lands inside that view's part of the\nwindow, so a marker drawn for a player stays in their part.\n",
+     "doc": "Projects a world position through the camera the player saw last frame: x from the left edge,\ny from the top, both 0..1 (outside that range is off screen). For health bars and markers over\nthings (the dungeon demo's sparring bars). In split screen the point goes through one view's\ncamera (the first, player 1's, unless `view` says) and lands inside that view's part of the\nwindow, so a marker drawn for a player stays in their part. A view in a window of its own\n(players.windows, G640) answers from x 1 up: beside the main window, where the HUD draws over it.\n",
      "params": [
       {
        "name": "pos",
@@ -8529,7 +8529,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptCamera.cpp:78"
+      "engine/src/modules/ScriptCamera.cpp:79"
      ],
      "stability": "stable",
      "example": "local x, y = camera.toScreen(Vec(0, 2, 0))\nif x then print(x, y) end\n",
@@ -9793,7 +9793,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1599
+       "line": 1607
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
@@ -21659,7 +21659,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1517
+       "line": 1525
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -34116,7 +34116,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3340"
+      "games/template/animation/PlayerModule.cpp:3341"
      ],
      "stability": "stable",
      "examples": [
@@ -34347,7 +34347,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3236"
+      "games/template/animation/PlayerModule.cpp:3237"
      ],
      "stability": "stable",
      "example": "player.cameraFade(true)          -- 75% see-through, 2.4 m wide\nplayer.cameraFade(true, 0.95, 2.4, 0.8, physics.layer(\"Walls\")) -- only walls fade\nplayer.cameraFade(true, 0.6, 1.5)\nplayer.cameraFade(true, 0.95, 2.4, 0.8) -- 95% round you, 80% at the rim\nplayer.cameraFade(true, 0.8, 2.4, 0.78, physics.layer(\"Walls\"), 0.75, 0.35) -- never gone, eased over 0.35 s\n",
@@ -34402,7 +34402,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3231"
+      "games/template/animation/PlayerModule.cpp:3232"
      ],
      "stability": "stable",
      "example": "player.cameraFadeGroups({ 18, 19 }) -- the first house's storey 1 and roof\nplayer.cameraFadeGroups({})        -- back to what the rays meet\n",
@@ -34437,7 +34437,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3226"
+      "games/template/animation/PlayerModule.cpp:3227"
      ],
      "stability": "stable",
      "example": "player.cameraFadeItems(0.75) -- a container in the way: a quarter of it still shows\n",
@@ -34472,7 +34472,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3214"
+      "games/template/animation/PlayerModule.cpp:3215"
      ],
      "stability": "stable",
      "example": "player.cameraFadeShadows(false) -- faded storeys stop casting\n",
@@ -34741,7 +34741,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3719"
+      "games/template/animation/PlayerModule.cpp:3720"
      ],
      "stability": "experimental",
      "examples": [
@@ -34862,7 +34862,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3603"
+      "games/template/animation/PlayerModule.cpp:3604"
      ],
      "stability": "experimental",
      "examples": [
@@ -35063,7 +35063,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3726"
+      "games/template/animation/PlayerModule.cpp:3727"
      ],
      "stability": "experimental",
      "examples": [
@@ -35094,7 +35094,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3633"
+      "games/template/animation/PlayerModule.cpp:3634"
      ],
      "stability": "experimental",
      "examples": [
@@ -35226,7 +35226,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3471"
+      "games/template/animation/PlayerModule.cpp:3472"
      ],
      "stability": "stable",
      "examples": [
@@ -35259,7 +35259,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3508"
+      "games/template/animation/PlayerModule.cpp:3509"
      ],
      "stability": "stable",
      "examples": [
@@ -35294,7 +35294,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3184"
+      "games/template/animation/PlayerModule.cpp:3185"
      ],
      "stability": "experimental",
      "examples": [
@@ -35817,7 +35817,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3621"
+      "games/template/animation/PlayerModule.cpp:3622"
      ],
      "stability": "experimental",
      "examples": [
@@ -35848,7 +35848,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3345"
+      "games/template/animation/PlayerModule.cpp:3346"
      ],
      "stability": "experimental",
      "examples": [
@@ -36103,7 +36103,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3397"
+      "games/template/animation/PlayerModule.cpp:3398"
      ],
      "stability": "experimental",
      "examples": [
@@ -36311,7 +36311,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3354"
+      "games/template/animation/PlayerModule.cpp:3355"
      ],
      "stability": "experimental",
      "examples": [
@@ -36364,7 +36364,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3609"
+      "games/template/animation/PlayerModule.cpp:3610"
      ],
      "stability": "experimental",
      "examples": [
@@ -36594,7 +36594,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3274"
+      "games/template/animation/PlayerModule.cpp:3275"
      ],
      "stability": "experimental",
      "examples": [
@@ -36632,7 +36632,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3492"
+      "games/template/animation/PlayerModule.cpp:3493"
      ],
      "stability": "stable",
      "examples": [
@@ -36657,7 +36657,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3485"
+      "games/template/animation/PlayerModule.cpp:3486"
      ],
      "stability": "stable",
      "examples": [
@@ -36695,7 +36695,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3760"
+      "games/template/animation/PlayerModule.cpp:3761"
      ],
      "stability": "experimental",
      "examples": [
@@ -37182,7 +37182,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3520"
+      "games/template/animation/PlayerModule.cpp:3521"
      ],
      "stability": "experimental",
      "examples": [
@@ -37223,7 +37223,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3614"
+      "games/template/animation/PlayerModule.cpp:3615"
      ],
      "stability": "experimental"
     },
@@ -37447,7 +37447,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3669"
+      "games/template/animation/PlayerModule.cpp:3670"
      ],
      "stability": "experimental",
      "example": "player.tune({ locomotion = { runSpeed = 5, sprintSpeed = 8, wallClimbMaxHeight = 0 }, autoPosture = false })\n",
@@ -37475,7 +37475,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3713"
+      "games/template/animation/PlayerModule.cpp:3714"
      ],
      "stability": "experimental"
     },
@@ -37536,7 +37536,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3294"
+      "games/template/animation/PlayerModule.cpp:3295"
      ],
      "stability": "experimental",
      "examples": [
@@ -37596,7 +37596,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3309"
+      "games/template/animation/PlayerModule.cpp:3310"
      ],
      "stability": "experimental",
      "examples": [
@@ -37644,7 +37644,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3564"
+      "games/template/animation/PlayerModule.cpp:3565"
      ],
      "stability": "experimental",
      "example": "player.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",
@@ -37681,7 +37681,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/LocalPlayers.cpp:238"
+      "games/template/animation/LocalPlayers.cpp:312"
      ],
      "stability": "experimental",
      "examples": [
@@ -37712,7 +37712,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/LocalPlayers.cpp:254"
+      "games/template/animation/LocalPlayers.cpp:328"
      ],
      "stability": "experimental"
     },
@@ -37733,7 +37733,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/LocalPlayers.cpp:261"
+      "games/template/animation/LocalPlayers.cpp:335"
      ],
      "stability": "experimental"
     },
@@ -37754,7 +37754,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/LocalPlayers.cpp:243"
+      "games/template/animation/LocalPlayers.cpp:317"
      ],
      "stability": "experimental"
     },
@@ -37775,7 +37775,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/LocalPlayers.cpp:266"
+      "games/template/animation/LocalPlayers.cpp:340"
      ],
      "stability": "experimental"
     },
@@ -37785,7 +37785,7 @@
      "qualified": "players.view",
      "signature": "players.view(i) -> x, y, w, h",
      "tip": "Player i's part of the window (0..1 from the top left), for a HUD or a minimap.",
-     "doc": "The whole window (0, 0, 1, 1) while one plays or the split is off; 0, 0, 0, 0 for a player who is not in.\n",
+     "doc": "The whole window (0, 0, 1, 1) while one plays or the split is off; 0, 0, 0, 0 for a player who is not in.\nA player in a window of their own (players.windows): that window's place beside the main one, x from 1,\nwhere the HUD is drawn over it (a panel placed there shows in their window).\n",
      "params": [
       {
        "name": "i",
@@ -37817,7 +37817,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/LocalPlayers.cpp:248"
+      "games/template/animation/LocalPlayers.cpp:322"
      ],
      "stability": "experimental",
      "examples": [
@@ -37827,7 +37827,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1385
+       "line": 1393
       },
       {
        "path": "games/chaos_buddies/scripts/minimap.lua",
@@ -37840,6 +37840,67 @@
       {
        "path": "games/chaos_buddies/scripts/throw_arc.lua",
        "line": 76
+      }
+     ]
+    },
+    {
+     "id": "lua:players.window",
+     "name": "window",
+     "qualified": "players.window",
+     "signature": "players.window(i) -> id",
+     "tip": "The window player i is shown in, 0 the main one (window.close, window.place).",
+     "doc": "G640: the id of player i's own window while separate windows are on; 0 for the main window.\n",
+     "params": [
+      {
+       "name": "i",
+       "type": "integer",
+       "doc": "The player (1 to 4)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The window's id, 0 the main one"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/LocalPlayers.cpp:351"
+     ],
+     "stability": "experimental"
+    },
+    {
+     "id": "lua:players.windows",
+     "name": "windows",
+     "qualified": "players.windows",
+     "signature": "players.windows(on?) -> on",
+     "tip": "Whether players 2 to 4 get OS windows of their own; true or false switches.",
+     "doc": "G640: each player after the first in a window of their own (on the next screen when there is one), opened as\nthey join and closed as they leave; closing one takes that player out. The \"Local players\" setting and\nKHY_OPTION_LOCAL_WINDOWS=1 turn it on at the start. false when windows can't open here (the GL tier, a VR\nheadset): the game stays on split screen. players.view(i) then gives each window's place beside the main one,\nwhere the HUD is drawn over it.\n",
+     "params": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "optional": true,
+       "doc": "true separate windows, false split screen"
+      }
+     ],
+     "returns": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "Separate windows now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "games/template/animation/LocalPlayers.cpp:345"
+     ],
+     "stability": "experimental",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/hud.lua",
+       "line": 1375
       }
      ]
     }
@@ -48698,7 +48759,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1511
+       "line": 1519
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -51429,7 +51490,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1631
+       "line": 1639
       },
       {
        "path": "games/chaos_buddies/scripts/map_preview.lua",
@@ -56775,6 +56836,31 @@
    "doc": "The game window (khy::Window). The player's own choices live in the Settings menu; a game rarely needs these.",
    "functions": [
     {
+     "id": "lua:window.close",
+     "name": "close",
+     "qualified": "window.close",
+     "signature": "window.close(id)",
+     "tip": "Closes a window window.open gave (before the next frame); not the main one.",
+     "doc": "The game goes on in the main window. Hook WindowClosed runs only when the player closes one.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The window's id"
+      }
+     ],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:4597"
+     ],
+     "stability": "stable",
+     "example": "for _, id in ipairs(window.list()) do window.close(id) end",
+     "errors": [
+      "is not an extra window"
+     ]
+    },
+    {
      "id": "lua:window.display",
      "name": "display",
      "qualified": "window.display",
@@ -56872,6 +56958,158 @@
        "line": 11
       }
      ]
+    },
+    {
+     "id": "lua:window.list",
+     "name": "list",
+     "qualified": "window.list",
+     "signature": "window.list() -> ids",
+     "tip": "The extra windows open now, oldest first (not the main one).",
+     "doc": "Their ids, as window.open and players.window give them.",
+     "params": [],
+     "returns": [
+      {
+       "name": "ids",
+       "type": "table",
+       "doc": "{id, ...}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:4604"
+     ],
+     "stability": "stable",
+     "example": "print(#window.list() .. \" extra windows\")"
+    },
+    {
+     "id": "lua:window.open",
+     "name": "open",
+     "qualified": "window.open",
+     "signature": "window.open(title, w, h, monitor?) -> id, why",
+     "tip": "Opens another window of this game (a local player's own); its id, or nil, why.",
+     "doc": "G640: an OS window beside the main one, with a swapchain of its own; every window is drawn in the same frame.\n`monitor` puts it on that screen (default: the screen after the main window's). Local players get theirs from\nplayers.windows; the UI is drawn over it from window.place(id). nil on the OpenGL tier or a VR headset.\n",
+     "params": [
+      {
+       "name": "title",
+       "type": "string",
+       "doc": "Its title bar"
+      },
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "Width in points, 64..16384"
+      },
+      {
+       "name": "h",
+       "type": "integer",
+       "doc": "Height in points, 64..16384"
+      },
+      {
+       "name": "monitor",
+       "type": "integer",
+       "optional": true,
+       "doc": "1..#window.displays()"
+      }
+     ],
+     "returns": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The window's id (1 and up), or nil"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Why it did not open"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:4576"
+     ],
+     "stability": "stable",
+     "example": "local id, why = window.open(\"Map\", 800, 600)",
+     "errors": [
+      "is outside 64..16384 points",
+      "there is no monitor n"
+     ]
+    },
+    {
+     "id": "lua:window.place",
+     "name": "place",
+     "qualified": "window.place",
+     "signature": "window.place(id) -> x, y, w, h",
+     "tip": "Where a window sits beside the main one, in its fractions (x from 1), for the UI.",
+     "doc": "The windows sit side by side (the main one at 0, 0, 1, 1); the UI is drawn over every window from there, so an\nelement placed at this rect (ui.property left/top/width/height in %) shows in that window. 0, 0, 0, 0 for a\nwindow that is not open or is minimised.\n",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The window's id"
+      }
+     ],
+     "returns": [
+      {
+       "name": "x",
+       "type": "number",
+       "doc": "Left"
+      },
+      {
+       "name": "y",
+       "type": "number",
+       "doc": "Top"
+      },
+      {
+       "name": "w",
+       "type": "number",
+       "doc": "Width"
+      },
+      {
+       "name": "h",
+       "type": "number",
+       "doc": "Height"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:4622"
+     ],
+     "stability": "stable",
+     "example": "local x, y, w, h = window.place(players.window(2))"
+    },
+    {
+     "id": "lua:window.size",
+     "name": "size",
+     "qualified": "window.size",
+     "signature": "window.size(id?) -> w, h",
+     "tip": "A window's size in pixels (none or 0 = the main one); 0, 0 when it is not open.",
+     "doc": "The drawing area, as its swapchain has it.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "optional": true,
+       "doc": "The window's id (default 0, the main window)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "w",
+       "type": "integer",
+       "doc": "Width in pixels"
+      },
+      {
+       "name": "h",
+       "type": "integer",
+       "doc": "Height in pixels"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:4614"
+     ],
+     "stability": "stable",
+     "example": "local w, h = window.size()"
     }
    ]
   },
@@ -59758,6 +59996,20 @@
      "name": "i",
      "type": "integer",
      "doc": "The player's index (2 to 4)"
+    }
+   ]
+  },
+  {
+   "id": "lua-hook:WindowClosed",
+   "name": "WindowClosed",
+   "side": "client",
+   "tip": "The player closed one of the game's extra windows (window.open, players.windows).",
+   "doc": "G640: runs with that window's id as it closes; the game goes on in the main window. A local player's own window: they left (PlayerLeft runs too).",
+   "args": [
+    {
+     "name": "id",
+     "type": "integer",
+     "doc": "The window's id (window.list)"
     }
    ]
   },

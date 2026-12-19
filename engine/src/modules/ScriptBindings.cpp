@@ -4570,6 +4570,60 @@ void ScriptModule::bindWindow() {
         lua_pushboolean(L, w.isFullscreen());
         return 1;
     });
+    // More OS windows from this game (G640, Application::openWindow). window.open(title, w, h [, monitor]) -> id, or
+    // nil and why. Views go in one through players.windows (a local player's own window); the UI is drawn over it from
+    // window.place(id).
+    vm.registerFunction("window", "open", [this](lua_State* L) {
+        const std::string title = luaL_checkstring(L, 1);
+        const lua_Integer w = luaL_checkinteger(L, 2), h = luaL_checkinteger(L, 3);
+        if (w < 64 || h < 64 || w > 16384 || h > 16384) return luaL_error(L, "window.open: %d x %d is outside 64..16384 points", int(w), int(h));
+        int display = -1; // the screen after the main window's
+        if (!lua_isnoneornil(L, 4)) {
+            const lua_Integer n = luaL_checkinteger(L, 4);
+            if (n < 1 || n > static_cast<lua_Integer>(m_app->window().displays().size()))
+                return luaL_error(L, "window.open: there is no monitor %d (window.displays())", int(n));
+            display = static_cast<int>(n) - 1;
+        }
+        const int id = m_app->openWindow(title, static_cast<int>(w), static_cast<int>(h), display);
+        if (id == 0) {
+            lua_pushnil(L);
+            lua_pushstring(L, m_app->glTier() ? "the OpenGL tier draws one window" : "the window would not open (the log says why)");
+            return 2;
+        }
+        lua_pushinteger(L, id);
+        return 1;
+    });
+    // window.close(id): closes one window.open gave (before the next frame); the main window (0) is not closed this way.
+    vm.registerFunction("window", "close", [this](lua_State* L) {
+        const lua_Integer id = luaL_checkinteger(L, 1);
+        if (id <= 0) return luaL_error(L, "window.close: %d is not an extra window (the main one is 0)", int(id));
+        m_app->closeWindow(static_cast<int>(id));
+        return 0;
+    });
+    // window.list() -> { id, ... }: the extra windows open now, oldest first (not the main one).
+    vm.registerFunction("window", "list", [this](lua_State* L) {
+        const std::vector<int> ids = m_app->openWindows();
+        lua_createtable(L, static_cast<int>(ids.size()), 0);
+        for (size_t i = 0; i < ids.size(); ++i) {
+            lua_pushinteger(L, ids[i]);
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
+        }
+        return 1;
+    });
+    // window.size([id]) -> width, height in pixels (0 or none: the main window); 0, 0 for one that is not open.
+    vm.registerFunction("window", "size", [this](lua_State* L) {
+        const glm::uvec2 s = m_app->windowSize(static_cast<int>(luaL_optinteger(L, 1, 0)));
+        lua_pushinteger(L, static_cast<lua_Integer>(s.x));
+        lua_pushinteger(L, static_cast<lua_Integer>(s.y));
+        return 2;
+    });
+    // window.place(id) -> x, y, w, h: where window id sits beside the main one, in the main window's fractions (x from 1):
+    // a UI element placed there shows in that window.
+    vm.registerFunction("window", "place", [this](lua_State* L) {
+        const ViewRect r = m_app->windowInMain(static_cast<int>(luaL_checkinteger(L, 1)));
+        for (float x : { r.x, r.y, r.w, r.h }) lua_pushnumber(L, static_cast<lua_Number>(x));
+        return 4;
+    });
 }
 
 void ScriptModule::stepCrowd(float dt) {

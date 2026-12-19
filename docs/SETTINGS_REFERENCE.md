@@ -107,6 +107,23 @@ Which screen the game shows on, when there is more than one.
 | Display | asks the player to keep it (15 s), else puts the old one back |
 | Lua | `settings.set("graphics.display", "...")` |
 
+#### Local players
+
+Players on this computer share the window, or each gets a window of their own (on another screen when there is one).
+
+| | |
+|---|---|
+| Key | `gameplay.localPlayers` |
+| Kind | one of the choices below |
+| Default | `"split"` |
+| Needs | Vulkan only |
+| Lua | `settings.set("gameplay.localPlayers", "split")` |
+
+| Value | Shown as | Needs |
+|---|---|---|
+| `split` | Split screen | - |
+| `windows` | Separate windows | - |
+
 #### VSync
 
 Waits for the screen before showing a frame: no tearing, a little more input delay.

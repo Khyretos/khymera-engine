@@ -205,6 +205,8 @@ public:
     void update(const UpdateContext& ctx) override;
     // While the game is paused (the editor's pause), draws again what an editor edit changed (buildDrawLists).
     void frameStart(const UpdateContext& ctx) override;
+    // Hook "WindowClosed" (id) when the player closes an extra window (EventType::WindowClosed, G640).
+    void onInput(const InputEvent& event) override;
     // Draws the scripts' batched shapes, terrain, voxels and water.
     void render(const RenderContext& ctx) override;
     // Draws the scripts' glass and effects (fx.*).

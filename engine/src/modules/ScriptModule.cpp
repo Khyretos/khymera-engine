@@ -3188,6 +3188,10 @@ void ScriptModule::frameStart(const UpdateContext& ctx) {
     buildDrawLists(0.0f, [](const char*) {});
 }
 
+void ScriptModule::onInput(const InputEvent& event) {
+    if (m_vm && event.type == EventType::WindowClosed && event.window != 0) m_vm->callHook("WindowClosed", event.window);
+}
+
 void ScriptModule::update(const UpdateContext& ctx) {
     if (m_restartWanted) { // khy.restart, asked last frame: never from inside the script that asked
         m_restartWanted = false;

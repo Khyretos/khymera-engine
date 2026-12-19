@@ -2077,6 +2077,26 @@ glm::uvec2 Application::windowSize(int id) const {
 
 uint64_t Application::windowFrames(int id) const { return m_renderer ? m_renderer->windowPresents(id) : 0; }
 
+ViewRect Application::windowInMain(int id) const {
+    if (id == 0) return ViewRect{};
+    if (!m_renderer) return { 0.0f, 0.0f, 0.0f, 0.0f };
+    const VulkanRenderer::Canvas c = m_renderer->canvas();
+    for (size_t i = 1; i < c.ids.size() && i < c.layout.windows.size(); ++i) {
+        if (c.ids[i] != id) continue;
+        const PixelRect& part = c.layout.windows[i];
+        const PixelRect& main = c.layout.windows[0];
+        if (part.width == 0 || part.height == 0 || main.width == 0 || main.height == 0) break;
+        return viewInCanvas(ViewRect{}, part, PixelSize{ main.width, main.height });
+    }
+    return { 0.0f, 0.0f, 0.0f, 0.0f };
+}
+
+ViewRect Application::viewInMain(const View& view) const {
+    if (view.window == 0) return view.rect;
+    const ViewRect w = windowInMain(view.window);
+    return { w.x + view.rect.x * w.w, w.y + view.rect.y * w.h, view.rect.w * w.w, view.rect.h * w.h };
+}
+
 glm::uvec2 Application::frameSize() const {
     if (m_renderer) return { m_renderer->extent().width, m_renderer->extent().height };
     int w = 0, h = 0;

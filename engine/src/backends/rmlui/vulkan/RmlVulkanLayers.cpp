@@ -470,7 +470,7 @@ void RmlVulkanRenderInterface::applyFilters(Rml::Span<const Rml::CompiledFilterH
 
 // A new layer on top, cleared to transparent inside the scissor rectangle.
 Rml::LayerHandle RmlVulkanRenderInterface::PushLayer() {
-    if (m_layerPass == VK_NULL_HANDLE || m_currentCmd == VK_NULL_HANDLE) return 0;
+    if (m_flat || m_layerPass == VK_NULL_HANDLE || m_currentCmd == VK_NULL_HANDLE) return 0; // m_flat: an extra window draws straight in
     const Rml::LayerHandle handle = m_layerStack.size() + 1;
     while (m_layers.size() < handle) m_layers.push_back(createLayerTarget(m_layerExtent));
     m_layerStack.push_back(handle);
@@ -490,7 +490,7 @@ Rml::LayerHandle RmlVulkanRenderInterface::PushLayer() {
 // source's scissor rectangle, filtered, onto destination; then back to the top layer.
 void RmlVulkanRenderInterface::CompositeLayers(Rml::LayerHandle source, Rml::LayerHandle destination, Rml::BlendMode blend_mode,
                                                Rml::Span<const Rml::CompiledFilterHandle> filters) {
-    if (m_layerPass == VK_NULL_HANDLE || m_currentCmd == VK_NULL_HANDLE) return;
+    if (m_flat || m_layerPass == VK_NULL_HANDLE || m_currentCmd == VK_NULL_HANDLE) return;
     copyToPostprocess(source);
     applyFilters(filters);
     RmlFilterPush push;
@@ -505,7 +505,7 @@ void RmlVulkanRenderInterface::CompositeLayers(Rml::LayerHandle source, Rml::Lay
 }
 
 void RmlVulkanRenderInterface::PopLayer() {
-    if (m_layerStack.empty()) return;
+    if (m_flat || m_layerStack.empty()) return;
     m_layerStack.pop_back();
     endPass();
     beginPass(layerTarget(topLayer()));
@@ -513,6 +513,7 @@ void RmlVulkanRenderInterface::PopLayer() {
 
 // The top layer's scissor rectangle as a new texture (a box-shadow's image).
 Rml::TextureHandle RmlVulkanRenderInterface::SaveLayerAsTexture() {
+    if (m_flat) return 0; // made in the main window's pass (RmlUi keeps a box-shadow's image)
     LayerTarget* top = layerTarget(topLayer());
     const VkRect2D rect = clampedScissor();
     if (!top || rect.extent.width == 0 || rect.extent.height == 0) return 0;
@@ -559,6 +560,7 @@ Rml::TextureHandle RmlVulkanRenderInterface::SaveLayerAsTexture() {
 
 // The top layer into m_mask; the returned filter multiplies by its alpha.
 Rml::CompiledFilterHandle RmlVulkanRenderInterface::SaveLayerAsMaskImage() {
+    if (m_flat) return 0;
     LayerTarget* top = layerTarget(topLayer());
     if (!top) return 0;
     endPass();

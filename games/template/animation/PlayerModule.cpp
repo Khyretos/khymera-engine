@@ -1939,6 +1939,7 @@ void PlayerModule::playStarted() {
 // it go.
 void PlayerModule::onInput(const khy::InputEvent& e) {
     if (inputPlayer != 0) return; // the mouse is player 1's to grab and let go
+    if (e.window != 0) return;     // in another player's own window (G640): a click there only brings it to the front
     if (e.type == khy::EventType::MouseDown && !m_app->window().mouseCaptured() && !m_mouseFreed && !m_app->toolsCaptureMouse() && !m_app->uiCapturesMouse() && e.button == khy::MouseButton::Left) {
         setCaptured(true);
         m_grabClick = true;

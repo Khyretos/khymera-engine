@@ -235,6 +235,10 @@ struct EngineSettings {
         // old default, so a 2 there is read as "not chosen".
         int maxPhysicsStepsPerFrame = 0;
         bool showDamageNumbers = true;
+        // Several players on one computer (games/template/animation/LocalPlayers.h): "split" one window shared,
+        // "windows" each player after the first in an OS window of their own (G640; on the next screen when there is
+        // one). KHY_OPTION_LOCAL_WINDOWS=1 is "windows" for one run.
+        std::string localPlayers = "split";
     } gameplay;
 
     // The resource governor's inputs (khy/ResourceGovernor.h): by default

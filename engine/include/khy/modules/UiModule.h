@@ -245,6 +245,7 @@ private:
     std::unique_ptr<RenderInterface_GL3> m_glRenderInterface; // the GL tier's, instead
     bool m_exactScale = false;
     bool m_hidden = false; // setHidden
+    bool m_drawnInMain = false; // renderOverlay drew the pages in the main window this frame: the extra windows may too (G640)
     std::unique_ptr<PromptInstancer> m_prompts;
     // On-screen buttons (ButtonPrompts::touchButton): the one under a
     // point of the window (0..1 each way), for InputModule; and the ones

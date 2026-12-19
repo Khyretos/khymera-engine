@@ -26,3 +26,54 @@ functions:
   doc: With a boolean, switches fullscreen on or off. Returns whether it is fullscreen now.
   params: [{name: on, type: boolean, optional: true, doc: "true = fullscreen, false = a window"}]
   returns: [{name: on, type: boolean, doc: "Fullscreen now"}]
+- name: open
+  tip: Opens another window of this game (a local player's own); its id, or nil, why.
+  doc: |
+    G640: an OS window beside the main one, with a swapchain of its own; every window is drawn in the same frame.
+    `monitor` puts it on that screen (default: the screen after the main window's). Local players get theirs from
+    players.windows; the UI is drawn over it from window.place(id). nil on the OpenGL tier or a VR headset.
+  params:
+  - {name: title, type: string, doc: "Its title bar"}
+  - {name: w, type: integer, doc: "Width in points, 64..16384"}
+  - {name: h, type: integer, doc: "Height in points, 64..16384"}
+  - {name: monitor, type: integer, optional: true, doc: "1..#window.displays()"}
+  returns:
+  - {name: id, type: integer, doc: "The window's id (1 and up), or nil"}
+  - {name: why, type: string, doc: "Why it did not open"}
+  returns_vary: true
+  errors: ["is outside 64..16384 points", "there is no monitor n"]
+  example: local id, why = window.open("Map", 800, 600)
+- name: close
+  tip: Closes a window window.open gave (before the next frame); not the main one.
+  doc: The game goes on in the main window. Hook WindowClosed runs only when the player closes one.
+  params: [{name: id, type: integer, doc: "The window's id"}]
+  returns: []
+  errors: ["is not an extra window"]
+  example: for _, id in ipairs(window.list()) do window.close(id) end
+- name: list
+  tip: The extra windows open now, oldest first (not the main one).
+  doc: Their ids, as window.open and players.window give them.
+  params: []
+  returns: [{name: ids, type: table, doc: "{id, ...}"}]
+  example: print(#window.list() .. " extra windows")
+- name: size
+  tip: A window's size in pixels (none or 0 = the main one); 0, 0 when it is not open.
+  doc: The drawing area, as its swapchain has it.
+  params: [{name: id, type: integer, optional: true, doc: "The window's id (default 0, the main window)"}]
+  returns:
+  - {name: w, type: integer, doc: "Width in pixels"}
+  - {name: h, type: integer, doc: "Height in pixels"}
+  example: local w, h = window.size()
+- name: place
+  tip: Where a window sits beside the main one, in its fractions (x from 1), for the UI.
+  doc: |
+    The windows sit side by side (the main one at 0, 0, 1, 1); the UI is drawn over every window from there, so an
+    element placed at this rect (ui.property left/top/width/height in %) shows in that window. 0, 0, 0, 0 for a
+    window that is not open or is minimised.
+  params: [{name: id, type: integer, doc: "The window's id"}]
+  returns:
+  - {name: x, type: number, doc: "Left"}
+  - {name: y, type: number, doc: "Top"}
+  - {name: w, type: number, doc: "Width"}
+  - {name: h, type: number, doc: "Height"}
+  example: local x, y, w, h = window.place(players.window(2))

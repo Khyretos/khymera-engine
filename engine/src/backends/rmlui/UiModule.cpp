@@ -560,6 +560,19 @@ void UiModule::init(Application& app) {
         log::get(name())->info("RmlUi on the GL tier: {}", message);
     } else {
         m_renderInterface = makeRmlVulkanRenderer(app);
+        // G640: the pages over every extra window too, from where that window sits beside the main one
+        // (Application::windowInMain): a HUD panel a game puts at a player's view (players.view) shows in that
+        // player's window. Only a frame the main window drew the UI in (renderOverlay ran first that frame).
+        m_renderInterface->drawOverWindows([this](int windowId) {
+            if (!m_drawnInMain || m_hidden || !m_state->context) return;
+            // Clipped elements (a minimap's overflow: hidden) clip to this, not to the context (which ends at the main
+            // window's edge): out to that window's far corner, in the context's pixels.
+            const ViewRect w = m_app->windowInMain(windowId);
+            const Rml::Vector2i size = m_state->context->GetDimensions();
+            const Rml::Vector2i viewport(std::max(size.x, static_cast<int>((w.x + w.w) * m_frameSize.x - m_origin.x) + 1),
+                                         std::max(size.y, static_cast<int>((w.y + w.h) * m_frameSize.y - m_origin.y) + 1));
+            m_state->context->RenderInViewport(viewport);
+        });
     }
 
     Rml::SetSystemInterface(&m_state->system);
@@ -807,6 +820,7 @@ void UiModule::followGameArea() {
 }
 
 void UiModule::renderUi() {
+    m_drawnInMain = false;
     if (!m_state->context) return;
     using Clock = std::chrono::steady_clock;
     const auto tStart = Clock::now();
@@ -1158,6 +1172,7 @@ void UiModule::renderOverlay(const RenderContext& ctx) {
     }
     // RenderContext only carries what 3D drawing needs, so the frame's size
     // and the safe area's corner come from renderUi(), which ran this frame.
+    m_drawnInMain = true; // the extra windows draw it after this (drawOverWindows)
     m_renderInterface->beginFrame(*ctx.list, glm::vec2(m_frameSize.x, m_frameSize.y), glm::vec2(m_origin.x, m_origin.y));
     const auto renderStart = std::chrono::steady_clock::now();
     m_state->context->Render();
@@ -1421,6 +1436,7 @@ void UiModule::shutdown() {
         m_initialised = false;
         m_state->context = nullptr;
     }
+    if (m_renderInterface) m_renderInterface->drawOverWindows({}); // the renderer no longer calls into it
     m_renderInterface.reset();
     m_glRenderInterface.reset(); // before the GL context goes (Application keeps it until the modules are gone)
     if (m_app && m_app->glTier()) RmlGL3::Shutdown();

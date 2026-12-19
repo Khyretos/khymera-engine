@@ -95,6 +95,7 @@ void EngineSettings::sanitize() {
         gameplay.difficulty = "normal";
     }
     gameplay.maxPhysicsStepsPerFrame = std::clamp(gameplay.maxPhysicsStepsPerFrame, 0, 8);
+    if (gameplay.localPlayers != "split" && gameplay.localPlayers != "windows") gameplay.localPlayers = "split";
     text.subtitleSize = std::clamp(text.subtitleSize, 0.75f, 2.5f);
     text.subtitleBackground = std::clamp(text.subtitleBackground, 0.0f, 1.0f);
     if (text.language.empty()) text.language = "auto";
@@ -136,7 +137,7 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
            controls.keyBindings == o.controls.keyBindings &&
            gameplay.difficulty == o.gameplay.difficulty &&
            gameplay.maxPhysicsStepsPerFrame == o.gameplay.maxPhysicsStepsPerFrame &&
-           gameplay.showDamageNumbers == o.gameplay.showDamageNumbers &&
+           gameplay.showDamageNumbers == o.gameplay.showDamageNumbers && gameplay.localPlayers == o.gameplay.localPlayers &&
            text.language == o.text.language && text.subtitles == o.text.subtitles && text.subtitleSize == o.text.subtitleSize &&
            text.subtitleBackground == o.text.subtitleBackground && crosshair.style == o.crosshair.style &&
            crosshair.size == o.crosshair.size && crosshair.thickness == o.crosshair.thickness && accessibility.colorBlind == o.accessibility.colorBlind &&
@@ -179,7 +180,7 @@ std::string settingsToJson(const EngineSettings& s) {
     };
     j["gameplay"] = {
         {"difficulty", s.gameplay.difficulty}, {"catchUpSteps", s.gameplay.maxPhysicsStepsPerFrame},
-        {"showDamageNumbers", s.gameplay.showDamageNumbers},
+        {"showDamageNumbers", s.gameplay.showDamageNumbers}, {"localPlayers", s.gameplay.localPlayers},
     };
     j["text"] = {
         {"language", s.text.language}, {"subtitles", s.text.subtitles}, {"subtitleSize", s.text.subtitleSize},
@@ -364,6 +365,7 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     }
     readIfPresent(gp, "catchUpSteps", s.gameplay.maxPhysicsStepsPerFrame);
     readIfPresent(gp, "showDamageNumbers", s.gameplay.showDamageNumbers);
+    readIfPresent(gp, "localPlayers", s.gameplay.localPlayers);
     const auto& tx = section(j, "text");
     readIfPresent(tx, "language", s.text.language);
     readIfPresent(tx, "subtitles", s.text.subtitles);

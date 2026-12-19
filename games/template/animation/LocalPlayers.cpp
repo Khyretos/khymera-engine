@@ -2,6 +2,8 @@
 
 #include "khy/Application.h"
 #include "khy/DevTools.h"
+#include "khy/EngineSettings.h"
+#include "khy/InputEvent.h"
 #include "khy/Log.h"
 #include "khy/ScriptVM.h"
 #include "khy/Lobby.h"
@@ -19,6 +21,7 @@
 #include <cmath>
 #include <string>
 #include <typeindex>
+#include <utility>
 
 namespace starter {
 
@@ -45,6 +48,10 @@ void LocalPlayersModule::init(khy::Application& app) {
     if (m_max >= 3) m_players[2] = app.getModule<LocalPlayer<3>>();
     if (m_max >= 4) m_players[3] = app.getModule<LocalPlayer<4>>();
     if (const char* s = khy::dev::env("KHY_OPTION_SPLIT")) stacked = std::string_view(s) == "stacked";
+    if (const char* w = khy::dev::env("KHY_OPTION_LOCAL_WINDOWS"); w && std::string_view(w) == "1") {
+        m_windows = m_windowsForced = true; // for one run, whatever the setting says
+        khy::log::get(name())->info("local players: separate windows (KHY_OPTION_LOCAL_WINDOWS=1)");
+    }
     if (m_lobby) {
         khy::Lobby& l = m_lobby->lobby();
         // A controller (or the keyboard, once player 1 took a controller) joins during the game; they come in on the
@@ -61,6 +68,17 @@ void LocalPlayersModule::init(khy::Application& app) {
 // Player 1 has the device they first touch (as the dungeon demo's co-op): with no start menu the lobby pins only a
 // controller, so a friend's pad plugged in first could never join; the keyboard pins it.
 void LocalPlayersModule::onInput(const khy::InputEvent& e) {
+    // A player closed their own window (G640): they leave, as players.leave(i) (pressing A on their pad brings them,
+    // and a new window, back).
+    if (e.type == khy::EventType::WindowClosed && e.window != 0) {
+        for (int i = 1; i < m_max; ++i)
+            if (m_windowId[static_cast<size_t>(i)] == e.window) {
+                m_windowId[static_cast<size_t>(i)] = 0; // the engine closes it
+                khy::log::get(name())->info("local players: player {} closed their window", i + 1);
+                leave(i);
+            }
+        return;
+    }
     if (!m_lobby) return;
     khy::Lobby& l = m_lobby->lobby();
     if (l.seat(0).device != khy::Lobby::Device::Any) return;
@@ -195,19 +213,70 @@ void LocalPlayersModule::update(const khy::UpdateContext&) {
         }
         m_pendingJoins = 0;
     }
+    updateWindows();
     updateViews();
+}
+
+void LocalPlayersModule::onSettingsChanged(const khy::EngineSettings& settings) {
+    if (m_windowsForced) return;
+    const bool on = settings.gameplay.localPlayers == "windows";
+    if (on != m_windows) khy::log::get(name())->info("local players: {} (setting)", on ? "separate windows" : "split screen");
+    setWindows(on);
+}
+
+void LocalPlayersModule::setWindows(bool on) {
+    if (on && !m_windows) m_windowsRefused = false; // asked again: try again
+    m_windows = on;
+}
+
+int LocalPlayersModule::windowOf(int index) const { return index > 0 && index < m_max ? m_windowId[static_cast<size_t>(index)] : 0; }
+
+// Opens a window for each player in who has none (separate windows on), closes the windows of the players who left or
+// when they go off. The windows open on the screens after the main window's, one each while there are screens.
+void LocalPlayersModule::updateWindows() {
+    for (int i = 1; i < m_max; ++i) {
+        int& id = m_windowId[static_cast<size_t>(i)];
+        const bool want = m_windows && !m_windowsRefused && in(i);
+        if (want && id == 0) {
+            khy::Window& mainWindow = m_app->window();
+            int w = 0, h = 0;
+            mainWindow.size(w, h);
+            const int screens = static_cast<int>(mainWindow.displays().size());
+            const int display = screens > 1 && mainWindow.displayIndex() >= 0 ? (mainWindow.displayIndex() + i) % screens : -1;
+            const std::string title = (mainWindow.title().empty() ? std::string("Player") : mainWindow.title()) + ": player " + std::to_string(i + 1);
+            id = m_app->openWindow(title, w > 0 ? w : 1280, h > 0 ? h : 720, display);
+            if (id == 0) {
+                m_windowsRefused = true;
+                khy::log::get(name())->warn("local players: player {}'s window would not open (the reason is above): split screen", i + 1);
+            } else {
+                khy::log::get(name())->info("local players: player {} in window {} ({} x {} points, display {})", i + 1, id, w, h, display);
+            }
+        } else if (!want && id != 0) {
+            m_app->closeWindow(id);
+            khy::log::get(name())->info("local players: window {} of player {} closed", id, i + 1);
+            id = 0;
+        }
+    }
+}
+
+khy::ViewRect LocalPlayersModule::mainRect(int index) const {
+    std::vector<bool> on(static_cast<size_t>(m_max));
+    for (int i = 0; i < m_max; ++i) on[static_cast<size_t>(i)] = in(i) && m_windowId[static_cast<size_t>(i)] == 0;
+    return khy::playerViews(on, m_split, !stacked)[static_cast<size_t>(index)];
 }
 
 khy::ViewRect LocalPlayersModule::view(int index) const {
     if (index < 0 || index >= m_max) return khy::ViewRect{};
-    std::vector<bool> on(static_cast<size_t>(m_max));
-    for (int i = 0; i < m_max; ++i) on[static_cast<size_t>(i)] = in(i);
-    return khy::playerViews(on, m_split, !stacked)[static_cast<size_t>(index)];
+    if (const int id = windowOf(index); id != 0 && in(index)) return m_app->windowInMain(id);
+    return mainRect(index);
 }
 
 void LocalPlayersModule::updateViews() {
     std::vector<khy::Application::View>& views = m_app->views();
-    const int n = m_split ? count() : 1;
+    int own = 0; // players in a window of their own
+    for (int i = 1; i < m_max; ++i) own += in(i) && windowOf(i) != 0 ? 1 : 0;
+    // Split off: player 1's view, in the main window and in every player's own window (a cut scene on every screen).
+    const int n = m_split ? count() : 1 + own;
     if (n <= 1) {
         if (m_lastViews > 1) views.clear(); // back to the window's own camera
         m_lastViews = 1;
@@ -222,11 +291,16 @@ void LocalPlayersModule::updateViews() {
     size_t v = 0;
     for (int i = 0; i < m_max && v < views.size(); ++i) {
         if (!in(i)) continue;
-        views[v].camera = m_players[static_cast<size_t>(i)]->camera();
-        views[v].rect = view(i);
-        views[v].cutout = nearest ? -1 : m_players[static_cast<size_t>(i)]->inputPlayer; // its own walls cut away, not the nearest player's (G614)
+        const int window = windowOf(i);
+        if (!m_split && i != 0 && window == 0) continue;
+        const PlayerModule& shown = *m_players[static_cast<size_t>(m_split ? i : 0)];
+        views[v].camera = shown.camera();
+        views[v].rect = window != 0 ? khy::ViewRect{} : mainRect(i); // a window of its own: all of it
+        views[v].window = window;
+        views[v].cutout = nearest ? -1 : shown.inputPlayer; // its own walls cut away, not the nearest player's (G614)
         ++v;
     }
+    views.resize(v);
     m_lastViews = n;
 }
 
@@ -267,6 +341,17 @@ void LocalPlayersModule::registerLua() {
         setSplit(lua_toboolean(L, 1) != 0);
         return 0;
     });
+    // players.windows([on]) -> whether players 2 to 4 get OS windows of their own (G640); on/off for the rest of the run.
+    vm.registerFunction("players", "windows", [this](lua_State* L) {
+        if (lua_isboolean(L, 1)) setWindows(lua_toboolean(L, 1) != 0);
+        lua_pushboolean(L, m_windows && !m_windowsRefused);
+        return 1;
+    });
+    // players.window(i) -> the window player i is shown in: 0 the main one, else its id (window.close, window.place).
+    vm.registerFunction("players", "window", [this](lua_State* L) {
+        lua_pushinteger(L, windowOf(static_cast<int>(luaL_checkinteger(L, 1)) - 1));
+        return 1;
+    });
     // players[1] is `player` (made by PlayerModule's init, before this).
     lua_State* L = vm.state();
     lua_getglobal(L, "players");
@@ -278,6 +363,8 @@ void LocalPlayersModule::registerLua() {
 
 void LocalPlayersModule::shutdown() {
     if (m_app && m_lastViews > 1) m_app->views().clear();
+    for (int& id : m_windowId)
+        if (m_app && id != 0) m_app->closeWindow(std::exchange(id, 0));
 }
 
 LocalPlayersModule& addLocalPlayers(khy::Application& app, int maxPlayers) {

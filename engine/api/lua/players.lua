@@ -32,10 +32,26 @@ function players.max() end
 function players.split(on) end
 
 --- The whole window (0, 0, 1, 1) while one plays or the split is off; 0, 0, 0, 0 for a player who is not in.
+--- A player in a window of their own (players.windows): that window's place beside the main one, x from 1,
+--- where the HUD is drawn over it (a panel placed there shows in their window).
 ---@param i integer The player (1 to 4)
 ---@return number x Left
 ---@return number y Top
 ---@return number w Width
 ---@return number h Height
 function players.view(i) end
+
+--- G640: the id of player i's own window while separate windows are on; 0 for the main window.
+---@param i integer The player (1 to 4)
+---@return integer id The window's id, 0 the main one
+function players.window(i) end
+
+--- G640: each player after the first in a window of their own (on the next screen when there is one), opened as
+--- they join and closed as they leave; closing one takes that player out. The "Local players" setting and
+--- KHY_OPTION_LOCAL_WINDOWS=1 turn it on at the start. false when windows can't open here (the GL tier, a VR
+--- headset): the game stays on split screen. players.view(i) then gives each window's place beside the main one,
+--- where the HUD is drawn over it.
+---@param on? boolean true separate windows, false split screen
+---@return boolean on Separate windows now
+function players.windows(on) end
 

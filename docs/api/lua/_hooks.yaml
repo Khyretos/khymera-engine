@@ -556,6 +556,11 @@
   tip: A player joined on this screen (split screen, players 2 to 4).
   doc: "G517 (LocalPlayers.h): runs as player i comes in, beside player 1; players[i] is ready. Put them where they start here."
   args: [{name: i, type: integer, doc: "The player's index (2 to 4)"}]
+- name: WindowClosed
+  side: client
+  tip: The player closed one of the game's extra windows (window.open, players.windows).
+  doc: "G640: runs with that window's id as it closes; the game goes on in the main window. A local player's own window: they left (PlayerLeft runs too)."
+  args: [{name: id, type: integer, doc: "The window's id (window.list)"}]
 - name: PlayerLeft
   side: client
   tip: A player on this screen left (players.leave).

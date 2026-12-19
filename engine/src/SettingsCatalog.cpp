@@ -163,6 +163,10 @@ std::vector<SettingInfo> build() {
                         return true;
                     })
         .display = true;
+    b.choice("gameplay.localPlayers", "Local players",
+             "Players on this computer share the window, or each gets a window of their own (on another screen when there is one).",
+             KHY_FIELD(gameplay.localPlayers), { "split", "windows" }, { "Split screen", "Separate windows" })
+        .vulkanOnly = true;
     b.toggle("graphics.vsync", "VSync", "Waits for the screen before showing a frame: no tearing, a little more input delay.", KHY_FIELD(graphics.vsync))
         .vulkanOnly = true;
     {
@@ -572,7 +576,8 @@ const SettingInfo* findSetting(std::string_view key) {
 }
 
 bool desktopOnlySetting(std::string_view key) {
-    return key == "graphics.windowMode" || key == "graphics.display" || key == "graphics.resolution" || key == "graphics.vsync";
+    return key == "graphics.windowMode" || key == "graphics.display" || key == "graphics.resolution" || key == "graphics.vsync" ||
+           key == "gameplay.localPlayers"; // G640: a phone has one screen
 }
 
 std::string settingValue(const SettingInfo& info, const EngineSettings& s) {

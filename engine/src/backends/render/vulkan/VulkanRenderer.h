@@ -168,6 +168,9 @@ public:
     // The image the overlay draws into this frame (call between beginFrame
     // and endFrame).
     OverlayTarget overlayTarget() const;
+    // The same for an extra window while its overlay draws (setWindowOverlay, G640): its swapchain image this frame.
+    // Empty (no image) for a window that is not open or holds no image this frame.
+    OverlayTarget windowOverlayTarget(int windowId) const;
 
     // A new render pass laid out like the scene pass (same formats, sample
     // count, resolve and subpass dependency), so every scene pipeline works

@@ -364,7 +364,14 @@ void RmlVulkanRenderInterface::destroyTexture(CompiledTexture& texture) {
 
 void RmlVulkanRenderInterface::beginFrame(VkCommandBuffer cmd, glm::vec2 screenSizePixels, glm::vec2 origin,
                                           const OverlayTarget& target) {
+    beginFrameIn(cmd, screenSizePixels, origin, target, false);
+}
+
+void RmlVulkanRenderInterface::beginFrameIn(VkCommandBuffer cmd, glm::vec2 screenSizePixels, glm::vec2 origin, const OverlayTarget& target,
+                                            bool extraWindow) {
     m_currentCmd = cmd;
+    m_flat = extraWindow;
+    if (!extraWindow) m_mainOrigin = origin;
     m_screenSize = screenSizePixels;
     // A frame with no size draws with a 0 x 0 viewport, which Vulkan
     // forbids (VUID-VkViewport-width-01770) and drivers treat as they like.
@@ -398,8 +405,8 @@ void RmlVulkanRenderInterface::beginFrame(VkCommandBuffer cmd, glm::vec2 screenS
     // genuinely done with them — called once per frame, here, since
     // beginFrame() itself is already UiModule's own once-per-frame
     // entry point into this class.
-    ++m_frameCounter;
-    m_pendingDeletions.erase(
+    if (!extraWindow) ++m_frameCounter;
+    if (!extraWindow) m_pendingDeletions.erase(
         std::remove_if(m_pendingDeletions.begin(), m_pendingDeletions.end(),
                         [this](PendingDeletion& pending) {
                             if (m_frameCounter - pending.queuedAtFrame < kDeletionDelayFrames) return false;
@@ -433,7 +440,9 @@ void RmlVulkanRenderInterface::beginFrame(VkCommandBuffer cmd, glm::vec2 screenS
     m_current = nullptr;
     m_passOpen = true;
     m_layerStack.clear();
-    if (target.image == VK_NULL_HANDLE) {
+    if (extraWindow) {
+        // the layer images stay the main window's (recorded in this command buffer already); no layers here
+    } else if (target.image == VK_NULL_HANDLE) {
         destroyLayerResources();
     } else if (target.extent.width != m_layerExtent.width || target.extent.height != m_layerExtent.height ||
                target.colorFormat != m_layerFormat || target.depthFormat != m_layerDepthFormat) {
@@ -795,11 +804,35 @@ void RmlVulkanRenderInterface::beginFrame(rhi::CommandList& list, glm::vec2 scre
     beginFrame(rhi::VulkanCommandList::vk(list), screenSizePixels, origin, m_frames->overlayTarget());
 }
 
+void RmlVulkanRenderInterface::drawOverWindows(std::function<void(int windowId)> draw) {
+    if (!m_windowFrames) return;
+    if (!draw) {
+        m_windowFrames->setWindowOverlay({});
+        return;
+    }
+    m_windowFrames->setWindowOverlay([this, draw = std::move(draw)](int windowId, VkCommandBuffer cmd, VkExtent2D extent) {
+        if (extent.width == 0 || extent.height == 0) return;
+        // where that window sits in the canvas, the main window at 0, 0 (khy/Viewports.h windowCanvas)
+        const VulkanRenderer::Canvas c = m_windowFrames->canvas();
+        for (size_t i = 1; i < c.ids.size() && i < c.layout.windows.size(); ++i) {
+            if (c.ids[i] != windowId) continue;
+            const glm::vec2 at(static_cast<float>(c.layout.windows[i].x), static_cast<float>(c.layout.windows[i].y));
+            beginFrameIn(cmd, glm::vec2(static_cast<float>(extent.width), static_cast<float>(extent.height)), m_mainOrigin - at,
+                         m_windowFrames->windowOverlayTarget(windowId), true);
+            draw(windowId);
+            endFrame();
+            m_flat = false;
+            return;
+        }
+    });
+}
+
 std::unique_ptr<RmlFrameRenderer> makeRmlVulkanRenderer(Application& app) {
     VulkanRenderer& frames = app.vulkanRenderer();
     auto renderer = std::make_unique<RmlVulkanRenderInterface>(app.device(), frames.overlayRenderPass(), frames.hasStencil(),
                                                                !frames.outputEncodesSrgb());
     renderer->drawsInto(&frames);
+    renderer->drawsOverWindowsOf(&frames);
     return renderer;
 }
 

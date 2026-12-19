@@ -74,7 +74,8 @@ void ScriptModule::bindCamera() {
     // where a world point shows, for labels and bars over characters (task 196's health bars). In split screen
     // (Application::views()) the point goes through view `view`'s camera (1 = the first view, player 1's; the default)
     // and lands inside that view's part of the window (G744: the throw arc and the labels were drawn as if one view
-    // filled the window, so they ran out of player 1's quarter).
+    // filled the window, so they ran out of player 1's quarter). A view in an extra window (G640) answers in the main
+    // window's fractions beside it (Application::windowInMain: x from 1), where the UI draws over that window.
     vm.registerFunction("camera", "toScreen", [this](lua_State* L) {
         const glm::vec3 p = ScriptVM::toVec3(L, 1);
         const int wantedView = static_cast<int>(luaL_optinteger(L, 2, 1));
@@ -88,7 +89,7 @@ void ScriptModule::bindCamera() {
             }
             const Application::View& v = (*views)[static_cast<size_t>(wantedView - 1)];
             c = &v.camera;
-            rect = v.rect;
+            rect = m_app->viewInMain(v); // a view in a window of its own (G640): x 1 and up, where the UI draws over it
         } else if (wantedView != 1) {
             lua_pushnil(L); // one view: there is no other
             return 1;

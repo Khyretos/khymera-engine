@@ -243,6 +243,23 @@ OverlayTarget VulkanRenderer::overlayTarget() const {
     return t;
 }
 
+OverlayTarget VulkanRenderer::windowOverlayTarget(int windowId) const {
+    OverlayTarget t;
+    for (const auto& wp : m_windowOutputs) {
+        const WindowOutput& w = *wp;
+        if (w.id != windowId || !w.acquired || !w.swapChain) continue;
+        t.image = w.swapChain->image(w.imageIndex);
+        t.framebuffer = w.swapChain->framebuffer(w.imageIndex);
+        t.resumePass = w.swapChain->overlayPass();
+        t.colorFormat = w.swapChain->imageFormat();
+        t.depthFormat = w.swapChain->depthFormat();
+        t.extent = w.swapChain->extent();
+        t.readable = false; // captures and backdrop filters read the main window only
+        break;
+    }
+    return t;
+}
+
 // After the frame's last pass: the swapchain image is in PRESENT_SRC.
 // Copy it to this slot's readback buffer and put it back for presenting.
 void VulkanRenderer::recordCapture(VkCommandBuffer cmd) {

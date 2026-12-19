@@ -6,6 +6,10 @@
 --- The game window (khy::Window). The player's own choices live in the Settings menu; a game rarely needs these.
 window = {}
 
+--- The game goes on in the main window. Hook WindowClosed runs only when the player closes one.
+---@param id integer The window's id
+function window.close(id) end
+
 --- The number of the monitor the window is on, counting from 1. With n, moves the window to that monitor first.
 ---@param n? integer Monitor to move to, 1..#window.displays()
 ---@return integer n The monitor it is on now
@@ -19,4 +23,35 @@ function window.displays() end
 ---@param on? boolean true = fullscreen, false = a window
 ---@return boolean on Fullscreen now
 function window.fullscreen(on) end
+
+--- Their ids, as window.open and players.window give them.
+---@return table ids {id, ...}
+function window.list() end
+
+--- G640: an OS window beside the main one, with a swapchain of its own; every window is drawn in the same frame.
+--- `monitor` puts it on that screen (default: the screen after the main window's). Local players get theirs from
+--- players.windows; the UI is drawn over it from window.place(id). nil on the OpenGL tier or a VR headset.
+---@param title string Its title bar
+---@param w integer Width in points, 64..16384
+---@param h integer Height in points, 64..16384
+---@param monitor? integer 1..#window.displays()
+---@return integer id The window's id (1 and up), or nil
+---@return string why Why it did not open
+function window.open(title, w, h, monitor) end
+
+--- The windows sit side by side (the main one at 0, 0, 1, 1); the UI is drawn over every window from there, so an
+--- element placed at this rect (ui.property left/top/width/height in %) shows in that window. 0, 0, 0, 0 for a
+--- window that is not open or is minimised.
+---@param id integer The window's id
+---@return number x Left
+---@return number y Top
+---@return number w Width
+---@return number h Height
+function window.place(id) end
+
+--- The drawing area, as its swapchain has it.
+---@param id? integer The window's id (default 0, the main window)
+---@return integer w Width in pixels
+---@return integer h Height in pixels
+function window.size(id) end
 

@@ -11,6 +11,7 @@
 #include <vk_mem_alloc.h>
 #include <glm/glm.hpp>
 #include <array>
+#include <functional>
 #include <memory>
 #include <unordered_map>
 #include <vector>
@@ -61,6 +62,11 @@ public:
     // RmlFrameRenderer: the same, with `frames`'s overlay target (set by makeRmlVulkanRenderer).
     void beginFrame(rhi::CommandList& list, glm::vec2 screenSizePixels, glm::vec2 origin) override;
     void drawsInto(const VulkanRenderer* frames) { m_frames = frames; }
+    // The renderer whose extra windows drawOverWindows draws in (set by makeRmlVulkanRenderer).
+    void drawsOverWindowsOf(VulkanRenderer* frames) { m_windowFrames = frames; }
+    // RmlFrameRenderer: the UI over every extra window (VulkanRenderer::setWindowOverlay). There the UI draws without
+    // layers (filters, backdrop filters, masks): their images are the main window's size.
+    void drawOverWindows(std::function<void(int windowId)> draw) override;
 
     // Called right after Rml::Context::Render(): leaves the frame's own
     // image's pass open again for whatever draws after the UI.
@@ -113,6 +119,12 @@ public:
 
 private:
     const VulkanRenderer* m_frames = nullptr; // drawsInto
+    VulkanRenderer* m_windowFrames = nullptr; // drawsOverWindowsOf
+    // beginFrame's work; `extraWindow`: an extra window's pass (drawOverWindows): no deletion sweep (once a frame, in
+    // the main window's), the layer images left as they are (the main window's pass may still use them), no layers.
+    void beginFrameIn(VkCommandBuffer cmd, glm::vec2 screenSizePixels, glm::vec2 origin, const OverlayTarget& target, bool extraWindow);
+    bool m_flat = false;            // this pass draws without layers (an extra window's)
+    glm::vec2 m_mainOrigin{ 0.0f }; // the main window's origin this frame (beginFrame)
     struct CompiledGeometry {
         std::unique_ptr<Buffer> vertexBuffer;
         std::unique_ptr<Buffer> indexBuffer;

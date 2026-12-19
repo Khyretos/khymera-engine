@@ -69,6 +69,8 @@ functions:
   tip: Player i's part of the window (0..1 from the top left), for a HUD or a minimap.
   doc: |
     The whole window (0, 0, 1, 1) while one plays or the split is off; 0, 0, 0, 0 for a player who is not in.
+    A player in a window of their own (players.windows): that window's place beside the main one, x from 1,
+    where the HUD is drawn over it (a panel placed there shows in their window).
   params:
   - name: i
     type: integer
@@ -86,5 +88,38 @@ functions:
   - name: h
     type: number
     doc: Height
+  source: games/template/animation/LocalPlayers.cpp
+  stability: experimental
+- name: windows
+  tip: Whether players 2 to 4 get OS windows of their own; true or false switches.
+  doc: |
+    G640: each player after the first in a window of their own (on the next screen when there is one), opened as
+    they join and closed as they leave; closing one takes that player out. The "Local players" setting and
+    KHY_OPTION_LOCAL_WINDOWS=1 turn it on at the start. false when windows can't open here (the GL tier, a VR
+    headset): the game stays on split screen. players.view(i) then gives each window's place beside the main one,
+    where the HUD is drawn over it.
+  params:
+  - name: "on"
+    type: boolean
+    optional: true
+    doc: true separate windows, false split screen
+  returns:
+  - name: "on"
+    type: boolean
+    doc: Separate windows now
+  source: games/template/animation/LocalPlayers.cpp
+  stability: experimental
+- name: window
+  tip: The window player i is shown in, 0 the main one (window.close, window.place).
+  doc: |
+    G640: the id of player i's own window while separate windows are on; 0 for the main window.
+  params:
+  - name: i
+    type: integer
+    doc: The player (1 to 4)
+  returns:
+  - name: id
+    type: integer
+    doc: The window's id, 0 the main one
   source: games/template/animation/LocalPlayers.cpp
   stability: experimental

@@ -8,6 +8,7 @@
 #include <RmlUi/Core/RenderInterface.h>
 #include <glm/glm.hpp>
 
+#include <functional>
 #include <memory>
 
 namespace khy {
@@ -24,6 +25,11 @@ public:
     // True once, the first time a backdrop-filter needed to read the frame's own image and couldn't: UiModule then asks
     // the renderer for a readable frame (Renderer::enableCapture()).
     virtual bool takeReadableRequest() = 0;
+    // G640: the UI over the game's extra windows too (Application::openWindow). `draw(windowId)` is called in each
+    // extra window's own pass, between this renderer's begin and end for that window, with the main window's (0, 0)
+    // put where the main window sits beside it (Application::windowInMain); it draws the context again. An empty
+    // function stops it. The GL tier has no extra windows (nothing happens).
+    virtual void drawOverWindows(std::function<void(int windowId)> draw) { (void)draw; }
 };
 
 // The Vulkan tier's (vulkan/RmlVulkanRenderInterface.cpp): draws in the app's overlay pass.

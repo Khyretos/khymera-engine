@@ -639,6 +639,14 @@ public:
     glm::uvec2 windowSize(int id) const;
     // Frames shown in a window so far (0: the main window): its frame rate, counted over time.
     uint64_t windowFrames(int id) const;
+    // Where window `id` sits beside the main window, in fractions of the main window: 0 is 0, 0, 1, 1; an extra
+    // window starts at x 1 or more (the windows sit side by side, khy/Viewports.h windowCanvas). The engine's UI is
+    // drawn over every extra window from there (G640), so a HUD panel placed at this rect shows in that window.
+    // 0, 0, 0, 0 for a window that is not open or is minimised.
+    ViewRect windowInMain(int id) const;
+    // A view's rect (a part of its own window) in the same fractions of the main window: what camera.toScreen and a
+    // HUD place things by.
+    ViewRect viewInMain(const View& view) const;
     // A VR headset (khy/modules/XrModule.h) draws one view per eye from
     // its own poses: each eye's exact view and projection (asymmetric),
     // where in the image it goes, and a camera for what needs one (shadow
