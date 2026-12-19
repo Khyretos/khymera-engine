@@ -63,6 +63,7 @@ public:
     // Defines (or replaces) a role. Names are the game's own, 1..32
     // printable characters; false (and nothing changes) for others.
     bool setRole(const std::string& role, const RolePolicy& policy);
+    // Was this role set (setRole)?
     bool hasRole(const std::string& role) const { return m_roles.count(role) != 0; }
     // The role's policy; an unknown role gets the default role's.
     const RolePolicy& role(const std::string& role) const;
@@ -71,7 +72,9 @@ public:
     // (the player keeps its current one). Unassigned players have
     // kDefaultRole.
     bool assign(uint8_t player, const std::string& role);
+    // The player's role; kDefaultRole when none was assigned.
     const std::string& roleOf(uint8_t player) const;
+    // Drops the player's role (it left).
     void forget(uint8_t player) { m_assigned.erase(player); }
 
     // How much a player is trusted for an action.

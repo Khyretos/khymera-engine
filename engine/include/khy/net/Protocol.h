@@ -200,6 +200,7 @@ struct BreakMsg {
 // its own; the server passes it to whoever should hear it (VoiceRules),
 // with `speaker` set to who really said it.
 enum class VoiceChannel : uint8_t { Proximity = 0, Team = 1, All = 2 };
+// One voice frame and who said it on which channel.
 struct VoiceMsg {
     uint8_t speaker = 0;       // filled in by the server, never trusted from a client
     VoiceChannel channel = VoiceChannel::Proximity;
@@ -208,6 +209,7 @@ struct VoiceMsg {
 };
 // Consecutive ticks, oldest first.
 struct InputMsg { std::vector<InputFrame> frames; };
+// The server's answer to inputs: how far it got and the player then.
 struct InputAckMsg {
     uint32_t tick = 0;         // the last of your inputs the server played
     NetPlayerState state;      // your player after it
@@ -446,7 +448,7 @@ template <typename Msg>
 std::vector<uint8_t> encode(MessageType type, Msg& msg) {
     std::vector<uint8_t> out;
     {
-        WriteStream w(out);
+        WriteStream w(out); // flushes when the block ends
         w.bits(static_cast<uint32_t>(type), 5);
         serialize(w, msg);
     }
@@ -459,7 +461,7 @@ std::vector<uint8_t> encode(MessageType type, Msg& msg) {
 // Reads a Msg from bytes; empty when they are not one.
 template <typename Msg>
 [[nodiscard]] std::optional<Msg> decode(MessageType expected, const uint8_t* data, size_t size) {
-    ReadStream r(data, size);
+    ReadStream r(data, size); // the packet, type bits first
     uint32_t type = r.readBits(5);
     if (!r.ok() || type != static_cast<uint32_t>(expected)) return std::nullopt;
     Msg msg{};

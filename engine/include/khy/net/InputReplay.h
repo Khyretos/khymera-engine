@@ -50,7 +50,7 @@ public:
     virtual void step(const InputFrame& in, float dt) = 0;
     // Keep the state as it is now in history slot `slot`, or go back to it.
     virtual void save(size_t slot) = 0;
-    virtual void load(size_t slot) = 0;
+    virtual void load(size_t slot) = 0; // back to what save(slot) kept
     // What others see of it (and what the client compares).
     virtual NetPlayerState state() const = 0;
     // The server says it was like this (where, how fast, which movement
@@ -81,10 +81,10 @@ public:
     void beginTick();
     // The next input to play now, if one may be: call until false.
     bool next(InputFrame& out);
-    [[nodiscard]] bool started() const { return m_started; }
+    [[nodiscard]] bool started() const { return m_started; } // the first input has been played
     // The tick of the last input played: what the server's state is "after".
     uint32_t lastPlayed() const { return m_last; }
-    size_t buffered() const { return m_queue.size(); }
+    size_t buffered() const { return m_queue.size(); } // inputs waiting to be played
 
     size_t played = 0;
     size_t stalled = 0;       // server ticks the player waited for its input
@@ -104,6 +104,7 @@ private:
 // when the server disagrees.
 class Prediction {
 public:
+    // Predicts `sim`, keeping `history` ticks (at least 8) to rewind through.
     explicit Prediction(Rewindable& sim, size_t history = 128);
 
     // One fixed tick: `in` (tick number filled in, quantized) moves the
@@ -121,8 +122,8 @@ public:
     // A correction moves the player at once; drawing it at position +
     // visualOffset() hides the jump (the offset fades over `smoothing` s).
     glm::vec3 visualOffset() const { return m_offset; }
-    uint32_t nextTick() const { return m_next; }
-    uint32_t lastAcknowledged() const { return m_acked; }
+    uint32_t nextTick() const { return m_next; }         // the tick number tick() gives next
+    uint32_t lastAcknowledged() const { return m_acked; } // the newest tick the server answered
 
     float tolerance = 0.05f;  // m between ours and the server's before rewinding
     float smoothing = 0.15f;  // s for a correction's visual offset to fade
@@ -130,6 +131,7 @@ public:
     size_t replayedTicks = 0;
 
 private:
+    // One predicted tick: its input and where it left the player.
     struct Entry {
         InputFrame input;
         float dt = 0.0f;

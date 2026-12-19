@@ -36,18 +36,18 @@ struct MatchRequest {
 
 // Looks for a match through a relay.
 class MatchSearch {
-// Where the search is: idle, searching, matched and so on.
 public:
+    // Where the search is: idle, searching, matched and so on.
     enum class State : uint8_t {
         Idle,
         Searching,  // in the queue
         Matched,    // seat 0: host now and call setHostCode() once the code is known; others: wait for the code
         Ready,      // others: hostCode() is the code to join
-        Failed,
+        Failed,     // error() says why
     };
 
-    explicit MatchSearch(RawSocket& socket) : m_socket(socket) {}
-    ~MatchSearch() { cancel(); }
+    explicit MatchSearch(RawSocket& socket) : m_socket(socket) {} // talks to the relay over `socket`
+    ~MatchSearch() { cancel(); }                                  // leaves the queue
 
     // Starts a search.
     [[nodiscard]] bool start(const MatchRequest& request, double now, std::string* error = nullptr);
@@ -65,21 +65,21 @@ public:
     // Where the search is.
     State state() const { return m_state; }
     const std::string& status() const { return m_status; }  // for the UI
-    const std::string& error() const { return m_error; }
-    int seat() const { return m_matched.seat; }
-    const std::vector<std::string>& names() const { return m_matched.names; }
-    const std::string& hostCode() const { return m_matched.code; }
+    const std::string& error() const { return m_error; }                       // why it failed
+    int seat() const { return m_matched.seat; }                                 // matched: this player's seat (0 hosts)
+    const std::vector<std::string>& names() const { return m_matched.names; } // matched: everyone's names, by seat
+    const std::string& hostCode() const { return m_matched.code; }            // the host's join code ("" until it is known)
     // What to type to join the host: "K7M-Q2P@relay".
     std::string joinText() const;
     int searching() const { return m_searching; }           // players in this queue
-    double waited(double now) const { return m_state == State::Idle ? 0.0 : now - m_started; }
+    double waited(double now) const { return m_state == State::Idle ? 0.0 : now - m_started; } // seconds searched
 
     double answerTimeout = 5.0;   // seconds without a word from the relay
     double hostTimeout = 20.0;    // seat 1+: seconds to wait for the host's code
 
 private:
-    void send();
-    void fail(const std::string& why);
+    void send();                      // a Queue message to the relay: the ticket, what is wanted and the host code
+    void fail(const std::string& why); // Failed, with why
     RawSocket& m_socket;
     State m_state = State::Idle;
     MatchRequest m_request;
