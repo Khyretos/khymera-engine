@@ -1,3 +1,10 @@
+// Credit: original (task 60: origin not found, written here). The script terrain: one heightmap cut into
+// square chunks drawn at a detail step that halves with distance, skirts hiding the cracks between steps, and
+// tiles streamed in round the player. No source was found in the code, its history, the docs or the notes.
+// Related, not known as the source: Thatcher Ulrich 2002, "Rendering Massive Terrains using Chunked Level of
+// Detail Control" (SIGGRAPH 2002 course notes), the same chunks-plus-skirts idea. Grass blades and their
+// Voronoi clumps follow Wohllaib, GDC 2021 (credited in khy/GrassField.h).
+
 #include "khy/ScriptTerrain.h"
 #include "khy/Index.h"
 #include "khy/LuaAux.h"

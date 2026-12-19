@@ -1,3 +1,9 @@
+// Credit: original (task 60: origin not found, written here). Streamed terrain tiles: tiles near a focus made
+// or read on worker threads, each cut into chunks at a distance detail step with skirts, re-cut on a worker when
+// the step changes. No source was found in the code, its history, the docs or the notes. Related, not known as
+// the source: Thatcher Ulrich 2002, "Rendering Massive Terrains using Chunked Level of Detail Control"
+// (SIGGRAPH 2002 course notes).
+
 #include "khy/TerrainStream.h"
 #include "khy/Text.h"
 

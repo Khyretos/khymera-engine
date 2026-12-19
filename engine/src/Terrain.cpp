@@ -1,6 +1,7 @@
 // Learned from, written anew (nothing copied):
 // - Perlin 2002, "Improving Noise" (SIGGRAPH 2002): the improved fade curve and gradient noise.
 // - Worley 1996, "A Cellular Texture Basis Function" (SIGGRAPH 1996): cell (Worley) noise.
+
 #include "khy/Terrain.h"
 #include "AssetImage.h"
 #include "khy/Isolation.h"

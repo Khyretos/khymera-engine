@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**303 files cited, 5 still to trace** (the list is in
+**305 files cited, 3 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -4311,6 +4311,17 @@ CRC-32 checksum (the IEEE 802.3 polynomial). Idea only, no code taken.
 include "khy/SaveSlots.h"
 ```
 
+## `engine/src/ScriptTerrain.cpp`
+
+```text
+Credit: original (task 60: origin not found, written here). The script terrain: one heightmap cut into
+square chunks drawn at a detail step that halves with distance, skirts hiding the cracks between steps, and
+tiles streamed in round the player. No source was found in the code, its history, the docs or the notes.
+Related, not known as the source: Thatcher Ulrich 2002, "Rendering Massive Terrains using Chunked Level of
+Detail Control" (SIGGRAPH 2002 course notes), the same chunks-plus-skirts idea. Grass blades and their
+Voronoi clumps follow Wohllaib, GDC 2021 (credited in khy/GrassField.h).
+```
+
 ## `engine/src/ScriptTwoDProject.cpp`
 
 ```text
@@ -4405,9 +4416,6 @@ Learned from Pfaff, Narain, de Joya and O'Brien 2014, "Adaptive Tearing and Crac
 Learned from, written anew (nothing copied):
 - Perlin 2002, "Improving Noise" (SIGGRAPH 2002): the improved fade curve and gradient noise.
 - Worley 1996, "A Cellular Texture Basis Function" (SIGGRAPH 1996): cell (Worley) noise.
-include "khy/Terrain.h"
-include "AssetImage.h"
-include "khy/Isolation.h"
 ```
 
 ```text
@@ -4427,6 +4435,16 @@ A layer with an image (TerrainLayer::texture: a CC0 ground photo, say)
 shows it; one without shows a ground pattern made from its colour
 (terrainGroundPattern). Chunk meshes stay what Terrain::buildMesh makes;
 this only changes how they are shaded.
+```
+
+## `engine/src/TerrainStream.cpp`
+
+```text
+Credit: original (task 60: origin not found, written here). Streamed terrain tiles: tiles near a focus made
+or read on worker threads, each cut into chunks at a distance detail step with skirts, re-cut on a worker when
+the step changes. No source was found in the code, its history, the docs or the notes. Related, not known as
+the source: Thatcher Ulrich 2002, "Rendering Massive Terrains using Chunked Level of Detail Control"
+(SIGGRAPH 2002 course notes).
 ```
 
 ## `engine/src/TiledMap.cpp`
@@ -5318,6 +5336,7 @@ include "khy/ui/Ring.h"
 - `engine/src/FluidSurface.cpp`: see `khy/FluidSurface.h`
 - `engine/src/FracturePattern.cpp`: see `khy/VoronoiFracture.h`
 - `engine/src/GameRules.cpp`: see `khy/GameRules.h`
+- `engine/src/GrassField.cpp`: see `khy/GrassField.h`
 - `engine/src/Hair.cpp`: see `khy/Hair.h`
 - `engine/src/HardwareTarget.cpp`: see `khy/Smaa.h`
 - `engine/src/HiZ.cpp`: see `khy/HiZ.h`

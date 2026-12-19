@@ -98,7 +98,9 @@ public:
 
     // Height and normal of loaded ground at (x, z); false when no loaded tile covers it.
     bool heightAt(float x, float z, float& height) const;
+    // The ground's normal at (x, z); false when no loaded tile covers it.
     bool normalAt(float x, float z, glm::vec3& normal) const;
+    // The loaded tile covering (x, z), or nullptr.
     const Terrain* tileAt(float x, float z) const;
 
     // How many tiles are loaded.
@@ -116,36 +118,42 @@ public:
     // Counts of loads, unloads and failures.
     const StreamStats& stats() const { return m_streamer.stats(); }
     uint64_t chunksCut() const { return m_chunksCut.load(); } // meshes made on workers so far
-    std::vector<StreamEvent> takeEvents() { return m_streamer.takeEvents(); }
+    std::vector<StreamEvent> takeEvents() { return m_streamer.takeEvents(); } // the stream's events since the last call (and forgets them)
 
     // Builds one tile as a worker does (tests, tools): from its file when there is one, else from the noise.
     static std::unique_ptr<Terrain> makeTile(const TerrainStreamConfig& config, int x, int z, std::string* error = nullptr);
 
 private:
     class Backend;
+    // A loaded tile: its indices, heights and chunks.
     struct Tile {
         int x = 0, z = 0;
         std::shared_ptr<Terrain> terrain; // shared with chunk re-cuts in flight
         std::unique_ptr<TerrainChunks> chunks;
     };
+    // What a worker made for a tile: its heights and first chunk meshes (or why it failed).
     struct Prepared {
         std::shared_ptr<Terrain> terrain;
         std::vector<ChunkMesh> meshes;
         std::string error;
     };
+    // A tile being made on a worker.
     struct Load {
         std::shared_ptr<BackgroundJobs::TypedTicket<std::shared_ptr<Prepared>>> job;
         uint64_t askedAt = 0;
         bool ready = false;   // handed to the streamer (poll said Ready)
         std::shared_ptr<Prepared> result;
     };
+    // A chunk being re-cut on a worker at a new detail step.
     struct Rebuild {
         std::string tile;
         size_t chunk = 0;
         uint64_t startedAt = 0;
         std::shared_ptr<BackgroundJobs::TypedTicket<ChunkMesh>> job;
     };
+    // Cuts one chunk's mesh at this detail step (with skirts) and its bounds; safe on a worker.
     static void cut(const Terrain& t, const TerrainChunks::Chunk& c, int cells, int step, ChunkMesh& out);
+    // Metres between LOD steps: the config's, else 48 sample spacings (at least 30).
     float lodDistance() const;
 
     TerrainStreamConfig m_config;

@@ -1,10 +1,4 @@
 {
- "engine/src/GrassField.cpp": [
-  "voronoi"
- ],
- "engine/src/ScriptTerrain.cpp": [
-  "voronoi"
- ],
  "engine/src/backends/imgui/GuiImGui.cpp": [
   "godot"
  ],
