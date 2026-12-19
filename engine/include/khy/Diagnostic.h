@@ -28,7 +28,7 @@ enum class Severity : uint8_t {
 
 // "error", "warning", "info", "hint" (the editor and the JSON use these).
 std::string_view severityName(Severity s);
-[[nodiscard]] std::optional<Severity> severityFromName(std::string_view name);
+[[nodiscard]] std::optional<Severity> severityFromName(std::string_view name); // those names back; nullopt for others
 
 // A range of text: from a line and column to another.
 struct TextRange {
@@ -69,7 +69,7 @@ struct Diagnostic {
 // docs/LUA_CHECK.md: source, file, line, col, end_line, end_col, severity,
 // code, message, tip, fix?, related?, node_id?, pin?.
 std::string toJson(const Diagnostic& d);
-std::string toJson(const std::vector<Diagnostic>& list);
+std::string toJson(const std::vector<Diagnostic>& list); // {"diagnostics": [...]}
 // "file:line:col: severity: message [code]", the form compilers print and
 // editors (and the Problems panel's log reader) jump to.
 std::string toText(const Diagnostic& d);

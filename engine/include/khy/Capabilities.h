@@ -107,7 +107,7 @@ public:
     virtual ~IRagdollPhysics() = default;
     // Every body starts moving at `initialVelocity` (world, m/s).
     virtual RagdollHandle createRagdoll(const RagdollDesc& desc, const glm::vec3& initialVelocity) = 0;
-    virtual void destroyRagdoll(RagdollHandle handle) = 0;
+    virtual void destroyRagdoll(RagdollHandle handle) = 0; // removes a ragdoll createRagdoll made
     // Current world transform of each body, in RagdollDesc::bodies order.
     virtual bool ragdollBodyTransforms(RagdollHandle handle, std::vector<glm::mat4>& out) const = 0;
     // Adds a velocity change to one body (a punch, a bullet, an explosion).
@@ -143,6 +143,7 @@ inline IRagdollPhysics* bestRagdollPhysics(const std::vector<IRagdollPhysics*>& 
 // engine holds a thing. Issue #31.
 class IPhysicsWorld {
 public:
+    // What the engine holds now (physicsStats()).
     struct Stats {
         size_t bodies = 0;   // what this engine simulates (FEMFX: pieces)
         size_t awake = 0;

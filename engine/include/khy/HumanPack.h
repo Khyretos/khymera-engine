@@ -92,6 +92,7 @@ public:
     const std::map<std::string, std::vector<uint32_t>>& joints() const { return m_joints; }
     // The three joints whose plane sets a bone's roll ("upperarm01.L____plane").
     const std::map<std::string, std::array<std::string, 3>>& planes() const { return m_planes; }
+    // One bone's skin: the vertices it moves and how much (same order).
     struct BoneWeights {
         std::vector<uint16_t> verts;
         std::vector<float> weights;
@@ -101,7 +102,7 @@ public:
 
     // Where the data came from ({"repo", "commit"}), for credits and bug reports.
     const std::map<std::string, std::string>& source() const { return m_source; }
-    const std::string& licence() const { return m_licence; }
+    const std::string& licence() const { return m_licence; } // the data's licence, from its meta file
 
 private:
     std::vector<glm::vec3> m_positions;

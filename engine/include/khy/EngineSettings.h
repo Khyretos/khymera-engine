@@ -14,6 +14,7 @@ namespace khy {
 // unit-testable (tests/test_engine_settings.cpp) and a game can add its
 // own fields in `custom` without touching the engine.
 struct EngineSettings {
+    // The window and the picture: size, fullscreen, quality and the costly effects.
     struct Graphics {
         bool fullscreen = false;
         // Full screen that owns the monitor (its own resolution and refresh rate) instead of a borderless window
@@ -313,7 +314,7 @@ EngineSettings settingsFromJson(const std::string& json, const EngineSettings& d
 // the file is missing or unreadable — a first run has no file yet.
 EngineSettings loadSettingsFile(const std::string& path, std::string* errorOut = nullptr,
                                 const EngineSettings& defaults = EngineSettings{});
-[[nodiscard]] bool saveSettingsFile(const EngineSettings& settings, const std::string& path);
+[[nodiscard]] bool saveSettingsFile(const EngineSettings& settings, const std::string& path); // false when it can't write (a .yml path stays YAML)
 // G858: true when this run must not write the player's settings file: an automated run (KHY_QUIT_AT_FRAME, KHY_SHOTS or
 // KHY_SETTINGS_READONLY=1 set), unless KHY_SETTINGS_SAVE=1. A proof run on a software GPU (llvmpipe) saved its lowered
 // settings (shadows off, render scale 0.75) next to the build when a script called settings.set, and later proof runs from

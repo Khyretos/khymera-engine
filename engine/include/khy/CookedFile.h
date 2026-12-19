@@ -37,13 +37,13 @@ inline constexpr char kMagic[8] = { 'K', 'H', 'Y', 'C', 'O', 'O', 'K', '2' };
 // returns one of these before looking on disk, so every loader that reads
 // art through it takes them unchanged. Putting a path again replaces it.
 void putMemoryFile(const std::string& path, std::vector<uint8_t> bytes);
-bool hasMemoryFile(const std::string& path);
+bool hasMemoryFile(const std::string& path); // putMemoryFile gave that path
 
 // Plain bytes -> a cooked file's bytes (a fresh random nonce each time),
 // and back. False when the OS has no secure random source, or the bytes
 // aren't cooked for this build.
 bool cook(const std::vector<uint8_t>& plain, std::vector<uint8_t>& out, std::string* error = nullptr);
-bool uncook(const std::vector<uint8_t>& cooked, std::vector<uint8_t>& out, std::string* error = nullptr);
+bool uncook(const std::vector<uint8_t>& cooked, std::vector<uint8_t>& out, std::string* error = nullptr); // the way back
 
 // True when the bytes are a cooked file.
 bool isCooked(const std::vector<uint8_t>& bytes);

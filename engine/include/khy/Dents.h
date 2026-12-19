@@ -85,10 +85,10 @@ public:
     // The indices.
     const std::vector<uint32_t>& indices() const { return m_idx; }
     float deepest() const; // the deepest dent, m (from the folded shape: folds don't count)
-    uint64_t version() const { return m_version; }
+    uint64_t version() const { return m_version; } // up by one with every change to the shape
 
 private:
-    void recomputeNormals();
+    void recomputeNormals(); // area-weighted vertex normals from the triangles
     size_t tear(); // tears the triangles stretched past tearStretch away; how many
     std::vector<glm::vec3> m_pos, m_rest, m_made, m_nrm; // now, where dents measure from (folds move it), as made
     std::vector<uint32_t> m_idx, m_madeIdx;

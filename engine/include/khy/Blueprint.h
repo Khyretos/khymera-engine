@@ -29,7 +29,7 @@ float sideYaw(Side side);                                // the turn that makes 
 // What an edge between two cells is: wall, door, window or open.
 enum class EdgeKind : uint8_t { Wall, Door, Window, Open };
 const char* edgeKindName(EdgeKind kind); // "wall", "door", "window", "open"
-bool edgeKindFromName(const std::string& name, EdgeKind& out);
+bool edgeKindFromName(const std::string& name, EdgeKind& out); // those names back; false for others
 
 // An edge between two cells on a storey, and what is on it.
 struct Edge {
@@ -81,7 +81,7 @@ struct Document {
     const Item* item(const std::string& key) const;
     // Where a wall on that side of the cell stands (the layout's own space, on the floor of its storey), and its turn.
     glm::vec3 cellPos(glm::ivec2 cell, int storey = 0) const;
-    glm::vec3 edgePos(const Edge& e) const;
+    glm::vec3 edgePos(const Edge& e) const; // the middle of the edge: half a cell from cellPos toward its side
     // The piece that stands for an edge: its own, else the document's for its kind ("" nothing: an opening).
     std::string pieceFor(const Edge& e) const;
 };

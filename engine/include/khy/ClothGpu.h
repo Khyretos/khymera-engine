@@ -30,6 +30,7 @@ class Device;
 // the GPU, busy drawing, can take longer than the CPU).
 class ClothGpu {
 public:
+    // nullptr when KHY_CLOTH_GPU=0/off, there is no compute queue of its own (=shared tries the graphics one) or it fails.
     static std::shared_ptr<ClothGpu> create(rhi::Device& device);
     ~ClothGpu();
     ClothGpu(const ClothGpu&) = delete;
@@ -61,7 +62,7 @@ public:
 
 private:
     struct Impl;
-    explicit ClothGpu(std::unique_ptr<Impl> impl);
+    explicit ClothGpu(std::unique_ptr<Impl> impl); // create() makes it
     std::unique_ptr<Impl> m_impl;
     Stats m_stats;
 };

@@ -21,7 +21,7 @@ namespace khy {
 // Plain data: no clocks or threads, so it replays the same everywhere.
 class HitboxHistory {
 public:
-    explicit HitboxHistory(size_t ticks = 32);
+    explicit HitboxHistory(size_t ticks = 32); // keeps this many ticks back (at least 2)
 
     // This tick's feet, facing and hurt boxes of every fighter. Ticks
     // count up; one older than the newest kept is ignored.
@@ -58,7 +58,7 @@ private:
         bool used = false;
         std::vector<Pose> poses; // by id order
     };
-    const Frame* frame(uint32_t tick) const;
+    const Frame* frame(uint32_t tick) const; // that tick's poses, or nullptr when not kept
 
     std::vector<Frame> m_frames; // ring, tick % size
     uint32_t m_newest = 0;

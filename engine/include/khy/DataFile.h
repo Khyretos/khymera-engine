@@ -51,7 +51,7 @@ std::string dump(const nlohmann::json& data, Format format);
 
 // <folder>/<stem>.json, .yml and .yaml: the ones that exist, in that order.
 std::vector<std::filesystem::path> variants(const std::filesystem::path& folder, const std::string& stem);
-bool exists(const std::filesystem::path& folder, const std::string& stem);
+bool exists(const std::filesystem::path& folder, const std::string& stem); // any of those is there
 // Is `fileName` one of `stem`'s names ("pack.yml" for "pack")?
 bool isVariant(const std::string& fileName, const std::string& stem);
 
@@ -144,6 +144,7 @@ public:
 // `v` as a T (float, double, int, uint32_t...). Throws BadValue when it isn't
 // a number, isn't whole for an integer T, or doesn't fit in T.
 double numberAs(const nlohmann::json& v, bool whole, double lo, double hi);
+// numberAs for T: an integer T wants a whole number that fits in it.
 template <class T> T as(const nlohmann::json& v) {
     static_assert(std::is_arithmetic_v<T> && !std::is_same_v<T, bool>);
     constexpr bool whole = std::is_integral_v<T>;

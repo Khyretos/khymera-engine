@@ -44,7 +44,7 @@ void takeShape(const Human& human, HumanLook& look);
 // JSON, for saving: {"format": "kk-human", "version": 1, "shape": {...}, ...}.
 // Unknown keys are ignored, missing ones keep the defaults.
 std::string lookToJson(const HumanLook& look);
-bool lookFromJson(const std::string& json, HumanLook& look, std::string* error = nullptr);
+bool lookFromJson(const std::string& json, HumanLook& look, std::string* error = nullptr); // false and why: not a kk-human look, or newer
 
 // A MakeHuman .mhm save (its "modifier <name> <value>" lines and the skin
 // and eye colours where it has them), so a face made in MakeHuman comes
@@ -57,6 +57,7 @@ HumanLook lookFromMhm(const std::string& mhm);
 // changed sliders, 250 for a random person with 130. Tied to the pack's slider list:
 // another pack refuses it instead of building a different body.
 std::string shareCode(const HumanLook& look, const HumanPack& pack);
+// And back; false and why when it is broken or made for another pack.
 [[nodiscard]] bool fromShareCode(const std::string& code, const HumanPack& pack, HumanLook& look, std::string* error = nullptr);
 // A look rounded the way the share code rounds it: what other players
 // will see. Apply this to the player's own body too, so it matches theirs.

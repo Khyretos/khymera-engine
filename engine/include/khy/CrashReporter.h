@@ -33,7 +33,7 @@ std::string defaultFolder();
 // False when the platform has no support, the folder can't be made, or it is
 // already installed.
 [[nodiscard]] bool install(const Options& options);
-[[nodiscard]] bool installed();
+[[nodiscard]] bool installed(); // install() succeeded and uninstall() hasn't run
 // Puts the old handlers back (tests).
 void uninstall();
 
@@ -52,7 +52,7 @@ std::string dumpFor(const std::string& report);
 
 // The player's choice (settings). Nothing is ever sent while it is false.
 void setOptIn(bool sendReports);
-bool optedIn();
+bool optedIn(); // what setOptIn last said (false at start)
 // How a game's server takes a report: true when it did. Called with the report's path and text, then,
 // on Windows, once more with the minidump's path (".dmp") and its bytes.
 using Uploader = std::function<bool(const std::string& path, const std::string& contents)>;

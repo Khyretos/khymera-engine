@@ -62,8 +62,8 @@ struct AudioBackend {
 // before the audio starts. The one used: the KHY_AUDIO_BACKEND environment variable, else the build's default
 // (CMake KHY_AUDIO_BACKEND; the browser build says "webaudio"). Docs: docs/BACKENDS.md, docs/BACKEND-MODULE-GUIDE.md.
 [[nodiscard]] bool registerAudioBackend(const std::string& name, AudioBackend backend); // false: the name is taken
-std::vector<std::string> audioBackendNames();
-std::string defaultAudioBackend();
+std::vector<std::string> audioBackendNames(); // every registered backend
+std::string defaultAudioBackend(); // the build's default ("webaudio" in the browser)
 
 // Makes the audio output of the chosen backend (null: none, the game runs silent).
 std::unique_ptr<AudioOutput> makeAudioOutput();

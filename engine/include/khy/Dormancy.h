@@ -21,6 +21,7 @@
 
 namespace khy {
 
+// Which buildings are awake and which dormant, from where the players are (see above).
 class Dormancy {
 public:
     // The distances (m, from a building's edge: its centre's distance less its radius) and the rest time.
@@ -72,6 +73,7 @@ public:
     void setConfig(Config config);
 
 private:
+    // One building: where and how big, awake or not, and how long everyone has been far.
     struct Entry {
         glm::vec3 centre{ 0.0f };
         float radius = 0.0f;
