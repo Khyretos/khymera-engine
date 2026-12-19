@@ -43,8 +43,15 @@ float envNumber(const char* name, float fallback) {
     return v > 0.0f ? v : fallback;
 }
 
+// How long a push holds the struck corners where it put them. FEMFX checks plasticity after each step's solve: a
+// corner only moved there would be pulled most of the way back by the stiff implicit solve within that step, so the
+// strain left would sit under yield and the metal would spring back whole (gate 3 on 5f6dd2289: dent -3.6e-07). Held
+// for a few steps, the tets round them stay strained and creep turns the excess into plastic shape.
+constexpr float kPressSeconds = 0.15f;
+
 // The cage as FEMFX plastic finite elements, in a scene of its own with no gravity, its held corners pinned. A push
-// moves the corners there (as the springs do) and FEMFX takes the strain: what is past yield stays.
+// moves the corners there (as the springs do) and holds them a moment (kPressSeconds): FEMFX takes the strain, and
+// what is past yield stays.
 class FemfxCage final : public CageSolver {
 public:
     FemfxCage(const VehicleCage& cage, const VehicleCageOptions& o) : m_cage(cage), m_o(o), m_clock(std::max(o.stepHz, 10.0f), 4) {}
@@ -109,8 +116,12 @@ public:
                 const glm::vec3 at = clampToMade(p.corner, toG(AMD::FmGetVertPosition(m, v)) + p.push);
                 AMD::FmSetVertPosition(m_scene, &m, v, toF(at));
                 AMD::FmSetVertVelocity(m_scene, &m, v, AMD::FmInitVector3(0.0f));
+                // Held there (kinematic: the solve leaves it) until the press ends in step().
+                AMD::FmAddVertFlags(&m, v, FM_VERT_FLAG_KINEMATIC);
+                if (std::find(m_pressed.begin(), m_pressed.end(), v) == m_pressed.end()) m_pressed.push_back(v);
             }
         });
+        if (!m_pressed.empty()) m_pressLeft = kPressSeconds;
         m_moving = true;
         m_quiet = 0;
     }
@@ -119,10 +130,13 @@ public:
         if (m_moving && m_scene) {
             const int steps = m_clock.advance(dt);
             const float h = m_clock.step();
-            for (int k = 0; k < steps; ++k) AMD::FmUpdateScene(m_scene, h);
+            for (int k = 0; k < steps; ++k) {
+                AMD::FmUpdateScene(m_scene, h);
+                if (!m_pressed.empty() && (m_pressLeft -= h) <= 0.0f) release();
+            }
             if (steps > 0) {
                 const float fastest = read();
-                m_quiet = fastest < 1e-3f ? m_quiet + steps : 0;
+                m_quiet = (fastest < 1e-3f && m_pressed.empty()) ? m_quiet + steps : 0;
                 if (m_quiet >= 10) m_moving = false;
             }
         } else if (m_now.size() != m_cage.tets.vertices.size()) {
@@ -135,12 +149,32 @@ public:
     void reset() override {
         if (m_handle) m_host->remove(m_handle);
         m_handle = 0;
+        m_pressed.clear(); // the new mesh's corners are as made: none held
+        m_pressLeft = 0.0f;
         build();
         m_moving = false;
         m_quiet = 0;
     }
 
 private:
+    // The press is over: the struck corners move freely again (the cage's held corners stay pinned).
+    void release() {
+        if (m_handle) {
+            m_host->forEachPiece(m_handle, [&](SoftMesh& piece) {
+                AMD::FmTetMesh& m = fm(piece);
+                const uint32_t n = AMD::FmGetNumVerts(m);
+                for (uint32_t v : m_pressed) {
+                    if (v >= n) continue;
+                    const uint32_t ours = AMD::FmGetVertIndex0(m, v);
+                    if (ours < m_cage.held.size() && m_cage.held[ours]) continue;
+                    AMD::FmRemoveVertFlags(&m, v, FM_VERT_FLAG_KINEMATIC);
+                }
+            });
+        }
+        m_pressed.clear();
+        m_pressLeft = 0.0f;
+    }
+
     glm::vec3 clampToMade(size_t corner, const glm::vec3& p) const {
         const glm::vec3 off = p - m_cage.tets.vertices[corner];
         const float len = glm::length(off);
@@ -211,6 +245,8 @@ private:
     softlab::Host::Handle m_handle = 0;
     std::vector<uint32_t> m_toFemfx; // our corner -> FEMFX's vertex
     std::vector<glm::vec3> m_now;
+    std::vector<uint32_t> m_pressed; // FEMFX vertices a push holds (kinematic) until the press ends
+    float m_pressLeft = 0.0f;        // seconds of the press still to go
     bool m_moving = false;
     int m_quiet = 0;
 };
