@@ -647,6 +647,8 @@ void ScriptModule::init(Application& app) {
         else if (n > 0) log::get(name())->info("{} game setting(s) from {}/tuning.json", n, folder);
     }
     bindTune(*m_vm, *m_tune);
+    m_scriptPanels = ScriptPanels{};  // a new VM (Restart): its scripts declare their panels again
+    bindEditorPanels(*m_vm, m_scriptPanels); // editor.panel (G497): in a game run too, so the same script runs everywhere
     // data.* (19 Dec, game content in files): the game's data/ folder, in the same folder tuning.json is read from.
     m_gameData = std::make_unique<GameData>();
     {

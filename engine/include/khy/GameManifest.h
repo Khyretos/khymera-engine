@@ -108,6 +108,9 @@ struct GameManifest {
     // editor's Game settings > Loading screen. Empty: the engine's own. 0 seconds: the engine's pace.
     std::vector<std::string> loadingTips;
     float loadingTipSeconds = 0.0f;
+    // The editor panels for one kind of game it wants (G497, khy/EditorPanels.h optInEditorPanels()): game.json
+    // "editorPanels": ["weaponStyles"]. The editor shows those only in a project that lists them; ticked in its Game settings.
+    std::vector<std::string> editorPanels;
     std::string mood; // the look it starts with (assets/moods/<mood>.yaml: "studio", "playful"), "" for the program's own
     // Whether the program should run module `name`: listed in "modules", or no list at all.
     bool wants(const std::string& name) const;

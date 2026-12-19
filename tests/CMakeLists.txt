@@ -258,6 +258,7 @@ add_executable(khy_tests
     test_rigid_world_2d.cpp
     ${CMAKE_SOURCE_DIR}/engine/src/backends/imgui/test_editor_ui.cpp # the ImGui backend's own test: fonts, theme, ui::line
     test_editor_edits.cpp
+    test_editor_panels.cpp
     test_editor_open_lock.cpp
     test_editor_shell.cpp
     test_editor_hints.cpp

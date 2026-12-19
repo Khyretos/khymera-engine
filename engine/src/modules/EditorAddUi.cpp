@@ -1327,6 +1327,18 @@ std::string hudSettings(UiModule& ui, const std::string& folder) {
 } // namespace
 
 // The load screen's tips (khy/LoadingTips.h): game.json "loading", one tip a line in a box; the next start shows them.
+bool EditorModule::setGameJsonPanel(const std::string& folder, const std::string& name, bool on) {
+    return editGameJson(folder, [&](nlohmann::ordered_json& j) {
+        std::vector<std::string> list;
+        if (j.contains("editorPanels") && j["editorPanels"].is_array())
+            for (const auto& p : j["editorPanels"])
+                if (p.is_string() && p.get<std::string>() != name) list.push_back(p.get<std::string>());
+        if (on) list.push_back(name);
+        if (list.empty()) j.erase("editorPanels");
+        else j["editorPanels"] = list;
+    });
+}
+
 void EditorModule::loadingScreenSettings(const std::string& folder) {
     if (m_loadingTipsFolder != folder) {
         m_loadingTipsFolder = folder;
@@ -1385,6 +1397,7 @@ void EditorModule::collisionLayersSettings() {
     if (folder.empty()) folder = currentProjectFolder().string();
     if (folder.empty()) return;
     loadingScreenSettings(folder);
+    editorPanelsSettings(folder); // G497: the editor's panels for one kind of game, ticked per project
     if (auto* uiModule = m_app->getModule<UiModule>()) {
         const std::string status = hudSettings(*uiModule, folder);
         if (!status.empty()) {

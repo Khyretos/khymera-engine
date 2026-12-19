@@ -3008,6 +3008,25 @@ name go in your settings folder under `KreativeKompas/editor-layouts/`,
 so every game can use them.
 
 
+## Game panels (G497)
+
+The editor's own panels stay general. A panel that only one game needs comes from that game, so the engine is not
+rebuilt for it, and the panels it opens show under **View > Game Panels** (in the scene views; open or closed is kept
+in prefs).
+
+- **From Lua:** `editor.panel{ id = "weaponArts", title = "Weapon arts", tip = "...", settings = "arts", notes = { "..." },
+  buttons = { "Reset poses" } }`. It lists the game settings (`tune.number`, `tune.flag`, `tune.text`) whose key is `arts` or
+  starts with `arts.`, edited and saved as in the Inspector (tuning.json). Each button runs
+  `hook.Add("EditorPanel", "my.id", function(id, button) ... end)`. Declaring it again replaces it; `editor.removePanel(id)`
+  takes it away. It works in a game run too (nothing shows), so a script needs no editor check.
+- **From C++** (the game's module or hot module): a class deriving from `khy::EditorPanel` (`khy/EditorPanels.h`) with
+  `id()`, `title()`, `tip()` and `draw(Application&)` (gui:: and ui:: calls), given to `khy::registerEditorPanel()` in the
+  module's `init()` and taken back with `khy::unregisterEditorPanel(id)` in its `shutdown()`. An exception in `draw()` is
+  shown in the window instead of stopping the editor.
+- **The editor's panels for one kind of game** show only in a project that ticks them in its **Game settings > Editor
+  panels** (game.json `"editorPanels": ["weaponStyles"]`): **Weapon Styles** for fighting games with weapon style files
+  (battle_test and the dungeon demo list it). Elsewhere it leaves the Animation tools, the View menu and the palette.
+
 ## Look, icons and tooltips (khy/EditorUi.h)
 
 The developer UI uses the kk theme, with the colours for meaning listed

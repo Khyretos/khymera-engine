@@ -29,5 +29,8 @@
     "InGameCode",
     "VirtualInput",
     "AssetWarning"
+  ],
+  "editorPanels": [
+    "weaponStyles"
   ]
 }

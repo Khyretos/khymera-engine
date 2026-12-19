@@ -110,6 +110,9 @@ function editor.open(on) end
 ---@return string why Why not (only with false)
 function editor.paint(paint, everyCopy) end
 
+---
+function editor.panel() end
+
 --- The part gets the gizmo and its fields show in the inspector. Select the copy first (editor.select or a click). An empty name picks no part.
 ---@param name string The part's name ("glow", "grip")
 ---@return boolean ok The selected model is a prefab copy with that part
@@ -130,6 +133,9 @@ function editor.placeHere(asset) end
 --- Redoes the last undone edit.
 ---@return boolean done False when there was nothing to redo
 function editor.redo() end
+
+---
+function editor.removePanel() end
 
 --- An empty name takes the name off; the tree shows the file's name again.
 ---@param instance integer A model instance

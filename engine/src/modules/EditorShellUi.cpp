@@ -1122,10 +1122,10 @@ void EditorModule::registerCommands() {
         [this] { showRagdolls(); });
     add("view.weaponstyles", "View", "Weapon Styles", "", tb::HandGrab,
         "The Weapon Styles view: a fighter the game's scripts gave a weapon style (combat.wield) held still in its guard or in an attack's chamber, strike or end; that key's hand, tip and edge, where the other hand holds and the fingers' pose set live on the fighter; saved as the style's file.",
-        [this] { showWeaponStyles(); });
+        [this] { showWeaponStyles(); }, [this] { return optInPanelWanted("weaponStyles"); });
     add("view.weaponstyles.hands", "View", "Weapon Styles: Look at the Hands", "", tb::Focus2,
         "Opens the Weapon Styles view and flies the scene camera close to the hands of the fighter it shows, to judge and set the fingers on the weapon.",
-        [this] { weaponStyleHands(); });
+        [this] { weaponStyleHands(); }, [this] { return optInPanelWanted("weaponStyles"); });
     add("weaponstyles.check", "View", "Weapon Styles: Check the Hand Pose", "", tb::Checks,
         "Proves the Weapon Styles view moves the bones: with the game paused, a finger is given a turn and its joint measured on the drawn fighter, then a joint is moved 1 cm; the log says PASS or FAIL for each, and all is put back.",
         [this] { weaponStyleCheck(); });
@@ -2285,6 +2285,7 @@ void EditorModule::menuBar() {
         gui::separator();
         item("view.health");
         item("view.history");
+        gamePanelsMenu(); // G497: this game's own panels
         // Every other panel (Level, Timeline, Lighting...): each View command has a row, so all are reachable by mouse
         // (Chaos Buddies gap 2: the Level panel was only in the palette).
         if (ui::beginMenu(tb::LayoutGrid, "Panels", "Every panel and tool window of the editor, A to Z.")) {
@@ -2292,7 +2293,8 @@ void EditorModule::menuBar() {
                                                        "view.panel", "view.problems", "view.output", "view.console", "view.modulePanels" };
             std::vector<const editor::Command*> rows;
             for (const editor::Command& c : m_commands.all())
-                if (c.category == "View" && std::find_if(std::begin(kInMenu), std::end(kInMenu), [&](const char* id) { return c.id == id; }) == std::end(kInMenu))
+                if (c.category == "View" && std::find_if(std::begin(kInMenu), std::end(kInMenu), [&](const char* id) { return c.id == id; }) == std::end(kInMenu) &&
+                    !(c.id.rfind("view.weaponstyles", 0) == 0 && !optInPanelWanted("weaponStyles"))) // G497: an opt-in panel this game doesn't list
                     rows.push_back(&c);
             std::sort(rows.begin(), rows.end(), [](const editor::Command* a, const editor::Command* b) { return a->title < b->title; });
             // The panels themselves first; a panel's own commands ("Dependencies: Undo", "Motion Recorder: Record") go in a

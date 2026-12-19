@@ -277,7 +277,7 @@ void EditorModule::docsToTheBottom() {
 
 void EditorModule::viewPanels() {
     for (const ViewWindow& w : viewWindows())
-        if (!w.middle && (w.views & bit(m_view))) {
+        if (!w.middle && (w.views & bit(m_view)) && windowWanted(w.id)) {
             // G169 (PC b302d76a4): Docs docked beside the Scene view sits in the game's own node; drawn in the Animation (or
             // Code, Graph) view it covered the tool and the stage. There it stays for the scene views; showDocs() moves it
             // down when it is asked for in another view.
@@ -285,6 +285,7 @@ void EditorModule::viewPanels() {
             (this->*w.draw)();
         }
     clipLeftView();
+    if (sceneLike(m_view)) gamePanels(); // the project's own panels (G497, EditorGamePanelsUi.cpp)
 }
 
 void EditorModule::viewTools() {
@@ -303,7 +304,7 @@ void EditorModule::viewTools() {
     };
     int count = m_view == Workspace::Graph ? 1 : 0;
     for (const ViewWindow& w : viewWindows())
-        if (w.middle && (w.views & bit(m_view))) ++count;
+        if (w.middle && (w.views & bit(m_view)) && windowWanted(w.id)) ++count;
     char summary[32];
     const bool graph = m_view == Workspace::Graph;
     const bool animation = m_view == Workspace::Animation;
@@ -322,7 +323,7 @@ void EditorModule::viewTools() {
         };
         if (graph) row(tb::GitFork, "Node Graph", "Scripts as blocks and wires, checked as you edit; Show Lua has what the game runs.", "");
         for (const ViewWindow& w : viewWindows())
-            if (w.middle && (w.views & bit(m_view))) row(w.icon, w.name, w.tip, w.id);
+            if (w.middle && (w.views & bit(m_view)) && windowWanted(w.id)) row(w.icon, w.name, w.tip, w.id);
         ui::endSection();
     }
     if (graph && ui::section(tb::FilePlus, "Start", true, "A new graph, or an example to look at and learn from.")) {
@@ -352,7 +353,7 @@ bool EditorModule::viewStrip() {
         };
         if (m_view == Workspace::Graph) tab(tb::GitFork, "Node Graph", "Scripts as blocks and wires, checked as you edit.", "");
         for (const ViewWindow& w : viewWindows())
-            if (w.middle && (w.views & bit(m_view))) tab(w.icon, w.name, w.tip, w.id);
+            if (w.middle && (w.views & bit(m_view)) && windowWanted(w.id)) tab(w.icon, w.name, w.tip, w.id);
         gui::endTabBar();
     }
     return true;
@@ -361,7 +362,7 @@ bool EditorModule::viewStrip() {
 void EditorModule::toolPage(const glm::vec4& area) {
     const ViewWindow* tool = nullptr;
     for (const ViewWindow& w : viewWindows())
-        if (w.middle && m_middle[size_t(m_view)] == w.id) tool = &w;
+        if (w.middle && m_middle[size_t(m_view)] == w.id && windowWanted(w.id)) tool = &w;
     if (!tool) return;
     // A host window over the middle holding a dock space without a tab bar; the tool docks into it, so it
     // fills the middle edge to edge as one surface.

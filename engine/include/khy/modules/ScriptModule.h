@@ -44,6 +44,7 @@
 #include "khy/ScriptWorld.h"
 #include "khy/VehicleDamage.h"
 #include "khy/RulesScript.h"
+#include "khy/EditorPanels.h"
 #include "khy/TuneScript.h"
 #include "khy/GameData.h"
 #include "khy/ScriptGameData.h"
@@ -707,6 +708,8 @@ public:
     Mods& mods() { return m_mods; }
     // tune.*: the game settings scripts declare (khy/TuneScript.h), which the Inspector edits; null before init.
     ScriptTune* tuning() { return m_tune.get(); }
+    // editor.panel: the editor panels the game's scripts declared (khy/EditorPanels.h, G497).
+    ScriptPanels& scriptPanels() { return m_scriptPanels; }
     // data.*: the game's data files (khy/GameData.h), which the editor's Data panel edits; null before init.
     GameData* gameData() { return m_gameData.get(); }
     // Saves mods().list and loads and unloads scripts to match; false and `error` when it can't.
@@ -1117,6 +1120,7 @@ private:
     // unload hook still reaches them while it goes.
     std::unique_ptr<ScriptRules> m_rules;
     std::unique_ptr<ScriptTune> m_tune; // tune.*: the game settings (khy/TuneScript.h)
+    ScriptPanels m_scriptPanels;        // editor.panel (khy/EditorPanels.h)
     std::unique_ptr<GameData> m_gameData;         // data.*: the game's data/ files (khy/GameData.h)
     std::unique_ptr<ScriptGameData> m_dataScript; // data.* on the VM, the tables it handed out
     std::unique_ptr<ScriptVM> m_vm;

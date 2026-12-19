@@ -207,7 +207,9 @@ In developer builds, `editor.*` makes the editor's edits (docs/EDITOR.md "Edits 
 `editor.light(slot, {pos=, color=, intensity=, range=})` does the same for a `light.point` light,
 `editor.look{exposure=, sunFrom=, sunHeight=, sun=, fill=, fog=}` changes the mood (saved into the game's
 `moods/`), `editor.undo()`, `editor.redo()`, `editor.dirty()`, `editor.save()` (true and what it wrote, or false and why),
-`editor.open([on])`. What the editor does on a controller is Lua too (docs/EDITOR.md "On a controller"): `editor.camera`, `editor.selected`, `editor.move`, `editor.snap`, `editor.model` and `editor.placeHere`.
+`editor.open([on])`. A game's own editor panel (docs/EDITOR.md "Game panels", G497): `editor.panel{id=, title=, tip=,
+settings = "<tune key>", notes = {...}, buttons = {...}}` (in every run, not only the editor's) and `editor.removePanel(id)`.
+What the editor does on a controller is Lua too (docs/EDITOR.md "On a controller"): `editor.camera`, `editor.selected`, `editor.move`, `editor.snap`, `editor.model` and `editor.placeHere`.
 
 Groups: `models.group(inst, "Trees")` (or `models.spawn(m, { pos = p, group = "Trees" })`) files a model under a folder of
 that name in the editor's scene tree; slashes nest (`"Town/Shop 3"`), `""` takes it out, `models.group(inst)` returns it.
@@ -307,6 +309,7 @@ hook.Add("Tick", "my.id", function(dt, tick) end) -- fixed 60 Hz
 hook.Add("Contact", "my.id", function(c) end)     -- two bodies (not the player): c.a, c.b, c.speed, c.materialA, c.materialB, c.pos
 hook.Add("Break", "my.id", function(id) end)      -- a breakable this script made came apart
 hook.Add("BreakableHandover", "my.id", function(from, to, key) end) -- the editor moved a breakable into the scene: ids `from` now live on as ids `to` (Ctrl+Z hands back); key = the original's
+hook.Add("EditorPanel", "my.id", function(id, button) end) -- a button on one of this game's editor panels (editor.panel{id=, buttons=}) was pressed
 hook.Add("BreakableHit", "my.id", function(pos, velocity, h) end) -- the same hits as DebrisHit: where, how fast, then its table
 hook.Add("DebrisHit", "my.id", function(h) end) -- a broken piece flew into a physics character: h.character, h.pos, h.velocity, h.speed, h.mass, h.energy (J), h.breakable
 hook.Add("AnimEvent", "my.id", function(e) end)   -- a script model's clip passed a models.event, anim.event or an event placed in the Animation Studio: e.instance, e.clip, e.name (anim.*: also e.state, e.isEnd)

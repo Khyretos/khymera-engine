@@ -53,5 +53,8 @@
       "Sharpening the stalactites"
     ],
     "tipSeconds": 3
-  }
+  },
+  "editorPanels": [
+    "weaponStyles"
+  ]
 }

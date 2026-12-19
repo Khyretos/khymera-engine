@@ -349,6 +349,11 @@ void checkStep(Application& app, ScriptCombat& combat, ModelModule& models, cons
 } // namespace
 
 bool EditorModule::showWeaponStyles() {
+    if (!optInPanelWanted("weaponStyles")) { // G497: a panel for fighting games, ticked per project
+        m_status = "Weapon Styles is a panel for fighting games: tick it in this game's Game settings > Editor panels (game.json \"editorPanels\").";
+        m_statusUntil = float(gui::time()) + 6.0f;
+        return false;
+    }
     m_showWeaponStyles = true;
     openView(Workspace::Animation, editor_windows::kWeaponStyles); // an animation tool (Kees 2026-12-06), the fighter on the stage beside it
     return true;
@@ -368,7 +373,7 @@ bool EditorModule::weaponStyleHands() {
 }
 
 void EditorModule::weaponStylePanel() {
-    if (!m_showWeaponStyles) return;
+    if (!m_showWeaponStyles || !optInPanelWanted("weaponStyles")) return; // G497: shown only where game.json lists it
     const std::string title = std::string(ui::utf8(tb::HandGrab).s) + "  Weapon Styles" + editor_windows::kWeaponStyles;
     if (!gui::begin(title.c_str(), &m_showWeaponStyles)) {
         gui::end();

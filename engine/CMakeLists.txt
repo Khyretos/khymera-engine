@@ -160,6 +160,7 @@ set(ENGINE_SOURCES
     src/PlayScript.cpp
     src/RulesScript.cpp
     src/TuneScript.cpp
+    src/EditorPanels.cpp
     src/GameData.cpp
     src/Teams.cpp
     src/Orders.cpp
@@ -597,6 +598,7 @@ set(ENGINE_SOURCES
     src/modules/EditorWorldUi.cpp
     src/modules/EditorRagdollUi.cpp
     src/modules/EditorWeaponStyleUi.cpp
+    src/modules/EditorGamePanelsUi.cpp
     src/modules/EditorProceduralAnimUi.cpp
     src/modules/EditorAssetStudioUi.cpp
     src/modules/EditorClothUi.cpp

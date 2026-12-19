@@ -1351,6 +1351,16 @@ private:
     void componentEdit(const prefab::Prefab& now, const prefab::Prefab& next, const std::string& what, bool changed); // applies a component edit (undo, save, live copies)
     void collisionLayersSettings(); // the game's page: the layers' names in game.json
     void loadingScreenSettings(const std::string& folder); // the game's page: the load screen's tips in game.json
+    // Game panels (G497, EditorGamePanelsUi.cpp): a project's own panels (khy/EditorPanels.h) and the opt-in editor panels.
+    bool optInPanelWanted(const char* name); // game.json "editorPanels" lists it (read again now and then)
+    bool windowWanted(const char* window);   // a view window shows in this project (false: an opt-in panel it doesn't list)
+    void gamePanels();                       // the open game panels' windows (the scene views)
+    void gamePanelsMenu();                   // View > Game Panels
+    void editorPanelsSettings(const std::string& folder); // the game's page: which opt-in panels it shows
+    bool setGameJsonPanel(const std::string& folder, const std::string& name, bool on); // game.json "editorPanels" (EditorAddUi.cpp)
+    std::string m_panelListFor;              // whose game.json m_panelList came from
+    std::vector<std::string> m_panelList;    // its "editorPanels"
+    int m_panelListAge = 0;                  // frames since it was read
     char m_loadingTips[4096] = {};  // Game settings > Loading screen: one tip a line, as typed
     float m_loadingTipSeconds = 4.0f;
     std::string m_loadingTipsFolder; // whose game.json the box was read from

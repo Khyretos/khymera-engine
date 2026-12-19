@@ -101,6 +101,9 @@ GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
         for (const auto& pack : json["packs"])
             if (pack.is_string()) manifest.packs.push_back(pack.get<std::string>());
     }
+    if (json.contains("editorPanels") && json["editorPanels"].is_array())
+        for (const auto& panel : json["editorPanels"])
+            if (panel.is_string()) manifest.editorPanels.push_back(panel.get<std::string>());
     if (json.contains("collisionLayers") && json["collisionLayers"].is_array()) {
         for (const auto& layer : json["collisionLayers"])
             if (layer.is_string() && manifest.collisionLayers.size() < 32) manifest.collisionLayers.push_back(layer.get<std::string>());
