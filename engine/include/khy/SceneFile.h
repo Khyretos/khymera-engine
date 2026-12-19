@@ -64,6 +64,10 @@ struct SceneObject {
     std::string asset;              // file stem, e.g. "SM_Bld_Shop_01"
     glm::vec3 position{0.0f};
     float yaw = 0.0f;               // degrees around +Y
+    // Its tilt in degrees ("pitch", "roll"; row 22: a leant sign, a plank on a step): after the yaw, about its own x,
+    // then its own z (Ry * Rx * Rz, as the editor's PlacedOverride); 0 = upright, left out of the file.
+    float pitch = 0.0f;
+    float roll = 0.0f;
     glm::vec3 scale{1.0f};
     Collision collision = Collision::Mesh;
     bool pivot = false;             // true: place by the asset's own origin
@@ -93,6 +97,8 @@ struct SceneObject {
     std::string lookJson() const;
     // Reads lookJson()'s text back; false with `why` when it is not that shape.
     bool lookFromJson(const std::string& text, std::string* why = nullptr);
+    // How it is turned: yaw, then pitch, then roll (no move, no scale).
+    glm::mat4 turn() const;
 };
 
 // A light in a scene: where and what colour.

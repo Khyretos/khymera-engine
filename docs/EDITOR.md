@@ -687,7 +687,7 @@ tools wait. Panels floating over the view keep their own clicks.
 | Pick | Click it. Lights show as bulb icons: click the bulb. Click empty space to clear. What a click would pick is outlined faintly under the mouse; the selection is outlined in orange. |
 | Select tool | **Q**: picks only, no handles. |
 | Move | **W**: drag an arrow along its axis, or a square across its plane. |
-| Rotate | **E**: drag a ring. Models a script placed turn about the up axis only (scripts place them upright). The sun shows rings in front of the camera with a line the way its light goes: turning them changes the mood's sun From and Height. |
+| Rotate | **E**: drag a ring. Every model turns about all three axes: lean a sign on a wall or tip a plank onto a step. Its turn is saved as yaw, pitch and roll (the Inspector's Rotation under Placement), in `editor_placed.json` and in the scene file (`"pitch"`, `"roll"`, left out when it stands upright). The sun shows rings in front of the camera with a line the way its light goes: turning them changes the mood's sun From and Height. |
 | Scale | **R**: drag an axis, or the middle for all three. |
 | Local or world axes | **T**, or the globe button. Scale is always local. |
 | Snap | The magnet button; the arrow next to it sets the steps (0.5 m, 15 degrees, 0.1 by default). Holding **Ctrl** while dragging does the opposite of the button. |

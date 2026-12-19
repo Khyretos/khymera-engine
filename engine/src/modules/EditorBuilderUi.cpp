@@ -467,6 +467,8 @@ bool EditorModule::copySelection() {
     nlohmann::json item = { { "asset", asset },
                             { "position", { p.position.x, p.position.y, p.position.z } },
                             { "yaw", p.yawDegrees },
+                            { "pitch", p.pitchDegrees },
+                            { "roll", p.rollDegrees },
                             { "scale", { p.scale.x, p.scale.y, p.scale.z } },
                             { "tint", { tint.x, tint.y, tint.z } },
                             { "width", hi.x - lo.x },
@@ -524,6 +526,8 @@ bool EditorModule::pasteClipboard() {
         m.asset = item["asset"].get<std::string>();
         m.at.position = vec3(item, "position", glm::vec3(0.0f));
         m.at.yawDegrees = item.value("yaw", 0.0f);
+        m.at.pitchDegrees = item.value("pitch", 0.0f); // a tilted copy stays tilted (row 22)
+        m.at.rollDegrees = item.value("roll", 0.0f);
         m.at.scale = vec3(item, "scale", glm::vec3(1.0f));
         m.at.tint = vec3(item, "tint", glm::vec3(1.0f));
         m.at.visible = true;

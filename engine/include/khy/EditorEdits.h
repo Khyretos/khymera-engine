@@ -81,6 +81,10 @@ private:
 struct PlacedOverride {
     glm::vec3 position{0.0f};
     float yawDegrees = 0.0f; // about +y, as models.spawn's yaw
+    // Its tilt (row 22: a sign leant on a wall, a plank on a step): turned by yaw, then pitch about its own x, then
+    // roll about its own z (Ry * Rx * Rz, as a prefab part); both 0 = upright, and left out of the files then.
+    float pitchDegrees = 0.0f;
+    float rollDegrees = 0.0f;
     glm::vec3 scale{1.0f};
     glm::vec3 tint{1.0f};
     bool visible = true;
@@ -194,13 +198,14 @@ struct EditorOverrides {
     [[nodiscard]] bool save(const std::filesystem::path& file, std::string* error = nullptr) const;
 };
 
-// A placement matrix (translate * rotate about y * scale) taken apart.
+// A placement matrix (translate * turn by yaw, pitch, roll * scale) taken apart.
 PlacedOverride decomposePlacement(const glm::mat4& m);
 glm::mat4 composePlacement(const PlacedOverride& p);
 // A matrix a placed copy can stand as: turned about +y only (no tilt or roll; any scale).
 bool uprightPlacement(const glm::mat4& m);
 // G899 (Move into Scene): a static box (its centre, half extents and turn) as a copy of a 1 m cube whose origin is the
-// middle of its bottom (the editor's + Add > Cube). False, and `out` untouched, when the box is tilted: a copy has a yaw only.
+// middle of its bottom (the editor's + Add > Cube); a tilted one (the pond's ramp) keeps its tilt as pitch and roll (row
+// 22). False, and `out` untouched, when `turn` is no turn at all (zero length).
 bool boxCopyPlacement(const glm::vec3& centre, const glm::vec3& halfExtents, const glm::quat& turn, PlacedOverride& out);
 
 // What Play may change on screen and stopping Play puts back (G101: a script hid a thing in Play, and after F2 it

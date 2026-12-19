@@ -39,6 +39,8 @@ table SceneObject {
   tint:Vec3;             // absent = 1, 1, 1
   hidden:bool;
   look_json:string;      // format 3: {"colors": {"0": [r, g, b]}, "paint": {...}}, absent when it has neither
+  pitch:float;           // its tilt after the yaw (row 22), degrees; absent = upright
+  roll:float;
 }
 
 table SceneLight {

@@ -64,6 +64,8 @@ SceneFile everything() {
     a.position = {-15.0f, 0.0f, -13.0f};
     a.yaw = 90.0f;
     a.collision = SceneObject::Collision::Box;
+    a.pitch = 12.0f; // a leant sign (format 4)
+    a.roll = -8.0f;
     // The editor's own fields (G899: format 1 left them out, so a shipped game lost its road colours and hidden walls).
     a.script = "bell.lua";
     a.label = "Big house";

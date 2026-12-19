@@ -63,23 +63,23 @@ void addCollision(const SceneObject& o, const ModelData& model, const glm::mat4&
     b.motion = RigidWorld::Motion::Static;
     b.material = 1;
     if (o.collision == SceneObject::Collision::Box) {
-        // Bounds as an oriented box (scale and yaw only, as placed).
+        // Bounds as an oriented box (scale and turn, as placed).
         const glm::vec3 c = (d->boundsMin + d->boundsMax) * 0.5f;
         b.shape = RigidWorld::Shape::Box;
         b.halfExtents = glm::max((d->boundsMax - d->boundsMin) * 0.5f * glm::abs(o.scale), glm::vec3(0.02f));
         b.position = glm::vec3(t * glm::vec4(c, 1.0f));
-        b.rotation = glm::angleAxis(glm::radians(o.yaw), glm::vec3(0, 1, 0));
+        b.rotation = glm::quat_cast(glm::mat3(o.turn()));
     } else {
         // The model's own triangles, shared by every placement of the model
         // (RigidWorld builds the mesh once per shareKey, OPTIMIZATION.md #48):
         // in model space, moved to the placement's pivot, then placed by
-        // position, yaw and scale. t = shift * T * R * S * pivot (SceneFile::placement).
+        // position, turn and scale. t = shift * T * R * S * pivot (SceneFile::placement).
         const glm::vec3 c = (d->boundsMin + d->boundsMax) * 0.5f;
         const glm::vec3 pivot = o.pivot ? glm::vec3(0.0f) : glm::vec3(-c.x, -d->boundsMin.y, -c.z);
         b.shape = RigidWorld::Shape::Mesh;
         b.shareKey = d->sourcePath + (o.pivot ? "|pivot" : "|ground");
         b.position = glm::vec3((t * glm::translate(glm::mat4(1.0f), -pivot))[3]);
-        b.rotation = glm::angleAxis(glm::radians(o.yaw), glm::vec3(0, 1, 0));
+        b.rotation = glm::quat_cast(glm::mat3(o.turn()));
         b.scale = o.scale;
         if (shapes && !world.hasSharedShape(b))
             if (auto it = shapes->find(b.shareKey); it != shapes->end()) world.adoptShape(b, it->second);

@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <stdexcept>
 
@@ -182,6 +184,9 @@ TEST(SceneFile, TheEditorsNameGroupTintAndHiddenRoundTrip) {
     o.group = "Town/Shop 3";
     o.tint = glm::vec3(1.0f, 0.5f, 0.25f);
     o.hidden = true;
+    o.yaw = 30.0f;
+    o.pitch = 15.0f; // row 22: a tilted prop keeps its tilt
+    o.roll = -5.0f;
     s.objects.push_back(o);
     khy::SceneObject plain;
     plain.asset = "prefab:barrel";
@@ -193,9 +198,17 @@ TEST(SceneFile, TheEditorsNameGroupTintAndHiddenRoundTrip) {
     EXPECT_EQ(back.objects[0].tint, glm::vec3(1.0f, 0.5f, 0.25f));
     EXPECT_TRUE(back.objects[0].hidden);
     EXPECT_EQ(back.objects[0].pack, "POLYGON_Town");
+    EXPECT_FLOAT_EQ(back.objects[0].pitch, 15.0f);
+    EXPECT_FLOAT_EQ(back.objects[0].roll, -5.0f);
+    EXPECT_EQ(back.objects[1].pitch, 0.0f);
+    // Placed by its own origin: turned by yaw, then pitch, then roll (its local up leans 15 degrees off +y).
+    const glm::mat4 m = khy::SceneFile::placement(back.objects[0], glm::vec3(-1.0f), glm::vec3(1.0f));
+    const glm::vec3 up = glm::normalize(glm::vec3(m[1]));
+    EXPECT_NEAR(glm::degrees(std::acos(std::clamp(up.y, -1.0f, 1.0f))), glm::degrees(std::acos(std::cos(glm::radians(15.0f)) * std::cos(glm::radians(5.0f)))), 1e-2f);
     EXPECT_TRUE(back.objects[1].label.empty());
     EXPECT_EQ(back.objects[1].tint, glm::vec3(1.0f));
     EXPECT_FALSE(back.objects[1].hidden);
     // Defaults stay out of the file, so a scene without editor extras reads as it always did.
     EXPECT_EQ(s.toJson().find("\"hidden\": false"), std::string::npos);
+    EXPECT_EQ(s.toJson().find("\"pitch\": 0"), std::string::npos);
 }

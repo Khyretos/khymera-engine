@@ -8,6 +8,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <gtest/gtest.h>
+#include <nlohmann/json.hpp>
 
 #include <filesystem>
 #include <fstream>
@@ -110,13 +111,75 @@ TEST(EditorEdits, AScriptBoxBecomesACubeCopyStandingWhereTheBoxStood) {
         EXPECT_NEAR(corner[i], boxCorner[i], 1e-4f);
     }
     EXPECT_TRUE(khy::uprightPlacement(m));
-    // A tilted box (the pond's ramp) can't stand as a copy with a yaw only: refused, and `out` left as it was.
+    // A tilted box (the pond's ramp, row 22) keeps its tilt: its middle and corners land where the box's are.
+    const glm::quat ramp = glm::angleAxis(glm::radians(25.0f), glm::vec3(0.0f, 1.0f, 0.0f)) * glm::angleAxis(glm::radians(16.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+    PlacedOverride tilted;
+    ASSERT_TRUE(khy::boxCopyPlacement(centre, half, ramp, tilted));
+    EXPECT_NEAR(tilted.yawDegrees, 25.0f, 1e-3f);
+    EXPECT_NEAR(tilted.pitchDegrees, 16.0f, 1e-3f);
+    EXPECT_NEAR(tilted.rollDegrees, 0.0f, 1e-3f);
+    const glm::mat4 t = khy::composePlacement(tilted);
+    const glm::vec3 tMid = glm::vec3(t * glm::vec4(0.0f, 0.5f, 0.0f, 1.0f));
+    const glm::vec3 tCorner = glm::vec3(t * glm::vec4(0.5f, 1.0f, -0.5f, 1.0f));
+    const glm::vec3 rampCorner = centre + ramp * glm::vec3(half.x, half.y, -half.z);
+    for (int i = 0; i < 3; ++i) {
+        EXPECT_NEAR(tMid[i], centre[i], 1e-3f);
+        EXPECT_NEAR(tCorner[i], rampCorner[i], 1e-3f);
+    }
+    EXPECT_FALSE(khy::uprightPlacement(t));
+    // No turn at all: refused, and `out` left as it was.
     PlacedOverride untouched;
     untouched.position = { 7.0f, 7.0f, 7.0f };
-    const glm::quat ramp = glm::angleAxis(glm::radians(16.0f), glm::vec3(1.0f, 0.0f, 0.0f));
-    EXPECT_FALSE(khy::boxCopyPlacement(centre, half, ramp, untouched));
+    EXPECT_FALSE(khy::boxCopyPlacement(centre, half, glm::quat(0.0f, 0.0f, 0.0f, 0.0f), untouched));
     EXPECT_FLOAT_EQ(untouched.position.x, 7.0f);
     EXPECT_FALSE(khy::uprightPlacement(glm::rotate(glm::mat4(1.0f), glm::radians(5.0f), glm::vec3(0.0f, 0.0f, 1.0f))));
+}
+
+// Row 22: a prop tilts about every axis, and its yaw, pitch and roll come back out of its matrix and its file.
+TEST(EditorEdits, ATiltedPlacementComesApartAndBackTogether) {
+    PlacedOverride p;
+    p.position = { 2.0f, 1.0f, -6.0f };
+    p.yawDegrees = -70.0f;
+    p.pitchDegrees = 20.0f;
+    p.rollDegrees = -35.0f;
+    p.scale = { 1.0f, 2.0f, 0.5f };
+    const glm::mat4 m = khy::composePlacement(p);
+    const PlacedOverride q = khy::decomposePlacement(m);
+    EXPECT_NEAR(q.yawDegrees, -70.0f, 1e-3f);
+    EXPECT_NEAR(q.pitchDegrees, 20.0f, 1e-3f);
+    EXPECT_NEAR(q.rollDegrees, -35.0f, 1e-3f);
+    EXPECT_NEAR(q.scale.y, 2.0f, 1e-5f);
+    const glm::mat4 back = khy::composePlacement(q);
+    for (int c = 0; c < 4; ++c)
+        for (int r = 0; r < 4; ++r) EXPECT_NEAR(back[c][r], m[c][r], 1e-4f);
+    // An upright one keeps no tilt, even after rounding.
+    PlacedOverride upright;
+    upright.yawDegrees = 33.0f;
+    const PlacedOverride u = khy::decomposePlacement(khy::composePlacement(upright));
+    EXPECT_EQ(u.pitchDegrees, 0.0f);
+    EXPECT_EQ(u.rollDegrees, 0.0f);
+    // Saved and read back: only the tilted one writes "pitch" and "roll".
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_editor_tilt_test";
+    std::filesystem::remove_all(dir);
+    const std::filesystem::path file = EditorOverrides::fileIn(dir);
+    EditorOverrides out;
+    out.models["sign.lua#1"] = p;
+    out.models["sign.lua#2"] = upright;
+    ASSERT_TRUE(out.save(file));
+    nlohmann::json j;
+    {
+        std::ifstream in(file); // closed before the folder goes (Windows)
+        j = nlohmann::json::parse(in);
+    }
+    EXPECT_TRUE(j["models"]["sign.lua#1"].contains("pitch"));
+    EXPECT_FALSE(j["models"]["sign.lua#2"].contains("pitch"));
+    EXPECT_FALSE(j["models"]["sign.lua#2"].contains("roll"));
+    EditorOverrides read;
+    ASSERT_TRUE(read.load(file));
+    EXPECT_NEAR(read.models["sign.lua#1"].pitchDegrees, 20.0f, 1e-3f);
+    EXPECT_NEAR(read.models["sign.lua#1"].rollDegrees, -35.0f, 1e-3f);
+    EXPECT_EQ(read.models["sign.lua#2"].pitchDegrees, 0.0f);
+    std::filesystem::remove_all(dir);
 }
 
 // G899: the script models moved into the scene are saved by their bake keys, and an older file has none.

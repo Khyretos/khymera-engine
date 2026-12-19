@@ -667,7 +667,6 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
             if (scripts->modelDriven(it.id) || !scripts->placedParent(key).empty()) { ++left["moved, shown or animated by its script"]; continue; }
             if (!models->instanceVisible(it.id)) { ++left["hidden"]; continue; }
             const glm::mat4 m = models->transform(it.id);
-            if (!uprightPlacement(m)) { ++left["tilted"]; continue; }
             if (asset.empty()) { ++left["its file is not in the game's folder or a pack"]; continue; }
             Copy c;
             c.asset = asset;

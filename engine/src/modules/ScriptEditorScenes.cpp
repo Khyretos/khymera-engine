@@ -193,6 +193,8 @@ bool ScriptModule::openScene(const std::string& name, std::string* why) {
         PlacedOverride at;
         at.position = o.position;
         at.yawDegrees = o.yaw;
+        at.pitchDegrees = o.pitch;
+        at.rollDegrees = o.roll;
         at.scale = o.scale;
         at.tint = o.tint;
         at.visible = !o.hidden;
@@ -254,6 +256,8 @@ bool ScriptModule::saveOpenScene(std::string* where, std::string* why) {
         const PlacedOverride p = at != m_placed.models.end() ? at->second : PlacedOverride{};
         o.position = p.position;
         o.yaw = p.yawDegrees;
+        o.pitch = p.pitchDegrees;
+        o.roll = p.rollDegrees;
         o.scale = p.scale;
         o.tint = p.tint;
         o.hidden = !p.visible;

@@ -17,7 +17,7 @@ namespace {
 
 // Raise when scene.fbs changes in a way older .kkb files can't be read with:
 // every older bake then counts as stale and the text is read instead.
-constexpr uint32_t kSceneBakeVersion = 3; // 2 (G899): objects keep script, label, group, tint and hidden; 3: their colours and paint
+constexpr uint32_t kSceneBakeVersion = 4; // 2 (G899): objects keep script, label, group, tint and hidden; 3: their colours and paint; 4: their pitch and roll
 
 namespace fb = khy::baked;
 
@@ -71,6 +71,8 @@ std::string SceneFile::bake(uint64_t sourceHash) const {
         ob.add_asset(asset);
         ob.add_position(&position);
         ob.add_yaw(o.yaw);
+        if (o.pitch != 0.0f) ob.add_pitch(o.pitch);
+        if (o.roll != 0.0f) ob.add_roll(o.roll);
         if (o.scale != glm::vec3(1.0f)) ob.add_scale(&scale);
         ob.add_collision(o.collision == SceneObject::Collision::Box    ? fb::Collision::Box
                          : o.collision == SceneObject::Collision::None ? fb::Collision::None
@@ -201,6 +203,8 @@ bool SceneFile::fromBaked(const void* data, size_t size, SceneFile& out, std::st
         if (so.asset.empty()) return fail(where + " has no asset");
         so.position = v3(o->position(), glm::vec3(0.0f));
         so.yaw = o->yaw();
+        so.pitch = o->pitch(); // absent in older files: upright
+        so.roll = o->roll();
         so.scale = v3(o->scale(), glm::vec3(1.0f));
         switch (o->collision()) {
         case fb::Collision::Mesh: so.collision = SceneObject::Collision::Mesh; break;

@@ -164,7 +164,9 @@ struct SceneObject FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_GROUP = 36,
     VT_TINT = 38,
     VT_HIDDEN = 40,
-    VT_LOOK_JSON = 42
+    VT_LOOK_JSON = 42,
+    VT_PITCH = 44,
+    VT_ROLL = 46
   };
   const ::flatbuffers::String *asset() const {
     return GetPointer<const ::flatbuffers::String *>(VT_ASSET);
@@ -226,6 +228,12 @@ struct SceneObject FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const ::flatbuffers::String *look_json() const {
     return GetPointer<const ::flatbuffers::String *>(VT_LOOK_JSON);
   }
+  float pitch() const {
+    return GetField<float>(VT_PITCH, 0.0f);
+  }
+  float roll() const {
+    return GetField<float>(VT_ROLL, 0.0f);
+  }
   template <bool B = false>
   bool Verify(::flatbuffers::VerifierTemplate<B> &verifier) const {
     return VerifyTableStart(verifier) &&
@@ -259,6 +267,8 @@ struct SceneObject FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            VerifyField<uint8_t>(verifier, VT_HIDDEN, 1) &&
            VerifyOffset(verifier, VT_LOOK_JSON) &&
            verifier.VerifyString(look_json()) &&
+           VerifyField<float>(verifier, VT_PITCH, 4) &&
+           VerifyField<float>(verifier, VT_ROLL, 4) &&
            verifier.EndTable();
   }
 };
@@ -327,6 +337,12 @@ struct SceneObjectBuilder {
   void add_look_json(::flatbuffers::Offset<::flatbuffers::String> look_json) {
     fbb_.AddOffset(SceneObject::VT_LOOK_JSON, look_json);
   }
+  void add_pitch(float pitch) {
+    fbb_.AddElement<float>(SceneObject::VT_PITCH, pitch, 0.0f);
+  }
+  void add_roll(float roll) {
+    fbb_.AddElement<float>(SceneObject::VT_ROLL, roll, 0.0f);
+  }
   explicit SceneObjectBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -359,8 +375,12 @@ inline ::flatbuffers::Offset<SceneObject> CreateSceneObject(
     ::flatbuffers::Offset<::flatbuffers::String> group = 0,
     const khy::baked::Vec3 *tint = nullptr,
     bool hidden = false,
-    ::flatbuffers::Offset<::flatbuffers::String> look_json = 0) {
+    ::flatbuffers::Offset<::flatbuffers::String> look_json = 0,
+    float pitch = 0.0f,
+    float roll = 0.0f) {
   SceneObjectBuilder builder_(_fbb);
+  builder_.add_roll(roll);
+  builder_.add_pitch(pitch);
   builder_.add_look_json(look_json);
   builder_.add_tint(tint);
   builder_.add_group(group);
@@ -405,7 +425,9 @@ inline ::flatbuffers::Offset<SceneObject> CreateSceneObjectDirect(
     const char *group = nullptr,
     const khy::baked::Vec3 *tint = nullptr,
     bool hidden = false,
-    const char *look_json = nullptr) {
+    const char *look_json = nullptr,
+    float pitch = 0.0f,
+    float roll = 0.0f) {
   auto asset__ = asset ? _fbb.CreateString(asset) : 0;
   auto pack__ = pack ? _fbb.CreateString(pack) : 0;
   auto texture__ = texture ? _fbb.CreateString(texture) : 0;
@@ -437,7 +459,9 @@ inline ::flatbuffers::Offset<SceneObject> CreateSceneObjectDirect(
       group__,
       tint,
       hidden,
-      look_json__);
+      look_json__,
+      pitch,
+      roll);
 }
 
 struct SceneLight FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {

@@ -539,7 +539,7 @@ bool EditorModule::makePrefabFromGroup(const std::string& group, std::string* me
         }
         part.name = p.uniqueName(nameFromAsset(part.asset));
         part.position = local.position;
-        part.rotationDegrees = glm::vec3(0.0f, local.yawDegrees, 0.0f);
+        part.rotationDegrees = glm::vec3(local.pitchDegrees, local.yawDegrees, local.rollDegrees); // Ry * Rx * Rz, as the part turns
         part.scale = local.scale.x;
         p.parts.push_back(std::move(part));
     }

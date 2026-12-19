@@ -311,6 +311,12 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
             if (!m["yaw"].is_number()) return fail("models." + key + ".yaw is not a number");
             p.yawDegrees = m["yaw"].get<float>();
         }
+        const std::pair<const char*, float*> tilt[] = { { "pitch", &p.pitchDegrees }, { "roll", &p.rollDegrees } };
+        for (const auto& [name, field] : tilt) {
+            if (!m.contains(name)) continue;
+            if (!m[name].is_number()) return fail("models." + key + "." + name + " is not a number");
+            *field = m[name].get<float>();
+        }
         if (m.contains("visible")) {
             if (!m["visible"].is_boolean()) return fail("models." + key + ".visible is not true or false");
             p.visible = m["visible"].get<bool>();
@@ -324,8 +330,11 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     nlohmann::json j = nlohmann::json::object();
     j["about"] = "Edits made in the live editor (F2) to models and lights that scripts place, by script and spawn number. Applied when the script places them.";
     nlohmann::json ms = nlohmann::json::object();
-    for (const auto& [key, p] : models)
+    for (const auto& [key, p] : models) {
         ms[key] = { { "position", vec(p.position) }, { "yaw", tidy(p.yawDegrees) }, { "scale", vec(p.scale) }, { "tint", vec(p.tint) }, { "visible", p.visible } };
+        if (p.pitchDegrees != 0.0f) ms[key]["pitch"] = tidy(p.pitchDegrees); // only a tilted one says so
+        if (p.rollDegrees != 0.0f) ms[key]["roll"] = tidy(p.rollDegrees);
+    }
     j["models"] = ms;
     nlohmann::json ls = nlohmann::json::object();
     for (const auto& [key, l] : lights) {
@@ -421,14 +430,32 @@ PlacedOverride decomposePlacement(const glm::mat4& m) {
     PlacedOverride p;
     p.position = glm::vec3(m[3]);
     p.scale = glm::vec3(glm::length(glm::vec3(m[0])), glm::length(glm::vec3(m[1])), glm::length(glm::vec3(m[2])));
+    const glm::vec3 x = p.scale.x > 1e-6f ? glm::vec3(m[0]) / p.scale.x : glm::vec3(1, 0, 0);
+    const glm::vec3 y = p.scale.y > 1e-6f ? glm::vec3(m[1]) / p.scale.y : glm::vec3(0, 1, 0);
     const glm::vec3 z = p.scale.z > 1e-6f ? glm::vec3(m[2]) / p.scale.z : glm::vec3(0, 0, 1);
+    // Ry * Rx * Rz read back (as a prefab part, EditorPrefabUi.cpp): z = (sin yaw cos pitch, -sin pitch, cos yaw cos
+    // pitch); x.y = sin roll cos pitch, y.y = cos roll cos pitch.
+    const float pitch = std::asin(std::clamp(-z.y, -1.0f, 1.0f));
+    if (std::abs(std::cos(pitch)) < 1e-4f) { // straight up or down: yaw and roll turn about the same line, keep it all in yaw
+        p.yawDegrees = glm::degrees(std::atan2(-x.z, x.x));
+        p.pitchDegrees = glm::degrees(pitch);
+        return p;
+    }
     p.yawDegrees = glm::degrees(std::atan2(z.x, z.z));
+    p.pitchDegrees = glm::degrees(pitch);
+    p.rollDegrees = glm::degrees(std::atan2(x.y, y.y));
+    // Rounding from a gizmo drag leaves a thousandth of a degree on an upright thing: it stays upright (and its file
+    // keeps no "pitch"/"roll").
+    if (std::abs(p.pitchDegrees) < 1e-3f) p.pitchDegrees = 0.0f;
+    if (std::abs(p.rollDegrees) < 1e-3f) p.rollDegrees = 0.0f;
     return p;
 }
 
 glm::mat4 composePlacement(const PlacedOverride& p) {
     glm::mat4 m = glm::translate(glm::mat4(1.0f), p.position);
     m = glm::rotate(m, glm::radians(p.yawDegrees), glm::vec3(0, 1, 0));
+    if (p.pitchDegrees != 0.0f) m = glm::rotate(m, glm::radians(p.pitchDegrees), glm::vec3(1, 0, 0));
+    if (p.rollDegrees != 0.0f) m = glm::rotate(m, glm::radians(p.rollDegrees), glm::vec3(0, 0, 1));
     return glm::scale(m, p.scale);
 }
 
@@ -438,13 +465,13 @@ bool uprightPlacement(const glm::mat4& m) {
 }
 
 bool boxCopyPlacement(const glm::vec3& centre, const glm::vec3& halfExtents, const glm::quat& turn, PlacedOverride& out) {
+    if (glm::dot(turn, turn) < 1e-12f) return false;
     const glm::quat q = glm::normalize(turn);
-    if ((q * glm::vec3(0.0f, 1.0f, 0.0f)).y < 0.99999f) return false;
-    const glm::vec3 ahead = q * glm::vec3(0.0f, 0.0f, 1.0f);
-    out = PlacedOverride{};
-    out.position = centre - glm::vec3(0.0f, halfExtents.y, 0.0f); // upright: its bottom is straight below its centre
-    out.yawDegrees = glm::degrees(std::atan2(ahead.x, ahead.z));
+    out = decomposePlacement(glm::mat4_cast(q)); // its yaw, pitch and roll (an upright box: yaw only)
+    out.position = centre - q * glm::vec3(0.0f, halfExtents.y, 0.0f); // the middle of its bottom, along its own down
     out.scale = halfExtents * 2.0f;
+    out.tint = glm::vec3(1.0f);
+    out.visible = true;
     return true;
 }
 

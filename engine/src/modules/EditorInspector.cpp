@@ -636,11 +636,12 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                 self->applyPlacement(key, p);
             };
             // Made from the placed model's description (task 99, khy/EngineKinds.h), as the light's are.
-            describedProps(parts::placedModelKind(), { "position", "turn", "scale", "tint", "visible" }, "Placement",
+            // Rotation is x, y, z = pitch, yaw, roll (row 22: a prop tilts too, not only turns about up).
+            describedProps(parts::placedModelKind(), { "position", "rotation", "scale", "tint", "visible" }, "Placement",
                            [now](const parts::FieldDesc& f) {
                                const PlacedOverride p = now();
                                if (f.name == "position") return PropValue(p.position);
-                               if (f.name == "turn") return PropValue(p.yawDegrees);
+                               if (f.name == "rotation") return PropValue(glm::vec3(p.pitchDegrees, p.yawDegrees, p.rollDegrees));
                                if (f.name == "scale") return PropValue(p.scale);
                                if (f.name == "tint") return PropValue(p.tint);
                                return PropValue(p.visible);
@@ -648,8 +649,12 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                            [edit](const parts::FieldDesc& f, const PropValue& v) {
                                edit([&](PlacedOverride& p) {
                                    if (f.name == "position") p.position = asVec(v);
-                                   else if (f.name == "turn") p.yawDegrees = asFloat(v);
-                                   else if (f.name == "scale") p.scale = asVec(v);
+                                   else if (f.name == "rotation") {
+                                       const glm::vec3 r = asVec(v);
+                                       p.pitchDegrees = r.x;
+                                       p.yawDegrees = r.y;
+                                       p.rollDegrees = r.z;
+                                   } else if (f.name == "scale") p.scale = asVec(v);
                                    else if (f.name == "tint") p.tint = asVec(v);
                                    else p.visible = asBool(v);
                                });
@@ -718,7 +723,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                                    },
                                    kPlacedKept, "", 0.0f, 150.0f, 0.2f));
                 out.back().reset = PropValue(0.0f);
-                out.push_back(prop("Scene camera", "Pitch", "How far it looks up (more) or down (less), in degrees; Turn under Placement turns it around.",
+                out.push_back(prop("Scene camera", "Pitch", "How far it looks up (more) or down (less), in degrees; Rotation under Placement (its middle number) turns it around.",
                                    PropKind::Angle, [scripts, key] { return PropValue(scripts->sceneCamera(key).pitchDegrees); },
                                    [scripts, key](const PropValue& v) {
                                        EditorOverrides::SceneCamera c = scripts->sceneCamera(key);
@@ -1490,6 +1495,7 @@ void EditorModule::aimSceneCamera(uint32_t instance, const glm::vec3& eye, const
     before.visible = models->instanceVisible(instance);
     PlacedOverride after = before;
     after.yawDegrees = glm::degrees(std::atan2(f.x, f.z));
+    after.pitchDegrees = after.rollDegrees = 0.0f; // the camera's own pitch tips the view; its model stands upright
     after.position = glm::vec3(0.0f);
     after.position = eye - glm::vec3(composePlacement(after) * glm::vec4(local, 1.0f));
     const EditorOverrides::SceneCamera camBefore = scripts->sceneCamera(key);

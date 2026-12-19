@@ -674,8 +674,9 @@ bool EditorModule::gizmoTarget(const Item& item, GizmoTarget& out) {
         auto* scripts = m_app->getModule<ScriptModule>();
         const std::string key = scripts ? scripts->placedKey(id) : std::string();
         if (!key.empty()) {
-            // A script placed it: upright, so it only turns about the up axis; kept by Save.
-            out.allowed = kTranslate | kRotateY | kScale;
+            // A script or the editor placed it: it turns about every axis (row 22: a sign leant on a wall), kept by Save as
+            // yaw, pitch and roll.
+            out.allowed = kTranslate | kRotate | kScale;
             out.set = [this, models, key, id](const glm::mat4& m) {
                 PlacedOverride p = decomposePlacement(m);
                 p.tint = models->instanceTint(id);

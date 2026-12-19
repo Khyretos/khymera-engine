@@ -363,7 +363,7 @@ void EditorModule::bindLua() {
         lua_pushboolean(L, m_open);
         return 1;
     });
-    // editor.place(instance, {pos=, yaw=, scale=, tint=, visible=}) -> its saved key; what is left out stays
+    // editor.place(instance, {pos=, yaw=, pitch=, roll=, scale=, tint=, visible=}) -> its saved key; what is left out stays
     vm.registerFunction("editor", "place", [this](lua_State* L) {
         const auto inst = uint32_t(luaL_checkinteger(L, 1));
         luaL_checktype(L, 2, LUA_TTABLE);
@@ -374,6 +374,8 @@ void EditorModule::bindLua() {
         p.visible = models->instanceVisible(inst);
         p.position = ScriptVM::fieldVec3(L, 2, "pos", p.position);
         p.yawDegrees = ScriptVM::fieldNumber(L, 2, "yaw", p.yawDegrees);
+        p.pitchDegrees = ScriptVM::fieldNumber(L, 2, "pitch", p.pitchDegrees); // tilt (row 22)
+        p.rollDegrees = ScriptVM::fieldNumber(L, 2, "roll", p.rollDegrees);
         lua_getfield(L, 2, "scale");
         if (lua_isnumber(L, -1)) p.scale = glm::vec3(float(lua_tonumber(L, -1)));
         lua_pop(L, 1);

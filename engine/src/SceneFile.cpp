@@ -175,6 +175,8 @@ SceneFile parseScene(const nlohmann::json& j, const std::string& sourceName) {
         if (so.asset.empty()) throw std::runtime_error(where + " has no \"asset\"");
         so.position = vec3(o.value("position", nlohmann::json()), glm::vec3(0.0f));
         so.yaw = datafile::number<float>(o, "yaw", 0.0f);
+        so.pitch = datafile::number<float>(o, "pitch", 0.0f);
+        so.roll = datafile::number<float>(o, "roll", 0.0f);
         if (o.contains("scale")) so.scale = o["scale"].is_array() ? vec3(o["scale"], glm::vec3(1.0f)) : glm::vec3(datafile::as<float>(o["scale"]));
         const std::string c = o.value("collision", std::string("mesh"));
         if (c == "mesh") so.collision = SceneObject::Collision::Mesh;
@@ -239,6 +241,8 @@ std::string SceneFile::toJson() const {
         e["asset"] = o.asset;
         e["position"] = arr(o.position);
         if (o.yaw != 0.0f) e["yaw"] = num(o.yaw);
+        if (o.pitch != 0.0f) e["pitch"] = num(o.pitch);
+        if (o.roll != 0.0f) e["roll"] = num(o.roll);
         if (o.scale != glm::vec3(1.0f)) {
             if (o.scale.x == o.scale.y && o.scale.y == o.scale.z) e["scale"] = num(o.scale.x);
             else e["scale"] = arr(o.scale);
@@ -351,10 +355,17 @@ SceneFile SceneFile::load(const std::string& path, LoadInfo* info) {
     return parse(text, li.file);
 }
 
+glm::mat4 SceneObject::turn() const {
+    glm::mat4 r = glm::rotate(glm::mat4(1.0f), glm::radians(yaw), glm::vec3(0, 1, 0));
+    if (pitch != 0.0f) r = glm::rotate(r, glm::radians(pitch), glm::vec3(1, 0, 0));
+    if (roll != 0.0f) r = glm::rotate(r, glm::radians(roll), glm::vec3(0, 0, 1));
+    return r;
+}
+
 glm::mat4 SceneFile::placement(const SceneObject& o, const glm::vec3& bmin, const glm::vec3& bmax, glm::ivec2 cell) {
     // Grid cells step along the object's own (rotated) X/Z axes, so a
     // rotated fence line stays a line.
-    const glm::mat4 rot = glm::rotate(glm::mat4(1.0f), glm::radians(o.yaw), glm::vec3(0, 1, 0));
+    const glm::mat4 rot = o.turn();
     const glm::vec3 step = glm::vec3(rot * glm::vec4(static_cast<float>(cell.x) * o.gridStep.x, 0.0f, static_cast<float>(cell.y) * o.gridStep.y, 0.0f));
     glm::mat4 t = glm::translate(glm::mat4(1.0f), o.position + step) * rot;
     t = glm::scale(t, o.scale);
