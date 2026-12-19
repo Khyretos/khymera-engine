@@ -57,6 +57,7 @@ struct VehicleTracks {
     float radius = 0.0f;             // m: the stand-in wheels' radius (the tracks' end rollers)
     float turn = 0.0f;               // degrees about Y so it faces +Z (90: +X to +Z, -90: -X to +Z); 0 = a guess
 };
+// splitVehicleModel for a tracked machine; false with `why` when it cannot be taken apart.
 bool splitTrackedModel(const ModelData& model, const VehicleTracks& tracks, VehicleModelParts& out, std::string* why = nullptr);
 
 // Takes a model apart. False with `why` when it has no two, four or six wheel parts to find (six: a three-axle truck,

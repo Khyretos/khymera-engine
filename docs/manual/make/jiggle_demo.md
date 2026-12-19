@@ -14,7 +14,7 @@ Run it: `cd build/bin && ./khy demo jiggle`. The page that describes the demo: [
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Models`, `OrbitCamera`, `UI`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `JiggleDemo`, `Stats`, `DemoControls`.
+- Engine modules (from its `game.json`): `Models`, `OrbitCamera`, `UI`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `JiggleDemo`, `Stats`, `DemoControls`, `DayNight`.
 - 12 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `khy/JigglePhysics.h`, `khy/AnimRig.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [JIGGLE.md](../../JIGGLE.md), [AUTO_RIG.md](../../AUTO_RIG.md).

@@ -4431,7 +4431,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBreakablesBake.cpp:231"
+      "engine/src/ScriptBreakablesBake.cpp:232"
      ],
      "stability": "experimental",
      "example": "breakable.save({ house }, \"house3_wreck\")\nlocal tris = breakable.bakeStatic({ house }, \"hlod/house3_wreck\")\n",
@@ -5462,7 +5462,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBreakablesBake.cpp:282"
+      "engine/src/ScriptBreakablesBake.cpp:283"
      ],
      "stability": "experimental",
      "example": "local ids, ms = breakable.load(\"house_aftermath\", origin)\nhouse, slab = ids[1], ids[2]\n",
@@ -5973,7 +5973,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptBreakablesBake.cpp:203"
+      "engine/src/ScriptBreakablesBake.cpp:204"
      ],
      "stability": "experimental",
      "example": "breakable.sleep(house)\nbreakable.save({ house, slab }, \"house_aftermath\")\n",

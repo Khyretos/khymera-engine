@@ -14,7 +14,7 @@ Run it: `cd build/bin && ./khy demo particles`. The page that describes the demo
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `ParticlesDemo`, `OrbitCamera`, `Audio`, `DebugControl`, `DemoPanel`, `Input`, `Stats`, `UI`, `DemoControls`.
+- Engine modules (from its `game.json`): `ParticlesDemo`, `OrbitCamera`, `Audio`, `DebugControl`, `DemoPanel`, `Input`, `Stats`, `UI`, `DemoControls`, `DayNight`.
 - 7 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `fx`.
 - C++ headers worth reading: `khy/ParticleEffects.h` ([all headers](../reference/cpp-api.md)).

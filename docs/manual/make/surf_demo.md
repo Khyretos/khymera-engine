@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./khy demo surf`. The page that describes the demo: [su
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `GameShell`, `Audio`, `Network`, `Voice`, `Scripts`, `VoiceHud`, `DebugControl`, `Stats`.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `GameShell`, `Audio`, `Network`, `Voice`, `Scripts`, `VoiceHud`, `DebugControl`, `Stats`, `DayNight`.
 - Lua scripts: `scripts/surf_beach.lua`.
 - 7 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - C++ headers worth reading: `khy/SurfWave.h`, `khy/SurfBreakers.h`, `khy/SurfRider.h` ([all headers](../reference/cpp-api.md)).

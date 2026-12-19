@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./khy demo ropes`. The page that describes the demo: [r
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `GameShell`, `Audio`, `Scripts`, `DebugControl`, `Stats`.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `GameShell`, `Audio`, `Scripts`, `DebugControl`, `Stats`, `DayNight`.
 - Lua scripts: `scripts/ropes.lua`.
 - 5 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - C++ headers worth reading: `khy/RigidWorld.h` ([all headers](../reference/cpp-api.md)).

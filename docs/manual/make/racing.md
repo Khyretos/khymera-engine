@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./khy game racing`. The page that describes the game: [
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `Racing`, `Stats`, `GameShell`, `Physics`.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `Racing`, `Stats`, `GameShell`, `Physics`, `DayNight`.
 - Screens (RML/RCSS): `ui/racing_hud.rml`.
 - 38 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `khy/Vehicle.h`, `khy/Tyre.h`, `khy/Viewports.h` ([all headers](../reference/cpp-api.md)).

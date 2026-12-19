@@ -85,8 +85,8 @@ public:
     virtual void remove(BodyId body) = 0;
     // RigidWorld::removeWithoutWaking: what it does is written there (khy/RigidWorld.h).
     virtual void removeWithoutWaking(BodyId body) = 0;
-    // RigidWorld::setInWorld. A backend without it answers false.
-    virtual bool setInWorld(BodyId, bool) { return false; }
+    // RigidWorld::setInWorld: what it does is written there (khy/RigidWorld.h).
+    virtual bool setInWorld(BodyId body, bool in) = 0;
     // RigidWorld::remove: what it does is written there (khy/RigidWorld.h).
     virtual void remove(std::span<const BodyId> bodies) = 0;
     // RigidWorld::bodyCount: what it does is written there (khy/RigidWorld.h).
@@ -399,7 +399,7 @@ public:
     // RigidWorld::punctureVehicleTyre: what it does is written there (khy/RigidWorld.h).
     virtual void punctureVehicleTyre([[maybe_unused]] VehicleId id, [[maybe_unused]] int wheel, [[maybe_unused]] float leak) {}
     // RigidWorld::setVehicleBoxes: what it does is written there (khy/RigidWorld.h).
-    virtual bool setVehicleBoxes([[maybe_unused]] VehicleId id, [[maybe_unused]] const std::vector<VehicleDesc::Box>& boxes) { return false; }
+    virtual bool setVehicleBoxes([[maybe_unused]] VehicleId id, [[maybe_unused]] const std::vector<VehicleDesc::Box>& boxes) { return {}; }
     // RigidWorld::setVehicleTyre: what it does is written there (khy/RigidWorld.h).
     virtual void setVehicleTyre([[maybe_unused]] VehicleId id, [[maybe_unused]] int wheel, [[maybe_unused]] TyreCondition condition) {}
     // RigidWorld::setVehicleTyreTemperature: what it does is written there (khy/RigidWorld.h).
@@ -417,7 +417,7 @@ public:
     // RigidWorld::setVehicleParked: what it does is written there (khy/RigidWorld.h).
     virtual void setVehicleParked([[maybe_unused]] VehicleId id, [[maybe_unused]] bool parked) {}
     // RigidWorld::uprightVehicle: what it does is written there (khy/RigidWorld.h).
-    virtual bool uprightVehicle([[maybe_unused]] VehicleId id, [[maybe_unused]] float seconds) { return false; }
+    virtual bool uprightVehicle([[maybe_unused]] VehicleId id, [[maybe_unused]] float seconds) { return {}; }
     // RigidWorld::vehicleParked: what it does is written there (khy/RigidWorld.h).
     virtual bool vehicleParked([[maybe_unused]] VehicleId id) const { return {}; }
     // RigidWorld::takeWokenVehicles: what it does is written there (khy/RigidWorld.h).
@@ -470,9 +470,7 @@ inline auto RigidWorld::heldBodyCount() const -> size_t { return m->heldBodyCoun
 inline auto RigidWorld::sharedShapeCount() const -> size_t { return m->sharedShapeCount(); }
 inline auto RigidWorld::partHullCount() const -> size_t { return m->partHullCount(); }
 inline auto RigidWorld::hullBuildCount() const -> size_t { return m->hullBuildCount(); }
-inline auto RigidWorld::prepareHulls(const std::vector<const std::vector<glm::vec3>*>& parts, const std::vector<uint64_t>& keys, float hullRadius, float density) -> size_t {
-    return m->prepareHulls(parts, keys, hullRadius, density);
-}
+inline auto RigidWorld::prepareHulls(const std::vector<const std::vector<glm::vec3>*>& parts, const std::vector<uint64_t>& keys, float hullRadius, float density) -> size_t { return m->prepareHulls(parts, keys, hullRadius, density); }
 inline auto RigidWorld::hasSharedShape(const BodyDesc& desc) const -> bool { return m->hasSharedShape(desc); }
 inline auto RigidWorld::forgetSharedShapes() -> void { return m->forgetSharedShapes(); }
 inline auto RigidWorld::buildShape(const BodyDesc& desc) const -> std::shared_ptr<const void> { return m->buildShape(desc); }

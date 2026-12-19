@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./khy demo procedural`. The page that describes the dem
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `RigidBodies`, `OrbitCamera`, `ProceduralDemo`, `Stats`, `Audio`, `DemoPanel`, `GameShell`, `Input`, `UI`, `DemoControls`.
+- Engine modules (from its `game.json`): `Settings`, `RigidBodies`, `OrbitCamera`, `ProceduralDemo`, `Stats`, `Audio`, `DemoPanel`, `GameShell`, `Input`, `UI`, `DemoControls`, `DayNight`.
 - Screens (RML/RCSS): `ui/tour_card.rml`.
 - 15 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `khy/ProceduralAnim.h`, `khy/AnimRig.h`, `khy/Animator.h`, `khy/Ragdoll.h` ([all headers](../reference/cpp-api.md)).

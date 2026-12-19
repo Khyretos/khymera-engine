@@ -1171,8 +1171,11 @@ public:
     std::vector<Item> m_alsoPicked;
     Item m_alsoFor;                          // the primary they were gathered under: another pick drops them
     std::vector<Item> m_rowOrder, m_rowOrderNext; // the Scene tree's item rows as drawn (Shift click takes a range)
+    // The primary pick first, then the others.
     std::vector<Item> pickedAll();
+    // Whether the item is one of the picked ones.
     bool inPicked(const Item& item);
+    // Picks `primary` with `others` beside it.
     void pickWith(const std::vector<Item>& others, const Item& primary);
     void pickAlso(const std::vector<Item>& before, const Item& clicked); // adds it, or takes it out again
     bool severalGizmo(GizmoTarget& out);
@@ -1180,6 +1183,7 @@ public:
     std::vector<Item> m_underMouse;
     glm::vec2 m_lastPickPos{ -100.0f };
     double m_lastPickAt = -1.0;
+    // Hides or shows every picked thing when `clicked` is one of them; false when it is not.
     bool hidePicked(const Item& clicked, bool hidden);
     std::string editKey(const Item& item) const; // a static body's or breakable's saved key, "" for other things
     bool breakableListed(uint32_t object) const;  // it has a row in the tree

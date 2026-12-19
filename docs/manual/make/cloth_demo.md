@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./khy demo cloth`. The page that describes the demo: [c
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `OrbitCamera`, `UI`, `ClothDemo`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `Stats`, `DemoControls`.
+- Engine modules (from its `game.json`): `OrbitCamera`, `UI`, `ClothDemo`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `Stats`, `DemoControls`, `DayNight`.
 - 12 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `khy/Cloth.h`, `khy/Garment.h`, `khy/Hair.h`, `khy/HairRenderer.h`, `khy/ClothGpu.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [CLOTH.md](../../CLOTH.md), [HAIR.md](../../HAIR.md), [BENCHMARKS.md](../../BENCHMARKS.md).

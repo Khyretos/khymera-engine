@@ -16,7 +16,7 @@ Run it: `cd build/bin && ./khy demo retarget_proof`. The page that describes the
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `RetargetProof`, `AnimDemo`, `Models`, `OrbitCamera`, `Audio`, `DebugControl`, `DemoPanel`, `Input`, `Stats`, `UI`, `DemoControls`, `AssetWarning`.
+- Engine modules (from its `game.json`): `RetargetProof`, `AnimDemo`, `Models`, `OrbitCamera`, `Audio`, `DebugControl`, `DemoPanel`, `Input`, `Stats`, `UI`, `DemoControls`, `AssetWarning`, `DayNight`.
 - 8 files in the folder; C++ of its own besides `main.cpp`.
 - C++ headers worth reading: `khy/BoneAutoMap.h`, `khy/AnimRig.h`, `khy/Animator.h`, `khy/ProceduralAnim.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [MOVEMENT.md](../../MOVEMENT.md), [PROCEDURAL_ANIMATION.md](../../PROCEDURAL_ANIMATION.md).

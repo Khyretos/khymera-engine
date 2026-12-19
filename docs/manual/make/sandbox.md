@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./khy game sandbox`. The page that describes the game: 
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Models`, `DebugDraw`, `OrbitCamera`, `Physics`, `Audio`, `DebugControl`, `GameShell`, `Input`, `PhysicsBridge`, `RigidBodies`, `Sandbox`, `SoundVisualizer`, `Stats`, `Thumbnails`, `UI`.
+- Engine modules (from its `game.json`): `Models`, `DebugDraw`, `OrbitCamera`, `Physics`, `Audio`, `DebugControl`, `GameShell`, `Input`, `PhysicsBridge`, `RigidBodies`, `Sandbox`, `SoundVisualizer`, `Stats`, `Thumbnails`, `UI`, `DayNight`.
 - 15 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `play`, `ragdoll`, `scene`.
 - C++ headers worth reading: `khy/NodeGraph.h`, `khy/PlayBlocks.h`, `khy/PlayScript.h`, `khy/ui/PlayPalette.h`, `khy/ui/GraphEditor.h`, `khy/ui/FormPanel.h` ([all headers](../reference/cpp-api.md)).

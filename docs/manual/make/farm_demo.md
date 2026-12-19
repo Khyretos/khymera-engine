@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./khy demo farm`. The page that describes the demo: [fa
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Models`, `Input`, `Farm`, `Scripts`, `Audio`, `DemoPanel`, `GameShell`, `Stats`, `UI`, `DemoControls`.
+- Engine modules (from its `game.json`): `Models`, `Input`, `Farm`, `Scripts`, `Audio`, `DemoPanel`, `GameShell`, `Stats`, `UI`, `DemoControls`, `DayNight`.
 - Lua scripts: `scripts/farm.lua`.
 - 14 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `ai`, `nav`, `fsm`, `bt`.

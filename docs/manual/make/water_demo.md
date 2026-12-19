@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./khy demo water`. The page that describes the demo: [w
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `WaterDemo`, `RigidBodies`, `OrbitCamera`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `Stats`, `UI`, `DemoControls`.
+- Engine modules (from its `game.json`): `WaterDemo`, `RigidBodies`, `OrbitCamera`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `Stats`, `UI`, `DemoControls`, `DayNight`.
 - 7 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `water`, `physics`.
 - C++ headers worth reading: `khy/FluidSpray.h`, `khy/FluidGpu.h`, `khy/Buoyancy.h` ([all headers](../reference/cpp-api.md)).

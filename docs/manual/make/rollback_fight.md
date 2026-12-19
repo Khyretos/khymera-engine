@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./khy game rollback_fight`. The page that describes the
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `Input`, `Models`, `UI`, `GameShell`, `Audio`, `RollbackFight`, `Stats`.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `Models`, `UI`, `GameShell`, `Audio`, `RollbackFight`, `Stats`, `DayNight`.
 - Screens (RML/RCSS): `ui/rbf_hud.rml`.
 - 18 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `net`.

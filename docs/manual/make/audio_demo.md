@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./khy demo audio`. The page that describes the demo: [a
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `OrbitCamera`, `RigidBodies`, `Models`, `Audio`, `SoundVisualizer`, `AudioDemo`, `Stats`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `UI`, `DemoControls`.
+- Engine modules (from its `game.json`): `OrbitCamera`, `RigidBodies`, `Models`, `Audio`, `SoundVisualizer`, `AudioDemo`, `Stats`, `DebugControl`, `DemoPanel`, `GameShell`, `Input`, `UI`, `DemoControls`, `DayNight`.
 - 12 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `audio`, `music`.
 - C++ headers worth reading: `khy/AudioMixer.h`, `khy/Footsteps.h`, `khy/ImpactSynth.h`, `khy/RoomAcoustics.h`, `khy/SteamAudioSpatializer.h`, `khy/AudioDiffraction.h` ([all headers](../reference/cpp-api.md)).

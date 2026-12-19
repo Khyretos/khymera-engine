@@ -23,7 +23,7 @@ Run it: `cd build/bin && ./khy demo voxel`. The page that describes the demo: [v
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `GameShell`, `Audio`, `Scripts`, `Player`, `DebugControl`, `Stats`.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `DemoControls`, `RigidBodies`, `Models`, `UI`, `GameShell`, `Audio`, `Scripts`, `Player`, `DebugControl`, `Stats`, `DayNight`.
 - Lua scripts: `scripts/voxels.lua`.
 - 6 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `voxel`, `terrain`, `models`, `hook`.

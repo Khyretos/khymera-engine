@@ -15,7 +15,7 @@ Run it: `cd build/bin && ./khy game goblin_horde`. The page that describes the g
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `Horde`, `Stats`, `GameShell`, `AssetWarning`.
+- Engine modules (from its `game.json`): `Settings`, `Input`, `RigidBodies`, `Models`, `UI`, `Audio`, `Lobby`, `Network`, `Horde`, `Stats`, `GameShell`, `AssetWarning`, `Scripts`.
 - Lua scripts: `scripts/daynight.lua`.
 - Screens (RML/RCSS): `ui/horde_hud.rml`.
 - 32 files in the folder; C++ of its own besides `main.cpp`.
