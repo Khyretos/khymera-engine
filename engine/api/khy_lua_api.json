@@ -37557,12 +37557,12 @@
        "line": 116
       },
       {
-       "path": "games/chaos_buddies/scripts/zz_rings.lua",
-       "line": 157
+       "path": "games/chaos_buddies/scripts/zz_pt4check.lua",
+       "line": 67
       },
       {
-       "path": "games/chaos_buddies/scripts/zz_smash.lua",
-       "line": 70
+       "path": "games/chaos_buddies/scripts/zz_rings.lua",
+       "line": 157
       }
      ]
     },

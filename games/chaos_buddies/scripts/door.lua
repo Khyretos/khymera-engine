@@ -271,6 +271,11 @@ shared.cb.door = {
     return (person.pos() - d.base.door.pos):length() < K.REACH + 0.6
   end,
   pos = function(team) return bases[team].door and bases[team].door.pos or bases[team].gate.pos end,
+  -- (proofs, zz_pt4check.lua) the middle of the swinging leaf, or nil while it is shut and fixed
+  leaf = function(team)
+    local d = doors[team]
+    return d and d.joint and d.body and physics.valid(d.body) and physics.position(d.body) or nil
+  end,
   -- the m from its own door a CPU opens it (rival.lua, ally.lua)
   cpuOpenM = function() return K.CPU_OPEN_M end,
   -- Should a CPU at `from` hold back from a step to `to`? Yes while this team's door is swinging (open and not all the
