@@ -10,7 +10,8 @@ ui::section / ui::Section titles, ui::explain, ui::fieldLabel, ui::prop, ui::hea
 labels, and the Editor settings rows. Each name gets the command that opens its panel (view.timeline for
 EditorTimelineUi.cpp; the table below for the rest), so picking a search result opens the panel and ui::reveal
 outlines the control. Only string literals are read: a name built at run time is found by the live part of the search
-(the controls the panels drew this session).
+(the controls the panels drew this session). A panel whose rows come from an engine description (G696: the Zones panel
+draws parts::zoneKind()) gets the described labels and tips from engine/src/EngineKinds.cpp (DESCRIBED below).
 
 The idea is IntelliJ's "Search Everywhere" and VS Code's settings search: one box that finds actions, settings and
 the place they live (https://www.jetbrains.com/help/idea/searching-everywhere.html,
@@ -38,6 +39,10 @@ CALLS = [
     (r"ui::section", 1, 3), (r"ui::Section\s+\w+", 1, 3), (r"ui::explain", 0, 1), (r"ui::fieldLabel", 0, -1),
     (r"ui::prop", 0, 1), (r"ui::heading", 1, -1), (r"ui::tile", 1, 2), (r"ui::button", 1, 2), (r"ui::toggle", 1, 3),
 ]
+# Panels drawing their rows from a kind described in engine/src/EngineKinds.cpp: panel stem -> the kind's function.
+# Each described("name", "Label", type, default, "tip", ...) in that function is a row of the panel.
+DESCRIBED = {"Zones": "zoneKind"}
+KINDS = ROOT / "engine" / "src" / "EngineKinds.cpp"
 SETTINGS_ROW = (r"\brow", 0, 1)  # EditorShellUi.cpp's Editor settings rows
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
@@ -90,6 +95,23 @@ def command_for(stem, commands):
     return guess if guess in commands else ""
 
 
+def described_rows(function):
+    """(label, tip) of every described(...) field in EngineKinds.cpp's `function`, in order."""
+    text = KINDS.read_text(encoding="utf-8")
+    m = re.search(r"const KindDesc& " + re.escape(function) + r"\(\) \{", text)
+    if not m:
+        return []
+    end = text.find("\n}\n", m.end())
+    body = text[m.end():end if end >= 0 else len(text)]
+    out = []
+    for c in re.finditer(r"\bdescribed\s*\(", body):
+        a = args_at(body, c.end() - 1)
+        label = literal(a[1]) if len(a) > 1 else None
+        if label:
+            out.append((label, literal(a[4]) if len(a) > 4 else ""))
+    return out
+
+
 def entries():
     shell = (SRC / "EditorShellUi.cpp").read_text(encoding="utf-8")
     commands = set(re.findall(r'add\("([\w.]+)"', shell))
@@ -117,6 +139,11 @@ def entries():
                 seen.add(key)
                 panel = stem if stem != "Shell" else "Settings"
                 rows.append((name, (tip or "")[:200], panel, cmd))
+        for name, tip in described_rows(DESCRIBED[stem]) if stem in DESCRIBED else []:
+            key = (name.lower(), cmd)
+            if key not in seen:
+                seen.add(key)
+                rows.append((name, (tip or "")[:200], stem, cmd))
     rows.sort(key=lambda r: (r[2], r[0].lower()))
     return rows
 

@@ -13,6 +13,7 @@
 #include "khy/PartSync.h"
 #include "khy/Parts.h"
 #include "khy/ToneMap.h"
+#include "khy/Zones.h"
 
 #include <algorithm>
 #include <gtest/gtest.h>
@@ -560,6 +561,56 @@ TEST(EngineKinds, AMaterialsLookIsDescribedAndAChangeSetsOnlyThatField) {
     EXPECT_FLOAT_EQ(row.speed, 0.01f);
     EXPECT_EQ(khy::editor::fieldProp(k.fields[size_t(k.find("texture"))], "Looks", [] { return khy::editor::PropValue(std::string()); }, {}, "").kind,
               khy::editor::PropKind::Text);
+}
+
+TEST(EngineKinds, AZonesRowsAreDescribedAndFollowItsShape) {
+    using namespace khy::parts;
+    khy::ZoneDesc gate;
+    gate.shape = khy::ZoneDesc::Shape::Box;
+    gate.position = glm::vec3(1.0f, 0.0f, -3.0f);
+    gate.size = glm::vec3(4.0f, 2.0f, 1.0f);
+    gate.yaw = glm::radians(30.0f);
+    gate.who = "player";
+    EXPECT_EQ(std::get<std::string>(zoneValue(gate, "shape")), "box");
+    EXPECT_NEAR(std::get<double>(zoneValue(gate, "turn")), 30.0, 1e-4) << "the panel shows degrees, ZoneDesc keeps radians";
+    EXPECT_EQ(std::get<glm::vec3>(zoneValue(gate, "size")), glm::vec3(4.0f, 2.0f, 1.0f));
+    EXPECT_EQ(std::get<std::string>(zoneValue(gate, "who")), "player");
+    EXPECT_EQ(std::get<std::string>(zoneValue(gate, "enabled")), "") << "not a described field";
+
+    // The rows a shape shows: size and turn for a box, radius for a sphere, radius and height for a capsule.
+    EXPECT_TRUE(zoneUsesField(gate, "size"));
+    EXPECT_TRUE(zoneUsesField(gate, "turn"));
+    EXPECT_FALSE(zoneUsesField(gate, "radius"));
+    EXPECT_TRUE(setZoneValue(gate, "shape", std::string("capsule")));
+    EXPECT_EQ(gate.shape, khy::ZoneDesc::Shape::Capsule);
+    EXPECT_FALSE(zoneUsesField(gate, "size"));
+    EXPECT_TRUE(zoneUsesField(gate, "radius"));
+    EXPECT_TRUE(zoneUsesField(gate, "height"));
+    EXPECT_TRUE(zoneUsesField(gate, "who"));
+    EXPECT_FALSE(zoneUsesField(gate, "colour"));
+    EXPECT_FALSE(setZoneValue(gate, "shape", std::string("cone"))) << "only box, sphere and capsule";
+    EXPECT_EQ(gate.shape, khy::ZoneDesc::Shape::Capsule);
+
+    // A change is kept to the described range and written to the zone itself.
+    EXPECT_TRUE(setZoneValue(gate, "radius", 0.0));
+    EXPECT_FLOAT_EQ(gate.radius, 0.05f) << "kept to 0.05..500";
+    EXPECT_TRUE(setZoneValue(gate, "turn", 90.0));
+    EXPECT_NEAR(gate.yaw, glm::radians(90.0f), 1e-5f);
+    EXPECT_TRUE(setZoneValue(gate, "size", glm::vec3(0.0f, 2.0f, 5000.0f)));
+    EXPECT_EQ(gate.size, glm::vec3(0.05f, 2.0f, 1000.0f));
+    EXPECT_TRUE(setZoneValue(gate, "who", std::string("body agent")));
+    EXPECT_TRUE(khy::zoneAccepts(gate, "agent"));
+    EXPECT_FALSE(khy::zoneAccepts(gate, "player"));
+    EXPECT_FALSE(setZoneValue(gate, "radius", std::string("big"))) << "a word can't be a radius";
+
+    // The panel's rows carry the description's label, unit and step.
+    const KindDesc& k = zoneKind();
+    const FieldDesc& turn = k.fields[size_t(k.find("turn"))];
+    EXPECT_EQ(turn.label, "Turn");
+    EXPECT_EQ(turn.unit, "deg");
+    EXPECT_DOUBLE_EQ(turn.step, 0.5);
+    EXPECT_EQ(k.fields[size_t(k.find("who"))].label, "Counts");
+    EXPECT_EQ(k.fields.front().options, (std::vector<std::string>{ "box", "sphere", "capsule" }));
 }
 
 TEST(EngineKinds, AnInspectorRowIsMadeFromAFieldDescription) {

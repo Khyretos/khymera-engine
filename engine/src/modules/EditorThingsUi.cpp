@@ -5,6 +5,7 @@
 #include "khy/modules/EditorModule.h"
 #include "khy/Text.h"
 
+#include "EditorFieldRow.h"
 #include "EditorWindows.h"
 #include "khy/Application.h"
 #include "khy/DevTools.h"
@@ -80,18 +81,12 @@ bool EditorModule::saveThings(std::string* message) {
     return ok;
 }
 
-namespace {
-
-// One field drawn from its description. Returns true when the value changed this frame.
-bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
-    // Rule 6: the name leads in a column of its own (a third of the width, as ui::beginProps), the value fills the rest.
-    const float fs = gui::fontSize();
-    const float labelW = std::clamp(gui::contentRegionAvail().x * 0.33f, fs * 6.0f, fs * 12.0f);
-    gui::alignTextToFramePadding();
-    gui::textUnformatted(f.name.c_str());
-    gui::sameLine(labelW);
+// A field's value drawn from its description (EditorFieldRow.h: the Zones panel draws its rows with it too).
+bool drawDescribedValue(const FieldDesc& f, Value& v, const std::string& id) {
     const std::string label = "##" + id;
-    const std::string fmtUnit = f.unit.empty() ? "%.3f" : "%.3f " + f.unit;
+    // As many decimals as the drag step moves (a described step of 0.5 deg shows "12.5 deg"); 3 when no step is given.
+    const char* digits = f.step >= 1.0 ? "%.0f" : f.step >= 0.1 ? "%.1f" : f.step >= 0.01 ? "%.2f" : "%.3f";
+    const std::string fmtUnit = f.unit.empty() ? std::string(digits) : std::string(digits) + " " + f.unit;
     bool changed = false;
     const bool ranged = f.max > f.min;
     gui::setNextItemWidth(-FLT_MIN);
@@ -106,7 +101,7 @@ bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
     }
     case FieldType::Int: {
         int n = int(std::get<int64_t>(v));
-        if (gui::dragInt(label.c_str(), &n, 1.0f, ranged ? int(f.min) : 0, ranged ? int(f.max) : 0)) {
+        if (gui::dragInt(label.c_str(), &n, f.step > 0.0 ? float(f.step) : 1.0f, ranged ? int(f.min) : 0, ranged ? int(f.max) : 0)) {
             v = int64_t(n);
             changed = true;
         }
@@ -114,7 +109,7 @@ bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
     }
     case FieldType::Float: {
         float x = float(std::get<double>(v));
-        const float speed = ranged ? float((f.max - f.min) / 400.0) : 0.05f;
+        const float speed = f.step > 0.0 ? float(f.step) : ranged ? float((f.max - f.min) / 400.0) : 0.05f;
         if (gui::dragFloat(label.c_str(), &x, speed, ranged ? float(f.min) : 0.0f, ranged ? float(f.max) : 0.0f, fmtUnit.c_str())) {
             v = double(x);
             changed = true;
@@ -132,7 +127,8 @@ bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
     }
     case FieldType::Vec3: {
         glm::vec3 g = std::get<glm::vec3>(v);
-        if (gui::dragFloat3(label.c_str(), &g.x, ranged ? float((f.max - f.min) / 400.0) : 0.05f, ranged ? float(f.min) : 0.0f, ranged ? float(f.max) : 0.0f, "%.2f")) {
+        const float speed = f.step > 0.0 ? float(f.step) : ranged ? float((f.max - f.min) / 400.0) : 0.05f;
+        if (gui::dragFloat3(label.c_str(), &g.x, speed, ranged ? float(f.min) : 0.0f, ranged ? float(f.max) : 0.0f, "%.2f")) {
             v = g;
             changed = true;
         }
@@ -163,7 +159,15 @@ bool drawField(const FieldDesc& f, Value& v, const std::string& id) {
     return changed;
 }
 
-} // namespace
+bool drawDescribedField(const FieldDesc& f, Value& v, const std::string& id) {
+    // Rule 6: the name leads in a column of its own (a third of the width, as ui::beginProps), the value fills the rest.
+    const float fs = gui::fontSize();
+    const float labelW = std::clamp(gui::contentRegionAvail().x * 0.33f, fs * 6.0f, fs * 12.0f);
+    gui::alignTextToFramePadding();
+    gui::textUnformatted((f.label.empty() ? f.name : f.label).c_str());
+    gui::sameLine(labelW);
+    return drawDescribedValue(f, v, id);
+}
 
 // KHY_EDITOR_THINGS_STEP=demo,next,save: one every 60 frames once the game's scripts are up. `demo` makes a door (transform,
 // zone, state), a lamp (transform, light) and a barrel (transform, model, body) and picks the door.
@@ -317,7 +321,7 @@ void EditorModule::thingsPanel() {
                 for (const FieldDesc& f : k->fields) {
                     Value value = part.values.at(f.name);
                     const std::string fid = part.kind + "." + f.name;
-                    const bool changed = drawField(f, value, fid);
+                    const bool changed = drawDescribedField(f, value, fid);
                     if (gui::isItemActivated()) v.editStart = part.values.at(f.name);
                     if (changed) {
                         store.setField(id, part.kind, f.name, value);
@@ -339,7 +343,7 @@ void EditorModule::thingsPanel() {
                         d.type = std::holds_alternative<bool>(fv) ? FieldType::Bool : std::holds_alternative<std::string>(fv) ? FieldType::String : std::holds_alternative<glm::vec3>(fv) ? FieldType::Vec3 : FieldType::Float;
                         Value value = fv;
                         if (std::holds_alternative<int64_t>(value)) value = double(std::get<int64_t>(value));
-                        if (drawField(d, value, part.kind + "." + fname)) {
+                        if (drawDescribedField(d, value, part.kind + "." + fname)) {
                             store.setField(id, part.kind, fname, value);
                             v.dirty = true;
                         }

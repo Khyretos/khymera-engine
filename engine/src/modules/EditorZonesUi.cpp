@@ -3,12 +3,14 @@
 // keeps its name and the edit is saved by that name in zones.json; a zone made here exists with no script.
 #include "khy/modules/EditorModule.h"
 
+#include "EditorFieldRow.h"
 #include "EditorWindows.h"
 #include "khy/Application.h"
 #include "khy/DevTools.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
 #include "khy/EditorView.h"
+#include "khy/EngineKinds.h"
 #include "khy/Log.h"
 #include "khy/modules/ScriptModule.h"
 
@@ -17,7 +19,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <memory>
 #include <string>
 #include <vector>
@@ -76,8 +77,6 @@ bool EditorModule::saveZones(std::string* message) {
 }
 
 namespace {
-
-const char* kShapes[] = { "box", "sphere", "capsule" };
 
 // A zone's lines in the world: a box's edges, a sphere's three rings, a capsule's rings and sides.
 void zoneLines(const ZoneDesc& z, const std::function<void(const glm::vec3&, const glm::vec3&)>& line) {
@@ -303,45 +302,22 @@ void EditorModule::zonesPanel() {
         ZoneDesc d = *cur;
         bool changed = false;
         ui::heading(tb::RulerMeasure, d.name.empty() ? ("zone #" + std::to_string(v.picked)).c_str() : d.name.c_str());
-        int shape = int(d.shape);
+        // G696: every row comes from the zone's description (parts::zoneKind): its label, tip, range, unit and drag step.
+        const bool mine = scripts->zones().sourceOf(v.picked).empty(); // made here, not by a script
         if (ui::beginProps("##zoneProps")) {
-            ui::prop("Shape", "Box, sphere or an upright capsule.");
-            if (gui::combo("##zshape", &shape, kShapes, 3)) {
-                d.shape = ZoneDesc::Shape(shape);
-                changed = true;
+            for (const parts::FieldDesc& f : parts::zoneKind().fields) {
+                if (!parts::zoneUsesField(d, f.name)) continue;
+                parts::FieldDesc row = f;
+                const bool fixed = f.name == "who" && !mine; // a script's zone keeps the filter its script gives it
+                if (fixed) row.tip = "A script's zone keeps the filter its script gives it.";
+                ui::prop(row.label.c_str(), row.tip.c_str());
+                parts::Value value = parts::zoneValue(d, f.name);
+                gui::beginDisabled(fixed);
+                if (drawDescribedValue(row, value, "z" + f.name)) changed |= parts::setZoneValue(d, f.name, value);
+                gui::endDisabled();
             }
-            ui::prop("Position", "The centre, in metres.");
-            changed |= gui::dragFloat3("##zpos", &d.position.x, 0.05f);
-            if (d.shape == ZoneDesc::Shape::Box) {
-                ui::prop("Size", "Width, height and depth in metres, before the turn.");
-                changed |= gui::dragFloat3("##zsize", &d.size.x, 0.05f, 0.05f, 1000.0f);
-                float deg = d.yaw * 57.29578f;
-                ui::prop("Turn", "Turned about the up axis.");
-                if (gui::dragFloat("##zturn", &deg, 0.5f, -360.0f, 360.0f, "%.1f deg")) {
-                    d.yaw = deg / 57.29578f;
-                    changed = true;
-                }
-            } else {
-                ui::prop("Radius", "In metres.");
-                changed |= gui::dragFloat("##zradius", &d.radius, 0.02f, 0.05f, 500.0f);
-                if (d.shape == ZoneDesc::Shape::Capsule) {
-                    ui::prop("Height", "In metres.");
-                    changed |= gui::dragFloat("##zheight", &d.height, 0.05f, 0.1f, 500.0f);
-                }
-            }
-            char who[96];
-            std::snprintf(who, sizeof who, "%s", d.who.c_str());
-            const bool mine0 = scripts->zones().sourceOf(v.picked).empty();
-            ui::prop("Counts", mine0 ? "Which kinds count: player, body, agent (space separated); empty is all." : "A script's zone keeps the filter its script gives it.");
-            gui::beginDisabled(!mine0);
-            if (gui::inputTextWithHint("##zcounts", "everything", who, sizeof who)) {
-                d.who = who;
-                changed = true;
-            }
-            gui::endDisabled();
             ui::endProps();
         }
-        const bool mine = scripts->zones().sourceOf(v.picked).empty();
         if (changed) {
             d.radius = std::max(d.radius, 0.05f);
             if (scripts->zones().changeZone(v.picked, d)) v.dirty = true;

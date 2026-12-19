@@ -7,6 +7,7 @@
 #include "khy/MaterialLibrary.h"
 #include "khy/ModelAsset.h"
 #include "khy/Mood.h"
+#include "khy/Zones.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -629,6 +630,63 @@ const Binding<MaterialInfo> kMaterial[] = {
 Value materialValue(const MaterialInfo& material, std::string_view field) { return boundValue(kMaterial, material, field); }
 bool setMaterialValue(MaterialInfo& material, std::string_view field, const Value& value) {
     return setBoundValue(materialKind(), kMaterial, material, field, value);
+}
+
+const KindDesc& zoneKind() {
+    static const KindDesc kind = [] {
+        using FT = FieldType;
+        const ZoneDesc d;
+        KindDesc k;
+        k.name = "zone";
+        k.tip = "A trigger area (docs/ZONES.md): tells when something goes in and comes out.";
+        FieldDesc shape = described("shape", "Shape", FT::Enum, std::string(zoneShapeName(d.shape)), "Box, sphere or an upright capsule.");
+        shape.options = { "box", "sphere", "capsule" };
+        k.fields = {
+            shape,
+            described("position", "Position", FT::Vec3, d.position, "The centre, in metres.", 0.0, 0.0, "m", 0.05),
+            described("size", "Size", FT::Vec3, d.size, "Width, height and depth in metres, before the turn.", 0.05, 1000.0, "m", 0.05),
+            described("turn", "Turn", FT::Float, double(d.yaw), "Turned about the up axis.", -360.0, 360.0, "deg", 0.5),
+            described("radius", "Radius", FT::Float, double(d.radius), "In metres.", 0.05, 500.0, "m", 0.02),
+            described("height", "Height", FT::Float, double(d.height), "The whole height, the round ends included, in metres.", 0.1, 500.0, "m", 0.05),
+            described("who", "Counts", FT::String, d.who, "Which kinds count: player, body, agent (space separated); empty is all."),
+        };
+        return k;
+    }();
+    return kind;
+}
+
+Value zoneValue(const ZoneDesc& zone, std::string_view field) {
+    if (field == "shape") return std::string(zoneShapeName(zone.shape));
+    if (field == "position") return zone.position;
+    if (field == "size") return zone.size;
+    if (field == "turn") return double(glm::degrees(zone.yaw));
+    if (field == "radius") return double(zone.radius);
+    if (field == "height") return double(zone.height);
+    if (field == "who") return zone.who;
+    return std::string();
+}
+
+bool setZoneValue(ZoneDesc& zone, std::string_view field, const Value& value) {
+    const KindDesc& k = zoneKind();
+    const int at = k.find(std::string(field));
+    Value v;
+    if (at < 0 || !fitValue(k.fields[size_t(at)], value, v)) return false;
+    if (field == "shape") return zoneShapeFromName(std::get<std::string>(v), zone.shape);
+    if (field == "position") zone.position = std::get<glm::vec3>(v);
+    else if (field == "size") zone.size = std::get<glm::vec3>(v);
+    else if (field == "turn") zone.yaw = glm::radians(num(v));
+    else if (field == "radius") zone.radius = num(v);
+    else if (field == "height") zone.height = num(v);
+    else zone.who = std::get<std::string>(v); // who: the last field described
+    return true;
+}
+
+bool zoneUsesField(const ZoneDesc& zone, std::string_view field) {
+    using S = ZoneDesc::Shape;
+    if (field == "size" || field == "turn") return zone.shape == S::Box;
+    if (field == "radius") return zone.shape != S::Box;
+    if (field == "height") return zone.shape == S::Capsule;
+    return zoneKind().find(std::string(field)) >= 0;
 }
 
 } // namespace khy::parts

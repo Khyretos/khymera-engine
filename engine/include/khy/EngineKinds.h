@@ -22,6 +22,7 @@ struct MaterialInfo;
 struct MaterialLook;
 struct ModelData;
 struct Mood;
+struct ZoneDesc;
 } // namespace khy
 
 namespace khy::parts {
@@ -113,5 +114,15 @@ Value materialLookValue(const MaterialInfo& material, std::string_view field);
 // A look change of `field` to `value` made to fit, for ScriptModule::setMaterialLook (only that field set in `out`).
 // False: no such field, or it can't fit. The texture is taken as given (the caller stores it relative to the game).
 bool materialLookChange(std::string_view field, const Value& value, MaterialLook& out);
+
+// A trigger area (G696; khy/Zones.h, the editor's Zones panel): its shape, centre, size and turn (a box), radius (a sphere
+// or capsule), height (a capsule) and which kinds of things count. The turn is in degrees here; ZoneDesc keeps radians.
+const KindDesc& zoneKind();
+// The zone's value of `field`; an empty string for a name zoneKind() doesn't describe.
+Value zoneValue(const ZoneDesc& zone, std::string_view field);
+// Sets the zone's `field` to `value` made to fit. False: no such field, or it can't fit.
+bool setZoneValue(ZoneDesc& zone, std::string_view field, const Value& value);
+// Does the zone's shape use `field`? Size and turn are a box's, radius a sphere's and a capsule's, height a capsule's.
+bool zoneUsesField(const ZoneDesc& zone, std::string_view field);
 
 } // namespace khy::parts

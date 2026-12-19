@@ -2620,7 +2620,8 @@ Try it: `KHY_EDITOR=1 KHY_EDITOR_CLOTH=blanket KHY_EDITOR_CLOTH_STEP=marks,soft,
 A bottom tab of the **Scene** view: every trigger area (`zone.add`, docs/ZONES.md) live. The list shows each zone's shape,
 the script that made it (or "the editor"), how many things are inside and how many entered. **Draw** puts every zone in the
 scene view as lines (green with something inside, blue empty, the picked one thick and named). Pick a zone to change its
-shape, position, size, radius, height and turn while the game runs; **Box, Sphere, Capsule** add one where the camera looks;
+shape, position, size, radius, height, turn and who counts while the game runs (the rows come from the zone's description,
+`parts::zoneKind()` in docs/PARTS.md, drawn as the Things panel draws a part's fields); **Box, Sphere, Capsule** add one where the camera looks;
 **Save** (Ctrl+S too) writes `zones.json` next to the scripts (zones made here, and places for a script's zones by name).
 `KHY_EDITOR_ZONES=door` and `KHY_EDITOR_ZONES_STEP=add,sphere,capsule,next,move,grow,save` are the picture hooks.
 
