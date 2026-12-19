@@ -10,6 +10,7 @@
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
 #include "khy/Gui.h"
+#include "khy/Isolation.h"
 #include "khy/Log.h"
 #include "khy/Picking.h"
 #include "khy/ProjectHistory.h"
@@ -175,7 +176,7 @@ void EditorModule::townPanel() {
         const std::filesystem::path path = game / v.file;
         std::error_code ec;
         if (std::filesystem::exists(path, ec)) project::snapshots::keep(game, v.file, "before save");
-        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        khy::isolation::ofstream out(path, std::ios::binary | std::ios::trunc); // the guard keeps the editor writing only into the open game
         out << v.doc.dump(2) << "\n";
         if (!out) {
             v.note = "Could not write " + path.string();
