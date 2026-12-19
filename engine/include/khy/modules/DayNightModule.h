@@ -52,6 +52,7 @@ public:
     explicit DayNightModule(const Options& options) : m_options(options), m_haveOptions(true) {}
     // The module's name.
     const char* name() const override { return "DayNight"; }
+    bool drawsOnGlTier() const override { return true; } // only lights the scene; GL has the flat cloud layer (task 205)
     void init(Application& app) override;
     void update(const UpdateContext& ctx) override;
     // The clock, for a game that wants to read or move the hour (clock().hour).

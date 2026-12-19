@@ -56,6 +56,7 @@ public:
     ~ThumbnailModule() override;
 
     const char* name() const override { return "Thumbnails"; }
+    const char* glTierLoss() const override { return "the asset browser's model pictures"; } // drawn offscreen and shown through Vulkan
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void prepass(const PrepassContext& ctx) override;

@@ -67,6 +67,7 @@ public:
     VoiceHudModule() = default;
     explicit VoiceHudModule(const Settings& s) : settings(s) {}
     const char* name() const override { return "VoiceHud"; }
+    bool drawsOnGlTier() const override { return true; } // RmlUi markers and list (task 205)
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;

@@ -2,8 +2,14 @@
 #include "khy/DayNight.h"
 #include "khy/Sky.h"
 #include "khy/modules/DayNightModule.h"
+#include "khy/modules/AssetWarningModule.h"
+#include "khy/modules/ThumbnailModule.h"
+#include "khy/modules/VirtualInputModule.h"
+#include "khy/modules/VoiceHudModule.h"
 
 #include <gtest/gtest.h>
+
+#include <string>
 
 using khy::DayNightModule;
 
@@ -76,4 +82,18 @@ TEST(DayNightModule, KeepMoodIsReadAndWrittenBack) {
     khy::DayNightModule::Options back;
     ASSERT_TRUE(khy::DayNightModule::parseOptions(khy::DayNightModule::optionsJson(o), back));
     EXPECT_EQ(back.keepMood, 1.0f);
+}
+
+// Task 205 point 3: a module that only lights the scene or draws through RmlUi or ImGui runs on the GL tier (the day and
+// night cycle, the missing-assets banner, the on-screen keyboard, the voice markers); one that stays out says what the
+// game goes without, for the log's "GL tier: left out" line.
+TEST(DayNightModule, ItAndTheUiOnlyModulesRunOnTheGlTierAndTheOnesLeftOutSayWhy) {
+    EXPECT_TRUE(DayNightModule().drawsOnGlTier());
+    EXPECT_TRUE(khy::AssetWarningModule().drawsOnGlTier());
+    EXPECT_TRUE(khy::VirtualInputModule().drawsOnGlTier());
+    EXPECT_TRUE(khy::VoiceHudModule().drawsOnGlTier());
+    const khy::ThumbnailModule thumbs;
+    EXPECT_FALSE(thumbs.drawsOnGlTier());
+    EXPECT_NE(std::string(thumbs.glTierLoss()).find("picture"), std::string::npos);
+    EXPECT_STREQ(DayNightModule().glTierLoss(), ""); // the default: nothing more than "needs the Vulkan renderer"
 }

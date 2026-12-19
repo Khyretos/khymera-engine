@@ -919,7 +919,8 @@ public:
     // (about half a second of CPU), so it is ready when the first frame wants them. Lua's
     // sky.cloudVolume(> 0) calls it while the script loads; harmless to call again. Until the
     // noise is ready the flat cloud layer stands in (under KHY_FIXED_DT the first frame waits
-    // for it instead, so pictures repeat).
+    // for it instead, so pictures repeat). On the GL tier, which has no cloud pass, it makes
+    // nothing and says so once (task 205).
     void prepareVolumetricClouds();
     // Whether lit shaders use the probes (false: the sky's ambient, for comparing).
     bool lightProbesShown() const { return m_lightProbesOn; }
@@ -1638,6 +1639,7 @@ private:
 
     std::vector<std::unique_ptr<Module>> m_modules;
     std::vector<std::unique_ptr<Module>> m_glLeftOut; // the GL tier: modules that draw only with Vulkan, never started
+    bool m_glCloudsSaid = false; // the GL tier said once that it has no volumetric clouds (prepareVolumetricClouds)
     std::vector<Module*> m_initOrder; // m_modules reordered so dependencies come first
     std::unordered_map<std::type_index, Module*> m_moduleByType;
 

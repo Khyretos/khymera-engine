@@ -89,6 +89,7 @@ public:
 
     // "Voice".
     const char* name() const override { return "Voice"; }
+    bool drawsOnGlTier() const override { return true; } // sound and the network; its panel is ImGui (task 205)
     // Network (required: sends and receives the voice) and audio (plays the others).
     std::vector<ModuleDependency> dependencies() const override;
     // Makes the Opus encoder, opens the microphone (unless listen-only) and listens for voices on the network.

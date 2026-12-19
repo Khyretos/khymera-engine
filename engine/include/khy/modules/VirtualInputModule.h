@@ -27,6 +27,7 @@ class UiModule;
 class VirtualInputModule : public Module {
 public:
     const char* name() const override { return "VirtualInput"; }
+    bool drawsOnGlTier() const override { return true; } // the keyboard is an RmlUi page (task 205, G872)
     std::vector<ModuleDependency> dependencies() const override;
     void init(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;

@@ -41,6 +41,7 @@ class InGameCodeModule : public Module {
 public:
     // "InGameCode".
     const char* name() const override { return "InGameCode"; }
+    bool drawsOnGlTier() const override { return true; } // an RmlUi page and ImGui (task 205)
     // Made and ended where the graph editor is known (InGameCodeModule.cpp).
     InGameCodeModule();
     // The graph editor's page closes with it.

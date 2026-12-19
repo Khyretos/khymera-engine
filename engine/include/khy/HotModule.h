@@ -131,6 +131,8 @@ public:
     std::vector<ModuleDependency> dependencies() const override;
     // Whether the module inside draws on the GL tier (false when it did not load).
     bool drawsOnGlTier() const override;
+    // What the module inside takes with it when it is left out on the GL tier ("" when it did not load).
+    const char* glTierLoss() const override;
     // Starts the module inside.
     void init(Application& app) override;
     void afterInit(Application& app) override; // passed on to the module inside

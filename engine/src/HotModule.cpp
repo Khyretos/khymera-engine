@@ -263,6 +263,7 @@ bool HotModuleHost::reload(std::string* error) {
 
 std::vector<ModuleDependency> HotModuleHost::dependencies() const { return module() ? module()->dependencies() : std::vector<ModuleDependency>{}; }
 bool HotModuleHost::drawsOnGlTier() const { return module() && module()->drawsOnGlTier(); }
+const char* HotModuleHost::glTierLoss() const { return module() ? module()->glTierLoss() : ""; }
 
 void HotModuleHost::init(Application& app) {
     m_app = &app;

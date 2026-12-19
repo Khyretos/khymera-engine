@@ -233,6 +233,9 @@ public:
     // runs there says so; the others are left out of the game, with a line in
     // the log, because they make Vulkan objects or record Vulkan commands.
     virtual bool drawsOnGlTier() const { return false; }
+    // What a game goes without when this module is left out on the GL tier, said in the log's
+    // "GL tier: left out" line beside its name (task 205; "" says only that it needs Vulkan).
+    virtual const char* glTierLoss() const { return ""; }
     virtual void init(Application& /*app*/) {}
     // Called once after every module's init(), in the same order: work that
     // needs all the other modules ready. ScriptModule runs the game's scripts

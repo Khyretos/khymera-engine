@@ -24,6 +24,7 @@ public:
     ~XrModule() override;
 
     const char* name() const override { return "XR"; }
+    const char* glTierLoss() const override { return "the VR headset: OpenXR takes Vulkan images"; } // never added on GL; said if it were
     void init(Application& app) override;
     void frameStart(const UpdateContext& ctx) override;
     void frameEnd() override;
