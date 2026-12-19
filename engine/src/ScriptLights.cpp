@@ -1,9 +1,19 @@
 #include "khy/ScriptLights.h"
 #include <algorithm>
+#include <string>
 
 namespace khy {
 
 int ScriptLights::add(Lighting& lighting, const std::string& owner, const Desc& desc) {
+    if (!desc.shadows && m_clusterFirst && m_clusterFirst()) {
+        const int slot = addMany(lighting, owner, desc);
+        return slot >= 0 ? slot : addKey(lighting, owner, desc);
+    }
+    const int slot = addKey(lighting, owner, desc);
+    return slot >= 0 ? slot : addMany(lighting, owner, desc);
+}
+
+int ScriptLights::addKey(Lighting& lighting, const std::string& owner, const Desc& desc) {
     // Slot 0 is the sun and 1 the mood's fill light: the mood and the clock set (and switch off) those every frame.
     for (int i = 2; i < Lighting::kMaxLights; ++i) {
         if (lighting.lights[static_cast<size_t>(i)].enabled || std::find_if(m_entries.begin(), m_entries.end(), [slot=i](const Entry& e){ return e.slot == slot; }) != m_entries.end()) continue;
@@ -21,7 +31,11 @@ int ScriptLights::add(Lighting& lighting, const std::string& owner, const Desc& 
         m_entries.push_back({i, owner});
         return i;
     }
-    // The key slots are full: a light without shadows goes to the many lights (ENG-F08), reusing a freed one first.
+    return -1;
+}
+
+int ScriptLights::addMany(Lighting& lighting, const std::string& owner, const Desc& desc) {
+    // The many lights (ENG-F08), reusing a freed one first; a light with shadows needs a key slot.
     if (desc.shadows) return -1;
     size_t many = 0;
     while (many < lighting.manyLights.size() && lighting.manyLights[many].enabled) ++many;

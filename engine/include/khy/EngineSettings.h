@@ -70,6 +70,11 @@ struct EngineSettings {
         // lite shading on and this off the shaders are built without the GGX highlight for point lights (BUILD n115: 4 ms of 65 at night on
         // KD's phone, the picture the same). Needs a restart. On by default; off in the Android and iOS profiles.
         bool lampHighlights = true;
+        // G420 forward+ lamps: a script's lamps without shadows go to the clustered lights (each pixel walks only the lamps that can
+        // reach its cell of the view) instead of the 16 key slots every lit pixel walks. Meant for many street lamps at night on phones.
+        // The lamps then light no ground mist halos (the mist walks the key lights only). Off by default until a phone A/B shows the
+        // gain with the picture the same; Vulkan only (the GL tier has no clusters). Needs a restart (lamps already placed keep their slot).
+        bool clusteredLamps = false;
         // Lean surfaces (G462): the model shader is built without the normal map, the specular anti-aliasing and the metal and roughness
         // texture reads (the material's own numbers stand in): BUILD measured 3% of the GPU time in Kreative Destruction, 4% in Chaos Buddies and
         // 7% in the biomes on the phone, the picture the same at phone size. Stone and cloth lose their fine relief up close. Needs a restart.

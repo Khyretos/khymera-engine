@@ -640,6 +640,11 @@ or behind the surface before the square root and the BRDF. Measured on the RX 90
 light, which is what forward rendering without clusters costs): no lamps
 0.27 ms; 256 lamps 0.52 clustered against 1.16; 1024 lamps 0.75 against
 2.70. Hair, cloth and see-through surfaces take the 16 key lights only.
+G420 (clustered lamps, `graphics.clusteredLamps`, Settings > Graphics "Clustered lamps", `KHY_CLUSTERED_LAMPS=0/1`; off by
+default): a script's lamps without shadows go to the many lights first and take a key slot only when those are full, so a pixel
+walks the lamps its cell lists instead of every key lamp (KD's 16 site lamps at night cost about 8 ms of 65 on the phone in the
+key loop, BUILD n112). Same falloff and BRDF; what changes: hair, cloth and see-through surfaces and the ground mist's lamp halos
+see only key lights, so those lamps leave them. Vulkan only (the GL tier folds the many lights back into the key slots). Restart.
 
 ### 6. Lighting and GI: stable beats noisy
 

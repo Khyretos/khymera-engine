@@ -112,6 +112,13 @@ TEST(EngineSettings, LiteShadingIsOffByDefaultKeptAndLeavesOnlyOffFeaturesOut) {
     EXPECT_EQ(khy::liteShadingBits(s.graphics), withHighlights | 1024u);
     EXPECT_FALSE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.lampHighlights);
     s.graphics.lampHighlights = true;
+    // G420 clustered lamps: off by default, kept by the saved file, and no lite bit of its own.
+    EXPECT_FALSE(s.graphics.clusteredLamps);
+    const uint32_t beforeClustered = khy::liteShadingBits(s.graphics);
+    s.graphics.clusteredLamps = true;
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), beforeClustered);
+    EXPECT_TRUE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.clusteredLamps);
+    s.graphics.clusteredLamps = false;
     // Lean surfaces (G462): bit 2048, on its own (lite shading on or off), off by default, kept by the saved file.
     EXPECT_FALSE(s.graphics.leanShading);
     const uint32_t withoutLean = khy::liteShadingBits(s.graphics);

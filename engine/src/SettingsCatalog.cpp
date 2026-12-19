@@ -269,6 +269,11 @@ std::vector<SettingInfo> build() {
                              KHY_FIELD(graphics.lampHighlights));
     lampRow.vulkanOnly = true;
     lampRow.restart = true;
+    auto& clusterLampRow = b.toggle("graphics.clusteredLamps", "Clustered lamps",
+                                    "Lamps without shadows light only the parts of the view they reach (many street lamps cost less at night). Restart.",
+                                    KHY_FIELD(graphics.clusteredLamps));
+    clusterLampRow.vulkanOnly = true;
+    clusterLampRow.restart = true;
     auto& leanRow = b.toggle("graphics.leanShading", "Lean surfaces",
                              "Leaves out normal maps and shine textures: a few percent less GPU time, flatter detail up close. With flat clouds, a simpler sky. Restart.",
                              KHY_FIELD(graphics.leanShading));

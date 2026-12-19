@@ -36,6 +36,38 @@ TEST(Lights, SixteenSlots) {
     EXPECT_EQ(Light{}.range, 0.0f);
 }
 
+// G420 forward+ lamps: with cluster-first on, a lamp without shadows takes a many-lights slot (16 and up, walked per cell),
+// a lamp with shadows still a key slot; off (or never set), lamps fill the key slots first as before.
+TEST(ScriptLights, ClusterFirstSendsShadowlessLampsToTheManyLights) {
+    khy::ScriptLights::Desc lamp;
+    lamp.range = 6.0f;
+    khy::ScriptLights::Desc shadowed = lamp;
+    shadowed.shadows = true;
+    {
+        khy::Lighting lighting;
+        khy::ScriptLights script;
+        EXPECT_LT(script.add(lighting, "t", lamp), khy::Lighting::kMaxLights) << "unset: a key slot";
+        script.setClusterFirst([] { return false; });
+        EXPECT_LT(script.add(lighting, "t", lamp), khy::Lighting::kMaxLights) << "off: a key slot";
+    }
+    khy::Lighting lighting;
+    khy::ScriptLights script;
+    script.setClusterFirst([] { return true; });
+    const int a = script.add(lighting, "t", lamp);
+    EXPECT_GE(a, khy::Lighting::kMaxLights);
+    ASSERT_EQ(lighting.manyLights.size(), 1u);
+    EXPECT_TRUE(lighting.manyLights[0].enabled);
+    EXPECT_FLOAT_EQ(lighting.manyLights[0].range, 6.0f);
+    const int s = script.add(lighting, "t", shadowed);
+    EXPECT_GE(s, 2);
+    EXPECT_LT(s, khy::Lighting::kMaxLights) << "shadows need a key slot";
+    EXPECT_TRUE(lighting.lights[static_cast<size_t>(s)].castsShadows);
+    // A freed many slot is taken again.
+    script.remove(lighting, a);
+    EXPECT_EQ(script.add(lighting, "t", lamp), a);
+    EXPECT_EQ(script.count("t"), 2u);
+}
+
 TEST(Lights, WithoutAManyLightsPassTheNearestTakeTheKeySlots) {
     khy::Lighting lighting;
     khy::ScriptLights script;

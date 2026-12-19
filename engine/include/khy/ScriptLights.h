@@ -3,7 +3,9 @@
 #include "khy/Application.h"
 
 #include <cstddef>
+#include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace khy {
@@ -34,6 +36,11 @@ public:
     void clear(Lighting& lighting);
     // Returns the number of lights currently owned by the specified owner.
     size_t count(const std::string& owner) const;
+    // G420 (forward+ lamps): when this says true, a light without shadows goes to the clustered many lights first
+    // (Lighting::manyLights, ENG-F08: each pixel walks only the lights its cell lists) and takes a key slot only when
+    // those are full, instead of the other way round. Key slots are walked by every lit pixel. Unset or false: key first.
+    // ScriptModule sets it from graphics.clusteredLamps (and KHY_CLUSTERED_LAMPS); never on the GL tier (no clusters).
+    void setClusterFirst(std::function<bool()> wanted) { m_clusterFirst = std::move(wanted); }
 
 private:
     struct Entry {
@@ -41,6 +48,9 @@ private:
         std::string owner;
     };
     std::vector<Entry> m_entries;
+    std::function<bool()> m_clusterFirst;
+    int addKey(Lighting& lighting, const std::string& owner, const Desc& desc);  // a key slot, or -1
+    int addMany(Lighting& lighting, const std::string& owner, const Desc& desc); // a many-lights slot (no shadows), or -1
 };
 
 } // namespace khy
