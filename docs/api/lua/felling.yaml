@@ -1,0 +1,52 @@
+table: felling
+module: ScriptModule
+tip: Trees cut where an axe hits them, that fall on the wood left, as the same model.
+doc: |
+  A placed tree model becomes a tree that can be felled (khy/FellingWorld.h, task 180). Each chop cuts a notch where it
+  lands, as deep as its energy over the wood's toughness takes (only the part of the swing across the grain cuts); the
+  notch stays at the height of the first chop. From the first chop the tree is drawn as its own model cut in two: a
+  stump below the notch's floor and a top with the notch's wedges cut out, faces of fresh wood on the cuts. Once the
+  wood left can't hold the tree's weight (its fibres' strength against the weight's turn), the top tips over on a
+  hinge at that wood, towards where the weight is, until the hinge tears and it falls free; the TreeFall hook says so.
+  Each piece is named by its volume from assets/materials/wood.pieces.json (the game's materials/ folder first): log,
+  block, plank, splinter or debris. The tree's own collider, if the game gave it one, is the game's to remove.
+page: docs/BREAKABLES.md
+functions:
+- name: tree
+  tip: Makes a placed model a tree that can be felled; its id, or nil when it is no placed model.
+  doc: Its trunk is fitted to the model (a Synty tree's trunk part, or the whole model), with its crown's weight on it.
+  params:
+  - {name: inst, type: InstanceId, doc: "A placed model (models.spawn)"}
+  returns:
+  - {name: id, type: "integer|nil", doc: "The tree, or nil"}
+  example: local tree = felling.tree(oak)
+- name: of
+  tip: The tree a model is (the tree, or its stump or top once cut); nil when none.
+  doc: For a hit on whatever was struck (a ray's model) to find the tree to chop.
+  params:
+  - {name: inst, type: InstanceId, doc: "A model"}
+  returns:
+  - {name: id, type: "integer|nil", doc: "The tree, or nil"}
+  example: local tree = felling.of(hit.model)
+- name: chop
+  tip: A blade moving along dir hits the tree at pos with energy joules; returns what it cut.
+  doc: |
+    A chop more than the notch's reach above or below it (the larger of 12 cm and the trunk's radius) doesn't cut;
+    neither does one under 2 cm up or over 60% of the tree's height. A 60 J swing takes about 25 cm^2 of the trunk's
+    cross-section across the grain; a 30 cm trunk falls after about 25 such chops from one side.
+  params:
+  - {name: id, type: integer, doc: "The tree"}
+  - {name: pos, type: Vec, doc: "Where the blade hit (world)"}
+  - {name: dir, type: Vec, doc: "The way the blade was moving"}
+  - {name: energy, type: number, doc: "J the swing brought"}
+  returns:
+  - {name: r, type: table, doc: "{cut, removed (m^2), depth (m, that side's cut), share (of the cross-section left), falls}"}
+  example: local r = felling.chop(tree, hit.pos, swing, 60)
+- name: get
+  tip: "A tree's state: standing or falling, its notch, what holds it and its pieces' classes."
+  doc: hold_moment against weight_moment says how close it is to going (N m); top and stump are the cut pieces' models.
+  params:
+  - {name: id, type: integer, doc: "The tree"}
+  returns:
+  - {name: t, type: "table|nil", doc: "{standing, notched, chops, cut_height, share, weight_moment, hold_moment, height, width, mass, fallen, tipped, hinged, stump_class, top_class, stump_volume, top_volume, top, stump}"}
+  example: local t = felling.get(tree)

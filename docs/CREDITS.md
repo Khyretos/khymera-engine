@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**294 files cited, 5 still to trace** (the list is in
+**295 files cited, 5 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -3941,6 +3941,15 @@ Karis's EnvBRDFApprox (2014): the environment BRDF without a lookup texture.
 How far each joint bends back past straight (hyperextension), kept under a person's: the American Academy of
 Orthopaedic Surgeons' average ranges give about 45 at the finger knuckle, 0 in the middle, 10 at the tip; the thumb's
 tip about 20 (AAOS, "Joint Motion: Method of Measuring and Recording", 1965). A little under, so it never looks forced.
+```
+
+## `engine/src/Felling.cpp`
+
+```text
+Tree felling (khy/Felling.h, task 180 step 1).
+Learned from, written anew (nothing copied):
+- Sutherland, Hodgman 1974, "Reentrant polygon clipping" (Communications of the ACM 17(1)): the model's triangles and
+  the faces of fresh wood clipped to one plane at a time.
 ```
 
 ## `engine/src/FloatingBodies.cpp`

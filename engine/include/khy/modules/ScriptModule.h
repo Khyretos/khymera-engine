@@ -100,6 +100,7 @@ class ScriptSight;
 class ScriptSurf;
 struct SurfSpray;
 class ScriptBreakables;
+class FellingWorld;
 class ScriptTwoD;
 class ParticleEffects;
 class ParticleLibrary;
@@ -1535,6 +1536,7 @@ private:
     std::unordered_set<std::string> m_piecePicturesQueued; // stored picture names queuePiecePictures sent already
     size_t m_piecePicturesFrom = 0;                        // the breakables it has looked at (ScriptBreakables::itemCount)
     std::unique_ptr<ScriptBreakables> m_rigidBreakables; // breakable.* on Jolt (no FEMFX in the build or game)
+    std::unique_ptr<FellingWorld> m_felling;             // felling.* (task 180): trees cut where an axe hits them
     std::unique_ptr<ScriptTwoD> m_twod;       // twod.* (ENG-F19)
     std::unique_ptr<ScriptClock> m_clock;     // clock.*
     float m_clockSyncIn = 0.0f;               // a host's next clock sync (ENG-F82)

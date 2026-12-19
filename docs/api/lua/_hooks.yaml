@@ -54,6 +54,13 @@
   args:
     - {name: id, type: Handle, doc: "The fastener"}
     - {name: f, type: table, doc: "{kind, pos, axis, pull, load, strength, shear, holding, into_world}"}
+- name: TreeFall
+  side: both
+  tip: A tree being felled (felling.chop) started to fall.
+  doc: "felling.*: t is as felling.get gives it (top_class \"log\", stump_class, volumes). Take away the tree's own collider, play the crack."
+  args:
+    - {name: id, type: Handle, doc: "The tree"}
+    - {name: t, type: table, doc: "{standing, chops, cut_height, top_class, stump_class, top_volume, stump_volume, top, stump, ...}"}
 - name: JointLetGo
   side: both
   tip: A joint (nail, screw, plaster, glue...) let go of two parts of a structure.

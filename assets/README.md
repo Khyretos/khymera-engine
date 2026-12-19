@@ -15,6 +15,7 @@ Run `khy_assets` to see what the engine found and what each game needs.
 | `moods/` | Mood files: sky, sun, fog, look | Yes |
 | `branding/` | Logos, app icon, banner | Yes |
 | `textures/` | Test images | Yes |
+| `materials/` | Material data: `wood.pieces.json` (how trees fell, what cut pieces are called; khy/Felling.h) | Yes |
 
 ## Branding — `assets/branding/`
 

@@ -1,0 +1,17 @@
+{
+  "_doc": "How wood fells and what its pieces are called (khy/Felling.h, task 180). A game's own materials/wood.pieces.json wins. A piece is the first class it fits, biggest first; one that fits none is the last.",
+  "felling": {
+    "toughness": 24000,
+    "strength": 40000000,
+    "density": 600,
+    "crownShare": 0.3,
+    "hingeSnap": 40
+  },
+  "classes": [
+    { "name": "log", "minVolume": 0.05, "minLength": 1.0 },
+    { "name": "block", "minVolume": 0.008, "minSide": 0.08 },
+    { "name": "plank", "minVolume": 0.002, "maxThinness": 0.25 },
+    { "name": "splinter", "minVolume": 0.0001 },
+    { "name": "debris", "minVolume": 0 }
+  ]
+}

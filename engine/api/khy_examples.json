@@ -6,7 +6,7 @@
   "functions_shown": 276,
   "functions": 1311,
   "tables_shown": 62,
-  "tables": 110
+  "tables": 111
  },
  "chapters": [
   {
@@ -2733,6 +2733,7 @@
    "example:cookbook/recipes/talking_head"
   ],
   "fastener": [],
+  "felling": [],
   "fsm": [
    "example:cookbook/recipes/guard_states"
   ],
@@ -4448,6 +4449,7 @@
   "door",
   "dormancy",
   "fastener",
+  "felling",
   "gen",
   "graph",
   "hearing",

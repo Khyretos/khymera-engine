@@ -766,6 +766,36 @@ and Unity's MaterialPropertyBlock,
 <https://docs.unity3d.com/ScriptReference/MaterialPropertyBlock.html>, change
 one object without a new material).
 
+## Tree felling: a notch, a hinge and the same model (task 180, khy/Felling.h)
+
+A tree falls the way a woodcutter fells it: chops cut a notch on one side,
+and once the wood left can no longer hold the tree's weight it tips over on
+that wood, as on a hinge, away from the notch's deepest side or the way it
+leans. `khy::fitTrunk` measures the trunk from the tree's own model (its
+radius every 25 cm up the trunk's points, the crown's weight and lean), so
+no tree needs setting up. Each chop takes `energy x across / toughness`
+square metres from the cross-section (`across` = how square the blade met
+the trunk: a cut along the grain takes nothing). After every chop the
+section left is sampled: its strength (`strength x I / c`, the bending of
+the wood left) against the weight's moment about it (`mass x g x lean`).
+
+When it goes, `khy::cutTree` cuts the same model's triangles at the notch:
+a stump below, a top above with the notch's wedges taken out, each closed
+with a face of fresh wood. `khy::FellingWorld` draws them in the tree's
+place, makes the stump a static body and the top a falling one on a hinge
+at the wood's front edge; past `hingeSnap` degrees the hinge tears and the
+top falls free. Each piece is named by `wood.pieces.json`'s classes (log,
+block, plank, splinter, debris by volume and size: the game's own
+`materials/wood.pieces.json` wins over `assets/materials/`).
+
+Lua: `felling.tree(model)`, `felling.chop(id, pos, dir, joules)`,
+`felling.get(id)` and the `TreeFall(id, tree)` hook. Defaults:
+toughness 24 kJ per square metre cut, strength 40 MPa (softwood bending
+strength), density 600 kg/m^3. The tree's own collider, if its game made
+one, stays the game's: remove it in `TreeFall`. Step 1 cuts one notch per
+tree; bucking the fallen log into pieces and splitting are later steps.
+Tests: tests/test_felling.cpp.
+
 ## A baked wreck: break it once, load it asleep (G331, khy/BreakableBake.h)
 
 A level that starts broken (KD's house after the meteorite) used to break it at every start: the meteorite,
