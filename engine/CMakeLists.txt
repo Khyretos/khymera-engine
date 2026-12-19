@@ -333,6 +333,7 @@ set(ENGINE_SOURCES
     src/net/WebSocket.cpp
     src/net/Matchmaking.cpp
     src/net/SyncedTables.cpp
+    src/net/Storm.cpp
     src/server/ServerConfig.cpp
     src/server/ServerFiles.cpp
     src/server/ServerAccess.cpp

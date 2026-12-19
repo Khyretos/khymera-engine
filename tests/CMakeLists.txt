@@ -392,6 +392,7 @@ add_executable(khy_tests
     test_online_replay.cpp
     test_matchmaking.cpp
     test_synced_tables.cpp
+    test_storm.cpp # row 80: storm test bots, tick meter, junk datagrams
     test_voice.cpp
     test_storage.cpp
     test_save_slots.cpp

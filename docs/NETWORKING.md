@@ -690,6 +690,65 @@ simulated network with lag, jitter and loss a Locomotion player vaults
 the same on both sides, a client with a wall missing from its level is
 stopped by the host's, and a cheat's fast clock buys nothing.
 
+## Storm test (row 80)
+
+How many players can a machine carry, and does a server stay in its tick
+budget while somebody throws junk at it? `tools/khy_storm` answers with
+three programs in one, run on separate machines or terminals:
+
+```bash
+# the machine under test: 4 game servers on UDP 27960-27963, 250 players each
+./tools/khy_storm serve --servers 4 --players 250 --seconds 600 --report serve.jsonl --label 1k
+# another machine: 1000 bots, 100 joining per second, spread over the 4 ports
+./tools/khy_storm bots --to game.example.org --servers 4 --count 1000 --join-rate 100 --threads 8 --seconds 600 --report bots.jsonl --label 1k
+# a third (optional): bad traffic at the same time
+./tools/khy_storm bad --to game.example.org --servers 4 --flood 50 --junk 500 --badmsg 20 --slow 50 --seconds 600 --report bad.jsonl
+```
+
+- **serve** hosts DedicatedServers (what `khy_server` runs) on consecutive
+  ports, each on its own thread, and every `--window` seconds (5) prints
+  each one's milliseconds per tick: average, p50, p99, longest, and how
+  many ticks went over the budget (1000 / `--tick`, 16.7 ms at 60 Hz),
+  with its players, bad packets and corrections.
+- **bots** are headless players, encrypted like real ones
+  (SecureTransport over ENet, one socket each). Each walks out from a
+  home point and back at its own pace, stands or emotes now and then,
+  jumps every few seconds, and reports an animation state (idle, walk,
+  run, jump, emote) with `--extra` bytes per state standing in for
+  animation layers. Every motion follows from the bot's seed, so a run
+  repeats exactly, and stays inside the server's movement limits: a
+  correction in the server's report means a real problem. Reported:
+  players in, joining, refused, dropped, bytes per player per second up
+  and down, round trip, loss, and how many others a bot is shown.
+- **bad** sends: `--flood` connections a second that finish ENet's
+  handshake and then say nothing (the server drops each at its hello
+  timeout, 5 s); `--junk` raw datagrams a second that aren't ENet at all,
+  their first byte walking through every value; `--badmsg` connections
+  that finish the encryption handshake and then send garbage messages
+  (the game's parser sees them; the server kicks each after
+  `maxBadPackets`, and it comes straight back); `--slow` real players
+  that read their socket only every `--slow-every` seconds (3).
+
+Every option can also be set as `KHY_STORM_<OPTION>` (`--join-rate` is
+`KHY_STORM_JOIN_RATE`); a flag wins. `--report` appends one JSON object
+a line, with `kind` `server`, `bots` or `bad` and the `--label`. Reports
+carry no addresses, so they can be posted as they are.
+
+Limits to know: a server takes at most 254 players (player ids are one
+byte), so 1,000 players are 4 servers, 10,000 are 40; one server for
+everyone waits for the grid (row 81). Each bot needs a socket and a file
+descriptor: the tool raises its soft limit to the hard one and prints
+it; raise the hard one (`ulimit -Hn`) for big rungs. Bots on one machine
+share its CPU: past a few thousand, spread them over machines (each with
+its own `--seed`) and add the reports up.
+
+The ladder (1k, 5k, 10k, 50k players) runs one rung at a time on a PC;
+the numbers go into a table here once measured.
+Tests: `tests/test_storm.cpp` (bots repeat exactly, never pass run pace
+or leave their area, play every state; the tick meter; junk covers
+every first byte; JSON lines; twelve bots on a real DedicatedServer over
+the loopback network are never corrected and all see each other).
+
 ## Rollback
 
 Fighting games (GGPO, Skullgirls, Street Fighter 6) do not wait for the other
