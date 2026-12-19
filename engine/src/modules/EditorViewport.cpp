@@ -20,6 +20,8 @@
 #include "khy/modules/RigidBodyModule.h"
 #include "khy/modules/DebugDrawModule.h"
 #include "khy/modules/ScriptModule.h"
+#include "khy/modules/UiModule.h"
+#include "khy/ui/Element.h"
 
 #include <unordered_set>
 #include <unordered_map>
@@ -32,6 +34,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <limits>
 #include <string>
 #include <vector>
@@ -933,12 +936,72 @@ void EditorModule::sceneToolbar() {
 
 // ---------------------------------------------------------------- drawing
 
+namespace {
+
+// A colour property's text that draws nothing: none, transparent, or its last number (the alpha) 0 ("0, 0, 0, 0",
+// "rgba(0, 0, 0, 0)").
+bool clearColour(const std::string& c) {
+    if (c.empty() || c == "none" || c == "transparent") return true;
+    const size_t comma = c.rfind(',');
+    if (comma == std::string::npos) return false;
+    return std::strtof(c.c_str() + comma + 1, nullptr) <= 0.0f;
+}
+
+// Whether a game's UI element puts anything on the screen itself: text, a picture, a bar, a field or button, or a
+// box with a background colour or decorator. A plain layout box (a full-screen body, a row) draws nothing.
+bool drawsSomething(const ui::Element& e) {
+    const std::string tag = e.tag();
+    if (tag == "img" || tag == "progress" || tag == "input" || tag == "button" || tag == "select" || tag == "textarea") return true;
+    for (size_t i = 0; i < e.childCount(); ++i) {
+        const ui::Element c = e.child(i);
+        if (c.tag() == "#text" && c.text().find_first_not_of(" \t\r\n") != std::string::npos) return true;
+    }
+    if (!clearColour(e.property("background-color"))) return true;
+    const std::string decorator = e.property("decorator");
+    return !decorator.empty() && decorator != "none";
+}
+
+void hudBoxesIn(const ui::Element& e, const UiModule& game, const glm::vec4& rect, std::vector<glm::vec4>& out, int depth) {
+    if (depth > 48 || !e || !e.visible() || e.tag() == "#text") return;
+    const ui::Box b = e.box();
+    if (b.width > 0.0f && b.height > 0.0f && drawsSomething(e)) {
+        const float perPoint = game.pixelsPerPoint() > 0.0f ? game.pixelsPerPoint() : 1.0f;
+        const glm::vec2 at = game.fromContext(b.at()), size = b.size() / perPoint;
+        // A backdrop over half the view or more (a dimmed menu, a vignette) is not HUD the cube can step around.
+        if (size.x * size.y < rect.z * rect.w * 0.5f) out.emplace_back(at.x, at.y, size.x, size.y);
+    }
+    for (size_t i = 0; i < e.childCount(); ++i) hudBoxesIn(e.child(i), game, rect, out, depth + 1);
+}
+
+} // namespace
+
+const std::vector<glm::vec4>& EditorModule::gameHudBoxes(const glm::vec4& rect) {
+    const float now = float(gui::time());
+    if (m_cubeHudAt >= 0.0f && now >= m_cubeHudAt && now - m_cubeHudAt < 0.25f) return m_cubeHud;
+    m_cubeHudAt = now;
+    m_cubeHud.clear();
+    const UiModule* game = m_app ? m_app->getModule<UiModule>() : nullptr;
+    if (!game || !game->running() || game->hidden()) return m_cubeHud;
+    for (const ui::Document& d : game->documents())
+        if (d.visible()) hudBoxesIn(d.root(), *game, rect, m_cubeHud, 0);
+    return m_cubeHud;
+}
+
 bool EditorModule::viewCubeOverlay(gui::DrawList dl, const glm::mat4& view, const glm::vec4& rect) {
     if (m_gameInput) return false; // playing: the view is the game's
     const float fs = gui::fontSize();
-    const float reach = fs * 2.4f, ball = fs * 0.62f, margin = fs * 0.7f;
+    const float reach = fs * 2.4f, ball = fs * 0.62f, margin = fs * 0.4f;
     if (rect.z < (reach + ball) * 6.0f || rect.w < (reach + ball) * 4.0f) return false; // a small view keeps its corner
-    const glm::vec2 centre(rect.x + rect.z - reach - ball - margin, rect.y + reach + ball + margin);
+    // G704 (Windows list E on 49e3e11e1: faint was not enough, it still lay over rollback_fight's Bot health bar and
+    // duel's "Red" card): the cube with its Perspective / Views buttons goes to a corner where the game's own HUD isn't.
+    const float disc = reach + ball + fs * 0.3f;
+    const float buttonW = std::max(gui::calcTextSize("Perspective").x, gui::calcTextSize("Views: on").x) + fs * 0.8f;
+    const float buttonH = gui::calcTextSize("Views").y + fs * 0.3f;
+    const glm::vec2 footprint(std::max(disc * 2.0f, buttonW), disc + reach + ball + fs * 0.5f + buttonH * 2.0f + fs * 0.3f);
+    const int corner = editor::viewCubeCorner(rect, footprint, margin, gameHudBoxes(rect), m_cubeCorner);
+    if (corner >= 0) m_cubeCorner = corner;
+    const glm::vec4 place = editor::viewCubeBox(rect, footprint, margin, corner >= 0 ? corner : 0);
+    const glm::vec2 centre(place.x + place.z * 0.5f, place.y + disc);
     struct Side {
         glm::vec3 axis;
         const char* label; // the + balls carry their letter
@@ -966,9 +1029,11 @@ bool EditorModule::viewCubeOverlay(gui::DrawList dl, const glm::mat4& view, cons
     std::sort(balls, balls + 6, [](const Ball& a, const Ball& b) { return a.depth < b.depth; });
     const glm::vec2 mouse = gui::mousePos();
     // G704 (row 158 audit: the cube and its Perspective / Views buttons covered the game's own top-right HUD: tab rows,
-    // a bot's health bar): faint, and the two buttons left out unless on, until the mouse comes near the corner.
+    // a bot's health bar): faint, and the two buttons left out unless on, until the mouse comes near the corner. When
+    // the HUD fills every corner the cube is not drawn at all until then (top right).
     const float near = reach + ball + fs * 6.0f;
     const bool quiet = glm::length(mouse - centre) > near;
+    if (corner < 0 && quiet) return false;
     const float k = quiet ? 0.3f : 1.0f;
     auto col = [k](ui::Colour c, float a = 1.0f) { return ui::colour(c, a * k); };
     const bool overDisc = glm::length(mouse - centre) <= reach + ball + fs * 0.3f;

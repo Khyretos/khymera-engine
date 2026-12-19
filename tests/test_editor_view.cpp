@@ -317,3 +317,31 @@ TEST(EditorProps, SectionsKeepOrderAndApplyClampsThroughTheSetter) {
     EXPECT_TRUE(editor::apply(p, PropValue(3.0f)));
     EXPECT_FLOAT_EQ(stored, 1.0f);
 }
+
+TEST(EditorView, TheViewCubeGoesToACornerTheGamesHudLeavesClear) {
+    using khy::editor::viewCubeBox;
+    using khy::editor::viewCubeCorner;
+    const glm::vec4 view(100.0f, 50.0f, 1000.0f, 600.0f); // x, y, width, height
+    const glm::vec2 cube(110.0f, 150.0f);
+    // Nothing of the game's: top right, as before.
+    EXPECT_EQ(viewCubeCorner(view, cube, 8.0f, {}), 0);
+    const glm::vec4 topRight = viewCubeBox(view, cube, 8.0f, 0);
+    EXPECT_FLOAT_EQ(topRight.x, 100.0f + 1000.0f - 8.0f - 110.0f);
+    EXPECT_FLOAT_EQ(topRight.y, 58.0f);
+    // rollback_fight on 49e3e11e1: the bot's health bar runs into the top right corner -> the cube leaves it.
+    const std::vector<glm::vec4> botBar = { { 700.0f, 70.0f, 390.0f, 40.0f } };
+    EXPECT_EQ(viewCubeCorner(view, cube, 8.0f, botBar), 1);
+    // duel: a card in each top corner -> bottom right.
+    const std::vector<glm::vec4> cards = { { 120.0f, 60.0f, 400.0f, 100.0f }, { 680.0f, 60.0f, 400.0f, 100.0f } };
+    EXPECT_EQ(viewCubeCorner(view, cube, 8.0f, cards), 2);
+    const glm::vec4 bottomRight = viewCubeBox(view, cube, 8.0f, 2);
+    EXPECT_FLOAT_EQ(bottomRight.y + bottomRight.w, 50.0f + 600.0f - 8.0f);
+    // A corner it is in stays while it is clear, even when an earlier one clears up.
+    EXPECT_EQ(viewCubeCorner(view, cube, 8.0f, {}, 3), 3);
+    // HUD in every corner: none.
+    const std::vector<glm::vec4> everywhere = { { 100.0f, 50.0f, 1000.0f, 170.0f }, { 100.0f, 480.0f, 1000.0f, 170.0f } };
+    EXPECT_EQ(viewCubeCorner(view, cube, 8.0f, everywhere), -1);
+    // Touching edges is not covering: a bar that ends where the cube starts leaves it be.
+    const std::vector<glm::vec4> beside = { { 100.0f, 50.0f, topRight.x - 100.0f, 200.0f } };
+    EXPECT_EQ(viewCubeCorner(view, cube, 8.0f, beside), 0);
+}

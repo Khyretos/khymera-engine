@@ -662,6 +662,9 @@ private:
     // The view cube (Kees 9 Dec 21:43): the world's axes in the scene view's top-right corner; a click on one looks from
     // that side (front, back, left, right, top, bottom) in a flat, near-orthographic view. True: it took the click.
     bool viewCubeOverlay(gui::DrawList dl, const glm::mat4& view, const glm::vec4& rect);
+    // G704: the boxes the game's own HUD draws inside `rect` (window points; text, pictures, bars, fields, boxes with
+    // a background), read again every quarter second. Empty while the game UI is hidden or there is none.
+    const std::vector<glm::vec4>& gameHudBoxes(const glm::vec4& rect);
     void loadClipEdits();
     // The project's clip edits as the game plays them (read on first use); null when there are none.
     std::shared_ptr<const AnimEdits> liveClipEdits();
@@ -1685,6 +1688,9 @@ private:
     bool m_freeCam = false, m_flying = false, m_panning = false;
     editor::FlyCamera m_fly;
     bool m_flatView = false;               // the view cube's flat view: a long lens from far back (turning with the mouse ends it)
+    std::vector<glm::vec4> m_cubeHud;      // G704: the game's HUD boxes the view cube keeps clear of (gameHudBoxes)
+    float m_cubeHudAt = -1.0f;             // when they were read (gui::time)
+    int m_cubeCorner = 0;                  // the corner the cube is in: 0 top right, 1 top left, 2 bottom right, 3 bottom left
     static constexpr float kFlatFov = 6.0f; // its field of view, degrees
     // Multi-view (Kees 2026-12-09 21:43: "the multi-view from the top, the side"): three flat panes down the scene view's
     // left edge, top / front / side of what the main view looks at, drawn as extra views (Application::views()).

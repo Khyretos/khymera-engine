@@ -97,4 +97,12 @@ glm::vec3 boxCorner(const glm::vec3& lo, const glm::vec3& hi, int index);
 // 10 m from 50 m up, 100 m from 500 m (so the lines never crowd together).
 float gridStep(float heightAbove);
 
+// G704: the corner of the scene view the view cube goes in, so it covers none of the game's own HUD. `rect` is the
+// view (x, y, width, height), `size` what the cube takes with its buttons, `hud` the boxes the game draws (x, y,
+// width, height, the same space). Corners: 0 top right, 1 top left, 2 bottom right, 3 bottom left, `margin` in from
+// the edges; `keep` is tried first so the cube doesn't hop while its corner stays clear. -1: every corner covers HUD.
+int viewCubeCorner(const glm::vec4& rect, const glm::vec2& size, float margin, const std::vector<glm::vec4>& hud, int keep = 0);
+// The box (x, y, width, height) the cube takes in that corner.
+glm::vec4 viewCubeBox(const glm::vec4& rect, const glm::vec2& size, float margin, int corner);
+
 } // namespace khy::editor

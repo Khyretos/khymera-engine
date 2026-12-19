@@ -225,4 +225,24 @@ float gridStep(float heightAbove) {
     return step;
 }
 
+glm::vec4 viewCubeBox(const glm::vec4& rect, const glm::vec2& size, float margin, int corner) {
+    const bool left = corner == 1 || corner == 3, bottom = corner == 2 || corner == 3;
+    const float x = left ? rect.x + margin : rect.x + rect.z - margin - size.x;
+    const float y = bottom ? rect.y + rect.w - margin - size.y : rect.y + margin;
+    return { x, y, size.x, size.y };
+}
+
+int viewCubeCorner(const glm::vec4& rect, const glm::vec2& size, float margin, const std::vector<glm::vec4>& hud, int keep) {
+    auto clear = [&](int corner) {
+        const glm::vec4 b = viewCubeBox(rect, size, margin, corner);
+        for (const glm::vec4& h : hud)
+            if (h.x < b.x + b.z && b.x < h.x + h.z && h.y < b.y + b.w && b.y < h.y + h.w) return false;
+        return true;
+    };
+    if (keep >= 0 && keep < 4 && clear(keep)) return keep;
+    for (int corner = 0; corner < 4; ++corner)
+        if (corner != keep && clear(corner)) return corner;
+    return -1;
+}
+
 } // namespace khy::editor

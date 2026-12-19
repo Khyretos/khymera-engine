@@ -444,7 +444,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (134)
+### editor (135)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -549,6 +549,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The Animation Studio library is a tree: folders, arrows and icons](editor/the-studio-library-is-a-tree.md) | fix | rule | Kees, 4 Dec: the Animation Studio library just expands on a click, with no tree, no arrow and no icons. |
 | [The UI tab's page stays in front of the panels docked in the middle](editor/the-ui-page-stays-in-front.md) | fix | G289 | A cloud picture of the UI tab showed the Problems panel (docked in the middle, it comes forward on a warning) drawn over the UI page, see-through, with the page's layers and frame under it. |
 | [G760 again: the UI origin stayed at y 214 while the UI tab's frame sat at 370](editor/the-ui-tab-sets-the-game-area-it-draws.md) | fix | G760 | BUILD g43 on b302d76a4, with the same-frame follow fix in: after Ctrl+J closed the bottom panel, the UI tab's frame moved to y 370 but the trace's UI origin stayed at 214 for the whole time the panel was closed. |
+| [A faint view cube still covered the game's HUD: it moves to a corner the HUD leaves clear](editor/the-view-cube-moves-off-the-games-hud.md) | fix | G704 | The view cube was made faint (30%) away from the mouse, but on 49e3e11e1 it still lay over rollback_fight's Bot health bar and duel's Red card name. Faint over HUD is still over HUD. |
 | [A narrow panel's tooltip reached past the panel's left side](editor/tooltips-stay-over-their-panel.md) | fix | G618 | Inspector > The game > Vendor upscalers: the header's help wrapped at 32 font sizes, wider than the Inspector docked at the screen's right edge, so ImGui pushed it left and it hung over the Performance panel. |
 | [The scene tree shows where the picked thing is, in groups](editor/tree-shows-where-it-is.md) | fix | 158 | Picking something in the scene view left the tree where it was (Kees had to search a long list); there were no groups to file things in; icons overlapped the collapse arrows, the cube icon lost its left side and long names ran under the eye button. |
 | [The UI view's screen frame showed no game and no pages: painted over and hidden](editor/ui-view-frame-was-painted-over.md) | fix | G289 | In the UI view with a screen picked (1920 x 1080 monitor, shown at 30%), the frame showed black with only the element outlines: the game and its scaled pages were not visible (Kees 7 Dec, tennis). |
