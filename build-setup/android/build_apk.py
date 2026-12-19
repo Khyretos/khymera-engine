@@ -100,6 +100,17 @@ def game_title(bin_dir, lib):
     return lib.replace("_", " ").title()
 
 
+def all_opted_in_debug_tools(games):
+    """True when every game of the app (the benchmark collector aside) says "debugTools": true in its game.json, the same
+    lookup as a desktop export (tools/packaging/export_game.py). A private app (--cooked) counts as an export, so without the
+    runtime's debug-tools marker it draws no developer panel: the showcase's own panel is one (G833, phone 1b4d7f313:
+    "developer panels HIDDEN"). The marker is one for the whole app, so it is written only when all its games asked."""
+    import export_game  # noqa: E402  tools/packaging is on sys.path (above); imported here, only a private app needs it
+
+    real = [g for g in games if g != BENCHMARK_COLLECTOR]
+    return bool(real) and all(export_game.opted_in_debug_tools(g) for g in real)
+
+
 def is_impostor_card(rel):
     """games/<game>/impostors/<name>.impostor.json, .impostor.png, .impostor_normal.png (khy_impostor, ./khy bake)."""
     parts = rel.lower().split("/")
@@ -521,6 +532,8 @@ def main():
     if args.cooked:
         # A private export reads only its own files and has no editor (docs/ISOLATION.md): the same marker as a desktop export's runtime/isolated.
         texts.append(("isolated", "This game reads only the files it carries: nothing from the PC it was made on.\n"))
+        if all_opted_in_debug_tools(games):  # game.json "debugTools": true, as runtime/debug-tools in a desktop export
+            texts.append(("debug-tools", "This game kept its developer panels (game.json \"debugTools\": true).\n"))
     if args.benchmark:
         # Unpacked with the rest, for khy_benchmark --collect --suite.
         texts.append(("benchmark/benchmark_suite.yaml", SUITE.read_text(encoding="utf-8")))

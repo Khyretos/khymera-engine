@@ -1752,7 +1752,12 @@ void ShowcaseModule::renderUi() {
     // panels one by one (setUiVisible), which this leaves alone.
     if (!m_app->panelsVisible()) {
         m_app->setPanelsVisible(true);
-        if (!m_panelsForced) khy::log::get(name())->info("developer panels were hidden by the settings; shown again (the showcase panel is this demo's UI)");
+        // G833 r5 (phone 1b4d7f313): in a private app the runtime refuses them unless game.json opted in ("debugTools": true,
+        // build_apk.py writes the marker): say which, so the log never claims "shown" while nothing is drawn.
+        if (!m_panelsForced) {
+            if (m_app->panelsVisible()) khy::log::get(name())->info("developer panels were hidden by the settings; shown again (the showcase panel is this demo's UI)");
+            else khy::log::get(name())->warn("developer panels refused by this app (no debug-tools marker): the showcase panel cannot draw");
+        }
         m_panelsForced = true;
     }
     const glm::vec2 origin = P::workArea(); // the safe area

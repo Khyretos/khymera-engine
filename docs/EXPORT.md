@@ -175,7 +175,9 @@ them for whoever plays it by saying so in its `game.json`:
 ```
 
 Default: off. (`tools/export NAME --debug-tools` does the same for one export.)
-Even then, the editor stays out.
+Even then, the editor stays out. A private Android app with art (`build_apk.py
+--cooked`) counts as an export too: it keeps the panels only when every game
+in it says `"debugTools": true` (the showcase does: its panel is one of them).
 
 ## Private! Do not publish
 
