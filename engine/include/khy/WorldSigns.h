@@ -17,7 +17,9 @@
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace khy {
@@ -131,17 +133,30 @@ public:
     /// Where each readable sign lands on a `viewport` (window points) seen from `camera`, nearest last (so it draws on
     /// top). Signs behind the camera, off the screen or out of reach are left out.
     std::vector<Placed> layout(const Camera& camera, const glm::vec2& viewport) const;
-    /// Places the signs on the players' UI for this frame (a page of its own, under the menus). Call it every frame
-    /// after the camera moved; with no signs the page is hidden. At most kMaxShown signs show at once (the nearest).
+    /// A placed sign and the set it belongs to.
+    struct Owned {
+        const WorldSigns* owner = nullptr;
+        Placed placed;
+    };
+    /// G904: the signs of several sets (a demo's, its scripts', ...) laid out together, each seen from its own camera,
+    /// in one depth order: farthest first, nearest last, at most kMaxShown (the nearest). Sets drawn on pages of their
+    /// own could not mix: a far row's signs from one set lay over the near big signs of another.
+    static std::vector<Owned> layoutTogether(const std::vector<std::pair<const WorldSigns*, const Camera*>>& sets, const glm::vec2& viewport);
+    /// Places the signs on the players' UI for this frame. Every set shown shares one page (under the menus), so all
+    /// signs in the scene are in one depth order, nearest on top (G904). Call it every frame after the camera moved;
+    /// with no signs this set leaves the page (hidden when no set is left). At most kMaxShown signs show at once, the
+    /// nearest of all sets.
     void show(UiModule& ui, const Camera& camera);
-    /// Hides the page (a scene without signs, a cutscene). show() brings it back.
+    /// Takes this set's signs off the page (a scene without signs, a cutscene). show() brings them back.
     void hide();
-    /// Closes the page for good: call it in the owning module's shutdown(), while the UI still runs (list UiModule
-    /// in its dependencies so it shuts down first). The signs stay; show() makes a new page.
+    /// Leaves the page for good: call it in the owning module's shutdown(), while the UI still runs (list UiModule
+    /// in its dependencies so it shuts down first); the last set to leave closes the shared page. The signs stay;
+    /// show() makes a new page.
     void closePage();
     static constexpr int kMaxShown = 24;
-    WorldSigns() = default;
-    WorldSigns(const WorldSigns&) = delete; // it owns its page
+    WorldSigns();
+    ~WorldSigns();
+    WorldSigns(const WorldSigns&) = delete; // it is listed on the shared page
     WorldSigns& operator=(const WorldSigns&) = delete;
 
 private:
@@ -159,9 +174,10 @@ private:
     };
     std::vector<Entry> m_signs;
     uint32_t m_next = 1;
-    ui::Document m_doc;
-    bool m_docShown = false;
-    std::vector<std::string> m_slotText; // what each element of the page says now ("" = hidden)
+    bool m_onPage = false;         // shown on the shared page (show() called, no hide() since)
+    std::unique_ptr<Camera> m_seen; // the camera of the last show(): the shared page lays every set out from its own
+    // Draws every set on the shared page (G904), from each one's last camera.
+    static void drawPage(UiModule& ui);
 };
 
 } // namespace khy

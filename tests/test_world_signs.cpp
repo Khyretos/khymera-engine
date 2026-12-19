@@ -114,3 +114,37 @@ TEST(WorldSigns, ASignOverTheBodyFadesByHowMuchOfItCoversIt) {
     s.setClearBody(glm::vec3(0.0f), 0.0f, 0.0f);
     EXPECT_FALSE(s.hasClearBody());
 }
+
+// G904 (Windows list E on 49e3e11e1, the destruction range): the demo's big signs and its script's row of signs are two
+// sets; drawn on pages of their own one set always lay over the other, so the far row covered the near big signs. Laid
+// out together, every sign of every set is in one depth order: farthest first, the nearest last (drawn on top).
+TEST(WorldSigns, SignsOfTwoSetsShareOneDepthOrder) {
+    WorldSigns demo, script;
+    Camera cam;
+    cam.position = glm::vec3(0.0f, 1.5f, 0.0f);
+    cam.target = glm::vec3(0.0f, 1.5f, -1.0f);
+    const glm::vec2 view(1280.0f, 720.0f);
+    const uint32_t nearBig = demo.add({ glm::vec3(0.0f, 2.5f, -4.0f), "Stone", "2500 kg/m3." });
+    const uint32_t farRow = script.add({ glm::vec3(0.5f, 2.0f, -12.0f), "Glass", "Shatters into shards." });
+    const uint32_t farther = demo.add({ glm::vec3(-0.5f, 2.0f, -15.0f), "Fracture modes", "" });
+    for (const bool scriptFirst : { true, false }) {
+        std::vector<std::pair<const WorldSigns*, const Camera*>> sets{ { &demo, &cam }, { &script, &cam } };
+        if (scriptFirst) std::swap(sets[0], sets[1]);
+        const std::vector<WorldSigns::Owned> all = WorldSigns::layoutTogether(sets, view);
+        ASSERT_EQ(all.size(), 3u);
+        EXPECT_EQ(all[0].owner, &demo);
+        EXPECT_EQ(all[0].placed.id, farther);
+        EXPECT_EQ(all[1].owner, &script) << "the script's row sits between the demo's two signs, whichever set is listed first";
+        EXPECT_EQ(all[1].placed.id, farRow);
+        EXPECT_EQ(all[2].owner, &demo);
+        EXPECT_EQ(all[2].placed.id, nearBig) << "the nearest sign is drawn last, on top";
+    }
+    // At most kMaxShown of all the sets together: the nearest.
+    for (int i = 0; i < WorldSigns::kMaxShown; ++i) script.add({ glm::vec3(0.0f, 1.5f, -5.0f - 0.2f * float(i)), "Row", "" });
+    const std::vector<WorldSigns::Owned> capped = WorldSigns::layoutTogether({ { &demo, &cam }, { &script, &cam } }, view);
+    ASSERT_EQ(capped.size(), size_t(WorldSigns::kMaxShown));
+    EXPECT_EQ(capped.back().placed.id, nearBig);
+    for (const WorldSigns::Owned& o : capped) EXPECT_FALSE(o.owner == &demo && o.placed.id == farther) << "the farthest sign is left out";
+    // A set with no camera yet is left out.
+    EXPECT_EQ(WorldSigns::layoutTogether({ { &demo, nullptr }, { &script, &cam } }, view).size(), size_t(WorldSigns::kMaxShown));
+}

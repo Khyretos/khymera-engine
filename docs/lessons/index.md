@@ -595,7 +595,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [An old editor row's proof is a UI check that reports numbers, not a theory note](editor/an-old-row-gets-a-check-that-reports-numbers.md) | method | G123, G124 | G123 and G124 had their code on head since early December but only a theory note or a part check, so they stayed open. |
 | [A UI that copies a row must rebuild what can change behind it](editor/rebuild-what-can-change-behind-a-copy.md) | method | 128 | The Inspector title kept the mood name from when the row was picked. |
 
-### ui (15)
+### ui (16)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -605,6 +605,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A demo menu folds away with the button that opened it; a phone gets small buttons too](ui/a-demo-menu-folds-away-under-a-finger.md) | fix | rule | Kees (b42 on his phone): the demo menu could not be closed (the pause menu's Demo settings put it in the keyboard state, and only ui.back left that), its rows were too small to hit, and upright it covered almost the whole screen. |
 | [A HUD word is a key, and a unit belongs inside its sentence](ui/a-hud-word-is-a-key-and-a-unit-is-part-of-its-sentence.md) | fix | rule | The showcase HUD showed Standing m/s 0.0 in Hebrew: English literals, and the unit apart from the number. |
 | [An accessibility overlay is opt-in in a demo too](ui/an-accessibility-overlay-is-opt-in-in-a-demo-too.md) | fix | rule | Kees 2026-11-30: when the showcase started, an orange "Impact" arc showed with nothing done. The showcase turned the sound visualizer on by default to show it off; the crates and stones settling at the start make impact sounds, so its arc and caption came up on a calm scene and read as a bug (it was taken for impact.hit's debug view). |
+| [G904: every sign in the scene shares one page and one depth order](ui/every-sign-in-the-scene-shares-one-depth-order.md) | fix | G904 | In the destruction range the back row's small signs drew over the big front signs (Windows list E on 49e3e11e1). |
 | [The demos' help panel stays small: under half the screen width](ui/help-panel-stays-small.md) | fix | 196 | The shared demo help bar took about 90% of the screen width; now it is 46% (440 to 820 dp, 92% on phones) with 15/12/12 px text, and the health bars are RmlUi over the fighters and in the HUD corners. |
 | [A HUD part pushed off another stays out of the game's view band](ui/hud-parts-pushed-apart-stay-out-of-the-view-band.md) | fix | G498 | Windows proof on 97edafbf0 (KD 400 x 880 upright): the money card dropped on the work order turned red and slid clear, but it landed with its lower 26 px inside the blue band, the game's own view. |
 | [Game prompts stay readable over developer panels, and panels start out of the middle](ui/prompts-stay-clear-of-dev-panels.md) | fix | 166c | On soucouyant the Khymera Showcase panel sat across the middle of the screen in every khy_demo still, over 'E Start target practice', even after 166b drew the prompt again over covering panels. |
