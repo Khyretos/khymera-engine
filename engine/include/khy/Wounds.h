@@ -54,9 +54,15 @@ struct WoundDefaults {
     float thigh = 60.0f, calf = 45.0f, foot = 30.0f;
     // A thrust into these kills at once.
     bool vitalHead = true, vitalNeck = true;
+    // Task 177: the energy (J) an edge spends cutting all the way through (BoneCapsule::cutResistance). A one-handed
+    // sword's clean cut carries about 150-250 J (khy::Moveset: its mass and tip speed): a hand or a forearm in one blow,
+    // an upper arm or the neck from a good one, a thigh only from a heavy weapon; the skull and the body stop it.
+    float neckResist = 260.0f, headResist = 600.0f, bodyResist = 700.0f;
+    float upperArmResist = 280.0f, forearmResist = 200.0f, handResist = 110.0f;
+    float thighResist = 480.0f, calfResist = 340.0f, footResist = 200.0f;
 };
-// Sets BoneCapsule::severHealth and BoneCapsule::vital on every capsule from its name (limbOf): the neck and the limbs
-// can be cut off, the head and the neck are vital. The body and a tail keep what they had.
+// Sets BoneCapsule::severHealth, vital and cutResistance on every capsule from its name (limbOf): the neck and the
+// limbs can be cut off, the head and the neck are vital, every part resists a blade. A tail keeps what it had.
 void applyWoundDefaults(HitboxSet& set, const WoundDefaults& d = {});
 
 // What one hit did to the body.
@@ -69,6 +75,10 @@ struct WoundResult {
     bool dropsWeapon = false;  // the weapon arm came off: the weapon falls
     bool pain = false;         // an arm came off: the fighter is held in pain (CombatStats::painTime)
     bool crawls = false;       // the first leg came off: down, and crawling from now on
+    // Task 177, blade resistance (an edged hit given its energy): the energy the part took out of the blade (J), what
+    // the blade has left, whether it cut all the way through (the part comes off at once when it can) or stopped in it.
+    float absorbed = 0.0f, energyLeft = 0.0f;
+    bool through = false, stuck = false;
 };
 
 // One body's wounds: which parts are cut off, how much each part took, whether it still holds its weapon.
@@ -79,8 +89,10 @@ public:
     // Everything back on, nothing taken (a new round).
     void clear();
     // A clean hit on `part` (HurtBox::part; -1 = the upright capsule: nothing happens) for `damage` with `cut`.
-    // `leftHanded`: the weapon is in the left hand.
-    WoundResult take(int part, float damage, StrikeCut cut, bool leftHanded = false);
+    // `leftHanded`: the weapon is in the left hand. `energy` (J, task 177): what an edged blade carries into it; below 0
+    // = not known, no resistance rule. With it, a part with a cut resistance is cut through at once by a blade that
+    // carries more (and comes off, when it can be cut off), and stops a blade that carries less.
+    WoundResult take(int part, float damage, StrikeCut cut, bool leftHanded = false, float energy = -1.0f);
 
     // How many parts it knows.
     size_t parts() const { return m_parts.size(); }
@@ -100,6 +112,8 @@ public:
     float damageTo(int part) const;
     // Edged damage `part` can still take before it comes off (0 for a part that doesn't).
     float severLeft(int part) const;
+    // The energy (J) an edge spends cutting all the way through `part` (0 = none known).
+    float cutResistance(int part) const;
     // True when a thrust into `part` kills.
     bool vital(int part) const;
     // The part still on that has taken the most damage, where a hurt fighter holds its wound; -1 when none took any.
@@ -112,6 +126,7 @@ private:
         int depth = 0;
         bool vital = false;
         float severMax = 0.0f, severLeft = 0.0f;
+        float resist = 0.0f;
         float taken = 0.0f;
         bool off = false;
     };

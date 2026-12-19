@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**296 files cited, 5 still to trace** (the list is in
+**297 files cited, 5 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -217,6 +217,23 @@ make them; closest points of two segments: Ericson 2005, "Real-Time Collision De
 ```text
 pragma once
 Credit: idea only (a product feature, no code taken): the Physics Asset capsules of Unreal Engine (Epic Games).
+```
+
+## `engine/include/khy/BoneCut.h`
+
+```text
+pragma once
+A limb cut off, drawn on a skinned body (task 177): the cut bone and everything under it shrink to the cut bone's
+joint, so the skin there closes into the stump (the vertices weighted to the cut bones meet at the joint; those
+shared with the bone above taper into it). The loose piece is a second copy of the same model drawn the other way
+round: only the cut bone's branch, everything else shrunk to its joint. Plain maths on model-space bone transforms
+(ModelModule::setBoneCut / setBoneKeep apply it just before skinning, after clips, pose modifiers and ragdolls).
+
+  khy::cutBoneWorld(parents, world, { forearm });   // the body: the forearm and the hand gone, the stump at the elbow
+  khy::cutBoneWorld(parents, world, {}, forearm);   // the piece: only the forearm and the hand
+
+Credit: original (task 177; shrinking a bone to hide a skinned part is the common way games hide a cut limb, no
+source taken).
 ```
 
 ## `engine/include/khy/BreakGraph.h`

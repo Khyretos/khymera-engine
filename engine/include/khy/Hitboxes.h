@@ -70,6 +70,10 @@ struct BoneCapsule {
     // out on its limb); 0 = never. And a vital point (the neck, the head): a thrust into it kills at once.
     float severHealth = 0.0f;
     bool vital = false;
+    // Task 177, blade resistance: the energy (J) an edge spends cutting all the way through the part (flesh and bone);
+    // an edged blow that carries more cuts through at once and goes on, one that carries less stops in it. 0 = no
+    // resistance rule (the blade never stops).
+    float cutResistance = 0.0f;
     // Not hit at all (a tail that was cut off): placeHitboxes skips it,
     // the other parts keep their numbers.
     bool off = false;

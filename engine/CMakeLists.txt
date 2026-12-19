@@ -266,6 +266,7 @@ set(ENGINE_SOURCES
     src/HoldClimbPose.cpp
     src/Combat.cpp
     src/Wounds.cpp
+    src/BoneCut.cpp
     src/CombatTargeting.cpp
     src/EnemyBrain.cpp
     src/Moveset.cpp

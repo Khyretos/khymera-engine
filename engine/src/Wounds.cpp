@@ -95,15 +95,25 @@ void applyWoundDefaults(HitboxSet& set, const WoundDefaults& d) {
             if (depth == 0) {
                 c.severHealth = d.neck;
                 c.vital = d.vitalNeck;
+                c.cutResistance = d.neckResist;
             } else {
                 c.vital = d.vitalHead; // the skull is not cut through: the head comes off at the neck
+                c.cutResistance = d.headResist;
             }
             break;
         case Limb::ArmLeft:
-        case Limb::ArmRight: c.severHealth = depth == 0 ? d.upperArm : depth == 1 ? d.forearm : d.hand; break;
+        case Limb::ArmRight:
+            c.severHealth = depth == 0 ? d.upperArm : depth == 1 ? d.forearm : d.hand;
+            c.cutResistance = depth == 0 ? d.upperArmResist : depth == 1 ? d.forearmResist : d.handResist;
+            break;
         case Limb::LegLeft:
-        case Limb::LegRight: c.severHealth = depth == 0 ? d.thigh : depth == 1 ? d.calf : d.foot; break;
-        case Limb::None: break;
+        case Limb::LegRight:
+            c.severHealth = depth == 0 ? d.thigh : depth == 1 ? d.calf : d.foot;
+            c.cutResistance = depth == 0 ? d.thighResist : depth == 1 ? d.calfResist : d.footResist;
+            break;
+        case Limb::None:
+            if (c.zone != BodyZone::Tail) c.cutResistance = d.bodyResist; // ribs, spine, hips: a blade stops in them
+            break;
         }
     }
 }
@@ -116,6 +126,7 @@ void Wounds::setParts(const HitboxSet& set) {
         p.limb = limbOf(c.name, &p.depth);
         p.vital = c.vital;
         p.severMax = p.severLeft = std::max(0.0f, c.severHealth);
+        p.resist = std::max(0.0f, c.cutResistance);
     }
     m_weaponLost = false;
 }
@@ -133,7 +144,7 @@ const Wounds::Part* Wounds::at(int part) const {
     return part >= 0 && static_cast<size_t>(part) < m_parts.size() ? &m_parts[static_cast<size_t>(part)] : nullptr;
 }
 
-WoundResult Wounds::take(int part, float damage, StrikeCut cut, bool leftHanded) {
+WoundResult Wounds::take(int part, float damage, StrikeCut cut, bool leftHanded, float energy) {
     WoundResult r;
     if (!at(part) || !(damage > 0.0f)) return r;
     Part& p = m_parts[static_cast<size_t>(part)];
@@ -144,8 +155,16 @@ WoundResult Wounds::take(int part, float damage, StrikeCut cut, bool leftHanded)
         r.kills = r.vital = true;
         return r;
     }
-    if (cut != StrikeCut::Edge || p.severMax <= 0.0f) return r;
-    p.severLeft = std::max(0.0f, p.severLeft - damage);
+    if (cut != StrikeCut::Edge) return r;
+    // Task 177: the part takes energy out of the blade. Enough left: it cuts all the way through; not: it stops in it.
+    if (energy >= 0.0f && p.resist > 0.0f) {
+        r.through = energy >= p.resist;
+        r.stuck = !r.through;
+        r.absorbed = r.through ? p.resist : energy;
+        r.energyLeft = energy - r.absorbed;
+    }
+    if (p.severMax <= 0.0f) return r;
+    p.severLeft = r.through ? 0.0f : std::max(0.0f, p.severLeft - damage);
     if (p.severLeft > 0.0f) return r;
 
     // Cut through: this part comes off, and every part further out on the same limb with it.
@@ -202,6 +221,11 @@ Limb Wounds::limbOfPart(int part) const {
 float Wounds::damageTo(int part) const {
     const Part* p = at(part);
     return p ? p->taken : 0.0f;
+}
+
+float Wounds::cutResistance(int part) const {
+    const Part* p = at(part);
+    return p ? p->resist : 0.0f;
 }
 
 float Wounds::severLeft(int part) const {

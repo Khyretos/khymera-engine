@@ -39,10 +39,12 @@ function combat.block(id, on, side) end
 --- every combat.step places the capsules on the bones as posed, so only a blade that touches the body
 --- hits, and the hit says the zone. nil takes them off (the plain capsule again). With wounds = true a blade's
 --- edge cuts the neck and the limbs off once it has cut deep enough, and a thrust into the head or the neck kills
---- at once (docs/COMBAT.md "Vital points and wounds").
+--- at once (docs/COMBAT.md "Vital points and wounds"). Every part also resists a blade (cut through at once, or the
+--- blade stops in it), cut limbs bleed, and a limb that comes off is drawn cut off on the body (drawCuts = false leaves
+--- that to the game; models.cutBones).
 ---@param id integer The fighter
 ---@param body integer|nil The fighter's model instance, or nil
----@param options? table {wounds = false}
+---@param options? table {wounds = false, drawCuts = true}
 ---@return integer boxes How many hurt boxes the body has (0 when cleared)
 function combat.body(id, body, options) end
 
@@ -200,8 +202,10 @@ function combat.started(id) end
 --- Wounds (combat.body with wounds = true): cut is how the weapon met it (blunt, edge or point); vital says it
 --- killed at once on a vital point; severed that the part came off (limb names which); dropsWeapon that the weapon
 --- arm came off; pain that an arm came off (held in pain); crawls that a leg came off (down for good, crawling).
+--- Blade resistance: energy and absorbed (J), cutThrough, stuck (the blade stopped in the body), bladeBack (the
+--- momentum it lost, back at the attacker's arm); cutBone the bone drawn cut off; bled for a fighter that bled out.
 ---@param dt number Seconds, 0 to 1
----@return table events {{attacker, target, outcome, damage, point, push, returned, attack, from, wrongGuard, hitStop, height, armored, zone, part, surface, strikeScale, cut, vital, severed, limb, dropsWeapon, pain, crawls}, ...}
+---@return table events {{attacker, target, outcome, damage, point, push, returned, attack, from, wrongGuard, hitStop, height, armored, zone, part, surface, strikeScale, cut, energy, absorbed, cutThrough, stuck, bladeBack, bled, cutBone, vital, severed, limb, dropsWeapon, pain, crawls}, ...}
 function combat.step(dt) end
 
 --- Only while the fighter is free: idle, in the recovery of a swing, or in the last part of a dodge. True when it

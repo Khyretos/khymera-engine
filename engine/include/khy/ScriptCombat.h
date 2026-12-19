@@ -176,6 +176,7 @@ private:
         // khy::hitboxesFromBodyShape), so a blade hits what it touches, not a sphere in front.
         uint32_t hurtBody = 0;
         std::shared_ptr<const HitboxSet> hitboxes;
+        bool drawCuts = false;  // task 177: a limb cut off is drawn cut off on hurtBody (combat.body {wounds = true})
         std::vector<int> armChain; // the holding hand, forearm and upper arm: the blade may touch those
         int kept = 0;           // frames the blade was turned out of its own body
         // Task 196, strike surfaces (Weapon::strike): the item's wide way across its striking part

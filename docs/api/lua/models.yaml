@@ -444,6 +444,27 @@ functions:
   params: [{name: model, type: ModelId, doc: "From models.load"}]
   returns: [{name: degrees, type: number, doc: "0 or 180 for most, in degrees"}]
   errors: ["not a loaded model"]
+- name: cutBones
+  tip: Draws those bones and everything under them cut off (the stump closes at the joint).
+  doc: |
+    Task 177. Each named bone and its branch shrink to that bone's joint just before skinning, after clips, pose
+    modifiers and ragdolls, so the skin there closes into the stump. Bone places (anim, attached items) are not
+    changed. combat.body {wounds = true} does it by itself when a limb comes off. nil or {} puts them back.
+  params:
+  - {name: instance, type: integer, doc: "A model instance"}
+  - {name: bones, type: table|nil, doc: "Bone names, e.g. {\"lowerarm_r\"}"}
+  errors: ["not a model instance", "the model has no bone of that name"]
+  example: |
+    models.cutBones(body, { "lowerarm_r" })
+- name: keepBones
+  tip: Draws only that bone's branch, for the loose piece of a cut.
+  doc: |
+    Task 177. Everything outside the named bone's branch shrinks to its joint: spawn a second copy of the body where
+    the cut was, keep the cut bone, and let it fall (a physics box or a ragdoll). nil draws the whole body again.
+  params:
+  - {name: instance, type: integer, doc: "A model instance"}
+  - {name: bone, type: string|nil, doc: "The cut bone's name"}
+  errors: ["not a model instance", "the model has no bone of that name"]
 - name: boneNames
   tip: Names bones retargeting can't place; or lists every bone's meaning.
   doc: |

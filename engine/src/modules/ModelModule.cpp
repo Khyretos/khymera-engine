@@ -30,6 +30,7 @@
 #include "khy/Log.h"
 #include "khy/Picking.h"
 #include "khy/Profiler.h"
+#include "khy/BoneCut.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -1579,6 +1580,33 @@ void ModelModule::setBoneWorldOverride(InstanceId id, std::vector<glm::mat4> wor
     }
 }
 
+void ModelModule::setBoneCut(InstanceId id, std::vector<int> bones) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end()) return;
+    it->second.cutBones = std::move(bones);
+    reassignPose(id, it->second); // a cut body has a pose of its own
+}
+
+std::vector<int> ModelModule::boneCut(InstanceId id) const {
+    auto it = m_instances.find(id);
+    return it != m_instances.end() ? it->second.cutBones : std::vector<int>{};
+}
+
+void ModelModule::setBoneKeep(InstanceId id, int bone) {
+    auto it = m_instances.find(id);
+    if (it == m_instances.end()) return;
+    it->second.keepBone = bone;
+    reassignPose(id, it->second);
+}
+
+void ModelModule::cutForDrawing(const Instance& inst, std::vector<glm::mat4>& world) const {
+    if (inst.cutBones.empty() && inst.keepBone < 0) return;
+    const ModelData& data = m_models.at(inst.model)->data;
+    std::vector<int> parents(data.bones.size());
+    for (size_t b = 0; b < data.bones.size(); ++b) parents[b] = data.bones[b].parent;
+    cutBoneWorld(parents, world, inst.cutBones, inst.keepBone);
+}
+
 void ModelModule::setPoseModifier(InstanceId id, PoseModifier modifier) {
     auto it = m_instances.find(id);
     if (it == m_instances.end()) return;
@@ -1947,6 +1975,8 @@ void ModelModule::syncTwins() {
             refreshDrawEntry(t);
         }
         if (t.visible != inst.visible) setVisible(inst.twin, inst.visible);
+        t.cutBones = inst.cutBones; // a limb cut off is gone in every view (task 177)
+        t.keepBone = inst.keepBone;
         setBoneWorldOverride(inst.twin, inst.unmodified);
     }
 }
@@ -2317,7 +2347,8 @@ void ModelModule::writeSkinSets(Instance& inst, uint32_t slot) {
 void ModelModule::packSkin(Instance& inst, uint32_t slot) {
     const LoadedModel& lm = *m_models.at(inst.model); // no operator[]: this runs on several threads at once
     if (inst.morphVersion != 0) uploadMorphBind(inst, slot);
-    const std::vector<glm::mat4> world = currentBoneWorld(inst);
+    std::vector<glm::mat4> world = currentBoneWorld(inst);
+    cutForDrawing(inst, world);
     std::vector<glm::mat4> skin(world.size());
     for (size_t b = 0; b < world.size(); ++b) skin[b] = world[b] * lm.data.bones[b].inverseBind;
     GpuSkinState& state = *inst.gpuSkin;
@@ -2490,6 +2521,7 @@ void ModelModule::skinInstance(Instance& inst, uint32_t frameIndex, bool upload)
     const LoadedModel& lm = *m_models.at(inst.model); // no operator[]: this runs on several threads at once
     if (inst.morphVersion != 0) refreshMorph(inst);
     std::vector<glm::mat4> world = currentBoneWorld(inst);
+    cutForDrawing(inst, world);
     std::vector<glm::mat4> skin(world.size());
     for (size_t b = 0; b < world.size(); ++b) skin[b] = world[b] * lm.data.bones[b].inverseBind;
     size_t si = 0;
@@ -3020,7 +3052,7 @@ void ModelModule::reassignPose(InstanceId id, Instance& inst) {
     if (inst.isLeader) return;
     uint32_t want = 0;
     if (inst.sharePose && !inst.ownPose && inst.clip >= 0 && inst.clipLoop && !inst.skinned.empty() && !inst.modifier && inst.worldOverride.empty() &&
-        inst.morphVersion == 0 && !inst.face && !inst.toon && inst.deformed.empty()) {
+        inst.cutBones.empty() && inst.keepBone < 0 && inst.morphVersion == 0 && !inst.face && !inst.toon && inst.deformed.empty()) {
         // Spread over the copies by id (a hash, so ids in a row aren't copies in a row).
         const uint32_t mix = (id * 2654435761u) >> 16;
         want = leaderFor(inst.model, inst.clip, inst.clipSpeed, static_cast<int>(mix % kPoseCopies));

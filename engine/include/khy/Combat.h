@@ -133,6 +133,12 @@ struct AttackDesc {
     // (BoneCapsule::severHealth); a Point kills on a vital point. Combatant::setStrikeCut overrides it per step (a
     // wielded blade that lands flat is Blunt).
     StrikeCut cut = StrikeCut::Blunt;
+    // Task 177, blade resistance: the blade's mass (kg). With it and `momentum`, an edged hit carries
+    // momentum^2 / (2 bladeMass) x the strike scale of energy (J) into the part it meets, which takes its
+    // BoneCapsule::cutResistance out of it: cut through and on, or stopped in it (HitEvent::stuck: the attacker is
+    // held `recoilStun` pulling it out, a sweep ends there). 0 = no resistance rule (the presets). Movesets give
+    // their weapon's mass.
+    float bladeMass = 0.0f;
 
     // Presets for a person-sized fighter (the demos use these).
     static AttackDesc light();     // quick jab / slash
@@ -173,6 +179,9 @@ struct CombatStats {
     bool leftHanded = false;
     float painTime = 2.5f;
     float holdWoundBelow = 0.5f;
+    // Task 177: health lost a second for every limb cut off (bleeding; 0 = none). A fighter that bleeds out dies with a
+    // Killed HitEvent of its own (HitEvent::bled, the attacker the one who cut last).
+    float bleed = 1.0f;
     float radius = 0.35f, height = 1.8f; // hurt capsule, from the feet up
     // Presets.
     static CombatStats fighter();  // a duellist
@@ -232,6 +241,13 @@ struct HitEvent {
     StrikeCut cut = StrikeCut::Blunt;
     bool vital = false, severed = false, dropsWeapon = false, pain = false, crawls = false;
     Limb limb = Limb::None;
+    // Task 177, blade resistance (AttackDesc::bladeMass): the energy the blade carried in and what the part took out
+    // of it (J), whether it cut all the way through or stopped in the body (`stuck`: the attacker is held pulling it
+    // out), and the momentum the body took out of the blade, back on the attacker's arm (kg m/s, world; give it to
+    // the attacker's ragdoll arm, as `returned` for a parry). `bled`: no blow at all, the target bled out.
+    float energy = 0.0f, absorbed = 0.0f;
+    bool cutThrough = false, stuck = false, bled = false;
+    glm::vec3 bladeBack{0.0f};
 };
 
 // One fighter: its health, stamina, and which phase of an attack or defence it is in.
@@ -273,6 +289,10 @@ public:
     bool holdsWound() const;
     // The part it holds: the one that took the most damage (-1 = none known).
     int woundPart() const { return m_wounds.worstPart(); }
+    // Task 177: true once (then false) after it bled to death in update().
+    bool takeBledOut() { const bool b = m_bledOut; m_bledOut = false; return b; }
+    // Who cut a limb off it last (0 = nobody): the attacker of its bleeding death.
+    CombatantId lastCutBy() const { return m_lastCutBy; }
     float partHealth(int part) const;  // 0 for a part that doesn't break
     // True once a breakable part's health is used up.
     bool partBroken(int part) const;
@@ -431,6 +451,8 @@ private:
     float m_strikeScale = 1.0f;
     std::vector<float> m_partHealth, m_partMax; // per capsule, 0 max = not breakable
     Wounds m_wounds;
+    bool m_bledOut = false;
+    CombatantId m_lastCutBy = 0;
     StrikeCut m_cutNow = StrikeCut::Blunt;
     bool m_hasCut = false;
     std::vector<Capsule> m_volumes, m_volumesBefore;

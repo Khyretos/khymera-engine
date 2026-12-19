@@ -968,6 +968,9 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
     vm.registerFunction("combat", "reset", [this](lua_State* L) {
         Fighter* f = fighter(L, 1, "combat.reset");
         m_world.get(f->id).reset();
+        // The limbs grow back on the body too (task 177).
+        if (f->drawCuts && f->hurtBody && m_models)
+            if (ModelModule* models = m_models()) models->setBoneCut(f->hurtBody, {});
         return 0;
     });
 
@@ -983,7 +986,9 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
     // fitted to its skin once per model, placed every combat.step. A blade then hits what it touches
     // and the event says where (zone). combat.body(id, nil) goes back to the upright capsule.
     // {wounds = true} (task 186, khy/Wounds.h): its neck and limbs can be cut off by a blade's edge and a thrust into
-    // its head or neck kills at once (khy::applyWoundDefaults).
+    // its head or neck kills at once (khy::applyWoundDefaults). Task 177: every part resists a blade (cut through in one
+    // blow, or the blade stops in it), cut limbs bleed, and a limb that comes off is drawn cut off on the body
+    // (ModelModule::setBoneCut; {drawCuts = false} leaves the drawing to the game).
     vm.registerFunction("combat", "body", [this](lua_State* L) {
         Fighter* f = fighter(L, 1, "combat.body");
         if (lua_isnoneornil(L, 2)) {
@@ -997,12 +1002,16 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         const auto body = static_cast<uint32_t>(luaL_checkinteger(L, 2));
         const ModelData* rig = models->model(models->instanceModel(body));
         if (!rig) return luaL_error(L, "combat.body: %d is not a model instance", static_cast<int>(body));
-        bool wounds = false;
+        bool wounds = false, drawCuts = true;
         if (lua_istable(L, 3)) {
             lua_getfield(L, 3, "wounds");
             wounds = lua_toboolean(L, -1) != 0;
             lua_pop(L, 1);
+            lua_getfield(L, 3, "drawCuts");
+            if (!lua_isnil(L, -1)) drawCuts = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
         }
+        f->drawCuts = wounds && drawCuts;
         std::shared_ptr<const HitboxSet>& set = (wounds ? m_woundBodies : m_bodies)[rig];
         if (!set) {
             HitboxSet s = hitboxesFromBodyShape(BodyShape::fit(*rig));
@@ -1789,6 +1798,30 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
                 setField(L, "part", named ? parts->capsules[static_cast<size_t>(e.part)].name.c_str() : "");
             }
             setField(L, "cut", toString(e.cut));
+            // Task 177: blade resistance, bleeding, and the cut drawn on the body.
+            setField(L, "energy", e.energy);
+            setField(L, "absorbed", e.absorbed);
+            setBool(L, "cutThrough", e.cutThrough);
+            setBool(L, "stuck", e.stuck);
+            setVec(L, "bladeBack", e.bladeBack);
+            setBool(L, "bled", e.bled);
+            if (e.severed) {
+                auto tf = m_fighters.find(e.target);
+                ModelModule* models = m_models ? m_models() : nullptr;
+                if (tf != m_fighters.end() && tf->second.drawCuts && tf->second.hurtBody && tf->second.hitboxes && models && e.part >= 0 &&
+                    static_cast<size_t>(e.part) < tf->second.hitboxes->capsules.size()) {
+                    const int bone = tf->second.hitboxes->capsules[static_cast<size_t>(e.part)].bone;
+                    std::vector<int> cut = models->boneCut(tf->second.hurtBody);
+                    if (bone >= 0 && std::find(cut.begin(), cut.end(), bone) == cut.end()) {
+                        cut.push_back(bone);
+                        models->setBoneCut(tf->second.hurtBody, std::move(cut));
+                    }
+                    // The cut bone's name: a game spawns the loose piece as a copy of the body with models.keepBones.
+                    const ModelData* rig = models->model(models->instanceModel(tf->second.hurtBody));
+                    const bool named = rig && bone >= 0 && static_cast<size_t>(bone) < rig->bones.size();
+                    setField(L, "cutBone", named ? rig->bones[static_cast<size_t>(bone)].name.c_str() : "");
+                }
+            }
             setBool(L, "vital", e.vital);
             setBool(L, "severed", e.severed);
             setField(L, "limb", toString(e.limb));

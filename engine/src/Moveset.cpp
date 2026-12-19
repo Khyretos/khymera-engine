@@ -187,6 +187,7 @@ void readAttack(const nlohmann::json& j, AttackDesc& a) {
     a.feintUntil = num(j, "feintUntil", a.feintUntil);
     a.feintCost = num(j, "feintCost", a.feintCost);
     a.momentum = num(j, "momentum", a.momentum);
+    a.bladeMass = num(j, "bladeMass", a.bladeMass);
     a.unblockable = flag(j, "unblockable", a.unblockable);
     a.sweep = flag(j, "sweep", a.sweep);
     a.wallRecoil = flag(j, "wallRecoil", a.wallRecoil);
@@ -286,6 +287,8 @@ bool loadWeapon(const std::string& textIn, Weapon& out, std::string* error) {
         // a 1.5 rad arc of arm + blade over the active part).
         if (m.attack.momentum <= 0.0f)
             m.attack.momentum = w.mass * 1.5f * (w.length + 0.6f) / std::max(m.attack.active, 0.05f);
+        // Task 177: the blade's mass for its cutting energy (only targets with cut resistance read it).
+        if (m.attack.bladeMass <= 0.0f) m.attack.bladeMass = w.mass;
         w.moves.push_back(std::move(m));
     }
     const std::vector<std::string> problems = w.check();

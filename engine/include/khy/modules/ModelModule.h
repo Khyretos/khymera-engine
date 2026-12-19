@@ -353,6 +353,15 @@ public:
     void setBoneWorldOverride(InstanceId instance, std::vector<glm::mat4> world);
     // True while setBoneWorldOverride drives this instance's skeleton.
     bool hasBoneWorldOverride(InstanceId instance) const;
+    // Task 177, a limb cut off (khy/BoneCut.h): each bone in `bones` is drawn with everything under it shrunk to its
+    // joint, the skin closing into the stump; after clips, pose modifiers and ragdolls, just before skinning.
+    // boneWorld() and attached items still see the whole skeleton. Empty puts every limb back.
+    void setBoneCut(InstanceId instance, std::vector<int> bones);
+    // The bones cut off (setBoneCut).
+    std::vector<int> boneCut(InstanceId instance) const;
+    // Task 177, the loose piece: only `bone`'s branch is drawn, everything else shrunk to its joint (a second copy of
+    // the body, falling on its own). -1 draws the whole body again.
+    void setBoneKeep(InstanceId instance, int bone);
     // Model-space bones as the clip (or boneLocals) has them, under any world
     // override: what a powered ragdoll's muscles aim for (task 196). Without
     // an override the same as boneWorld() before the pose modifier.
@@ -800,6 +809,8 @@ private:
         bool feetAboveFloor = true; // setFeetAboveFloor
         float floorLift = 0.0f;     // how far that raised it last update
         std::vector<glm::mat4> worldOverride;
+        std::vector<int> cutBones; // setBoneCut (task 177)
+        int keepBone = -1;         // setBoneKeep
         PoseModifier modifier;
         std::vector<glm::mat4> modified;   // the modifier's result this frame
         // setModifierViews: the views the modifier shows in, the pose before it (for the twin), the twin drawn in the
@@ -1138,6 +1149,8 @@ private:
     void uploadDeformed(Instance& inst, uint32_t frameIndex);
     // The copy's bone matrices in model space now: a world override, else a modifier's, else from its local poses.
     std::vector<glm::mat4> currentBoneWorld(const Instance& inst) const;
+    // Shrinks the cut limbs (setBoneCut) or all but the kept piece (setBoneKeep) in `world`, for skinning (task 177).
+    void cutForDrawing(const Instance& inst, std::vector<glm::mat4>& world) const;
     // A model's rigid parts as ray tracing geometry.
     struct StandIn {
         // One part for rays: its geometry, linear colour and material.

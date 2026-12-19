@@ -246,6 +246,8 @@ void Combatant::reset() {
     m_hitThisSwing.clear();
     m_partHealth = m_partMax; // the horns grow back for the next round
     m_wounds.clear();         // and the limbs
+    m_bledOut = false;
+    m_lastCutBy = 0;
     enter(State::Idle);
 }
 
@@ -315,6 +317,16 @@ void Combatant::update(float dt) {
     m_blockTime += dt;
     m_blockHold = std::max(0.0f, m_blockHold - dt);
     if (m_state == State::Dead) return;
+    // Task 177: a cut-off limb bleeds.
+    if (m_stats.bleed > 0.0f && m_wounds.limbsOff() > 0) {
+        m_health = std::max(0.0f, m_health - m_stats.bleed * static_cast<float>(m_wounds.limbsOff()) * dt);
+        if (m_health <= 0.0f) {
+            m_bledOut = true;
+            m_blocking = false;
+            enter(State::Dead);
+            return;
+        }
+    }
     if (m_sinceSpend >= m_stats.regenDelay && m_state != State::Knockdown) {
         const float rate = m_stats.staminaRegen * (blocking() ? m_stats.blockRegenScale : 1.0f);
         m_stamina = std::min(m_stats.maxStamina, m_stamina + rate * dt);
@@ -416,8 +428,21 @@ HitEvent Combatant::receive(const Combatant& attacker, const AttackDesc& a, cons
     m_poise -= a.poiseDamage * (box ? box->poiseScale : 1.0f) * e.strikeScale;
     // Task 186, wounds: a point into a vital part kills, an edge that has cut deep enough takes the part off.
     e.cut = attacker.strikeCut();
+    // Task 177: what an edged blade carries into the part (its mass and momentum), when the attack says.
+    float energy = -1.0f;
+    if (e.cut == StrikeCut::Edge && a.bladeMass > 0.0f && a.momentum > 0.0f) energy = a.momentum * a.momentum / (2.0f * a.bladeMass) * e.strikeScale;
     WoundResult wound;
-    if (box) wound = m_wounds.take(box->part, damage, e.cut, m_stats.leftHanded);
+    if (box) wound = m_wounds.take(box->part, damage, e.cut, m_stats.leftHanded, energy);
+    if (energy >= 0.0f) {
+        e.energy = energy;
+        e.absorbed = wound.absorbed;
+        e.cutThrough = wound.through;
+        e.stuck = wound.stuck;
+        // The momentum it lost (it goes as the square root of the energy), back toward the attacker.
+        const float kept = energy > 0.0f ? std::sqrt(std::max(0.0f, wound.energyLeft) / energy) : 1.0f;
+        e.bladeBack = -away * (a.momentum * (1.0f - kept));
+    }
+    if (wound.severed) m_lastCutBy = attacker.id();
     e.vital = wound.vital;
     e.severed = wound.severed;
     e.limb = wound.limb;
@@ -538,6 +563,18 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
     m_fightersCulled = m_boxesCulled = 0;
     for (auto& c : m_all)
         if (c) c->update(dt);
+    // Task 177: who bled to death this step, as a Killed event of its own.
+    for (auto& c : m_all) {
+        if (!c || !c->takeBledOut()) continue;
+        HitEvent e;
+        e.attacker = c->lastCutBy();
+        e.target = c->id();
+        e.outcome = HitOutcome::Killed;
+        e.attack = "bleeding";
+        e.bled = true;
+        e.point = c->feet();
+        m_events.push_back(std::move(e));
+    }
     rebuildGrid();
     // How far any body reaches out from its feet (arms out, a long tail),
     // so the grid search below can't miss one.
@@ -655,7 +692,14 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
                 a.hold(e.hitStop);
                 t.hold(e.hitStop);
             }
+            const bool stuck = e.stuck;
             m_events.push_back(std::move(e));
+            if (stuck) {
+                // Task 177: the blade stopped in the body: the swing ends there, and pulling it out holds the attacker.
+                a.markHit(0);
+                a.stun(atk.recoilStun);
+                break;
+            }
             if (!atk.sweep) {
                 a.markHit(0); // "landed": no second target this swing
                 break;

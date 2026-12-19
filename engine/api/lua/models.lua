@@ -92,6 +92,13 @@ function models.color(inst, material, color) end
 ---@return table result {parts = {{kind = "box"|"wrap", attachment, name, pieces, tris, out_mm, in_mm, pos, size, right, up, forward (a box), points (a wrap)}...}, pieces, attachments, boxes, wraps, out_mm, in_mm, ms}: out_mm = how far a part sticks out past the faces, in_mm = how far the faces stick out of the parts
 function models.cook(model, options) end
 
+--- Task 177. Each named bone and its branch shrink to that bone's joint just before skinning, after clips, pose
+--- modifiers and ragdolls, so the skin there closes into the stump. Bone places (anim, attached items) are not
+--- changed. combat.body {wounds = true} does it by itself when a limb comes off. nil or {} puts them back.
+---@param instance integer A model instance
+---@param bones table|nil Bone names, e.g. {"lowerarm_r"}
+function models.cutBones(instance, bones) end
+
 --- An animation event: the AnimEvent hook runs each time a script instance of this model playing
 --- `clip` passes `seconds` (a looping clip every cycle). models.event(model, clip, nil) clears
 --- that clip's events. See docs/MOVEMENT.md "Animation events".
@@ -169,6 +176,12 @@ function models.inGroup(group) end
 ---@param model ModelId From models.load
 ---@return table islands {{pos, size, right, up, forward, uv = {u, v}, tris}...}: middle, size along right/up/forward (longest first), the middle of its texture coordinates, its triangle count
 function models.islands(model) end
+
+--- Task 177. Everything outside the named bone's branch shrinks to its joint: spawn a second copy of the body where
+--- the cut was, keep the cut bone, and let it fall (a physics box or a ragdoll). nil draws the whole body again.
+---@param instance integer A model instance
+---@param bone string|nil The cut bone's name
+function models.keepBones(instance, bone) end
 
 --- It keeps hanging under the character if it was nested there (it follows, but no longer sits in the hand).
 ---@param item InstanceId The held model

@@ -401,8 +401,29 @@ A hit can do more than take health. `khy/Wounds.h` keeps, per fighter, which par
 left and right) their sever health (neck 45, upper arm 40, forearm 30, hand 20, thigh 60, calf 45, foot 30) and makes the
 head and the neck vital. In Lua: `combat.body(id, body, {wounds = true})`; the hit events carry `part`, `cut`, `vital`,
 `severed`, `limb`, `dropsWeapon`, `pain` and `crawls`, and `combat.info` `armed`, `crawling`, `holdsWound`, `woundPart`,
-`limbsOff` and `partsOff`. Without `wounds` (and with blunt attacks) nothing changes. Drawing the cut (hiding the part,
-a loose piece, the cap) is task 177's.
+`limbsOff` and `partsOff`. Without `wounds` (and with blunt attacks) nothing changes.
+
+## Blade resistance, the force back, cuts drawn, bleeding (task 177)
+
+- **Blade resistance.** An edged attack with `AttackDesc::bladeMass` (movesets give their weapon's `mass`; combo files may
+  say `"bladeMass"`) carries `momentum^2 / (2 bladeMass)` x the strike scale of energy (J). The part it meets takes its
+  `BoneCapsule::cutResistance` out of it: a blade that carries more cuts all the way through at once (a part that can
+  come off does, whatever its `severHealth` has left; `HitEvent::cutThrough`) and goes on; one that carries less **stops
+  in it** (`stuck`): the swing ends there, the attacker is held `recoilStun` pulling it out, and a sweep hits no one
+  else. `energy` and `absorbed` say how much. `applyWoundDefaults` gives every part a resistance (J): hand 110, forearm
+  200, neck 260, upper arm 280, calf 340, thigh 480, head 600, body 700. A one-handed sword's clean cut carries about
+  150-250 J: a hand or a forearm in one blow, the body and the skull stop it.
+- **The force back on the arm.** `HitEvent::returned` (a parry: `parryReturn` x the swing's momentum) and
+  `HitEvent::bladeBack` (the momentum the body took out of a blade) point back at the attacker: give them to its
+  ragdoll's arm (`ragdoll.hit(body, e.point, e.returned / armKg)`, the dungeon sparring does) and the arm flies back
+  through the powered ragdoll. Hit stop was already there (`AttackDesc::hitStop`).
+- **Bleeding.** Every limb cut off costs `CombatStats::bleed` (1) health a second. A fighter that bleeds out dies with a
+  `Killed` event of its own: `bled`, `attack` "bleeding", the attacker the one who cut last.
+- **The cut drawn.** `ModelModule::setBoneCut(instance, bones)` (Lua `models.cutBones`) draws each bone with its branch
+  shrunk to its joint just before skinning (after clips, pose modifiers and ragdolls), so the skin closes into the
+  stump; `setBoneKeep` (`models.keepBones`) draws only one branch, for the loose piece as a second copy of the body
+  (`khy/BoneCut.h`). `combat.body(id, body, {wounds = true})` cuts the body itself when a limb comes off (the hit event's
+  `cutBone` names the bone; `{drawCuts = false}` leaves it to the game) and `combat.reset` puts the limbs back.
 
 ## Around it
 
