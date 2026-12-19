@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1318,
-  "documented": 1307,
+  "functions": 1321,
+  "documented": 1310,
   "draft": 0,
   "missing": 11
  },
@@ -7268,7 +7268,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 92
+       "line": 107
       }
      ]
     },
@@ -7539,7 +7539,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 105
+       "line": 120
       }
      ]
     },
@@ -7573,7 +7573,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 83
+       "line": 98
       }
      ]
     }
@@ -9691,7 +9691,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1594
+       "line": 1599
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
@@ -21042,7 +21042,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 714
+       "line": 729
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
@@ -21525,7 +21525,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1512
+       "line": 1517
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -25673,7 +25673,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1223
+       "line": 1228
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
@@ -26918,7 +26918,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 210
+       "line": 225
       }
      ]
     },
@@ -36090,7 +36090,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 478
+       "line": 493
       },
       {
        "path": "games/chaos_buddies/scripts/zz_netcheck.lua",
@@ -36183,7 +36183,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 709
+       "line": 724
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -37491,7 +37491,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1380
+       "line": 1385
       },
       {
        "path": "games/chaos_buddies/scripts/minimap.lua",
@@ -48159,7 +48159,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1506
+       "line": 1511
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -50890,7 +50890,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1626
+       "line": 1631
       },
       {
        "path": "games/chaos_buddies/scripts/map_preview.lua",
@@ -51401,7 +51401,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1303
+       "line": 1308
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -52026,7 +52026,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1384"
+      "engine/src/modules/ScriptVehicles.cpp:1467"
      ],
      "stability": "stable",
      "example": "vehicle.damage(car, {on = true, cage = true, parts = true})\nfor _, p in ipairs(vehicle.damage(car).parts) do print(p.name, p.state) end\n",
@@ -52099,7 +52099,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1231"
+      "engine/src/modules/ScriptVehicles.cpp:1314"
      ],
      "stability": "stable",
      "errors": [
@@ -52138,7 +52138,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:955"
+      "engine/src/modules/ScriptVehicles.cpp:1034"
      ],
      "stability": "stable",
      "errors": [
@@ -52155,7 +52155,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 726
+       "line": 741
       },
       {
        "path": "games/chaos_buddies/scripts/zz_load.lua",
@@ -52209,7 +52209,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1082"
+      "engine/src/modules/ScriptVehicles.cpp:1165"
      ],
      "stability": "stable",
      "example": "vehicle.follow(id, Vec(0, 0.5, 0), Vec(0, 0, 1), Vec(0, 1, 0), Vec(0, 0, 4))",
@@ -52231,7 +52231,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1453"
+      "engine/src/modules/ScriptVehicles.cpp:1536"
      ],
      "stability": "stable",
      "examples": [
@@ -52285,7 +52285,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1121"
+      "engine/src/modules/ScriptVehicles.cpp:1204"
      ],
      "stability": "stable",
      "example": "local car = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Pickup_01\", Vec(0, 0.5, 0))\nlocal cart = vehicle.spawn(\"POLYGON_Construction/SK_Veh_Trailer_01\", Vec(0, 0.5, -6), {bed = 2.2})\nvehicle.hitch(car, cart)\n",
@@ -52314,7 +52314,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1495"
+      "engine/src/modules/ScriptVehicles.cpp:1578"
      ],
      "stability": "stable",
      "examples": [
@@ -52324,6 +52324,66 @@
       }
      ],
      "review": "missing"
+    },
+    {
+     "id": "lua:vehicle.kind",
+     "name": "kind",
+     "qualified": "vehicle.kind",
+     "signature": "vehicle.kind(name) -> kind",
+     "tip": "One kind of vehicle from data/vehicles.json, or nil.",
+     "doc": "The entry as written, with kind and label filled in (label is the kind when the file has none).",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The kind's name"
+      }
+     ],
+     "returns": [
+      {
+       "name": "kind",
+       "type": "table",
+       "doc": "{kind, label, model, standin, vehicle, ...} or nil"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:977"
+     ],
+     "stability": "stable",
+     "example": "local k = vehicle.kind(\"motorbike\"); print(k and k.model)",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/hud.lua",
+       "line": 1221
+      },
+      {
+       "path": "games/chaos_buddies/scripts/vehicles.lua",
+       "line": 52
+      }
+     ]
+    },
+    {
+     "id": "lua:vehicle.kinds",
+     "name": "kinds",
+     "qualified": "vehicle.kinds",
+     "signature": "vehicle.kinds() -> kinds",
+     "tip": "The game's kinds of vehicle from data/vehicles.json, in the file's order.",
+     "doc": "Each entry as written, the game's own fields too (a price, a load), with kind and label filled in. Empty without the file.",
+     "params": [],
+     "returns": [
+      {
+       "name": "kinds",
+       "type": "table",
+       "doc": "{ {kind, label, model, standin, vehicle, ...}, ... }"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:967"
+     ],
+     "stability": "stable",
+     "example": "for _, k in ipairs(vehicle.kinds()) do print(k.kind, k.label) end"
     },
     {
      "id": "lua:vehicle.load",
@@ -52364,7 +52424,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1332"
+      "engine/src/modules/ScriptVehicles.cpp:1415"
      ],
      "stability": "stable",
      "example": "local pieces = shared.pickup.load()\nlocal taken, kg = vehicle.load(truck, pieces)\nprint((\"%d pieces, %.0f kg ride as one\"):format(taken, kg))\n",
@@ -52411,7 +52471,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1367"
+      "engine/src/modules/ScriptVehicles.cpp:1450"
      ],
      "stability": "stable",
      "example": "vehicle.paint(truck, {main = Vec(0.1, 0.3, 0.8), tertiary = false})",
@@ -52474,7 +52534,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1324"
+      "engine/src/modules/ScriptVehicles.cpp:1407"
      ],
      "stability": "stable",
      "example": "for _, id in ipairs(myCars) do vehicle.park(id, true) end\nhook.Add(\"Think\", \"cars.wake\", function()\n  for _, id in ipairs(vehicle.woke()) do print(\"car \" .. id .. \" woke\") end\nend)\n",
@@ -52542,7 +52602,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1291"
+      "engine/src/modules/ScriptVehicles.cpp:1374"
      ],
      "stability": "stable",
      "example": "vehicle.ramp(cart, true) -- E at its back: down it comes\n",
@@ -52581,7 +52641,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1552"
+      "engine/src/modules/ScriptVehicles.cpp:1635"
      ],
      "stability": "stable",
      "errors": [
@@ -52617,7 +52677,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1478"
+      "engine/src/modules/ScriptVehicles.cpp:1561"
      ],
      "stability": "stable",
      "examples": [
@@ -52661,7 +52721,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1105"
+      "engine/src/modules/ScriptVehicles.cpp:1188"
      ],
      "stability": "stable",
      "errors": [
@@ -52705,7 +52765,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1515"
+      "engine/src/modules/ScriptVehicles.cpp:1598"
      ],
      "stability": "stable",
      "examples": [
@@ -52726,7 +52786,7 @@
      "qualified": "vehicle.spawn",
      "signature": "vehicle.spawn(model, pos?, opts?) -> id, why",
      "tip": "Makes a drivable vehicle from a model.",
-     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, shift (s a gear change takes, 0.3), gear (one forward gear of this ratio: no shifting), arcadeGrip (above 0, 1/s: a car that never slides sideways or spins, 12 is tight), lean (a bike's, degrees),\narcade (G541, a bike: true sets its lean from the turn instead of balancing it, no wobble, and it never falls on its own;\nfallOnlyOver = N s, about 600, the knock that tips it; leanRate = 1/s, 8, how fast the lean follows),\nseat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),\nhide (list of words: parts whose names have one in them are left out, such as a flat trailer's \"Ramp\"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader; bedSkirt m they reach down over the deck's edge, bedRim the colour of the rim along their tops and the corner posts), ramp (a trailer's: {length, width, thick (m), time (s), color}: a board stowed under its deck that vehicle.ramp slides out and down to the ground while the tailgate folds onto it), tray (a tipper's: {tilt (degrees up, 50), speed (degrees a second, 8), force (kept for the game), part (the model's parts whose names have this in them turn with the tray, \"tray\")}: the bed's floor and walls turn up about the bed's back edge when vehicle.tip says so, the tailgate swinging open so the load slides out; needs bed, not with ramp), scale (0.25..4: the model drawn that size and its wheels, bed and hitch with it, such as a small trailer from a big one's model; the bed options are in the scaled sizes),\nalpha (table {MaterialName = 0..1}: those materials of the body drawn see-through, a car's windows, see models.materialAlpha),\nseeThrough (true: the camera fade may fade it like any item in the way; left out the vehicle stays solid),\ntrailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two,\nfour or six wheel parts, or there are 32 vehicles already.\n",
+     "doc": "Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,\nhidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.\nOptions: yaw (degrees), mass (kg), torque (Nm), rpm, steer (degrees of front lock), grip, shift (s a gear change takes, 0.3), gear (one forward gear of this ratio: no shifting), arcadeGrip (above 0, 1/s: a car that never slides sideways or spins, 12 is tight), lean (a bike's, degrees),\narcade (G541, a bike: true sets its lean from the turn instead of balancing it, no wobble, and it never falls on its own;\nfallOnlyOver = N s, about 600, the knock that tips it; leanRate = 1/s, 8, how fast the lean follows),\nseat (where a rider's hips go, in the vehicle's own space), bed (m: an open load bed that long at the back, a pickup's, so a load lies in it and rides along; bedFloor its floor's top, bedWall its sides' height and bedWidth its width inside the sides, m; 0 the chassis's),\nhide (list of words: parts whose names have one in them are left out, such as a flat trailer's \"Ramp\"s), bedColor (Vec: draws the bed's sides and tailgate in that colour, for a model that has none, such as a flat trailer made a debris loader; bedSkirt m they reach down over the deck's edge, bedRim the colour of the rim along their tops and the corner posts), ramp (a trailer's: {length, width, thick (m), time (s), color}: a board stowed under its deck that vehicle.ramp slides out and down to the ground while the tailgate folds onto it), tray (a tipper's: {tilt (degrees up, 50), speed (degrees a second, 8), force (kept for the game), part (the model's parts whose names have this in them turn with the tray, \"tray\")}: the bed's floor and walls turn up about the bed's back edge when vehicle.tip says so, the tailgate swinging open so the load slides out; needs bed, not with ramp), scale (0.25..4: the model drawn that size and its wheels, bed and hitch with it, such as a small trailer from a big one's model; the bed options are in the scaled sizes),\nalpha (table {MaterialName = 0..1}: those materials of the body drawn see-through, a car's windows, see models.materialAlpha),\nseeThrough (true: the camera fade may fade it like any item in the way; left out the vehicle stays solid),\ntrailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two,\nfour or six wheel parts, or there are 32 vehicles already. A vehicle kind from data/vehicles.json: vehicle.spawnKind.\n",
      "params": [
       {
        "name": "model",
@@ -52760,15 +52820,11 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:592"
+      "engine/src/modules/ScriptVehicles.cpp:957"
      ],
      "stability": "stable",
      "example": "local bike = vehicle.spawn(\"POLYGON_Street_Racer/SM_Veh_Motorbike_01\", Vec(3, 0.5, 0))\nplayer.ride(bike)\n",
      "examples": [
-      {
-       "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 172
-      },
       {
        "path": "games/chaos_buddies/scripts/zz_load.lua",
        "line": 89
@@ -52788,6 +52844,60 @@
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
        "line": 209
+      },
+      {
+       "path": "games/kreative_destruction/scripts/certificates.lua",
+       "line": 247
+      }
+     ]
+    },
+    {
+     "id": "lua:vehicle.spawnKind",
+     "name": "spawnKind",
+     "qualified": "vehicle.spawnKind",
+     "signature": "vehicle.spawnKind(kind, pos, opts?) -> id, why",
+     "tip": "Makes a vehicle of a kind in the game's data/vehicles.json (its model and options).",
+     "doc": "G942. The kind's model, or its standin when the model can't be made (its pack is not installed), with the kind's\n\"vehicle\" options and opts over them; then the same as vehicle.spawn (and the same spawn guard in test runs).\nvehicle.state gives its kind. data/vehicles.json is a list: {kind, label, model, standin, vehicle = {...}} plus the\ngame's own fields, which the engine leaves alone. The editor's Game data panel edits it; a save is read at the next call.\n",
+     "params": [
+      {
+       "name": "kind",
+       "type": "string",
+       "doc": "The kind's name in data/vehicles.json"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "doc": "Where its origin goes (a little above street or yard ground)"
+      },
+      {
+       "name": "opts",
+       "type": "table",
+       "optional": true,
+       "doc": "vehicle.spawn's options over the kind's own (yaw, mayFall, ...)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle, or nil"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Why not, when it is nil"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptVehicles.cpp:985"
+     ],
+     "stability": "stable",
+     "example": "local truck = vehicle.spawnKind(\"pickup_truck\", Vec(4, 0.4, 10), { yaw = 90 })\n",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/vehicles.lua",
+       "line": 187
       }
      ]
     },
@@ -52797,7 +52907,7 @@
      "qualified": "vehicle.state",
      "signature": "vehicle.state(id) -> state",
      "tip": "Where a vehicle is and how fast it goes.",
-     "doc": "{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), tray (degrees up, a tipper's, vehicle.tip), trayHinge (what the tray turns about: its floor's back bottom edge, in the model's space), bodyMin and bodyMax (its body's box in the model's space after any turn to face +Z), turned (that turn: +90 the model's +X end to the front, -90 its -X end, 0 none), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike's, degrees, + to its right)}.",
+     "doc": "{pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), tray (degrees up, a tipper's, vehicle.tip), trayHinge (what the tray turns about: its floor's back bottom edge, in the model's space), bodyMin and bodyMax (its body's box in the model's space after any turn to face +Z), turned (that turn: +90 the model's +X end to the front, -90 its -X end, 0 none), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy), kind (its kind in data/vehicles.json, vehicle.spawnKind), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike's, degrees, + to its right)}.",
      "params": [
       {
        "name": "id",
@@ -52809,12 +52919,12 @@
       {
        "name": "state",
        "type": "table",
-       "doc": "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, tray, trayHinge, bodyMin, bodyMax, turned, parked, load, loadPieces, body, fallen, lean}"
+       "doc": "{pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, tray, trayHinge, bodyMin, bodyMax, turned, parked, load, loadPieces, body, kind, fallen, lean}"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:967"
+      "engine/src/modules/ScriptVehicles.cpp:1046"
      ],
      "stability": "stable",
      "errors": [
@@ -52827,7 +52937,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 86
+       "line": 101
       },
       {
        "path": "games/chaos_buddies/scripts/zz_load.lua",
@@ -52881,7 +52991,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1190"
+      "engine/src/modules/ScriptVehicles.cpp:1273"
      ],
      "stability": "experimental",
      "example": "if (vehicle.state(loader).pos - deck):length() < 0.5 then vehicle.strap(loader, trailer) end",
@@ -52929,7 +53039,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1311"
+      "engine/src/modules/ScriptVehicles.cpp:1394"
      ],
      "stability": "stable",
      "example": "local id = vehicle.spawn(\"SK_Veh_Truck_01_DumpTray_01\", at, { bed = 3.6, tray = { tilt = 50 } })\nvehicle.tip(id, true) -- at the bin: up it goes, the load slides out\n",
@@ -52964,7 +53074,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1177"
+      "engine/src/modules/ScriptVehicles.cpp:1260"
      ],
      "stability": "stable",
      "errors": [
@@ -53014,7 +53124,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1359"
+      "engine/src/modules/ScriptVehicles.cpp:1442"
      ],
      "stability": "stable",
      "errors": [
@@ -53058,7 +53168,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1071"
+      "engine/src/modules/ScriptVehicles.cpp:1154"
      ],
      "stability": "stable",
      "errors": [
@@ -53067,7 +53177,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
-       "line": 317
+       "line": 332
       }
      ]
     },
@@ -53088,7 +53198,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptVehicles.cpp:1372"
+      "engine/src/modules/ScriptVehicles.cpp:1455"
      ],
      "stability": "stable",
      "examples": [

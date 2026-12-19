@@ -62,6 +62,15 @@ function vehicle.hitch(towing, trailer, opts) end
 ---
 function vehicle.hits() end
 
+--- The entry as written, with kind and label filled in (label is the kind when the file has none).
+---@param name string The kind's name
+---@return table kind {kind, label, model, standin, vehicle, ...} or nil
+function vehicle.kind(name) end
+
+--- Each entry as written, the game's own fields too (a price, a load), with kind and label filled in. Empty without the file.
+---@return table kinds { {kind, label, model, standin, vehicle, ...}, ... }
+function vehicle.kinds() end
+
 --- The pieces (as carry.inside lists them, or body ids) leave the physics: no contacts, nothing to solve, so a full bed
 --- of rubble costs what one body does while it drives. Their weight goes onto the vehicle and they are drawn riding
 --- where they lay. They go loose again, where they are and as fast as the vehicle, when it leans past tip degrees
@@ -126,7 +135,7 @@ function vehicle.riderFit() end
 --- alpha (table {MaterialName = 0..1}: those materials of the body drawn see-through, a car's windows, see models.materialAlpha),
 --- seeThrough (true: the camera fade may fade it like any item in the way; left out the vehicle stays solid),
 --- trailer (true: nothing drives or steers its wheels, it rolls behind what tows it, see vehicle.hitch; a model with two wheels side by side on one axle always is one, and its bed is open with only a low drawbar in front). Gives nil and the reason when the model has no two,
---- four or six wheel parts, or there are 32 vehicles already.
+--- four or six wheel parts, or there are 32 vehicles already. A vehicle kind from data/vehicles.json: vehicle.spawnKind.
 ---@param model string|InstanceId A model as models.load takes it, e.g. POLYGON_Street_Racer/SM_Veh_Motorbike_01, or a placed model
 ---@param pos? Vec Where its origin goes (a little above the ground); nil for a placed model
 ---@param opts? table {yaw, mass, torque, rpm, steer, grip, shift, gear, arcadeGrip, lean, seat, bed, bedFloor, bedWall, bedWidth, bedColor, bedRim, bedSkirt, ramp, tray, scale, trailer, hide, alpha, seeThrough, mayFall (a scripted fall: the test-run spawn and fall guards leave it alone)}
@@ -134,9 +143,20 @@ function vehicle.riderFit() end
 ---@return string why Why not, when it is nil
 function vehicle.spawn(model, pos, opts) end
 
---- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), tray (degrees up, a tipper's, vehicle.tip), trayHinge (what the tray turns about: its floor's back bottom edge, in the model's space), bodyMin and bodyMax (its body's box in the model's space after any turn to face +Z), turned (that turn: +90 the model's +X end to the front, -90 its -X end, 0 none), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike's, degrees, + to its right)}.
+--- G942. The kind's model, or its standin when the model can't be made (its pack is not installed), with the kind's
+--- "vehicle" options and opts over them; then the same as vehicle.spawn (and the same spawn guard in test runs).
+--- vehicle.state gives its kind. data/vehicles.json is a list: {kind, label, model, standin, vehicle = {...}} plus the
+--- game's own fields, which the engine leaves alone. The editor's Game data panel edits it; a save is read at the next call.
+---@param kind string The kind's name in data/vehicles.json
+---@param pos Vec Where its origin goes (a little above street or yard ground)
+---@param opts? table vehicle.spawn's options over the kind's own (yaw, mayFall, ...)
+---@return integer id The vehicle, or nil
+---@return string why Why not, when it is nil
+function vehicle.spawnKind(kind, pos, opts) end
+
+--- {pos, yaw, right, up and forward (its own axes in the world, unit Vecs: they follow it when it leans or tips), speed (m/s along its front), rpm, gear, wheelsOnGround, seat (where the rider sits), trailer (true for a trailer), towedBy (the vehicle pulling it, while hitched), strappedTo (the vehicle it is strapped onto, vehicle.strap), hitchGap (m between the two hitch points now, about 0 while it holds), ramp (0 stowed .. 1 down, when it has one), tray (degrees up, a tipper's, vehicle.tip), trayHinge (what the tray turns about: its floor's back bottom edge, in the model's space), bodyMin and bodyMax (its body's box in the model's space after any turn to face +Z), turned (that turn: +90 the model's +X end to the front, -90 its -X end, 0 none), parked (vehicle.park), load (kg carried as one load, vehicle.load), loadPieces, body (the body's model copy), kind (its kind in data/vehicles.json, vehicle.spawnKind), fallen (a bike on its side; an arcade bike stays so until vehicle.upright), lean (a bike's, degrees, + to its right)}.
 ---@param id integer The vehicle
----@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, tray, trayHinge, bodyMin, bodyMax, turned, parked, load, loadPieces, body, fallen, lean}
+---@return table state {pos, yaw, right, up, forward, speed, rpm, gear, wheelsOnGround, seat, trailer, towedBy, strappedTo, hitchGap, ramp, tray, trayHinge, bodyMin, bodyMax, turned, parked, load, loadPieces, body, kind, fallen, lean}
 function vehicle.state(id) end
 
 --- A fixed joint between the two bodies (they pass through each other): a mini loader driven up a trailer's ramp onto
