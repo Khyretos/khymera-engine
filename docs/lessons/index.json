@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 180
+   "count": 185
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 684,
+ "count": 689,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1433,12 +1433,15 @@
    "assets/baked-scenes-dropped-the-editors-fields",
    "editor/a-flat-piece-lands-over-the-surface-and-names-stay",
    "editor/a-group-and-every-row-move-hide-and-delete-as-one",
+   "editor/a-group-line-counts-every-kind-and-the-camera-aims-at-a-spot",
+   "editor/a-hidden-group-shows-no-handles",
    "editor/a-made-land-shows-its-maker-and-its-settings",
    "editor/a-model-is-made-solid-from-its-inspector",
    "editor/a-new-editor-save-goes-through-the-write-guard",
    "editor/a-panels-scroll-bar-sits-on-its-edge",
    "editor/a-paused-edit-is-drawn-at-once",
    "editor/a-placed-prop-tilts-about-every-axis-and-keeps-it",
+   "editor/a-popup-takes-the-padding-of-the-window-that-opens-it",
    "editor/a-road-is-its-box-and-the-tiles-on-it",
    "editor/a-scratch-scene-leaves-the-game-as-it-was",
    "editor/a-scripts-level-moves-into-the-scene-by-place",
@@ -1449,11 +1452,13 @@
    "editor/kit-pieces-snap-corner-to-corner",
    "editor/move-into-scene-takes-lights-colours-and-friction",
    "editor/open-in-editor-asks-before-a-second-editor",
+   "editor/rows-under-a-tree-node-need-their-own-guide-line",
    "editor/save-as-stays-put-ground-kind-prefab-delete-search-all",
    "editor/the-asset-grid-stays-put-and-names-show-their-end",
    "editor/the-click-that-focuses-the-window-acts",
    "editor/the-games-levels-are-listed-by-name-with-play-from-here",
-   "editor/the-open-scene-shows-on-its-tab"
+   "editor/the-open-scene-shows-on-its-tab",
+   "editor/the-scene-and-tree-menus-offer-the-same-and-the-ground-has-one"
   ],
   "G901": [
    "editor/a-copy-keeps-the-originals-texture",
@@ -8660,6 +8665,63 @@
    "words": 52
   },
   {
+   "id": "editor/a-group-line-counts-every-kind-and-the-camera-aims-at-a-spot",
+   "title": "A group's line counts every kind it holds; editor.camera can aim at a spot",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "groups",
+    "camera",
+    "proof",
+    "live-link"
+   ],
+   "what": "BUILD's live-link proof on 5f6dd2289: a group of a model and two lamps read 'Group 1 model', and a terrain cut hole could not be framed because editor.camera only took yaw and pitch.",
+   "why": "BUILD proof-1e-47-5f6dd2289 rows 47-A and 47-C3.",
+   "how": "groupContentsText (EditorEdits.h) counts models and lights from groupMembers; editor.camera{pos=, look=} stands at pos looking at the point (FlyCamera::lookFrom) and returns look as a 4th value.",
+   "purpose": "The Inspector says what a group really holds, and a proof run can frame any spot without clicks.",
+   "source": "EDITOR, BUILD proof 19 Dec",
+   "proof": [
+    "engine/src/EditorEdits.cpp",
+    "engine/src/EditorView.cpp",
+    "tests/test_editor_edits.cpp",
+    "tests/test_editor_view.cpp"
+   ],
+   "path": "editor/a-group-line-counts-every-kind-and-the-camera-aims-at-a-spot.md",
+   "words": 14
+  },
+  {
+   "id": "editor/a-hidden-group-shows-no-handles",
+   "title": "A hidden group shows no move handles",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "groups",
+    "gizmo"
+   ],
+   "what": "BUILD's proof on 5f6dd2289: a group with its eye off (g2_hidden) still drew its move gizmo over nothing.",
+   "why": "LIST's read of BUILD proof-1e-47-5f6dd2289.",
+   "how": "EditorModule::groupGizmo gives no target when every model (instanceVisible) and light (itemHidden) in the group is hidden; a partly hidden group still moves everything it holds. Arrow nudges then say the group is locked, hidden or can't move.",
+   "purpose": "Handles show only for what you can see.",
+   "source": "EDITOR, BUILD proof 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorModule.cpp"
+   ],
+   "path": "editor/a-hidden-group-shows-no-handles.md",
+   "words": 20
+  },
+  {
    "id": "editor/a-joint-is-added-by-two-clicks-in-the-scene",
    "title": "A joint is added in the editor by two clicks: the spot, then the part it ties to",
    "area": "editor",
@@ -9137,6 +9199,35 @@
    ],
    "path": "editor/a-placed-prop-tilts-about-every-axis-and-keeps-it.md",
    "words": 15
+  },
+  {
+   "id": "editor/a-popup-takes-the-padding-of-the-window-that-opens-it",
+   "title": "A popup takes the padding of the window that opens it",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "style",
+    "imgui",
+    "popup",
+    "docking"
+   ],
+   "what": "Kees: the Scene view's right-click menu looked cut off, no margins, title on the border. The Scene view pushes WindowPadding 0 for its picture and opened the menu inside that push. Also a 1 px dark line between its tab and toolbar.",
+   "why": "Kees 19 Dec 18:09Z and 18:10Z; tester crops on 5f6dd2289.",
+   "how": "gui::pushPopupPadding gives every popup, menu, submenu and dialog at least the theme's padding (1 x 0.75 font sizes) whatever was pushed. The line: ImGui clips content 1 px under the tab row (FrameBorderSize), a row a panel's background covers; gui::begin fills it for panels without one.",
+   "purpose": "Every menu reads whole and the Scene view's tab joins its toolbar, in every panel.",
+   "source": "EDITOR, Kees 19 Dec",
+   "proof": [
+    "engine/src/backends/imgui/GuiImGui.cpp",
+    "tools/ci/check_panel_style.py"
+   ],
+   "path": "editor/a-popup-takes-the-padding-of-the-window-that-opens-it.md",
+   "words": 43
   },
   {
    "id": "editor/a-road-is-its-box-and-the-tiles-on-it",
@@ -11979,6 +12070,35 @@
    "words": 17
   },
   {
+   "id": "editor/rows-under-a-tree-node-need-their-own-guide-line",
+   "title": "Rows under a tree node need their own guide line",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "style",
+    "tree",
+    "imgui"
+   ],
+   "what": "Kees, Clip Viewer: a tree view of tabbed rows with no connecting lines. The theme's lines (DrawLinesToNodes) reach only child tree nodes, so clips, materials, texture and file rows under an open node stood alone.",
+   "why": "Kees 19 Dec 18:02Z via the coordinator; the 16:09 NL rule: every tree view has guide lines.",
+   "how": "gui::treeLeafItem / gui::treeLeafLine draw ImGui's own dash to a plain row (TreeNodeDrawLineToChildNode) and stretch the node's line down to it. Used in the Clip Viewer clip list, Materials, Surfaces, the Studio file list and unmatched bones, JSON fields, the hand's bones. check_panel_style rule 7 fails any tree node whose rows skip it.",
+   "purpose": "Every tree in the editor reads as a tree, and a new one can't ship without lines.",
+   "source": "EDITOR, Kees 19 Dec",
+   "proof": [
+    "engine/src/backends/imgui/GuiImGui.cpp",
+    "tools/ci/check_panel_style.py",
+    "engine/src/modules/EditorClipUi.cpp"
+   ],
+   "path": "editor/rows-under-a-tree-node-need-their-own-guide-line.md",
+   "words": 37
+  },
+  {
    "id": "editor/run-toggles-need-absolute-switches",
    "title": "Editor run commands that toggle a saved pref give different pictures per machine",
    "area": "editor",
@@ -12918,6 +13038,35 @@
    ],
    "path": "editor/the-plans-button-is-named-and-a-house-menu-leads-to-it.md",
    "words": 16
+  },
+  {
+   "id": "editor/the-scene-and-tree-menus-offer-the-same-and-the-ground-has-one",
+   "title": "The scene and tree menus offer the same, and the ground has a menu",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-19",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "menus",
+    "picking",
+    "project-panel"
+   ],
+   "what": "Tester on 5f6dd2289: no empty-ground menu; the sky picked a sky dome mesh; the tree menu had no header or Hide/Lock; the Project folder menu had no header, Delete or Duplicate, and offered Rename on empty space.",
+   "why": "BUILD click recheck 19 Dec 18:13Z relayed by the coordinator.",
+   "how": "groundAt + ##groundMenu (Add here, Paste here via pasteClipboard(at), Find overlapping); pickAt skips meshes whose box holds the camera; tree menu gets the label and Hide/Lock; folderMenuItems(dir, onRow); moveToTrash takes folders; duplicateInProject.",
+   "purpose": "Every thing and every empty spot answers a right-click with the same useful set.",
+   "source": "EDITOR, BUILD click recheck 19 Dec",
+   "proof": [
+    "engine/src/modules/EditorViewport.cpp",
+    "engine/src/modules/EditorFilesUi.cpp",
+    "tests/test_editor_shell.cpp"
+   ],
+   "path": "editor/the-scene-and-tree-menus-offer-the-same-and-the-ground-has-one.md",
+   "words": 13
   },
   {
    "id": "editor/the-settle-check-finds-props-placed-into-each-other",
