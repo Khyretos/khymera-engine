@@ -854,6 +854,45 @@ std::vector<std::string> Wildlife::describe(size_t i) const {
     return out;
 }
 
+khy::LifeProfile Wildlife::profile(size_t i) const {
+    khy::LifeProfile p;
+    if (i >= m_animals.size()) return p;
+    const Animal& a = m_animals[i];
+    const khy::ai::Agent* ag = m_ai.agent(a.id);
+    const khy::ai::Species* s = m_ai.species(m_kinds[static_cast<size_t>(a.kind)].id);
+    const WildSpeciesDef& d = m_defs[static_cast<size_t>(a.kind)];
+    p.kind = khy::LifeProfile::Kind::Animal;
+    p.name = name(i);
+    p.species = s ? s->label : d.id;
+    p.age = a.age < 1.0f ? "young, " + percent(a.age) + " grown" : std::string("grown");
+    const std::string where = d.lives == "forest" ? "in the forest" : d.lives == "lake" ? "by the lake" : d.lives == "far" ? "far out in the wild"
+                            : d.lives == "hills" ? "up in the hills" : d.lives == "edge" ? "at the edge of town" : d.lives == "meadow" ? "in the meadows"
+                                                                                                                  : "out in the wild";
+    p.home = d.lives == "farm" ? std::string("the farm (the barn at night)") : (d.burrows ? "a burrow " : "a den ") + where;
+    if (a.dead) {
+        p.doing = a.draggedBy ? "dead: killed, being dragged away" : "dead: killed, lying where it fell";
+        p.mood = "dead";
+        return p;
+    }
+    if (!ag || !s) return p;
+    p.doing = m_ai.actionName(a.id);
+    if (a.hidden) p.doing = "underground in its burrow";
+    else if (a.dragging) p.doing = "dragging its kill home to the den";
+    else if (a.mother && a.age < 0.6f) p.doing += ", keeping to its mother";
+    const char* up = s->activity == khy::ai::Activity::Day ? "Up by day" : s->activity == khy::ai::Activity::Night ? "Up at night"
+                   : s->activity == khy::ai::Activity::Twilight                                                       ? "Up at dawn and dusk"
+                                                                                                                       : "Up day and night, resting now and then";
+    p.schedule.push_back(std::string(up) + (s->activity == khy::ai::Activity::Always ? "" : d.lives == "farm" ? ", asleep in the barn the rest" : ", asleep at its den the rest"));
+    if (s->flocks) p.schedule.push_back(d.lives == "farm" ? "Keeps with the farm's herd" : "Keeps with group " + std::to_string(a.group + 1));
+    const char* rain = d.rain == WildSpeciesDef::Rain::Huddle ? "lies low where it is" : d.rain == WildSpeciesDef::Rain::Ignore ? "carries on"
+                     : d.rain == WildSpeciesDef::Rain::Burrow && d.burrows                                                     ? "goes underground"
+                                                                                                                                : "shelters at its den";
+    p.schedule.push_back(std::string("In heavy rain it ") + rain);
+    for (const auto& [n, v] : ag->needs) p.needs.push_back({ n, std::clamp(v, 0.0f, 1.0f) });
+    p.mood = ag->emotions.label();
+    return p;
+}
+
 std::vector<std::string> Wildlife::census() const {
     std::vector<std::string> out;
     for (size_t k = 0; k < m_kinds.size(); ++k) {

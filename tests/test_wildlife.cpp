@@ -543,3 +543,40 @@ TEST(Wildlife, RainSendsThemToShelter) {
     EXPECT_NE(error.find("umbrella"), std::string::npos);
     std::filesystem::remove(bad);
 }
+
+// Row 31b: every animal has a card (khy/LifeProfile.h) from the live sim: species, age, den, what it's doing,
+// its day, its needs and its mood.
+TEST(Wildlife, EveryAnimalHasAProfile) {
+    const WildManifest m = manifest();
+    Wildlife w;
+    w.setKinds(kindsFor(m), m);
+    w.setGround(hills);
+    w.populate(makeWildEdge(m, 105.0f, 9), 9, 15.0f);
+    for (int f = 0; f < 600; ++f) w.step(0.1f, 15.0f + static_cast<float>(f) * 0.1f / 3600.0f, {});
+    ASSERT_GT(w.size(), 100u);
+    int young = 0;
+    for (size_t i = 0; i < w.size(); ++i) {
+        const Wildlife::Animal& a = w.animals()[i];
+        const khy::LifeProfile p = w.profile(i);
+        EXPECT_EQ(p.kind, khy::LifeProfile::Kind::Animal);
+        EXPECT_EQ(p.name, w.name(i));
+        EXPECT_FALSE(p.species.empty());
+        EXPECT_FALSE(p.home.empty());
+        if (a.dead) {
+            EXPECT_EQ(p.mood, "dead");
+            continue;
+        }
+        EXPECT_TRUE(p.complete()) << p.name;
+        EXPECT_GE(p.needs.size(), 3u) << p.name << ": hunger, thirst, tiredness";
+        if (a.age < 1.0f) {
+            ++young;
+            EXPECT_NE(p.age.find("grown"), std::string::npos) << p.name;
+        }
+        const std::vector<std::string> lines = khy::lifeProfileLines(p);
+        ASSERT_GE(lines.size(), 7u);
+        EXPECT_EQ(lines[0], p.name);
+        EXPECT_EQ(lines[1].rfind(p.species, 0), 0u) << lines[1];
+    }
+    EXPECT_GT(young, 0);
+    EXPECT_TRUE(w.profile(w.size()).name.empty());
+}

@@ -16,6 +16,7 @@
 // few hundred cost about what a few hundred townspeople do.
 
 #include "khy/BigCrowd.h"
+#include "khy/LifeProfile.h"
 #include "khy/ModelAsset.h"
 #include "khy/Ragdoll.h"
 #include "khy/ai/AiWorld.h"
@@ -217,6 +218,10 @@ public:
     // What it is, how it feels, what it's doing and why (the follow panel).
     std::vector<std::string> describe(size_t animal) const;
     std::string name(size_t animal) const;
+    // Its card (khy/LifeProfile.h, row 31b), from the sim as it is now: species, age (young and how grown, or grown),
+    // its den, what it's doing, its day, its needs (hunger, thirst, tiredness) and its mood (khy/ai/Emotion.h).
+    // A dead one's card has no needs (and isn't complete); an empty card past the last animal.
+    khy::LifeProfile profile(size_t animal) const;
     // Per species: "Deer 22 (3 asleep), 2 killed, 4 born".
     std::vector<std::string> census() const;
     // The last things that happened ("19:42 the wolves killed a deer by the lake").

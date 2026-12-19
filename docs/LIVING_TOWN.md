@@ -82,7 +82,8 @@ hours), **food** from their last meal (getting up, lunch, dinner at home in
 the evening; five hours), **company** from when they were last among people
 (work, lunch, the shops, leisure; six hours, times how sociable they are).
 The mood follows: asleep, tired, hungry, lonely, else relaxed, busy or
-content.
+content. The crowd demo's animals have the same card (`Wildlife::profile`,
+docs/WILDLIFE.md).
 
 The demo's town is turned into places and jobs in
 `demos/crowd_demo/src/TownLife.cpp`: one table of opening hours and jobs per kind

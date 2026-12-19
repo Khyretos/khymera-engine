@@ -91,6 +91,11 @@ with its colour variants as texture layers.
   errands, over the hills on the island's ground; four farmers work the
   paddock among the animals, early and late shifts, every day.
 
+Every animal has a card (`Wildlife::profile`, `khy::LifeProfile` as the
+town's people have, row 31b): its species, its age (young and how grown, or
+grown), its den, what it's doing, its day, how it reacts to rain, its needs
+(hunger, thirst, tiredness) and its mood, read from the sim when asked.
+
 The chronicle in the panel tells what happened: "18:40 the wolves howl as
 the light goes", "16:08 a fox dragged a squirrel home to its den".
 
