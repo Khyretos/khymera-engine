@@ -24,6 +24,7 @@ set(ENGINE_SOURCES
     src/BigCrowd.cpp
     src/LifeSim.cpp
     src/LifeSpots.cpp
+    src/LifeProfile.cpp
     src/backends/render/vulkan/Buffer.cpp
     src/Mesh.cpp
     src/Renderer.cpp

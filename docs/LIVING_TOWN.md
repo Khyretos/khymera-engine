@@ -70,7 +70,19 @@ life.census();                 // how many asleep, at work, shopping, on the way
 life.describe(i);              // a few lines about person i
 life.planText(i);              // their day
 life.jumpTo(17.25f, town);     // skip ahead: everyone where their plan says
+life.profile(i);               // their card (khy/LifeProfile.h): name, age, home, job, now, plan, needs, mood
+khy::lifeProfileLines(life.profile(i)); // the card as lines for a panel
 ```
+
+A profile (row 31b) is read from the sim each time, never stored. The age
+comes from the seed and who they are (the retired 66 to 90, everyone else 18
+to 65), so it is the same after a save and load. The needs are worked out
+from their day so far: **rest** rises from when they got up (full after 16
+hours), **food** from their last meal (getting up, lunch, dinner at home in
+the evening; five hours), **company** from when they were last among people
+(work, lunch, the shops, leisure; six hours, times how sociable they are).
+The mood follows: asleep, tired, hungry, lonely, else relaxed, busy or
+content.
 
 The demo's town is turned into places and jobs in
 `demos/crowd_demo/src/TownLife.cpp`: one table of opening hours and jobs per kind

@@ -684,6 +684,66 @@ std::vector<std::string> LifeSim::describe(size_t i) const {
     return out;
 }
 
+int LifeSim::age(size_t i) const {
+    if (i >= m_people.size()) return -1;
+    const uint64_t index = i;
+    const uint64_t h = hash64(&index, sizeof index, deriveSeed(m_seed, "life.age"));
+    const uint32_t u = static_cast<uint32_t>(h >> 32);
+    if (m_people[i].job == LifeJob::Retired) return 66 + static_cast<int>(u % 25u);
+    return 18 + static_cast<int>(u % 48u);
+}
+
+LifeProfile LifeSim::profile(size_t i) const {
+    LifeProfile p;
+    if (i >= m_people.size()) return p;
+    const LifeResident& r = m_people[i];
+    p.kind = LifeProfile::Kind::Person;
+    p.species = "person";
+    p.name = name(i);
+    p.years = age(i);
+    p.age = std::to_string(p.years);
+    p.home = r.home >= 0 ? m_places[static_cast<size_t>(r.home)].name : "nowhere";
+    if (r.home >= 0 && m_places[static_cast<size_t>(r.home)].kind == LifePlaceKind::BusStop) p.home = "out of town (the bus from " + p.home + ")";
+    p.job = lifeJobName(r.job);
+    if (r.work >= 0 && hasJobInTown(r.job)) p.job += " at " + m_places[static_cast<size_t>(r.work)].name;
+    if (r.job != LifeJob::None && r.job != LifeJob::Retired) p.job += ", " + hhmm(r.shiftStart) + "-" + hhmm(r.shiftEnd);
+    p.doing = "at home";
+    for (const std::string& line : describe(i))
+        if (line.rfind("Now: ", 0) == 0) p.doing = line.substr(5);
+    p.schedule = planText(i);
+
+    // Needs from the day so far, in minutes since the plan's start (04:00, everyone asleep).
+    const int now = planMinute();
+    const bool planned = r.steps > 0;
+    const LifeStep* cur = planned ? &r.plan[std::min<size_t>(r.step, r.steps - 1u)] : nullptr;
+    const bool asleep = cur && cur->what == LifeActivity::Sleep && r.where == LifeResident::Where::Inside;
+    const int wake = planned && r.plan[0].what == LifeActivity::Sleep ? r.plan[0].end : 7 * 60 - kLifeDayStart;
+    int lastMeal = wake + 20, lastCompany = wake;
+    for (uint8_t k = 0; k < r.steps; ++k) {
+        const LifeStep& st = r.plan[k];
+        if (st.start > now) break;
+        const int until = std::min<int>(st.end, now);
+        if (st.what == LifeActivity::Lunch) lastMeal = std::max(lastMeal, until);
+        // Dinner at home: an evening at home (17:00 to 21:00) eats half an hour in.
+        if (st.what == LifeActivity::AtHome && st.start >= 13 * 60 && st.start <= 17 * 60 && st.start + 30 <= now) lastMeal = std::max(lastMeal, st.start + 30);
+        const bool among = st.what == LifeActivity::Work || st.what == LifeActivity::Lunch || st.what == LifeActivity::Leisure || st.what == LifeActivity::Shopping;
+        if (among && !(k == r.step && r.where == LifeResident::Where::Walking)) lastCompany = std::max(lastCompany, until);
+    }
+    auto clamp01 = [](float v) { return std::clamp(v, 0.0f, 1.0f); };
+    const float rest = asleep ? 0.1f : clamp01(static_cast<float>(now - wake) / (16.0f * 60.0f));
+    const float food = asleep ? 0.2f : clamp01(static_cast<float>(now - lastMeal) / (5.0f * 60.0f));
+    const float company = asleep ? 0.0f : clamp01(r.sociable * static_cast<float>(now - lastCompany) / (6.0f * 60.0f));
+    p.needs = { { "rest", rest }, { "food", food }, { "company", company } };
+    if (asleep) p.mood = "asleep";
+    else if (rest > 0.8f) p.mood = "tired";
+    else if (food > 0.75f) p.mood = "hungry";
+    else if (company > 0.6f) p.mood = "lonely";
+    else if (cur && cur->what == LifeActivity::Leisure) p.mood = "relaxed";
+    else if (cur && cur->what == LifeActivity::Work) p.mood = "busy";
+    else p.mood = "content";
+    return p;
+}
+
 // ---------------------------------------------------------------- saving
 
 std::string LifeSim::save() const {

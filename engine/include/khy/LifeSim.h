@@ -14,6 +14,8 @@
 // seed, places and ticks give the same town, and save() / load() carry it
 // over exactly.
 
+#include "khy/LifeProfile.h"
+
 #include <glm/glm.hpp>
 
 #include <array>
@@ -186,6 +188,14 @@ public:
     std::vector<std::string> describe(size_t person) const;
     // Their plan for today, a line a step ("07:10-08:30 at home").
     std::vector<std::string> planText(size_t person) const;
+    // Their age in years: worked out from the seed and who they are (the retired 66 to 90, the rest 18 to 65),
+    // the same after save and load; -1 past the last resident.
+    int age(size_t person) const;
+    // Their card (khy/LifeProfile.h, row 31b), from the sim as it is now: name, age, home, job, what they're doing,
+    // today's plan, and needs worked out from their day so far (rest since they got up, food since their last
+    // meal, company since they last were among people, times how sociable they are) and a mood from those.
+    // An empty card (no name) past the last resident.
+    LifeProfile profile(size_t person) const;
 
     // Everything that changes, as text (the places and jobs are the caller's
     // and must be the same when loading); load also puts the town's walkers

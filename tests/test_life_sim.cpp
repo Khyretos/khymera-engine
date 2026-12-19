@@ -485,6 +485,59 @@ TEST(LifeSim, JumpsToAnHour) {
     EXPECT_FALSE(w.life.planText(0).empty());
 }
 
+// Row 31b: everyone has a card (khy/LifeProfile.h) from the live sim: name, age, home, job, what they're doing,
+// today's plan, needs and a mood; at night they're asleep and rested, by the evening the early risers are tired.
+TEST(LifeSim, EveryoneHasAProfile) {
+    World w(9, 3.0f);
+    auto check = [&w](const char* when) {
+        for (size_t i = 0; i < w.life.size(); ++i) {
+            const khy::LifeProfile p = w.life.profile(i);
+            EXPECT_TRUE(p.complete()) << when << ": person " << i << " (" << p.name << ")";
+            EXPECT_EQ(p.kind, khy::LifeProfile::Kind::Person);
+            EXPECT_EQ(p.name, w.life.name(i));
+            EXPECT_EQ(p.years, w.life.age(i));
+            const khy::LifeResident& r = w.life.residents()[i];
+            if (r.job == khy::LifeJob::Retired) {
+                EXPECT_GE(p.years, 66) << p.name;
+            } else {
+                EXPECT_LE(p.years, 65) << p.name;
+            }
+            EXPECT_GE(p.years, 18);
+            EXPECT_EQ(p.schedule.size(), static_cast<size_t>(r.steps));
+            const std::vector<std::string> lines = khy::lifeProfileLines(p);
+            ASSERT_GE(lines.size(), 7u);
+            EXPECT_EQ(lines[0], p.name);
+        }
+    };
+    check("03:00");
+    int asleep = 0;
+    for (size_t i = 0; i < w.life.size(); ++i) asleep += w.life.profile(i).mood == "asleep";
+    EXPECT_GT(asleep, 180) << "at 3 in the morning";
+    w.runTo(10.5f);
+    check("10:30");
+    w.runTo(21.5f);
+    check("21:30");
+    float rest = 0.0f;
+    int awake = 0;
+    for (size_t i = 0; i < w.life.size(); ++i) {
+        const khy::LifeProfile p = w.life.profile(i);
+        if (p.mood == "asleep") continue;
+        ++awake;
+        rest += p.needs[0].value;
+    }
+    ASSERT_GT(awake, 0);
+    EXPECT_GT(rest / static_cast<float>(awake), 0.5f) << "up since the morning: tired by half past nine";
+    // The same person is the same age after a save and load, and past the last resident there is no card.
+    const std::string data = w.life.save();
+    World fresh(9, 1.0f);
+    std::string error;
+    ASSERT_TRUE(fresh.life.load(data, fresh.town, &error)) << error;
+    for (size_t i = 0; i < w.life.size(); i += 17) EXPECT_EQ(fresh.life.age(i), w.life.age(i));
+    EXPECT_TRUE(w.life.profile(w.life.size()).name.empty());
+    EXPECT_FALSE(w.life.profile(w.life.size()).complete());
+    EXPECT_EQ(w.life.age(w.life.size()), -1);
+}
+
 // ---------------------------------------------------------------- the crowd demo's town
 
 namespace {
