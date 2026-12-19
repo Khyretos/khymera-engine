@@ -286,3 +286,33 @@ TEST_F(GameManifestTest, TheGamesTicks) {
     EXPECT_EQ(m.stepMode, "fixed");
     EXPECT_NEAR(m.maxStep, 1.0f / 30.0f, 1e-6f);
 }
+
+// The editor's scene list names the levels scripts build from level files (KD, Kees 19 Dec: "I have no idea how you get to
+// those scenes"): game.json "levels", with the scripts that build each and the option that starts a run there.
+TEST_F(GameManifestTest, TheLevelsScriptsBuildAreListed) {
+    writeGameJson(R"({"id": "com.test.l", "title": "L", "levels": [
+        {"name": "site", "label": "Job site", "file": "levels/site.level.json", "builtBy": "game.lua", "option": "level=site"},
+        {"name": "yard", "file": "levels/yard.level.json", "builtBy": ["yard.lua", "yard_dressing.lua"]},
+        {"name": "", "file": "levels/none.level.json"},
+        {"name": "nofile"},
+        "not an entry",
+        {"name": "odd", "file": "levels/odd.level.json", "builtBy": 3, "option": "=x"}
+    ]})");
+    const khy::GameManifest m = khy::loadGameManifest(root.string());
+    ASSERT_EQ(m.levels.size(), 3u);
+    EXPECT_EQ(m.levels[0].name, "site");
+    EXPECT_EQ(m.levels[0].label, "Job site");
+    EXPECT_EQ(m.levels[0].file, "levels/site.level.json");
+    ASSERT_EQ(m.levels[0].builtBy.size(), 1u);
+    EXPECT_EQ(m.levels[0].builtBy[0], "game.lua");
+    EXPECT_EQ(m.levels[0].optionName, "level");
+    EXPECT_EQ(m.levels[0].optionValue, "site");
+    EXPECT_EQ(m.levels[1].label, "yard"); // no label: its name
+    ASSERT_EQ(m.levels[1].builtBy.size(), 2u);
+    EXPECT_EQ(m.levels[1].builtBy[1], "yard_dressing.lua");
+    EXPECT_TRUE(m.levels[1].optionName.empty());
+    EXPECT_TRUE(m.levels[2].builtBy.empty()); // not a name or a list: none
+    EXPECT_TRUE(m.levels[2].optionName.empty()); // "=x" names no option
+    writeGameJson(R"({"id": "com.test.l", "title": "L", "levels": "site"})");
+    EXPECT_TRUE(khy::loadGameManifest(root.string()).levels.empty());
+}

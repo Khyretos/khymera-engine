@@ -42,5 +42,10 @@
   "hud": {
     "editable": true,
     "portraitView": [0.3, 0.7]
-  }
+  },
+  "levels": [
+    { "name": "site", "label": "Job site (the first day, tutorial)", "file": "levels/site.level.json", "builtBy": ["game.lua", "hut.lua", "look.lua", "shop.lua"], "option": "level=site" },
+    { "name": "yard", "label": "The yard", "file": "levels/yard.level.json", "builtBy": ["yard.lua", "yard_dressing.lua", "certificates.lua"], "option": "yard=1" },
+    { "name": "town1", "label": "Town 1 (streets and lots)", "file": "levels/town1.layout.json", "builtBy": ["town1.lua"] }
+  ]
 }

@@ -158,6 +158,23 @@ layout** panel edits that file:
   also runs the game's scripts again, so the level restarts with every house
   built from the file. A snapshot of the old file is kept (History).
 
+Levels that scripts build from a level file (the Level panel's
+`levels/<name>.level.json`, or a game's own layout file) are listed in
+`game.json` `"levels"`, so the editor's scene list can name them:
+
+```json
+"levels": [
+  { "name": "site", "label": "Job site", "file": "levels/site.level.json",
+    "builtBy": ["game.lua"], "option": "level=site" }
+]
+```
+
+`label` is what the list shows (the name when there is none). `builtBy`
+names the scripts that build the level, as one name or a list. `option`
+is the `KHY_OPTION_<NAME>=value` a run sets to start there; leave it out
+when there is none. An entry without a `name` or a `file` is skipped.
+`KHY_OPTION_MANIFEST_LEVELS=off` reads no list.
+
 ## Getting the packs
 
 `tools/fetch_assets.sh` downloads packs from the asset share and extracts

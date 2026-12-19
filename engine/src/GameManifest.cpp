@@ -11,6 +11,34 @@
 namespace khy {
 
 namespace {
+// game.json "levels" (GameManifest::LevelEntry): the editor's scene list names them. A bad entry is skipped, never an error:
+// the game runs without the list.
+void readLevels(const nlohmann::json& json, GameManifest& manifest) {
+    if (!json.contains("levels") || !json["levels"].is_array()) return;
+    for (const auto& entry : json["levels"]) {
+        if (!entry.is_object()) continue;
+        GameManifest::LevelEntry level;
+        level.name = datafile::text(entry, "name");
+        level.file = datafile::text(entry, "file");
+        if (level.name.empty() || level.file.empty()) continue;
+        level.label = datafile::text(entry, "label", level.name);
+        if (entry.contains("builtBy")) {
+            const auto& by = entry["builtBy"];
+            if (by.is_string() && !by.get<std::string>().empty()) level.builtBy.push_back(by.get<std::string>());
+            if (by.is_array())
+                for (const auto& script : by)
+                    if (script.is_string() && !script.get<std::string>().empty()) level.builtBy.push_back(script.get<std::string>());
+        }
+        const std::string option = datafile::text(entry, "option");
+        const size_t equals = option.find('=');
+        if (equals != std::string::npos && equals > 0) {
+            level.optionName = option.substr(0, equals);
+            level.optionValue = option.substr(equals + 1);
+        }
+        manifest.levels.push_back(std::move(level));
+    }
+}
+
 // strict: id and title must be there (the exporter, the game list). Not strict: a project the editor runs with a hand-made
 // game.json that lacks them still has its modules, packs and mood read (its folder's name stands in).
 GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
@@ -49,6 +77,7 @@ GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
     manifest.engineVersion = datafile::text(json, "engine_version");
     manifest.mood = datafile::text(json, "mood");
     manifest.startScene = datafile::text(json, "startScene");
+    if (const char* off = std::getenv("KHY_OPTION_MANIFEST_LEVELS"); !(off && std::string(off) == "off")) readLevels(json, manifest);
     if (json.contains("loading") && json["loading"].is_object()) {
         const auto& loading = json["loading"];
         if (loading.contains("tips") && loading["tips"].is_array())

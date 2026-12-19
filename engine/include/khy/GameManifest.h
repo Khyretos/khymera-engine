@@ -89,6 +89,21 @@ struct GameManifest {
     // no day/night cycle of its own (khy::DayNightModule reads it, the editor's The game > Time of day edits it).
     std::string dayNightJson;
     std::string startScene; // "startScene": the scene the game opens with (scenes/<name>.scene.json), "" for none
+    // game.json "levels": the game's levels that scripts build from a level file (not scenes/<name>.scene.json), so the
+    // editor's scene list can name them, say which scripts build them and start the game in one. An entry: {"name": "site",
+    // "label": "Job site (tutorial)", "file": "levels/site.level.json", "builtBy": ["game.lua"] (or one name),
+    // "option": "level=site"}. "option" is the KHY_OPTION_<NAME>=value a run sets to start there ("" for none). An entry
+    // without a name or a file is left out. KHY_OPTION_MANIFEST_LEVELS=off reads none. (Not khy::Level, khy/Level.h: that
+    // is a level file itself.)
+    struct LevelEntry {
+        std::string name;
+        std::string label;                // what the editor shows; the name when the entry has none
+        std::string file;                 // relative to the game folder
+        std::vector<std::string> builtBy; // the scripts that build it (scripts/ names)
+        std::string optionName;           // "level" for "level=site"; "" for no option
+        std::string optionValue;          // "site"
+    };
+    std::vector<LevelEntry> levels;
     // The load screen's tips (game.json "loading": {"tips": ["..."], "tipSeconds": 4}; khy/LoadingTips.h), edited in the
     // editor's Game settings > Loading screen. Empty: the engine's own. 0 seconds: the engine's pace.
     std::vector<std::string> loadingTips;
