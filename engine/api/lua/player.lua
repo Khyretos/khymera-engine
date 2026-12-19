@@ -141,7 +141,7 @@ function player.freeMouse(on) end
 ---@return table state {squeeze, balance, slope, lean, reach, crouch, picking, touchLeft, touchRight}: 0 to 1, lean in degrees
 function player.gesture() end
 
---- Pass only what you change. Flags: reach, squeeze, balance, slope, wallTouch, look, pickUp. Numbers: squeezeTurn (62), slopeLean (0.5), balanceArms (1), balanceSway (1), wallTouchReach (0.62), lookWeight (0.85), reachOverStrike (0.35: how much of a reach shows over a playing swing clip, so the clip's editor fixes show; 1 the reach wins), reachBend (35: degrees the back may bend toward a reach lower and further than the arms get upright, then the knees a little; 0 stays upright).
+--- Pass only what you change. Flags: reach, squeeze, balance, slope, wallTouch, look, pickUp. Numbers: squeezeTurn (62), slopeLean (0.5: degrees of lean per degree of slope going up), slopeMaxLean (12: degrees at most), slopeDownShare (0.5: share of that lean, leaning back, going down), balanceArms (1), balanceSway (1), wallTouchReach (0.62), lookWeight (0.85), reachOverStrike (0.35: how much of a reach shows over a playing swing clip, so the clip's editor fixes show; 1 the reach wins), reachBend (35: degrees the back may bend toward a reach lower and further than the arms get upright, then the knees a little; 0 stays upright). The same numbers are on the editor's Procedural animation page (gestures.* in the saved procedural settings).
 ---@param settings table {reach = true, squeeze = true, ..., squeezeTurn = 62, ...}
 function player.gestures(settings) end
 

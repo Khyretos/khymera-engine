@@ -4895,6 +4895,13 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         // wall touch, squeeze, balance arms or slope lean over the run clip; a script's reach (the slap), a pick-up and the
         // head's look stay.
         Gestures::Settings& gs = m_gestures.settings();
+        // G879: the numbers live in the IK settings (the editor's Procedural animation page, editor_procedural.json,
+        // Lua player.gestures); headLayer is the body's own, set at load from the gaze.
+        {
+            const bool head = gs.headLayer;
+            gs = m_ik.settings().gestures;
+            gs.headLayer = head;
+        }
         const Gestures::Settings gsWas = gs;
         if (clipsOnly()) gs.wallTouch = gs.squeeze = gs.balance = gs.slope = false;
         m_gestures.apply(m_rig, pose, toWorld, loco.facing(), loco.groundSpeed(), st == State::Ground,

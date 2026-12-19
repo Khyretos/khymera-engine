@@ -33970,7 +33970,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3490"
+      "games/template/animation/PlayerModule.cpp:3495"
      ],
      "stability": "experimental",
      "examples": [
@@ -34292,7 +34292,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3496"
+      "games/template/animation/PlayerModule.cpp:3501"
      ],
      "stability": "experimental",
      "examples": [
@@ -34312,7 +34312,7 @@
      "qualified": "player.gestures",
      "signature": "player.gestures(settings)",
      "tip": "Turns the body's gestures on or off and tunes them.",
-     "doc": "Pass only what you change. Flags: reach, squeeze, balance, slope, wallTouch, look, pickUp. Numbers: squeezeTurn (62), slopeLean (0.5), balanceArms (1), balanceSway (1), wallTouchReach (0.62), lookWeight (0.85), reachOverStrike (0.35: how much of a reach shows over a playing swing clip, so the clip's editor fixes show; 1 the reach wins), reachBend (35: degrees the back may bend toward a reach lower and further than the arms get upright, then the knees a little; 0 stays upright).\n",
+     "doc": "Pass only what you change. Flags: reach, squeeze, balance, slope, wallTouch, look, pickUp. Numbers: squeezeTurn (62), slopeLean (0.5: degrees of lean per degree of slope going up), slopeMaxLean (12: degrees at most), slopeDownShare (0.5: share of that lean, leaning back, going down), balanceArms (1), balanceSway (1), wallTouchReach (0.62), lookWeight (0.85), reachOverStrike (0.35: how much of a reach shows over a playing swing clip, so the clip's editor fixes show; 1 the reach wins), reachBend (35: degrees the back may bend toward a reach lower and further than the arms get upright, then the knees a little; 0 stays upright). The same numbers are on the editor's Procedural animation page (gestures.* in the saved procedural settings).\n",
      "params": [
       {
        "name": "settings",
@@ -34323,7 +34323,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3459"
+      "games/template/animation/PlayerModule.cpp:3462"
      ],
      "stability": "experimental",
      "examples": [
@@ -35920,7 +35920,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3528"
+      "games/template/animation/PlayerModule.cpp:3533"
      ],
      "stability": "experimental",
      "examples": [

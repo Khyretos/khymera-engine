@@ -3455,10 +3455,13 @@ void PlayerModule::registerGesturesLua() {
         return 0;
     });
     // player.gestures{reach = true, squeeze = true, balance = true, slope = true, wallTouch = true, look = true,
-    //                 pickUp = true, squeezeTurn = 62, slopeLean = 0.5, balanceArms = 1, balanceSway = 1, wallTouchReach = 0.62}
+    //                 pickUp = true, squeezeTurn = 62, slopeLean = 0.5, slopeMaxLean = 12, slopeDownShare = 0.5,
+    //                 balanceArms = 1, balanceSway = 1, wallTouchReach = 0.62}
+    // G879: written into the body's IK settings (CharacterIk::Settings::gestures), the same numbers the editor's
+    // Procedural animation page shows.
     vm.registerFunction("player", "gestures", [this](lua_State* L) {
         if (!m_mannequin || !lua_istable(L, 1)) return 0;
-        Gestures::Settings& g = m_mannequin->gestures().settings();
+        Gestures::Settings& g = m_mannequin->ikSettings().gestures;
         auto flag = [L](const char* name, bool& v) {
             lua_getfield(L, 1, name);
             if (!lua_isnil(L, -1)) v = lua_toboolean(L, -1) != 0;
@@ -3477,6 +3480,8 @@ void PlayerModule::registerGesturesLua() {
         flag("look", g.look);
         number("squeezeTurn", g.squeezeTurn, 0.0f, 90.0f);
         number("slopeLean", g.slopeLean, 0.0f, 2.0f);
+        number("slopeMaxLean", g.slopeMaxLean, 0.0f, 30.0f);
+        number("slopeDownShare", g.slopeDownShare, 0.0f, 1.0f);
         number("balanceArms", g.balanceArms, 0.0f, 1.0f);
         number("balanceSway", g.balanceSway, 0.0f, 3.0f);
         number("wallTouchReach", g.wallTouchReach, 0.3f, 1.2f);

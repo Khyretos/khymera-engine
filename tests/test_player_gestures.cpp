@@ -214,6 +214,36 @@ TEST(PlayerGestures, LeansIntoAHillGoingUp) {
     EXPECT_LT(worldOf(b, leaning, neck).z, worldOf(b, upright, neck).z - 0.03f) << "the neck further ahead (-Z)";
 }
 
+// G879: going down the body leans back by slopeDownShare of the lean going up (was a fixed half in the code).
+TEST(PlayerGestures, GoingDownLeansBackByTheDownShare) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    // The ground falls 0.3 m a metre ahead (toward -Z): about 17 degrees down.
+    Gestures::RayQuery down = [](const glm::vec3& from, const glm::vec3& dir, float length) {
+        Gestures::Ray r;
+        if (dir.y < -0.5f) {
+            const float y = from.z * 0.3f;
+            if (from.y - y <= length && from.y >= y) {
+                r.hit = true;
+                r.point = glm::vec3(from.x, y, from.z);
+                r.distance = from.y - y;
+            }
+        }
+        return r;
+    };
+    auto leanWith = [&](float share) {
+        khy::CharacterIk ik(b.rig, &b.rig);
+        Gestures g(b.rig);
+        g.settings().slopeDownShare = share;
+        run(g, ik, down, 2.0f, 1.4f, false);
+        return g.state().lean;
+    };
+    const float half = leanWith(Gestures::Settings{}.slopeDownShare), full = leanWith(1.0f), none = leanWith(0.0f);
+    EXPECT_LT(half, -1.0f) << "leans back going down";
+    EXPECT_NEAR(full, 2.0f * half, 0.6f);
+    EXPECT_NEAR(none, 0.0f, 0.3f);
+}
+
 TEST(PlayerGestures, ReachPutsTheHandOnThePoint) {
     Body& b = mannequin();
     if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";

@@ -5320,6 +5320,7 @@ constexpr ApiEntry kEntries[] = {
     { "gestureRecognizer", "GestureRecognizer& gestureRecognizer() { return m_gestures; }", "What turns fingers into gestures, to tune (khy/TouchGestures.h).", "khy/modules/InputModule.h" },
     { "GestureRecognizer", "class khy::GestureRecognizer", "Turns touches into taps, double taps and holds.", "khy/TouchGestures.h" },
     { "gestures", "const std::vector<TouchGesture>& gestures() const { return m_gestureEvents; }", "Taps, holds and swipes (ENG-F47, khy/TouchGestures.h): what fingers did this frame on the game (not on the UI or the touch controls), and actions bound to th...", "khy/modules/InputModule.h" },
+    { "GestureSettings", "struct khy::GestureSettings", "The numbers of a body's procedural gestures (the template's starter::Gestures, games/template/animation/ PlayerGestures.h): reach, pick up, squeeze between w...", "khy/GestureSettings.h" },
     { "get", "AnimState* get(int id) const", "A state by its id; null when there is none.", "khy/AnimPlayer.h" },
     { "get", "Combatant& get(CombatantId id)", "A fighter by id.", "khy/Combat.h" },
     { "get", "MantleAsset& get(MantleType type)", "The mantle for a type, to change.", "khy/Mantle.h" },

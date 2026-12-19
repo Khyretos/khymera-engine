@@ -522,6 +522,9 @@ public:
     void setWeight(const Weight& w);
     // G540: only Weight::rubbleGlide (setWeight would put the IK settings a game loaded back to the Weight's own).
     void setRubbleGlide(bool on) { m_weight.rubbleGlide = on; }
+    // The body's IK settings to change (G879: Lua player.gestures writes the gestures' numbers here, the body hands them
+    // to its gestures every frame).
+    khy::CharacterIk::Settings& ikSettings() { return m_ik.settings(); }
     // Only Weight::stairGait and the IK's stair gait (CB: stairs as a slope), leaving the rest of the IK settings as loaded.
     void setStairGait(bool on) {
         m_weight.stairGait = on;

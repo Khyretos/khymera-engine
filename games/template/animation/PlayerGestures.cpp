@@ -351,7 +351,7 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
     // ---- the spine: the slope's lean, the squeeze's turn, the pick-up's bow, the reach's turn, the balance's sway.
     float lean = 0.0f;
     if (m_s.slope) {
-        lean = m_slope > 0.0f ? m_slope * m_s.slopeLean : m_slope * m_s.slopeLean * 0.5f;
+        lean = m_slope > 0.0f ? m_slope * m_s.slopeLean : m_slope * m_s.slopeLean * m_s.slopeDownShare;
         lean = std::clamp(lean, -m_s.slopeMaxLean, m_s.slopeMaxLean);
         // Only walking: standing still, a body stands upright over its feet on a slope (Kees 2026-12-01, no leaning with the feet
         // together). By the side of the walk_demo's stairs the ray ahead found a tread: 3 degrees forward standing, the centre

@@ -2,6 +2,7 @@
 
 #include "khy/Animator.h"
 #include "khy/CharacterIk.h"
+#include "khy/GestureSettings.h"
 #include "khy/ModelAsset.h"
 #include "khy/ProceduralAnim.h"
 
@@ -41,38 +42,9 @@ namespace starter {
 // function. Unit-tested in tests/test_player_gestures.cpp.
 class Gestures {
 public:
-    struct Settings {
-        bool reach = true, pickUp = true, squeeze = true, balance = true, slope = true, wallTouch = true, look = true;
-        float reachSeconds = 0.4f;      // out to the point (the same back)
-        float pickBendSeconds = 0.7f;   // down to the thing on the ground
-        float pickRiseSeconds = 0.6f;   // back up with it
-        float pickBack = 38.0f;         // degrees the back bends forward at the bottom
-        float squeezeStart = 1.05f;     // m between the walls where the shoulders start to turn
-        float squeezeFull = 0.7f;       // m where they are turned all the way
-        float squeezeTurn = 62.0f;      // degrees the upper body turns, all the way
-        float balanceArms = 1.0f;       // 0 none .. 1 arms straight out at the sides
-        float balanceSway = 1.0f;       // how much they sway (0 still)
-        float balanceDrop = 0.45f;      // m down beside the feet that counts as a drop
-        float balanceSide = 0.45f;      // m out from the feet where it looks for one
-        float slopeLean = 0.5f;         // degrees of lean per degree of slope (up; half of it back, down)
-        float slopeMaxLean = 12.0f;     // degrees, at most
-        float wallTouchReach = 0.62f;   // m from the shoulder to a wall a hand brushes
-        float lookWeight = 0.85f;       // how far the head turns to what it looks at (0..1)
-        // How much of a reach holds while a swing clip plays on the arms (PlayerBody::strike): 0 the clip (and its
-        // editor fixes, editor_animation.json) wins, 1 the reach wins. A reach with its own weight ignores it.
-        float reachOverStrike = 0.35f;
-        // G516 (KD's trailer drawbar, BUILD 1bad4bd02: both hands 0.15-0.25 m short of a bar at hip height ahead): a reach
-        // lower and further than the arms get from the shoulders bends the back toward it, up to this many degrees, and
-        // past what the back gives, the knees a little (up to 0.2 m). 0: the body stays upright and the arms only reach.
-        float reachBend = 35.0f;
-        bool headLayer = true;          // turn the head here (LookAt); off when the body's khy::Gaze does it from focus() (task 122d)
-        // Task 122b: a hand sent somewhere stops at what is in the way
-        // (a ray from the shoulder), and its skin stays out of that surface
-        // (CharacterIk::handKeepOut). True lets hands through (a ghost).
-        bool handsThroughThings = false;
-        float grabReach = 0.025f;       // m: the hand this close to its grip takes the thing
-        float grabWait = 0.6f;          // s at the bottom at most, waiting for the hand
-    };
+    // The numbers, in the engine (khy/GestureSettings.h) so the body's procedural settings, the editor's Procedural
+    // animation page and editor_procedural.json have them (G879).
+    using Settings = khy::GestureSettings;
     // What the body is doing now, for a HUD, a test or a log line.
     struct State {
         float squeeze = 0.0f;   // 0..1

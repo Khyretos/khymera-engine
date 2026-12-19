@@ -2,6 +2,7 @@
 
 #include "khy/AnimRig.h"
 #include "khy/BodyShape.h"
+#include "khy/GestureSettings.h"
 #include "khy/LiveInstances.h"
 #include "khy/StairGait.h"
 
@@ -58,6 +59,10 @@ public:
         float lean = 1.6f;           // degrees of lean per m/s^2 (forward, back, into turns)
         float maxLean = 9.0f;        // degrees, at most
         float leanSmoothing = 7.0f;  // 1/s
+        // G879: the template's procedural gestures (reach, pick up, squeeze, balance, slope lean, wall touch, look): kept
+        // here so the editor's Procedural animation page and editor_procedural.json have them with the rest; the body
+        // hands them to its gestures layer every frame.
+        GestureSettings gestures;
         float footContactTilt = 70.0f; // degrees a planted foot may turn to lie on what it stands on (a wall: the ball of the foot on it)
         // Toes (task 46): a sole turned up on its ball, at push-off or on a step's edge, puts the toe tip into the ground. The ball joint
         // bends (the toes lift, as a person's do) by as much as keeps the tip out of it, eased in and out. toeBendMax 0 = off.

@@ -225,6 +225,8 @@ TEST(CharacterIk, SettingsGoThroughTheSavedFileUnchanged) {
     s.stairs.on = !s.stairs.on;
     s.stairs.minRisers = 4;
     s.feet.maxDrop = 0.61f;
+    s.gestures.slopeMaxLean = 7.5f; // G879: the gestures' numbers are saved too
+    s.gestures.wallTouch = false;
     const std::string file = khy::CharacterIk::settingsToJson(s);
     khy::CharacterIk::Settings back;
     std::string why = "unset";
@@ -234,6 +236,8 @@ TEST(CharacterIk, SettingsGoThroughTheSavedFileUnchanged) {
     EXPECT_EQ(back.stairs.on, s.stairs.on);
     EXPECT_EQ(back.stairs.minRisers, 4);
     EXPECT_FLOAT_EQ(back.feet.maxDrop, 0.61f);
+    EXPECT_FLOAT_EQ(back.gestures.slopeMaxLean, 7.5f);
+    EXPECT_FALSE(back.gestures.wallTouch);
     // Every field is in the file, under its own key, and the keys are unique.
     for (const auto& f : khy::CharacterIk::settingFields()) {
         EXPECT_NE(file.find(std::string("\"") + f.key + "\""), std::string::npos) << f.key;
