@@ -161,6 +161,7 @@ add_executable(khy_tests
     test_sidekick.cpp
     test_mesh_lod.cpp
     test_hlod.cpp
+    test_lightmap.cpp
     test_big_crowd.cpp
     test_starter_clips.cpp
     test_life_sim.cpp

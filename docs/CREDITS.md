@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**302 files cited, 5 still to trace** (the list is in
+**303 files cited, 5 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -1156,6 +1156,15 @@ Learned from, written anew (nothing copied):
   Fields" (JCGT 8(2)): probes that keep how far their rays went, the visibility weighting of the eight nearest probes.
 - Ramamoorthi, Hanrahan 2001, "An Efficient Representation for Irradiance Environment Maps" (SIGGRAPH 2001):
   irradiance as low-order spherical harmonics.
+```
+
+## `engine/include/khy/Lightmap.h`
+
+```text
+Learned from:
+  - xatlas (Jonathan Young, MIT, https://github.com/jpcy/xatlas): the lightmap unwrap, charts packed into one atlas.
+  - Cosine-weighted hemisphere samples (Malley's method: a disc sample lifted onto the hemisphere), as in Pharr, Jakob
+    and Humphreys, "Physically Based Rendering", 4th ed., 13.6.3.
 ```
 
 ## `engine/include/khy/Locomotion.h`
@@ -5319,6 +5328,7 @@ include "khy/ui/Ring.h"
 - `engine/src/JigglePhysics.cpp`: see `khy/JigglePhysics.h`
 - `engine/src/LdtkMap.cpp`: see `khy/LdtkMap.h`
 - `engine/src/LightProbes.cpp`: see `khy/LightProbes.h`
+- `engine/src/Lightmap.cpp`: see `khy/Lightmap.h`
 - `engine/src/Locomotion.cpp`: see `khy/Locomotion.h`
 - `engine/src/LuaCheck.cpp`: see `khy/LuaCheck.h`
 - `engine/src/MaterialGraph.cpp`: see `khy/MaterialGraph.h`

@@ -280,6 +280,7 @@ set(ENGINE_SOURCES
     src/Sidekick.cpp
     src/MeshLod.cpp
     src/Hlod.cpp
+    src/Lightmap.cpp
     src/ResourceGovernor.cpp
     src/DynamicResolution.cpp
     src/HardwareTarget.cpp
@@ -1153,6 +1154,7 @@ target_link_libraries(khy_engine PRIVATE ${CMAKE_DL_LIBS}) # khy/HotModule.h: dl
 target_link_libraries(khy_engine PRIVATE khy_spirv_cross) # the GL backend's shaders (khy/rhi/GlDevice.h)
 target_link_libraries(khy_engine PRIVATE khy_rmlui_gl3) # the game UI on the GL tier (UiModule)
 target_link_libraries(khy_engine PRIVATE box2d) # khy/RigidWorld2D.h only (2D rigid bodies)
+target_link_libraries(khy_engine PRIVATE xatlas) # khy/Lightmap.h only (the lightmap unwrap)
 # cgltf (MIT, one vendored header, third_party/cgltf/KHY_VENDORED.md): glTF 2.0
 # import in src/GltfAsset.cpp, VRM avatars in src/Vrm.cpp. SYSTEM: its warnings are not ours.
 target_include_directories(khy_engine SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/cgltf)
