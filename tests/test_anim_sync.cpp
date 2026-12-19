@@ -40,7 +40,7 @@ khy::ModelData model() {
     return m;
 }
 
-const khy::net::AnimSync& sync() {
+const khy::net::AnimSync& animSync() {
     static const khy::net::AnimSync s({ "Idle", "Walk", "Sweep", "Long", "Run" }, { "speed", "aim" });
     return s;
 }
@@ -60,10 +60,10 @@ TEST(AnimSync, BytesRoundTripAndStaySmall) {
     s.layers.push_back({ 1, 2, true, false, 0.25, 0.0f, 0.5f });
     s.parameters.push_back({ 0, 3.5f });
     s.parameters.push_back({ 1, -0.75f });
-    const std::vector<uint8_t> bytes = sync().write(s);
+    const std::vector<uint8_t> bytes = animSync().write(s);
     EXPECT_LE(bytes.size(), 16u) << "two layers and two parameters";
     khy::net::AnimSyncState back;
-    ASSERT_TRUE(sync().read(bytes, 1240.0, back)); // read 5.4 s later: the start comes back whole
+    ASSERT_TRUE(animSync().read(bytes, 1240.0, back)); // read 5.4 s later: the start comes back whole
     ASSERT_EQ(back.layers.size(), 2u);
     EXPECT_NEAR(back.layers[0].start, 1234.5678, 0.001);
     EXPECT_NEAR(back.layers[0].rate, 1.0f / 0.7f, 1.0f / 512.0f);
@@ -83,14 +83,14 @@ TEST(AnimSync, BytesRoundTripAndStaySmall) {
 
 TEST(AnimSync, BadBytesAreRefused) {
     khy::net::AnimSyncState out;
-    EXPECT_FALSE(sync().read({}, 0.0, out));
+    EXPECT_FALSE(animSync().read({}, 0.0, out));
     khy::net::AnimSyncState s;
     s.layers.push_back({ 0, 40, false, true, 1.0, 1.0f, 1.0f }); // a state past the five names
     const khy::net::AnimSync more({ std::vector<std::string>(50, "x") });
-    EXPECT_FALSE(sync().read(more.write(s), 1.0, out));
+    EXPECT_FALSE(animSync().read(more.write(s), 1.0, out));
     EXPECT_TRUE(out.layers.empty());
     std::vector<uint8_t> junk(3, 0xff);
-    EXPECT_FALSE(sync().read(junk, 1.0, out));
+    EXPECT_FALSE(animSync().read(junk, 1.0, out));
 }
 
 TEST(AnimSync, ItTravelsInThePlayersState) {
@@ -148,17 +148,17 @@ TEST(AnimSync, TwoMachinesShowTheSameClipWithinAFrameAt100msLagAnd5PercentLoss) 
         if (f == 60 * 5) sender.play("Long", 0.2f);
         if (f == 60 * 6 + 20) sender.play("Run", 0.1f);
         sender.update(static_cast<float>(frame));
-        const khy::net::AnimSyncState shown = sync().capture(sender, now);
+        const khy::net::AnimSyncState shown = animSync().capture(sender, now);
         history.push_back({ now, shown });
         if (f % 2 == 0) { // 30 states a second, as NetClient sends them
             if (lost()) ++lostCount;
-            else wire.push_back({ now + lag, now, sync().write(shown) });
+            else wire.push_back({ now + lag, now, animSync().write(shown) });
         }
         // The remote machine: the newest state sent at or before the time it draws the player at.
         const double drawAt = now - behind;
         while (!wire.empty() && wire.front().arrives <= now) {
             khy::net::AnimSyncState got;
-            if (wire.front().sent <= drawAt + 1e-9 && sync().read(wire.front().bytes, now, got)) {
+            if (wire.front().sent <= drawAt + 1e-9 && animSync().read(wire.front().bytes, now, got)) {
                 last = got;
                 haveLast = true;
                 wire.pop_front();
@@ -167,7 +167,7 @@ TEST(AnimSync, TwoMachinesShowTheSameClipWithinAFrameAt100msLagAnd5PercentLoss) 
             }
         }
         if (!haveLast) continue;
-        sync().apply(remote, last, drawAt, static_cast<float>(frame));
+        animSync().apply(remote, last, drawAt, static_cast<float>(frame));
         remote.update(static_cast<float>(frame));
         // What the sender showed at drawAt: its state then, and its place.
         const auto& then = history[static_cast<size_t>(std::lround((drawAt - 100.0) / frame))];
@@ -175,7 +175,7 @@ TEST(AnimSync, TwoMachinesShowTheSameClipWithinAFrameAt100msLagAnd5PercentLoss) 
         const khy::net::AnimSyncLayer& want = then.second.layers[0];
         const khy::AnimState* cur = remote.layer(0).current();
         ASSERT_NE(cur, nullptr);
-        if (cur->key() != sync().states()[want.state]) {
+        if (cur->key() != animSync().states()[want.state]) {
             EXPECT_TRUE(settling(drawAt)) << "a different clip outside a change, at " << drawAt;
             continue;
         }
@@ -201,19 +201,19 @@ TEST(AnimSync, ASwitchArrivesWithinOnePacket) {
     khy::AnimPlayer sender(set), remote(set);
     sender.play("Idle", 0.0f);
     sender.update(0.01f);
-    sync().apply(remote, sync().capture(sender, 10.0), 10.0);
+    animSync().apply(remote, animSync().capture(sender, 10.0), 10.0);
     remote.update(0.0f);
     EXPECT_EQ(remote.layer(0).current()->key(), "Idle");
     sender.play("Sweep", 0.0f);
     sender.update(0.25f); // a quarter in
     khy::net::AnimSyncState got;
-    ASSERT_TRUE(sync().read(sync().write(sync().capture(sender, 10.25)), 10.25, got));
-    sync().apply(remote, got, 10.25, 0.0f, 0.0f);
+    ASSERT_TRUE(animSync().read(animSync().write(animSync().capture(sender, 10.25)), 10.25, got));
+    animSync().apply(remote, got, 10.25, 0.0f, 0.0f);
     remote.update(0.0f);
     ASSERT_EQ(remote.layer(0).current()->key(), "Sweep");
     EXPECT_NEAR(remote.layer(0).current()->normalizedTime(), 0.25f, 0.01f);
     // Later on the remote clock the same bytes still say where it is: no packet needed to keep going.
-    sync().apply(remote, got, 10.5, 0.0f, 0.0f);
+    animSync().apply(remote, got, 10.5, 0.0f, 0.0f);
     remote.update(0.0f);
     EXPECT_NEAR(remote.layer(0).current()->normalizedTime(), 0.5f, 0.02f);
 }
@@ -231,8 +231,8 @@ TEST(AnimSync, ParametersAndUpperLayersFollow) {
     sender.setParameter("speed", 4.25f);
     sender.update(0.1f);
     khy::net::AnimSyncState got;
-    ASSERT_TRUE(sync().read(sync().write(sync().capture(sender, 5.0)), 5.0, got));
-    sync().apply(remote, got, 5.0, 0.0f, 0.0f);
+    ASSERT_TRUE(animSync().read(animSync().write(animSync().capture(sender, 5.0)), 5.0, got));
+    animSync().apply(remote, got, 5.0, 0.0f, 0.0f);
     remote.update(0.0f);
     ASSERT_NE(remote.layer(1).current(), nullptr);
     EXPECT_EQ(remote.layer(1).current()->key(), "Sweep");
