@@ -895,6 +895,31 @@ the same map in any order). Both ride in the sessions since protocol 11: `NetCon
 default); clients get them in `NetClient::onEventBatch`. `bodyDeltaBytes()` and `eventBatchBytes()` on both sides count the bytes.
 Next: a 2-PC run in a game with bytes per second and matching hits and dents.
 
+## Animation sync (row 82)
+
+Other players' characters are posed on every machine from the same clips: what travels is what their
+animator shows, never bones (`khy/net/AnimSync.h`). Per layer: which state (an index into names both ends
+agree on), where it started on the session's shared clock, how fast it plays and the layer's weight; then the
+mixers' parameters (speed, direction). Two layers and two parameters are 13 bytes, at most 38. It rides in
+`NetPlayerState::anim` (protocol 12) next to the position.
+
+```cpp
+khy::net::AnimSync sync({ "Idle", "Walk", "Run", "Climb", "Vault" }, { "speed" }); // the same on every machine
+// The player's own machine, each state it sends:
+state.anim = sync.write(sync.capture(myAnimator, client.serverTime(now)));
+// Every other machine, each frame, before the animator's update:
+khy::net::AnimSyncState shown;
+if (sync.read(remote.state.anim, drawClock, shown)) sync.apply(theirAnimator, shown, drawClock, dt);
+theirAnimator.update(dt);
+```
+
+`drawClock` is the shared clock at which remote players are drawn (`serverTime` less
+`NetConfig::interpolationDelay`). A state's place follows from its start on the clock, so a lost packet changes
+nothing and lag only delays a change: at 100 ms lag and 5% loss the remote copy plays the same clip at the same
+place within one frame (test `AnimSync.TwoMachinesShowTheSameClipWithinAFrameAt100msLagAnd5PercentLoss`). A
+change seen a packet late is caught up over a tenth of a second instead of jumping. Climb Race's and the
+locomotion's own replays move onto it next.
+
 ## Not yet
 
 - Lockstep for RTS (docs/ACTION_PLAN.md; rollback is done, see "Rollback"); with

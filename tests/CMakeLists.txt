@@ -385,6 +385,7 @@ add_executable(khy_tests
     test_event_batch.cpp # khy::net event batches: a net tick's hits, dents and breaks in one message (G807)
     test_websocket.cpp
     test_input_replay.cpp
+    test_anim_sync.cpp # khy::net::AnimSync: one animation sync for multiplayer (row 82)
     test_random.cpp
     test_server.cpp
     test_relay.cpp

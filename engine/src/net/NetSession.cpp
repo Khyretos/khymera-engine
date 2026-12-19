@@ -756,9 +756,9 @@ void NetServer::sendSnapshot(Client& c) {
     // Not the players on the client's own screen: it has them already.
     for (const Client& o : m_clients)
         if (o.id && o.peer != c.peer && o.hasState && mayShow(c, o.id)) s.players.push_back({ o.id, o.accepted });
-    // Bits: header 5+32+8+8+1, player ~127 + its extra bytes, body ~130 asleep / ~175 awake.
+    // Bits: header 5+32+8+8+1, player ~133 + its extra and anim bytes, body ~130 asleep / ~175 awake.
     int64_t budget = static_cast<int64_t>(m_config.snapshotBytes) * 8 - 54;
-    auto playerCost = [](const SnapshotMsg::Player& p) { return 127 + 8 * static_cast<int64_t>(p.state.extra.size()); };
+    auto playerCost = [](const SnapshotMsg::Player& p) { return 133 + 8 * static_cast<int64_t>(p.state.extra.size() + p.state.anim.size()); };
     int64_t allPlayers = 0;
     for (const SnapshotMsg::Player& p : s.players) allPlayers += playerCost(p);
     if (allPlayers > budget * 6 / 10) {

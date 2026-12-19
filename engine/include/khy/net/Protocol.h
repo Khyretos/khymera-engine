@@ -26,12 +26,13 @@ namespace khy::net {
 //   velocity  +-64 m/s per axis, 1/128 m/s steps
 //   rotation  smallest-three quaternion, ~0.001 per component
 //   yaw       0..360 degrees, 1024 steps (0.35 degrees)
-constexpr uint16_t kProtocolVersion = 11; // 2: Spawn, Despawn, Break (#28); 3: join password (#42); 4: Voice; 5: Input, InputAck (#28);
+constexpr uint16_t kProtocolVersion = 12; // 2: Spawn, Despawn, Break (#28); 3: join password (#42); 4: Voice; 5: Input, InputAck (#28);
                                           // 6: several players per connection (Guest, GuestAck), NetPlayerState::extra;
                                           // 7: extra up to 32 bytes; 8: up to 254 players, snapshots say who is
                                           // there but not in this one (Snapshot::present); 9: script bodies can be
                                           // glass or invisible (script_net::BodySpawn::look); 10: a player's name and
-                                          // look change while in the game (Profile); 11: BodyDeltas, BodyAck, EventBatch (Kontact lanes, G807)
+                                          // look change while in the game (Profile); 11: BodyDeltas, BodyAck, EventBatch (Kontact lanes, G807);
+                                          // 12: NetPlayerState::anim (khy/net/AnimSync.h, row 82)
 constexpr size_t kMaxPlayers = 254;       // ids 1..254 (a sport center's lobby: ~100 people)
 constexpr size_t kMaxNameLength = 24;
 constexpr size_t kMaxGameIdLength = 32;
@@ -48,6 +49,7 @@ constexpr size_t kMaxVoiceBytes = 256;     // one Opus frame (20 ms at up to ~10
 constexpr size_t kMaxInputsPerMsg = 16;    // the newest unacknowledged inputs, resent until acknowledged
 constexpr size_t kMaxLocalPlayers = 8;     // players on one connection (split screen online, a host's bots): slot 0 + 7 guests
 constexpr size_t kMaxPlayerExtraBytes = 32; // NetPlayerState::extra (game-defined, e.g. where the hands are)
+constexpr size_t kMaxPlayerAnimBytes = 48;  // NetPlayerState::anim (khy::net::AnimSync's bytes; kMaxAnimBytes)
 
 constexpr float kWorldXZ = 4096.0f;
 constexpr float kWorldYMin = -512.0f, kWorldYMax = 1536.0f;
@@ -96,6 +98,10 @@ struct NetPlayerState {
     // (a climber's hands and feet, an aim direction). Not interpolated:
     // the nearer of the two samples, like `state` and `flags`.
     std::vector<uint8_t> extra{};
+    // Row 82: what its animator shows (khy/net/AnimSync.h: each layer's state, its place on the shared clock,
+    // speed and weight, and the mixers' parameters; never bones). Empty when the game doesn't sync animation.
+    // The nearer of two samples, like extra: a state's place follows from the clock, so it needs no blending.
+    std::vector<uint8_t> anim{};
 };
 // Flag bits the engine itself understands (the rest are the game's).
 constexpr uint8_t kPlayerTeleported = 1u << 7; // a legitimate jump in position (spawn, scene change)
@@ -260,6 +266,7 @@ void serialize(Stream& s, NetPlayerState& p) {
     s.real(p.progress, 0.0f, 1.0f, 1.0f / 63.0f);
     s.real(p.aux, 0.0f, 32.0f, 32.0f / 255.0f);
     s.bytes(p.extra, kMaxPlayerExtraBytes);
+    s.bytes(p.anim, kMaxPlayerAnimBytes);
 }
 
 // Reads or writes a NetBodyState: the same code for both directions.

@@ -325,6 +325,7 @@ set(ENGINE_SOURCES
     src/net/BodyDeltas.cpp
     src/net/EventBatch.cpp
     src/net/InputReplay.cpp
+    src/net/AnimSync.cpp
     src/net/ScriptSpawns.cpp
     src/net/SecureTransport.cpp
     src/net/Relay.cpp
