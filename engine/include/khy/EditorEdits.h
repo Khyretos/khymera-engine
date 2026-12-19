@@ -39,7 +39,7 @@ public:
     void push(Step step);
     // Where the next step goes, and every step since `from` made into one (several things changed by one action).
     size_t mark() const { return m_next; }
-    void mergeFrom(size_t from, std::string label);
+    void mergeFrom(size_t from, std::string label); // the steps since mark() `from` become one step called `label`
     // Adds a step that opens something (a level) rather than changes it: undo still brings back what was open, but a
     // saved scene stays saved, as in other editors where opening a file is no unsaved change (G602).
     void pushOpened(Step step) {

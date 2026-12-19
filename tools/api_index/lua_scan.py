@@ -172,7 +172,7 @@ def scan(root=ROOT):
 
     for folder in SOURCES:
         for dirpath, dirs, names in os.walk(os.path.join(root, folder)):
-            dirs.sort()  # the walk order is the file system's: sorted, the index is the same on every PC
+            dirs[:] = sorted(d for d in dirs if not d.startswith("."))  # sorted: the same on every PC; .khy/ (assistant undo copies) and other hidden folders are no source
             for n in sorted(names):
                 if not n.endswith(".cpp"):
                     continue

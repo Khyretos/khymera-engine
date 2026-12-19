@@ -123,7 +123,7 @@ public:
     // Deleted and hidden ones are out of the world and not drawn (a hidden one stays listed); `moved` shifts one
     // by its first three numbers from where it was made.
     void setEdits(const std::set<std::string>& removed, const std::set<std::string>& hidden, const std::map<std::string, std::array<float, 7>>& moved);
-    uint32_t idOfKey(const std::string& key) const;
+    uint32_t idOfKey(const std::string& key) const; // the breakable with that saved key, 0 for none
     // The same breakable again after a restart: the script that made it, where it was made and how many pieces it has.
     std::string keyOf(uint32_t id) const;
     // A piece breaks into smaller ones where it is (a brick hit hard, a
@@ -341,7 +341,7 @@ private:
     void offer(Item& item);
     // How burnt a piece is (0..1), its parent's when it was cut after the charring.
     float charOf(const Item& item, const RigidFracture& f, uint32_t chunk) const;
-    static std::string homeKey(const std::string& source, const glm::vec3& at, const RigidFracture* f);
+    static std::string homeKey(const std::string& source, const glm::vec3& at, const RigidFracture* f); // "break:<script>@<cm x,y,z>:<pieces>": its saved key
     RigidBreakables m_rigid;
     std::unique_ptr<Fasteners> m_fasteners;
     std::vector<Item> m_items;

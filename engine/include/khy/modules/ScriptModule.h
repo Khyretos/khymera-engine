@@ -542,13 +542,13 @@ public:
     uint32_t bodyBreakable(uint32_t body) const;             // the breakable this body is a piece of, 0 for none
     bool bodyInvisible(uint32_t body) const;                 // a script body made with visible = false
     std::string bodyKey(uint32_t body);                      // "" when it isn't a static body
-    bool bodyHidden(const std::string& key) const { return m_placed.hiddenBodies.count(key) > 0; }
-    void setBodyHidden(const std::string& key, bool hidden);
-    void moveBody(const std::string& key, uint32_t body, const glm::vec3& position, const glm::quat& rotation);
-    glm::vec3 breakableShift(const std::string& key) const;
-    void shiftBreakable(const std::string& key, const glm::vec3& shift);
+    bool bodyHidden(const std::string& key) const { return m_placed.hiddenBodies.count(key) > 0; } // the Scene tree's eye is shut on it (saved)
+    void setBodyHidden(const std::string& key, bool hidden); // shuts or opens that eye; a hidden body is out of the world until shown
+    void moveBody(const std::string& key, uint32_t body, const glm::vec3& position, const glm::quat& rotation); // a static body moved in the editor, kept by Save
+    glm::vec3 breakableShift(const std::string& key) const; // how far the editor moved a breakable from where it was made (0: not moved)
+    void shiftBreakable(const std::string& key, const glm::vec3& shift); // moves a breakable that far from where it was made, kept by Save
     bool bodyUnseen(uint32_t body) const;                     // a script body that is never drawn
-    bool placedLocked(const std::string& key) const { return !key.empty() && m_placed.locked.count(key) != 0; }
+    bool placedLocked(const std::string& key) const { return !key.empty() && m_placed.locked.count(key) != 0; } // the Scene tree's padlock is shut on it
     // Locks or unlocks the model or light placed under `key`.
     void setPlacedLocked(const std::string& key, bool on) {
         if (on) m_placed.locked.insert(key);

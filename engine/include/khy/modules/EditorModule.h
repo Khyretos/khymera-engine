@@ -936,9 +936,9 @@ private:
     void applyPlacement(const std::string& key, const PlacedOverride& p);
     // A group row of the Scene tree: its eye, padlock and move handle act on every model in it.
     bool groupAllHidden(const std::vector<uint32_t>& members) const;
-    bool groupAllLocked(const std::vector<uint32_t>& members) const;
-    void setGroupHidden(const std::vector<uint32_t>& members, bool hidden);
-    void setGroupLocked(const std::vector<uint32_t>& members, bool locked);
+    bool groupAllLocked(const std::vector<uint32_t>& members) const; // every model of the group is locked
+    void setGroupHidden(const std::vector<uint32_t>& members, bool hidden); // the group row's eye: every model in it
+    void setGroupLocked(const std::vector<uint32_t>& members, bool locked); // the group row's padlock: every model in it
     void applyLight(const std::string& key, const LightOverride& o);
     // The scene view (EditorViewport.cpp).
     struct GizmoTarget {
@@ -1165,7 +1165,7 @@ public:
     bool duplicateSelection();
     // Deletes the picked model (one undo step); false and a note when no model is picked.
     bool deleteBreakable();   // the picked breakable (EditorWatchUi.cpp)
-    bool deleteSelection();
+    bool deleteSelection(); // deletes what is picked (every picked thing), one undo step; false and a note when nothing can go
     bool deleteOne();                       // the primary pick alone
     // Several things picked (Ctrl or Shift click): the primary one (m_selected) and the others.
     std::vector<Item> m_alsoPicked;
@@ -1178,7 +1178,7 @@ public:
     // Picks `primary` with `others` beside it.
     void pickWith(const std::vector<Item>& others, const Item& primary);
     void pickAlso(const std::vector<Item>& before, const Item& clicked); // adds it, or takes it out again
-    bool severalGizmo(GizmoTarget& out);
+    bool severalGizmo(GizmoTarget& out); // one gizmo at the middle of several picked things that moves them all; false under two
     // Everything the last pick's ray met, the picked one first: clicking the same spot again takes the next one.
     std::vector<Item> m_underMouse;
     glm::vec2 m_lastPickPos{ -100.0f };

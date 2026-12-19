@@ -104,7 +104,7 @@ def find_examples(names):
     found = {}
     for top in EXAMPLE_DIRS:
         for dirpath, dirs, files in os.walk(os.path.join(ROOT, top)):
-            dirs.sort()
+            dirs[:] = sorted(d for d in dirs if not d.startswith("."))  # sorted: the same on every PC; .khy/ (assistant undo copies) and other hidden folders are no source
             for n in sorted(files):
                 if not n.endswith(".lua"):
                     continue
@@ -292,7 +292,7 @@ def hook_names():
     ternary = re.compile(r'callHookWith\(\s*[\w.]+\s*\?\s*"(\w+)"\s*:\s*"(\w+)"')
     event_list = re.compile(r'^\s*\{\s*"(\w+)"\s*,\s*"[^"]*"\s*,', re.M)
     for dirpath, dirs, files in os.walk(os.path.join(ROOT, "engine", "src")):
-        dirs.sort()  # same order on every PC
+        dirs[:] = sorted(d for d in dirs if not d.startswith("."))  # sorted: the same on every PC; .khy/ (assistant undo copies) and other hidden folders are no source
         for n in sorted(files):
             if not n.endswith(".cpp"):
                 continue
