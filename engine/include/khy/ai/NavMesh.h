@@ -50,11 +50,12 @@ struct NavMeshSettings {
     // AiWorld creatures cross them the way `kind` says (a jump arcs over,
     // a ladder is climbed, a drop is a fall).
     enum class LinkKind : uint8_t { Jump, Ladder, Drop };
+    // One off-mesh link.
     struct Link {
         glm::vec3 from{0.0f}, to{0.0f};
-        float radius = 0.6f;
-        bool bothWays = true;
-        uint8_t area = 63;
+        float radius = 0.6f;    // how near the mesh both ends must be
+        bool bothWays = true;   // false: only from -> to
+        uint8_t area = 63;      // its area id (costs as setAreaCost says)
         LinkKind kind = LinkKind::Jump;
     };
     std::vector<Link> links;
@@ -66,7 +67,7 @@ struct NavMeshSettings {
 // cut into square tiles, and an obstacle (a crate pushed into a doorway, a
 // closed door, a parked cart) rebuilds only the tiles it touches.
 const char* linkKindName(NavMeshSettings::LinkKind k);
-bool linkKindFromName(const std::string& name, NavMeshSettings::LinkKind& out);
+bool linkKindFromName(const std::string& name, NavMeshSettings::LinkKind& out); // false for an unknown name
 
 // How the navmesh is made in tiles: tile size and more.
 struct DynamicNavSettings {
@@ -89,13 +90,13 @@ public:
     [[nodiscard]] bool build(std::span<const glm::vec3> vertices, std::span<const uint32_t> indices, const NavMeshSettings& settings = {},
                std::string* error = nullptr);
     bool valid() const;
-    const NavMeshSettings& settings() const;
+    const NavMeshSettings& settings() const; // what it was built with
 
     // The same level as tiles that obstacles can change (DynamicNavSettings).
     // Queries work as on a built one. False with a reason as build().
     [[nodiscard]] bool buildDynamic(std::span<const glm::vec3> vertices, std::span<const uint32_t> indices, const NavMeshSettings& settings = {},
                       const DynamicNavSettings& dynamic = {}, std::string* error = nullptr);
-    bool dynamic() const;
+    bool dynamic() const; // built with buildDynamic (obstacles work)
 
     // Obstacles (dynamic meshes only): agents walk around them once update()
     // has rebuilt the tiles they touch. 0 when the mesh isn't dynamic, when
@@ -105,21 +106,21 @@ public:
     ObstacleId addCylinderObstacle(const glm::vec3& base, float radius, float height);
     // A box turned `yawRadians` about y; `centre` is its middle.
     ObstacleId addBoxObstacle(const glm::vec3& centre, const glm::vec3& halfExtents, float yawRadians = 0.0f);
-    bool removeObstacle(ObstacleId id);
-    size_t obstacleCount() const;
+    bool removeObstacle(ObstacleId id); // false when unknown, or too many changes wait (update() first)
+    size_t obstacleCount() const;       // obstacles in now
     // Rebuilds what obstacles changed, a few tiles per call (call every
     // frame). True when the mesh is up to date. updateAll() loops until then.
     bool update();
-    bool updateAll(int maxSteps = 1000);
+    bool updateAll(int maxSteps = 1000); // update() until done, at most maxSteps times
     // Goes up by one whenever the walkable surface changed (an obstacle went
     // in or out): paths found before may run through something now.
     uint32_t revision() const;
-    size_t tileCount() const;
+    size_t tileCount() const; // tiles with mesh in them
 
     // Detour's own binary (fast to load; cache it next to a level). Built
     // meshes only: a dynamic one is empty (build it again from the level).
     std::vector<uint8_t> save() const;
-    [[nodiscard]] bool load(std::span<const uint8_t> data, std::string* error = nullptr);
+    [[nodiscard]] bool load(std::span<const uint8_t> data, std::string* error = nullptr); // what save() wrote; false with a reason
 
     // The closest point on the mesh within `searchExtents` (half sizes).
     bool nearestPoint(const glm::vec3& p, glm::vec3& out, const glm::vec3& searchExtents = { 2.0f, 4.0f, 2.0f }) const;
@@ -151,7 +152,7 @@ public:
 
     // The mesh as triangles for debug drawing (lifted a little off the ground).
     void debugTriangles(std::vector<glm::vec3>& out, float lift = 0.05f) const;
-    size_t polygonCount() const;
+    size_t polygonCount() const; // polygons over all tiles
 
     // Detour's own mesh (khy::ai::Crowd steers on it); null when not built.
     dtNavMesh* detour() const;
@@ -159,7 +160,7 @@ public:
     // 3 for mud keeps paths out of it unless the detour is long; a big
     // number nearly forbids it.
     void setAreaCost(uint8_t area, float cost);
-    float areaCost(uint8_t area) const;
+    float areaCost(uint8_t area) const; // 1 for an id out of range
     // Off-mesh links in the mesh (built from NavMeshSettings::links).
     size_t linkCount() const;
 

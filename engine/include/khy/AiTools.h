@@ -44,11 +44,12 @@ struct Pulse {
 };
 // Seconds are clamped to 1..3. Returns the pulse id.
 int pulse(unsigned itemId, const std::string& label, const std::string& note, double seconds = 2.0);
-std::vector<Pulse> pulses();
+std::vector<Pulse> pulses(); // the pulses still running (finished ones are dropped)
 
 // ---- A suggested edit (a diff the AI proposes): the lines [line, endLine] of `path` become `newText`.
 // endLine == line - 1 inserts before `line`. The old text is read when it is suggested, so a stale one is refused.
 struct Suggestion {
+    // Waiting for the player, taken, or turned down.
     enum class State { Pending, Accepted, Rejected };
     int id = 0;
     std::string path;
@@ -61,15 +62,15 @@ struct Suggestion {
 // Reads the file (or `text` when the editor holds an unsaved version: pass it, else leave null). 0 and *error on a bad range.
 int suggest(const std::string& path, int line, int endLine, const std::string& newText, const std::string& title,
             const std::string* text = nullptr, std::string* error = nullptr);
-std::vector<Suggestion> suggestions(bool pendingOnly = true);
-const Suggestion* findSuggestion(int id);
+std::vector<Suggestion> suggestions(bool pendingOnly = true); // copies, oldest first
+const Suggestion* findSuggestion(int id); // null when unknown; valid until the next suggest() (copy what you need)
 // The file's text with the suggestion applied; false (and *error) when the old lines changed since or the id is not pending.
 [[nodiscard]] bool applySuggestion(int id, const std::string& currentText, std::string* result, std::string* error);
-void markSuggestion(int id, Suggestion::State state);
+void markSuggestion(int id, Suggestion::State state); // accepted or rejected (the editor's buttons)
 
 // One row of the diff to draw: ' ' same, '-' removed, '+' added (line by line, longest common lines kept).
 struct DiffRow { char mark = ' '; std::string text; };
-std::vector<DiffRow> diffRows(const std::string& oldText, const std::string& newText);
+std::vector<DiffRow> diffRows(const std::string& oldText, const std::string& newText); // the rows, top to bottom
 
 // The 1-based lines [line, endLine] of text, newlines kept. false when the range is outside (endLine == line-1 is empty).
 bool sliceLines(const std::string& text, int line, int endLine, size_t* from, size_t* to);
