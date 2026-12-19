@@ -28,6 +28,9 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
+#include <cstdlib>
+#include <exception>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -49,7 +52,116 @@ namespace tb = ui::icons::tb;
 namespace {
 constexpr const char* kAskPopup = "Save changes?##sceneAsk";
 constexpr const char* kNamePopup = "Scene name##sceneName";
+
+// game.json "levels" (GameManifest::LevelEntry: the levels the game's scripts build from a level file, KD's site, yard and
+// town 1), read again at most every 2 s while a list shows them, so an edit to game.json shows without a restart.
+const std::vector<GameManifest::LevelEntry>& manifestLevels(const std::string& game) {
+    static std::vector<GameManifest::LevelEntry> cached;
+    static std::string cachedFor;
+    static double readAt = -10.0;
+    const double now = gui::time();
+    if (game != cachedFor || now - readAt > 2.0) {
+        cached.clear();
+        try {
+            if (!game.empty()) cached = loadGameManifest(game).levels;
+        } catch (const std::exception&) {
+            // no or a broken game.json: no list (the Problems panel names the file's fault)
+        }
+        cachedFor = game;
+        readAt = now;
+    }
+    return cached;
+}
+
+// KHY_OPTION_<NAME>, as khy.option(name) reads it (ScriptModule::bindOptions).
+std::string optionVariable(const std::string& name) {
+    std::string var = "KHY_OPTION_";
+    for (const char c : name) var += char(std::toupper(static_cast<unsigned char>(c)));
+    return var;
+}
+
+// Sets (or, with an empty value, clears) a run option for this program and the scripts it loads next.
+void setRunOption(const std::string& var, const std::string& value) {
+#ifdef _WIN32
+    _putenv_s(var.c_str(), value.c_str()); // "" removes it on Windows
+#else
+    if (value.empty()) unsetenv(var.c_str());
+    else setenv(var.c_str(), value.c_str(), 1);
+#endif
+}
 } // namespace
+
+// The game's levels (game.json "levels"), each a submenu: open its file, play from it, the scripts that build it
+// (Kees 19 Dec 16:21 NL: "I have no idea how you get to those scenes or how you actually open them").
+void EditorModule::gameLevelsItems() {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const std::string game = scripts ? scripts->projectFolder() : std::string();
+    const std::vector<GameManifest::LevelEntry>& levels = manifestLevels(game);
+    if (levels.empty()) return;
+    gui::textDisabled("The game's levels (game.json \"levels\")");
+    for (const GameManifest::LevelEntry& l : levels) {
+        std::string by;
+        for (const std::string& b : l.builtBy) by += (by.empty() ? "" : ", ") + b;
+        const bool playing = !m_playLevel.empty() && m_playLevel == l.name;
+        const std::string label = l.label + (playing ? "  (Play starts here)" : "") + "##level_" + l.name;
+        const std::string tip = l.file + (by.empty() ? std::string() : ", built by " + by) + ". Open it, or play the game from it.";
+        if (!ui::beginMenu(tb::LayoutDashboard, label.c_str(), tip.c_str())) continue;
+        const bool layout = l.file.ends_with(".layout.json");
+        if (ui::menuItem(layout ? tb::BuildingCommunity : tb::LayoutDashboard, ("Open " + l.file).c_str(), nullptr, false,
+                         layout ? "A town layout: opens in the Town layout panel (each house a lot to move, turn or change)."
+                                : "A level file: opens in the Level panel, where it is drawn and changed.")) {
+            if (layout) m_showTown = true;
+            else openByKind((std::filesystem::path(game) / l.file).string());
+        }
+        if (ui::menuItem(tb::PlayerPlay, "Play from here", nullptr, playing,
+                         l.optionName.empty()
+                             ? "Starts the game over and plays it (the game has no switch for this level: it starts where it always does)."
+                             : ("Starts the game over in this level and plays it (sets KHY_OPTION_" + optionVariable(l.optionName).substr(11) + "=" +
+                                l.optionValue + " for this editor's runs, until you pick another level or Play from the start).")
+                                   .c_str()))
+            playFromLevel(l.name);
+        if (!l.builtBy.empty()) {
+            gui::separator();
+            gui::textDisabled("Built by");
+            for (const std::string& b : l.builtBy)
+                if (ui::menuItem(tb::FileCode, b.c_str(), nullptr, false, "Opens the script in the code editor."))
+                    openByKind((std::filesystem::path(game) / "scripts" / b).string());
+        }
+        gui::endMenu();
+    }
+    if (!m_playLevel.empty() && ui::menuItem(tb::PlayerSkipBack, "Play from the start", nullptr, false,
+                                             "Clears the level Play starts in: the game starts where it always does."))
+        playFromLevel("");
+    gui::separator();
+}
+
+// Play from a level of game.json "levels": its option set (the other levels' cleared), the scripts loaded again, played.
+// "" clears every level's option: the game starts where it always does.
+void EditorModule::playFromLevel(const std::string& name) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts) return;
+    const std::vector<GameManifest::LevelEntry>& levels = manifestLevels(scripts->projectFolder());
+    const GameManifest::LevelEntry* pick = nullptr;
+    for (const GameManifest::LevelEntry& l : levels) {
+        if (!l.optionName.empty()) setRunOption(optionVariable(l.optionName), "");
+        if (l.name == name) pick = &l;
+    }
+    m_playLevel = pick ? pick->name : std::string();
+    if (pick && !pick->optionName.empty()) setRunOption(optionVariable(pick->optionName), pick->optionValue);
+    if (name.empty()) {
+        m_status = "Play starts where the game always does.";
+        m_statusUntil = float(gui::time()) + 5.0f;
+        return;
+    }
+    if (!pick) return;
+    scripts->reloadAll(); // the game's scripts again, reading the option
+    m_playedBefore = true;
+    startPlaying();
+    m_status = "Playing from " + pick->label +
+               (pick->optionName.empty() ? std::string(" (no level switch: the game's usual start)") : " (KHY_OPTION_" + optionVariable(pick->optionName).substr(11) + "=" + pick->optionValue + ")") +
+               ". F2 brings the editor back.";
+    m_statusUntil = float(gui::time()) + 8.0f;
+}
 
 // Opening or making another scene: first asks about unsaved changes to the open one.
 void EditorModule::sceneRequest(const std::string& action, const std::string& target, bool keepStart) {
@@ -127,6 +239,7 @@ void EditorModule::sceneMenuItems() {
             !open.empty())
             sceneRequest("open", "");
         gui::separator();
+        gameLevelsItems(); // the levels scripts build (KD's site, yard, town 1): open, play from here, built by
         if (scenes.empty()) gui::textDisabled("No scenes yet. File > Save Scene As makes the first.");
         for (const std::string& s : scenes)
             if (ui::menuItem(tb::Map, s.c_str(), nullptr, s == open, s == open ? "The scene open now." : "Open this scene: its things replace the ones placed now.") && s != open)

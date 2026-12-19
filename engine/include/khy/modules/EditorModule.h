@@ -591,6 +591,9 @@ private:
     std::string projectSceneOf(const std::string& path) const;   // "town1" for <game>/scenes/town1.scene.json; "" for any other file
     void sceneTabsRemember();                                    // the tabs and recent scenes to <game>/.khy/scene_tabs.json
     void sceneTabsRecall();                                      // ... and back, once per game
+    void gameLevelsItems();                                      // game.json "levels" as submenus: open, Play from here, built by
+    void playFromLevel(const std::string& name);                 // play from one of them ("" = the game's usual start)
+    std::string m_playLevel;                                     // the level Play starts in ("" = the game's usual start)
     std::vector<std::string> m_sceneTabs;                        // the scenes open as tabs, in their order
     std::vector<std::string> m_recentScenes;                     // the scenes opened last, newest first (File > Open Recent Scene)
     std::string m_sceneTabsGame;                                 // the game the tabs were read for

@@ -619,6 +619,12 @@ What scripts place, and your changes to it, are kept in `scripts/editor_placed.j
   tree's Levels and scenes button lists both scenes and blockout levels.
 - **Levels:** a blockout level (`levels/<name>.level.json`) opens in the Level panel. Double-click it or use Open in
   Level Panel. The game's scripts build the world from it.
+- **The game's levels:** a game lists the levels its scripts build in game.json `"levels"` (docs/SCENES.md). They show
+  by name at the top of File > Open Scene and of the Scene tree's Levels and scenes button. Each one is a submenu:
+  **Open** its file (a level in the Level panel, a town layout in the Town layout panel), **Play from here** (the game
+  starts over in that level: the editor sets the level's `option`, such as KHY_OPTION_LEVEL=site, and clears the other
+  levels' options), and **Built by** with the scripts that build it, each a click from the code editor. Play keeps
+  starting in that level until you pick another or use **Play from the start**.
 
 The world holds one scene at a time, so another tab is a scene one click away, not a second world running beside it.
 

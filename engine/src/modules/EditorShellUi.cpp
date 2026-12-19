@@ -2955,6 +2955,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         gui::textDisabled("The game builds its world from these in its scripts (the scene tree shows what it built). Open one to see and change it.");
         gui::popTextWrapPos();
         gui::separator();
+        gameLevelsItems(); // game.json "levels": named, with Play from here and the scripts that build each (EditorScenesUi.cpp)
         if (levels.empty() && scenes.empty()) gui::textDisabled("No levels or scenes in this game yet: the Level panel (View > Level) draws one.");
         for (const auto& f : levels) {
             const std::string n = f.filename().string();
