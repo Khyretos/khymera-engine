@@ -107,3 +107,5 @@ demos/**/*.log
 
 # G331 baked wrecks hold the paid Synty furniture triangles: never in git
 games/*/levels/*_aftermath.json
+# UAL1_Standard.fbx is the tracked CC0 mannequin: last, so no rule above ignores it for a fresh git add
+!assets/animations/UAL1_Standard.fbx
