@@ -2,6 +2,7 @@
 #include "khy/GameManifest.h"
 #include "khy/Application.h"
 #include "khy/CrashGuard.h"
+#include "khy/QuitWatchdog.h"
 #include "khy/ModelPrefetch.h"
 #include "khy/TexturePrefetch.h"
 #include "ApplicationParts.h"
@@ -406,12 +407,14 @@ namespace {
 
 // Quitting must never hang (Kees, 2026-09-28: SUPER+Q left racing stuck
 // after "FEMFX scene destroyed" until it was killed). Once the main loop
-// has ended, a watchdog gives the teardown kQuitGrace seconds; past that it
+// has ended, a watchdog gives the teardown QuitClock::kGraceSeconds; past that it
 // says on stderr which step never finished (the log is closed by then)
 // and ends the process. The step names are string literals (a module's
 // name() too), so the watchdog can read them while the main thread
 // destroys things.
-constexpr int kQuitGraceSeconds = 8;
+// The grace and the film rule: khy/QuitWatchdog.h (QuitClock). While a KHY_VIDEO_RECORD film is being finished
+// (g_filmFinishing) the clock waits: ending the process then left a 0-byte film (G239, row 30).
+std::atomic<bool> g_filmFinishing{ false };
 std::atomic<const char*> g_quitStep{ nullptr };
 std::atomic<const char*> g_quitModule{ nullptr };
 
@@ -450,11 +453,13 @@ void heartbeat(bool paused) {
 void startQuitWatchdog() {
     quitStep("finishing the last frame");
     std::thread([] {
-        std::this_thread::sleep_for(std::chrono::seconds(kQuitGraceSeconds));
+        QuitClock clock;
+        constexpr double kTick = 0.25;
+        while (!clock.tick(kTick, g_filmFinishing.load())) std::this_thread::sleep_for(std::chrono::milliseconds(250));
         const char* step = g_quitStep.load();
         const char* module = g_quitModule.load();
         std::fprintf(stderr, "[khy][warning]: quitting took longer than %d s, stuck while %s%s%s; ending the process (please report this)\n",
-                     kQuitGraceSeconds, step ? step : "?", module ? " " : "", module ? module : "");
+                     static_cast<int>(clock.teardownSeconds()), step ? step : "?", module ? " " : "", module ? module : "");
         std::fflush(stderr);
         std::_Exit(0);
     }).detach();
@@ -476,8 +481,14 @@ DeviceInfo Application::deviceInfo() const {
 Application::~Application() {
     crashguard::markStable(std::filesystem::current_path()); // reached by a normal exit: the next start is a normal one
     if (m_videoRec) { // quitting while recording: the file is written with what was recorded
+        // The quit watchdog (started at the end of run()) waits while the film is finished (khy/QuitWatchdog.h).
+        const char* was = g_quitStep.load();
+        quitStep("finishing the film (KHY_VIDEO_RECORD)");
+        g_filmFinishing.store(true);
         std::string why;
         if (!stopVideoRecording(&why)) log::get("Video")->error("recording at quit: {}", why);
+        g_filmFinishing.store(false);
+        g_quitStep.store(was);
     }
     InputDevices::finishEarly(); // run() never ran: the worker must not outlive the window
     if (!g_quitStep.load()) startQuitWatchdog(); // run() never ran, or threw

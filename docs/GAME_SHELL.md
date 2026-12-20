@@ -50,7 +50,10 @@ same with a **controller**, the **keyboard** and the **mouse**.
 - Quit (and closing the window, or SUPER+Q on Hyprland) ends the game
   cleanly. If shutting down ever takes longer than 8 s, the engine logs
   which step was stuck ("quitting took longer than 8 s, stuck while ...")
-  and ends the process, so a game never hangs on exit.
+  and ends the process, so a game never hangs on exit. Finishing a film
+  being recorded (`KHY_VIDEO_RECORD`, `./khy record`) does not count against
+  those 8 s (up to 5 minutes, `khy/QuitWatchdog.h`), so a long film is
+  written whole instead of ending as a 0-byte file.
 
 ## Settings
 
