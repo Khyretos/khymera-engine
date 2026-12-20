@@ -39,6 +39,7 @@ Developer switches (ignored in shipping builds):
 | `KHY_SEA_SHOT=broadside` | Screenshots: the local ship fires one broadside three seconds after sailing (use with `KHY_SEA_START=1`) |
 | `KHY_SEA_MODE=0/1/2` | Battle, target practice or free sail |
 | `KHY_SEA_ENEMIES=n` | n enemy ships (0-6) |
+| `KHY_SEA_WIND=<m/s>`, `KHY_SEA_CHOP=<0-0.95>` | The sea's wind (0-16, default 7) and choppiness (default 0.6) at the start, as the settings' sliders set them (`KHY_SEA_WIND=14 KHY_SEA_CHOP=0.9`: a rough sea with whitecaps) |
 | `KHY_SEA_SHIP=0-4` | Player 1's ship: rowing boat, longboat, schooner, brig, man-o'-war |
 | `KHY_SEA_HULL_MASK=0` | Draw the sea inside the hulls too (to compare: waves show through decks) |
 | `KHY_SEA_HULL_MASK=box` | The older rounded-box mask instead of the hull's own measured shape (to compare) |

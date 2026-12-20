@@ -234,6 +234,15 @@ void SeaDemoModule::startVoyage() {
         cpus = std::clamp(khy::toInt(e), 0, 6);
         m_enemySkill.assign(static_cast<size_t>(cpus), 1);
     }
+    // G477 fix 2's proof (whitecaps on a rough sea): KHY_SEA_WIND (m/s, 0-16) and KHY_SEA_CHOP (0-0.95) start the sea as the
+    // settings' Wind and Choppiness sliders would.
+    {
+        const char* w = khy::dev::env("KHY_SEA_WIND");
+        const char* c = khy::dev::env("KHY_SEA_CHOP");
+        if (w && *w) m_windSpeed = std::clamp(static_cast<float>(khy::toDouble(w)), 0.0f, 16.0f);
+        if (c && *c) m_chop = std::clamp(static_cast<float>(khy::toDouble(c)), 0.0f, 0.95f);
+        if ((w && *w) || (c && *c)) m_waves.setWind(m_windSpeed, m_windDir, m_chop);
+    }
     if (const char* sh = khy::dev::env("KHY_SEA_SHIP")) classes[0] = std::clamp(khy::toInt(sh), 0, static_cast<int>(shipClasses().size()) - 1);
     for (size_t i = 0; i < seats.size(); ++i) {
         Captain c;
