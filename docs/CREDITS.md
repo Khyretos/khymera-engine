@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**317 files cited, 2 still to trace** (the list is in
+**318 files cited, 2 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -1980,6 +1980,17 @@ more wall to cross, loses more, and a small slow pellet never gets through. Test
 research (docs: research/impact-physics.md 8.3): 9 mm through a 2 mm container wall at 289 m/s, an airsoft BB stops.
 ```
 
+## `engine/include/khy/QuitWatchdog.h`
+
+```text
+Credit: original (written here for G239 / row 30; no outside source).
+The quit watchdog's clock (Application.cpp): once the main loop has ended, the teardown gets kGraceSeconds; past that
+the watchdog says which step never finished and ends the process, so a quit never hangs. Finishing a film
+(KHY_VIDEO_RECORD, ./khy record) is not counted against that grace, up to kFilmSeconds: encoding a long film's last
+pictures and writing its file can take longer than the grace, and ending the process then left a 0-byte film
+(BUILD's KD batch on a5bb6ba30: "quitting took longer than 8 s, stuck while finishing the last frame").
+```
+
 ## `engine/include/khy/Ragdoll.h`
 
 ```text
@@ -3659,7 +3670,8 @@ phase (bright towards the light, a little back-scatter), multiple scattering
 as octaves that lose less light each time, and the "beer-powder" darkening of
 thin edges. Here it runs on one layer, not a ray march: the light's path
 through the cloud is a few taps of the layer's noise towards the light.
-Over the gradient sky only (a sky image has its own clouds).
+Over the gradient sky, and over a sky picture when the game asks (G398, sky.cloudsOverPicture: the moods' pictures
+are "Pure Sky", with no clouds of their own).
 hgPhase, dualLobePhase: clouds_volume.glsl.
 ```
 

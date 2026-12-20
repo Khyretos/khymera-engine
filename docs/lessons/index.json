@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 198
+   "count": 201
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 718,
+ "count": 721,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1213,6 +1213,7 @@
   "G351": [
    "editor/a-panel-says-what-it-is-in-one-line",
    "editor/a-thing-in-the-scene-tree-goes-by-its-name",
+   "editor/an-icon-only-tabs-tooltip-stops-at-the-id",
    "editor/every-workspace-has-its-own-middle",
    "editor/narrow-studio-puts-the-library-above",
    "editor/narrow-tab-rows-show-icons",
@@ -1535,6 +1536,9 @@
   "G917": [
    "editor/a-click-on-the-ground-picks-the-terrain-row"
   ],
+  "G919": [
+   "editor/the-paused-editor-catches-the-sculpted-land-up-itself"
+  ],
   "G921": [
    "editor/a-dragged-asset-shows-its-ghost-box-and-place-names-it"
   ],
@@ -1575,6 +1579,7 @@
    "editor/blockout-extrudes-snaps-to-pieces-and-bakes-into-the-scene"
   ],
   "G935": [
+   "editor/an-icon-button-is-as-wide-as-the-icon-fonts-frame",
    "editor/every-default-panel-reads-on-a-1080p-screen"
   ],
   "G943": [
@@ -9872,6 +9877,66 @@
    "words": 18
   },
   {
+   "id": "editor/an-icon-button-is-as-wide-as-the-icon-fonts-frame",
+   "title": "An icon button is as wide as the icon font's frame, not the text's",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G935"
+   ],
+   "tags": [
+    "editor",
+    "layout",
+    "text-size",
+    "1080p",
+    "title-bar",
+    "toolbar"
+   ],
+   "what": "At 150% text on a 1920x1080 screen the window's close button was pushed off the right of the title bar, the scene view's toolbar was cut after the camera button, and the Assistant's model box read \"Qwen o\".",
+   "why": "Proof run of G935 on a5bb6ba30, 20 Dec (Kees: a generic 1920x1080 screen is fully supported).",
+   "how": "Room for icon buttons was counted as gui::frameHeight() (the text font's), but ui::iconButton is square in the icon font's frame, which is wider at large text sizes. New ui::iconButtonSide(icon) gives the real width. The title bar also keeps its right group's and play controls' widths as last drawn, starts the search box only where both fit and shrinks it (to the magnifier alone when the words do not fit). The scene toolbar squeezes two steps more: Plans without its name (level 4), then the view toggles folded into one View options menu with their names (level 5). The Assistant puts its buttons under the model box when the box would not show the model's name (up to 14 em).",
+   "purpose": "Every button of the editor shows at every supported text size on a 1080p screen.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorShellUi.cpp",
+    "engine/src/modules/EditorViewport.cpp",
+    "engine/src/modules/EditorAssistantUi.cpp",
+    "engine/src/backends/imgui/EditorUi.cpp"
+   ],
+   "path": "editor/an-icon-button-is-as-wide-as-the-icon-fonts-frame.md",
+   "words": 105
+  },
+  {
+   "id": "editor/an-icon-only-tabs-tooltip-stops-at-the-id",
+   "title": "An icon-only tab's tooltip stops at its id",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G351"
+   ],
+   "tags": [
+    "editor",
+    "tabs",
+    "tooltip",
+    "imgui"
+   ],
+   "what": "Hovering the Rigid bodies tab in a narrow bottom row drew its raw ImGui id (\"###Rigi...\") beside the tab, under the tooltip.",
+   "why": "Row 39 recheck on a5bb6ba30, 20 Dec (shot row39-0-before).",
+   "how": "A tab too narrow for its name is titled \"<icon>###Name\" (G351 EP-5), with no space before the id. ui::tabTips took the title up to its first space as the tooltip's icon, so the icon carried \"###Rigid\". New ui::titleIcon(windowName) stops at the first space or the \"###\", whichever comes first; tabTips uses it.",
+   "purpose": "No ImGui id ever shows on screen.",
+   "source": "EDITOR, recheck find 20 Dec",
+   "proof": [
+    "engine/src/backends/imgui/EditorUi.cpp",
+    "tests/test_editor_edits.cpp"
+   ],
+   "path": "editor/an-icon-only-tabs-tooltip-stops-at-the-id.md",
+   "words": 66
+  },
+  {
    "id": "editor/an-old-row-gets-a-check-that-reports-numbers",
    "title": "An old editor row's proof is a UI check that reports numbers, not a theory note",
    "area": "editor",
@@ -13587,6 +13652,35 @@
    ],
    "path": "editor/the-open-scene-shows-on-its-tab.md",
    "words": 19
+  },
+  {
+   "id": "editor/the-paused-editor-catches-the-sculpted-land-up-itself",
+   "title": "The paused editor catches the sculpted land up itself",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G919"
+   ],
+   "tags": [
+    "editor",
+    "terrain",
+    "pause",
+    "sculpting"
+   ],
+   "what": "Sculpting the land with the game paused changed the heights but the view kept the old land (and the old collision) until the scene was opened again.",
+   "why": "Proof run of G919 on a5bb6ba30, 20 Dec: the paused editor never redraws the land while you sculpt.",
+   "how": "The application skips every module's update() while paused, and ScriptTerrain::update is what rebuilds dirty chunks, the look and the collision. touched() now gives 300 frames of catch-up; ScriptTerrain::updateAfterEdit runs update with one frame's time and no grass regrowth, called from the editor's scene overlay only while paused, and stops early once nothing is dirty.",
+   "purpose": "Whatever the editor changes shows at once, paused or running.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/ScriptTerrain.cpp",
+    "engine/src/modules/EditorViewport.cpp",
+    "tests/test_script_terrain_world.cpp"
+   ],
+   "path": "editor/the-paused-editor-catches-the-sculpted-land-up-itself.md",
+   "words": 67
   },
   {
    "id": "editor/the-plain-editor-sends-a-game-to-its-own-program",

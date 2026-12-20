@@ -158,6 +158,7 @@ struct PanelLook {
     bool bottomReady = false; // the bottom panel is up: Problems' (or Output's) dock, a whole dock of the layout
     int putBacks = 0;         // times the sweep docked it this run (the first time too)
 };
+// What the panel sweep does with one window this frame (panelSweepStep's answer).
 enum class PanelStep {
     Ignore,    // not a panel: left alone for the rest of the run
     Wait,      // not shown, no bottom panel yet, or a person is dragging: looked at again next frame
@@ -169,6 +170,7 @@ enum class PanelStep {
 // How many times the sweep docks one panel in a run: one whose own code (or another part of the editor) keeps moving it
 // stops being fought over, so it never flickers between two places.
 inline constexpr int kPanelPutBacks = 3;
+// The sweep's step for one window from what it looks like this frame (G706 + G908 r1).
 inline PanelStep panelSweepStep(const PanelLook& p) {
     if (!p.panel) return PanelStep::Ignore;
     if (p.inLayout && (!p.inMiddle || p.placed)) return PanelStep::Home; // beside the Scene view on purpose once placed

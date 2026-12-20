@@ -138,6 +138,7 @@ SkyLife drawnSkyLife(const SkyLife& game, const SkyQuality& player);
 // SkyLife::cloudsOverPicture), and the sky kind the shaders get (lighting.skyZenith.a, sky.frag skyKind): the Kind's number,
 // or 3 for a picture with the clouds over it.
 bool engineCloudsDrawn(Sky::Kind kind, float cloudsOverPicture);
+// The sky kind the shaders get: the Kind's number, or 3 for a picture with the engine's clouds over it (G398).
 float skyKindForShader(Sky::Kind kind, float cloudsOverPicture);
 
 // How much of the weather the player wants to see (settings.json graphics.weatherParticles,

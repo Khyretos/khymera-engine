@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1339,
-  "documented": 1328,
+  "functions": 1340,
+  "documented": 1329,
   "draft": 0,
   "missing": 11
  },
@@ -188,7 +188,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 776
+       "line": 782
       },
       {
        "path": "games/chaos_buddies/scripts/zz_paint.lua",
@@ -3125,7 +3125,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 2552
+       "line": 2555
       }
      ]
     },
@@ -3227,7 +3227,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 2316
+       "line": 2319
       }
      ]
     },
@@ -3485,7 +3485,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1304
+       "line": 1307
       }
      ]
     },
@@ -3776,7 +3776,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1632
+       "line": 1635
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
@@ -4098,7 +4098,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1630
+       "line": 1633
       },
       {
        "path": "games/chaos_buddies/scripts/slap.lua",
@@ -5057,7 +5057,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1372
+       "line": 1375
       }
      ]
     },
@@ -5847,7 +5847,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 2365
+       "line": 2368
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -5904,7 +5904,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 2411
+       "line": 2414
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -6729,7 +6729,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 2394
+       "line": 2397
       },
       {
        "path": "games/kreative_destruction/scripts/hut.lua",
@@ -6824,7 +6824,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 505
+       "line": 509
       }
      ]
     },
@@ -7031,7 +7031,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 513
+       "line": 517
       }
      ]
     },
@@ -7105,7 +7105,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 514
+       "line": 518
       }
      ]
     }
@@ -9793,7 +9793,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1607
+       "line": 1613
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
@@ -9941,7 +9941,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 771
+       "line": 777
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
@@ -12054,7 +12054,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 353
+       "line": 357
       }
      ]
     },
@@ -15343,7 +15343,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1421
+       "line": 1424
       }
      ]
     },
@@ -15410,7 +15410,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1430
+       "line": 1433
       }
      ]
     },
@@ -19215,7 +19215,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1272
+       "line": 1275
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -21514,7 +21514,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 2585
+       "line": 2588
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
@@ -21659,7 +21659,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1525
+       "line": 1531
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -21671,7 +21671,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 240
+       "line": 245
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -21893,7 +21893,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 641
+       "line": 643
       }
      ]
     },
@@ -25118,7 +25118,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1819
+       "line": 1822
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
@@ -26003,7 +26003,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1228
+       "line": 1234
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
@@ -26759,7 +26759,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 248
+       "line": 252
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
@@ -27293,7 +27293,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 497
+       "line": 501
       }
      ]
     },
@@ -27633,7 +27633,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1777
+       "line": 1780
       },
       {
        "path": "games/chaos_buddies/scripts/planks.lua",
@@ -32716,7 +32716,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 2082
+       "line": 2085
       },
       {
        "path": "games/chaos_buddies/scripts/life.lua",
@@ -34666,7 +34666,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 353
+       "line": 357
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
@@ -34805,7 +34805,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 2891
+       "line": 2894
       },
       {
        "path": "games/kreative_destruction/scripts/skills.lua",
@@ -34851,7 +34851,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 2899
+       "line": 2902
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -35171,7 +35171,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 748
+       "line": 754
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -36598,7 +36598,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 260
+       "line": 264
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
@@ -37132,11 +37132,11 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 184
+       "line": 189
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 308
+       "line": 312
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
@@ -37197,7 +37197,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 275
+       "line": 279
       },
       {
        "path": "games/kreative_destruction/scripts/tools.lua",
@@ -37683,7 +37683,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 734
+       "line": 740
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
@@ -37747,7 +37747,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 182
+       "line": 187
       }
      ]
     },
@@ -37968,7 +37968,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1393
+       "line": 1399
       },
       {
        "path": "games/chaos_buddies/scripts/minimap.lua",
@@ -38041,7 +38041,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1375
+       "line": 1381
       }
      ]
     }
@@ -38813,7 +38813,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 385
+       "line": 389
       }
      ]
     },
@@ -39667,7 +39667,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 382
+       "line": 386
       },
       {
        "path": "games/chaos_buddies/scripts/zz_perf.lua",
@@ -39717,7 +39717,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 392
+       "line": 396
       },
       {
        "path": "games/chaos_buddies/scripts/zz_perf.lua",
@@ -39781,7 +39781,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 393
+       "line": 397
       },
       {
        "path": "games/chaos_buddies/scripts/zz_perf.lua",
@@ -40319,7 +40319,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 413
+       "line": 417
       }
      ]
     },
@@ -43841,6 +43841,41 @@
      ]
     },
     {
+     "id": "lua:sky.cloudsOverPicture",
+     "name": "cloudsOverPicture",
+     "qualified": "sky.cloudsOverPicture",
+     "signature": "sky.cloudsOverPicture(on?) -> on",
+     "tip": "true: the engine's clouds drawn over the mood's sky picture too (default false).",
+     "doc": "The engine draws its clouds (the flat layer, or the volumetric one) over the gradient sky. A mood\nwith a sky picture shows the picture as it is, and the moods' pictures are \"Pure Sky\" ones with no\nclouds. Set this to true to draw the weather's clouds over the picture as well (G398).\n",
+     "params": [
+      {
+       "name": "on",
+       "type": "number|boolean",
+       "optional": true,
+       "doc": "true or false (1 or 0); omit to read"
+      }
+     ],
+     "returns": [
+      {
+       "name": "on",
+       "type": "number",
+       "doc": "When read: 1 or 0"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptWeather.cpp:339"
+     ],
+     "stability": "stable",
+     "example": "mood.set(\"golden_hour\")\nweather.set(\"partly_cloudy\", 0)\nsky.cloudsOverPicture(true)\n",
+     "examples": [
+      {
+       "path": "games/biomes/scripts/biomes.lua",
+       "line": 263
+      }
+     ]
+    },
+    {
      "id": "lua:sky.life",
      "name": "life",
      "qualified": "sky.life",
@@ -43852,7 +43887,7 @@
        "name": "knobs",
        "type": "table",
        "optional": true,
-       "doc": "Any of twinkle, starColors, milkyWay, meteors, cloudMotion, cloudLight, cloudShadows, cloudVolume, cloudGlow"
+       "doc": "Any of twinkle, starColors, milkyWay, meteors, cloudMotion, cloudLight, cloudShadows, cloudVolume, cloudGlow, cloudsOverPicture"
       }
      ],
      "returns": [
@@ -45979,7 +46014,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 430
+       "line": 434
       },
       {
        "path": "games/kreative_destruction/tests/climb_high.lua",
@@ -46053,7 +46088,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 277
+       "line": 279
       }
      ]
     },
@@ -46692,7 +46727,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 430
+       "line": 434
       }
      ]
     },
@@ -47010,7 +47045,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 418
+       "line": 422
       }
      ]
     },
@@ -48289,7 +48324,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 500
+       "line": 504
       }
      ]
     },
@@ -48900,7 +48935,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1519
+       "line": 1525
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -48908,7 +48943,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1573
+       "line": 1576
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
@@ -49132,7 +49167,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
-       "line": 1563
+       "line": 1566
       }
      ]
     }
@@ -51533,7 +51568,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 397
+       "line": 401
       }
      ]
     },
@@ -51631,7 +51666,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1639
+       "line": 1645
       },
       {
        "path": "games/chaos_buddies/scripts/map_preview.lua",
@@ -51678,7 +51713,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 732
+       "line": 738
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -51786,7 +51821,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 375
+       "line": 379
       }
      ]
     },
@@ -52138,11 +52173,11 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 460
+       "line": 464
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1308
+       "line": 1314
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -52440,7 +52475,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 458
+       "line": 462
       },
       {
        "path": "games/chaos_buddies/scripts/ally_hud.lua",
@@ -52544,7 +52579,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 742
+       "line": 748
       }
      ]
     },
@@ -52725,7 +52760,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 364
+       "line": 368
       }
      ]
     }
@@ -53096,7 +53131,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1221
+       "line": 1227
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
@@ -53395,7 +53430,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 276
+       "line": 280
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
@@ -53516,7 +53551,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 262
+       "line": 266
       },
       {
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
@@ -53588,7 +53623,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
-       "line": 209
+       "line": 212
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
@@ -54270,7 +54305,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
-       "line": 445
+       "line": 449
       }
      ]
     },
@@ -55707,7 +55742,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 299
+       "line": 301
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vdamage.lua",
@@ -55771,7 +55806,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 428
+       "line": 432
       }
      ]
     },
@@ -57545,7 +57580,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 554
+       "line": 558
       }
      ]
     },
@@ -57766,7 +57801,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 564
+       "line": 568
       }
      ]
     },
@@ -58116,7 +58151,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 518
+       "line": 522
       }
      ]
     },

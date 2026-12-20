@@ -8,6 +8,7 @@
 
 namespace khy {
 
+// Counts the teardown's seconds after the main loop has ended, leaving out the time spent finishing a film.
 class QuitClock {
 public:
     static constexpr double kGraceSeconds = 8.0;  // the teardown, film left out

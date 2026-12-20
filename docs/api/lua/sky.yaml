@@ -36,7 +36,7 @@ functions:
   params: [{name: amount, type: number|boolean, optional: true, doc: "0..1; omit to read"}]
   returns: [{name: amount, type: number, doc: "When read: the value now"}]
 - name: cloudsOverPicture
-  tip: "true = the engine's clouds over the mood's sky picture too (default false: gradient sky only)."
+  tip: "true: the engine's clouds drawn over the mood's sky picture too (default false)."
   doc: |
     The engine draws its clouds (the flat layer, or the volumetric one) over the gradient sky. A mood
     with a sky picture shows the picture as it is, and the moods' pictures are "Pure Sky" ones with no

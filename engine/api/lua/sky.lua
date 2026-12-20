@@ -35,8 +35,15 @@ function sky.cloudShadows(amount) end
 ---@return number amount When read: the value now
 function sky.cloudVolume(amount) end
 
+--- The engine draws its clouds (the flat layer, or the volumetric one) over the gradient sky. A mood
+--- with a sky picture shows the picture as it is, and the moods' pictures are "Pure Sky" ones with no
+--- clouds. Set this to true to draw the weather's clouds over the picture as well (G398).
+---@param on? number|boolean true or false (1 or 0); omit to read
+---@return number on When read: 1 or 0
+function sky.cloudsOverPicture(on) end
+
 --- With a table, sets the knobs it names (every value is checked before any is set). Without, returns all of them.
----@param knobs? table Any of twinkle, starColors, milkyWay, meteors, cloudMotion, cloudLight, cloudShadows, cloudVolume, cloudGlow
+---@param knobs? table Any of twinkle, starColors, milkyWay, meteors, cloudMotion, cloudLight, cloudShadows, cloudVolume, cloudGlow, cloudsOverPicture
 ---@return table<string, number> knobs When read: every knob's value
 function sky.life(knobs) end
 
