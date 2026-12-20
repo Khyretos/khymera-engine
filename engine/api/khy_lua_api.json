@@ -313,7 +313,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 213
+       "line": 216
       }
      ]
     },
@@ -9772,7 +9772,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 982
+       "line": 985
       }
      ]
     },
@@ -10944,7 +10944,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 287
+       "line": 290
       }
      ]
     }
@@ -11818,7 +11818,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 345
+       "line": 348
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
@@ -29050,7 +29050,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 534
+       "line": 537
       }
      ]
     },
@@ -35148,7 +35148,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 208
+       "line": 211
       },
       {
        "path": "games/kreative_destruction/scripts/zz_g346_stairs.lua",
@@ -35858,7 +35858,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 1001
+       "line": 1004
       },
       {
        "path": "games/kreative_destruction/tests/barrow_moves.lua",
@@ -35906,7 +35906,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 1006
+       "line": 1009
       }
      ]
     },
@@ -36980,7 +36980,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 529
+       "line": 532
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
@@ -37028,7 +37028,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 544
+       "line": 547
       },
       {
        "path": "games/kreative_destruction/scripts/carry.lua",
@@ -37298,7 +37298,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 189
+       "line": 192
       }
      ]
     },
@@ -37840,7 +37840,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vn1212.lua",
-       "line": 280
+       "line": 283
       }
      ]
     },
