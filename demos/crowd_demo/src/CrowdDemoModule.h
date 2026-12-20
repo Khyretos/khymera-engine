@@ -196,6 +196,9 @@ private:
     float m_startHour = 7.5f;      // KHY_LIFE_HOUR
     int m_follow = -1;             // the person the Follow camera follows
     bool m_followInside = false;   // KHY_CROWD_FOLLOW=inside: Follow picks someone walking into a furnished place (row 31 film)
+    bool m_followInsideFound = false; // ... and has found one (until then it looks again every 2 s)
+    float m_followRetry = 0.0f;
+    float m_wildKillAt = -1.0f;    // KHY_WILD_KILL=<s>: that long after the wild edge stands, the followed animal is killed (row 30 film)
     glm::vec3 m_followEye{ 0.0f };
     bool m_followEyeSet = false;
     std::string m_lifeStatsFile;

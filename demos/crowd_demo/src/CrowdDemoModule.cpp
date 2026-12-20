@@ -1475,6 +1475,7 @@ void CrowdDemoModule::init(khy::Application& app) {
     if (const char* v = std::getenv("KHY_WILD"); v && *v) m_wildOn = khy::toInt(v) != 0;
     if (const char* v = std::getenv("KHY_CROWD_WALLS"); v && *v) m_wallsOff = khy::toInt(v) == 0;
     if (const char* v = std::getenv("KHY_CROWD_FOLLOW"); v && std::string_view(v) == "inside") m_followInside = true;
+    if (const char* v = std::getenv("KHY_WILD_KILL"); v && *v) m_wildKillAt = std::max(0.0f, static_cast<float>(khy::toDouble(v)));
     if (const char* v = std::getenv("KHY_OPTION_CROWD_AUTO_WALLS"); v && (std::string(v) == "off" || std::string(v) == "0")) m_autoWalls.enabled = false;
     // KHY_TOWN_LIGHTS=night|on|off: the town's lights (the panel's Lights row); KHY_TOWN_LIGHT_BRIGHT=<x>.
     if (const char* v = std::getenv("KHY_TOWN_LIGHTS"); v && *v) m_lampMode = std::string(v) == "on" ? 1 : std::string(v) == "off" ? 2 : 0;
@@ -2400,6 +2401,7 @@ void CrowdDemoModule::followNext() {
             if (!to.interior) continue;
             m_follow = static_cast<int>(i);
             m_followEyeSet = false;
+            m_followInsideFound = true;
             khy::log::get(name())->info("follow: resident {} walks into a furnished place ({}, {})", i, to.name, khy::lifePlaceKindName(to.kind));
             return;
         }
@@ -2447,6 +2449,21 @@ bool CrowdDemoModule::followCamera(khy::Camera& camera, float dt) {
     }
     if (!m_lifeOn || m_life.size() == 0) return false;
     if (m_follow < 0 || static_cast<size_t>(m_follow) >= m_life.size()) followNext();
+    // KHY_CROWD_FOLLOW=inside: nobody was on the way into a furnished place when the camera started (row 31 at 12:00
+    // followed someone on the plaza all the run): it looks again every 2 s, keeping the one it follows until someone is.
+    if (m_followInside && !m_followInsideFound) {
+        m_followRetry -= dt;
+        if (m_followRetry <= 0.0f) {
+            m_followRetry = 2.0f;
+            const int keep = m_follow;
+            const bool eyeSet = m_followEyeSet;
+            followNext();
+            if (!m_followInsideFound) {
+                m_follow = keep;
+                m_followEyeSet = eyeSet;
+            }
+        }
+    }
     if (m_follow < 0 || static_cast<size_t>(m_follow) >= m_agents.size()) return false;
     const size_t i = static_cast<size_t>(m_follow);
     glm::vec3 focus = glm::vec3(m_agents[i].posYaw);
@@ -2827,6 +2844,26 @@ void CrowdDemoModule::stepWild(float dt) {
     // determinism: ok (measures the wild's step for the panel)
     const auto start = std::chrono::steady_clock::now();
     m_wild.step(step, clockHour(), m_nearEdge);
+    // KHY_WILD_KILL (row 30 film: 110 s brought no hunt): the followed animal, else the first one drawn, is killed once.
+    if (m_wildKillAt >= 0.0f) {
+        m_wildKillAt -= dt;
+        if (m_wildKillAt <= 0.0f) {
+            m_wildKillAt = -1.0f;
+            const std::vector<Wildlife::Animal>& all = m_wild.animals();
+            size_t target = all.size(); // none yet
+            for (size_t i = 0; i < all.size() && target == all.size(); ++i)
+                if (!all[i].dead && static_cast<int>(all[i].id) == m_followAnimal) target = i;
+            for (size_t i = 0; i < all.size() && target == all.size(); ++i)
+                if (!all[i].dead && !all[i].hidden && m_wild.kinds()[static_cast<size_t>(all[i].kind)].body >= 0) target = i;
+            if (target < all.size()) {
+                const uint32_t id = all[target].id;
+                const std::string kind = m_wild.kinds()[static_cast<size_t>(all[target].kind)].id;
+                if (m_wild.killForTest(target)) khy::log::get(name())->info("KHY_WILD_KILL: a {} (animal {}) killed for the film", kind, id);
+            } else {
+                khy::log::get(name())->warn("KHY_WILD_KILL: no animal to kill");
+            }
+        }
+    }
     // determinism: ok (measures the wild's step for the panel)
     m_wildMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
     // Kills with no death clip (or every kill, m_limpAll) go limp and are dragged by the neck (row 30).

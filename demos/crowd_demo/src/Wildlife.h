@@ -227,6 +227,9 @@ public:
     // The last things that happened ("19:42 the wolves killed a deer by the lake").
     const std::deque<std::string>& chronicle() const { return m_chronicle; }
     uint64_t stateHash() const;
+    // A test's kill (KHY_WILD_KILL, row 30 films): animal i dies as a hunt's prey does, by no one (no hunter drags it).
+    // false: no such animal, or already dead.
+    bool killForTest(size_t i);
 
 private:
     void spawn(int kind, int group, const glm::vec3& at, bool young, float age = 1.0f);

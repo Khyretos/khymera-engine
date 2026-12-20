@@ -505,6 +505,12 @@ void Wildlife::kill(size_t i, int byKind) {
     note("a " + labelOf(byKind) + " killed a " + labelOf(a.kind) + " " + where);
 }
 
+bool Wildlife::killForTest(size_t i) {
+    if (i >= m_animals.size() || m_animals[i].dead) return false;
+    kill(i, -1);
+    return true;
+}
+
 khy::CrowdAction Wildlife::pick(const Kind& k, const khy::ai::Agent& agent, float speed) const {
     using A = khy::CrowdAction;
     auto has = [&](A a) { return k.clips[static_cast<size_t>(a)].frames > 0; };
