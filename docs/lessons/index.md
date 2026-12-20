@@ -883,7 +883,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Unit tests pass, the real game still finds the gaps](testing/unit-tests-pass-real-game-finds-gaps.md) | method | earlier | LOD cross-fades, impostors and streaming passed their tests and still had gaps in a real game. |
 | [Prove backtracking with a tile set that traps plain WFC](testing/wfc-prove-backtracking-with-a-trap.md) | method | 162 | A test must show that backtracking solves what plain Wave Function Collapse cannot, not only that it does no harm. |
 
-### process (33)
+### process (34)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -892,6 +892,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Learn from sources, write our own, cite every one](process/learn-reimplement-cite.md) | direction | rule, 60 | Learn the idea and reimplement it; never copy code from closed or copyleft sources. Cite every borrowed idea in the code and on the sources page. FOSS libraries only by default; closed ones as optional modules. |
 | [The engine is Lego bricks: modules a game picks](process/modular-lego-bricks.md) | direction | rule | The engine is built from modules that fit together however a developer wants, like Lego bricks or microservices. Defaults are Vulkan and the most cross-platform open libraries; other platforms and closed vendor libraries are optional modules. |
 | ["Move it to the bottom" means good enough for now](process/move-to-bottom-means-good-enough.md) | direction | rule | When Kees moves an area to the bottom of the list, it is good enough for now. No new rounds or follow-ups there until everything above is done; new findings become lines under the existing item. |
+| [A new page under docs/ needs its own line in docs/manual/SUMMARY.md](process/a-new-docs-page-needs-its-line-in-the-manual-summary.md) | fix | G781 | G781 added docs/PATHS.md but no chapter line, so the strict manual build failed on the gate (No chapter: docs/PATHS.md) and the docs_site test test_summary_places_every_page with it. It is now listed beside Blockout levels in the editor part. |
 | [A sent game talks to the friend, the export window talks to the maker](process/a-sent-game-shows-no-maker-notes.md) | fix | 223 | An exported voxel demo told its player to open the editor's Voxels view, the Controls menu offered a Developer panels key that does nothing there, and a dungeon game with no dungeon was exported without a word to its maker. |
 | [An APK carried an hours-old engine under the new commit's name](process/an-apk-must-be-built-from-the-commit-it-names.md) | fix | G439 | A phone APK labelled with the newest commit held the morning's native library: a quoting bug skipped the build step and only the packaging ran. |
 | [The C++ API comment ratchet drifted to 2070 against 1833 with nobody running it](process/cpp-api-ratchet-drift.md) | fix | rule | gen_cpp_api --ratchet failed on n109: 2070 public names with no comment, baseline 1833. |
