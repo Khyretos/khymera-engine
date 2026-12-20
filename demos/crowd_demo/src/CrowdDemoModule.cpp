@@ -2006,6 +2006,40 @@ bool CrowdDemoModule::insideCamera(khy::Camera& camera) {
         camera.position.x = kept.x;
         camera.position.z = kept.y;
     }
+    // Row 156 fix 3 (round 3, BUILD c4c650beb: fix 2 changed nothing on screen): once a second from stepping in to
+    // stepping out, where the eye is against the car it should be in: the car's instance (as placed and drawn), its
+    // height in the shaft, whether it is shown, its box in the world and its first material. KHY_CROWD_LIFT_LOG=0: none.
+    if (m_insideCarStop > 0 && i >= m_insideCarStop && i <= m_insideCarStop + 2 && m_models) {
+        static const bool liftLog = [] { const char* v = std::getenv("KHY_CROWD_LIFT_LOG"); return !(v && v[0] == '0'); }();
+        const int second = static_cast<int>(t);
+        if (liftLog && second != m_insideLogSecond) {
+            m_insideLogSecond = second;
+            const LiftCar* car = nullptr;
+            float best = 1e9f;
+            for (const LiftCar& c : m_liftCars) {
+                const float d = glm::length(glm::vec2(c.piece.pos.x + 1.25f, c.piece.pos.z + 1.25f) - glm::vec2(camera.position.x, camera.position.z));
+                if (d < best) { best = d; car = &c; }
+            }
+            if (!car) {
+                khy::log::get(name())->info("inside walk {:.0f} s: eye ({:.2f}, {:.2f}, {:.2f}), no lift car in the town", t, camera.position.x,
+                                            camera.position.y, camera.position.z);
+            } else {
+                glm::vec3 lo(0.0f), hi(0.0f);
+                const bool boxed = m_models->instanceBounds(car->id, lo, hi);
+                const khy::ModelData* data = m_models->model(m_models->instanceModel(car->id));
+                const khy::ModelMaterial* mat = data && !data->materials.empty() ? &data->materials[0] : nullptr;
+                const bool in = boxed && glm::all(glm::greaterThanEqual(camera.position, lo)) && glm::all(glm::lessThanEqual(camera.position, hi));
+                khy::log::get(name())->info("inside walk {:.0f} s (stop {} of the car's {}): eye ({:.2f}, {:.2f}, {:.2f}) look ({:.2f}, {:.2f}, {:.2f}); "
+                                            "car unit {} instance {} {} at {:.2f} m of {:.2f}, box ({:.2f}, {:.2f}, {:.2f})..({:.2f}, {:.2f}, {:.2f}){}, eye {} it; "
+                                            "{} meshes, material 0 colour ({:.2f}, {:.2f}, {:.2f}) metallic {:.2f}",
+                                            t, i, m_insideCarStop, camera.position.x, camera.position.y, camera.position.z, look.x, look.y, look.z,
+                                            car->piece.unit, car->id, m_models->instanceVisible(car->id) ? "shown" : "HIDDEN", car->y, car->top,
+                                            lo.x, lo.y, lo.z, hi.x, hi.y, hi.z, boxed ? "" : " (no box)", in ? "inside" : "OUTSIDE",
+                                            data ? data->meshes.size() : 0, mat ? mat->baseColor.r : 0.0f, mat ? mat->baseColor.g : 0.0f,
+                                            mat ? mat->baseColor.b : 0.0f, mat ? mat->metallic : 0.0f);
+            }
+        }
+    }
     // In the car (and up the shaft) the look tips down a little; stepping in, it tips as the car comes near.
     if (m_insideCarStop > 0) {
         const size_t carStop = m_insideCarStop;
