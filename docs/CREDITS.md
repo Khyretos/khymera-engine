@@ -1319,7 +1319,8 @@ Low gaps (task G120, Kees 2026-11-26): how a character gets through an opening l
 
 Kees's design: forward rays from the front of the head, the middle of the torso, the hips and the knees
 (a few a frame, cheap). Only the head ray hits: duck, the back and neck arched forward (to about 70 % of
-the height). The torso ray hits too: crouch (to about 50 %). The hips or knees hit: on the floor.
+the height). The torso ray hits too: crouch (to about 50 %). The hips or knees hit: on the floor, on hands and
+knees, and under a gap too low for that (G120 part 2) flat on the belly, the army crawl (Prone).
 It is only a bug when the gap is big enough for one of these and the character still cannot pass.
 
 probeLowGap casts those four rays where the body is going, and up rays over the feet, just ahead and
