@@ -21845,6 +21845,10 @@
        "line": 39
       },
       {
+       "path": "games/biomes/scripts/biomes.lua",
+       "line": 467
+      },
+      {
        "path": "games/chaos_buddies/scripts/ally_hud.lua",
        "line": 177
       },
@@ -21859,10 +21863,6 @@
       {
        "path": "games/chaos_buddies/scripts/items.lua",
        "line": 168
-      },
-      {
-       "path": "games/chaos_buddies/scripts/minimap.lua",
-       "line": 417
       }
      ]
     },
@@ -55591,7 +55591,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:473"
+      "engine/src/ScriptWater.cpp:483"
      ],
      "stability": "stable",
      "example": "if (water.depth(player_pos) or -1) > 1.2 then swimming = true end",
@@ -55630,7 +55630,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:465"
+      "engine/src/ScriptWater.cpp:475"
      ],
      "stability": "stable"
     },
@@ -55736,7 +55736,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:329"
+      "engine/src/ScriptWater.cpp:339"
      ],
      "stability": "stable",
      "example": "local pond = water.lake{x = 10, z = -5, size = 30, level = 0.4, wind = 1}",
@@ -55787,7 +55787,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:483"
+      "engine/src/ScriptWater.cpp:493"
      ],
      "stability": "stable"
     },
@@ -55808,7 +55808,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:459"
+      "engine/src/ScriptWater.cpp:469"
      ],
      "stability": "stable",
      "examples": [
@@ -55921,7 +55921,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:411"
+      "engine/src/ScriptWater.cpp:421"
      ],
      "stability": "stable",
      "example": "local path = terrain.river{source = Vec(-60, 30, 0), width = 8}\nwater.river{path = path, width = 8, flow = 1.2}\n",
@@ -56011,7 +56011,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:380"
+      "engine/src/ScriptWater.cpp:390"
      ],
      "stability": "stable",
      "example": "local sea = water.sea{level = -3, wind = 7, direction = 40, choppiness = 0.5, bank = 1.5}",
@@ -56093,7 +56093,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:444"
+      "engine/src/ScriptWater.cpp:454"
      ],
      "stability": "stable",
      "errors": [
