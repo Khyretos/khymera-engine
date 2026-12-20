@@ -9,8 +9,8 @@ Unity Asset Store, Mixamo, your own sprite and sound packs) are never looked for
 
   1. no file under assets/synty, assets/unity-store, assets/sprites, assets/sounds, assets/animations/mixamo or
      assets/animations/synty is tracked by git (their READMEs excepted), and no project's copies of a pack
-     (games/*/assets, demos/*/assets) except the READMEs, MANIFEST.md, IGNORE.txt, RUNTIME_OK.txt and MISSING_OK.txt that
-     explain them;
+     (games/*/assets, demos/*/assets) except the READMEs, MANIFEST.md, IGNORE.txt, RUNTIME_OK.txt, MISSING_OK.txt and
+     EXTRA.txt that explain them;
   2. a build folder was configured with KHY_ASSETS=cc0 and compiled with KHY_CC0_ONLY;
   3. no file inside a build or export folder sits in a licensed pack folder (those names, or a cooked-art file).
 """
@@ -25,7 +25,9 @@ PAID_FOLDERS = ("assets/synty/", "assets/unity-store/", "assets/sprites/", "asse
                 "assets/animations/mixamo/", "assets/animations/synty/")
 # RUNTIME_OK.txt: check_bake_complete's list of run-time asset names left unbaked on purpose (G816b, KD), text like IGNORE.txt.
 # MISSING_OK.txt: check_bake_complete's list of names a game makes itself at run time (tennis lightmaps/tennis-park.png), text too.
-ALLOWED_NAMES = {"README.md", "MANIFEST.md", "IGNORE.txt", "RUNTIME_OK.txt", "MISSING_OK.txt"}
+# EXTRA.txt: gather_assets' and check_bake_complete's list of names or globs a project builds at run time (G121; crowd_demo's
+# catalog-scanned SK_Character_* people), text like IGNORE.txt: only names, never a pack's file.
+ALLOWED_NAMES = {"README.md", "MANIFEST.md", "IGNORE.txt", "RUNTIME_OK.txt", "MISSING_OK.txt", "EXTRA.txt"}
 PAID_PART = re.compile(r"(^|/)(synty|unity-store|mixamo)(/|$)|(^|/)assets/(sprites|sounds)/|(^|/)cooked-art/|\.khy-art\.key$", re.I)
 # Our own stand-ins that sit where a copy of a pack would (written by us, not taken from a pack).
 OWN_STAND_INS = {"demos/dungeon_demo/assets/models/torch.obj"}
@@ -41,7 +43,7 @@ def tracked_problems(files):
             continue
         m = PROJECT_COPY.match(f)
         if m and name not in ALLOWED_NAMES and f not in OWN_STAND_INS:
-            out.append(f"{f}: a copy of a pack inside a project is tracked by git (only README.md, MANIFEST.md, IGNORE.txt, RUNTIME_OK.txt, MISSING_OK.txt belong there)")
+            out.append(f"{f}: a copy of a pack inside a project is tracked by git (only README.md, MANIFEST.md, IGNORE.txt, RUNTIME_OK.txt, MISSING_OK.txt, EXTRA.txt belong there)")
     return out
 
 

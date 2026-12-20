@@ -27,6 +27,12 @@ class Check(unittest.TestCase):
     def test_our_own_stand_ins_and_free_assets_pass(self):
         self.assertEqual(c.tracked_problems(["demos/dungeon_demo/assets/models/torch.obj", "assets/ambience/wind_soft.flac"]), [])
 
+    def test_a_projects_name_lists_pass(self):
+        # the text lists the asset tools read (gather_assets, check_bake_complete): names only, never a pack's file
+        self.assertEqual(c.tracked_problems(["demos/crowd_demo/assets/EXTRA.txt", "games/x/assets/IGNORE.txt",
+                                             "games/x/assets/RUNTIME_OK.txt", "games/x/assets/MISSING_OK.txt"]), [])
+        self.assertEqual(len(c.tracked_problems(["games/x/assets/OTHER.txt"])), 1)
+
     def test_the_repository_is_clean(self):
         files = c.tracked_files()
         if files is not None:
