@@ -79,6 +79,7 @@ services:
     volumes: [ "./data:/data" ]
     environment:
       KHY_SERVER_NAME: \${KHY_KIT_NAME:-Khymera server}
+      KHY_SERVER_GAME: \${KHY_KIT_GAME:-khy}
       KHY_SERVER_PASSWORD: \${KHY_KIT_PASSWORD:-}
       KHY_SERVER_MAX_PLAYERS: \${KHY_KIT_MAX_PLAYERS:-16}
       KHY_SERVER_ROLES: \${KHY_KIT_ROLES:-players,leaderboard}

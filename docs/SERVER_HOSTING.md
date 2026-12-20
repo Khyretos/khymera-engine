@@ -580,7 +580,8 @@ network) at that name. Servers from anywhere else are still listed only where th
 for the relay: the server asks it by its service name (`relay:27970`; the public name has no way back into the
 compose network) and its codes end in `KHY_KIT_HOST` (`relayName`). A first `kit-folders` step makes
 `./kit/server`, `./kit/directory` and `./kit/relay` owned by the image's user, so all three can save (Docker
-would make them as root). Open 27960 UDP+TCP, 27950 UDP+TCP and 27970-28034 UDP plus 27970 TCP.
+would make them as root). `KHY_KIT_GAME` in `.env` is the game players join with (its `NetConfig::gameId`, e.g.
+`surf_demo`): the server turns away clients of any other game. Open 27960 UDP+TCP, 27950 UDP+TCP and 27970-28034 UDP plus 27970 TCP.
 
 **Many machines** (own hardware or any cloud VM with Docker and an ssh login): `tools/khy_fleet/khy_fleet.sh`
 and a fleet file (`tools/khy_fleet/fleet.txt`, git ignores it; see `fleet.example.txt`). One line per machine:
