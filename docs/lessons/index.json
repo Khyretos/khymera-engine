@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 201
+   "count": 207
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 722,
+ "count": 728,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1435,6 +1435,7 @@
    "editor/components-row-wraps-when-narrow"
   ],
   "G781": [
+   "editor/a-menu-click-is-not-a-scene-click",
    "editor/roads-are-drawn-as-curves-and-baked-into-scene-models",
    "editor/roads-that-meet-give-way-and-props-bake-into-scene-models",
    "editor/streams-walls-and-tags-are-path-kinds-not-scripts",
@@ -1527,6 +1528,7 @@
   ],
   "G906": [
    "editor/a-breakable-moved-into-the-scene-hands-its-id-over",
+   "editor/a-breakables-row-moves-into-the-scene-too",
    "editor/breakables-move-into-the-scene-as-wreck-files"
   ],
   "G913": [
@@ -1537,7 +1539,8 @@
    "editor/esc-closes-the-whole-menu-chain"
   ],
   "G917": [
-   "editor/a-click-on-the-ground-picks-the-terrain-row"
+   "editor/a-click-on-the-ground-picks-the-terrain-row",
+   "editor/del-on-the-terrain-row-picks-cut-hole"
   ],
   "G919": [
    "editor/the-paused-editor-catches-the-sculpted-land-up-itself"
@@ -1557,6 +1560,7 @@
   "G924": [
    "editor/dont-save-writes-nothing-and-a-faulty-file-is-never-overwritten",
    "editor/overlapping-props-ease-apart-the-shallow-way",
+   "editor/settled-bodies-are-not-overlaps",
    "editor/the-settle-check-finds-props-placed-into-each-other"
   ],
   "G925": [
@@ -1570,10 +1574,12 @@
    "editor/colliders-and-invisible-walls-show-name-and-resize"
   ],
   "G931": [
-   "editor/isolate-in-the-tree-and-restored-after-undoing-a-delete"
+   "editor/isolate-in-the-tree-and-restored-after-undoing-a-delete",
+   "editor/undo-says-what-came-back-in-the-status-bar"
   ],
   "G932": [
-   "editor/drag-the-sun-rays-knob-to-aim-the-sun"
+   "editor/drag-the-sun-rays-knob-to-aim-the-sun",
+   "editor/undo-puts-back-the-values-not-the-frame"
   ],
   "G933": [
    "editor/tab-picks-the-next-thing-under-the-mouse"
@@ -8602,6 +8608,35 @@
    "words": 10
   },
   {
+   "id": "editor/a-breakables-row-moves-into-the-scene-too",
+   "title": "A breakable's row moves into the scene too, and its script is listed",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G906"
+   ],
+   "tags": [
+    "editor",
+    "scenes",
+    "breakables",
+    "move-into-scene"
+   ],
+   "what": "Move into Scene could take breakables (G906: into scenes/parts/), but nothing led there: a breakable's tree row had no Move into Scene, and File > Move Script Content into Scene did not list shed_furniture.lua or meteor_house.lua, which made only breakables.",
+   "why": "Shadow-desktop proof of G906 on f6489df32, 20 Dec.",
+   "how": "The tree menu offered it only for model, body and baked-light rows; a breakable row (Kind::Soft with a breakable behind it) is offered it now. The File menu's list came from ScriptModule::scriptsWithContent (models, static boxes, lights); EditorModule::breakableScripts adds the files that made breakables still their own, counted with the rest.",
+   "purpose": "Everything a script placed in a level can become the scene's own from the editor (Kees 19 Dec: only terrain comes from scripts).",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorShellUi.cpp",
+    "engine/src/modules/EditorScenesUi.cpp",
+    "engine/src/modules/EditorWatchUi.cpp"
+   ],
+   "path": "editor/a-breakables-row-moves-into-the-scene-too.md",
+   "words": 42
+  },
+  {
    "id": "editor/a-click-on-a-script-opens-it-and-any-model-can-get-one",
    "title": "A click on a script opens it in the Code view; any model gets a script from its menu",
    "area": "editor",
@@ -9082,6 +9117,33 @@
    ],
    "path": "editor/a-made-land-shows-its-maker-and-its-settings.md",
    "words": 56
+  },
+  {
+   "id": "editor/a-menu-click-is-not-a-scene-click",
+   "title": "A click on a menu over the scene view is not a click in the scene",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G781"
+   ],
+   "tags": [
+    "editor",
+    "paths",
+    "input",
+    "menus"
+   ],
+   "what": "While a path was being drawn, picking an item in a right-click menu over the scene view also added a point to that path where the menu item was (41 m -> 81 m -> 136 m).",
+   "why": "Shadow-desktop proof of G781 item 15 on f6489df32, 20 Dec.",
+   "how": "The Paths overlay took any left click inside the view's rectangle (gui::isMouseClicked plus a rectangle test), menus and popups over it included. It now takes only a press the scene view itself took (m_click: set by the scene's input handler only when no menu, popup or panel wants the mouse), as picking does.",
+   "purpose": "One click does one thing.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorPathsUi.cpp"
+   ],
+   "path": "editor/a-menu-click-is-not-a-scene-click.md",
+   "words": 48
   },
   {
    "id": "editor/a-missing-file-says-not-found",
@@ -10547,6 +10609,34 @@
    "source": "thread lesson file lessons/visual-scripting-blocks-and-rules.md",
    "path": "editor/data-driven-picture-blocks.md",
    "words": 312
+  },
+  {
+   "id": "editor/del-on-the-terrain-row-picks-cut-hole",
+   "title": "Del on the Terrain row picks Cut hole, and hidden land takes its grass along",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G917"
+   ],
+   "tags": [
+    "editor",
+    "terrain",
+    "delete",
+    "visibility"
+   ],
+   "what": "Del on the Terrain row opened the Terrain panel but left Raise picked and hid the land, as the eye does. With the land hidden its grass blades stayed drawn, floating where the ground was.",
+   "why": "Shadow-desktop proof of G917 on f6489df32, 20 Dec (step 4 FAIL).",
+   "how": "deleteOne looked for the land among RigidWorld::bodiesInBox, which lists boxes, not the land's height field; it missed it and fell through to the 'a module's thing goes for this run' branch, which hides. The land is now asked about first (terrainOwnerOf), before any body search, and Del picks Cut hole (m_brush.mode) as it opens the panel. ScriptTerrain::render draws no grass blades while hidden.",
+   "purpose": "Del on any row does what its words say; hiding the land hides all of it.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorBuilderUi.cpp",
+    "engine/src/ScriptTerrain.cpp"
+   ],
+   "path": "editor/del-on-the-terrain-row-picks-cut-hole.md",
+   "words": 50
   },
   {
    "id": "editor/delete-says-when-a-box-was-made-twice-and-undo-keeps-sleepers",
@@ -12829,6 +12919,35 @@
    "words": 81
   },
   {
+   "id": "editor/settled-bodies-are-not-overlaps",
+   "title": "Things the physics has settled are not overlaps",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G924"
+   ],
+   "tags": [
+    "editor",
+    "physics",
+    "settle-check",
+    "overlap"
+   ],
+   "what": "Find overlapping things on the KD level reported \"200+ overlapping pairs\": 104 of the first 200 were things standing on invisible floors, and many more were pieces of the meteor-broken house lying on each other. The list stopped at 200, so one real overlap could not be seen go away.",
+   "why": "Shadow-desktop proof of G924 on f6489df32, 20 Dec.",
+   "how": "The check counted any pair whose boxes go 3 cm into each other where one can move. A body asleep in the physics has already settled where it is: it bursts out of nothing on Play. OverlapBox gets `resting` (dynamic, asleep, not a copy the editor holds still), and overlappingBoxes needs one box that moves and is not resting.",
+   "purpose": "The settle check lists only what will really jump apart on Play.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/EditorEdits.cpp",
+    "engine/src/modules/EditorViewport.cpp",
+    "tests/test_editor_edits.cpp"
+   ],
+   "path": "editor/settled-bodies-are-not-overlaps.md",
+   "words": 44
+  },
+  {
    "id": "editor/show-what-it-is-made-of",
    "title": "Pick a thing in the editor and see what it is made of, and change it live",
    "area": "editor",
@@ -14152,6 +14271,59 @@
    "purpose": "The Style list is usable with the bottom panel open; the card's cause is found from one PC log.",
    "path": "editor/ui-view-style-list-keeps-room.md",
    "words": 20
+  },
+  {
+   "id": "editor/undo-puts-back-the-values-not-the-frame",
+   "title": "Undo of the sun knob puts back the Inspector's values, not a frame",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G932"
+   ],
+   "tags": [
+    "editor",
+    "undo",
+    "lights",
+    "sun"
+   ],
+   "what": "After dragging the sun's knob, Ctrl+Z brought Height back but left From at 197.16 deg instead of 135, and the sun's colour went from #FFF3E0 to #FEFFEB.",
+   "why": "Shadow-desktop proof of G932 on f6489df32, 20 Dec.",
+   "how": "The undo step set the frame from before the drag, which went through the angles again (sunAnglesOf, then From and Height one at a time) and whatever else follows the sun's height. It now keeps every editable Inspector value of the light from before the drag (EditorModule::propState) and puts them back exactly (putPropState, two passes, only the ones that differ); redo puts back the values after the drag.",
+   "purpose": "Ctrl+Z after any drag gives back exactly what was there.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorViewport.cpp"
+   ],
+   "path": "editor/undo-puts-back-the-values-not-the-frame.md",
+   "words": 49
+  },
+  {
+   "id": "editor/undo-says-what-came-back-in-the-status-bar",
+   "title": "Undo says what came back in the status bar too",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G931"
+   ],
+   "tags": [
+    "editor",
+    "undo",
+    "status-bar"
+   ],
+   "what": "After Del then Ctrl+Z the status bar kept \"Deleted SM_Env_Bush_03.fbx #309 ...\"; the \"Restored ...\" banner showed only at the top of the Assets panel, so with the Scene tree in front the undo looked like it had failed.",
+   "why": "Shadow-desktop proof of G931 on f6489df32, 20 Dec (SEEN).",
+   "how": "Delete's words reach the status bar through the commands' `said` (m_builderNote to m_status); Undo and Redo did not, and Ctrl+Z / Ctrl+Y called undo() and redo() straight. edit.undo and edit.redo now pass their note on as Delete does, and the keys run those commands.",
+   "purpose": "The status bar never contradicts what is on screen.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorShellUi.cpp"
+   ],
+   "path": "editor/undo-says-what-came-back-in-the-status-bar.md",
+   "words": 59
   },
   {
    "id": "editor/where-a-tool-hangs-is-dragged-in-the-scene",
