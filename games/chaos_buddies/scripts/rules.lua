@@ -289,7 +289,13 @@ local protectedUntil = { rival = khy.time() + PROTECT }
 for i = 1, 4 do protectedUntil["p" .. i] = khy.time() + PROTECT end
 -- a proof run (KHY_OPTION_PROOF) starts player 1 unprotected: the protection pulse (protect_look.lua) drew your body
 -- see-through in the first 10 s of every proof film (BUILD 4e75014fb vnitems 5-6 s, vnworld 9 s). KHY_OPTION_PROTECT=N keeps it.
-if khy.option("proof") and not khy.option("protect") then protectedUntil.p1 = 0 end
+-- A body picture (KHY_OPTION_CB_BODY, _bodies.lua) is a test run too (G957: the Human body films looked half see-through
+-- at f600 and f900, solid at f1200: this pulse, not the body). KHY_OPTION_PROTECT=N keeps it there as well.
+local testRun = khy.option("proof") or (khy.option("cb_body") or "") ~= ""
+if testRun and not khy.option("protect") then
+  protectedUntil.p1 = 0
+  print("rules: a test run (KHY_OPTION_PROOF or KHY_OPTION_CB_BODY): player 1 starts without spawn protection, so the body is solid (KHY_OPTION_PROTECT=N keeps it)")
+end
 shared.cb.protect = function(who) protectedUntil[who] = khy.time() + PROTECT end
 shared.cb.attack = function(who) if who then protectedUntil[who] = 0 end end
 shared.cb.protectedFor = function(who)
