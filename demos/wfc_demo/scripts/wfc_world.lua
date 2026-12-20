@@ -21,6 +21,8 @@
 --   SIZE=<w>x<h>         the grid in blocks (dungeon default 9x7, town 8x8)
 --   BLOCKTILES=<n>       a town block's side in the pack's road tiles (default 6: 30 m with POLYGON_City's 5 m tiles)
 --   ROADFLIP=1           turn the town road's tiles the other way round (if their lane lines meet at the kerbs)
+--   ROADTURN=<degrees>   the town road tile's own turn so its lane dashes run along the road (default 90:
+--                        POLYGON_City's SM_Env_Road_01 draws them along its z; 0 = as loaded)
 --   WALK=0               stay up in the overview after it filled (videos of the layout)
 --   AUTO=<seconds>       by itself: a new seed that long after each one stands, the other scene
 --                        every second time (the benchmark suite's run)
@@ -619,7 +621,13 @@ local function buildTown(r)
         -- on the other edge).
         local mid0, mid1 = N / 2 - 1, N / 2
         local flip = opt("roadflip") == "1"
-        local function roadYaw(k, base) if (k == mid1) ~= flip then return base + 180 end return base end
+        -- Row 162 street film (94e57b298, 40 s): with the tile as loaded its dashes ran across the road, at each
+        -- tile's edge; the pack's road runs along its own z, so it gets a quarter turn first (ROADTURN).
+        local turnRoad = tonumber(opt("roadturn") or "") or 90
+        local function roadYaw(k, base)
+          if (k == mid1) ~= flip then return base + turnRoad + 180 end
+          return base + turnRoad
+        end
         local function ground(id, color, height)
           if plain or not T.pavement then
             body { pos = p + Vec(0, (height or 0.05) / 2, 0), size = Vec(B, height or 0.05, B), static = true, color = color }
