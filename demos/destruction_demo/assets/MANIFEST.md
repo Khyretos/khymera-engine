@@ -2,7 +2,7 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (123)
+## Copied here (128)
 
 - `synty/POLYGON_Casino/Textures/Misc/Concrete.png` (74.4 KB)
 - `unity-store/Procedural fire/Assets/Hovl Studio/Procedural fire/Demo scene/Concrete slab.png` (18953.6 KB)
@@ -32,11 +32,10 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/MaterialList_PolygonConstruction.txt` (163.9 KB)
 - `synty/POLYGON_Construction/Textures/PolygonConstruction_Texture_01_A.png` (1279.3 KB)
 - `synty/POLYGON_Construction/FBX/SK_Veh_Excavator_02.fbx` (276.5 KB)
-- `synty/POLYGON_Construction/FBX/SM_Prop_I_Beam_01.fbx` (28.9 KB)
-- `synty/POLYGON_Office/FBX/SM_Bld_Wall_Brick_01.fbx` (25.9 KB)
-- `synty/POLYGON_Street_Racer/FBX/SM_Veh_Sedan_01_Fenders_02_Door_L.fbx` (34.2 KB)
 - `synty/POLYGON_Construction/FBX/SK_Veh_Excavator_02_Breaker_01.fbx` (28.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Item_WalkieTalkie_01.fbx` (32.2 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_I_Beam_01.fbx` (28.9 KB)
+- `synty/POLYGON_Construction/Textures/PolygonConstruction_Texture_01_A.png` (1279.3 KB)
 - `synty/POLYGON_Construction/FBX/SM_Tool_Concrete_Breaker_Hand_01.fbx` (53.0 KB)
 - `synty/POLYGON_Construction/FBX/SM_Tool_Concrete_Breaker_Hand_01_Bit.fbx` (30.2 KB)
 - `synty/POLYGON_Construction/FBX/SM_Tool_Concrete_Breaker_Jackhammer_01.fbx` (39.4 KB)
@@ -56,6 +55,9 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Mech/MaterialList_PolygonMech.txt` (155.8 KB)
 - `synty/POLYGON_Mech/FBX/SM_Wep_AssaultRifle_01.fbx` (436.0 KB)
 - `synty/POLYGON_Mech/FBX/SM_Wep_PowerRifle_01.fbx` (644.2 KB)
+- `synty/POLYGON_Office/FBX/SM_Bld_Wall_Brick_01.fbx` (25.9 KB)
+- `synty/POLYGON_Office/MaterialList_PolygonOffice.txt` (173.2 KB)
+- `synty/POLYGON_Office/Textures/PolygonOffice_Texture_01_A.png` (1017.1 KB)
 - `synty/POLYGON_SciFi_City/FBX/SM_Wep_Pistol_01.fbx` (51.5 KB)
 - `synty/POLYGON_SciFi_City/MaterialList_PolygonSciFiCity.txt` (173.9 KB)
 - `synty/POLYGON_SciFi_City/FBX/SM_Wep_Rifle_Base_01.fbx` (86.6 KB)
@@ -66,6 +68,9 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Spy_Kit/MaterialList_PolygonSpy.txt` (11.0 KB)
 - `synty/POLYGON_Spy_Kit/Textures/PolygonSpy_Texture_01_A.png` (28.8 KB)
 - `synty/POLYGON_Spy_Kit/FBX/SK_Wep_SMG_01.fbx` (73.3 KB)
+- `synty/POLYGON_Street_Racer/FBX/SM_Veh_Sedan_01_Fenders_02_Door_L.fbx` (34.2 KB)
+- `synty/POLYGON_Street_Racer/MaterialList_PolygonStreetRacer.txt` (463.5 KB)
+- `synty/POLYGON_Street_Racer/Textures/PolygonStreetRacer_Texture_01_A.png` (822.2 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Prefabs/Weapons/Models/Pistol.FBX` (118.6 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Materials & Textures/UI/Rifle.png` (3.7 KB)
 - `synty/POLYGON_Construction/FBX/SK_Veh_Crane_01_WreckingBall_01.fbx` (36.5 KB)
@@ -133,9 +138,50 @@ Made by `tools/project/gather_assets.py`.
 Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 
 
-## Guessed: a name in more than one pack (4)
+## Guessed: a name in more than one pack (45)
 
-- Concrete is in 2 packs (synty, unity-store); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
-- concrete is in 2 packs (synty, unity-store); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
-- explosion is in 3 packs (sounds, synty, unity-store); took sounds. Write Pack/Name or name the pack in docs/ASSETS.md.
-- grass is in 2 packs (sprites, synty); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Concrete is in 3 packs (assets, synty, unity-store); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Concrete slab is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Glass is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Ice is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Pistol is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Rifle is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Veh_Crane_01_WreckingBall_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Hook_Wire_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Section_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Slide_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Bld_Crane_Top_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Pine_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Pine_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Pine_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Rock_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Rock_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Rock_05 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_03 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_Birch_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_Meadow_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SM_Env_Tree_Meadow_02 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Wood is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- aim is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- bed is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- block is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- concrete is in 3 packs (assets, synty, unity-store); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- default is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- explosion is in 4 packs (assets, sounds, synty, unity-store); took sounds. Write Pack/Name or name the pack in docs/ASSETS.md.
+- glass is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- grass is in 3 packs (assets, sprites, synty); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- gun is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- ice is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- idle is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- line is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- pistol is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- props is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- rifle is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- rock is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- snow is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- soil is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- sound is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- wall is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- wood is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
