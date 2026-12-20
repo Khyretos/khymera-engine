@@ -1205,6 +1205,12 @@ def g899_move_into_scene(ed, out, game):
     return note
 
 
+def snap_steps_tip(ed):
+    """The scene toolbar's Snapping toggle tooltip, which names the move, turn and scale steps in use (G901)."""
+    tips = [i.tip for i in ed.frame().dedup() if i.visible and (i.label or "").endswith("##snap") and "steps:" in (i.tip or "")]
+    return tips[0] if tips else ""
+
+
 def g901_snap_steps(ed, out, game):
     """G901: the scene view's Snapping steps popup has quick steps; 2.5 m sets the move step to 2.50."""
     c = Check(ed, out, "G901")
@@ -1216,12 +1222,16 @@ def g901_snap_steps(ed, out, game):
     ed.click(arrow[0])
     c.settle()
     c.shot("popup")
+    before = snap_steps_tip(ed)
     c.click("2.5 m")
     c.shot("step-2.5")
-    if not [i for i in ed.frame().dedup() if i.visible and "2.50" in i.text]:
+    # The Move step field is a drag field with a hidden label: the UI list carries no value for it. The Snapping toggle's
+    # tooltip is written from the same setting every frame ("Handles move in steps: 2.50 m, ..."), so it is read there.
+    after = snap_steps_tip(ed)
+    if "steps: 2.50 m" not in after:
         items_dump(ed, c.dir, "missing-step-value")
-        raise Missing("the Move step field does not read 2.50 after the 2.5 m button")
-    return "move step 2.50 after one click"
+        raise Missing(f"the move step is not 2.50 after the 2.5 m button (Snapping tip: {after[:80] or 'not found'})")
+    return f"move step 2.50 after one click (Snapping tip before: {before[len('Snapping. '):][:40]})"
 
 
 CHECKS = {"G324": g324_loading_screen, "G84": g84_empty_panels, "G85": g85_dependencies, "G86": g86_game_ui,
