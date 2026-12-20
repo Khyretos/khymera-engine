@@ -3421,7 +3421,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 354
+       "line": 363
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -4019,7 +4019,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 448
+       "line": 457
       }
      ]
     },
@@ -4151,7 +4151,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1048
+       "line": 1077
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -4721,7 +4721,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1088
+       "line": 1117
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -4864,7 +4864,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 401
+       "line": 410
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -4913,7 +4913,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 661
+       "line": 682
       },
       {
        "path": "games/kreative_destruction/scripts/town1.lua",
@@ -8397,7 +8397,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 936
+       "line": 957
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -14226,7 +14226,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1367
+       "line": 1396
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -14334,7 +14334,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1366
+       "line": 1395
       }
      ]
     }
@@ -15335,7 +15335,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1326
+       "line": 1355
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -19299,7 +19299,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 554
+       "line": 575
       },
       {
        "path": "games/chaos_buddies/scripts/life.lua",
@@ -19530,7 +19530,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 353
+       "line": 362
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -19572,7 +19572,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1040
+       "line": 1069
       },
       {
        "path": "games/kreative_destruction/scripts/burn.lua",
@@ -19607,7 +19607,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 436
+       "line": 445
       }
      ]
     }
@@ -21736,7 +21736,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 498
+       "line": 519
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -22034,7 +22034,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1070
+       "line": 1099
       }
      ]
     },
@@ -22821,7 +22821,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1215
+       "line": 1244
       }
      ]
     },
@@ -23438,7 +23438,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1039
+       "line": 1068
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
@@ -24596,7 +24596,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 438
+       "line": 447
       }
      ]
     },
@@ -24782,7 +24782,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1335
+       "line": 1364
       }
      ]
     },
@@ -24995,7 +24995,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 437
+       "line": 446
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -25317,7 +25317,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 122
+       "line": 124
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -25377,7 +25377,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 330
+       "line": 339
       }
      ]
     },
@@ -27075,7 +27075,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 512
+       "line": 533
       },
       {
        "path": "games/battle_test/scripts/trainee.lua",
@@ -27947,7 +27947,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 432
+       "line": 441
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -31871,7 +31871,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 496
+       "line": 517
       }
      ]
     },
@@ -31996,7 +31996,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 264
+       "line": 266
       },
       {
        "path": "games/chaos_buddies/scripts/door.lua",
@@ -32390,7 +32390,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 895
+       "line": 916
       },
       {
        "path": "games/break_the_city/scripts/game.lua",
@@ -34269,7 +34269,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3383"
+      "games/template/animation/PlayerModule.cpp:3398"
      ],
      "stability": "stable",
      "examples": [
@@ -34300,13 +34300,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1729"
+      "games/template/animation/PlayerModule.cpp:1744"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1127
+       "line": 1156
       }
      ]
     },
@@ -34341,7 +34341,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1129
+       "line": 1158
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -34500,7 +34500,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3279"
+      "games/template/animation/PlayerModule.cpp:3294"
      ],
      "stability": "stable",
      "example": "player.cameraFade(true)          -- 75% see-through, 2.4 m wide\nplayer.cameraFade(true, 0.95, 2.4, 0.8, physics.layer(\"Walls\")) -- only walls fade\nplayer.cameraFade(true, 0.6, 1.5)\nplayer.cameraFade(true, 0.95, 2.4, 0.8) -- 95% round you, 80% at the rim\nplayer.cameraFade(true, 0.8, 2.4, 0.78, physics.layer(\"Walls\"), 0.75, 0.35) -- never gone, eased over 0.35 s\n",
@@ -34555,7 +34555,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3274"
+      "games/template/animation/PlayerModule.cpp:3289"
      ],
      "stability": "stable",
      "example": "player.cameraFadeGroups({ 18, 19 }) -- the first house's storey 1 and roof\nplayer.cameraFadeGroups({})        -- back to what the rays meet\n",
@@ -34590,7 +34590,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3269"
+      "games/template/animation/PlayerModule.cpp:3284"
      ],
      "stability": "stable",
      "example": "player.cameraFadeItems(0.75) -- a container in the way: a quarter of it still shows\n",
@@ -34625,7 +34625,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3257"
+      "games/template/animation/PlayerModule.cpp:3272"
      ],
      "stability": "stable",
      "example": "player.cameraFadeShadows(false) -- faded storeys stop casting\n",
@@ -34660,7 +34660,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1376"
+      "games/template/animation/PlayerModule.cpp:1391"
      ],
      "stability": "stable",
      "examples": [
@@ -34728,7 +34728,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1397"
+      "games/template/animation/PlayerModule.cpp:1412"
      ],
      "stability": "experimental",
      "examples": [
@@ -34777,7 +34777,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1410"
+      "games/template/animation/PlayerModule.cpp:1425"
      ],
      "stability": "experimental",
      "examples": [
@@ -34894,7 +34894,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3762"
+      "games/template/animation/PlayerModule.cpp:3777"
      ],
      "stability": "experimental",
      "examples": [
@@ -34932,7 +34932,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1384"
+      "games/template/animation/PlayerModule.cpp:1399"
      ],
      "stability": "experimental",
      "examples": [
@@ -34982,13 +34982,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1717"
+      "games/template/animation/PlayerModule.cpp:1732"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1119
+       "line": 1148
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -35015,7 +35015,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3646"
+      "games/template/animation/PlayerModule.cpp:3661"
      ],
      "stability": "experimental",
      "examples": [
@@ -35051,7 +35051,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1435"
+      "games/template/animation/PlayerModule.cpp:1450"
      ],
      "stability": "experimental",
      "examples": [
@@ -35084,7 +35084,7 @@
      "sources": [
       "games/cookbook/animation/CookbookPlayer.cpp:178",
       "games/showcase/src/Weather.cpp:169",
-      "games/template/animation/PlayerModule.cpp:1743"
+      "games/template/animation/PlayerModule.cpp:1758"
      ],
      "stability": "experimental",
      "examples": [
@@ -35146,7 +35146,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1657"
+      "games/template/animation/PlayerModule.cpp:1672"
      ],
      "stability": "experimental",
      "examples": [
@@ -35177,7 +35177,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1419"
+      "games/template/animation/PlayerModule.cpp:1434"
      ],
      "stability": "stable",
      "examples": [
@@ -35216,13 +35216,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3769"
+      "games/template/animation/PlayerModule.cpp:3784"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1338
+       "line": 1367
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -35247,13 +35247,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3676"
+      "games/template/animation/PlayerModule.cpp:3691"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 465
+       "line": 474
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -35283,7 +35283,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1698"
+      "games/template/animation/PlayerModule.cpp:1713"
      ],
      "stability": "experimental",
      "examples": [
@@ -35379,7 +35379,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3514"
+      "games/template/animation/PlayerModule.cpp:3529"
      ],
      "stability": "stable",
      "examples": [
@@ -35412,7 +35412,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3551"
+      "games/template/animation/PlayerModule.cpp:3566"
      ],
      "stability": "stable",
      "examples": [
@@ -35447,7 +35447,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3227"
+      "games/template/animation/PlayerModule.cpp:3242"
      ],
      "stability": "experimental",
      "examples": [
@@ -35457,7 +35457,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 630
+       "line": 651
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -35551,7 +35551,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1621"
+      "games/template/animation/PlayerModule.cpp:1636"
      ],
      "stability": "experimental",
      "example": "player.handsReach{lean = 30} -- lean further into a high tip\n",
@@ -35686,7 +35686,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 514
+       "line": 535
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -35791,7 +35791,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1669"
+      "games/template/animation/PlayerModule.cpp:1684"
      ],
      "stability": "experimental",
      "examples": [
@@ -35840,13 +35840,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1357"
+      "games/template/animation/PlayerModule.cpp:1372"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1173
+       "line": 1202
       },
       {
        "path": "games/chaos_buddies/scripts/zz_jumpfollow.lua",
@@ -35892,7 +35892,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1366"
+      "games/template/animation/PlayerModule.cpp:1381"
      ],
      "stability": "experimental",
      "examples": [
@@ -35938,7 +35938,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1491"
+      "games/template/animation/PlayerModule.cpp:1506"
      ],
      "stability": "experimental",
      "examples": [
@@ -35970,13 +35970,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3664"
+      "games/template/animation/PlayerModule.cpp:3679"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 534
+       "line": 555
       },
       {
        "path": "games/chaos_buddies/scripts/aim_mode.lua",
@@ -36001,13 +36001,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3388"
+      "games/template/animation/PlayerModule.cpp:3403"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 923
+       "line": 944
       },
       {
        "path": "games/chaos_buddies/scripts/arena.lua",
@@ -36032,7 +36032,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1723"
+      "games/template/animation/PlayerModule.cpp:1738"
      ],
      "stability": "experimental",
      "examples": [
@@ -36148,7 +36148,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1442"
+      "games/template/animation/PlayerModule.cpp:1457"
      ],
      "stability": "experimental",
      "examples": [
@@ -36186,7 +36186,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1470"
+      "games/template/animation/PlayerModule.cpp:1485"
      ],
      "stability": "experimental",
      "examples": [
@@ -36223,7 +36223,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 545
+       "line": 566
       }
      ]
     },
@@ -36256,13 +36256,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3440"
+      "games/template/animation/PlayerModule.cpp:3455"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 505
+       "line": 526
       }
      ]
     },
@@ -36425,7 +36425,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1321"
+      "games/template/animation/PlayerModule.cpp:1336"
      ],
      "stability": "experimental",
      "examples": [
@@ -36464,7 +36464,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3397"
+      "games/template/animation/PlayerModule.cpp:3412"
      ],
      "stability": "experimental",
      "examples": [
@@ -36478,7 +36478,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 597
+       "line": 618
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -36517,7 +36517,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3652"
+      "games/template/animation/PlayerModule.cpp:3667"
      ],
      "stability": "experimental",
      "examples": [
@@ -36747,7 +36747,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3317"
+      "games/template/animation/PlayerModule.cpp:3332"
      ],
      "stability": "experimental",
      "examples": [
@@ -36785,7 +36785,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3535"
+      "games/template/animation/PlayerModule.cpp:3550"
      ],
      "stability": "stable",
      "examples": [
@@ -36810,7 +36810,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3528"
+      "games/template/animation/PlayerModule.cpp:3543"
      ],
      "stability": "stable",
      "examples": [
@@ -36848,13 +36848,13 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3803"
+      "games/template/animation/PlayerModule.cpp:3818"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 477
+       "line": 486
       }
      ]
     },
@@ -36875,7 +36875,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1710"
+      "games/template/animation/PlayerModule.cpp:1725"
      ],
      "stability": "experimental",
      "examples": [
@@ -36923,7 +36923,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1683"
+      "games/template/animation/PlayerModule.cpp:1698"
      ],
      "stability": "experimental",
      "examples": [
@@ -36978,7 +36978,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1335"
+      "games/template/animation/PlayerModule.cpp:1350"
      ],
      "stability": "experimental",
      "examples": [
@@ -37022,7 +37022,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1351"
+      "games/template/animation/PlayerModule.cpp:1366"
      ],
      "stability": "experimental",
      "examples": [
@@ -37094,7 +37094,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 652
+       "line": 673
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -37126,7 +37126,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1481"
+      "games/template/animation/PlayerModule.cpp:1496"
      ],
      "stability": "experimental",
      "examples": [
@@ -37167,7 +37167,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1329"
+      "games/template/animation/PlayerModule.cpp:1344"
      ],
      "stability": "stable",
      "examples": [
@@ -37296,7 +37296,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1576"
+      "games/template/animation/PlayerModule.cpp:1591"
      ],
      "stability": "experimental",
      "examples": [
@@ -37335,7 +37335,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3563"
+      "games/template/animation/PlayerModule.cpp:3578"
      ],
      "stability": "experimental",
      "examples": [
@@ -37345,7 +37345,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 593
+       "line": 614
       },
       {
        "path": "games/chaos_buddies/scripts/_people.lua",
@@ -37376,7 +37376,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3657"
+      "games/template/animation/PlayerModule.cpp:3672"
      ],
      "stability": "experimental"
     },
@@ -37561,7 +37561,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:1450"
+      "games/template/animation/PlayerModule.cpp:1465"
      ],
      "stability": "stable",
      "examples": [
@@ -37600,7 +37600,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3712"
+      "games/template/animation/PlayerModule.cpp:3727"
      ],
      "stability": "experimental",
      "example": "player.tune({ locomotion = { runSpeed = 5, sprintSpeed = 8, wallClimbMaxHeight = 0 }, autoPosture = false })\n",
@@ -37628,7 +37628,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3756"
+      "games/template/animation/PlayerModule.cpp:3771"
      ],
      "stability": "experimental"
     },
@@ -37689,7 +37689,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3337"
+      "games/template/animation/PlayerModule.cpp:3352"
      ],
      "stability": "experimental",
      "examples": [
@@ -37749,7 +37749,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3352"
+      "games/template/animation/PlayerModule.cpp:3367"
      ],
      "stability": "experimental",
      "examples": [
@@ -37797,7 +37797,7 @@
      ],
      "side": "client",
      "sources": [
-      "games/template/animation/PlayerModule.cpp:3607"
+      "games/template/animation/PlayerModule.cpp:3622"
      ],
      "stability": "experimental",
      "example": "player.windup({\"Melee_Hook\"}, cs.windBack, {twist = 35})",
@@ -38733,7 +38733,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 439
+       "line": 448
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -40012,7 +40012,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1132
+       "line": 1161
       },
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
@@ -40219,7 +40219,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1142
+       "line": 1171
       }
      ]
     },
@@ -42302,7 +42302,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 452
+       "line": 461
       },
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
@@ -42363,7 +42363,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 464
+       "line": 473
       },
       {
        "path": "games/chaos_buddies/scripts/daynight.lua",
@@ -42498,7 +42498,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1011
+       "line": 1040
       }
      ]
     },
@@ -44561,10 +44561,6 @@
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
        "line": 792
-      },
-      {
-       "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 500
       }
      ]
     },
@@ -46033,7 +46029,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 890
+       "line": 911
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -46103,7 +46099,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 211
+       "line": 213
       },
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
@@ -46206,7 +46202,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 425
+       "line": 434
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -46347,7 +46343,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 407
+       "line": 416
       },
       {
        "path": "demos/worlds_demo/scripts/scene_01_land.lua",
@@ -46601,7 +46597,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1324
+       "line": 1353
       }
      ]
     },
@@ -46662,7 +46658,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 214
+       "line": 216
       },
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
@@ -46721,7 +46717,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 205
+       "line": 207
       }
      ]
     },
@@ -47033,7 +47029,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 419
+       "line": 428
       },
       {
        "path": "demos/worlds_demo/scripts/scene_01_land.lua",
@@ -47155,7 +47151,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 207
+       "line": 209
       }
      ]
     },
@@ -56544,7 +56540,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 435
+       "line": 444
       }
      ]
     },

@@ -1306,6 +1306,21 @@ void PlayerModule::registerLua() {
             shape.what = "scripted run";
             shape.name = name();
             shape.half = glm::vec3(body.radius, 0.5f * body.height, body.radius);
+            // G120 part 2 (BUILD 20392d736, walk_demo's 0.6 m crawl: "faces a wall 0.5 m ahead" on every step in, exit 3):
+            // the look ahead goes at the height of the capsule the body has now, or of the one it takes for the low gap it
+            // is walking into. The rock over a crawl's mouth is no wall to a body that goes under it.
+            // KHY_OPTION_GUARD_POSTURE=off: the standing capsule always (before).
+            static const bool byPosture = [] {
+                const char* v = std::getenv("KHY_OPTION_GUARD_POSTURE");
+                return !(v && std::string(v) == "off");
+            }();
+            if (byPosture) {
+                const khy::RigidWorld& world = m_rigid->world();
+                float height = std::min(body.height, world.characterHeight(m_player));
+                if (m_ceiling < height) height = std::min(height, khy::postureCapsule(khy::choosePosture(m_ceiling, lowGap), m_ceiling, lowGap));
+                const float radius = std::min(body.radius, world.characterRadius(m_player));
+                shape.half = glm::vec3(radius, 0.5f * height, radius);
+            }
             shape.round = true; // its capsule: no square corners
             shape.centre = m_rigid->world().characterPosition(m_player) + glm::vec3(0.0f, shape.half.y, 0.0f);
             shape.facing = dir;

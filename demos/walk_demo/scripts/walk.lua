@@ -38,6 +38,8 @@
 --                 the stone (step height, the wall, the terrace, the beam's length and width, the cave, gap and
 --                 crawl, the ditch), where the ruins stand and the rocks heap. The same seed gives the same
 --                 route, on every PC. Without it the route is the hand-made one.
+--   CRAWL_ROOF=<m> the crawl's height (0.6: lain under flat on the belly, G120 part 2); CRAWL_SIDE=1 films the crawl
+--                 from its side (its left wall still stops the body but isn't drawn)
 
 local opt = khy.option or function() return nil end
 
@@ -294,11 +296,16 @@ local CAVE = { { z0 = Z(-64.0), z1 = Z(-71.0), w = draw(2.2, 2.0, 2.6), h = 2.7,
 -- belly). Without it the route's own height, as before.
 local crawlRoof = tonumber(opt("crawl_roof") or "")
 if crawlRoof then CAVE[3].h = math.max(0.5, math.min(1.2, crawlRoof)) end
+-- CRAWL_SIDE=1 (G120 part 2 films: from behind, inside the rock, the 20392d736 film showed only brown walls): the crawl's
+-- left wall still stops the body but isn't drawn, no rocks are heaped on that side of it, and the tour's crawl shot is
+-- from the side, low, through where that wall is, so the body on its belly shows whole.
+local crawlSide = opt("crawl_side") == "1"
 local CAVE_WALL, CAVE_TOP = 0.9, 3.3
 for _, c in ipairs(CAVE) do
   local len, mid = c.z0 - c.z1, (c.z0 + c.z1) * 0.5
   for _, sd in ipairs({ -1, 1 }) do
-    solid(Vec(sd * (c.w * 0.5 + CAVE_WALL * 0.5), CAVE_TOP * 0.5, mid), Vec(CAVE_WALL, CAVE_TOP, len), true)
+    local drawn = not (crawlSide and c.name == "crawl" and sd < 0)
+    solid(Vec(sd * (c.w * 0.5 + CAVE_WALL * 0.5), CAVE_TOP * 0.5, mid), Vec(CAVE_WALL, CAVE_TOP, len), drawn)
   end
   -- The roof: from the space's top up to the rock's top (a thick one over the crawl).
   local roof = CAVE_TOP - c.h
@@ -315,9 +322,11 @@ if #P.rocks > 0 then
   for i, r in ipairs(heap) do
     r = { r[1], Z(r[2]), drawAt(i, r[3], r[3] * 0.85, r[3] * 1.15) }
     local c, size = caveAt(r[2]), r[3]
-    local x = r[1] * (c.w * 0.5 + CAVE_WALL + size * 0.5 - 0.35)
-    local bottom = r[1] == 0 and CAVE_TOP - 0.3 or -0.15
-    fit(P.rocks[(i - 1) % #P.rocks + 1], Vec(x, bottom + size * 0.4, r[2]), Vec(size, size * 0.8, size), i * 47)
+    if not (crawlSide and c.name == "crawl" and r[1] < 0) then
+      local x = r[1] * (c.w * 0.5 + CAVE_WALL + size * 0.5 - 0.35)
+      local bottom = r[1] == 0 and CAVE_TOP - 0.3 or -0.15
+      fit(P.rocks[(i - 1) % #P.rocks + 1], Vec(x, bottom + size * 0.4, r[2]), Vec(size, size * 0.8, size), i * 47)
+    end
   end
 end
 -- The torches on the cave walls, their light in the flame: the flame burns in the middle of the
@@ -491,13 +500,25 @@ lantern.inst = lanternModel and place(lanternModel, lantern.pos, 20, 1) or nil
 local function lanternGround() return lantern.pos + Vec(0, 0.12, 0) end
 
 local rang = 0
+-- The tour's counts in the game's store (bells rung, visits). G120 part 2 (BUILD 20392d736: walk.lua:1019 "attempt to
+-- write a readonly database", the save file there can't be written): a count that can't be kept is logged once and the
+-- run goes on, instead of an error out of the Init hook.
+local storeWarned = false
+local function count(key)
+  local ok, err = pcall(store.add, key, 1)
+  if not ok and not storeWarned then
+    storeWarned = true
+    khy.log("walk: the store can't be written (" .. tostring(err) .. "): the counts are not kept")
+  end
+end
+
 local function ringBell(pos)
   local b = physics.position(bellBody)
   physics.impulse(bellBody, (b - pos):normalized() * 2.5 + Vec(0, 0.2, 0), b)
   audio.event("bell.ring", { pos = b, volume = 0.8, near = 2, range = 30 })
   input.rumble(0.3, 0.5, 0.25)
   rang = rang + 1
-  store.add("walk.bells", 1)
+  count("walk.bells")
 end
 
 local function takeLantern()
@@ -960,6 +981,14 @@ local function directCamera(pos, dt)
     -- The run-up proof's everyday steps are left of the stone stairs: filmed from their left, not through the stone.
     local fromLeft = (tour.station == "runproof" or tour.station == "balanceproof" or tour.station == "runproof2") and pos.x < -2
     if fromLeft then off = Vec(-off.x, off.y, off.z) end
+    -- CRAWL_SIDE=1: the crawl from its side, low, through its undrawn left wall (not moved in front of that wall: the
+    -- body feels it, the camera doesn't need to).
+    if crawlSide and tour.station == "crawl" then
+      look = pos + Vec(0, 0.3, 0)
+      cam.pos, cam.shot = pos + Vec(-2.4, 0.5, 0.3), tour.station
+      camera.hold(cam.pos, look, { fov = 45, blend = 0 })
+      return
+    end
     -- In the crawl the body is low and so is the roof: look at it from under the roof.
     look = pos + Vec(0, tour.station == "crawl" and 0.4 or 1.0, 0)
     want = clearShot(look, pos + off)
@@ -1016,7 +1045,7 @@ hook.Add("Init", "walk.start", function()
   if ax then at = Vec(tonumber(ax), tonumber(ay), tonumber(az)) end
   if at.y < 0.5 then at = Vec(at.x, terrain.height(at.x, at.z) or 0, at.z) end
   player.teleport(at + Vec(0, 0.1, 0))
-  store.add("walk.visits", 1)
+  count("walk.visits")
   -- Every start is manual play (the saved switch is only what the menu shows), unless TOUR=1.
   if settings.get("walk.autoplay") ~= (tour ~= nil) then settings.set("walk.autoplay", tour ~= nil) end
   applySettings()
