@@ -54,7 +54,8 @@ namespace khy {
 //   with one log line the first time; generatedSounds brings back the
 //   synthesized ones for that case. Navigation pings stay synthesized:
 //   their pitch is the distance.
-// - Listener: the Application camera, unless listenerOverride is set.
+// - Listener: the camera the last frame was drawn from (Application::lastShownCamera: a script's held
+//   or directed shot when one ran), unless listenerOverride is set.
 class AudioModule : public Module, public ISettingsListener {
 public:
     // How the module starts: the mixer's size, the device, the library, reverb and the budgets below.

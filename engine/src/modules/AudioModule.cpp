@@ -820,7 +820,11 @@ void AudioModule::update(const UpdateContext& ctx) {
     if (listenerOverride) {
         l = listenerOverride();
     } else {
-        const Camera& cam = m_app->camera();
+        // The ears are where the last frame was drawn from: a script's held or directed shot when one ran (camera.hold,
+        // camera.path). During updates camera() is gameplay's own camera, which a game that only holds shots never moves
+        // (G372 run A r2: surf voice "57 m from the listener" on both PCs with the surfers 3 m apart: the ears sat on
+        // the scene's start camera while the chase camera was held).
+        const Camera& cam = m_app->lastShownCamera();
         l.position = cam.position;
         l.forward = cam.target - cam.position;
         l.up = cam.up;

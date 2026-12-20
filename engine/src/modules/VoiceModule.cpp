@@ -411,7 +411,7 @@ std::vector<VoiceModule::Talker> VoiceModule::talkers(float recentSeconds) const
     if (auto* audio = m_app->getModule<AudioModule>()) {
         ears = audio->mixer().listener();
     } else {
-        const Camera& cam = m_app->camera();
+        const Camera& cam = m_app->lastShownCamera(); // what the player sees, as AudioModule's ears
         ears.position = cam.position;
         ears.forward = cam.target - cam.position;
         ears.up = cam.up;

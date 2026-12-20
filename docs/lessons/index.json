@@ -36,7 +36,7 @@
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
-   "count": 8
+   "count": 9
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 721,
+ "count": 722,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1223,6 +1223,9 @@
    "editor/studio-character-row-gives-way-to-isolate",
    "editor/tab-labels-that-change-need-triple-hash",
    "editor/the-plain-editor-sends-a-game-to-its-own-program"
+  ],
+  "G372": [
+   "sound/the-ears-follow-the-camera-the-player-sees"
   ],
   "G394": [
    "editor/players-move-the-hud-per-screen-shape"
@@ -21461,6 +21464,30 @@
    ],
    "path": "sound/route-sounds-through-events.md",
    "words": 60
+  },
+  {
+   "id": "sound/the-ears-follow-the-camera-the-player-sees",
+   "title": "The ears follow the camera the player sees, not gameplay's camera",
+   "area": "sound",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G372"
+   ],
+   "tags": [
+    "listener",
+    "camera",
+    "voice",
+    "camera.hold"
+   ],
+   "what": "AudioModule put the listener on Application::camera() during updates; a script's held or directed shot (camera.hold, camera.path) is only put on the camera after the updates, and taken off again before the next ones.",
+   "why": "A game that only holds shots (surf_beach's chase camera) never moves gameplay's camera, so the ears stayed on the scene's start camera: surf voice '57 m from the listener, range 45 m' on both PCs with the two surfers 3 m apart, so nobody was heard.",
+   "how": "The listener (and VoiceModule's talkers without AudioModule) uses Application::lastShownCamera(), the camera the last frame was drawn from.",
+   "purpose": "Sound and nearby voice are heard from where the player looks, also in games that drive the camera from a script.",
+   "proof": [],
+   "path": "sound/the-ears-follow-the-camera-the-player-sees.md",
+   "words": 120
   },
   {
    "id": "testing/a-checker-zero-means-nothing",
