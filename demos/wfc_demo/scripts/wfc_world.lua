@@ -19,6 +19,8 @@
 --   WATCH=0              no filling: everything at once
 --   FILL=<seconds>       how long the filling takes (default 6)
 --   SIZE=<w>x<h>         the grid in blocks (dungeon default 9x7, town 8x8)
+--   BLOCKTILES=<n>       a town block's side in the pack's road tiles (default 6: 30 m with POLYGON_City's 5 m tiles)
+--   ROADFLIP=1           turn the town road's tiles the other way round (if their lane lines meet at the kerbs)
 --   WALK=0               stay up in the overview after it filled (videos of the layout)
 --   AUTO=<seconds>       by itself: a new seed that long after each one stands, the other scene
 --                        every second time (the benchmark suite's run)
@@ -552,9 +554,17 @@ end
 
 local function buildTown(r)
   local W, H = r.width, r.height
-  local B = 12.0 -- a block's size: one road tile (measured below)
-  if T.road then local s = size(T.road) B = math.max(6.0, math.min(24.0, math.max(s.x, s.z))) end
+  -- Row 162 fix 3 (BUILD 328f7912b): a block was one 5 m road tile stretched to 6 m, so an office (its quarter file
+  -- 0.15 m, life size at scale 100) was squeezed to a 4.6 m doll's tower and the town read as roads only. A block is
+  -- now BLOCK_TILES x BLOCK_TILES of the pack's own tiles at their own size (6 x 5 m = 30 m): a road two tiles wide
+  -- with pavement either side, crossings where the roads meet, offices at three quarters of life size.
+  local TILE = 5.0
+  if T.road then local s = size(T.road) TILE = math.max(2.0, math.min(12.0, math.max(s.x, s.z))) end
+  local N = math.max(4, math.floor(tonumber(opt("blocktiles") or "") or 6))
+  if N % 2 == 1 then N = N + 1 end -- the road's two rows sit either side of the middle
+  local B = T.road and N * TILE or 12.0
   local plain = T.road == nil
+  if models.limit and models.limit() < 6000 then models.limit(6000) end -- 36 tiles a block: about 2,400 copies, instanced
   -- What the pieces measure as loaded (row 162 proof: from above only the roads stood): one line, to tell a missing or
   -- odd-sized piece from a placing error.
   local function measured(name, id)
@@ -592,15 +602,39 @@ local function buildTown(r)
       local piece, yaw = r.pieces[i], r.yaw[i] or 0
       local hash = (x * 73 + y * 151 + (r.seedUsed or 0)) % 997
       later(i, function()
+        -- One tile at (a, b) of the block's N x N (a along the block's own x, b along its z), turned with the block.
+        local turnBlock = (piece == "road" or piece == "crossing") and yaw or 0
+        local function tile(id, a, b, tileYaw)
+          if not id then return end
+          local s = size(id)
+          if s.x <= 0.01 or s.z <= 0.01 then return end
+          local ox, oz = (a - (N - 1) / 2) * TILE, (b - (N - 1) / 2) * TILE
+          local rad = math.rad(turnBlock)
+          local wx, wz = ox * math.cos(rad) + oz * math.sin(rad), -ox * math.sin(rad) + oz * math.cos(rad)
+          local sc = Vec(TILE / s.x, 1, TILE / s.z)
+          tell(tostring(piece), "tile", id, sc, model(id, p.x + wx, 0, p.z + wz, (turnBlock + tileYaw) % 360, sc))
+        end
+        -- The road's rows (b) or columns (a) are the two either side of the middle; the far row is turned round so the
+        -- two tiles' edge lines meet in the road's middle (ROADFLIP=1 turns the other one, should a pack draw its line
+        -- on the other edge).
+        local mid0, mid1 = N / 2 - 1, N / 2
+        local flip = opt("roadflip") == "1"
+        local function roadYaw(k, base) if (k == mid1) ~= flip then return base + 180 end return base end
         local function ground(id, color, height)
-          local s = id and size(id)
-          -- A piece with no width (it loaded without its mesh) scaled to the block is drawn nowhere: a plain block then.
-          if s and s.x > 0.01 and s.z > 0.01 then
-            local sc = Vec(B / s.x, 1, B / s.z)
-            tell(tostring(piece), "ground", id, sc, model(id, p.x, 0, p.z, yaw, sc))
-          else
-            tell(tostring(piece), "ground (plain block)", nil, nil, nil)
+          if plain or not T.pavement then
             body { pos = p + Vec(0, (height or 0.05) / 2, 0), size = Vec(B, height or 0.05, B), static = true, color = color }
+            return
+          end
+          for b = 0, N - 1 do
+            for a = 0, N - 1 do
+              local row, col = b == mid0 or b == mid1, a == mid0 or a == mid1
+              if piece == "road" and row then tile(T.road, a, b, roadYaw(b, 0))
+              elseif piece == "crossing" and row and col then
+                tile(T.crossing or T.road, a, b, (a == mid0 and 0 or 90) + (b == mid0 and 0 or 180))
+              elseif piece == "crossing" and row then tile(T.road, a, b, roadYaw(b, 0))
+              elseif piece == "crossing" and col then tile(T.road, a, b, roadYaw(a, 90))
+              else tile(T.pavement, a, b, 0) end
+            end
           end
         end
         if piece == "road" then

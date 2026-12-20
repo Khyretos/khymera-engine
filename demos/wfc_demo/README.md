@@ -11,6 +11,8 @@ two places from Synty kit pieces, and you watch it happen:
   pillars, crates that break, bones and a gem go where the layout has room.
 - **A town block** from **POLYGON City**: roads, crossings, offices, parks
   and small squares. The roads are one network; there are 1 to 3 parks.
+  Each block is 6 x 6 of the pack's own 5 m tiles (30 m): a road two tiles
+  wide with pavement either side, offices at three quarters of life size.
 
 The solver runs on a worker thread (`wfc.start`), so the game keeps its
 frame rate while it works. Then the camera goes up and the pieces appear in
@@ -44,7 +46,7 @@ KHY_OPTION_SCENE=town KHY_OPTION_SEED=7 ./khy demo wfc
 
 Options (developer builds): `SCENE=dungeon|town`, `SEED=<n>`, `WATCH=0`
 (no filling, all at once), `FILL=<seconds>` (how long the filling takes,
-6 by default), `SIZE=<w>x<h>` (blocks), `WALK=0` (stay above, for videos), `BENCH=<n>` (solve n seeds of
+6 by default), `SIZE=<w>x<h>` (blocks), `BLOCKTILES=<n>` (a town block's side in road tiles, 6), `ROADFLIP=1` (the road tiles turned the other way, if the lane lines meet at the kerbs), `WALK=0` (stay above, for videos), `BENCH=<n>` (solve n seeds of
 both scenes first and log how long they take), `AUTO=<seconds>` (a new seed
 by itself that long after each one stands, the other scene every second
 time; the benchmark suite uses it), `MIST=0` (no mist in the dungeon).
