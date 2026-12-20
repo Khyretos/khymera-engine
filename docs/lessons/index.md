@@ -371,7 +371,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Music can start part way into a segment, every layer at the same point](sound/music-can-start-part-way-in.md) | technique | F39 | Adaptive music could only enter a segment at its start, so a loaded game or a boss that comes back began the song again. |
 | [Route every sound through a named event](sound/route-sounds-through-events.md) | technique | 145 | Swapping synthesized sounds for recordings needed almost no demo changes, because sound calls were already in a few central places. |
 
-### world (56)
+### world (57)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -381,6 +381,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Placed kit pieces read as one surface, with no visible seams](world/no-seams-between-placed-pieces.md) | direction | 156, 162 | In the generated town the joins between placed wall pieces showed as seams. |
 | [Each kind of generated place has its own rule set on the same algorithm](world/rules-per-kind-of-generation.md) | direction | 156, 162 | The generated town placed pieces badly: stairs in front of a wall, stores without a roof. |
 | [A 2D camera stays inside the level whatever the window's shape](world/a-2d-camera-stays-inside-the-level.md) | fix | G252 | Kees's demo review: the 2D Cave looked bugged. Its script kept the camera 8 units from the level's ends, right for a 4:3 window; a 16:9 one is 21.3 units wide, so the view showed the empty void past the left wall. |
+| [A before run can leave the saved land work off (terrain.create edits = false)](world/a-before-run-leaves-the-saved-land-off.md) | fix | G960 | With KHY_OPTION_LAND_EDITS=ignore and KHY_OPTION_TOWN1_GROUND=box, a cut saved in the editor still drew as a flat light-grey patch, wider than the 4 m cut (whole 4.3 m land cells), though the hidden grass box under it held the player. |
 | [A terrain tile never ends in cut sides](world/a-terrain-tile-never-ends-in-cut-sides.md) | fix | 165b | The worlds demo's land scene showed its 256 m terrain tile as a floating block, its cut sides and skirts hanging over the sky (Kees, PC run of 165). |
 | [An editor never writes into the source tree; shipped data is read, the user's file wins](world/an-editor-writes-where-the-user-keeps-things.md) | fix | 158 | The city plans editor wrote city-<seed>-b<unit>.json into demos/crowd_demo/data/blueprints whenever that folder existed. |
 | [Animals standing still never stand inside each other](world/animals-never-stand-inside-each-other.md) | fix | G259 | The PC proof of the farm (n80) showed its four pigs at the hay pile overlapping, bodies half inside each other. |
@@ -457,7 +458,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (226)
+### editor (227)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -516,6 +517,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A thing in the scene tree goes by its name, its file in the tip](editor/a-thing-in-the-scene-tree-goes-by-its-name.md) | fix | G351 | The panel audit (EP-4): the player showed in the Scene tree as UAL1_Standard.fbx, its model file, because only a name given in the tree or by models.name was used. |
 | [A window squeezed for a moment is never laid out for, measured or saved](editor/a-tiny-window-is-never-laid-out-or-saved.md) | fix | G927 | After a ring drag and typing into Rotation, every panel vanished; the live problems said "at 32 x 36 the default layout leaves a panel too small to read" in a 1920 x 1080 window. F2 did not help, and the next start opened with no Inspector or Assistant to be seen. |
 | [A tool's carry at rest and where it hangs are set in the editor, not in a script](editor/a-tools-carry-is-set-in-the-editor.md) | fix | G293 | Kees: you add a power tool and I can't correct where the hand goes or what its idle pose is, because it is hard-coded. KD's tools kept low, restTilt, grip, support and the holster in Lua tables only. |
+| [The Flatten level takes a typed value and keeps it for every stroke](editor/a-typed-flatten-level-is-kept.md) | fix | G961 | The Terrain panel's Flatten level would not take a typed value, only a drag. Each stroke then set it again to the height under its first spot, so a level such as 0.50 could not be used. |
 | [A game's whole balance table is editable in the editor with one line](editor/a-whole-table-is-editable.md) | fix | rule | Editor-first audit 6 Dec: KD keeps hundreds of numbers in 00_balance.lua and CB keeps its numbers in data JSON files; none could be changed in the editor, only as code. |
 | [Add component promised a prefab for a script-placed model, then refused](editor/add-component-says-why-when-it-cant.md) | fix | G761 | BUILD on 1bad4bd02: a code-placed model's Inspector said '+ Add component makes this model a prefab first', and every pick from the menu only said it can't. |
 | [Add Script on a model the game's code places did nothing on screen](editor/add-script-on-a-script-placed-model-said-nothing.md) | fix | G291 | PC check of G291: right-click a script-placed model (KD's Player) > Add Script: nothing happened; only the log said it can't take components. |
