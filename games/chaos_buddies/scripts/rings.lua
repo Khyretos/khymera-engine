@@ -173,7 +173,10 @@ local function buddyEntries(team)
     -- (PC check 0019: a.badge is only on shared.cb.allies()' copies; the kind comes from ally.lua)
     local badge = shared.cb.buddyBadge and shared.cb.buddyBadge(a) or "regular"
     out[#out + 1] = { word = (KIND_WORD[badge] or "BUDDY") .. " " .. i, sub = word, icon = BADGE[badge] or BADGE.regular,
-      who = "buddy", a = a }
+      who = "buddy", a = a,
+      -- G801 phone12 f6489df32: "Buddy 1" was the only line glyph left in the ring; a plain buddy gets the gathered
+      -- POLYGON running man (MANIFEST.md), the other kinds keep their own badge glyph
+      picture = badge == "regular" and "POLYGON_Icons/SM_Icon_RunningMan_01" or nil }
   end
   local d = shared.cb.myDrone and shared.cb.myDrone(team)
   if d then

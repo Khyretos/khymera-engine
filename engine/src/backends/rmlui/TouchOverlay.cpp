@@ -214,6 +214,12 @@ void TouchOverlay::update(float originX, float originY) {
 
     const TouchControls& t = m_input->touch();
     if (t.layout().size() != m_built.size() || labelsOf(t.layout()) != m_builtLabels) rebuild();
+    // G798 (CB phone10-12: "Drop" and "Slap" held their word in a 159x43 / 172x47 px box yet drew nothing on the phone,
+    // while Jump, Crouch and Interact, all at the 40 px top size, drew; the PC drew all): every short word takes ONE size,
+    // the biggest button's, so no button asks the font for a size of its own [theory: a phone loses those]
+    float shortWordsR = 0.0f;
+    for (const TouchControl& c : t.layout())
+        if (c.kind == TouchControl::Kind::Button && t.shows(c)) shortWordsR = std::max(shortWordsR, t.radius(c));
     for (size_t i = 0; i < t.layout().size() && i < m_built.size(); ++i) {
         const TouchControl& c = t.layout()[i];
         m_built[i] = c;
@@ -244,7 +250,8 @@ void TouchOverlay::update(float originX, float originY) {
             // Text sized to the button: bigger buttons, bigger words.
             const size_t letters = m_builtLabels[i].size();
             const float scale = c.kind == TouchControl::Kind::Pause ? 0.8f : letters > 8 ? 0.30f : 0.40f;
-            label->SetProperty("font-size", px(std::clamp(r * scale, 9.0f, 40.0f)));
+            const bool shortWord = c.kind == TouchControl::Kind::Button && letters <= 8 && shortWordsR > 0.0f;
+            label->SetProperty("font-size", px(std::clamp((shortWord ? shortWordsR : r) * scale, 9.0f, 40.0f)));
         }
     }
     // G798 (CB phone10/11: the Drop and Slap buttons drew no word while Jump, Crouch, Interact did): after each rebuild,
