@@ -23,6 +23,13 @@ local DRAW_RANGE = 400
 -- (draw range), KHY_OPTION_TREES / FLOWERS / ROCKS / BUSHES / GRASS = 0..1 times that part's density (1 = as designed, 0 = none).
 local function knob(name, default) return tonumber(khy.option(name) or "") or default end
 local THIN = { trees = knob("trees", 1), flowers = knob("flowers", 1), rocks = knob("rocks", 1), bushes = knob("bushes", 1), grass = knob("grass", 1) }
+-- G464 (cheap far trees on the phone, the low-poly road instead of impostor cards): FARKIT=1 keeps the pack's trees only
+-- within FARNEAR metres (default 50) of the flight's path and grows the rest as the engine's own low-poly trees
+-- (terrain.treeKit, khy/TreeKit.h) of at most FARTRIS triangles (default 400), as tall as the pack's tree they stand in for.
+-- Off by default until the phone A/B (fps and the picture) says it holds.
+local FARKIT = khy.option("farkit") == "1" and terrain.treeKit ~= nil
+local FARNEAR = knob("farnear", 50)
+local FARTRIS = math.floor(knob("fartris", 400))
 hook.Add("Init", "biomes.range", function()
   DRAW_RANGE = knob("range", DRAW_RANGE)
   if camera and camera.range then camera.range(DRAW_RANGE) end
@@ -48,6 +55,36 @@ local function kindOf(names)
   return "bushes" -- bushes, bramble, mushrooms, ground cover
 end
 
+-- A clear list with more circles on the end (a new list: the rule's own is shared).
+local function plus(list, more, upTo)
+  local out = {}
+  for _, c in ipairs(list or {}) do out[#out + 1] = c end
+  for k = 1, math.min(upTo or #more, #more) do out[#out + 1] = more[k] end
+  return out
+end
+
+-- G464: circles of `radius` along the flight (the camera's ground point every 0.75 radius between its shots): inside them
+-- the pack's trees stay, outside them the far kit trees stand.
+local function nearFlight(shots, radius)
+  local out = {}
+  local function at(p)
+    local g = terrain.height(p.x, p.z) or 0
+    out[#out + 1] = { pos = Vec(p.x, g, p.z), radius = radius }
+  end
+  for i, shot in ipairs(shots) do
+    if i > 1 then
+      local a, b = shots[i - 1].pos, shot.pos
+      local dx, dz = b.x - a.x, b.z - a.z
+      local steps = math.max(1, math.ceil(math.sqrt(dx * dx + dz * dz) / (0.75 * radius)))
+      for k = 1, steps - 1 do at(Vec(a.x + dx * k / steps, 0, a.z + dz * k / steps)) end
+    end
+    at(shot.pos)
+  end
+  return out
+end
+
+local farLog = { kit = 0, near = 0 }
+
 local function scatterAll(pack, names, rule)
   rule.kind = rule.kind or kindOf(names)
   local loaded = {}
@@ -55,18 +92,61 @@ local function scatterAll(pack, names, rule)
     local id = load(pack, n)
     if id then loaded[#loaded + 1] = id end
   end
+  -- G464 FARKIT=1: the pack's trees near the flight only (each circle leaves out the ones before it, so where they
+  -- overlap nothing stands twice), the kit's trees everywhere else.
+  local near = FARKIT and rule.far and rule.near or nil
   local placed = 0
   for i, id in ipairs(loaded) do
     local r = {}
     for k, v in pairs(rule) do r[k] = v end
     r.model = id
     r.density = (rule.density or 1) / #loaded * (THIN[rule.kind] or 1)
-    r.kind = nil
+    r.kind, r.far, r.near = nil, nil, nil
     if r.density <= 0 then goto skip end
     r.seed = (rule.seed or 1) * 100 + i
-    local _, n = terrain.scatter(r)
-    placed = placed + (n or 0)
+    if near then
+      for k, c in ipairs(near) do
+        r.pos, r.radius, r.clear = c.pos, c.radius, plus(rule.clear, near, k - 1)
+        local _, n = terrain.scatter(r)
+        placed = placed + (n or 0)
+        farLog.near = farLog.near + (n or 0)
+      end
+    else
+      local _, n = terrain.scatter(r)
+      placed = placed + (n or 0)
+    end
     ::skip::
+  end
+  if near and #loaded > 0 then
+    -- As tall as the pack's trees on average (the kit's are 3 to 11 m), two seeds of each species named.
+    local tall = 0
+    for _, id in ipairs(loaded) do
+      local lo, hi = models.bounds(id)
+      tall = tall + (hi.y - lo.y)
+    end
+    tall = tall / #loaded
+    local kits = {}
+    for _, species in ipairs(rule.far) do
+      for seed = 1, 2 do kits[#kits + 1] = terrain.treeKit{ species = species, seed = (rule.seed or 1) * 10 + seed, maxTriangles = FARTRIS } end
+    end
+    for j, kit in ipairs(kits) do
+      local lo, hi = models.bounds(kit)
+      local k = tall / math.max(0.5, hi.y - lo.y)
+      local r = {}
+      for key, v in pairs(rule) do r[key] = v end
+      local sc = rule.scale or { 0.8, 1.2 }
+      r.model = kit
+      r.scale = type(sc) == "table" and { sc[1] * k, sc[2] * k } or sc * k
+      r.density = (rule.density or 1) / #kits * (THIN[rule.kind] or 1)
+      r.kind, r.far, r.near = nil, nil, nil
+      r.clear = plus(rule.clear, near)
+      r.seed = (rule.seed or 1) * 100 + 50 + j
+      if r.density > 0 then
+        local _, n = terrain.scatter(r)
+        placed = placed + (n or 0)
+        farLog.kit = farLog.kit + (n or 0)
+      end
+    end
   end
   return placed
 end
@@ -232,10 +312,13 @@ local function meadow()
   local shots = plan({ { -100, -100, 40, 0, 0, 0 }, { -60, -20, 22, 20, 20, 2 }, { -10, 30, 6, 40, 60, 3 },
                        { 40, 50, 4, 80, 40, 2, 50 }, { 90, 0, 18, 0, 0, 0 } })
   local glade = withSpot(corridor(shots, 22, 12), spot)
+  local near = nearFlight(shots, FARNEAR)
   scatterAll(MEADOW, { "SM_Env_Tree_Birch_01", "SM_Env_Tree_Birch_02", "SM_Env_Tree_Birch_03", "SM_Env_Tree_Meadow_01", "SM_Env_Tree_Meadow_02" },
-             { layer = "grass", density = 1.2, maxSlope = 22, scale = { 0.8, 1.3 }, sway = 0.25, solid = 0.3, seed = 1, clear = glade })
+             { layer = "grass", density = 1.2, maxSlope = 22, scale = { 0.8, 1.3 }, sway = 0.25, solid = 0.3, seed = 1, clear = glade,
+               near = near, far = { "birch", "oak", "tall oak" } })
   scatterAll(MEADOW, { "SM_Env_Tree_Fruit_01", "SM_Env_Tree_Fruit_02", "SM_Env_Tree_Fruit_03" },
-             { layer = "flowers", density = 0.4, maxSlope = 15, sway = 0.25, solid = 0.3, seed = 2, clear = glade })
+             { layer = "flowers", density = 0.4, maxSlope = 15, sway = 0.25, solid = 0.3, seed = 2, clear = glade,
+               near = near, far = { "bushy" } })
   scatterAll(MEADOW, { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03" },
              { layer = "grass", density = 2, sway = 0.3, seed = 3, clear = withSpot(nil, spot) })
   scatterAll(MEADOW, { "SM_Env_Wildflowers_01", "SM_Env_Wildflowers_02", "SM_Env_Wildflowers_03", "SM_Env_Sunflower_01" },
@@ -291,7 +374,7 @@ local function alpine()
                        { 60, 60, 10, -60, -60, 30, 55 }, { 100, -40, 70, -60, -60, 40 } })
   scatterAll(ALPINE, { "SM_Env_Pine_01", "SM_Env_Pine_02", "SM_Env_Pine_03", "SM_Env_Pine_04", "SM_Env_Pine_05" },
              { layer = "meadow", density = 2.5, maxSlope = 30, maxHeight = treeLine, scale = { 0.7, 1.4 }, sway = 0.2, solid = 0.35, seed = 1,
-               clear = withSpot(corridor(shots, 26, 7), spot) })
+               clear = withSpot(corridor(shots, 26, 7), spot), near = nearFlight(shots, FARNEAR), far = { "spruce", "pine" } })
   scatterAll(ALPINE, { "SM_Env_Pine_NoLeaves_01", "SM_Env_Pine_Stump_01" }, { layer = "scree", density = 0.3, maxHeight = treeLine + 6, seed = 2 })
   scatterAll(ALPINE, { "SM_Env_Rock_01", "SM_Env_Rock_03", "SM_Env_Rock_05", "SM_Env_Rock_07", "SM_Env_Rock_Rough_01" },
              { layer = "rock", density = 3, align = true, scale = { 0.8, 2.0 }, seed = 3 })
@@ -436,6 +519,11 @@ local function show(i)
   compareSetup()
   if pickerRefresh then pickerRefresh() end
   khy.log(string.format("biomes: %s, %d things scattered", biomes[current][1], terrain.scattered()))
+  if FARKIT then
+    khy.log(string.format("biomes: far trees (G464): %d kit trees of at most %d triangles past %.0f m of the flight, %d pack trees near it",
+      farLog.kit, FARTRIS, FARNEAR, farLog.near))
+  end
+  farLog.kit, farLog.near = 0, 0
 end
 
 -- The biome picker (G254): one button per biome, so nobody needs to know the 1-3 keys, and a Tour/Hold button.

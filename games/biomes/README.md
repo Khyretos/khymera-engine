@@ -95,3 +95,8 @@ The script reads its switches with `khy.option` (`KHY_OPTION_BIOME`,
 `_SECONDS`, `_HOUR`, `_WEATHER`, `_PROBES`, `_COMPARE`; docs/TEST_HARNESS.md),
 so `KHY_OPTION_BIOME=2 ./build/bin/games/biomes` also starts in the alpine valley
 and stays there.
+
+Far trees (G464, off by default until the phone A/B): `KHY_OPTION_FARKIT=1` keeps the pack's trees only within
+`KHY_OPTION_FARNEAR` metres (50) of the flight's path and grows the rest as the engine's own low-poly trees
+(`terrain.treeKit`, at most `KHY_OPTION_FARTRIS` triangles each, 400), as tall as the pack's trees. The log says
+"biomes: far trees (G464): ..." with how many of each.
