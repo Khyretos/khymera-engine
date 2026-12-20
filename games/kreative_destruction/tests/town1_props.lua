@@ -13,6 +13,11 @@ local targets = {}  -- {name, at (Vec, the part hit), dormancy id or nil, hitAt 
 local wakeWorst = 0
 local WAKE_FRAME_MS = 50 -- PC: no frame over this while the props near the entry wake (BUILD 13 Dec: 947 ms worst)
 local HIT = { radius = 0.5, impulse = 9000, push = 3 } -- about a sledgehammer's blow (tools.lua sledge on wood)
+-- Kees 16 Dec 00:22: a tree is made breakable only by a tool hit (town1_props.lua ToolHit), not by a player near it
+-- (KHY_OPTION_TREE_WAKE=near: by nearness, before). The blasts here are no tool hit (G868), so the tree is struck with
+-- a tool hit first (0 bonds: no xp, no foreman step), as tests/tutorial.lua does. (BUILD a5bb6ba30 G677: "tree woke:
+-- awake (breakable nil)", then "the tree did not break": the blast hit only the tree's static model.)
+local TREE_BY_HIT = khy.option("tree_wake") ~= "near"
 
 local function physicsMs()
   for _, m in ipairs(profile.modules(64)) do
@@ -259,6 +264,11 @@ hook.Add("Think", "zz_town1_props", function()
         if flat:length() > 0.1 then from = flat:normalized() * 6.4 + Vec(0, 2.5, 0) end
       end
       camera.hold(t.look + from, t.look)
+    elseif into == 50 and t.name == "tree" and TREE_BY_HIT and not before then
+      -- struck 10 frames before the blast, so its breakable form is in the world when the blast comes
+      hook.Run("ToolHit", { id = "sledge" }, { pos = t.at, normal = Vec(0, 1, 0) }, 0, "wood")
+      local q = t.did and P.props()[t.did]
+      print(("TEST tree struck by a tool hit: breakable %s"):format(tostring(q and q.id)))
     elseif into == 59 then
       local state = t.did and dormancy.state(t.did) or "-"
       local p = t.did and P.props()[t.did]
