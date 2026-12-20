@@ -14,6 +14,8 @@ benchmark/
 # Paid/licensed art packs (e.g. Synty) are never committed — see docs/ASSETS.md
 assets/synty/
 assets/unity-store/
+# the paid Universal Animation Library packs (Source, Pro): never in git (WSL copy showed them untracked, 20 Dec)
+assets/animations/Universal Animation Library*/
 assets/sprites/*
 !assets/sprites/README.md
 # The key cooked Synty art is encrypted with (docs/COOKED_ART.md), and art
