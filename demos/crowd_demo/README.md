@@ -208,7 +208,8 @@ The demo hangs its own jobs on the shared actions in [CrowdDemoModule.cpp](src/C
 | `KHY_LIFE_STATS=<file.csv>` | who is doing what, a row every town hour |
 | `KHY_WILD=0` | no wild edge |
 | `KHY_WILD_DENSITY=<percent>` | how many animals (100) |
-| `KHY_WILD_FOLLOW=1` | the camera follows an animal |
+| `KHY_WILD_FOLLOW=1` | the camera follows an animal that is drawn (the log names it: `KHY_WILD_FOLLOW: the camera follows a ...`); with no animal drawn (their packs missing) the log says so and the camera stays where it was |
+| `KHY_CROWD_FOLLOW=inside` | the Follow camera first picks someone walking into a furnished place (a shop, or a home with its furniture), so the walls come off by themselves when they get there (row 31; the log: `follow: resident N walks into a furnished place`) |
 | `KHY_OPTION_CROWD_RAGDOLL_KILLS=off\|all` | a kill of a species with no death clip goes limp (a ragdoll on the island's ground) and is dragged home by the neck (row 30); `all`: every kill does (the panel's "Every kill goes limp"); `off`: never, and no physics world at all (as before). A species whose bones the ragdoll doesn't know keeps its death pose; the log names its bones, and data/wildlife.json's `"ragdoll": {"hips", "torso", "shoulders", "neck", "head", "upperLegs", "lowerLegs", "feet", "tail"}` maps them (Quaternius' farm animals need none) |
 | `KHY_OPTION_CROWD_CLICK_PROFILE=off` | a click in the town picks nobody (row 31b: a click or tap on a person or an animal opens their card in the panel's "Who is this?": name, age, home, job, what they're doing, their day, needs and mood) |
 | `KHY_CROWD_PROFILE=<n>\|a<n>` | the n-th resident's card (or with `a`, the n-th animal's) open from the start, for a film of the card |

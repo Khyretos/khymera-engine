@@ -1,0 +1,22 @@
+# The town's people (CrowdDemoModule::bakeBodies): every skinned SK_Character_* of the POLYGON_City_Characters pack, found
+# by a catalog scan at run time, never by name, so gather_assets missed them and a copy of the demo had only the
+# mannequin stand-ins (crowd rows 30-32 on a5bb6ba30). Names checked against living-town-synty-fbx-list.tsv: each is in that pack only.
+SK_Character_Biker
+SK_Character_FastFoodGuy
+SK_Character_FireFighter
+SK_Character_GamerGirl
+SK_Character_Gangster
+SK_Character_Grandma
+SK_Character_Grandpa
+SK_Character_HipsterGirl
+SK_Character_HipsterGuy
+SK_Character_Hobo
+SK_Character_Hotdog
+SK_Character_Jock
+SK_Character_Paramedic
+SK_Character_PunkGirl
+SK_Character_PunkGuy
+SK_Character_Roadworker
+SK_Character_ShopKeeper
+SK_Character_SummerGirl
+SK_Character_Tourist

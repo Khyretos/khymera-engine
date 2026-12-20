@@ -195,6 +195,7 @@ private:
     bool m_clockOn = false;        // the clock is lighting the scene now
     float m_startHour = 7.5f;      // KHY_LIFE_HOUR
     int m_follow = -1;             // the person the Follow camera follows
+    bool m_followInside = false;   // KHY_CROWD_FOLLOW=inside: Follow picks someone walking into a furnished place (row 31 film)
     glm::vec3 m_followEye{ 0.0f };
     bool m_followEyeSet = false;
     std::string m_lifeStatsFile;

@@ -1474,6 +1474,7 @@ void CrowdDemoModule::init(khy::Application& app) {
     bakeBodies();
     if (const char* v = std::getenv("KHY_WILD"); v && *v) m_wildOn = khy::toInt(v) != 0;
     if (const char* v = std::getenv("KHY_CROWD_WALLS"); v && *v) m_wallsOff = khy::toInt(v) == 0;
+    if (const char* v = std::getenv("KHY_CROWD_FOLLOW"); v && std::string_view(v) == "inside") m_followInside = true;
     if (const char* v = std::getenv("KHY_OPTION_CROWD_AUTO_WALLS"); v && (std::string(v) == "off" || std::string(v) == "0")) m_autoWalls.enabled = false;
     // KHY_TOWN_LIGHTS=night|on|off: the town's lights (the panel's Lights row); KHY_TOWN_LIGHT_BRIGHT=<x>.
     if (const char* v = std::getenv("KHY_TOWN_LIGHTS"); v && *v) m_lampMode = std::string(v) == "on" ? 1 : std::string(v) == "off" ? 2 : 0;
@@ -2386,6 +2387,23 @@ void CrowdDemoModule::followNext() {
     }
     // The next one out on the street, on the way somewhere if there is one (that's where the story is).
     const size_t start = m_follow < 0 ? 0 : static_cast<size_t>(m_follow) + 1;
+    // KHY_CROWD_FOLLOW=inside (row 31 film): first someone walking to a furnished place (a shop, a home with its
+    // furniture), so the walls come off by themselves when they get there.
+    if (m_followInside) {
+        const std::vector<khy::LifePlace>& places = m_life.places();
+        for (size_t k = 0; k < n; ++k) {
+            const size_t i = (start + k) % n;
+            const khy::LifeResident& r = m_life.residents()[i];
+            if (m_town.hidden(i) || r.where != khy::LifeResident::Where::Walking || r.heading < 0 || static_cast<size_t>(r.heading) >= places.size())
+                continue;
+            const khy::LifePlace& to = places[static_cast<size_t>(r.heading)];
+            if (!to.interior) continue;
+            m_follow = static_cast<int>(i);
+            m_followEyeSet = false;
+            khy::log::get(name())->info("follow: resident {} walks into a furnished place ({}, {})", i, to.name, khy::lifePlaceKindName(to.kind));
+            return;
+        }
+    }
     int fallback = -1;
     for (size_t k = 0; k < n; ++k) {
         const size_t i = (start + k) % n;
@@ -2772,7 +2790,18 @@ void CrowdDemoModule::placeEdge() {
               m_edge.lakeRadius * 2.0f, m_edge.meadows.size());
     if (const char* v = std::getenv("KHY_WILD_FOLLOW"); v && khy::toInt(v) != 0) {
         followNextAnimal();
-        setView(View::Follow);
+        if (m_followAnimal >= 0) {
+            for (const Wildlife::Animal& a : m_wild.animals())
+                if (a.id == static_cast<uint32_t>(m_followAnimal))
+                    log->info("KHY_WILD_FOLLOW: the camera follows a {} (animal {})", m_wild.kinds()[static_cast<size_t>(a.kind)].id, a.id);
+            setView(View::Follow);
+        } else {
+            // Rows 30/32 films: with no animal drawn (their packs missing) it followed a person and said nothing.
+            const size_t drawn = static_cast<size_t>(
+                std::count_if(m_wild.kinds().begin(), m_wild.kinds().end(), [](const Wildlife::Kind& k) { return k.body >= 0; }));
+            log->warn("KHY_WILD_FOLLOW: no animal to follow ({} animals, {} of {} kinds drawn; see 'wildlife: no animal models' above)",
+                      m_wild.size(), drawn, m_wild.kinds().size());
+        }
     }
     m_town.write(m_agents, 1.0f);
     m_wild.write(m_agents);

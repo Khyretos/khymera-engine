@@ -2,6 +2,7 @@
 #include "Wildlife.h"
 
 #include "khy/Hash.h"
+#include "khy/Log.h"
 #include "khy/Random.h"
 
 #include <nlohmann/json.hpp>
@@ -479,6 +480,8 @@ void Wildlife::setWeather(float rain, bool storm) {
 
 void Wildlife::note(const std::string& line) {
     m_chronicle.push_front(clockOf(m_hour) + " " + line);
+    // In the log too, so a run's log shows what the panel's chronicle did ("a storm: the wild takes cover", row 32).
+    khy::log::get("CrowdDemo")->info("wildlife: {} {}", clockOf(m_hour), line);
     while (m_chronicle.size() > 10) m_chronicle.pop_back();
 }
 
