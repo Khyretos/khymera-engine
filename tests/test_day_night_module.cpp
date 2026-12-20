@@ -91,7 +91,9 @@ TEST(DayNightModule, ItAndTheUiOnlyModulesRunOnTheGlTierAndTheOnesLeftOutSayWhy)
     EXPECT_TRUE(DayNightModule().drawsOnGlTier());
     EXPECT_TRUE(khy::AssetWarningModule().drawsOnGlTier());
     EXPECT_TRUE(khy::VirtualInputModule().drawsOnGlTier());
+#if defined(KHY_ENABLE_VOICE) && KHY_ENABLE_VOICE && defined(KHY_ENABLE_JOLT) && KHY_ENABLE_JOLT // built only with voice and Jolt on (engine/CMakeLists.txt)
     EXPECT_TRUE(khy::VoiceHudModule().drawsOnGlTier());
+#endif
     const khy::ThumbnailModule thumbs;
     EXPECT_FALSE(thumbs.drawsOnGlTier());
     EXPECT_NE(std::string(thumbs.glTierLoss()).find("picture"), std::string::npos);
