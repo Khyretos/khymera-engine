@@ -464,7 +464,7 @@ pickerRefresh = function()
     ui.onClick(picker, "biome_" .. i, function() holding = true; show(i) end) -- a picked biome stays until you tour again
   end
   ui.onClick(picker, "hold", function() holding = not holding; pickerRefresh() end)
-  ui.text(picker, "now", ("%s%s"):format(biomes[current] and biomes[current][1] or "", holding and "  (stays; click Touring to go on)" or "  (next one after the flight)"))
+  ui.text(picker, "now", ("%s%s"):format(biomes[current] and biomes[current][1] or "", holding and ("  (stays; %s Touring to go on)"):format(input.style and input.style() == "touch" and "tap" or "click") or "  (next one after the flight)"))
 end
 
 input.define("biomes.meadow", "Meadow forest", "1")
