@@ -146,7 +146,10 @@ if proofMode == "g581" then
       else
         say("g581: no base gate found: runs from the spawn spot")
       end
-      side = Vec(dir.z, 0, -dir.x)
+      -- G581 r6 (BUILD f6cf67b52 with art: "the right hand stays at the hip with no C4", a and b alike): Vec(dir.z, 0,
+      -- -dir.x) is your LEFT (the body's right is cross(facing, up) = (-dir.z, 0, dir.x)), so the camera filmed the
+      -- left side and the body hid the C4 hand. Now really on the right, the C4 hand's side.
+      side = Vec(-dir.z, 0, dir.x)
       say("g581: C4 in hand (arm swing %s)", khy.option("arm_swing") == "0" and "off: held up still" or "on: the run's own")
     end
     if not gave or t < 4 then return end
