@@ -7716,7 +7716,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 91
+       "line": 96
       },
       {
        "path": "games/kreative_destruction/scripts/nails.lua",
@@ -21180,7 +21180,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 231
+       "line": 235
       }
      ]
     },
@@ -21671,7 +21671,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 245
+       "line": 250
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -34341,7 +34341,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 74
+       "line": 78
       }
      ]
     },
@@ -34674,7 +34674,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 190
+       "line": 194
       }
      ]
     },
@@ -36783,7 +36783,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 86
+       "line": 90
       }
      ]
     },
@@ -36804,11 +36804,11 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 85
+       "line": 90
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 219
+       "line": 223
       }
      ],
      "review": "missing"
@@ -37132,7 +37132,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 189
+       "line": 194
       },
       {
        "path": "games/kreative_destruction/scripts/intro.lua",
@@ -37140,7 +37140,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look_picker.lua",
-       "line": 188
+       "line": 192
       }
      ]
     },
@@ -37747,7 +37747,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/home.lua",
-       "line": 187
+       "line": 192
       }
      ]
     },
@@ -43341,6 +43341,10 @@
       {
        "path": "games/kreative_destruction/scripts/hud.lua",
        "line": 119
+      },
+      {
+       "path": "games/kreative_destruction/scripts/minimap.lua",
+       "line": 47
       }
      ]
     },
