@@ -27,7 +27,8 @@ RUN cmake -S . -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release \
     && mkdir -p /out/lib \
     && cp /build/bin/tools/khy_server /src/LICENSE /out/ \
     && tools/packaging/third_party_licenses.sh --platform linux --deps /build/_deps > /out/THIRD_PARTY_LICENSES.txt \
-    && ldd /out/khy_server | awk '$3 ~ /^\/build\// { print $3 }' | xargs -r -I{} cp -L {} /out/lib/
+    && ldd /build/bin/tools/khy_server | awk '$3 ~ /^\/build\// { print $3 }' | xargs -r -I{} cp -L {} /out/lib/ \
+    && { test -n "$(ls /out/lib)" || { echo "no shared libraries found for khy_server (bin/lib, RUNPATH \$ORIGIN/../lib)"; exit 1; }; }
 
 FROM ubuntu:24.04
 ARG DEBIAN_FRONTEND=noninteractive
