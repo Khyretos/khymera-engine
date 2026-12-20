@@ -1426,12 +1426,35 @@ local nearestThing = nil
 local nextShadowPick = 0
 -- Task 207: an action that looks real: the hand goes out to the thing first, and the deed is done when it gets there
 -- (the torch taken off the wall in the hand, a lamp lit flame to flame).
-local pendingAct = nil -- { at, what, key }
+local pendingAct = nil -- { at, latest, what, key, target, closest, dist, why }
 local REACH_SECONDS = 0.45
+-- 207 round 2 (Windows fe29952fc: the torch went from the wall into the hand in one frame while the hand was still ~40 cm
+-- under the stick): the deed waits for the hand as drawn (player.hand), not for the clock. Done when the hand is within
+-- REACH_NEAR of the spot, or once it starts back after getting as near as it gets (within REACH_CLOSE), or at
+-- REACH_GIVE_UP; the log says which, and how far the hand was.
+local REACH_NEAR = 0.08 -- m
+local REACH_CLOSE = 0.25 -- m
+local REACH_GIVE_UP = 1.2 -- s after the reach starts
 local HELD_FLAME_ABOVE_HAND = 0.42 -- m from the hand on the held torch to its flame (grip 0.3 of the wall torch piece)
 local function reachThen(what, key, handAt, now)
   if player.reach then player.reach(handAt, { hand = "right", hold = 0.35, ease = REACH_SECONDS }) end
-  pendingAct = { at = now + REACH_SECONDS, what = what, key = key }
+  pendingAct = { at = now + REACH_SECONDS, latest = now + REACH_GIVE_UP, started = now, what = what, key = key, target = handAt,
+    closest = math.huge }
+end
+-- Whether the hand has got to the spot of a pending take or light (see REACH_NEAR).
+local function handThere(p, now)
+  local h = player.hand and player.hand("right") or nil
+  if not h then -- no drawn body: the old timing
+    p.why = "no hand drawn"
+    return now >= p.at
+  end
+  local d = (h - p.target):length()
+  p.dist = d
+  if d <= REACH_NEAR then p.why = "the hand is there" return true end
+  if now >= p.at and p.closest <= REACH_CLOSE and d > p.closest + 0.02 then p.why = "as near as the hand gets" return true end
+  p.closest = math.min(p.closest, d)
+  if now >= p.latest then p.why = "gave up waiting for the hand" return true end
+  return false
 end
 local reported = false
 
@@ -1609,9 +1632,11 @@ hook.Add("Think", "dungeon.frame", function(dt)
   end
 
   -- Task 207: a take or a light waiting for the hand to get there.
-  if pendingAct and now >= pendingAct.at then
+  if pendingAct and handThere(pendingAct, now) then
     local p = pendingAct
     pendingAct = nil
+    khy.log(string.format("dungeon: %s done %.2f s after the reach, the hand %s (%s)", p.what, now - p.started,
+      p.dist and string.format("%.0f cm from the spot", p.dist * 100) or "not drawn", p.why or "?"))
     want(p.what, p.key, 0)
     if p.what == "light" then
       local n, all = litCount()
