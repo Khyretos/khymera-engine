@@ -31,7 +31,10 @@ local banner = ui.open([[
   #trow { display: block; text-align: center; }
   #aico { display: none; vertical-align: middle; margin-right: 10dp; width: ]] .. math.floor(K.ICON_DP) .. [[dp; height: ]] .. math.floor(K.ICON_DP) .. [[dp; }
   #aico img { width: ]] .. math.floor(K.ICON_DP) .. [[dp; height: ]] .. math.floor(K.ICON_DP) .. [[dp; }
-  #title { display: inline-block; vertical-align: middle; font-size: 48dp; font-weight: bold; color: #ffc640; font-effect: outline(5dp #1c1424); }
+  /* G801 r3 (PC 720x1600 on 328f7912b: as an inline-block the title shrank to its longest word, "BUDDIES READY" took
+     two lines and the first lay on the item hint line): the words are inline in the row beside the picture, so they
+     wrap only at the banner's own width, as a title alone did */
+  #title { display: inline; font-size: 48dp; font-weight: bold; color: #ffc640; font-effect: outline(5dp #1c1424); }
   #rule { margin: 2dp auto 0 auto; width: 60%; height: 4dp; background-color: #ffc640; border-radius: 2dp; }
   #line { font-size: 22dp; font-weight: bold; color: #f2eee6; margin-top: 6dp; font-effect: outline(3dp #1c1424); }
   /* the gold crate (announceCrate): the crate drops in over turning rays, the title pops under it */
@@ -51,7 +54,7 @@ local banner = ui.open([[
      the KA-BOOM burst (hud.lua BURST_Y_UPRIGHT, to 270dp): at 12% it hid the burst (n134 phone film) */
   @media (orientation: portrait) {
     #box { top: 290dp; left: 3%; width: 94%; margin-left: 0; padding: 8dp 10dp 10dp 10dp; box-sizing: border-box; }
-    #title { white-space: normal; max-width: 80%; font-size: 32dp; font-effect: outline(3dp #1c1424); }
+    #title { white-space: normal; font-size: 32dp; font-effect: outline(3dp #1c1424); }
     #aico { width: 40dp; height: 40dp; margin-right: 6dp; } /* the upright title's height: the row grows no taller */
     #aico img { width: 40dp; height: 40dp; } /* 44dp: the box reached the player's head */
     #gold { top: 250dp; transform: scale(0.7); }
@@ -143,7 +146,7 @@ hook.Add("Think", "cb.announce", function()
                            "How big the banner's title starts (1 = no pop); it grows to full size in 0.25 s, never bigger.")
   local pop = age < 0.25 and (from + (1 - from) * age / 0.25) or 1
   -- a scale, not a font size: the sheet's size stays (44dp, 32dp on a phone held upright)
-  ui.property(banner, "title", "transform", string.format("scale(%.3f)", pop))
+  ui.property(banner, "trow", "transform", string.format("scale(%.3f)", pop)) -- (the row: an inline title takes no transform)
   ui.property(banner, "rule", "width", string.format("%d%%", math.floor(60 * math.min(1, age / 0.4))))
   if age > K.SHOW then
     local a = math.max(0, 1 - (age - K.SHOW) / K.FADE)

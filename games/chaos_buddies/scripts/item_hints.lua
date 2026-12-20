@@ -46,7 +46,7 @@ local doc = ui.open([[
   /* upright (Kees 20 Dec: "behind the map"): over the crate count, left aligned, right of the buddy cards; how far
      up (margin-bottom) comes from hud.lua's phoneMap (the crates' top) in Think */
   @media (orientation: portrait) {
-    body.touch #bar { top: auto; bottom: 0; left: ]] .. math.floor(HK.PHONE_LEFT) .. [[%; width: ]] .. (96 - math.floor(HK.PHONE_LEFT)) .. [[%; text-align: left; }
+    body.touch.overcrates #bar { top: auto; bottom: 0; left: ]] .. math.floor(HK.PHONE_LEFT) .. [[%; width: ]] .. (96 - math.floor(HK.PHONE_LEFT)) .. [[%; text-align: left; }
   }
   @media (orientation: landscape) {
     body.touch #bar { top: 12dp; left: 20%; width: 60%; }
@@ -76,6 +76,12 @@ hook.Add("Think", "cb.item_hints", function()
   local key = h and not h.stowed and h.key or nil
   if key ~= inHand then inHand, inHandSince = key, khy.time() end
   if want and HK.SHOW_S > 0 and khy.time() - inHandSince > HK.SHOW_S then want = false end
+  -- G801 r3 (PC 720x1600: the banner's title lay over this line): a banner up (announce.lua) takes the line away
+  -- until it is gone; the new item's seconds wait for it
+  if cb.bannerUp then
+    if want then inHandSince = math.max(inHandSince, khy.time() - 1) end
+    want = false
+  end
   if want then
     local label = (cb.data and cb.data.items and cb.data.items[h.key] and cb.data.items[h.key].label) or h.key
     local mag = cb.magOf and cb.magOf(h)
@@ -97,6 +103,8 @@ hook.Add("Think", "cb.item_hints", function()
     if at ~= phoneAt then
       phoneAt, placedAt = at, nil
       if at ~= "none" then ui.property(doc, "bar", "margin-bottom", at) end
+      -- (only with hud.lua's phone map: a touch screen without it, the PC's upright test window, keeps the top place)
+      ui.class(doc, "hintbody", "overcrates", at ~= "none")
       print("item_hints: upright on a phone, the line's bottom " .. at .. " up (the crate count's top + "
         .. HK.PHONE_GAP_DP .. " dp), from " .. math.floor(HK.PHONE_LEFT) .. "% across; each new item shows it " .. HK.SHOW_S .. " s")
     end
