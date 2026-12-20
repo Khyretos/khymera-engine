@@ -1206,8 +1206,11 @@ def g899_move_into_scene(ed, out, game):
 
 
 def snap_steps_tip(ed):
-    """The scene toolbar's Snapping toggle tooltip, which names the move, turn and scale steps in use (G901)."""
-    tips = [i.tip for i in ed.frame().dedup() if i.visible and (i.label or "").endswith("##snap") and "steps:" in (i.tip or "")]
+    """The scene toolbar's Snapping toggle tooltip, which names the move, turn and scale steps in use (G901).
+
+    Found by its tooltip: every icon button's label in the UI list is "##icon", not the id it was given (cdd03b682 run).
+    """
+    tips = [i.tip for i in ed.frame().dedup() if i.visible and (i.tip or "").startswith("Snapping. ") and "steps:" in (i.tip or "")]
     return tips[0] if tips else ""
 
 
@@ -1215,7 +1218,7 @@ def g901_snap_steps(ed, out, game):
     """G901: the scene view's Snapping steps popup has quick steps; 2.5 m sets the move step to 2.50."""
     c = Check(ed, out, "G901")
     c.click("Scene", window="ActivityBar")
-    arrow = [i for i in ed.frame().dedup() if i.visible and i.enabled and "snapSteps" in (i.label or "")]
+    arrow = [i for i in ed.frame().dedup() if i.visible and i.enabled and (i.tip or "").startswith("Snapping steps.")]
     if not arrow:
         items_dump(ed, c.dir, "missing-snap-arrow")
         raise Missing("no Snapping steps arrow in the scene view's toolbar")
