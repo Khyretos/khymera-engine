@@ -456,7 +456,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (222)
+### editor (223)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -485,6 +485,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A game's words (a model's file, a slot, a clip) are editor settings too](editor/a-games-words-are-settings-too.md) | fix | G293 | KD moved every tool number into tune.number so it shows in Inspector > Game settings, but a tool's model file, its holster slot and its clip names had no way into the editor: tune did only numbers and flags. |
 | [A greyed button's right-click menu still opens (the assistant's microphone pick)](editor/a-greyed-buttons-menu-still-opens.md) | fix | G297 | The assistant's mic button is greyed until a speech server is set up, and while an answer runs. Its right-click menu, where you pick the microphone, then never opened: a greyed item is not hovered, so beginPopupContextItem never fires. |
 | [A group's line counts every kind it holds; editor.camera can aim at a spot](editor/a-group-line-counts-every-kind-and-the-camera-aims-at-a-spot.md) | fix | G899 | BUILD's live-link proof on 5f6dd2289: a group of a model and two lamps read 'Group 1 model', and a terrain cut hole could not be framed because editor.camera only took yaw and pitch. |
+| [Move into Scene and its undo log the breakable by the name the Scene tree shows](editor/a-handover-is-logged-in-the-trees-names.md) | fix | G906 | After Move into Scene and undo, the log called the breakable 51 or 52 (the scene's copy that went), while the Scene tree showed it back as Breakable 47. |
 | [A hidden group shows no move handles](editor/a-hidden-group-shows-no-handles.md) | fix | G899 | BUILD's proof on 5f6dd2289: a group with its eye off (g2_hidden) still drew its move gizmo over nothing. |
 | [A joint is added in the editor by two clicks: the spot, then the part it ties to](editor/a-joint-is-added-by-two-clicks-in-the-scene.md) | fix | G326 | After the joint markers, joints could be seen and removed in the editor but only made by a script's breakable.joint, so a house's nails could not be placed where they are tuned. |
 | [A light's script is one click away, like a model's (E8)](editor/a-lights-script-is-one-click-away.md) | fix | G291 | Kees (voice notes 3-4 Dec): any item should take or show its script. Models had Add Script / Open Script; a light's right-click menu had nothing, so a lamp a script placed gave no way to its code. |
