@@ -101,6 +101,12 @@ functions:
         Terrain row then edits that data; without it, its changes are kept with the scene and win over these numbers
       optional: true
       default: '""'
+    - name: edits
+      type: boolean
+      doc: false leaves the editor's saved brush work (terrain_editor.kkterrain) off this land, as if it was never edited
+        (a game's run with its own land only); terrain.info().edited is then false
+      optional: true
+      default: 'true'
   returns:
   - name: ok
     type: boolean|nil

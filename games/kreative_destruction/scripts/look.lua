@@ -57,7 +57,10 @@ if T and terrain and terrain.create then
   local ok, why = terrain.create { size = round1 and U.size or T.size, resolution = round1 and U.resolution or T.resolution,
     pos = round1 and U.pos or Vec(0, 0, 0), height = MTN and MTN.height or T.height, seed = T.seed, plain = round1 and U.plain or T.plain, plainHeight = 0,
     rim = MTN and MTN.rim or T.rim, ridged = MTN and true or nil, feature = MTN and MTN.feature or nil,
-    roughness = MTN and MTN.roughness or nil, layers = layers }
+    roughness = MTN and MTN.roughness or nil, layers = layers,
+    -- KHY_OPTION_LAND_EDITS=ignore: the land as this script makes it, without the editor's saved work (G960: its cut
+    -- showed as a grey patch over the grass box that was laid to walk on)
+    edits = khy.option("land_edits") ~= "ignore" }
   look.town1Land = (ok and round1) and true or false
   -- Kees 19 Dec ("I could not remove part of the terrain"): once the land was edited in the editor (Terrain panel, Save:
   -- terrain_editor.kkterrain, heights, paint and holes), that work is the land: this script and town1.lua no longer

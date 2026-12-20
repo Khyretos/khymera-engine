@@ -1022,9 +1022,10 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     } else if (!flat) {
         t->generate(n);
     }
-    // The editor's brush work from last time (saveEdits) goes on top when it is the same land.
+    // The editor's brush work from last time (saveEdits) goes on top when it is the same land, unless the script asks for
+    // its own land only (edits = false: a game's "before" run, G960: a saved cut showed as a grey patch there).
     m_editsLoaded = false;
-    {
+    if (ScriptVM::fieldBool(L, 1, "edits", true)) {
         std::error_code ec;
         const std::filesystem::path edits = editsFile();
         if (std::filesystem::is_regular_file(edits, ec)) {

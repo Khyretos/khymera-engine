@@ -128,6 +128,10 @@ TEST(ScriptTerrain, InfoSaysWhenTheEditorsSavedWorkIsOnTheLand) {
         assert(info.edited == true, "the saved work went on the same land")
         assert(info.holes > 0 and terrain.isHole(4, 4), "and the cut is back")
         terrain.remove()
+        -- G960: a script that asks for its own land only (a game's "before" run) gets no cut and no edited flag
+        assert(terrain.create{ size = 32, resolution = 33, flat = true, edits = false })
+        assert(terrain.info().edited == false and not terrain.isHole(4, 4), "edits = false: the land as the script makes it")
+        terrain.remove()
         assert(terrain.create{ size = 64, resolution = 65, flat = true })
         assert(terrain.info().edited == false, "other land: the saved work is not put on it")
     )", "w.lua")) << lastError(vm);

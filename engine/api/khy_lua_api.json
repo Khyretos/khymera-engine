@@ -11773,7 +11773,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 302
+       "line": 305
       },
       {
        "path": "games/kreative_destruction/scripts/site_life.lua",
@@ -11822,7 +11822,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 314
+       "line": 317
       }
      ]
     },
@@ -12016,7 +12016,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 299
+       "line": 302
       }
      ],
      "review": "missing"
@@ -12079,7 +12079,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 321
+       "line": 324
       }
      ]
     },
@@ -12147,7 +12147,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 320
+       "line": 323
       }
      ]
     },
@@ -12347,7 +12347,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 325
+       "line": 328
       }
      ]
     }
@@ -24120,7 +24120,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 182
+       "line": 185
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
@@ -27657,7 +27657,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 263
+       "line": 266
       }
      ]
     },
@@ -42314,7 +42314,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 306
+       "line": 309
       }
      ]
     },
@@ -45524,7 +45524,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1314"
+      "engine/src/ScriptTerrain.cpp:1315"
      ],
      "stability": "stable",
      "example": "terrain.biomes{blend = 0.15, {layer = \"snow\", height = {120, 1e9}}, {layer = \"rock\", slope = {40, 90}}, {layer = \"grass\"}}",
@@ -45583,7 +45583,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1424"
+      "engine/src/ScriptTerrain.cpp:1425"
      ],
      "stability": "experimental"
     },
@@ -45604,7 +45604,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1514"
+      "engine/src/ScriptTerrain.cpp:1515"
      ],
      "stability": "experimental",
      "examples": [
@@ -45637,13 +45637,13 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1492"
+      "engine/src/ScriptTerrain.cpp:1493"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 160
+       "line": 163
       }
      ]
     },
@@ -45664,13 +45664,13 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1478"
+      "engine/src/ScriptTerrain.cpp:1479"
      ],
      "stability": "experimental",
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 169
+       "line": 172
       }
      ]
     },
@@ -45735,7 +45735,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1653"
+      "engine/src/ScriptTerrain.cpp:1654"
      ],
      "stability": "stable",
      "example": "local b = terrain.bushKit{style = \"flowering\", seed = 2}; terrain.scatter{model = b, density = 0.3, spacing = 3}",
@@ -45878,6 +45878,13 @@
          "doc": "Where the game keeps these settings, \"data/land.json#/town1\" (a data file and a JSON pointer in it). The editor's Terrain row then edits that data; without it, its changes are kept with the scene and win over these numbers",
          "optional": true,
          "default": "\"\""
+        },
+        {
+         "name": "edits",
+         "type": "boolean",
+         "doc": "false leaves the editor's saved brush work (terrain_editor.kkterrain) off this land, as if it was never edited (a game's run with its own land only); terrain.info().edited is then false",
+         "optional": true,
+         "default": "true"
         }
        ]
       }
@@ -45968,7 +45975,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1272"
+      "engine/src/ScriptTerrain.cpp:1273"
      ],
      "stability": "stable",
      "example": "terrain.erode{droplets = 100000, seed = 2}",
@@ -46012,7 +46019,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1189"
+      "engine/src/ScriptTerrain.cpp:1190"
      ],
      "stability": "stable",
      "examples": [
@@ -46072,7 +46079,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1372"
+      "engine/src/ScriptTerrain.cpp:1373"
      ],
      "stability": "stable",
      "example": "terrain.flatten(Vec(0, 0, 0), 10, 0)",
@@ -46184,7 +46191,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1688"
+      "engine/src/ScriptTerrain.cpp:1689"
      ],
      "stability": "stable",
      "example": "terrain.grass{layer = \"grass\", radius = 40, density = 400, height = 0.4}",
@@ -46249,7 +46256,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1751"
+      "engine/src/ScriptTerrain.cpp:1752"
      ],
      "stability": "stable"
     },
@@ -46276,7 +46283,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1255"
+      "engine/src/ScriptTerrain.cpp:1256"
      ],
      "stability": "stable",
      "example": "local spot = terrain.ground(Vec(10, 0, 20))",
@@ -46318,7 +46325,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1220"
+      "engine/src/ScriptTerrain.cpp:1221"
      ],
      "stability": "stable",
      "example": "local y = terrain.height(10, 20)",
@@ -46387,7 +46394,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1557"
+      "engine/src/ScriptTerrain.cpp:1558"
      ],
      "stability": "stable",
      "errors": [
@@ -46398,7 +46405,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 70
+       "line": 73
       }
      ]
     },
@@ -46419,7 +46426,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1194"
+      "engine/src/ScriptTerrain.cpp:1195"
      ],
      "stability": "stable",
      "errors": [
@@ -46428,7 +46435,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 65
+       "line": 68
       }
      ]
     },
@@ -46461,7 +46468,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1569"
+      "engine/src/ScriptTerrain.cpp:1570"
      ],
      "stability": "stable",
      "errors": [
@@ -46490,7 +46497,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1389"
+      "engine/src/ScriptTerrain.cpp:1390"
      ],
      "stability": "stable",
      "errors": [
@@ -46515,7 +46522,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1400"
+      "engine/src/ScriptTerrain.cpp:1401"
      ],
      "stability": "stable",
      "example": "terrain.look{virtual = true, texelsPerMetre = 64}"
@@ -46547,7 +46554,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1360"
+      "engine/src/ScriptTerrain.cpp:1361"
      ],
      "stability": "stable",
      "errors": [
@@ -46585,7 +46592,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1238"
+      "engine/src/ScriptTerrain.cpp:1239"
      ],
      "stability": "stable",
      "errors": [
@@ -46631,7 +46638,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1379"
+      "engine/src/ScriptTerrain.cpp:1380"
      ],
      "stability": "stable",
      "example": "terrain.paint(Vec(5, 0, 8), 2.5, \"dirt\")",
@@ -46694,7 +46701,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1355"
+      "engine/src/ScriptTerrain.cpp:1356"
      ],
      "stability": "stable",
      "example": "terrain.raise(Vec(-25, 0, 30), 14, 10)",
@@ -46729,7 +46736,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1761"
+      "engine/src/ScriptTerrain.cpp:1762"
      ],
      "stability": "stable",
      "errors": [
@@ -46798,7 +46805,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1291"
+      "engine/src/ScriptTerrain.cpp:1292"
      ],
      "stability": "stable",
      "errors": [
@@ -46848,7 +46855,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1079"
+      "engine/src/ScriptTerrain.cpp:1080"
      ],
      "stability": "stable",
      "errors": [
@@ -47002,7 +47009,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1576"
+      "engine/src/ScriptTerrain.cpp:1577"
      ],
      "stability": "stable",
      "example": "local forest, n = terrain.scatter{model = models.load(\"SM_Env_Tree_Pine_01\"), density = 3, maxSlope = 25, solid = 0.25}",
@@ -47055,7 +47062,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1757"
+      "engine/src/ScriptTerrain.cpp:1758"
      ],
      "stability": "stable",
      "examples": [
@@ -47094,7 +47101,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1249"
+      "engine/src/ScriptTerrain.cpp:1250"
      ],
      "stability": "stable",
      "errors": [
@@ -47129,7 +47136,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1366"
+      "engine/src/ScriptTerrain.cpp:1367"
      ],
      "stability": "stable",
      "errors": [
@@ -47270,7 +47277,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1103"
+      "engine/src/ScriptTerrain.cpp:1104"
      ],
      "stability": "stable",
      "example": "terrain.stream{tile = 256, resolution = 129, seed = 4, height = 80, x = {-64, 63}, z = {-64, 63}, loadRadius = 300}",
@@ -47298,7 +47305,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1162"
+      "engine/src/ScriptTerrain.cpp:1163"
      ],
      "stability": "stable",
      "examples": [
@@ -47319,7 +47326,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1185"
+      "engine/src/ScriptTerrain.cpp:1186"
      ],
      "stability": "stable"
     },
@@ -47445,7 +47452,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1591"
+      "engine/src/ScriptTerrain.cpp:1592"
      ],
      "stability": "stable",
      "example": "local oak = terrain.tree{crownTop = 9, crownRadius = 3.5, seed = 4}; terrain.scatter{model = oak, density = 0.6, spacing = 5}"
@@ -47496,7 +47503,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1625"
+      "engine/src/ScriptTerrain.cpp:1626"
      ],
      "stability": "stable",
      "example": "local birch = terrain.treeKit{species = \"birch\", seed = 3}; terrain.scatter{model = birch, density = 0.4, spacing = 6}",
@@ -47528,7 +47535,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1738"
+      "engine/src/ScriptTerrain.cpp:1739"
      ],
      "stability": "stable",
      "errors": [
@@ -47554,7 +47561,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1527"
+      "engine/src/ScriptTerrain.cpp:1528"
      ],
      "stability": "stable"
     }
