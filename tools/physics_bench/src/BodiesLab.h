@@ -32,8 +32,9 @@ namespace khy_physics_bench {
 //                                   the arrow case alone slows to 0.1 itself)
 //   KHY_OPTION_LAB_BENCH=1         measure 1, 2, 4, 8 people (settle, idle,
 //                                   every hit, everything awake), write
-//                                   KHY_OPTION_LAB_CSV (default bodies-perf.csv)
-//                                   and quit
+//                                   KHY_OPTION_LAB_CSV (default bodies-perf.csv;
+//                                   a relative name is from the folder the
+//                                   program was started in) and quit
 //   KHY_OPTION_AWAKE=1             nothing sleeps (the parts sway)
 //   KHY_OPTION_LAB_CAMERA=0        walk among them instead of the lab camera
 //

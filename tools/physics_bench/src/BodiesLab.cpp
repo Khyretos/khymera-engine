@@ -19,8 +19,10 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <string>
+#include <system_error>
 #include <typeindex>
 
 namespace khy_physics_bench {
@@ -316,14 +318,21 @@ void BodiesLabModule::benchUpdate(float realDt) {
         setUp();
         return;
     }
-    // Done: the file, then quit.
+    // Done: the file, then quit. A relative KHY_OPTION_LAB_CSV is made absolute from the folder the program was started in
+    // (khy::anchorRelativePathSettings: it is in RuntimeFolder.cpp's list), because a build tree's program moves to bin/runtime
+    // before this runs; the default name lands in that runtime folder. The log says the whole path, or why there is no file.
+    std::error_code absError;
+    const std::filesystem::path csvPath = std::filesystem::absolute(std::filesystem::path(m_benchCsv), absError);
+    const std::string csvShown = absError ? m_benchCsv : csvPath.string();
     std::ofstream csv(m_benchCsv);
     csv << "bodies,phase,frame_ms,frame_max_ms,femfx_step_ms,lab_ms,gpu_ms,tets,awake_tets_peak,shield_chips,sword_bend_max_m,arrow_entry_ms,arrow_exit_ms\n";
     for (const BenchRow& r : m_benchRows)
         csv << r.bodies << ',' << r.phase << ',' << r.perf.frameMs << ',' << r.frameMax << ',' << r.perf.physicsMs << ',' << r.perf.labMs << ','
             << r.perf.gpuMs << ',' << r.perf.tets << ',' << r.perf.awakeTets << ',' << r.chips << ',' << r.bend << ',' << r.arrowEntry << ','
             << r.arrowExit << '\n';
-    khy::log::get(name())->info("bench written to {}", m_benchCsv);
+    csv.flush();
+    if (csv) khy::log::get(name())->info("bench written to {}", csvShown);
+    else khy::log::get(name())->warn("bench not written: {} cannot be opened (the rows are the 'bench N people' lines above)", csvShown);
     m_bench = false;
     m_app->window().requestClose();
 }

@@ -874,13 +874,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (42)
+### testing (43)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A video never goes out with stand-in poses or missing assets](testing/no-stand-in-poses-in-videos.md) | direction | 46c | Before any capture goes to Kees, read the run log for stand-in or missing-asset warnings and re-record if there are any. |
 | [Before/after speed videos show the fps counter on both sides](testing/speed-videos-show-fps.md) | direction | rule, 15k | A video for a speed-only change shows the fps counter on screen in both the before and the after clip. |
 | [Visual work is done only after Kees's look-OK; motion needs a video](testing/visual-work-needs-kees-look.md) | direction | rule | Anything visual waits for Kees's look-OK; anything that moves needs a real-GPU video from soucouyant. All proof goes under the showcase folder with its exact full path. |
+| [A bench file name is from where you started](testing/a-bench-file-name-is-from-where-you-started.md) | fix | 182 | KHY_OPTION_LAB_CSV=perf.csv wrote no file where soucouyant's row 182 run was started (Linux, 20392d736), while Windows wrote one. |
 | [A UI check reads a setting where the UI list carries it, not from a field it cannot see](testing/a-check-reads-a-value-where-the-ui-list-carries-it.md) | fix | G901 | The G901 uitest said FAILED (the Move step field does not read 2.50) while its own picture showed 2.50 after one click on 2.5 m. |
 | [Row 178's mist tour filmed black: the rule book's rooms are dark until lit](testing/a-dark-level-proof-lights-it-first.md) | fix | 178 | BUILD on 322e12fe7: the AIR_SHOW room tour (LAYOUT=gen) logged every room's mist right, but all 18 lights were off and every frame was black. |
 | [A test of the model loader parses the file itself, never the model cache](testing/a-loader-test-reads-no-model-cache.md) | fix | rule | ModelAsset.NoAnimationsLoadsTheSameMeshAndSkeleton failed on the PC with n76: boundsMin one float step apart between the load with clips and the one without; the cloud passed. |

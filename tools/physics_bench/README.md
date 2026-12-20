@@ -189,7 +189,7 @@ grip) and a bow shoots from the front.
 ./khy demo physics                                   # then Tab to "Bodies lab", F
 KHY_OPTION_LAB=bodies ./khy demo physics             # start in the lab
 KHY_OPTION_LAB=bodies KHY_OPTION_CASE=all KHY_OPTION_BODIES=4 ./khy demo physics
-KHY_OPTION_LAB_BENCH=1 KHY_OPTION_LAB_CSV=perf.csv ./khy demo physics   # 1/2/4/8 people, writes the csv, quits
+KHY_OPTION_LAB_BENCH=1 KHY_OPTION_LAB_CSV=perf.csv ./khy demo physics   # 1/2/4/8 people, writes the csv (from where you started it; the log's 'bench written to' says where), quits
 ```
 
 | Key | Controller | Case |

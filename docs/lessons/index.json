@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 42
+   "count": 43
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 756,
+ "count": 757,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -708,7 +708,8 @@
    "performance/half-the-cores-starves-a-four-core-pc",
    "performance/soft-bodies-wake-only-where-hit",
    "physics/a-held-blade-follows-its-hand",
-   "physics/a-kinematic-hand-is-not-infinitely-strong"
+   "physics/a-kinematic-hand-is-not-infinitely-strong",
+   "testing/a-bench-file-name-is-from-where-you-started"
   ],
   "182c": [
    "camera/a-lab-films-its-subject-not-the-player",
@@ -22438,6 +22439,30 @@
    "proof": [],
    "path": "sound/the-ears-follow-the-camera-the-player-sees.md",
    "words": 120
+  },
+  {
+   "id": "testing/a-bench-file-name-is-from-where-you-started",
+   "title": "A bench file name is from where you started",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "182"
+   ],
+   "tags": [
+    "bench",
+    "paths",
+    "runtime-folder",
+    "linux"
+   ],
+   "what": "KHY_OPTION_LAB_CSV=perf.csv wrote no file where soucouyant's row 182 run was started (Linux, 20392d736), while Windows wrote one.",
+   "why": "A build tree's program moves to bin/runtime before the lab runs (enterRuntimeDirectory, when the start folder has no compiled shaders), so a relative name lands there. Only settings in RuntimeFolder.cpp's kPathSettings list are made absolute from the start folder first, and KHY_OPTION_LAB_CSV and KHY_THEORY_BENCH_FILE were not in it. The lab also said 'bench written' without checking the file opened.",
+   "how": "Both settings are in kPathSettings now. The lab logs the whole path it wrote, or a warning that it could not open the file.",
+   "purpose": "A bench run writes its file where the person who started it looks for it, on every system.",
+   "proof": [],
+   "path": "testing/a-bench-file-name-is-from-where-you-started.md",
+   "words": 34
   },
   {
    "id": "testing/a-check-reads-a-value-where-the-ui-list-carries-it",

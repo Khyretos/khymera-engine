@@ -120,6 +120,7 @@ constexpr PathSetting kPathSettings[] = {
     { "KHY_LIFE_STATS", SettingPath::Whole },       { "KHY_LOCALES_DIR", SettingPath::Whole },
     { "KHY_LOD_DUMP", SettingPath::AfterFrameColon }, { "KHY_LOG_FILE", SettingPath::Whole },
     { "KHY_MIXAMO_DIR", SettingPath::Whole },       { "KHY_MODEL_CACHE", SettingPath::UnlessSwitch },
+    { "KHY_OPTION_LAB_CSV", SettingPath::Whole },   { "KHY_THEORY_BENCH_FILE", SettingPath::Whole },
     { "KHY_PIPELINE_CACHE", SettingPath::UnlessSwitch }, { "KHY_PROFILE", SettingPath::CaptureSuffix },
     { "KHY_PROJECT_DIR", SettingPath::Whole },     { "KHY_REPO", SettingPath::Whole },
     { "KHY_REPLAY", SettingPath::Whole },           { "KHY_REPLAY_SAVE", SettingPath::Whole },
