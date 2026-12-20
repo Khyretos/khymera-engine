@@ -77,3 +77,27 @@ TEST(ServerKit, TheDirectoryHostIsASetting) {
     EXPECT_TRUE(errors.empty()) << errors.front();
     EXPECT_NE(ServerConfig::usage().find("--directory-host"), std::string::npos);
 }
+
+// Live test 20 Dec: inside the kit the server reaches the relay by its service name, players by the public name;
+// the join codes must end in the public one (relayName), and relayName alone is a mistake.
+TEST(ServerKit, JoinCodesEndInTheRelaysPublicName) {
+    std::vector<std::string> errors;
+    ServerConfig file;
+    EXPECT_TRUE(file.loadJson(R"({"roles":["players"],"relay":"relay:27970","relayName":"play.example.org"})", errors));
+    EXPECT_EQ(file.relayName, "play.example.org");
+    EXPECT_TRUE(file.validate(errors));
+    EXPECT_NE(file.describe().find("@play.example.org"), std::string::npos);
+    ServerConfig env;
+    std::map<std::string, std::string> vars{ { "KHY_SERVER_RELAY", "relay" }, { "KHY_SERVER_RELAY_NAME", "env.example.org:28000" } };
+    EXPECT_TRUE(env.applyEnv([&](const char* k) -> const char* { auto it = vars.find(k); return it == vars.end() ? nullptr : it->second.c_str(); }, errors));
+    EXPECT_EQ(env.relayName, "env.example.org:28000");
+    ServerConfig flag;
+    EXPECT_TRUE(flag.applyArgs({ "--relay", "relay", "--relay-name", "flag.example.org" }, errors));
+    EXPECT_EQ(flag.relayName, "flag.example.org");
+    EXPECT_TRUE(errors.empty()) << errors.front();
+    EXPECT_NE(ServerConfig::usage().find("--relay-name"), std::string::npos);
+    ServerConfig alone;
+    std::vector<std::string> aloneErrors;
+    EXPECT_TRUE(alone.loadJson(R"({"roles":["players"],"relayName":"play.example.org"})", aloneErrors));
+    EXPECT_FALSE(alone.validate(aloneErrors));
+}

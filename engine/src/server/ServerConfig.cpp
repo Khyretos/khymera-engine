@@ -189,6 +189,7 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
     num("directoryPort", directoryPort, 1, 65535);
     str("directoryHost", directoryHost);
     str("relay", relay);
+    str("relayName", relayName);
     str("leaderboardServer", leaderboardServer);
     str("serviceKey", serviceKey);
     num("relayPort", relayPort, 1, 65535);
@@ -235,7 +236,7 @@ bool ServerConfig::loadJson(const std::string& text, std::vector<std::string>& e
     }
     static const std::vector<std::string> keys{ "verify", "crashes", "name", "game", "port", "maxPlayers", "password", "motd", "roles", "scene", "saveDir",
                                                 "directories", "directoryPort", "directoryHost", "tickRate", "public", "clientScores", "fogOfWar", "storage", "browsers",
-                                                "scripts", "relay", "relayPort", "relaySlots", "backups", "backupMinutes", "worldSave",
+                                                "scripts", "relay", "relayName", "relayPort", "relaySlots", "backups", "backupMinutes", "worldSave",
                                                 "returnPlayers", "leaderboardServer", "serviceKey", "interestRadius", "playerDeltas" };
     for (auto it = j.begin(); it != j.end(); ++it)
         if (std::find(keys.begin(), keys.end(), it.key()) == keys.end())
@@ -278,6 +279,7 @@ bool ServerConfig::applyEnv(const std::function<const char*(const char*)>& geten
     if (const char* v = get("KHY_SERVER_SCENE")) scene = v;
     if (const char* v = get("KHY_SERVER_SCRIPTS")) scripts = v;
     if (const char* v = get("KHY_SERVER_RELAY")) relay = v;
+    if (const char* v = get("KHY_SERVER_RELAY_NAME")) relayName = v;
     if (const char* v = get("KHY_SERVER_DIRECTORY_HOST")) directoryHost = v;
     if (const char* v = get("KHY_SERVER_LEADERBOARD_SERVER")) leaderboardServer = v;
     if (const char* v = get("KHY_SERVER_SERVICE_KEY")) serviceKey = v;
@@ -347,6 +349,7 @@ bool ServerConfig::applyArgs(const std::vector<std::string>& args, std::vector<s
         else if (a == "--scene") { if (value(v)) scene = v; }
         else if (a == "--scripts") { if (value(v)) scripts = v; }
         else if (a == "--relay") { if (value(v)) relay = v; }
+        else if (a == "--relay-name") { if (value(v)) relayName = v; }
         else if (a == "--directory-host") { if (value(v)) directoryHost = v; }
         else if (a == "--leaderboard-server") { if (value(v)) leaderboardServer = v; }
         else if (a == "--relay-slots") {
@@ -425,6 +428,13 @@ bool ServerConfig::validate(std::vector<std::string>& errors) const {
         if (!game_) errors.push_back("relay: only a server players join gets a join code (add the players role)");
         if (relay.find(':') != std::string::npos && !splitHostPort(relay, h, p)) errors.push_back("relay: '" + relay + "' isn't host or host:port");
     }
+    if (!relayName.empty()) {
+        std::string h;
+        uint16_t p = 0;
+        if (relay.empty()) errors.push_back("relayName: names the relay join codes end in, but no relay is set");
+        if (relayName.find(':') != std::string::npos && !splitHostPort(relayName, h, p))
+            errors.push_back("relayName: '" + relayName + "' isn't host or host:port");
+    }
     if (hasRole("scripts") && scripts.empty()) errors.push_back("scripts: the scripts role needs a folder (default scripts)");
     if (isPublic && directories.empty()) errors.push_back("public: true, but no directories to register with");
     for (const std::string& d : directories) {
@@ -478,7 +488,7 @@ std::string ServerConfig::describe() const {
     if (hasRole("relay"))
         out += "\n  relay on UDP port " + std::to_string(relayPort) + " (players relayed on " + std::to_string(relayPort + 1) + "-" +
                std::to_string(relayPort + relaySlots) + ")";
-    if (!relay.empty()) out += "\n  join code from relay " + relay;
+    if (!relay.empty()) out += "\n  join code from relay " + relay + (relayName.empty() ? "" : " (codes end in @" + relayName + ")");
     if (isPublic) out += "\n  public, listed on: " + d;
     if (hasRole("crashes"))
         out += "\n  crash reports: kept in " + saveDir + "/crashes, " + std::to_string(crashes.maxFileKB) + " KB a file, " + std::to_string(crashes.maxTotalMB) +
@@ -511,6 +521,7 @@ std::string ServerConfig::usage() {
            "  --directory-host NAME directory role: this machine's public name, for servers on its own network\n"
            "  --client-scores       leaderboard: players may send their own scores\n"
            "  --relay HOST[:PORT]   get a join code from this relay: players join without port forwarding\n"
+           "  --relay-name HOST[:PORT] the relay as players reach it, when this server reaches it by another name\n"
            "  --relay-port N        UDP port of this server's relay role (default 27970)\n"
            "  --relay-slots N       relay role: players relayed at once, one UDP port each above it (default 64)\n"
            "  --fog-of-war          physics: send each player only who they could see or hear\n"

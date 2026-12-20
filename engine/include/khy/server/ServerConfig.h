@@ -29,6 +29,8 @@ struct ServerConfig {
     uint16_t directoryPort = 27950;    // UDP, when this server has the directory role
     std::string directoryHost;         // directory role: this machine's public name, for servers on its own network (row 83)
     std::string relay;                 // "host[:port]" of a relay: players join by code, no port forwarding
+    std::string relayName;             // "host[:port]" join codes end in, when players reach the relay by another name than
+                                       // this server does (the kit: relay:27970 inside, play.example.org outside); "" = relay
     uint16_t relayPort = 27970;        // UDP, when this server has the relay role
     uint16_t relaySlots = 64;          // relay role: players relayed at once, each on a port above relayPort
     uint16_t tickRate = 60;            // server updates per second

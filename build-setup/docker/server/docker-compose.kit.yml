@@ -11,6 +11,17 @@
 # Ports to open: 27960 UDP+TCP (the game), 27950 UDP+TCP (the list), 27970-28034 UDP and 27970 TCP (the relay).
 # Everything each one keeps is in ./kit/<server|directory|relay>. Several machines: tools/khy_fleet.
 services:
+  # Docker makes a missing ./kit/<role> folder as root, and the image runs as its own user: first the three
+  # folders, owned by that user, so the server list, the relay and the server can save (row 83 live test).
+  kit-folders:
+    image: ${KHY_KIT_IMAGE:-khy-server}
+    container_name: khy-kit-folders
+    build: { context: ../../.., dockerfile: build-setup/docker/server/Dockerfile }
+    user: root
+    entrypoint: [ "sh", "-c", "mkdir -p /kit/server /kit/directory /kit/relay && chown khy:khy /kit/server /kit/directory /kit/relay" ]
+    volumes: [ "./kit:/kit" ]
+    restart: "no"
+
   server:
     image: ${KHY_KIT_IMAGE:-khy-server}
     container_name: khy-kit-server
@@ -24,8 +35,12 @@ services:
       KHY_SERVER_ROLES: ${KHY_KIT_ROLES:-players,leaderboard}
       KHY_SERVER_PUBLIC: "true"
       KHY_SERVER_DIRECTORIES: "directory:27950"          # the directory next door, by its service name
-      KHY_SERVER_RELAY: ${KHY_KIT_HOST:?set KHY_KIT_HOST in .env}  # join codes: CODE@<this host>
-    depends_on: [ directory, relay ]
+      KHY_SERVER_RELAY: "relay:27970"                    # asked by its service name: the public name has no way back in here
+      KHY_SERVER_RELAY_NAME: ${KHY_KIT_HOST:?set KHY_KIT_HOST in .env}  # join codes: CODE@<this host>, as players reach it
+    depends_on:
+      kit-folders: { condition: service_completed_successfully }
+      directory: { condition: service_started }
+      relay: { condition: service_started }
     stdin_open: true   # the console: docker attach khy-kit-server (Ctrl+P Ctrl+Q leaves)
     tty: true
     restart: unless-stopped
@@ -40,6 +55,7 @@ services:
       KHY_SERVER_NAME: ${KHY_KIT_LIST_NAME:-My server list}
       KHY_SERVER_ROLES: "directory"
       KHY_SERVER_DIRECTORY_HOST: ${KHY_KIT_HOST:?set KHY_KIT_HOST in .env}
+    depends_on: { kit-folders: { condition: service_completed_successfully } }
     restart: unless-stopped
 
   relay:
@@ -50,4 +66,5 @@ services:
     environment:
       KHY_SERVER_NAME: ${KHY_KIT_RELAY_NAME:-My relay}
       KHY_SERVER_ROLES: "relay"
+    depends_on: { kit-folders: { condition: service_completed_successfully } }
     restart: unless-stopped

@@ -334,6 +334,7 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
         }
         m_relayHost = std::make_unique<net::RelayHost>(*m_raw);
         m_relayHost->log = [this](const std::string& s) { info(s); };
+        m_relayHost->publicName = m_config.relayName; // row 83 kit: codes end in the public name, asked by the service name
         // The code from last time, so the one players saved keeps working.
         // relay.json, or relay.yml if that's what the admin keeps (khy/DataFile.h)
         const std::string path = datafile::saveTarget(std::filesystem::path(m_config.saveDir) / "relay.json").string();

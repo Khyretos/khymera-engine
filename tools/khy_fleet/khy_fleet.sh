@@ -65,9 +65,16 @@ compose_for() {
     kit) cat "$compose_dir/docker-compose.kit.yml" ;;
     server) cat <<YML
 services:
+  folders: # ./data owned by the image's user (Docker would make it as root, and nothing could save)
+    image: \${KHY_KIT_IMAGE:-khy-server}
+    user: root
+    entrypoint: [ "sh", "-c", "chown khy:khy /d" ]
+    volumes: [ "./data:/d" ]
+    restart: "no"
   server:
     image: \${KHY_KIT_IMAGE:-khy-server}
     container_name: khy-fleet-server
+    depends_on: { folders: { condition: service_completed_successfully } }
     ports: [ "27960:27960/udp", "27960:27960/tcp" ]
     volumes: [ "./data:/data" ]
     environment:
@@ -86,9 +93,16 @@ YML
     ;;
     directory) cat <<YML
 services:
+  folders: # ./data owned by the image's user (Docker would make it as root, and nothing could save)
+    image: \${KHY_KIT_IMAGE:-khy-server}
+    user: root
+    entrypoint: [ "sh", "-c", "chown khy:khy /d" ]
+    volumes: [ "./data:/d" ]
+    restart: "no"
   directory:
     image: \${KHY_KIT_IMAGE:-khy-server}
     container_name: khy-fleet-directory
+    depends_on: { folders: { condition: service_completed_successfully } }
     ports: [ "27950:27950/udp", "27950:27950/tcp" ]
     volumes: [ "./data:/data" ]
     environment:
@@ -100,9 +114,16 @@ YML
     ;;
     relay) cat <<YML
 services:
+  folders: # ./data owned by the image's user (Docker would make it as root, and nothing could save)
+    image: \${KHY_KIT_IMAGE:-khy-server}
+    user: root
+    entrypoint: [ "sh", "-c", "chown khy:khy /d" ]
+    volumes: [ "./data:/d" ]
+    restart: "no"
   relay:
     image: \${KHY_KIT_IMAGE:-khy-server}
     container_name: khy-fleet-relay
+    depends_on: { folders: { condition: service_completed_successfully } }
     ports: [ "27970-28034:27970-28034/udp", "27970:27970/tcp" ]
     volumes: [ "./data:/data" ]
     environment:

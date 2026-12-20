@@ -494,7 +494,8 @@ void RelayHost::onDatagram(const std::string& host, uint16_t port, const std::ve
 std::string RelayHost::joinText() const {
     if (!m_confirmed) return {};
     std::string s = formatJoinCode(m_code);
-    if (!m_relays.empty())
+    if (!publicName.empty()) s += "@" + publicName;
+    else if (!m_relays.empty())
         s += "@" + m_relays.front().name + (m_relays.front().port == kDefaultRelayPort ? "" : ":" + std::to_string(m_relays.front().port));
     return s;
 }

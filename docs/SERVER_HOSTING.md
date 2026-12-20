@@ -298,6 +298,7 @@ relays you (or your community) run.
 | Setting | Variable | Flag | Meaning |
 |---|---|---|---|
 | `relay` | `KHY_SERVER_RELAY` | `--relay HOST[:PORT]` | get a join code from this relay |
+| `relayName` | `KHY_SERVER_RELAY_NAME` | `--relay-name HOST[:PORT]` | the relay as players reach it, when this server reaches it by another name: join codes end in it |
 | `relayPort` | `KHY_SERVER_RELAY_PORT` | `--relay-port N` | the relay role's port (27970) |
 | `relaySlots` | `KHY_SERVER_RELAY_SLOTS` | `--relay-slots N` | players relayed at once, one UDP port each above `relayPort` (64) |
 
@@ -575,8 +576,11 @@ The server registers with the directory next to it and gets its join code from t
 lists a server where its packets come from, so one on its own machine would be listed at a Docker address
 nobody else can reach: the kit's directory has `directoryHost` (`KHY_SERVER_DIRECTORY_HOST`,
 `--directory-host`) set to `KHY_KIT_HOST`, and lists servers from private and loopback addresses (its own
-network) at that name. Servers from anywhere else are still listed only where they come from. Open 27960
-UDP+TCP, 27950 UDP+TCP and 27970-28034 UDP plus 27970 TCP.
+network) at that name. Servers from anywhere else are still listed only where they come from. The same goes
+for the relay: the server asks it by its service name (`relay:27970`; the public name has no way back into the
+compose network) and its codes end in `KHY_KIT_HOST` (`relayName`). A first `kit-folders` step makes
+`./kit/server`, `./kit/directory` and `./kit/relay` owned by the image's user, so all three can save (Docker
+would make them as root). Open 27960 UDP+TCP, 27950 UDP+TCP and 27970-28034 UDP plus 27970 TCP.
 
 **Many machines** (own hardware or any cloud VM with Docker and an ssh login): `tools/khy_fleet/khy_fleet.sh`
 and a fleet file (`tools/khy_fleet/fleet.txt`, git ignores it; see `fleet.example.txt`). One line per machine:

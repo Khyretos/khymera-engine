@@ -265,6 +265,9 @@ public:
     const std::string& code() const { return m_code; } // once registered()
     // What players type: "K7M-Q2P" plus "@relay" when it isn't the only relay they'd know.
     std::string joinText() const;
+    // "host[:port]" players reach the first relay at, when this server reaches it by another name (a service name
+    // inside a compose network, row 83's kit); "" = the name start() was given. Only joinText() uses it.
+    std::string publicName;
     // The code and secret to keep for next time (Saved for start()).
     Saved saved() const { return { m_code, m_secret }; }
     // A relayed player's real address (bans, logs), by where their
