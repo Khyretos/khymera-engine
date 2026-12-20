@@ -19,6 +19,15 @@ local HOW = {
   morning_star  = "hold {fire} whirl, let go to strike",
   drone         = "{fire} launch the crate drone",
 }
+-- Kees 20 Dec 12:24 (phone): "the tip is behind the map ... have it start above the crates ... it should just appear
+-- when starting the game or something, not continuously, because that's very annoying": upright on a phone the line
+-- sits just over the crate count (right of the buddy cards), and it shows SHOW_S seconds each time a new item comes into
+-- your hand (Inspector > Game settings > Item hints; 0 = always, as before).
+local HK = tune.table("itemHints", {
+  SHOW_S = 6, -- s the line stays after a new item comes into your hand (0: all the time)
+  PHONE_GAP_DP = 6, -- dp between the crate count's top and the line's bottom (a phone held upright)
+  PHONE_LEFT = 27, -- % of the screen's width the line starts at, upright (right of the buddy cards' column)
+}, "Item hints")
 local ALWAYS = "{cb_swap} swap (weapon or tool)   {cb_stow} put away   {cb_drop} drop"
 local ALWAYS_PAD = "{cb_item_prev} {cb_item_next} fist, tool, weapon   {cb_drop} drop" -- (pad: LB / RB step through them, Y drops, Kees 2026-12-09)
 
@@ -34,6 +43,11 @@ local doc = ui.open([[
   /* Phone: the stick and the buttons fill the bottom, so the bar goes up right under the base scores (they sit at the
      top since the FPS box went to the corner, Kees 2026-12-08: the middle free), as wide as the screen allows, wraps. */
   body.touch #bar { bottom: auto; top: 15%; left: 4%; margin-left: 0; width: 92%; box-sizing: border-box; font-size: 14dp; padding: 5dp 10dp; }
+  /* upright (Kees 20 Dec: "behind the map"): over the crate count, left aligned, right of the buddy cards; how far
+     up (margin-bottom) comes from hud.lua's phoneMap (the crates' top) in Think */
+  @media (orientation: portrait) {
+    body.touch #bar { top: auto; bottom: 0; left: ]] .. math.floor(HK.PHONE_LEFT) .. [[%; width: ]] .. (96 - math.floor(HK.PHONE_LEFT)) .. [[%; text-align: left; }
+  }
   @media (orientation: landscape) {
     body.touch #bar { top: 12dp; left: 20%; width: 60%; }
   }
@@ -49,6 +63,8 @@ setStyle(style)
 local function prompts(text) return input.promptText and input.promptText(text) or text end
 
 local shown, lastText = false, nil
+local inHand, inHandSince = nil, 0 -- the item last taken in hand and when (SHOW_S)
+local phoneAt -- the upright phone place last set
 local placedAt -- the view the line was last placed in
 hook.Add("Think", "cb.item_hints", function()
   local cb = shared.cb
@@ -56,6 +72,10 @@ hook.Add("Think", "cb.item_hints", function()
   local want = h and not h.stowed and not cb.over and not cb.inSetup and HOW[h.key] ~= nil
   -- the buttons sit on the item bar's edges instead (hud.lua, tune hud.cornerHints); a phone keeps this line
   if want and style ~= "touch" and tune.get("hud.cornerHints") ~= false then want = false end
+  -- only for a while after a new item comes into the hand (Kees 20 Dec: "not continuously")
+  local key = h and not h.stowed and h.key or nil
+  if key ~= inHand then inHand, inHandSince = key, khy.time() end
+  if want and HK.SHOW_S > 0 and khy.time() - inHandSince > HK.SHOW_S then want = false end
   if want then
     local label = (cb.data and cb.data.items and cb.data.items[h.key] and cb.data.items[h.key].label) or h.key
     local mag = cb.magOf and cb.magOf(h)
@@ -66,6 +86,19 @@ hook.Add("Think", "cb.item_hints", function()
       ui.text(doc, "name", label .. count .. ":")
       ui.rml(doc, "keys", prompts(HOW[h.key]))
       ui.rml(doc, "more", prompts(style == "keyboard" and ALWAYS or style == "touch" and "" or ALWAYS_PAD))
+    end
+  end
+  -- upright on a phone: the line's bottom just over the crate count (hud.lua phoneMap: the cards' bottom is the crates'
+  -- top plus its gap), from PHONE_LEFT % across
+  if want and style == "touch" and cb.phoneMap then
+    local pm = cb.phoneMap()
+    -- (margin-bottom only counts upright, where the sheet sets bottom 0; on its side the line keeps its top place)
+    local at = pm and pm.cardsBottom and string.format("%.1fdp", pm.cardsBottom - 14 + HK.PHONE_GAP_DP) or "none"
+    if at ~= phoneAt then
+      phoneAt, placedAt = at, nil
+      if at ~= "none" then ui.property(doc, "bar", "margin-bottom", at) end
+      print("item_hints: upright on a phone, the line's bottom " .. at .. " up (the crate count's top + "
+        .. HK.PHONE_GAP_DP .. " dp), from " .. math.floor(HK.PHONE_LEFT) .. "% across; each new item shows it " .. HK.SHOW_S .. " s")
     end
   end
   if want ~= shown then
@@ -80,7 +113,7 @@ hook.Add("Think", "cb.item_hints", function()
     if split then x, y, w, h = cb.view(1) end
     local box = string.format("%.4f %.4f %.4f %.4f", x, y, w, h)
     if box ~= placedAt then
-      placedAt = box
+      placedAt, phoneAt = box, nil
       ui.property(doc, "bar", "left", string.format("%.2f%%", (x + w / 2) * 100))
       ui.property(doc, "bar", "bottom", string.format("%.2f%%", (1 - y - h) * 100))
       ui.property(doc, "bar", "margin-bottom", "118dp")
