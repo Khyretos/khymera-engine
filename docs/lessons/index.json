@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 213
+   "count": 216
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 735,
+ "count": 738,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -139,7 +139,8 @@
    "testing/a-release-build-checks-citations-too"
   ],
   "62": [
-   "editor/a-shortcut-the-menu-shows-is-bound"
+   "editor/a-shortcut-the-menu-shows-is-bound",
+   "editor/khy-editor-code-paths-are-the-games"
   ],
   "87": [
    "editor/a-baked-lightmap-is-kept-with-its-scene-by-copy-ids"
@@ -1540,6 +1541,9 @@
    "editor/a-breakables-row-moves-into-the-scene-too",
    "editor/breakables-move-into-the-scene-as-wreck-files"
   ],
+  "G912": [
+   "editor/scroll-bars-flush-and-dividers-under-them"
+  ],
   "G913": [
    "process/an-isolation-rule-a-test-checks-gets-a-static-copy"
   ],
@@ -1579,6 +1583,9 @@
   "G926": [
    "editor/a-struct-given-a-new-field-needs-it-in-every-brace-init",
    "editor/the-assets-list-shows-size-and-pivot"
+  ],
+  "G927": [
+   "editor/a-tiny-window-is-never-laid-out-or-saved"
   ],
   "G930": [
    "editor/colliders-and-invisible-walls-show-name-and-resize"
@@ -9852,6 +9859,38 @@
    "words": 7
   },
   {
+   "id": "editor/a-tiny-window-is-never-laid-out-or-saved",
+   "title": "A window squeezed for a moment is never laid out for, measured or saved",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G927"
+   ],
+   "tags": [
+    "editor",
+    "layout",
+    "docking",
+    "prefs",
+    "logs"
+   ],
+   "what": "After a ring drag and typing into Rotation, every panel vanished; the live problems said \"at 32 x 36 the default layout leaves a panel too small to read\" in a 1920 x 1080 window. F2 did not help, and the next start opened with no Inspector or Assistant to be seen.",
+   "why": "Shadow-desktop G927 run on c53eef97d, 20 Dec (SEEN); its layout.ini and prefs.json kept.",
+   "how": "The panels' dock space was 32 x 36 for a moment (the window squeezed). fitPanelsToWindow fitted it: too narrow for two sides, the default layout was laid afresh with the Inspector and Assistant as tabs behind the scene tree, the shares came out of 12 px panels (0.375) and both files were saved. Back at full size the tabbed layout was taken as the person's own. Now a room under kLayoutMinWidthFonts x kLayoutMinHeightFonts (editor::tooSmallToLayOut) is not fitted or measured and DebugUi::holdLayoutSave keeps ImGui from writing the layout file until it is back; the first fit of a run lays out afresh when a wide window has the Inspector tabbed behind the scene tree or the scene view squeezed under a tenth. A project opened from the launcher now keeps the last run's log as logs/editor-run-previous.log (the restart had replaced the broken run's log), and the launcher's log names the new one.",
+   "purpose": "No moment of a strange window size can take the panels away, and the evidence of one is kept.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorModule.cpp",
+    "engine/src/EditorShell.cpp",
+    "engine/src/backends/imgui/DebugUi.cpp",
+    "engine/src/ProjectList.cpp",
+    "tests/test_editor_shell.cpp"
+   ],
+   "path": "editor/a-tiny-window-is-never-laid-out-or-saved.md",
+   "words": 137
+  },
+  {
    "id": "editor/a-tools-carry-is-set-in-the-editor",
    "title": "A tool's carry at rest and where it hangs are set in the editor, not in a script",
    "area": "editor",
@@ -11674,6 +11713,32 @@
    "words": 12
   },
   {
+   "id": "editor/khy-editor-code-paths-are-the-games",
+   "title": "KHY_EDITOR_CODE takes paths in the game's folder",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "62"
+   ],
+   "tags": [
+    "editor",
+    "code-tab",
+    "start-hooks"
+   ],
+   "what": "KHY_EDITOR_CODE=scripts/game.lua, as the row 62 recipe writes it, did not open game.lua at start.",
+   "why": "Shadow-desktop proof of row 62 on c53eef97d, 20 Dec (SEEN).",
+   "how": "The path went to openCode as it was, read from the working folder: an editor the launcher starts runs in the program's own folder, so scripts/game.lua was not there. A relative path is now tried in the open game's folder first (ScriptModule::projectFolder, else currentProjectFolder), and as given when it is not there.",
+   "purpose": "A recipe's start hooks work the same however the editor was started.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorModule.cpp"
+   ],
+   "path": "editor/khy-editor-code-paths-are-the-games.md",
+   "words": 62
+  },
+  {
    "id": "editor/kit-pieces-snap-corner-to-corner",
    "title": "Kit pieces moved with the arrows snap corner to corner",
    "area": "editor",
@@ -13068,6 +13133,36 @@
    "related": [],
    "path": "editor/scene-view-marks-step-back-from-the-games-hud.md",
    "words": 81
+  },
+  {
+   "id": "editor/scroll-bars-flush-and-dividers-under-them",
+   "title": "Scroll bars sit flush on the panel's edge and dividers run under them",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G912"
+   ],
+   "tags": [
+    "editor",
+    "panel-style",
+    "scroll-bar",
+    "divider"
+   ],
+   "what": "Every panel's scroll bar grab sat 2 px off the panel's right border, the picked row's highlight stopped 3 px before the grab, and the Inspector's dividers and heading rule stopped at the scroll bar.",
+   "why": "Shadow-desktop proof of G912 on c53eef97d, 20 Dec (SEEN, measured in pixels).",
+   "how": "The bar itself was flush, but ImGui insets the grab inside it by ScrollbarPadding (3): 2 px of panel showed on the right and 3 px on the left. The theme now has ScrollbarSize 8 and ScrollbarPadding 0 (the grab fills its bar). gui::separator and ui::heading's rule take their room from gui::dividerRoom and their ends from edges::divider: from the inner left to the window's right edge, under a vertical scroll bar too, drawn with a clip that reaches past the bar.",
+   "purpose": "One panel style everywhere, as Kees asked: scroll bars in the corner, dividers across.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/backends/imgui/EditorUi.cpp",
+    "engine/src/backends/imgui/GuiImGui.cpp",
+    "engine/src/backends/imgui/ImGuiTypes.h",
+    "engine/src/backends/imgui/test_editor_ui.cpp"
+   ],
+   "path": "editor/scroll-bars-flush-and-dividers-under-them.md",
+   "words": 102
   },
   {
    "id": "editor/settled-bodies-are-not-overlaps",
