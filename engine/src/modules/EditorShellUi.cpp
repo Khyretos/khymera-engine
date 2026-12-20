@@ -3129,11 +3129,13 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         if (it.kind == Kind::Module || it.kind == Kind::Script || it.kind == Kind::Event) continue;
         // A row passes the filter by its name, its kind's, or its group's (editor usability log 19 Dec row 18: the
         // group "Street test" wasn't found by its own name): a group that matches lists all it holds.
-        if (!rowFilter.empty() && lowerCase(it.label).find(rowFilter) == std::string::npos && lowerCase(kindGroup(it.kind)).find(rowFilter) == std::string::npos) {
+        // Each word typed, in any order, as the Assets filter (G922): "sign road" finds SM_Prop_Sign_Road_01 (f6cf67b52 check).
+        const std::string kindName = kindGroup(it.kind);
+        if (!rowFilter.empty() && !matchesEveryWord(it.label + " " + kindName, rowFilter)) {
             std::string groupName;
             if (it.kind == Kind::Model && models) groupName = models->group(it.id);
             else if (it.kind == Kind::Light && groupScripts) groupName = groupScripts->lightGroup(int(it.id));
-            if (groupName.empty() || lowerCase(groupName).find(rowFilter) == std::string::npos) continue;
+            if (groupName.empty() || !matchesEveryWord(it.label + " " + kindName + " " + groupName, rowFilter)) continue;
         }
         const bool picked = selectable(it);
         std::string_view folder;
@@ -3196,7 +3198,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     m_rowOrder.swap(m_rowOrderNext); // last frame's rows, for Shift click
     m_rowOrderNext.clear();
     const std::string filter = lowerCase(m_filter);
-    auto matches = [&](const editor::TreeNode& n) { return filter.empty() || lowerCase(n.label).find(filter) != std::string::npos; };
+    auto matches = [&](const editor::TreeNode& n) { return filter.empty() || matchesEveryWord(n.label, filter); };
     // Each node's path ("/Game/Models/Crate.fbx"): the key it is opened and closed by.
     std::vector<int> parentOf(nodes.size(), -1);
     for (size_t i = 0; i < nodes.size(); ++i)

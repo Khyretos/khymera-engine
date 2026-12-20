@@ -669,4 +669,8 @@ TEST(EditorEdits, AFilterFindsEveryWordInAnyOrder) {
     EXPECT_FALSE(khy::matchesEveryWord(row, "road 02"));
     EXPECT_TRUE(khy::matchesEveryWord(row, ""));
     EXPECT_TRUE(khy::matchesEveryWord(row, "   "));
+    // The Scene tree's rows (name, kind group) match the same way (f6cf67b52 check: "sign road" found nothing there).
+    EXPECT_TRUE(khy::matchesEveryWord("SM_Prop_Sign_Road_01 #212 Models", "sign road"));
+    EXPECT_TRUE(khy::matchesEveryWord("SM_Prop_Sign_Road_01 #212 Models", "models sign"));
+    EXPECT_FALSE(khy::matchesEveryWord("SM_Prop_Sign_Road_01 #212 Models", "sign bush"));
 }
