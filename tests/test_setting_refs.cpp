@@ -84,3 +84,25 @@ TEST(SettingRefs, TheFirstPersonEyesHaveEveryFieldOnceWithThePrefix) {
     EXPECT_FLOAT_EQ(s.forward, 0.1f);
     EXPECT_FALSE(s.foldNeck);
 }
+
+// The kinds are strict both ways: a whole number takes no fraction, an on/off no number, a number takes a whole one; a ref that
+// points at nothing is never written and never set; an unknown name finds nothing.
+TEST(SettingRefs, EachKindTakesOnlyItsOwnValuesAndAnEmptyRefIsLeftOut) {
+    Thing t;
+    std::vector<khy::SettingRef> refs = refsOf(t);
+    EXPECT_EQ(khy::findSettingRef(refs, "group.count"), &refs[2]);
+    EXPECT_EQ(khy::findSettingRef(refs, "count"), nullptr) << "the prefix is part of the name";
+    khy::SettingRef empty;
+    empty.key = "nothing";
+    refs.push_back(empty);
+    std::string skipped;
+    ASSERT_TRUE(khy::settingRefsFromJson(R"({ "group.count": 2.5, "speed": 6, "nothing": 1 })", refs, &skipped));
+    EXPECT_EQ(t.count, 2) << "2.5 is no whole number";
+    EXPECT_FLOAT_EQ(t.speed, 6.0f) << "a whole number is a number";
+    EXPECT_EQ(skipped, "group.count, nothing");
+    const std::string file = khy::settingRefsToJson(refs);
+    EXPECT_EQ(file.find("nothing"), std::string::npos) << "a ref with no value is left out of the file";
+    EXPECT_EQ(khy::settingRefsToJson({}), "{}\n");
+    EXPECT_TRUE(khy::settingRefsFromJson("{}", refs)) << "an empty object sets nothing and is fine";
+    EXPECT_EQ(khy::mergeJsonObjects("[1]", R"({ "speed": 2 })"), "[1]") << "into is not an object: unchanged";
+}
