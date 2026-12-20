@@ -306,10 +306,18 @@ float gridStep(float heightAbove) {
 }
 
 glm::vec4 viewCubeBox(const glm::vec4& rect, const glm::vec2& size, float margin, int corner) {
-    const bool left = corner == 1 || corner == 3, bottom = corner == 2 || corner == 3;
-    const float x = left ? rect.x + margin : rect.x + rect.z - margin - size.x;
-    const float y = bottom ? rect.y + rect.w - margin - size.y : rect.y + margin;
-    return { x, y, size.x, size.y };
+    const float leftX = rect.x + margin, rightX = rect.x + rect.z - margin - size.x, midX = rect.x + (rect.z - size.x) * 0.5f;
+    const float topY = rect.y + margin, bottomY = rect.y + rect.w - margin - size.y, midY = rect.y + (rect.w - size.y) * 0.5f;
+    switch (corner) {
+    case 1: return { leftX, topY, size.x, size.y };
+    case 2: return { rightX, bottomY, size.x, size.y };
+    case 3: return { leftX, bottomY, size.x, size.y };
+    case 4: return { leftX, midY, size.x, size.y };   // the left edge's middle
+    case 5: return { midX, bottomY, size.x, size.y }; // the bottom edge's middle
+    case 6: return { rightX, midY, size.x, size.y };  // the right edge's middle
+    case 7: return { midX, topY, size.x, size.y };    // the top edge's middle
+    default: return { rightX, topY, size.x, size.y };
+    }
 }
 
 int viewCubeCorner(const glm::vec4& rect, const glm::vec2& size, float margin, const std::vector<glm::vec4>& hud, int keep) {
@@ -319,8 +327,8 @@ int viewCubeCorner(const glm::vec4& rect, const glm::vec2& size, float margin, c
             if (h.x < b.x + b.z && b.x < h.x + h.z && h.y < b.y + b.w && b.y < h.y + h.w) return false;
         return true;
     };
-    if (keep >= 0 && keep < 4 && clear(keep)) return keep;
-    for (int corner = 0; corner < 4; ++corner)
+    if (keep >= 0 && keep < kViewCubePlaces && clear(keep)) return keep;
+    for (int corner = 0; corner < kViewCubePlaces; ++corner)
         if (corner != keep && clear(corner)) return corner;
     return -1;
 }

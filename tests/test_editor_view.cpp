@@ -351,8 +351,18 @@ TEST(EditorView, TheViewCubeGoesToACornerTheGamesHudLeavesClear) {
     EXPECT_FLOAT_EQ(bottomRight.y + bottomRight.w, 50.0f + 600.0f - 8.0f);
     // A corner it is in stays while it is clear, even when an earlier one clears up.
     EXPECT_EQ(viewCubeCorner(view, cube, 8.0f, {}, 3), 3);
-    // HUD in every corner: none.
-    const std::vector<glm::vec4> everywhere = { { 100.0f, 50.0f, 1000.0f, 170.0f }, { 100.0f, 480.0f, 1000.0f, 170.0f } };
+    // HUD in every corner and along the top and bottom: the left edge's middle (G704 on f6489df32, character_creator:
+    // no cube at all while the left and bottom middles were clear).
+    const std::vector<glm::vec4> everyCorner = { { 100.0f, 50.0f, 1000.0f, 170.0f }, { 100.0f, 480.0f, 1000.0f, 170.0f } };
+    EXPECT_EQ(viewCubeCorner(view, cube, 8.0f, everyCorner), 4);
+    const glm::vec4 leftMiddle = viewCubeBox(view, cube, 8.0f, 4);
+    EXPECT_FLOAT_EQ(leftMiddle.x, 108.0f);
+    EXPECT_FLOAT_EQ(leftMiddle.y, 50.0f + (600.0f - 150.0f) * 0.5f);
+    // character_creator's shape: buttons top left and bottom left, the panel down the right: the bottom edge's middle.
+    const std::vector<glm::vec4> creator = { { 100.0f, 50.0f, 300.0f, 300.0f }, { 100.0f, 400.0f, 300.0f, 250.0f }, { 800.0f, 50.0f, 300.0f, 600.0f } };
+    EXPECT_EQ(viewCubeCorner(view, cube, 8.0f, creator), 5);
+    // HUD everywhere: none.
+    const std::vector<glm::vec4> everywhere = { { 100.0f, 50.0f, 1000.0f, 600.0f } };
     EXPECT_EQ(viewCubeCorner(view, cube, 8.0f, everywhere), -1);
     // Touching edges is not covering: a bar that ends where the cube starts leaves it be.
     const std::vector<glm::vec4> beside = { { 100.0f, 50.0f, topRight.x - 100.0f, 200.0f } };
