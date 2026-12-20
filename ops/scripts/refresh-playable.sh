@@ -134,7 +134,35 @@ folder "$base/play-games/destruction_demo" "$bin/demos/destruction_demo" destruc
 # follow every install. It was a 9 Dec copy nothing refreshed, so both editors ran an old build and fixes looked lost. The
 # build's own khy script (tools/launcher/khy.sh) refuses to start a build that is not the newest head.
 if [ -d "$base/play-editor" ] && [ -f "$bin/editor/khy_editor" ]; then
-    $low rsync -a $keep --exclude=tests "$bin/" "$base/play-editor/"
+    # 20 Dec: tests/ came too (khy_tests). It was left out, so play-editor ran a 15 Dec khy_tests beside the new stamp.
+    $low rsync -a $keep "$bin/" "$base/play-editor/"
     echo "  $base/play-editor <- $bin ($(awk 'NR==1{print $1}' "$bin/build-stamp.txt"))"
 fi
+# 20 Dec stale-build guard: no program in the playable folders may be older than this build. play-editor is a plain copy of
+# the build, so each of its programs must be byte-equal to the build's (one the copy skipped, like the 15 Dec khy_tests left
+# beside the 20 Dec stamp, fails), and one the build no longer has is a leftover. The stripped game programs elsewhere
+# must carry the build's commit, which every engine program embeds (engine/include/khy/BuildCommit.h). Any STALE line
+# fails the install (exit 5). KHY_STALE_GUARD=off skips it.
+stale=0
+is_elf() { head -c 4 "$1" 2>/dev/null | LC_ALL=C command grep -aq $'^\x7fELF'; }
+programs() { find "$1" -maxdepth 3 -type f -perm -u+x ! -name '*.so*' ! -path '*/runtime/*' ! -path '*/lib/*' -print0; }
+if [ "${KHY_STALE_GUARD:-}" != off ]; then
+    if [ -d "$base/play-editor" ] && [ -f "$bin/editor/khy_editor" ]; then
+        while IFS= read -r -d '' f; do
+            is_elf "$f" || continue
+            r=${f#"$base/play-editor/"}
+            if [ ! -e "$bin/$r" ]; then echo "STALE: $f is not in the build (a leftover from $(date -r "$f" '+%d %b'))"; stale=$((stale + 1))
+            elif ! cmp -s "$f" "$bin/$r"; then echo "STALE: $f differs from the build's $r ($(date -r "$f" '+%d %b %H:%M'))"; stale=$((stale + 1)); fi
+        done < <(programs "$base/play-editor")
+    fi
+    for dir in "$base/play-destruction" "$base/play-games"/*; do
+        [ -d "$dir" ] || continue
+        while IFS= read -r -d '' f; do
+            is_elf "$f" || continue
+            LC_ALL=C command grep -aqF -- "$stamp" "$f" && continue
+            echo "STALE: $f does not carry build $stamp ($(date -r "$f" '+%d %b %H:%M'))"; stale=$((stale + 1))
+        done < <(programs "$dir")
+    done
+fi
+[ "$stale" = 0 ] || { echo "REFUSED: $stale program(s) in the playable folders are not this build's $stamp (see the STALE lines)"; exit 5; }
 echo DONE
