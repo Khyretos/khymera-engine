@@ -8,7 +8,10 @@
 -- KHY_OPTION_VEHFIT=1 runs it; KHY_OPTION_VEHFIT_LIST="a,b" picks the models (pack paths or .obj); a model that is not
 -- installed is skipped (logged). KHY_OPTION_VEHFIT_AT="x,y,z": where the player stands first (an open spot); without it
 -- open ground near the red base's field is found (G750, "VFITSPOT" line) and every vehicle goes there. Each vehicle takes STEP frames from frame START: spawn, sit at +30, views at +60, +75,
--- +90, +105, +120, +135 (shot on the last frame of each view: +74, +89, +104, +119, +134, +149), off and removed at +155.
+-- +90, +105, +120, +135 (shot 4 frames into each view: +64, +79, +94, +109, +124, +139), off and removed at +155.
+-- (G670 round 5, BUILD ad20ba057: shot on each view's LAST frame, every picture was the next view: this script counts
+-- Think calls, which start a few frames after the engine's frame 0 that KHY_SHOTS counts, so the shot came 1-5 frames
+-- late, past the view's end. Four frames in leaves room both ways and still gives the camera's cut a frame to land.)
 if khy.option("vehfit") ~= "1" then return end
 local START, STEP = 40, 165
 local list = {}
@@ -46,7 +49,7 @@ local views = { "front", "back", "left", "right", "top", "close" }
 local frame, cur, idx, base = 0, nil, 0, nil
 local shots = {}
 for i = 1, #list do
-  for k = 1, #views do shots[#shots + 1] = START + (i - 1) * STEP + 60 + k * 15 - 1 end
+  for k = 1, #views do shots[#shots + 1] = START + (i - 1) * STEP + 60 + (k - 1) * 15 + 4 end
 end
 print("VFITSHOTS " .. table.concat(shots, " "))
 print("VFITVIEWS " .. table.concat(views, " "))
@@ -210,7 +213,7 @@ hook.Add("Think", "vehfit", function()
     if not id then print("VFITSKIP " .. name .. " " .. tostring(why)); cur = nil; return end
     local label = e.label and (name .. " (" .. e.label .. ")") or name
     cur = { id = id, name = label, reach = reach }
-    for k = 1, #views do print(string.format("VFITSHOT %s | %s | %d", label, views[k], frame + 58 + k * 15 - 1)) end
+    for k = 1, #views do print(string.format("VFITSHOT %s | %s | %d", label, views[k], frame + 58 + (k - 1) * 15 + 4)) end
     local lookModel = e.look and models.load(e.look)
     if e.look and not lookModel then print("VFITLOOK " .. e.look .. " not installed: the bare body") end
     if lookModel then
@@ -242,6 +245,7 @@ hook.Add("Think", "vehfit", function()
     local k = math.floor((t - 60) / 15) + 1
     local s = vehicle.state(cur.id)
     if s then hold(views[k], s, cur.reach) end
+    if (t - 60) % 15 == 0 then print(string.format("VFITVIEW %s %s from script frame %d", cur.name, views[k], frame)) end
     -- the close view: the body (and a drawn-on look) 0.3 see-through, so the seated rider shows inside any cab
     local see = views[k] == "close" and 0.3 or 1
     if s and s.body and see ~= cur.see then
