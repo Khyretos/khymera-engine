@@ -229,6 +229,11 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     return true;
 }
 
+bool tooSmallToLayOut(float width, float height, float fontSize) {
+    const float fs = std::max(fontSize, 1.0f);
+    return width < fs * kLayoutMinWidthFonts || height < fs * kLayoutMinHeightFonts;
+}
+
 PanelFit fitPanels(float shareLeft, float shareRight, float shareBottom, float width, float height, float fontSize, bool hasLeft, bool hasRight,
                    bool wasTabbed) {
     PanelFit f;

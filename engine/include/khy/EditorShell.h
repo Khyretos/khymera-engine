@@ -113,6 +113,12 @@ struct PanelFit {
     float left = 0.0f, right = 0.0f, bottom = 0.0f;
     bool tabbed = false; // the inspector sits in the side bar's place, as a tab
 };
+// G927 (shadow desktop on c53eef97d): a dock space this small (a window squeezed or minimised for a moment: it read
+// 32 x 36) is no window to lay panels out for. The editor neither fits nor tabs the panels for it, nor takes their
+// shares from it, nor saves the layout; it fits them again once the window is back.
+inline constexpr float kLayoutMinWidthFonts = 30.0f, kLayoutMinHeightFonts = 20.0f;
+// Whether a dock space of width x height is smaller than kLayoutMinWidthFonts x kLayoutMinHeightFonts font sizes.
+bool tooSmallToLayOut(float width, float height, float fontSize);
 // Works out how to fit the panels in the window.
 PanelFit fitPanels(float shareLeft, float shareRight, float shareBottom, float width, float height, float fontSize, bool hasLeft, bool hasRight,
                    bool wasTabbed);

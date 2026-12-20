@@ -627,3 +627,12 @@ TEST(EditorShell, TheSweepMakesTheBottomPanelWhenAPanelWaitsForOne) {
     EXPECT_TRUE(makeBottomPanelNow(true, true, khy::editor::kPanelPutBacks - 1, 2));
     EXPECT_FALSE(makeBottomPanelNow(true, true, khy::editor::kPanelPutBacks, 2)); // something keeps removing it: let be
 }
+
+// G927 (shadow desktop on c53eef97d): the window read 32 x 36 for a moment and the panels were laid out (and saved) for it.
+TEST(EditorShell, ADockSpaceTooSmallIsNotLaidOut) {
+    EXPECT_TRUE(khy::editor::tooSmallToLayOut(32.0f, 36.0f, 16.0f));
+    EXPECT_TRUE(khy::editor::tooSmallToLayOut(1858.0f, 36.0f, 16.0f)); // one side is enough
+    EXPECT_FALSE(khy::editor::tooSmallToLayOut(1858.0f, 1009.0f, 16.0f));
+    EXPECT_FALSE(khy::editor::tooSmallToLayOut(1280.0f, 720.0f, 16.0f));
+    EXPECT_TRUE(khy::editor::tooSmallToLayOut(1280.0f, 720.0f, 48.0f)); // 300% text: 1440 x 960 at the least
+}

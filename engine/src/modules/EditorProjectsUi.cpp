@@ -159,7 +159,8 @@ void EditorModule::projectsPage() {
     auto launch = [&](const projects::Project& p, bool closeThis) {
         std::string error;
         if (projects::open(p, &error)) {
-            log::get(name())->info("opened {} ({}){}", p.name, p.program.string(), closeThis ? ", closing this editor" : "");
+            log::get(name())->info("opened {} ({}){}; its log: {}", p.name, p.program.string(), closeThis ? ", closing this editor" : "",
+                                   (p.dir / "logs" / "editor-run.log").string()); // G927: where the rest of the session is
             s.status = "Opened " + p.title + ".";
             s.started[p.dir.string()] = gui::time();
             if (closeThis && m_app) m_app->window().requestClose();

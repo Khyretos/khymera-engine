@@ -186,7 +186,8 @@ bool openProject(StartState& s, const projects::Project& shipped) {
         return false;
     }
     projects::addRecent(recentFile(), p.dir);
-    log::get("Editor")->info("opened {} ({})", p.dir.string(), p.program.string());
+    // Where the new window's log goes (G927: this log ends here, and the shadow desktop looked for the rest in it).
+    log::get("Editor")->info("opened {} ({}); its log: {}", p.dir.string(), p.program.string(), (p.dir / "logs" / "editor-run.log").string());
     return true;
 }
 

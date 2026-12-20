@@ -1283,6 +1283,8 @@ private:
     // side bar has drawn for two seconds, so the fault can be read if it comes back.
     void watchLostPanels();
     int m_lostPanelFrames = 0;     // frames in a row with no panel drawn but the side bar (watchLostPanels)
+    bool m_layoutHeld = false;     // the panels' room is too small to lay out (G927): no fitting, the layout not saved
+    bool m_fitStarted = false;     // the first fit of this run is done (a layout tabbed for a narrow window is undone then)
     bool m_sceneViewPlaced = false;    // the Scene view panel was put in the middle once this run (EditorShellUi.cpp centre)
     std::set<uint32_t> m_hiddenLights; // light slots the eye switched off at some point: still listed while off
     bool itemLocked(const Item& item) const;

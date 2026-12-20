@@ -1795,6 +1795,20 @@ void EditorModule::fitPanelsToWindow() {
     const bool tall = m_tallPanel || m_tallFrames > 0; // the taller-panel button owns the bottom's height
     const auto shown = [&](int i) { return found[i] && nodes[i].visible; };
     const float W = root.size.x, H = root.size.y;
+    // G927 (shadow desktop on c53eef97d): the window was 32 x 36 for a moment; fitted for it, the inspector went in as a
+    // tab behind the scene tree, the shares came out of 12 px panels and that layout was saved, so the next start had no
+    // Inspector or Assistant to be seen. A dock space that small is not laid out, measured or saved; once the window is
+    // back, the panels are fitted afresh from the shares kept before.
+    const bool tooSmall = editor::tooSmallToLayOut(W, H, gui::fontSize());
+    m_app->debugUi().holdLayoutSave(tooSmall);
+    if (tooSmall) {
+        if (!m_layoutHeld) log::get(name())->warn("editor: the panels' room is {:.0f} x {:.0f}: not laid out or saved until the window is back", W, H);
+        m_layoutHeld = true;
+        m_fitW = m_fitH = 0.0f;
+        m_fitSettle = 2;
+        return;
+    }
+    if (std::exchange(m_layoutHeld, false)) log::get(name())->info("editor: the panels' room is {:.0f} x {:.0f} again: fitted afresh", W, H);
     const bool mouseDown = gui::isMouseDown(khy::MouseButton::Left);
     // ImGui sizes the nodes in the next frames: until then they still show the old sizes.
     if (m_fitSettle > 0) {
@@ -1830,6 +1844,18 @@ void EditorModule::fitPanelsToWindow() {
     // shadow desktop reads this line; tests/test_editor_shell.cpp holds 1920 x 1080 to it).
     for (const std::string& p : editor::unreadablePanels(editor::defaultLayoutRooms(m_prefs, W, H, gui::fontSize(), m_panelsTabbed), gui::fontSize()))
         log::get(name())->warn("editor: at {:.0f} x {:.0f} the default layout leaves a panel too small to read: {}", W, H, p);
+    // The first fit of a run, in a window wide enough for both side panels: an inspector that a narrow window put in as a tab
+    // behind the scene tree (a layout saved like that, G927) goes back on the right, and so does a squeezed middle.
+    if (!std::exchange(m_fitStarted, true)) {
+        const bool squeezed = central.size.x < W * 0.1f || central.size.y < H * 0.1f;
+        if ((tabbedNow && !fit.tabbed) || squeezed) {
+            log::get(name())->info("editor: the saved layout {} at {:.0f} x {:.0f}: the panels are put back where they start",
+                                   squeezed ? "squeezes the scene view" : "has the inspector as a tab behind the scene tree", W, H);
+            m_panelsTabbed = false;
+            defaultLayout(dock);
+            return;
+        }
+    }
     if (fit.tabbed != m_panelsTabbed && (fit.tabbed ? found[1] : tabbedNow)) {
         // Too narrow for two side panels, or wide enough again: lay out afresh.
         m_panelsTabbed = fit.tabbed;

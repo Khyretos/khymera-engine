@@ -42,6 +42,21 @@ constexpr const char* kRunOnlyEnvironment[] = { "KHY_SHOTS", "KHY_INPUT_PLAYBACK
 namespace fs = std::filesystem;
 
 namespace {
+// <dir>/logs/editor-run.log for the editor about to start, the last run's kept beside it as editor-run-previous.log
+// (G927: a restart replaced the log of the run whose panels had vanished, so nothing of it was left). "" when the
+// folder can't be made.
+std::string nextRunLog(const fs::path& dir) {
+    const fs::path logs = dir / "logs";
+    std::error_code ec;
+    fs::create_directories(logs, ec); // R7 allowed: the logs folder of the project being opened
+    if (ec) return {};
+    const fs::path log = logs / "editor-run.log";
+    if (fs::exists(log, ec)) fs::rename(log, logs / "editor-run-previous.log", ec); // R7 allowed: same folder; replaces the one before
+    return log.string();
+}
+} // namespace
+
+namespace {
 
 std::string readText(const fs::path& p) {
     std::ifstream in(p, std::ios::binary);
@@ -532,14 +547,9 @@ bool open(const Project& project, std::string* error) {
     if (const char* asked = std::getenv("KHY_LIVE"); asked && std::atoi(asked) > 1) live = asked;
     spec.setEnvironment = { { "KHY_EDITOR", "1" }, { "KHY_LIVE", live }, { "KHY_PROJECT_DIR", project.dir.string() } };
     if (const fs::path scripts = scriptsToRun(project); !scripts.empty()) spec.setEnvironment.emplace_back("KHY_SCRIPTS_DIR", scripts.string());
-    // What the project prints (the log library, a crash at the end) goes to <project>/logs/editor-run.log, replaced at each start: the
-    // launcher used to throw it away, so an error at shutdown was never seen.
-    {
-        const fs::path logs = project.dir / "logs";
-        std::error_code ec;
-        fs::create_directories(logs, ec); // R7 allowed: the logs folder of the project being opened, not the open one
-        if (!ec) spec.outputFile = (logs / "editor-run.log").string();
-    }
+    // What the project prints (the log library, a crash at the end) goes to <project>/logs/editor-run.log, the run before kept as
+    // editor-run-previous.log (G927): the launcher used to throw it away, so an error at shutdown was never seen.
+    if (std::string log = nextRunLog(project.dir); !log.empty()) spec.outputFile = std::move(log);
     // The project opens on its scene, not on the start screen; a picture run's or a test's settings stay with the launcher
     // (else the game would take the launcher's pictures, replay its recorded input or quit at its frame).
     spec.unsetEnvironment = { "KHY_EDITOR_PAGE", "KHY_OPEN" };
@@ -585,9 +595,7 @@ bool reopen(const std::filesystem::path& projectDir, uint16_t livePort, std::str
     if (livePort) spec.setEnvironment.emplace_back("KHY_LIVE", std::to_string(livePort));
     if (!projectDir.empty()) {
         spec.setEnvironment.emplace_back("KHY_PROJECT_DIR", projectDir.string());
-        const std::filesystem::path logs = projectDir / "logs";
-        std::filesystem::create_directories(logs, ec); // R7 allowed: the logs folder of the open project
-        if (!ec) spec.outputFile = (logs / "editor-run.log").string();
+        if (std::string log = nextRunLog(projectDir); !log.empty()) spec.outputFile = std::move(log); // the last run's kept
     }
     spec.unsetEnvironment = { "KHY_EDITOR_PAGE", "KHY_OPEN" };
     spec.unsetEnvironment.insert(spec.unsetEnvironment.end(), std::begin(kRunOnlyEnvironment), std::end(kRunOnlyEnvironment));

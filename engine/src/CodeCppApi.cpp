@@ -15882,6 +15882,7 @@ constexpr ApiEntry kEntries[] = {
     { "Toon", "struct khy::Toon", "Toon light (Kees 2026-11-29, Kreative Destruction: \"a little bit cel-shaded or cartoony, a little bit flatter\"): each light's direct light on a surface (its ...", "khy/Application.h" },
     { "toonShadeColour", "glm::vec3 toonShadeColour(const glm::vec3& lit, float warmth)", "The shade colour for a lit colour, both sRGB 0..1.", "khy/StylizedHuman.h" },
     { "ToonStyle", "struct khy::ToonStyle", "The cel-shaded look for a slider-made person (docs/CHARACTER_CREATOR_PLAN.md, section 3): the same body, bones, clothes and hair that CharacterCreatorModule:...", "khy/StylizedHuman.h" },
+    { "tooSmallToLayOut", "bool tooSmallToLayOut(float width, float height, float fontSize)", "Whether a dock space of width x height is smaller than kLayoutMinWidthFonts x kLayoutMinHeightFonts font sizes.", "khy/EditorShell.h" },
     { "top", "float top() const { return center.y + halfExtents.y; }", "The height of the ledge's top.", "khy/ClimbWall.h" },
     { "Top", "khy::BodyRegion::Top", "One of khy::BodyRegion: The places of a body that take a colour: skin, top, bottom, shoes.", "khy/Outfit.h" },
     { "Top", "khy::GuardSide::Top", "One of khy::GuardSide: A directional guard: the side the blocker holds the weapon or shield to, as the blocker sees it.", "khy/Combat.h" },

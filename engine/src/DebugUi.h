@@ -81,6 +81,9 @@ public:
     // Applies a saved panel layout (imgui.ini text) before the next frame:
     // ImGui only takes one between frames.
     void loadLayout(std::string ini) { m_pendingLayout = std::move(ini); }
+    // While held, ImGui keeps the panel layout to itself instead of writing it to the layout file (G927: a layout squeezed
+    // into a window 32 x 36 for a moment was saved, and the next start opened with it). Released: saved as usual.
+    void holdLayoutSave(bool hold);
     bool visible() const { return m_visible; }
     // A panel is under the mouse or being dragged: the game leaves the click alone.
     bool wantsMouse() const;

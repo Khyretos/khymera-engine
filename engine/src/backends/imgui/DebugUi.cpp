@@ -38,6 +38,8 @@ namespace khy {
 
 namespace {
 
+std::string g_layoutFile; // the layout file ImGui saves to (io.IniFilename points into it); empty: none
+
 // A phone or tablet build: the frame-rate readout is the small overlay there (DebugUi::drawFps).
 #if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
 constexpr bool kPhoneBuild = true;
@@ -63,7 +65,7 @@ void setupContext(Window& window, bool targetEncoded) {
     // editor's (EditorModule).
 #if !defined(__ANDROID__)
     {
-        static std::string layoutFile; // ImGui keeps the pointer for the context's life
+        std::string& layoutFile = g_layoutFile; // ImGui keeps the pointer for the context's life
         const std::string folder = userDataFolder("editor");
         const std::filesystem::path path = editor::layoutPath(folder.empty() ? std::filesystem::path() : std::filesystem::path(folder),
                                                               std::filesystem::path("imgui.ini"));
@@ -248,6 +250,11 @@ DebugUi::~DebugUi() {
     if (m_textInputOn && m_window) m_window->setTextInput(false);
     if (m_window) m_window->setCursorShape(CursorShape::Arrow);
     ImGui::DestroyContext();
+}
+
+void DebugUi::holdLayoutSave(bool hold) {
+    if (!ImGui::GetCurrentContext() || g_layoutFile.empty()) return;
+    ImGui::GetIO().IniFilename = hold ? nullptr : g_layoutFile.c_str();
 }
 
 void DebugUi::beginFrame(const ScreenRect& safe, float frameW, float frameH) {
