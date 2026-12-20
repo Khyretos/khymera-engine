@@ -1486,6 +1486,9 @@ private:
     BackendPtr<ScreenGiPass> m_screenGi; // made the first time GI is on
     bool m_screenGiOn = false, m_screenGiEnv = false; // KHY_GI=1 keeps it on whatever the settings say
     ScreenGiSettings m_screenGiSettings;
+    // AO-C: the noisy pass's samples (only while TAA or FSR 2 is on; otherwise the clean m_screenGiSettings run as they are).
+    int m_screenGiNoisySlices = 2, m_screenGiNoisySteps = 4;
+    int m_screenGiNoisyShown = -1; // last logged: 1 noisy, 0 clean fallback (logged on each change)
     BackendPtr<ReflectionPass> m_reflectionPass; // made the first time reflections are on
     BackendPtr<PathTracePass> m_pathTracePass;   // the path-traced reference view (task 68b), made the first time it is on
     Reflections m_reflections = Reflections::Off;

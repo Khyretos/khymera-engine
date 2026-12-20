@@ -1099,8 +1099,21 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             m_renderer->endScenePass();
             const Renderer::GpuZone z(*m_renderer, gpuZoneId("screen GI"));
             // AO-C: the noisy mode is only used while a temporal filter (TAA or FSR 2) averages it; otherwise the clean pass runs.
+            // The fallback is the full clean pass (the KHY_GI=1 picture): only the noisy pass takes its few samples.
             ScreenGiSettings giNow = m_screenGiSettings;
-            giNow.noisy = giNow.noisy && (m_taaOn || m_renderer->fsr2Wanted());
+            if (giNow.noisy) {
+                const bool temporal = m_taaOn || m_renderer->fsr2Wanted();
+                giNow.noisy = temporal;
+                if (temporal) {
+                    giNow.slices = m_screenGiNoisySlices;
+                    giNow.steps = m_screenGiNoisySteps;
+                }
+                if (m_screenGiNoisyShown != (temporal ? 1 : 0)) {
+                    m_screenGiNoisyShown = temporal ? 1 : 0;
+                    if (temporal) log::get("Application")->info("Screen GI: noisy pass ({} slices, {} steps; TAA or FSR 2 averages it)", giNow.slices, giNow.steps);
+                    else log::get("Application")->info("Screen GI: noisy asked, no TAA or FSR 2: clean pass ({} slices, {} steps)", giNow.slices, giNow.steps);
+                }
+            }
             m_screenGi->record(cmd, m_renderer->currentFrameIndex(), m_renderer->sceneImages(), view, proj, giNow);
         } else if (m_screenGi) {
             m_screenGi->invalidate();

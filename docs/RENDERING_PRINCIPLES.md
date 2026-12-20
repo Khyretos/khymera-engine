@@ -732,7 +732,10 @@ back with depth-aware weights so it never bleeds across edges. Cost on
 the RX 9070 XT at 844 x 1384 with 4x MSAA: 0.29 ms (synty_demo, 722 to
 611 fps); on lavapipe it halves the frame rate, which is why it is off by
 default. `KHY_GI_VIEW=1` shows what it sees: lit surfaces turn grey by how
-much sky they see.
+much sky they see. `KHY_GI=3` (AO-C) runs a noisy few-sample pass
+(`KHY_GI_NOISY_SLICES` 2, `KHY_GI_NOISY_STEPS` 4) only while TAA or FSR 2
+averages it; without either it falls back to the full clean pass, the
+`KHY_GI=1` picture, and the log says which runs ("Screen GI: ...").
 
 **Reflections (ENG-F02, 2026-10-17).** The setting `reflections` (off by
 default; `KHY_REFLECTIONS`) is `screen`, `khy` or `classic`. Screen: lit

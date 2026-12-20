@@ -391,11 +391,13 @@ Application::Application(const std::string& title, uint32_t width, uint32_t heig
         setScreenGi(true);
         m_screenGiSettings.shadeOnly = env[0] == '2'; // KHY_GI=2: shade only (fast), AO-B
         if (env[0] == '3') { // KHY_GI=3: the noisy few-sample pass (AO-C), used while TAA or FSR 2 is on
+            // The settings stay the clean ones (the KHY_GI=1 picture, used when no temporal filter is on); the noisy pass takes its
+            // own few samples when it runs (KHY_GI_NOISY_SLICES / KHY_GI_NOISY_STEPS, 2 and 4).
             m_screenGiSettings.noisy = true;
-            m_screenGiSettings.slices = 2;
-            m_screenGiSettings.steps = 4;
         }
     }
+    if (const char* env = dev::env("KHY_GI_NOISY_SLICES"); env && *env) m_screenGiNoisySlices = std::clamp(khy::toInt(env), 1, 16);
+    if (const char* env = dev::env("KHY_GI_NOISY_STEPS"); env && *env) m_screenGiNoisySteps = std::clamp(khy::toInt(env), 1, 32);
     m_mood = std::make_unique<Mood>();
     if (const char* env = dev::env("KHY_MOOD"); env && *env) m_moodOverride = env;
 
