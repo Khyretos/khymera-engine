@@ -144,6 +144,38 @@ for extra in (HAIR, BROWS):
     if extra:
         join_rigged(extra, arm)
 
+# G698 (BUILD f6cf67b52: "CB_Human_Female.fbm/T_Eye_Brown.png not found", 3 lines): path_mode COPY copies only the
+# pictures Blender can find, and the pack's Unity FBX names its eyes (and other maps) with no folder Blender finds,
+# so the eyes were left out of <out>.fbm. Each picture that is missing is looked for by its file name next to the
+# input, in the pack's Textures folders and beside --skin, and pointed there before the export copies it.
+def find_pictures():
+    here = os.path.dirname(os.path.abspath(SRC))
+    roots = [here, os.path.join(here, "..", "Textures"), os.path.join(here, "..", "..", "Textures")]
+    if SKIN:
+        roots.append(os.path.dirname(os.path.abspath(SKIN)))
+    for img in bpy.data.images:
+        if img.source != "FILE" or img.packed_file:
+            continue
+        have = bpy.path.abspath(img.filepath)
+        if have and os.path.isfile(have):
+            continue
+        name = os.path.basename(have.replace("\\", "/")) or img.name
+        found = None
+        for root in roots:
+            for at, _dirs, files in os.walk(root):
+                if name in files:
+                    found = os.path.join(at, name)
+                    break
+            if found:
+                break
+        if found:
+            img.filepath = found
+            print("UBC_DRESS picture %s found at %s" % (name, found))
+        else:
+            print("UBC_DRESS picture %s not found (it stays out of the .fbm folder)" % name)
+
+
+find_pictures()
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 bpy.ops.export_scene.fbx(filepath=OUT, use_selection=False, object_types={"ARMATURE", "MESH"}, add_leaf_bones=False,
                          bake_anim=False, path_mode="COPY", embed_textures=False, apply_unit_scale=True,
