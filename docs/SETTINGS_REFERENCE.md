@@ -522,10 +522,10 @@ Lamps without shadows light only the parts of the view they reach (many street l
 |---|---|
 | Key | `graphics.clusteredLamps` |
 | Kind | on / off (`true`, `false`) |
-| Default | `false` |
+| Default | `true` |
 | Needs | Vulkan only |
 | Takes effect | the next time the game starts |
-| Lua | `settings.set("graphics.clusteredLamps", false)` |
+| Lua | `settings.set("graphics.clusteredLamps", true)` |
 
 #### Lean surfaces
 
