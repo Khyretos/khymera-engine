@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 219
+   "count": 222
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 744,
+ "count": 747,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1571,7 +1571,8 @@
   ],
   "G922": [
    "editor/a-double-click-opens-the-collider-editor-when-colliders-show",
-   "editor/collider-parts-asset-view-and-two-word-filters"
+   "editor/collider-parts-asset-view-and-two-word-filters",
+   "editor/the-scene-tree-filter-takes-words-in-any-order"
   ],
   "G923": [
    "editor/h-isolates-the-picked-things-in-the-view",
@@ -1594,7 +1595,9 @@
    "editor/the-assets-list-shows-size-and-pivot"
   ],
   "G927": [
-   "editor/a-tiny-window-is-never-laid-out-or-saved"
+   "editor/a-ring-seen-edge-on-is-still-a-handle",
+   "editor/a-tiny-window-is-never-laid-out-or-saved",
+   "editor/the-pause-button-acts-on-the-press"
   ],
   "G930": [
    "editor/colliders-and-invisible-walls-show-name-and-resize"
@@ -9715,6 +9718,34 @@
    "words": 43
   },
   {
+   "id": "editor/a-ring-seen-edge-on-is-still-a-handle",
+   "title": "A rotate ring seen edge-on is still a handle, not a way through to what is behind it",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G927"
+   ],
+   "tags": [
+    "editor",
+    "gizmo",
+    "imguizmo",
+    "picking"
+   ],
+   "what": "With the rotate tool, dragging the X ring while it was seen edge-on (a straight red line) picked \"Floor (invisible wall 1)\" behind it, twice. At an angle the ring dragged fine.",
+   "why": "Phone-thread G927 r2 step 3 on f6cf67b52, 20 Dec (SEEN).",
+   "how": "ImGuizmo's GetRotateType meets the ring's plane with the mouse ray and measures the point it gets. Edge-on, that point is far away or behind the gizmo, so no ring was hit, ImGuizmo did not say it was over a handle, and the click picked the body behind. The vendored ImGuizmo.cpp now has one marked change: a ring within about 12 degrees of edge-on is hit when the mouse is within 8 pixels of the ring as drawn (KHY_VENDORED.md).",
+   "purpose": "A handle you can see takes the click, whatever angle it is seen from.",
+   "source": "EDITOR, proof-run finding 20 Dec",
+   "proof": [
+    "third_party/imguizmo/ImGuizmo.cpp",
+    "third_party/imguizmo/KHY_VENDORED.md"
+   ],
+   "path": "editor/a-ring-seen-edge-on-is-still-a-handle.md",
+   "words": 96
+  },
+  {
    "id": "editor/a-road-is-its-box-and-the-tiles-on-it",
    "title": "A road is its box and the tiles on it: delete and move take both",
    "area": "editor",
@@ -14176,6 +14207,35 @@
    "words": 19
   },
   {
+   "id": "editor/the-pause-button-acts-on-the-press",
+   "title": "The status bar's Running/Paused button acts on the press, and every pause change is logged",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G927"
+   ],
+   "tags": [
+    "editor",
+    "status-bar",
+    "pause",
+    "logging"
+   ],
+   "what": "After a KD start in the editor, Pause took 2-4 presses before the status bar said Paused. It was seen on every KD start.",
+   "why": "Phone-thread checks on f6cf67b52, 20 Dec (SEEN).",
+   "how": "Not proven by a run here. Nothing in the engine unpauses on a timer, so the likely cause is that the press and release land apart. The bar's left items (the error and warning badges) grow while KD starts and its first frames are slow, so a release can land off the button and ImGui does not count the click. The Running/Paused button now acts on the press (flatButton onPress, ImGui's item activation). Each run.toggle logs the new state, and frameStart logs any pause change the editor's Pause or Play did not ask for, with its frame.",
+   "purpose": "One press pauses. If one still doesn't, the log says whether the press never came or something undid it.",
+   "source": "EDITOR, proof-run finding 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorShellUi.cpp",
+    "engine/src/modules/EditorModule.cpp",
+    "engine/include/khy/modules/EditorModule.h"
+   ],
+   "path": "editor/the-pause-button-acts-on-the-press.md",
+   "words": 105
+  },
+  {
    "id": "editor/the-paused-editor-catches-the-sculpted-land-up-itself",
    "title": "The paused editor catches the sculpted land up itself",
    "area": "editor",
@@ -14282,6 +14342,34 @@
    ],
    "path": "editor/the-scene-and-tree-menus-offer-the-same-and-the-ground-has-one.md",
    "words": 13
+  },
+  {
+   "id": "editor/the-scene-tree-filter-takes-words-in-any-order",
+   "title": "The Scene tree's filter takes each word in any order, as the Assets filter does",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G922"
+   ],
+   "tags": [
+    "editor",
+    "scene-tree",
+    "filter",
+    "search"
+   ],
+   "what": "The Scene tree filter did not find \"sign road\" for SM_Prop_Sign_Road_01, while the Assets filter did after G922. The tree still wanted one exact run of text.",
+   "why": "Phone-thread checks on f6cf67b52, 20 Dec (SEEN).",
+   "how": "G922 gave khy::matchesEveryWord to the Assets filter only. The tree's row filter (name, kind group, then the model's or light's group) and its node test now use it too, on the row's words together: \"models sign\" or a group name plus a word also find a row.",
+   "purpose": "Every filter box in the editor reads what you type the same way.",
+   "source": "EDITOR, proof-run finding 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorShellUi.cpp",
+    "tests/test_editor_edits.cpp"
+   ],
+   "path": "editor/the-scene-tree-filter-takes-words-in-any-order.md",
+   "words": 63
   },
   {
    "id": "editor/the-settle-check-finds-props-placed-into-each-other",
