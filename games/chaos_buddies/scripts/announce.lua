@@ -83,6 +83,48 @@ local function putIcon()
   ui.rml(banner, "aico", pic and string.format('<img src="%s"/>', pic) or "")
   ui.property(banner, "aico", "display", pic and "inline-block" or "none")
 end
+-- G801 r4 (phone 94e57b298: the megaphone sat on the minimap's rim and the line's first letters ran under the item
+-- slots): upright with hud.lua's phone map, the banner starts right of the map's column (the map and the item slots
+-- under it share that left edge) and ends 3% from the right; elsewhere the sheet's own place. Upright = the screen is
+-- taller than wide, read from the camera (as throw_arc.lua does).
+local function upright()
+  if not (camera and camera.position and camera.forward and camera.toScreen) then return false end
+  local eye, f = camera.position(), camera.forward()
+  local r = Vec(-f.z, 0, f.x)
+  if r:length() < 1e-3 then return false end
+  r = r * (1 / r:length())
+  local u = Vec(r.y * f.z - r.z * f.y, r.z * f.x - r.x * f.z, r.x * f.y - r.y * f.x)
+  local mid = eye + f
+  local cx, cy = camera.toScreen(mid)
+  local rx = camera.toScreen(mid + r * 0.05)
+  local _, uy = camera.toScreen(mid + u * 0.05)
+  if not (cx and rx and uy) then return false end
+  local dx, dy = math.abs(rx - cx), math.abs(uy - cy)
+  return dx > 1e-6 and dy / dx < 1 -- (width over height)
+end
+local placed = nil
+local function placeBox()
+  local pm = shared.cb.phoneMap and shared.cb.phoneMap()
+  local gap = tune.number("announce.besideMapDp", 10, 0, 80, "Banner gap right of the phone map (dp)",
+                          "Upright on a phone: how far right of the minimap's column the banner starts (G801).")
+  local up = upright()
+  local want = (pm and pm.size and up) and string.format("%.0f", (pm.left or 0) + pm.size + gap) or (up and "sheet up" or "sheet")
+  if want == placed or (placed == nil and want:sub(1, 5) == "sheet") then return end -- (never moved: the sheet's place)
+  placed = want
+  if want == "sheet up" then -- (the sheet's own values again, as its portrait rule has them)
+    ui.property(banner, "box", "left", "3%"); ui.property(banner, "box", "right", "auto")
+    ui.property(banner, "box", "width", "94%"); ui.property(banner, "box", "margin-left", "0")
+  elseif want == "sheet" then -- (and as its landscape rule has them)
+    ui.property(banner, "box", "left", "50%"); ui.property(banner, "box", "right", "auto")
+    ui.property(banner, "box", "width", "660dp"); ui.property(banner, "box", "margin-left", "-330dp")
+  else
+    ui.property(banner, "box", "left", want .. "dp")
+    ui.property(banner, "box", "right", "3%")
+    ui.property(banner, "box", "width", "auto")
+    ui.property(banner, "box", "margin-left", "0")
+  end
+  print("announce: the banner's place " .. (want:sub(1, 5) == "sheet" and "as the sheet has it" or ("from " .. want .. " dp, right of the phone map")))
+end
 local function show(title, line, colour, icon)
   colour = colour or Vec(1, 0.8, 0.2)
   -- the tint can go past 1 (it brightens the model): scale it back into a colour for the words
@@ -92,6 +134,7 @@ local function show(title, line, colour, icon)
   ui.text(banner, "line", line or "")
   ui.property(banner, "title", "color", hex(c))
   ui.property(banner, "rule", "background-color", hex(c))
+  placeBox()
   ui.property(banner, "box", "display", "block")
   iconWant = icon or K.ICON
   iconShown = false -- (asked again: a new banner)
