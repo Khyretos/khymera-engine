@@ -727,11 +727,9 @@ void AudioModule::handleBreaks() {
 #endif
 }
 
-#if KHY_ENABLE_JOLT
-namespace {
 // Row 28: which break sound a material makes, from its name (a fracture material's "brick", "safety_glass", or an
 // audio material's "Wood"): glass shatters, wood splinters, metal tears, plastic cracks; the rest crumbles like stone.
-std::string breakKindOf(std::string name) {
+std::string AudioModule::breakKind(std::string name) {
     for (char& c : name) c = char(std::tolower(static_cast<unsigned char>(c)));
     auto any = [&name](std::initializer_list<const char*> words) {
         for (const char* w : words)
@@ -744,45 +742,46 @@ std::string breakKindOf(std::string name) {
     if (any({ "plastic", "pvc", "vinyl", "foam", "cardboard", "rubber" })) return "plastic";
     return "stone";
 }
-} // namespace
-#endif
+
+std::vector<AudioModule::BreakSound> AudioModule::planBreakSounds(const std::vector<BreakHeard>& breaks) const {
+    std::vector<BreakSound> sounds;
+    for (const BreakHeard& b : breaks) {
+        const std::string event = "break." + breakKind(b.material.empty() ? m_materials.get(b.audioMaterial).name : b.material);
+        auto same = std::find_if(sounds.begin(), sounds.end(), [&](const BreakSound& s) { return s.event == event && glm::length(s.at - b.at) < settings.breakMerge; });
+        if (same != sounds.end()) {
+            same->mass += b.mass; // one wall coming down in many bodies is one crumble, as loud as all of it
+            continue;
+        }
+        sounds.push_back({ event, b.at, b.mass, b.audioMaterial, 0.0f });
+    }
+    std::stable_sort(sounds.begin(), sounds.end(), [](const BreakSound& a, const BreakSound& b) { return a.mass > b.mass; });
+    const float quiet = std::max(settings.breakQuietKg, 1e-4f);
+    const float span = std::log(std::max(settings.breakFullKg / quiet, 1.001f));
+    std::vector<BreakSound> out;
+    for (BreakSound& s : sounds) {
+        if (int(out.size()) >= settings.maxBreaksPerFrame) break;
+        if (!(s.mass > quiet)) continue; // a chip: its landing knock (handleContacts) is enough
+        s.intensity = std::clamp(std::log(s.mass / quiet) / span, 0.0f, 1.0f);
+        out.push_back(std::move(s));
+    }
+    return out;
+}
 
 void AudioModule::handleRigidBreaks() {
 #if KHY_ENABLE_JOLT
     std::vector<RigidBreakables::Break> breaks = RigidBreakables::takeBreaks();
     if (breaks.empty() || !settings.breakSounds || !m_mixer) return;
-    struct Sound {
-        std::string event;
-        glm::vec3 at;
-        float mass;
-        uint32_t audioMaterial;
-    };
-    std::vector<Sound> sounds;
-    for (const RigidBreakables::Break& b : breaks) {
-        const std::string event = "break." + breakKindOf(b.material.empty() ? m_materials.get(b.audioMaterial).name : b.material);
-        auto same = std::find_if(sounds.begin(), sounds.end(), [&](const Sound& s) { return s.event == event && glm::length(s.at - b.point) < settings.breakMerge; });
-        if (same != sounds.end()) {
-            same->mass += b.mass; // one wall coming down in many bodies is one crumble, as loud as all of it
-            continue;
-        }
-        sounds.push_back({ event, b.point, b.mass, b.audioMaterial });
-    }
-    std::stable_sort(sounds.begin(), sounds.end(), [](const Sound& a, const Sound& b) { return a.mass > b.mass; });
-    const float quiet = std::max(settings.breakQuietKg, 1e-4f);
-    const float span = std::log(std::max(settings.breakFullKg / quiet, 1.001f));
-    int played = 0;
-    for (const Sound& s : sounds) {
-        if (played >= settings.maxBreaksPerFrame) break;
-        if (!(s.mass > quiet)) continue; // a chip: its landing knock (handleContacts) is enough
-        const float intensity = std::clamp(std::log(s.mass / quiet) / span, 0.0f, 1.0f);
+    std::vector<BreakHeard> heard;
+    heard.reserve(breaks.size());
+    for (const RigidBreakables::Break& b : breaks) heard.push_back({ b.point, b.material, b.audioMaterial, b.mass });
+    for (const BreakSound& s : planBreakSounds(heard)) {
         const uint32_t seed = m_seedCounter++;
         if (m_library.find(s.event)) {
-            playEvent(s.event, s.at, 0.5f + 0.5f * intensity, intensity, 80.0f, SoundCategory::Impact, seed);
+            playEvent(s.event, s.at, 0.5f + 0.5f * s.intensity, s.intensity, 80.0f, SoundCategory::Impact, seed);
         } else {
-            playImpact(s.at, s.audioMaterial, intensity, seed, 1.0f); // no recording of it: a hard hit of the material
+            playImpact(s.at, s.audioMaterial, s.intensity, seed, 1.0f); // no recording of it: a hard hit of the material
         }
         ++m_breaksPlayed;
-        ++played;
     }
 #endif
 }

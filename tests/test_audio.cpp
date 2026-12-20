@@ -154,6 +154,56 @@ TEST(AudioModule, EachKindOfDestructionSoundHasItsOwnVolume) {
     EXPECT_FLOAT_EQ(a.eventVolume("ui.focus"), 1.0f);
 }
 
+// Row 28: a material's break sound from its name, any case; a wood panel is no window, the rest crumbles as stone.
+TEST(AudioModule, BreakSoundKindFromTheMaterialsName) {
+    EXPECT_EQ(AudioModule::breakKind("safety_glass"), "glass");
+    EXPECT_EQ(AudioModule::breakKind("Window frame"), "glass");
+    EXPECT_EQ(AudioModule::breakKind("wood_panel"), "wood");
+    EXPECT_EQ(AudioModule::breakKind("OSB"), "wood");
+    EXPECT_EQ(AudioModule::breakKind("Rebar"), "metal");
+    EXPECT_EQ(AudioModule::breakKind("aluminium"), "metal");
+    EXPECT_EQ(AudioModule::breakKind("pvc_pipe"), "plastic");
+    EXPECT_EQ(AudioModule::breakKind("Brick"), "stone");
+    EXPECT_EQ(AudioModule::breakKind("concrete"), "stone");
+    EXPECT_EQ(AudioModule::breakKind(""), "stone");
+}
+
+// Row 28: a frame's breaks become few sounds: one wall in many bodies is one crumble as heavy as all of it, glass beside
+// it is its own sound, a chip is left to its landing knock, the heaviest first, at most maxBreaksPerFrame, and the
+// loudness is a log scale from breakQuietKg (0) to breakFullKg (1).
+TEST(AudioModule, BreaksOfOneKindCloseTogetherAreOneSoundHeaviestFirst) {
+    AudioModule a; // breakMerge 2 m, breakQuietKg 0.3, breakFullKg 300, maxBreaksPerFrame 4
+    std::vector<AudioModule::BreakHeard> heard;
+    heard.push_back({ glm::vec3(0, 1, 0), "glass", 0, 5.0f });
+    heard.push_back({ glm::vec3(0, 0, 0), "brick", 0, 10.0f });
+    heard.push_back({ glm::vec3(1, 0, 0), "Brick", 0, 20.0f });       // 1 m from the first brick: the same crumble
+    heard.push_back({ glm::vec3(50, 0, 0), "plank", 0, 0.2f });       // a chip
+    const std::vector<AudioModule::BreakSound> s = a.planBreakSounds(heard);
+    ASSERT_EQ(s.size(), 2u);
+    EXPECT_EQ(s[0].event, "break.stone");
+    EXPECT_FLOAT_EQ(s[0].mass, 30.0f);
+    EXPECT_NEAR(s[0].intensity, 2.0f / 3.0f, 1e-4f); // log(30 / 0.3) / log(300 / 0.3)
+    EXPECT_FLOAT_EQ(s[0].at.x, 0.0f);                 // where the first of them was
+    EXPECT_EQ(s[1].event, "break.glass");
+    EXPECT_FLOAT_EQ(s[1].mass, 5.0f);
+    EXPECT_GT(s[1].intensity, 0.0f);
+    EXPECT_LT(s[1].intensity, s[0].intensity);
+
+    // Far apart they are sounds of their own, capped at maxBreaksPerFrame, the heaviest kept; past breakFullKg is full.
+    heard.clear();
+    for (int i = 0; i < 6; ++i) heard.push_back({ glm::vec3(10.0f * float(i), 0, 0), "concrete", 0, 100.0f * float(i + 1) });
+    const std::vector<AudioModule::BreakSound> capped = a.planBreakSounds(heard);
+    ASSERT_EQ(capped.size(), 4u);
+    EXPECT_FLOAT_EQ(capped[0].mass, 600.0f);
+    EXPECT_FLOAT_EQ(capped[3].mass, 300.0f);
+    EXPECT_FLOAT_EQ(capped[0].intensity, 1.0f);
+    EXPECT_NEAR(capped[3].intensity, 1.0f, 1e-4f);
+
+    a.settings.breakMerge = 0.5f; // the two bricks 1 m apart are two sounds now
+    heard = { { glm::vec3(0, 0, 0), "brick", 0, 10.0f }, { glm::vec3(1, 0, 0), "brick", 0, 20.0f } };
+    EXPECT_EQ(a.planBreakSounds(heard).size(), 2u);
+}
+
 TEST(AudioModule, AFixedFrameTimeRunsSilentUnlessAskedForSound) {
     EXPECT_TRUE(AudioModule::wantsDevice(true, nullptr, nullptr));
     EXPECT_TRUE(AudioModule::wantsDevice(true, nullptr, ""));

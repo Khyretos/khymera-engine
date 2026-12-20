@@ -216,6 +216,31 @@ public:
     // an "explosion" part; 1 for every other event. Library sounds get it already; a game playing its own fallback
     // sound for an event multiplies by it.
     float eventVolume(std::string_view event) const;
+    // Row 28: a breakable coming apart as handleRigidBreaks hears it (from khy::RigidBreakables::Break): where, its
+    // fracture material's name (empty: the audio material's), its audio material, the kg that came loose.
+    struct BreakHeard {
+        glm::vec3 at{0.0f};
+        std::string material;
+        uint32_t audioMaterial = 0;
+        float mass = 0.0f;
+    };
+    // A break sound to play: the event (break.<kind>), where, the kg it stands for, the audio material (its hit sound
+    // when the library has no recording of the event) and how hard, 0..1.
+    struct BreakSound {
+        std::string event;
+        glm::vec3 at{0.0f};
+        float mass = 0.0f;
+        uint32_t audioMaterial = 0;
+        float intensity = 0.0f;
+    };
+    // The sounds a frame's breaks make (settings.break*): break.<breakKind> per material; breaks of one kind within
+    // breakMerge m of the first are one sound as heavy as all of them; heaviest first; only those over breakQuietKg;
+    // at most maxBreaksPerFrame; intensity on a log scale, 0 at breakQuietKg to 1 at breakFullKg.
+    std::vector<BreakSound> planBreakSounds(const std::vector<BreakHeard>& breaks) const;
+    // A material's break sound from its name, any case ("brick", "safety_glass", "Wood"): glass (glass, window,
+    // mirror), wood (wood, timber, plank, plywood, osb, lumber), metal (steel, metal, iron, rebar, alumin, copper),
+    // plastic (plastic, pvc, vinyl, foam, cardboard, rubber), and stone for the rest.
+    static std::string breakKind(std::string material);
     // Events asked for that had no file (each logged once).
     const std::unordered_set<std::string>& missingEvents() const { return m_missingEvents; }
     // Navigation pings: `pingRays` rays around the listener, level with it;
