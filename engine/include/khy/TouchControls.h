@@ -137,6 +137,7 @@ public:
 
     // ---- the screen, in pixels: the whole frame and its safe area
     void setScreen(const glm::vec2& size, const ScreenRect& safe);
+    const glm::vec2& screenSize() const { return m_size; } // what setScreen gave, pixels (0 before)
     // How far the bottom sticks and buttons stand higher on a portrait screen (TouchLayoutOptions::portraitLift).
     void setPortraitLift(float lift) { m_portraitLift = lift; }
     // How far a stick takes a finger going down, in its radii (TouchLayoutOptions::stickReach).

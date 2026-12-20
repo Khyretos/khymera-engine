@@ -11,6 +11,7 @@
 #include <atomic>
 #include <filesystem>
 #include <fstream>
+#include <mutex>
 #include <system_error>
 
 namespace khy {
@@ -90,7 +91,19 @@ bool buildStampOnScreen() {
 namespace {
 std::atomic<float> g_bottomCovered{ 0.0f };
 std::atomic<int> g_shownInUiAt{ -1000 };
+std::mutex g_avoidLock;
+std::vector<BuildStampBox> g_avoid; // setBuildStampAvoid (G798)
 } // namespace
+
+void setBuildStampAvoid(std::vector<BuildStampBox> boxes) {
+    std::lock_guard<std::mutex> lock(g_avoidLock);
+    g_avoid = std::move(boxes);
+}
+
+std::vector<BuildStampBox> buildStampAvoid() {
+    std::lock_guard<std::mutex> lock(g_avoidLock);
+    return g_avoid;
+}
 
 void setBuildStampBottomCovered(float share) { g_bottomCovered.store(std::clamp(share, 0.0f, 1.0f)); }
 

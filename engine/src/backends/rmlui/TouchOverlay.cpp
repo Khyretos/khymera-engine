@@ -1,5 +1,6 @@
 #include "TouchOverlay.h"
 
+#include "khy/BuildCommit.h"
 #include "khy/InputMap.h"
 #include "khy/Log.h"
 #include "khy/RmlTextSafety.h"
@@ -125,6 +126,7 @@ TouchOverlay::TouchOverlay(Rml::Context* context, InputModule* input) : m_contex
 }
 
 TouchOverlay::~TouchOverlay() {
+    if (m_stampAvoiding) setBuildStampAvoid({}); // G798: gone, so are its boxes
     if (m_doc) {
         if (m_bar && m_listener) m_bar->RemoveEventListener("click", m_listener.get());
         m_doc->Close();
@@ -207,7 +209,11 @@ void TouchOverlay::update(float originX, float originY) {
         }
     }
     if (countOn) m_doc->PullToFront();
-    if (!shown) return;
+    if (!shown) {
+        if (m_stampAvoiding) setBuildStampAvoid({}); // G798: no controls drawn, the build line may sit at the bottom again
+        m_stampAvoiding = false;
+        return;
+    }
     // Over the game's HUD: what a finger sees is what it presses (menus
     // hide the controls while they have the screen).
     m_doc->PullToFront();
@@ -253,6 +259,19 @@ void TouchOverlay::update(float originX, float originY) {
             const bool shortWord = c.kind == TouchControl::Kind::Button && letters <= 8 && shortWordsR > 0.0f;
             label->SetProperty("font-size", px(std::clamp((shortWord ? shortWordsR : r) * scale, 9.0f, 40.0f)));
         }
+    }
+    // G798 (CB phone 45d549a92: the build line lay over the lower half of Drop and Slap): every control drawn now, as
+    // shares of the screen, for the build line to stand clear of (DebugUi::drawBuildStamp)
+    if (const glm::vec2 screen = t.screenSize(); screen.x > 0.0f && screen.y > 0.0f) {
+        std::vector<BuildStampBox> boxes;
+        for (const TouchControl& c : t.layout()) {
+            if (c.kind == TouchControl::Kind::Look || !t.shows(c)) continue;
+            const glm::vec2 at = t.centre(c);
+            const float r = t.radius(c);
+            boxes.push_back({ (at.x - r) / screen.x, (at.y - r) / screen.y, (at.x + r) / screen.x, (at.y + r) / screen.y });
+        }
+        setBuildStampAvoid(std::move(boxes));
+        m_stampAvoiding = true;
     }
     // G798 (CB phone10/11: the Drop and Slap buttons drew no word while Jump, Crouch, Interact did): after each rebuild,
     // one line with every button's word, the text its element holds and the box it got, so a phone log says whether a

@@ -558,22 +558,52 @@ void DebugUi::drawBuildStamp() {
     if (!buildStampOnScreen()) return;
     if (buildStampShownInUi(ImGui::GetFrameCount())) return; // G747: the editor's status bar shows it, in its own place
     const BuildStamp& b = buildStamp();
-    const std::string text = b.line() + (buildStampNote().empty() ? std::string() : " | " + buildStampNote());
+    const std::string& note = buildStampNote();
+    const std::string text = b.line() + (note.empty() ? std::string() : " | " + note);
     ImFont* font = gui::imFont(ui::font(ui::Font::Ui));
     const float size = font->LegacySize;
-    const ImVec2 t = font->CalcTextSizeA(size, 1e9f, 0.0f, text.c_str());
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     const float pad = std::round(size * 0.3f), margin = std::max(5.0f, std::round(size * 0.3f));
+    // G798 (CB phone 45d549a92): the touch controls drawn now (TouchOverlay): the line stands clear of them. With any,
+    // a line wider than half the screen puts its note on a second line, so it fits beside the controls, not across them.
+    const std::vector<BuildStampBox> avoid = buildStampAvoid();
+    std::vector<std::string> lines{ text };
+    ImVec2 t = font->CalcTextSizeA(size, 1e9f, 0.0f, text.c_str());
+    if (!avoid.empty() && !note.empty() && t.x + pad * 2.0f + margin > vp->Size.x * 0.5f) {
+        lines = { b.line(), note };
+        const ImVec2 a = font->CalcTextSizeA(size, 1e9f, 0.0f, lines[0].c_str()), n = font->CalcTextSizeA(size, 1e9f, 0.0f, lines[1].c_str());
+        t = ImVec2(std::max(a.x, n.x), a.y + n.y);
+    }
+    const float lineH = lines.size() > 1 ? t.y / static_cast<float>(lines.size()) : t.y;
+    const float w = t.x + pad * 2.0f, h = t.y + pad * 2.0f;
     // G683: over whatever covers the bottom now (the on-screen keyboard), not on its Esc key
     const float covered = vp->Size.y * buildStampBottomCovered();
-    const ImVec2 at(vp->Pos.x + vp->Size.x - t.x - pad * 2.0f - margin, vp->Pos.y + vp->Size.y - covered - t.y - pad * 2.0f - margin);
+    ImVec2 at(vp->Pos.x + vp->Size.x - w - margin, vp->Pos.y + vp->Size.y - covered - h - margin);
+    // Up over every control box the line's box crosses, the highest last (a few passes: moving up may meet another).
+    for (int pass = 0; pass < 8; ++pass) {
+        bool moved = false;
+        for (const BuildStampBox& c : avoid) {
+            const float x0 = vp->Pos.x + c.x0 * vp->Size.x, x1 = vp->Pos.x + c.x1 * vp->Size.x;
+            const float y0 = vp->Pos.y + c.y0 * vp->Size.y, y1 = vp->Pos.y + c.y1 * vp->Size.y;
+            if (at.x < x1 && at.x + w > x0 && at.y < y1 && at.y + h > y0) {
+                at.y = y0 - h - margin;
+                moved = true;
+            }
+        }
+        if (!moved) break;
+    }
+    at.y = std::max(at.y, vp->Pos.y + margin);
     auto lin = [this](float r, float g, float bl, float a) {
         auto f = [](float v) { return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };
         return m_linear ? ImGui::ColorConvertFloat4ToU32(ImVec4(f(r), f(g), f(bl), a)) : ImGui::ColorConvertFloat4ToU32(ImVec4(r, g, bl, a));
     };
     ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
-    dl->AddRectFilled(at, ImVec2(at.x + t.x + pad * 2.0f, at.y + t.y + pad * 2.0f), b.mismatch ? lin(0.55f, 0.05f, 0.05f, 0.85f) : lin(0.04f, 0.05f, 0.08f, 0.6f), pad);
-    dl->AddText(font, size, ImVec2(at.x + pad, at.y + pad), lin(0.92f, 0.94f, 0.97f, 1.0f), text.c_str());
+    dl->AddRectFilled(at, ImVec2(at.x + w, at.y + h), b.mismatch ? lin(0.55f, 0.05f, 0.05f, 0.85f) : lin(0.04f, 0.05f, 0.08f, 0.6f), pad);
+    for (size_t i = 0; i < lines.size(); ++i) {
+        // each line to the right edge of the box, as the one line was
+        const float lw = lines.size() > 1 ? font->CalcTextSizeA(size, 1e9f, 0.0f, lines[i].c_str()).x : t.x;
+        dl->AddText(font, size, ImVec2(at.x + pad + t.x - lw, at.y + pad + lineH * static_cast<float>(i)), lin(0.92f, 0.94f, 0.97f, 1.0f), lines[i].c_str());
+    }
 }
 
 // The panels are hidden but the readout isn't: draw ImGui's foreground list alone.

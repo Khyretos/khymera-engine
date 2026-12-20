@@ -13,6 +13,7 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace khy {
 
@@ -45,6 +46,12 @@ bool buildStampOnScreen();
 // it is open): the line is drawn just over it, never over a key. VirtualInputModule sets it; 0 = the bottom is free.
 void setBuildStampBottomCovered(float share);
 float buildStampBottomCovered(); // what setBuildStampBottomCovered set
+// G798 (CB phone 45d549a92: the line lay over the lower half of the Drop and Slap buttons): boxes the line must not cover,
+// as shares of the window (0..1), the touch controls drawn now (TouchOverlay sets them every update; empty: none). The
+// line goes up until it is just over every box it would cross, and on a narrow screen its note takes a second line.
+struct BuildStampBox { float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f; };
+void setBuildStampAvoid(std::vector<BuildStampBox> boxes);
+std::vector<BuildStampBox> buildStampAvoid(); // what setBuildStampAvoid set
 
 // G747 (G703): a UI that shows the build line itself (the editor's status bar) says so each frame it draws it, with its frame
 // number; the overlay then stays off, so the two never draw over each other. A note counts for that frame and the next

@@ -57,6 +57,7 @@ private:
     std::vector<Rml::Element*> m_elements, m_knobs;
     std::string m_infoShown;
     bool m_shown = false, m_barShown = false;
+    bool m_stampAvoiding = false; // G798: the build line was given this overlay's boxes (setBuildStampAvoid)
     int m_reportIn = 0; // frames after a rebuild to the log line of each button's words (G798)
 };
 
