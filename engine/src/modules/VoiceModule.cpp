@@ -448,6 +448,14 @@ std::vector<VoiceModule::Talker> VoiceModule::talkers(float recentSeconds) const
     return out;
 }
 
+namespace {
+// A point to the metre, "(x, y, z)", for the not-heard lines (G372 run A r2: "57 m from the listener" with both surfers
+// meant to stand 3 m apart on the sand: which of the two points is off).
+std::string roundedPoint(const glm::vec3& p) {
+    return "(" + std::to_string(int(std::lround(p.x))) + ", " + std::to_string(int(std::lround(p.y))) + ", " + std::to_string(int(std::lround(p.z))) + ")";
+}
+} // namespace
+
 void VoiceModule::place(uint8_t id, Speaker& s) {
     auto* audio = m_app->getModule<AudioModule>();
     if (!audio) return;
@@ -485,7 +493,8 @@ void VoiceModule::place(uint8_t id, Speaker& s) {
     const float away = spatial ? glm::length(pos - mixer.listener().position) : 0.0f; // from the ears (the camera)
     if (s.mixerVoice) notHeard(0, std::string());
     else if (spatial && away > settings.hearingRange)
-        notHeard(2, "out of hearing range: " + std::to_string(int(away)) + " m from the listener, range " + std::to_string(int(settings.hearingRange)) + " m");
+        notHeard(2, "out of hearing range: " + std::to_string(int(away)) + " m from the listener, range " + std::to_string(int(settings.hearingRange)) +
+                        " m (listener " + roundedPoint(mixer.listener().position) + ", their mouth " + roundedPoint(pos) + ")");
     else
         notHeard(3, "the mixer would not play it " + (spatial ? "(" + std::to_string(int(away)) + " m away, in range) " : std::string()) +
                         "with all " + std::to_string(mixer.maxVoices()) + " voices taken by louder sounds, or the voice volume at 0");
