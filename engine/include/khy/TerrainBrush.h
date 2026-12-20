@@ -19,6 +19,8 @@ struct TerrainBrush {
     float strength = 0.5f;       // 0..1: how hard it works
     int layer = 0;               // the layer Paint puts down (0..3)
     float flattenHeight = 0.0f;  // the world height Flatten levels to (the editor sets it where the stroke starts)
+    // A level typed in the Terrain panel (G961): every stroke levels to flattenHeight, not to where it starts.
+    bool flattenKeepsLevel = false;
     float metresPerSecond = 6.0f; // Raise and Lower at full strength
 };
 

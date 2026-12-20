@@ -90,7 +90,7 @@ void EditorModule::terrainBegin(ScriptTerrain& st, float flattenHeight) {
     m_terrainBefore = t.copyPatch(all);
     m_terrainRect = Terrain::Rect{};
     m_terrainStroking = true;
-    m_brush.flattenHeight = flattenHeight;
+    if (!m_brush.flattenKeepsLevel) m_brush.flattenHeight = flattenHeight; // a typed level stays (G961)
 }
 
 void EditorModule::terrainDab(ScriptTerrain& st, const glm::vec3& at, float seconds) {
@@ -172,7 +172,7 @@ void EditorModule::terrainOverlay(gui::DrawList dl, const glm::mat4& viewProj, c
         const TerrainBrushMode shown = m_brush.mode;
         if (gui::keyCtrl() && (shown == TerrainBrushMode::Raise || shown == TerrainBrushMode::Lower))
             m_brush.mode = shown == TerrainBrushMode::Raise ? TerrainBrushMode::Lower : TerrainBrushMode::Raise;
-        if (!m_terrainStroking) terrainBegin(*st, m_terrainAt.y);
+        if (!m_terrainStroking) terrainBegin(*st, m_brush.flattenKeepsLevel ? m_brush.flattenHeight : m_terrainAt.y);
         terrainDab(*st, m_terrainAt, gui::deltaTime());
         m_brush.mode = shown;
         m_click.reset(); // this press worked the land, it doesn't pick
@@ -246,7 +246,7 @@ void EditorModule::terrainPanel() {
             const glm::vec3 at(x, st->terrain()->heightAt(x, z), z);
             m_terrainBoxLo = glm::min(m_terrainBoxLo, glm::vec3(x - m_brush.radius, at.y - 2.0f, z - m_brush.radius));
             m_terrainBoxHi = glm::max(m_terrainBoxHi, glm::vec3(x + m_brush.radius, at.y + 8.0f, z + m_brush.radius));
-            terrainBegin(*st, at.y);
+            terrainBegin(*st, m_brush.flattenKeepsLevel ? m_brush.flattenHeight : at.y);
             for (int i = 0; i < 20; ++i) terrainDab(*st, at, 0.1f); // two seconds of holding the button
             terrainEnd(*st);
             m_terrainAt = at;
@@ -303,9 +303,19 @@ void EditorModule::terrainPanel() {
         ui::tip("The ground layer Paint puts down (the terrain's four layers, set by terrain.create{layers = ...}).");
     }
     if (m_brush.mode == TerrainBrushMode::Flatten) {
+        // G961: the level is typed (a text box with - and + steps; the drag field took only drags), and a typed level is
+        // kept: every stroke levels to it until "From the first spot" is on again.
         ui::fieldLabel("Level (m)");
-        gui::dragFloat("##level (m)", &m_brush.flattenHeight, 0.1f);
-        ui::itemTip("The world height Flatten levels to. Each stroke takes the height under its first spot.");
+        double level = m_brush.flattenHeight;
+        if (gui::inputDouble("##level (m)", &level, 0.1, 1.0, "%.2f")) {
+            m_brush.flattenHeight = float(level);
+            m_brush.flattenKeepsLevel = true;
+        }
+        ui::itemTip(m_brush.flattenKeepsLevel ? "The world height Flatten levels to: every stroke goes to this level."
+                                              : "The world height Flatten levels to. Each stroke takes the height under its first spot; type a level to keep it.");
+        bool fromSpot = !m_brush.flattenKeepsLevel;
+        if (gui::checkbox("From the first spot##flattenSpot", &fromSpot)) m_brush.flattenKeepsLevel = !fromSpot;
+        ui::itemTip("On: each stroke levels to the height under its first spot. Off: to the level typed above.");
     }
     gui::separator();
     // Only the land's own steps (G925: this Undo took back a move made elsewhere, as it shared Ctrl+Z's list): greyed when
