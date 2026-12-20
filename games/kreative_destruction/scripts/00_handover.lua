@@ -49,5 +49,6 @@ hook.Add("BreakableHandover", "kd.handover", function(from, to, key)
   end
   n = n + swapIn(shared.shedFurniture, old, new)
   if shared.town1 and shared.town1.ids then n = n + swapIn(shared.town1.ids(), old, new) end
-  print(("00_handover.lua: breakable %s (%s) lives on as %s: %d KD reference(s) follow it"):format(tostring(old), tostring(key), tostring(new), n))
+  -- Named by the breakable it is now, as the editor's Scene tree shows it (the engine's own line names both).
+  print(("00_handover.lua: %d KD reference(s) follow Breakable %s now (was %s)"):format(n, tostring(new), tostring(old)))
 end)

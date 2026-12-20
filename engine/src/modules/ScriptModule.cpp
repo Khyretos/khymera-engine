@@ -2885,7 +2885,7 @@ std::vector<uint32_t> ScriptModule::addSceneWreck(const std::string& file, const
     m_placed.sceneWrecks[file] = original;
     m_sceneWrecks[file] = ids;
     takeOutRemovedBodies(); // its own saved moves, hides and deletes (by its key) apply to it as to any breakable
-    if (const uint32_t was = original.empty() ? 0 : m_rigidBreakables->idOfKey(original)) handOverBreakables({ was }, ids, original);
+    if (const uint32_t was = original.empty() ? 0 : m_rigidBreakables->idOfKey(original)) handOverBreakables({ was }, ids, original, true);
     return ids;
 #else
     (void)file;
@@ -2906,7 +2906,7 @@ void ScriptModule::removeSceneWreck(const std::string& file) {
 #if KHY_ENABLE_JOLT
     if (m_rigidBreakables) {
         // Told before they go, while the copy's ids still name breakables.
-        if (const uint32_t back = original.empty() ? 0 : m_rigidBreakables->idOfKey(original)) handOverBreakables(at->second, { back }, original);
+        if (const uint32_t back = original.empty() ? 0 : m_rigidBreakables->idOfKey(original)) handOverBreakables(at->second, { back }, original, false);
         m_rigidBreakables->removeAtRest(at->second); // the hut it stood in sleeps on (G906: undo woke it)
     }
 #endif
@@ -2914,8 +2914,22 @@ void ScriptModule::removeSceneWreck(const std::string& file) {
     m_drawListsStale = true;
 }
 
-void ScriptModule::handOverBreakables(const std::vector<uint32_t>& from, const std::vector<uint32_t>& to, const std::string& key) {
-    if (!m_vm || from.empty() || to.empty()) return;
+std::string ScriptModule::breakableName(uint32_t id) const {
+    std::string source;
+#if KHY_ENABLE_JOLT
+    if (m_rigidBreakables) source = m_rigidBreakables->sourceOf(id);
+#endif
+    if (const size_t slash = source.find_last_of("/\\"); slash != std::string::npos) source = source.substr(slash + 1);
+    return "Breakable " + std::to_string(id) + (source.empty() ? std::string() : " (" + source + ")");
+}
+
+void ScriptModule::handOverBreakables(const std::vector<uint32_t>& from, const std::vector<uint32_t>& to, const std::string& key, bool intoScene) {
+    if (from.empty() || to.empty()) return;
+    // In the Scene tree's names (G906 r3 on c4c650beb: after an undo the log named only the scene's copy, 51, while the
+    // tree showed the breakable back as 47).
+    if (intoScene) log::get(name())->info("{} is in the scene now, as {}", breakableName(from.front()), breakableName(to.front()));
+    else log::get(name())->info("{} is back (the scene's copy {} went)", breakableName(to.front()), breakableName(from.front()));
+    if (!m_vm) return;
     m_vm->callHookWith("BreakableHandover", [&](lua_State* L) {
         for (const std::vector<uint32_t>* ids : { &from, &to }) {
             lua_createtable(L, static_cast<int>(ids->size()), 0);

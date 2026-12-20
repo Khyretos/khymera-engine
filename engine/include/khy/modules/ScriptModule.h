@@ -1201,7 +1201,9 @@ private:
     std::set<uint32_t> m_hiddenBodyIds;
     std::map<std::string, std::vector<uint32_t>> m_sceneWrecks; // addSceneWreck: file -> the breakables it put back
     // hook "BreakableHandover"(from, to, key): two lists of breakable ids and the original's key; nothing when either is empty.
-    void handOverBreakables(const std::vector<uint32_t>& from, const std::vector<uint32_t>& to, const std::string& key);
+    void handOverBreakables(const std::vector<uint32_t>& from, const std::vector<uint32_t>& to, const std::string& key, bool intoScene);
+    // A breakable as the editor's Scene tree names it: "Breakable 47 (shed_furniture.lua)".
+    std::string breakableName(uint32_t id) const;
     bool m_isolateOn = false;             // setIsolated
     std::set<uint32_t> m_isolateBodies;   // the script bodies still drawn while isolated
     std::map<std::string, std::vector<uint32_t>> m_takenOut; // removed-body key -> the bodies out of the world
