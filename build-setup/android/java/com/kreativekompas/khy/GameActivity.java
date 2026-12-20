@@ -1,8 +1,11 @@
 package com.kreativekompas.khy;
 
+import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,7 +20,6 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.widget.TextView;
 
 import org.libsdl.app.SDLActivity;
 
@@ -145,27 +147,52 @@ public class GameActivity extends SDLActivity {
         if (label == null || label.isEmpty()) {
             label = getApplicationInfo().loadLabel(getPackageManager()).toString();
         }
-        final TextView tag = new TextView(this);
-        tag.setText(label);
-        tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9);
-        tag.setTextColor(Color.argb(230, 255, 255, 255));
-        tag.setBackgroundColor(Color.argb(140, 0, 0, 0));
-        tag.setSingleLine(true);
-        tag.setIncludeFontPadding(false);
-        int pad = (int) (getResources().getDisplayMetrics().density + 0.5f);
-        tag.setPadding(4 * pad, pad, 4 * pad, pad);
-        tag.setRotation(-90.0f); // reads from the bottom up
+        // Drawn turned by the tag itself (EdgeTag), laid out at its turned size: phone9 (ec22a9043) found a TextView
+        // turned with setRotation and slid out with setTranslationX at the right place in the view tree, but never on
+        // screen (its unturned box lay past the screen's edge).
+        EdgeTag tag = new EdgeTag(this, label, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9,
+                getResources().getDisplayMetrics()), (int) (getResources().getDisplayMetrics().density + 0.5f));
+        tag.setContentDescription(label); // what uiautomator finds
         FrameLayout.LayoutParams where = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.END);
         addContentView(tag, where);
-        // A view turns round its centre but is laid out unturned: slide it right by half its length less half its
-        // thickness, so the turned tag touches the edge.
-        tag.post(new Runnable() {
-            @Override
-            public void run() {
-                tag.setTranslationX((tag.getWidth() - tag.getHeight()) / 2.0f);
-            }
-        });
+    }
+
+    // The name tag: its text on a dark band, read from the bottom up. Its size is the turned size (as thick as a
+    // line of text, as long as the text), so its box is what it draws and nothing is turned or moved after layout.
+    private static final class EdgeTag extends View {
+        private final String mText;
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int mPad;
+
+        EdgeTag(Context context, String text, float textPx, int pad) {
+            super(context);
+            mText = text;
+            mPad = pad;
+            mPaint.setTextSize(textPx);
+            mPaint.setColor(Color.argb(230, 255, 255, 255));
+            setBackgroundColor(Color.argb(140, 0, 0, 0));
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            Paint.FontMetrics m = mPaint.getFontMetrics();
+            int thick = (int) Math.ceil(m.descent - m.ascent) + 2 * mPad;
+            int along = (int) Math.ceil(mPaint.measureText(mText)) + 8 * mPad;
+            setMeasuredDimension(resolveSize(thick, widthMeasureSpec), resolveSize(along, heightMeasureSpec));
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            Paint.FontMetrics m = mPaint.getFontMetrics();
+            canvas.save();
+            // Turn a quarter to the left about the bottom left corner: x along the text now runs up the view.
+            canvas.translate(0.0f, getHeight());
+            canvas.rotate(-90.0f);
+            canvas.drawText(mText, 4 * mPad, mPad - m.ascent, mPaint);
+            canvas.restore();
+        }
     }
 
     @Override
