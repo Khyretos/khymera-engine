@@ -25,6 +25,11 @@ void enetRelease();
 void setBindAddress(const std::string& ip);
 // That address as ENet's ENetAddress::host: 0 (ENET_HOST_ANY) for all.
 uint32_t bindHost();
+// G862: the i-th port a joining side tries in the discovery range first..last, starting at `start` (taken modulo the
+// range) and going round: each port of the range exactly once. A random start means a game started again on the same PC
+// rarely gets the port of the run before it, which the host may still be sending to (that session stays open 3-10 s
+// after a kill, and its packets would mix into the new join's).
+uint16_t clientDiscoveryPort(uint16_t first, uint16_t last, uint32_t start, uint32_t i);
 
 // ITransport over ENet (MIT, http://enet.bespin.org): reliable ordered and
 // unreliable sequenced channels over one UDP socket, with RTT and loss
@@ -115,9 +120,13 @@ public:
     // What this host answers discovery queries with (name, players, ...).
     void setDiscoveryInfo(const std::string& info) { m_discoveryInfo = info; }
     // The discovery port range. Set before host() or connect(): a client
-    // socket then takes the first free port in it, and a host announces
-    // itself on tunnels to the first few ports of it (where clients are).
+    // socket then takes a free port in it, starting at a random one of the
+    // first kSweepPorts (G862), and a host announces itself on tunnels to
+    // those first few ports (where clients are).
     void setDiscoveryPorts(uint16_t first, uint16_t last);
+    // G862: the next client socket takes this port only when no other port of the range is free (a join that failed because
+    // the host was still sending an earlier session to that port tries again from another; 0 = none).
+    void avoidClientPort(uint16_t port) { m_avoidClientPort = port; }
     // Sends a query to every port in [firstPort, lastPort] on the LAN
     // broadcast addresses and on localhost, and to the first few of
     // those ports on every address of each VPN tunnel. Answers (and
@@ -149,6 +158,7 @@ private:
     // Queues the next LAN announcement sweep and schedules the one after.
     void announceNow(double t);
     uint16_t m_discoveryFirst = 0, m_discoveryLast = 0;
+    uint16_t m_avoidClientPort = 0; // avoidClientPort
     std::vector<Datagram> m_outbox; // a sweep, sent a slice each poll()
     double m_announceAt = 0.0;
     double m_lastPollAt = 0.0, m_waitSumMs = 0.0, m_waitMaxMs = 0.0; // takePacketWait

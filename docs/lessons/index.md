@@ -819,12 +819,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [For a translator library, test the translation](libraries/test-the-translation.md) | method | 102 | SPIRV-Cross took 21 months and 7000 changed lines. |
 | [Write the tests on the old version before updating a library](libraries/write-tests-on-the-old-version-first.md) | method | 102 | Box2D listed about fifteen changes that compile but behave differently. |
 
-### network (10)
+### network (11)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A body put somewhere else jumps there on the clients, not slides](network/a-body-put-somewhere-jumps-there.md) | fix | rule | physics.setPosition (fd3cd03ff, review 2026-11-26) moves a server body at once, but clients drew server bodies between two snapshots and slid it from the old place to the new one across the gap. Players already had a teleport check (a flag or more than 8 m); bodies had none. |
 | [A joiner that builds the host's level gets the host's breaks and start again](network/a-joiner-that-rebuilds-gets-the-breaks-again.md) | fix | 181b | With the host on the wfc layout, a joiner (drawn layout) built the host's dungeon itself, but a crate the host broke before the join stayed whole on the joiner (checksums 0e185f1a against e88e472c, and an error "won't follow the host's breaks"); and the joiner stood 12 m from the host, where its own start had been, inside the host's level. |
+| [A game killed and started again joins from another port](network/a-restarted-game-needs-another-port.md) | fix | G862 | A joining socket always took the first free port of the discovery range, so a killed game started again got the same port. |
 | [A test tone is paced like a microphone, not sent in one burst](network/a-test-tone-is-paced-like-a-microphone.md) | fix | PF2e | KHY_VOICE_TONE made the tone per game frame, so a slow frame sent a burst bigger than the 25-frame jitter buffer. |
 | [A friend's torch always gets a light, and its flame goes on after the hand](network/friends-torch-needs-a-light-to-borrow.md) | fix | 181b | In the 181 PC run the friend's torch flame did not show on the host's screen. In the cloud the host's log said "Friend carries a torch (flame on, light MISSING)" in the wfc layout, and the flame trailed beside the torch, not on it. |
 | [The hot potato never stays with a player who is already out](network/hot-potato-no-dead-holder.md) | fix | 218, 218j | Online, a player who had just gone out could still be given the bomb. |

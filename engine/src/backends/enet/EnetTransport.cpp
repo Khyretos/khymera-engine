@@ -16,6 +16,7 @@
 #include <cstring>
 #include <map>
 #include <mutex>
+#include <random>
 #include <utility>
 
 namespace khy::net {
@@ -156,6 +157,11 @@ bool EnetTransport::host(uint16_t port, size_t maxPeers, std::string* error) {
     return true;
 }
 
+uint16_t clientDiscoveryPort(uint16_t first, uint16_t last, uint32_t start, uint32_t i) {
+    const uint32_t span = last >= first ? uint32_t(last - first) + 1u : 1u;
+    return static_cast<uint16_t>(first + (start % span + i % span) % span);
+}
+
 bool EnetTransport::ensureClientHost(std::string* error) {
     if (m_enet->host) return true;
     if (!m_initialized) {
@@ -164,11 +170,26 @@ bool EnetTransport::ensureClientHost(std::string* error) {
     }
     // In the discovery range when there is one, where hosts announce
     // themselves (see the class comment); any free port otherwise.
-    for (uint32_t p = m_discoveryFirst; m_discoveryFirst && !m_enet->host && p <= m_discoveryLast; ++p) {
-        ENetAddress address{};
-        address.host = bindHost();
-        address.port = static_cast<enet_uint16>(p);
-        m_enet->host = enet_host_create(&address, 1, 2, 0, 0);
+    // G862: from a random port of the range, not its first one. A game killed and started again at once on the same PC took
+    // the same port as before, and the host, still holding the old session for 3-10 s, kept sending it there: ENet tells
+    // sessions apart by 2 bits only, so those packets often got into the new join (Windows client, 6bf8a6347: in 2 of 3
+    // re-joins, the encryption check failed 0.6 s in, or the reliable order broke and the game stopped coming).
+    // The start stays among the first kSweepPorts, the ones a host's tunnel announcements reach; a port to avoid (the one a
+    // failed try of this join used) is taken only on a second pass, when nothing else is free.
+    if (m_discoveryFirst) {
+        const uint32_t span = uint32_t(m_discoveryLast - m_discoveryFirst) + 1u;
+        const uint32_t heard = std::min<uint32_t>(span, kSweepPorts);
+        const uint32_t start = (std::random_device{}() ^ static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count())) % heard;
+        for (int pass = 0; pass < 2 && !m_enet->host; ++pass)
+            for (uint32_t i = 0; i < span && !m_enet->host; ++i) {
+                const uint16_t port = clientDiscoveryPort(m_discoveryFirst, m_discoveryLast, start, i);
+                if (pass == 0 && port == m_avoidClientPort) continue;
+                if (pass == 1 && port != m_avoidClientPort) continue; // the others were all tried on the first pass
+                ENetAddress address{};
+                address.host = bindHost();
+                address.port = static_cast<enet_uint16>(port);
+                m_enet->host = enet_host_create(&address, 1, 2, 0, 0);
+            }
     }
     if (!m_enet->host) {
         ENetAddress address{};

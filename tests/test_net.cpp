@@ -1190,6 +1190,31 @@ TEST(NetEnet, HostAnnouncesItselfOnATunnel) {
     EXPECT_EQ(tc.lanGames()[0].port, hosted);
 }
 
+// G862 (Windows client, 6bf8a6347): a game killed and started again at once took the same client port, and the host, still
+// holding the killed run's session, sent it there; in 2 of 3 re-joins those packets got into the new join. A client socket
+// now starts at a random one of the first ports of the range and goes round from there (each port once), and a join that
+// failed tries again from another port: the avoided one is taken only when nothing else is free.
+TEST(NetEnet, AClientPortGoesRoundTheRangeAndAvoidsTheOneAFailedTryUsed) {
+    constexpr uint16_t first = 38460, last = 38463;
+    for (uint32_t start : { 0u, 1u, 3u, 4u, 1001u }) {
+        std::vector<uint16_t> seen;
+        for (uint32_t i = 0; i < 4; ++i) seen.push_back(khy::net::clientDiscoveryPort(first, last, start, i));
+        EXPECT_EQ(seen.front(), first + start % 4u) << "start " << start;
+        std::sort(seen.begin(), seen.end());
+        EXPECT_EQ(seen, (std::vector<uint16_t>{ 38460, 38461, 38462, 38463 })) << "every port once, start " << start;
+    }
+    EXPECT_EQ(khy::net::clientDiscoveryPort(5, 5, 7, 3), 5) << "a range of one port";
+    for (uint16_t avoid = first; avoid <= last; ++avoid) {
+        EnetTransport t;
+        t.setDiscoveryPorts(first, last);
+        t.avoidClientPort(avoid);
+        std::string err;
+        ASSERT_TRUE(t.open(&err)) << err;
+        if (t.port() < first || t.port() > last) continue; // the range is busy on this machine: any free port, nothing to check
+        EXPECT_NE(t.port(), avoid) << "another port of the range was free";
+    }
+}
+
 TEST(LocalNetworks, TunnelSweepAddresses) {
     const auto ip = [](int a, int b, int c, int d) { return static_cast<uint32_t>(a << 24 | b << 16 | c << 8 | d); };
     // WireGuard's usual 10.8.0.2/24: everyone else on it.

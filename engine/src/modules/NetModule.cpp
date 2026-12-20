@@ -413,6 +413,7 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
         std::unique_ptr<net::ITransport> enet = makePrimaryTransport();
         raw = dynamic_cast<net::EnetTransport*>(enet.get());
         if (raw) raw->setDiscoveryPorts(kDefaultPort, static_cast<uint16_t>(kDefaultPort + kPortRange - 1));
+        if (raw && m_avoidPort) raw->avoidClientPort(m_avoidPort); // G862: not the port the failed try used
         transport = std::make_unique<net::ConditionedTransport>(std::move(enet));
         transport->conditions = simulated;
         secure = std::make_unique<net::SecureTransport>(*transport);
@@ -512,6 +513,10 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
     m_joinAddress = address;
     m_joinPort = port;
     m_joinedOnce = false;
+    m_connectedFor = 0.0;
+    m_stalledFor = 0.0;
+    m_snapshotSeen = 0;
+    m_snapshotSeenOnce = false;
     m_status = m_relayJoin || m_tapeAwaitConnect ? "asking the relay" : "joining " + address + ":" + std::to_string(port);
     if (m_relayJoin || m_tapeAwaitConnect) log::get(name())->info("Joining {} as '{}'", address, playerName);
     else log::get(name())->info("Joining {}:{} as '{}'", address, port, playerName);
@@ -1349,19 +1354,42 @@ void NetModule::update(const UpdateContext& ctx) {
         m_client->update(t);
         m_remote = m_client->players(t);
         const auto status = m_client->status();
+        bool stalled = false;
         if (status == net::NetClient::Status::Connected) {
             if (before != status) log::get(name())->info("Connected as player {}", m_client->playerId());
-            m_joinedOnce = true;
+            // G862: in only once the game has been arriving for kSettleSeconds; frozen (no new snapshot) for kStallSeconds is
+            // a leave. Time counts per update, a long frame as 0.25 s at most, so a loading hitch is neither.
+            const double step = std::min(static_cast<double>(ctx.dt), 0.25);
+            m_connectedFor += step;
+            if (m_client->hasSnapshot() && (!m_snapshotSeenOnce || m_client->newestSnapshotMs() != m_snapshotSeen)) {
+                m_snapshotSeen = m_client->newestSnapshotMs();
+                m_snapshotSeenOnce = true;
+                m_stalledFor = 0.0;
+            } else {
+                m_stalledFor += step;
+            }
+            if (!m_joinedOnce && m_snapshotSeenOnce && m_connectedFor >= kSettleSeconds) {
+                m_joinedOnce = true;
+                m_avoidPort = 0;
+            }
+            stalled = m_stalledFor >= kStallSeconds && !playingTape(); // a replay plays what was recorded, gaps too
             m_status = "connected as player " + std::to_string(m_client->playerId());
-        } else if (status == net::NetClient::Status::Rejected || status == net::NetClient::Status::Disconnected) {
+        }
+        if (stalled || status == net::NetClient::Status::Rejected || status == net::NetClient::Status::Disconnected) {
             std::string why = m_client->statusText();
             if (m_secure && !m_secure->failure().empty()) why = m_secure->failure(); // the encryption said why
-            if (before != status) {
-                if (m_client->endedByServer()) log::get(name())->info("Left the game: {}", why); // the host ended it or kicked us: not a fault
+            if (stalled) {
+                why = "the game stopped arriving from the host: connected, but nothing new for " + std::to_string(int(kStallSeconds)) + " s";
+                if (m_secure && m_secure->dataBeforeHello() > 0)
+                    why += " (the host was still sending to an earlier run of this game on this computer)";
+            }
+            if (before != status || stalled) {
+                if (!stalled && m_client->endedByServer()) log::get(name())->info("Left the game: {}", why); // the host ended it or kicked us: not a fault
                 else log::get(name())->warn("Left the game: {}", why);
             }
-            const bool again = !m_joinedOnce && status == net::NetClient::Status::Disconnected && !m_client->endedByServer() &&
+            const bool again = !m_joinedOnce && (stalled || status == net::NetClient::Status::Disconnected) && !m_client->endedByServer() &&
                                !playingTape() && m_joinTry > 0 && m_joinTry < kJoinTries && !m_joinAddress.empty();
+            if (again && m_enet) m_avoidPort = m_enet->port(); // the next try from another port (G862)
             leave();
             m_status = why.empty() ? "disconnected" : why;
             if (again) {

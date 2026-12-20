@@ -376,6 +376,22 @@ private:
     uint16_t m_joinPort = 0;
     int m_joinTry = 0;            // this join's try, from 1; 0 = not joining
     bool m_joinedOnce = false;    // this join got in (a later drop is a real leave)
+    // G862: a join counts as in only after this long connected with the game arriving; a drop before that is tried again
+    // (from another port: a game killed and restarted at once may get packets of its old session, still open on the host).
+    static constexpr double kSettleSeconds = 5.0;
+    // G862: connected but no new snapshot for this long: the join is left with a message (and tried again if not yet in),
+    // instead of standing connected and frozen.
+    static constexpr double kStallSeconds = 8.0;
+    // s connected on this try, counted per update with a long frame counting 0.25 s at most (a loading hitch is no stall)
+    double m_connectedFor = 0.0;
+    // s since the newest snapshot last moved, counted the same way
+    double m_stalledFor = 0.0;
+    // the newest snapshot's server time when it last moved, and whether one came at all
+    uint32_t m_snapshotSeen = 0;
+    // whether a snapshot has come on this try
+    bool m_snapshotSeenOnce = false;
+    // the client port a failed try of this join used: the next try's socket takes another (EnetTransport::avoidClientPort)
+    uint16_t m_avoidPort = 0;
     std::string m_serverMessage; // the last kEventServerMessage (a dedicated server's MOTD, "say")
     std::unique_ptr<net::ConditionedTransport> m_transport;
     net::EnetTransport* m_enet = nullptr; // inside m_transport; null with another transport

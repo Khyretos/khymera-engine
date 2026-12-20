@@ -531,6 +531,11 @@ public:
     bool endedByServer() const { return m_endedByServer; }
     // Our player id from the server (0 until the Welcome).
     uint8_t playerId() const { return m_playerId; }
+    // G862: the server time (ms) of the newest snapshot received; it stops moving when the game stops arriving (NetModule
+    // leaves a join whose snapshots stopped for a while, instead of standing frozen and connected).
+    uint32_t newestSnapshotMs() const { return m_lastSnapshotMs; }
+    // Whether any snapshot has arrived since connecting.
+    bool hasSnapshot() const { return m_haveSnapshot; }
 
     // Sets what this client's player is doing, to send.
     void setLocalState(const NetPlayerState& state) { m_local = state; m_hasLocal = true; }
