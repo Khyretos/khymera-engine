@@ -4,7 +4,7 @@
 -- when its crates are broken it falls by parachute from drop_m, lands land_beside_m beside the pad and becomes a
 -- real vehicle (vehicle.spawn, docs/VEHICLES.md "From Lua"). E next to it gets on (player.ride), E again gets off.
 --
---   shared.cb.dropVehicle(team, key, at) -> true   (items.lua calls it for an ordered vehicle)
+--   shared.cb.dropVehicle(team, key, at) -> true, where it lands   (items.lua calls it for an ordered vehicle)
 --   shared.cb.vehicles                     the landed ones: {id, key, team, button}
 --   shared.cb.rideVehicle(v)               player 1 gets on (its Ride button's E)
 --   hook "CbVehicleLanded" (team, key, id, pos)
@@ -257,7 +257,7 @@ shared.cb.dropVehicle = function(team, key, at)
   startDrop(d)
   print(string.format("vehicles.lua: a %s for %s comes down at %.1f %.1f %.1f", key, team, d.pos.x, d.pos.y, d.pos.z))
   hook.Run("CbVehicleDrop", d.nid, team, key, d.pos, d.yaw, d.ground) -- (online.lua: the host's drop on every PC)
-  return true
+  return true, Vec(spot.x, ground, spot.z) -- (where it lands: zz_proof.lua's vehicle proof stands clear of it, G748)
 end
 -- Online (Kees 13 Dec, the friends demo: vehicles on every PC): the host's drop comes down here too, with the host's
 -- number for it (nid); it lands as this PC's own copy, which follows whoever drives it (online.lua "cb.vst")

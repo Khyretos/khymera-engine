@@ -1389,9 +1389,18 @@ if mode == "vehicle" then
     if step == 0 and now >= 1 then
       step = 1
       local pad = red.pad.centre
-      player.teleport(clearNear(Vec(pad.x, 0, pad.z) + side * 4.5 - out * 6, Vec(pad.x, 0, pad.z)), out)
+      -- G748 r5 (BUILD c53eef97d: the bike fell through your head at 3.5-5.5 s): drops land in a parking bay or the
+      -- garage now, not beside the pad, and that was where you stood. You stand 5 m off where it lands, watching it.
+      local _, lands = shared.cb.dropVehicle("red", khy.option("vkey") or "motorbike", pad)
+      lands = lands or (Vec(pad.x, 0, pad.z) + side * 4.5)
+      local flat = Vec(lands.x, 0, lands.z)
+      local want = flat + side * 5
+      if (want - flat):length() < 4 or not clearAt(want) then want = flat - side * 5 end
+      local at = clearNear(want, flat)
+      if (Vec(at.x, 0, at.z) - flat):length() < 3.5 then at = clearNear(flat - out * 5, flat) end
+      player.teleport(at, flat - Vec(at.x, 0, at.z))
       player.view("third", 25, nil)
-      shared.cb.dropVehicle("red", khy.option("vkey") or "motorbike", pad)
+      print(string.format("proof vehicle: it lands at %.1f %.1f, you stand %.1f m off", lands.x, lands.z, (Vec(at.x, 0, at.z) - flat):length()))
     elseif step == 1 then
       v = shared.cb.vehicles[1]
       if v then

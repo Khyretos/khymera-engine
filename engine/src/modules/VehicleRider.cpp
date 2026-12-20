@@ -55,6 +55,9 @@ bool VehicleRider::start(ScriptModule& scripts, ModelModule& models, int vehicle
         std::vector<glm::mat4> posed = state->rig->bones(state->points, state->time);
         if (bones.size() == posed.size()) bones = std::move(posed);
     });
+    // G748 (BUILD r5 on c53eef97d: one frame at the mount the rider stood on the seat in the T-pose): the copy is made
+    // after this frame's pose update, so it was drawn once in its bind pose. Sit it now, before it is first drawn.
+    models.reposeNow(m_rider);
     glm::vec3 feet;
     update(scripts, models, feet);
     return true;
@@ -93,6 +96,7 @@ bool VehicleRider::startRig(ScriptModule& scripts, ModelModule& models, ModelMod
         if (bones.size() == posed.size()) bones = std::move(posed);
         if (state->fp.attached()) state->fp.modify(bones, state->cockpit);
     });
+    models.reposeNow(m_rider); // (G748: seated from the first frame drawn, as start() above)
     glm::vec3 feet;
     update(scripts, models, feet);
     return true;
