@@ -3820,7 +3820,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 677
+       "line": 696
       }
      ]
     },
@@ -4155,7 +4155,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 679
+       "line": 698
       },
       {
        "path": "games/kreative_destruction/scripts/site_life.lua",
@@ -4725,7 +4725,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 833
+       "line": 852
       },
       {
        "path": "demos/worlds_demo/scripts/scene_11_deform.lua",
@@ -8336,7 +8336,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 693
+       "line": 712
       },
       {
        "path": "demos/worlds_demo/scripts/scene_05_farland.lua",
@@ -8401,7 +8401,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 928
+       "line": 947
       }
      ]
     },
@@ -14230,7 +14230,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 901
+       "line": 920
       }
      ]
     },
@@ -21740,7 +21740,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 834
+       "line": 853
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -24733,7 +24733,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 687
+       "line": 706
       }
      ]
     },
@@ -24999,7 +24999,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 687
+       "line": 706
       }
      ]
     },
@@ -26295,7 +26295,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 998
+       "line": 1017
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -27947,7 +27947,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 668
+       "line": 687
       }
      ]
     }
@@ -37094,7 +37094,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 852
+       "line": 871
       }
      ]
     },
@@ -38733,7 +38733,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 916
+       "line": 935
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -39671,7 +39671,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 1038
+       "line": 1057
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -39721,7 +39721,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 1045
+       "line": 1064
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -39785,7 +39785,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 1041
+       "line": 1060
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -43844,7 +43844,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 669
+       "line": 688
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -44741,7 +44741,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 1013
+       "line": 1032
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
@@ -56719,7 +56719,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 729
+       "line": 748
       }
      ]
     },
@@ -56970,7 +56970,7 @@
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 939
+       "line": 958
       },
       {
        "path": "demos/worlds_demo/scripts/scene_06_wfc_tiled.lua",
@@ -57017,7 +57017,7 @@
      "examples": [
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
-       "line": 734
+       "line": 753
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
