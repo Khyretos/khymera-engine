@@ -182,6 +182,13 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
     // Edit mode: keys, mouse and pads reach the editor and its panels only, never the game (G142). Like Unity's Game
     // view focus and Godot's running game window: the game hears input in Play (Ctrl+G here, or F5 for the whole window).
     if (m_app) m_app->setGameInputBlocked(m_open && !m_gameInput);
+    // Every change of pause in the log, and whether the editor's Pause/Play asked for it this frame or the last: when a
+    // press "does not take", the log says whether it never came or something undid it (f6cf67b52 check).
+    if (m_app && m_app->isPaused() != m_pausedSeen) {
+        m_pausedSeen = m_app->isPaused();
+        const int since = gui::frameCount() - m_pauseAskedFrame;
+        if (since > 1) log::get(name())->info("the game is {} now, not by the editor's Pause or Play (frame {})", m_pausedSeen ? "paused" : "running", gui::frameCount());
+    }
     trackNotes();
     throttleWhenIdle();
     terrainRemakeWhenDue(); // a Terrain row setting changed a moment ago (EditorTerrainUi.cpp)

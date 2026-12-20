@@ -207,7 +207,11 @@ std::string kindGroupExplain(Kind k) {
 // Whether a status-bar or toolbar item was clicked, as a borderless button. `readOut` (U3 G94): it only shows
 // something (the frame rate, the renderer): drawn the same but as plain space, so it never lights up under the
 // mouse or looks clickable; its tooltip still explains it.
-bool flatButton(ui::Icon icon, const char* label, const char* what, const char* explanation, uint32_t iconTint = 0, bool readOut = false) {
+// `onPress`: it acts on the press, not the release. A release can land off the button when the bar moves under the
+// mouse (a count badge growing a digit) or the press and release fall frames apart (f6cf67b52: Pause took 2-4 presses
+// after a KD start).
+bool flatButton(ui::Icon icon, const char* label, const char* what, const char* explanation, uint32_t iconTint = 0, bool readOut = false,
+                bool onPress = false) {
     gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
     gui::pushStyleColor(gui::StyleColor::ButtonHovered, gui::colorU32(gui::StyleColor::Text, 0.12f));
     gui::pushStyleColor(gui::StyleColor::ButtonActive, gui::colorU32(gui::StyleColor::Text, 0.2f));
@@ -226,7 +230,10 @@ bool flatButton(ui::Icon icon, const char* label, const char* what, const char* 
     const glm::vec2 size(iconW + gap + textW + st.framePadding.x * 2.0f, gui::frameHeight());
     bool pressed = false;
     if (readOut) gui::dummy(size);
-    else pressed = gui::button("##flat", size);
+    else {
+        pressed = gui::button("##flat", size);
+        if (onPress) pressed = gui::isItemActivated();
+    }
     gui::popId();
     gui::popId();
     const glm::vec2 mn = gui::itemRectMin(), mx = gui::itemRectMax();
@@ -1258,7 +1265,11 @@ void EditorModule::registerCommands() {
         "scripts/editor_placed.json when no scene is open; colliders and interactions to interactions.json; the mood; the terrain. In the Node "
         "Graph, UI or Code tab, that tab's file. The one Ctrl+S.",
         [this] { m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : m_tab == Tab::Code ? (void)saveCode() : (void)save(); });
-    add("run.toggle", "Run", "Play or Pause", "", tb::PlayerPause, "Pause the game (it stays drawn) or let it run again.", [this] { m_app->setPaused(!m_app->isPaused()); });
+    add("run.toggle", "Run", "Play or Pause", "", tb::PlayerPause, "Pause the game (it stays drawn) or let it run again.", [this] {
+        m_app->setPaused(!m_app->isPaused());
+        m_pauseAskedFrame = gui::frameCount();
+        log::get(name())->info("run.toggle: the game is {} now", m_app->isPaused() ? "paused" : "running");
+    });
     add("run.step", "Run", "Step One Frame", "", tb::ArrowForward, "Advance the paused game by one frame.", [this] { m_app->stepOneFrame(); },
         [this] { return m_app->isPaused(); });
     add("problems.clear", "Problems", "Clear Problems", "", tb::ClearAll, "Forget the problems listed so far; new ones still come in.", [this] {
@@ -1979,6 +1990,7 @@ void EditorModule::startPlaying() {
     // "pause on error"). The b62 download run: "Ctrl+G play" handed over the keys, but the game stayed on its paused title.
     if (auto* shell = m_app->getModule<GameShellModule>()) shell->play();
     if (auto* shell = m_app->getModule<GameShellModule>(); !shell || !shell->menuOpen()) m_app->setPaused(false);
+    m_pauseAskedFrame = gui::frameCount();
 }
 
 void EditorModule::playGame() {
@@ -1996,6 +2008,7 @@ void EditorModule::playGame() {
     if (m_prefs.playFromTitle && shell) {
         if (!shell->onTitle()) shell->showTitle();
         if (!shell->menuOpen()) m_app->setPaused(false);
+        m_pauseAskedFrame = gui::frameCount();
     } else {
         startPlaying();
     }
@@ -2061,10 +2074,16 @@ void EditorModule::playControls() {
     gui::sameLine();
     if (app.isPaused()) {
         const Tint t(ui::Colour::Good);
-        if (ui::iconButton(tb::PlayerPlay, "play", "Play: the paused game runs again from where it stopped (F5).")) app.setPaused(false);
+        if (ui::iconButton(tb::PlayerPlay, "play", "Play: the paused game runs again from where it stopped (F5).")) {
+            app.setPaused(false);
+            m_pauseAskedFrame = gui::frameCount();
+        }
     } else {
         const Tint t(ui::Colour::Warn);
-        if (ui::iconButton(tb::PlayerPause, "pause", "Pause: the game stops but stays drawn, so it can be looked at.")) app.setPaused(true);
+        if (ui::iconButton(tb::PlayerPause, "pause", "Pause: the game stops but stays drawn, so it can be looked at.")) {
+            app.setPaused(true);
+            m_pauseAskedFrame = gui::frameCount();
+        }
     }
     gui::sameLine();
     gui::beginDisabled(!app.isPaused());
@@ -2727,7 +2746,7 @@ void EditorModule::statusBar() {
         }
         if (flatButton(app.isPaused() ? tb::PlayerPause : tb::PlayerPlay, app.isPaused() ? "Paused" : "Running",
                        app.isPaused() ? "The game is paused" : "The game is running", "Click to pause the running game or to play it again; while paused, Step runs one frame at a time. Shortcut F5.",
-                       ui::colour(app.isPaused() ? ui::Colour::Warn : ui::Colour::Good)))
+                       ui::colour(app.isPaused() ? ui::Colour::Warn : ui::Colour::Good), false, true))
             runCommand("run.toggle");
         // G550: the game's sound, on or off, beside whether it runs (a paused game is silent anyway).
         gui::sameLine();

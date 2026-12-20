@@ -2151,6 +2151,8 @@ private:
     double m_lastInputAt = 0.0; // steady-clock seconds of the last input event
     bool m_idleCapped = false;
     bool m_gameHadMouse = false; // Edit mode took the captured mouse back from the game
+    bool m_pausedSeen = false;              // the game's pause as frameStart last saw it (the log says each change)
+    int m_pauseAskedFrame = -1000;          // the frame the editor's run.toggle last ran
     bool m_played = false;       // the editor has handed the window to the game (Play, F2) at least once
     float m_idleSavedLimit = 0.0f;
     // Called every frame: applies or lifts the idle frame cap by the rule above.
