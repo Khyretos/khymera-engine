@@ -20,6 +20,11 @@ local TOUCH = khy.option("minimap_touch") ~= "old"
 local TS, TT = M.touchSize or 25, M.touchTop or 41
 local touchRule = (".khy-landscape.khy-touch.clear #map { right: auto; left: 10dp; top: %gvh; "
   .. "width: %gvh; height: %gvh; border-radius: %gvh; }"):format(TT, TS, TS, TS / 2)
+-- Proof fix (G954 phone, c4c650beb: "Junkyard 290 m" wrapped and ran past the rim): a label is one line, 70% of the
+-- map wide, and kept inside the circle (in mark() below).
+-- KHY_OPTION_MINIMAP_LABEL_INSIDE=off: 80dp wide, may wrap and run past the rim (before).
+local INSIDE = khy.option("minimap_label_inside") ~= "off"
+local labRule = INSIDE and ".lab { width: 70%; margin-left: -35%; white-space: nowrap; }" or ""
 
 local doc = ui.open(([[
 <rml><head><style>
@@ -38,8 +43,9 @@ local doc = ui.open(([[
   .lab { position: absolute; width: 80dp; margin-left: -40dp; text-align: center; font-size: 12dp; color: #f4f2ee;
          font-effect: outline(1dp #14141a); }
   %s
+  %s
 </style></head><body id="mapbody"><div id="map"></div></body></rml>]]):format(
-  M.right or 22, M.top or 46, SIZE, SIZE, R, touchRule))
+  M.right or 22, M.top or 46, SIZE, SIZE, R, touchRule, labRule))
 ui.class(doc, "mapbody", "clear", TOUCH)
 -- G395 phone10: no map in the room you wake up in (it stands far from the town; in portrait the wardrobe's callout sat
 -- inside the map's circle). home.lua's steps are S.home until "done". KHY_OPTION_KD_MINIMAP_HOME=on: shown there too.
@@ -121,8 +127,19 @@ hook.Add("Think", "kd.minimap", function(dt)
     if far then x, y = x * rim / len, y * rim / len end
     out[#out + 1] = ('<div class="mk %s" style="left: %.1f%%; top: %.1f%%;"></div>'):format(cls, pct(R + x), pct(R + y))
     local text = far and ("%s %d m"):format(label, math.floor(d:length() + 0.5)) or label
+    local lx, ly = x, y + 10
+    if INSIDE then
+      -- the line below the mark, but no lower or higher than where the circle is still as wide as the line, then slid
+      -- toward the middle until its ends are inside too (map units: R middle to rim; the line is 0.7 R either side,
+      -- about 16 of them high, ly its top)
+      local most = math.sqrt(math.max(0, R * R - (0.7 * R + 4) ^ 2))
+      local mid = math.max(-most, math.min(most, ly + 8))
+      ly = mid - 8
+      local room = math.max(0, math.sqrt(math.max(0, R * R - mid * mid)) - 0.7 * R - 4)
+      lx = math.max(-room, math.min(room, lx))
+    end
     out[#out + 1] = ('<div class="lab" style="left: %.1f%%; top: %.1f%%;">%s</div>'):format(
-      pct(R + x), pct(R + y + 10), text)
+      pct(R + lx), pct(R + ly), text)
   end
   if not (shared.pickup and shared.pickup.riding and shared.pickup.riding()) then mark(truckAt(), "truck", "Pickup") end
   mark(yardAt(), "yard", "Junkyard")
