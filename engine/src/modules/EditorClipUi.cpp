@@ -1424,7 +1424,11 @@ void EditorModule::clipSide() {
             gui::pushId(int(b));
             const glm::vec2 at = gui::cursorScreenPos();
             const float indent = want.empty() ? float(std::min(depth[b], 14)) * fs * 0.65f : 0.0f;
-            if (gui::selectable("##bone", c.bone == int(b), gui::SelectableFlags::AllowOverlap, glm::vec2(0, gui::textLineHeightWithSpacing()))) {
+            // The row's click area stops short of its lock and eye: overlapping them, it took a click made the moment the mouse
+            // arrived (G774 on f6489df32: the first eye click after Pause did nothing; an overlapped item wins the hover only
+            // from the frame after), so the eye and lock are never under it.
+            const float togglesW = fs * 1.2f * 2.0f + fs * 0.2f;
+            if (gui::selectable("##bone", c.bone == int(b), 0, glm::vec2(std::max(fs, gui::contentRegionAvail().x - togglesW), gui::textLineHeightWithSpacing()))) {
                 pickBone(int(b));
                 clipFrameBone(int(b)); // G169: the camera flies to a bone picked in the list (as the Studio's Bones list does)
             }
