@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**318 files cited, 2 still to trace** (the list is in
+**319 files cited, 2 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -4411,6 +4411,12 @@ Learned from those ideas and reimplemented here; no code copied.
 
 ```text
 Credit: original set-up (task 60: no source found in the code, docs or notes, so written here); the cloth solver itself is Jolt Physics's (MIT, docs/DEPENDENCIES.md).
+```
+
+## `engine/src/WakeBodies.cpp`
+
+```text
+Things that bend when hit and stand still otherwise (khy/WakeBodies.h, row 29c step 2). Credit: original.
 ```
 
 ## `engine/src/Wfc.cpp`
