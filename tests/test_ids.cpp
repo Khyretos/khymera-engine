@@ -8,6 +8,7 @@
 #include "khy/ProjectRegistry.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/SceneFile.h"
+#include "khy/Spline.h"
 #include "khy/Uuid.h"
 #include "khy/modules/ScriptModule.h"
 
@@ -635,6 +636,41 @@ TEST(EditorScenes, TheThingsPlacedWithNoSceneOpenAreKeptApart) {
 
 // G899 (Move into Scene): a script model is found again by its script, its file and where the script put it, to the
 // centimetre, so a script that spawns more or fewer things before it still finds the same one (its "#N" key would move).
+// Scene names are file names (letters, digits, _ and -); a deleted static body is known by where it stood and its size
+// to the centimetre; the editor's own models by their "editor#" keys.
+TEST(EditorScenes, SceneNamesBodyPlacesAndEditorKeys) {
+    EXPECT_TRUE(ScriptModule::validSceneName("town_1"));
+    EXPECT_TRUE(ScriptModule::validSceneName("Level-02"));
+    EXPECT_FALSE(ScriptModule::validSceneName(""));
+    EXPECT_FALSE(ScriptModule::validSceneName("my scene"));
+    EXPECT_FALSE(ScriptModule::validSceneName("../town"));
+    EXPECT_FALSE(ScriptModule::validSceneName("town.scene"));
+    EXPECT_FALSE(ScriptModule::validSceneName(std::string(65, 'a')));
+    EXPECT_TRUE(ScriptModule::validSceneName(std::string(64, 'a')));
+    const std::string key = ScriptModule::removedBodyKey(glm::vec3(12.344f, 0.5f, -3.0f), glm::vec3(2.0f, 0.25f, 1.0f));
+    EXPECT_EQ(key, "1234,50,-300,200,25,100,");
+    EXPECT_EQ(ScriptModule::removedBodyKey(glm::vec3(12.341f, 0.502f, -3.001f), glm::vec3(2.0f, 0.25f, 1.0f)), key) << "float noise";
+    EXPECT_NE(ScriptModule::removedBodyKey(glm::vec3(12.344f, 0.5f, -3.0f), glm::vec3(2.0f, 0.3f, 1.0f)), key) << "another size";
+    TempProject p("scene_names_project");
+    put(p.dir / "scripts/game.lua", "");
+    ScriptModule scripts((p.dir / "scripts").string());
+    EXPECT_TRUE(scripts.isEditorKey("editor#12"));
+    EXPECT_FALSE(scripts.isEditorKey("level.lua#3"));
+    EXPECT_FALSE(scripts.isEditorKey("my editor#1"));
+    EXPECT_EQ(scripts.sceneFileOf("town").filename().string(), "town.scene.json");
+    EXPECT_EQ(scripts.sceneFileOf("town").parent_path().filename().string(), "scenes");
+    // Before the game starts there is no water to fill a stream with: nothing made, nothing breaks.
+    std::vector<NamedSpline> paths(1);
+    paths[0].name = "Brook";
+    paths[0].spline.look = splineLookPreset("stream");
+    for (const float x : { 0.0f, 10.0f }) {
+        SplinePoint pt;
+        pt.at = glm::vec3(x, 0.0f, 0.0f);
+        paths[0].spline.points.push_back(pt);
+    }
+    EXPECT_EQ(scripts.setPathWater(paths), 0u);
+}
+
 TEST(EditorScenes, AMovedScriptModelIsKnownByWhereItsScriptPutIt) {
     const std::string key = ScriptModule::bakedModelKey("town1.lua", "SM_Env_Road_01.fbx", glm::vec3(120.344f, 0.02f, -53.1f));
     EXPECT_EQ(key, "town1.lua SM_Env_Road_01.fbx@12034,2,-5310");
