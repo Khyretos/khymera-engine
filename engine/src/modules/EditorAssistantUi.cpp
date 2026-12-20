@@ -1492,11 +1492,21 @@ void EditorModule::assistantPanel() {
             };
             stroke(1.0f, ui::colour(ui::Colour::Slate, 0.7f));
             stroke(share, fill);
+            // A grey ring with a short orange arc reads as a busy spinner (G287/G133 check, 20 Dec): the share in its middle
+            // says it is a gauge. Sized to sit inside the ring's hole; "100" gets smaller rather than spill over the ring.
+            const int percent = int(share * 100.0f + 0.5f);
+            char number[8];
+            std::snprintf(number, sizeof number, "%d", percent);
+            const float hole = (r - thick * 0.5f) * 2.0f * 0.9f, wide = gui::calcTextSize(number).x / gui::fontSize();
+            const float size = std::min(side * 0.42f, wide > 0.0f ? hole / wide : side);
+            const glm::vec2 textSize = glm::vec2(wide * size, size);
+            const glm::vec2 textAt = c - textSize * 0.5f;
+            dl.addText(nullptr, size, glm::vec2(std::round(textAt.x), std::round(textAt.y)), ui::colour(share >= 0.8f ? ui::Colour::Bad : ui::Colour::Mist), number);
             char text[320];
             std::snprintf(text, sizeof text,
                           "%dk of %dk tokens (%d%%)\nSpent in this conversation: %.1fM tokens, $%.2f\n\nThe fuller the circle, the slower and dearer each "
                           "request; + starts a new conversation and keeps this one.",
-                          (s.context + 500) / 1000, (s.window + 500) / 1000, int(share * 100.0f + 0.5f), double(s.spentTokens) / 1e6, double(s.spentUsd));
+                          (s.context + 500) / 1000, (s.window + 500) / 1000, percent, double(s.spentTokens) / 1e6, double(s.spentUsd));
             ui::explain("Context", text);
         }
     }
