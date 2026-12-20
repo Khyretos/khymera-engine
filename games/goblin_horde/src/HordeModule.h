@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Art.h"
+#include "PlayerBody.h"
 #include "Roster.h"
 
 #include "khy/AnimRig.h"
@@ -117,6 +118,7 @@ public:
         khy::ModelModule::InstanceId model = 0, right = 0, left = 0, head = 0, back = 0;
         glm::mat4 rightGrip{ 1.0f }, leftGrip{ 1.0f }, headAt{ 1.0f }, backAt{ 1.0f };
         bool twoHanded = false;
+        bool sharedBody = false;       // G185: `model` is a starter::PlayerBody's (Hero::shared): it draws and removes it
         std::unique_ptr<khy::Animator> anim;
         int idle = -1, move = -1, hit = -1, knock = -1, getUp = -1, death = -1, block = -1, roll = -1, cheer = -1;
         int strafe = -1; // aiming: the legs go any way relative to the facing (a 2D blend)
@@ -147,6 +149,12 @@ public:
         khy::ai::AgentId agent = 0;
         Puppet look;
         std::unique_ptr<khy::CharacterIk> ik;
+        // G185 (KHY_HORDE_BODY=shared, a hero here in the mannequin's look): drawn by the shared player body, its
+        // walk from the capsule (Locomotion::show), its moves as whole-body actions (PlayerBody::playAction).
+        std::unique_ptr<starter::PlayerBody> shared;
+        std::unique_ptr<khy::Locomotion> sharedLoco;
+        float sharedStateTime = 0.0f;
+        bool sharedReload = false;
         glm::vec3 facing{ 0.0f, 0.0f, 1.0f }, push{ 0.0f }, wish{ 0.0f };
         glm::vec3 position{ 0.0f }, velocity{ 0.0f }; // remote heroes: as sent
         // Melee
@@ -298,6 +306,11 @@ private:
     void startMove(Hero& h, const Move& m, int state);
     void shootArrow(Hero& h, float drawFraction);
     void animateHero(Hero& h, float dt);
+    // G185: a hero on the shared player body (KHY_HORDE_BODY=shared): made in dressHero, posed in animateShared, its
+    // props, hands and head put where the body's final pose has them (followShared, PlayerBody::afterIk).
+    bool dressShared(Hero& h, const Look* look);
+    void animateShared(Hero& h, float dt);
+    void followShared(Hero& h, const khy::ModelData& rig, const khy::Pose& pose, const glm::mat4& toWorld);
     glm::vec3 heroFeet(const Hero& h) const;
     const Weapon& weaponOf(const Hero& h) const;
     Hero* heroByCombatant(khy::CombatantId id);

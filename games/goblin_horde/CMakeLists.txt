@@ -1,7 +1,7 @@
 # Goblin Horde (games/goblin_horde/README.md): hold a ruined fort against
 # waves of goblins; crowd AI on the engine AI core, melee on khy::Combat.
 khy_add_game(goblin_horde src/main.cpp src/HordeModule.cpp src/Roster.cpp src/Art.cpp animation/Puppets.cpp src/Heroes.cpp src/Foes.cpp src/Shots.cpp src/Hud.cpp src/Net.cpp)
-target_link_libraries(goblin_horde PRIVATE khy_engine)
+target_link_libraries(goblin_horde PRIVATE khy_player khy_engine) # G185: KHY_HORDE_BODY=shared draws a hero with the shared player body
 engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/goblin_horde/game.json)
 engine_copy_runtime_file(goblin_horde ${CMAKE_CURRENT_SOURCE_DIR}/ui/horde_hud.rml ui/horde_hud.rml)
 foreach(data goblin.yml waves.yml foes.yml heroes.yml)

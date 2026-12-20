@@ -61,6 +61,8 @@ void HordeModule::dressPuppet(Puppet& p, const Look* look, const glm::vec3& colo
 }
 
 void HordeModule::undressPuppet(Puppet& p) {
+    if (p.sharedBody) p.model = 0; // G185: the shared player body's own copy; it goes with the body
+    p.sharedBody = false;
     for (khy::ModelModule::InstanceId* i : { &p.model, &p.right, &p.left, &p.head, &p.back })
         if (*i) {
             m_models->remove(*i);

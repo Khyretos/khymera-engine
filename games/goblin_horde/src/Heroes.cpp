@@ -22,6 +22,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
+#include <string>
 
 namespace horde {
 
@@ -40,6 +42,31 @@ glm::vec3 flatDir(glm::vec3 v, const glm::vec3& fallback) {
 
 // The weapon's moves, in the order of Puppet::moves.
 enum MoveSlot : uint8_t { kCombo1 = 0, kCombo2, kCombo3, kHeavy, kSpin, kKick, kSlots };
+
+// The weapon's move in a slot (MoveSlot), or null.
+const Move* moveAt(const Weapon& w, int slot) {
+    if (slot >= kCombo1 && slot <= kCombo3) {
+        const size_t i = static_cast<size_t>(slot - kCombo1);
+        return i < w.combo.size() ? &w.combo[i] : nullptr;
+    }
+    if (slot == kHeavy) return &w.heavy;
+    if (slot == kSpin) return &w.spin;
+    if (slot == kKick) return &w.kick;
+    return nullptr;
+}
+
+// G185: KHY_HORDE_BODY=shared draws a hero in the mannequin's look with the shared player body (starter::PlayerBody,
+// as Chaos Buddies, Kreative Destruction and the climb race do) instead of the game's own puppet. Off by default until
+// the PC films pass; a Synty character keeps the puppet (its bones are not the mannequin's).
+bool sharedBodyWanted() {
+    static const bool on = [] {
+        // KHY_HORDE_BODY=shared (or KHY_OPTION_HORDE_BODY=shared): the mannequin heroes use the player body.
+        const char* v = std::getenv("KHY_HORDE_BODY");
+        if (v == nullptr) v = std::getenv("KHY_OPTION_HORDE_BODY");
+        return v != nullptr && std::string(v) == "shared";
+    }();
+    return on;
+}
 
 } // namespace
 
@@ -174,6 +201,8 @@ void HordeModule::spawnHero(Hero& h, const glm::vec3& at) {
 
 void HordeModule::removeHero(Hero& h) {
     undressPuppet(h.look);
+    h.sharedLoco.reset(); // (it holds the capsule: before the capsule goes)
+    h.shared.reset();
     if (h.body) m_rigid->world().removeCharacter(h.body);
     h.body = 0;
     if (h.id) m_combat.remove(h.id);
@@ -185,11 +214,14 @@ void HordeModule::dressHero(Hero& h) {
     const HeroCharacter& ch = m_roster.characters[static_cast<size_t>(std::clamp(h.character, 0, static_cast<int>(m_roster.characters.size()) - 1))];
     const Look* look = ch.art.empty() ? nullptr : m_art->character(ch.art, h.skin);
     glm::vec3 tint(1.0f);
+    const bool mannequin = !look;
     if (!look) {
         // The mannequin, in the player's colour (a skin is a shade of it).
         look = m_art->mannequin(h.color * (1.0f - 0.12f * static_cast<float>(h.skin % 4)));
     }
-    dressPuppet(h.look, look, tint, 1.0f);
+    h.shared.reset();
+    h.sharedLoco.reset();
+    if (!(mannequin && sharedBodyWanted() && !h.remote && h.body && dressShared(h, look))) dressPuppet(h.look, look, tint, 1.0f);
     if (!h.look.model) return;
     const Rig& r = *look->rig;
     const Accessory& acc = m_roster.accessories[static_cast<size_t>(std::clamp(h.accessory, 0, static_cast<int>(m_roster.accessories.size()) - 1))];
@@ -220,7 +252,7 @@ void HordeModule::equip(Hero& h, int weapon) {
             m_models->remove(*i);
             *i = 0;
         }
-    if (!p.model || !p.look || !p.anim) return;
+    if (!p.model || !p.look || !p.look->rig || (!p.anim && !h.shared)) return;
     const Weapon& w = weaponOf(h);
     const Rig& r = *p.look->rig;
     if (const khy::ModelModule::ModelId m = m_art->prop(w.prop)) {
@@ -231,6 +263,7 @@ void HordeModule::equip(Hero& h, int weapon) {
         (left ? p.leftGrip : p.rightGrip) = m_art->grip(r, w.prop.grip, left);
     }
     p.twoHanded = w.kind == Weapon::Kind::TwoHand || w.kind == Weapon::Kind::Crossbow;
+    if (!p.anim) return; // G185: the shared body plays the moves by their clips' names (animateShared)
     // A state per move, timed to the move.
     khy::Animator& a = *p.anim;
     p.moves.assign(kSlots, -1);
@@ -571,6 +604,10 @@ void HordeModule::updateHero(Hero& h, float dt) {
 
 void HordeModule::animateHero(Hero& h, float dt) {
     using S = khy::Combatant::State;
+    if (h.shared) {
+        animateShared(h, dt);
+        return;
+    }
     Puppet& p = h.look;
     if (!p.model || !p.anim || !p.look) return;
     const Rig& r = *p.look->rig;
@@ -672,6 +709,130 @@ void HordeModule::animateHero(Hero& h, float dt) {
         p.hurtFlash = std::max(0.0f, p.hurtFlash - dt * 5.0f);
         m_models->setTint(p.model, glm::mix(glm::vec3(1.0f), glm::vec3(2.2f, 0.6f, 0.5f), p.hurtFlash));
     }
+}
+
+bool HordeModule::dressShared(Hero& h, const Look* look) {
+    if (!look || !look->model || !look->rig) return false;
+    auto log = khy::log::get(name());
+    auto body = std::make_unique<starter::PlayerBody>();
+    // The fighter's clips on top of the walk: all of UAL 1 (sword moves, roll, hits, deaths, block) and UAL 2's fights.
+    starter::PlayerBody::ExtraClips extra;
+    extra.ual2 = { "Melee_", "Sword_", "Hit_", "Bow_", "Spell_" };
+    extra.ual1Full = true;
+    body->setExtraClips(std::move(extra));
+    if (!body->load(*m_models)) {
+        log->warn("hero {}: the shared player body did not load (UAL mannequin missing): the game's own puppet instead (G185)", h.name);
+        return false;
+    }
+    body->setModel(look->model); // the mannequin in the player's colour (Art::mannequin): the same bones
+    undressPuppet(h.look);
+    h.look.look = look;
+    h.look.model = body->instance();
+    h.look.sharedBody = true;
+    h.look.lastState = -1;
+    m_models->setOverlayEnabled(h.look.model, false);
+    Hero* hero = &h; // (heroes live in unique_ptrs: the address holds)
+    body->afterIk = [this, hero](const khy::ModelData& rig, khy::Pose& pose, const glm::mat4& toWorld) { followShared(*hero, rig, pose, toWorld); };
+    h.sharedLoco = std::make_unique<khy::Locomotion>(m_rigid->world(), h.body);
+    h.sharedStateTime = 0.0f;
+    h.sharedReload = false;
+    h.shared = std::move(body);
+    log->info("hero {}: drawn with the shared player body (G185, KHY_HORDE_BODY=shared)", h.name);
+    return true;
+}
+
+// G185: what animateHero does for the puppet, on the shared body: the walk from the capsule's speed (Locomotion shown,
+// never driven: the hero's own code moves the capsule), each combat state's clip as a whole-body action.
+void HordeModule::animateShared(Hero& h, float dt) {
+    using S = khy::Combatant::State;
+    using Upper = starter::PlayerBody::Upper;
+    starter::PlayerBody& b = *h.shared;
+    khy::RigidWorld& world = m_rigid->world();
+    const khy::Combatant& c = m_combat.get(h.id);
+    const glm::vec3 v = world.characterVelocity(h.body);
+    h.sharedStateTime += dt;
+    khy::Locomotion::Shown shown;
+    shown.state = khy::Locomotion::State::Ground;
+    shown.stateTime = h.sharedStateTime;
+    shown.groundSpeed = glm::length(glm::vec2(v.x, v.z));
+    shown.facing = h.facing;
+    h.sharedLoco->show(shown);
+
+    const int state = static_cast<int>(c.state());
+    const bool entered = state != h.look.lastState;
+    h.look.lastState = state;
+    const std::string& now = b.actionName();
+    const bool lying = now == "Hit_Knockback" || now == "Death01" || now == "Death02" || now == "LayToIdle" || now == "KipUp";
+    switch (static_cast<S>(state)) {
+    case S::Windup:
+        if (entered)
+            if (const Move* m = moveAt(weaponOf(h), h.moveState)) b.playAction(m->clips, 0.06f, m->total());
+        break;
+    case S::Dodging:
+        if (entered) b.playAction({ "Roll" }, 0.05f, 0.75f);
+        break;
+    case S::Stunned:
+        if (entered) b.playAction({ "Hit_Chest", "Hit_Head", "Hit_Stomach" }, 0.05f, 0.4f);
+        break;
+    case S::Knockdown:
+        if (entered) b.playAction({ "Hit_Knockback", "Death01" }, 0.05f, 0.8f, false, true);
+        if (c.stateTime() > c.stateLength() - 0.8f && now != "LayToIdle" && now != "KipUp") b.playAction({ "LayToIdle", "KipUp" }, 0.2f, 0.8f);
+        break;
+    case S::Dead:
+        if (entered) b.playAction({ "Death01", "Death02" }, 0.1f, 0.0f, false, true);
+        break;
+    case S::Idle:
+        if (c.blocking()) {
+            if (now != "Sword_Block" && now != "Idle_Shield_Loop") b.playAction({ "Sword_Block", "Idle_Shield_Loop" }, 0.08f, 0.6f, false, true);
+        } else if (now == "Sword_Block" || now == "Idle_Shield_Loop" || (entered && lying)) {
+            b.stopAction(0.2f); // the block let go, or back up (a revive)
+        }
+        break;
+    default:
+        break;
+    }
+    // The arms: a bow or a crossbow up while aiming (the legs strafe), a crossbow's reload once.
+    const Weapon& w = weaponOf(h);
+    b.setStrafe(h.aiming);
+    b.setUpper(h.aiming && w.ranged() ? Upper::GunAim : Upper::None, 0.0f);
+    const bool reloading = w.kind == Weapon::Kind::Crossbow && h.reload > 0.0f;
+    if (reloading && !h.sharedReload) b.playOnce(starter::PlayerBody::Once::Reload);
+    h.sharedReload = reloading;
+    b.update(*h.sharedLoco, world, h.body, heroFeet(h), true, dt);
+    h.look.flinch = 0.0f; // (the puppet's flinch: not on the shared body yet)
+    Puppet& p = h.look;
+    if (p.hurtFlash > 0.0f) {
+        p.hurtFlash = std::max(0.0f, p.hurtFlash - dt * 5.0f);
+        m_models->setTint(p.model, glm::mix(glm::vec3(1.0f), glm::vec3(2.2f, 0.6f, 0.5f), p.hurtFlash));
+    }
+}
+
+// G185: the props, the hands and the head where the shared body's final pose has them (as posePuppet does for the
+// puppet, without posing the model: the body draws it). The body's bones are the mannequin's, the look's rig too.
+void HordeModule::followShared(Hero& h, const khy::ModelData& rig, const khy::Pose& pose, const glm::mat4& toWorld) {
+    Puppet& p = h.look;
+    if (!p.look || !p.look->rig) return;
+    const Rig& r = *p.look->rig;
+    if (rig.bones.size() != r.data.bones.size()) {
+        static bool said = false;
+        if (!said) {
+            said = true;
+            khy::log::get(name())->warn("hero {}: the shared body has {} bones, the mannequin look {}: props not placed (G185)", h.name,
+                                        rig.bones.size(), r.data.bones.size());
+        }
+        return;
+    }
+    p.xf = toWorld;
+    p.bones = khy::poseToModel(rig, pose);
+    auto bone = [&](int i) { return i >= 0 && static_cast<size_t>(i) < p.bones.size() ? toWorld * p.bones[static_cast<size_t>(i)] : toWorld; };
+    if (r.head >= 0) p.headPos = glm::vec3(bone(r.head) * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    if (r.handR >= 0) p.handPos = glm::vec3(bone(r.handR)[3]);
+    if (r.handL >= 0) p.offhandPos = glm::vec3(bone(r.handL)[3]);
+    p.rightAt = bone(r.handR) * p.rightGrip;
+    if (p.right && r.handR >= 0) m_models->setTransform(p.right, p.rightAt);
+    if (p.left && r.handL >= 0) m_models->setTransform(p.left, bone(r.handL) * p.leftGrip);
+    if (p.head && r.head >= 0) m_models->setTransform(p.head, bone(r.head) * p.headAt);
+    if (p.back && r.chest >= 0) m_models->setTransform(p.back, bone(r.chest) * p.backAt);
 }
 
 } // namespace horde

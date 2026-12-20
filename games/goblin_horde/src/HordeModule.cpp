@@ -627,6 +627,7 @@ void HordeModule::restart() {
         if (!h.remote && h.body) {
             m_rigid->world().teleportCharacter(h.body, at);
             m_rigid->world().setCharacterVelocity(h.body, glm::vec3(0.0f));
+            if (h.shared) h.shared->noteTeleport(); // G185: no stride across the jump
         }
         h.rig.yaw = 180.0f;
         h.rig.pitch = -18.0f;
