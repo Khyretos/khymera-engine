@@ -454,7 +454,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (216)
+### editor (217)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -619,6 +619,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The build line drew over the editor's status bar: it is now the bar's last item](editor/the-build-line-goes-in-the-status-bar.md) | fix | G747, G703, G650 | In a proof run with the editor open, the build stamp (G650) drew on top of the status bar's last item, the game's name: both unreadable (Windows picture G296-ui-no-files-948658599.png, row 158 audit fault 1). |
 | [The click that focuses the editor acts; Esc closes dropdowns; the brush needs its tab](editor/the-click-that-focuses-the-window-acts.md) | fix | G899 | The first click often did nothing: SDL drops the click that focuses a window unless SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH. Also Esc left dropdowns open (ImGui needs keyboard nav for it), the terrain brush worked with its tab hidden, Put in group took one of the pick, the filter missed groups, the delete banner stayed after undo. |
 | [The Clip Viewer's bone rows have an eye and a lock, like the Scene tree](editor/the-clip-viewers-bone-rows-have-an-eye-and-a-lock.md) | fix | G774 | In the Clip Viewer a busy hand or face rig could not be thinned out: every joint was drawn and every click could land on a neighbour. |
+| [The Assistant's context circle shows its share, so it is not taken for a busy spinner](editor/the-context-gauge-shows-its-number.md) | fix | G287, G133 | During the G287/G133 checks, a busy spinner seemed to stay under the mic after every finished answer, in both sessions. |
 | [The editor opens at 1920 x 1080, or what the screen offers](editor/the-editor-opens-at-1080p.md) | fix | G124 | Kees 27 Nov: the editor should start at 1080p unless he changed it. It did, but the size was worked out inline in the window code, with no test to show it. |
 | [The Files list sees a new file by its name, not only by the folder's time](editor/the-files-list-compares-names-not-only-the-folder-time.md) | fix | rule | On Windows n77, EditorShell.FilesListShowsNewFilesWithoutRefresh failed: a Ghost.lua made by another program never showed in the Files list. |
 | [G760: the game UI drew one frame at the old place after a bottom panel toggle](editor/the-game-ui-follows-a-moved-view-the-same-frame.md) | fix | G760 | BUILD trace on 18d740028 (KHY_UI_TAB_TRACE=1): at every bottom-panel toggle the UI origin was last frame's view rect, so the game's UI and the UI tab's picked outline sat at the old place for one frame. |

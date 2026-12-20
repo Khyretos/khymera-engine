@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 216
+   "count": 217
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 738,
+ "count": 739,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1105,7 +1105,8 @@
    "editor/panel-menu-on-a-bottom-group-ran-off-screen"
   ],
   "G133": [
-   "editor/assistant-history-lists-the-open-one-and-deletes-one"
+   "editor/assistant-history-lists-the-open-one-and-deletes-one",
+   "editor/the-context-gauge-shows-its-number"
   ],
   "G135": [
    "animation/slots-are-data-on-the-character",
@@ -1179,7 +1180,8 @@
    "editor/assistant-games-path-of-an-outside-project"
   ],
   "G287": [
-   "editor/assistant-history-lists-the-open-one-and-deletes-one"
+   "editor/assistant-history-lists-the-open-one-and-deletes-one",
+   "editor/the-context-gauge-shows-its-number"
   ],
   "G289": [
    "editor/the-ui-page-stays-in-front",
@@ -13921,6 +13923,33 @@
    ],
    "path": "editor/the-clip-viewers-bone-rows-have-an-eye-and-a-lock.md",
    "words": 13
+  },
+  {
+   "id": "editor/the-context-gauge-shows-its-number",
+   "title": "The Assistant's context circle shows its share, so it is not taken for a busy spinner",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G287",
+    "G133"
+   ],
+   "tags": [
+    "editor",
+    "assistant",
+    "gauge"
+   ],
+   "what": "During the G287/G133 checks, a busy spinner seemed to stay under the mic after every finished answer, in both sessions.",
+   "why": "Assistant checks on c53eef97d, 20 Dec (SEEN).",
+   "how": "It was the context circle (Kees 2026-12-04): a grey ring with a short orange arc for the share of the model's context in use. Early in a conversation the arc is a few percent, which looks just like a loading spinner. The share is now written in the ring's middle, sized to fit its hole (a smaller size for 100), and turns red at 80% along with the arc. The tooltip uses the same number.",
+   "purpose": "A gauge that stands still never looks like the editor is still working.",
+   "source": "EDITOR, check finding 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorAssistantUi.cpp"
+   ],
+   "path": "editor/the-context-gauge-shows-its-number.md",
+   "words": 81
   },
   {
    "id": "editor/the-editor-opens-at-1080p",
