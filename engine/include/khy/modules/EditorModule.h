@@ -1172,6 +1172,8 @@ private:
     void bottomPanelsOutOfTheMiddle(); // G348: a view's bottom panel an old layout left in the middle node goes to the bottom
     void rememberPanels();     // which view windows are open, into m_prefs.panels (kept in prefs.json)
     void restorePanels();      // and back, at the first frame
+    void loadPrefsOnce();      // prefs.json and the open panels it keeps, read once: before the KHY_EDITOR_* start hooks open theirs
+    bool m_prefsLoaded = false; // loadPrefsOnce() ran
     void syncView();                      // once a frame, before the panels
     void viewPanels();                    // the bottom windows of the view
     void viewTools();                     // the side bar of Graph and Procedural: their tools

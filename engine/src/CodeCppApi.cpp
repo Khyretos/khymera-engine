@@ -7994,6 +7994,7 @@ constexpr ApiEntry kEntries[] = {
     { "loadPathWater", "void loadPathWater()", "setPathWater with the open scene's paths file (paths/<scene>.paths.json)", "khy/modules/ScriptModule.h" },
     { "loadPrefabScriptIfRestored", "void loadPrefabScriptIfRestored()", "A prefab whose Script was taken off and is back (Undo, a file restored): its script file runs again so its behaviour is registered again.", "khy/modules/ScriptModule.h" },
     { "loadPrefs", "Prefs loadPrefs()", "Reads prefs.json; defaults when it is missing or broken (a broken file is logged).", "khy/EditorShell.h" },
+    { "loadPrefsOnce", "void loadPrefsOnce()", "prefs.json and the open panels it keeps, read once: before the KHY_EDITOR_* start hooks open theirs", "khy/modules/EditorModule.h" },
     { "LoadProgress", "class khy::LoadProgress", "What the load screen's bar shows while a game starts (task 217: \"sometimes I think the PC or command froze and I end up cancelling\").", "khy/LoadProgress.h" },
     { "loadProject", "[[nodiscard]] bool loadProject(std::string* error = nullptr)", "Reads twod_project.json when there is one (once, at the game's start; the first update does it): false with `error` set when the file is bad.", "khy/ScriptTwoD.h" },
     { "loadRadiusOf", "float loadRadiusOf(const Entry& e) const", "The cell's own load radius, or the config's when the cell's is negative.", "khy/WorldStream.h" },

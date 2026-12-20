@@ -235,6 +235,9 @@ void EditorModule::frameStart(const UpdateContext& ctx) {
     }
     if (m_openAtStart) {
         m_openAtStart = false;
+        // The panels prefs.json keeps open come back first, so a start hook's panel (KHY_EDITOR_LEVEL=1 and the rest) is not
+        // shut again by them at the first renderUi (proof-run fail on f6489df32: the Level panel only after View > Panels).
+        loadPrefsOnce();
         setOpen(true);
         // Screenshots and tests: the scene view's tool and camera from the start.
         if (const char* t = dev::env("KHY_EDITOR_TOOL"); t && *t) {
@@ -2087,16 +2090,22 @@ bool EditorModule::save(std::string* message) {
     return ok;
 }
 
+void EditorModule::loadPrefsOnce() {
+    if (m_prefsLoaded) return;
+    m_prefsLoaded = true;
+    m_prefs = editor::loadPrefs();
+    ui::setColourNotation(m_prefs.colourNotation);
+    m_showInspector = m_prefs.showInspector;
+    restorePanels();
+}
+
 void EditorModule::renderUi() {
     if (!m_app) return;
     m_frameItemsValid = false;
     if (m_open) watchRefresh(); // effects, sounds, scripts and events as they are this frame (EditorWatchUi.cpp)
     if constexpr (dev::kEnabled) bindLua();
     if (!m_menuHooked) {
-        m_prefs = editor::loadPrefs();
-        ui::setColourNotation(m_prefs.colourNotation);
-        m_showInspector = m_prefs.showInspector;
-        restorePanels();
+        loadPrefsOnce();
         registerCommands();
         // The menu bar, the activity bar and the status bar go before the dock space.
         m_app->debugUi().setMenuBar([this] { chrome(); });
