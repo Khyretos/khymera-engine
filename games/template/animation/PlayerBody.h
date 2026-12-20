@@ -803,6 +803,20 @@ private:
     khy::ModelModule::ModelId m_femaleModel = 0; // setBody("female"): UAL's Mannequin_F, loaded on first use
     // whether `m` has the mannequin's bones, the same names in the same order (the pose is written bone by bone)
     bool sameBones(const khy::ModelData& m) const;
+    // G698 (CB Human bodies on f6489df32 drew as a thin spike): a body with the mannequin's bone names but its own rest (the
+    // Blender-written CB_Human_*.fbx: other bone axes and units) takes the pose through this map, bone by bone: the same turn
+    // in the world as the mannequin's bone, its own rest lengths. Empty when the drawn body's rest is the mannequin's.
+    struct BodyMapBone {
+        glm::quat parentInv{ 1.0f, 0.0f, 0.0f, 0.0f }; // the parent's rest difference, undone
+        glm::quat self{ 1.0f, 0.0f, 0.0f, 0.0f };      // this bone's: inverse(mannequin rest global) * body rest global
+        glm::vec3 restM{ 0.0f }, restH{ 0.0f };         // rest offsets from the parent (mannequin, body)
+        float k = 1.0f;                                 // the body's offset length over the mannequin's
+        glm::vec3 sRatio{ 1.0f };                       // rest scale, body over mannequin
+    };
+    std::vector<BodyMapBone> m_bodyMap;
+    void mapBodyBones(khy::ModelModule::ModelId model); // setModel(): fills m_bodyMap for the drawn model (0: clears)
+    khy::Pose bodyPose(const khy::Pose& pose) const;     // the mannequin's pose for the drawn body
+    void writeLocals(const khy::Pose& pose, std::vector<glm::mat4>& locals) const; // through m_bodyMap when it has one
     // climbHolds(): the input this frame, the way it faces, the limbs and the pose's state.
     std::optional<khy::HoldClimbInput> m_holdIn;
     khy::HoldClimbInput m_holdLast;

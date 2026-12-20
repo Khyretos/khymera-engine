@@ -5505,7 +5505,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     if (loco.state() == State::Ground && m_ballBone[0] >= 0 && m_ballBone[1] >= 0 && m_crawl.state().weight <= 0.01f)
         m_ik.setCentreOfMass(bodyCentreOfMass(khy::poseToModel(m_rig, pose), m_models->transform(m_instance)));
     verifyFrame(loco, world, pose, dt);
-    khy::poseToLocals(pose, *locals);
+    writeLocals(pose, *locals);
     placeHeld(pose);
 }
 
@@ -5526,6 +5526,67 @@ void PlayerBody::setModel(khy::ModelModule::ModelId model) {
     if (std::vector<glm::mat4>* now = m_models->boneLocals(m_instance); now && now->size() == locals.size()) *now = locals;
     m_drawnModel = model;
     m_watch.watch("Player", *m_player, m_instance, m_set.get(), &m_rig);
+    mapBodyBones(model);
+}
+
+void PlayerBody::mapBodyBones(khy::ModelModule::ModelId model) {
+    m_bodyMap.clear();
+    if (!model || !m_models || !m_set) return;
+    const khy::ModelData* m = m_models->model(model);
+    if (!m || !sameBones(*m)) return;
+    const khy::Pose& restM = m_set->restPose();
+    const khy::Pose restH = khy::AnimationSet(*m).restPose();
+    const size_t n = m->bones.size();
+    if (restM.size() < n || restH.size() < n) return;
+    const glm::quat one(1.0f, 0.0f, 0.0f, 0.0f);
+    std::vector<glm::quat> gM(n, one), gH(n, one);
+    std::vector<char> done(n, 0);
+    // rest turns in the model's space; a parent listed after its child is fine (depth-capped against a bad loop)
+    std::function<void(size_t, int)> global = [&](size_t b, int depth) {
+        if (done[b]) return;
+        done[b] = 1;
+        const int p = m->bones[b].parent;
+        if (p >= 0 && static_cast<size_t>(p) < n && depth < 256) global(static_cast<size_t>(p), depth + 1);
+        const bool hasParent = p >= 0 && static_cast<size_t>(p) < n;
+        gM[b] = (hasParent ? gM[static_cast<size_t>(p)] : one) * restM[b].r;
+        gH[b] = (hasParent ? gH[static_cast<size_t>(p)] : one) * restH[b].r;
+    };
+    for (size_t b = 0; b < n; ++b) global(b, 0);
+    std::vector<BodyMapBone> map(n);
+    bool differs = false;
+    for (size_t b = 0; b < n; ++b) {
+        const int p = m->bones[b].parent;
+        BodyMapBone& f = map[b];
+        f.self = glm::normalize(glm::inverse(gM[b]) * gH[b]);
+        f.parentInv = p >= 0 && static_cast<size_t>(p) < n ? glm::normalize(glm::inverse(glm::inverse(gM[static_cast<size_t>(p)]) * gH[static_cast<size_t>(p)])) : one;
+        f.restM = restM[b].t;
+        f.restH = restH[b].t;
+        const float lm = glm::length(restM[b].t), lh = glm::length(restH[b].t);
+        f.k = lm > 1e-5f && lh > 1e-5f ? lh / lm : 1.0f;
+        f.sRatio = restH[b].s / glm::max(restM[b].s, glm::vec3(1e-6f));
+        if (std::abs(glm::dot(f.self, one)) < 0.9999f || std::abs(f.k - 1.0f) > 0.2f || glm::length(f.sRatio - glm::vec3(1.0f)) > 0.01f)
+            differs = true; // (other proportions alone, the female mannequin's, keep the pose as it was: only axes or units)
+    }
+    if (differs) m_bodyMap = std::move(map);
+    khy::log::get("Player")->info("body model {}: {} (G698)", model,
+                                  differs ? "its rest is not the mannequin's: the pose goes through a rest map, bone by bone"
+                                          : "the mannequin's rest, drawn as it is");
+}
+
+khy::Pose PlayerBody::bodyPose(const khy::Pose& pose) const {
+    khy::Pose out = pose;
+    for (size_t b = 0; b < out.size() && b < m_bodyMap.size(); ++b) {
+        const BodyMapBone& f = m_bodyMap[b];
+        out[b].r = glm::normalize(f.parentInv * pose[b].r * f.self);
+        out[b].t = f.restH + (f.parentInv * (pose[b].t - f.restM)) * f.k;
+        out[b].s = pose[b].s * f.sRatio;
+    }
+    return out;
+}
+
+void PlayerBody::writeLocals(const khy::Pose& pose, std::vector<glm::mat4>& locals) const {
+    if (m_bodyMap.empty()) khy::poseToLocals(pose, locals);
+    else khy::poseToLocals(bodyPose(pose), locals);
 }
 
 namespace {
@@ -5641,7 +5702,7 @@ void PlayerBody::updateOnHolds(const glm::vec3& feet, float dt) {
     khy::Pose pose = p.pose();
     poseOnHolds(pose, dt);
     if (m_statsOn || m_popLog) m_drawn = pose;
-    khy::poseToLocals(pose, *locals);
+    writeLocals(pose, *locals);
 }
 
 void PlayerBody::poseOnHolds(khy::Pose& pose, float dt) {
