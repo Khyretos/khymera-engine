@@ -3173,7 +3173,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_music.lua",
-       "line": 70
+       "line": 101
       }
      ]
     },
@@ -3655,7 +3655,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_music.lua",
-       "line": 101
+       "line": 132
       }
      ]
     },
@@ -9941,7 +9941,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/_music.lua",
-       "line": 78
+       "line": 109
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
