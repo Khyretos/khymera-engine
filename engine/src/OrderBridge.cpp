@@ -94,6 +94,7 @@ void AiOrderBridge::apply(uint32_t unit, const UnitOrder& o) {
         return;
     case OrderKind::Free:
     case OrderKind::None:
+    case OrderKind::Custom: // a game's own order: its own brain (a script) carries it out
         m_world.clearOrder(unit);
         return;
     }

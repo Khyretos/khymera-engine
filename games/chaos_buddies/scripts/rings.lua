@@ -219,19 +219,8 @@ local THING_ICON = { item = "&#xF091;", cart = "&#xEAFF;", vehicle = "&#xEBBB;" 
 
 -- G801 (Kees 14 Dec: "the polygon icons ... use those icons as well for notifications and the wheels ... colored ones"):
 -- each entry's coloured POLYGON Icons picture (hud.lua's shared.cb.picOf draws it once), by what the entry does; the
--- line icon stays while the picture is drawn, and for good when the pack is missing or the entry has none here
-local PIC_ORDER = {
-  fetch = "POLYGON_Icons/SM_Icon_Chest_01",
-  take = "POLYGON_Icons/SM_Icon_Pointer_02",
-  haul = "POLYGON_Icons/SM_Icon_Car_01",
-  defend = "POLYGON_Icons/SM_Icon_Shield_01",
-  stay = "POLYGON_Icons/SM_Icon_Stopwatch_01",
-  follow = "POLYGON_Icons/SM_Icon_RunningMan_01",
-  drop = "POLYGON_Icons/SM_Icon_Eject_01",
-  attack = "POLYGON_Icons/SM_Icon_Crosshair_01",
-  control = "POLYGON_Icons/SM_Icon_Controller_01",
-  crates = "POLYGON_Icons/SM_Icon_Chest_01",
-}
+-- line icon stays while the picture is drawn, and for good when the pack is missing or the entry has none. An order's
+-- picture is in data/orders.json ("picture"); the pings' and the other rings' are here.
 local PIC_PING = {
   look = "POLYGON_Icons/SM_Icon_MagnifyingGlass_01",
   attack = "POLYGON_Icons/SM_Icon_Crosshair_01",
@@ -257,7 +246,7 @@ local PIC_WORD = {
   DROP = "POLYGON_Icons/SM_Icon_Eject_01",
 }
 local function entryIcon(e)
-  local name = (e.order and PIC_ORDER[e.order]) or (e.ping and PIC_PING[e.ping]) or PIC_WORD[e.word or ""]
+  local name = e.picture or (e.ping and PIC_PING[e.ping]) or PIC_WORD[e.word or ""]
   local pic = name and shared.cb.picOf and shared.cb.picOf({ model = name })
   if pic then return string.format('<img src="%s"/>', pic) end
   return e.icon or ""
@@ -268,12 +257,16 @@ local function orderEntries(who, a, team, thing)
   local cur = who == "buddy" and a and a.order or who == "drone" and ((shared.cb.myDrone and shared.cb.myDrone(team) or {}).order or "crates") or nil
   local out = {}
   if thing and who ~= "drone" then
+    local o = thing.kind == "item" and "take" or "haul"
+    local info = order and order.info and order.info(o)
     out[#out + 1] = { word = (thing.kind == "item" and "TAKE " or "BRING ") .. tostring(thing.label):upper(), icon = THING_ICON[thing.kind],
-      order = thing.kind == "item" and "take" or "haul", thing = thing, hex = "#ffcc44" }
+      order = o, picture = info and info.picture, thing = thing, hex = "#ffcc44" }
   end
   for _, x in ipairs(src) do
     -- (the plain GET ITEM goes when the first entry already names the thing)
-    if not (thing and x.order == "take") then out[#out + 1] = { word = x.word, icon = x.icon, order = x.order, soon = x.soon, cur = cur == x.order } end
+    if not (thing and x.order == "take") then
+      out[#out + 1] = { word = x.word or x.order:upper(), icon = x.icon, picture = x.picture, order = x.order, soon = x.soon, cur = cur == x.order }
+    end
   end
   return out
 end

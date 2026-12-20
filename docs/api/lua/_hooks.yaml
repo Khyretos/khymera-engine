@@ -370,7 +370,7 @@
   doc: Someone got a new order (from the player, a script or a node graph).
   fields:
     - {name: unit, type: Thing, doc: "Who got it"}
-    - {name: order, type: string, doc: "The order: move, follow, stay, attack, ..."}
+    - {name: order, type: string, doc: "The order: move, follow, stay, attack, ..., or the game's own name (order.give)"}
     - {name: target, type: Thing, doc: "Its target, if any"}
     - {name: point, type: Vec, doc: "Its place, if any"}
     - {name: by, type: Thing, doc: "Who gave it"}

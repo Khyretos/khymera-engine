@@ -40,6 +40,43 @@ silently (they were overruled, not failed). When a target leaves the world
 (`OrderBoard::targetGone`), attacks on it end as done and fetches or
 follows as failed.
 
+## A game's own orders and menus
+
+A game names its own orders ("defend", "get_crates", "take_control") and
+gives them with `order.give(units, name [, target [, pos]])`. The board
+keeps them like any other (`OrderKind::Custom`, the queue, `Ordered` and
+`OrderDone`); the game's brain reads `order.current(unit)` and ends one
+with `order.done`. The engine moves nobody for them.
+
+What the player sees lives in the game's `data/orders.json`
+(`khy/OrderMenus.h`), so the editor's Game data panel edits it and the
+running game reads a saved change within a second (`OrderModule`):
+
+```json
+{
+  "orders": {
+    "defend": { "word": "DEFEND", "status": "defend", "icon": "&#xEB24;", "picture": "POLYGON_Icons/SM_Icon_Shield_01" },
+    "follow": { "word": "FOLLOW", "status": "follow you" }
+  },
+  "menus": {
+    "buddy": [ "defend", "follow" ],
+    "drone": [ { "order": "follow", "word": "COME TO ME", "status": "come to you" } ]
+  }
+}
+```
+
+- `orders`: each order's `word` (button, ring), `status` (a card: what
+  someone with it is doing), `icon` (a line icon glyph), `picture` (a model
+  whose picture stands for it) and `soon` (greyed out, not given).
+- `menus`: each ring or button row, in order. An entry is an order's name,
+  or a table with `order` and what it shows differently there.
+- A name listed in `orders` is always the game's own, even `fetch`: the
+  built-in Fetch (bring a thing back) is not given for it.
+
+Lua: `order.menu(name)` gives a menu's entries, `order.info(name)` one
+order's. A game adds `khy::OrderModule` (Chaos Buddies does); a game that
+makes its own `OrderScript` passes it an `OrderMenus` to read instead.
+
 ## Squads and formations
 
 A `move`, `regroup`, or `stay` at a place gives each unit its own slot in

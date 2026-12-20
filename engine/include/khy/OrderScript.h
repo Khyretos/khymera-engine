@@ -1,6 +1,7 @@
 #pragma once
 
 #include "khy/LuaApi.h"
+#include "khy/OrderMenus.h"
 #include "khy/Orders.h"
 
 #include <cstdint>
@@ -24,12 +25,17 @@ class ScriptVM;
 //   order.current(unit) -> "move"/"sit"/... or nil
 //   order.target(unit) -> thing or nil     order.done(unit [, ok])
 //   order.player() -> thing                order.selected() -> { thing, ... }
+//   order.give(units, name [, target [, pos]]) -> ok, why: any order by name, the game's own too ("defend")
+//   order.menu(name) -> { {order, word, status, icon, picture, soon}, ... }   order.info(name) -> {...} or nil
 //
 // `units` is one thing or a table of things; left out in a node, it is
 // whoever the player has selected (or `me` in a thing's own graph). The
 // player gives every order made from Lua (Fetch brings things to them).
 // order.done is for units whose brain is a script: it ends the current
-// order the way the AI core does for its own units.
+// order the way the AI core does for its own units. A game's own orders
+// (OrderKind::Custom) are given by name with order.give and read back by
+// that name; their words, icons and menus come from data/orders.json
+// (khy/OrderMenus.h, OrderModule).
 //
 // Events (hook.Add(name, id, function(e) ... end)):
 //   "Ordered"   { unit, order, target, point, by }  a unit got a new order
@@ -53,7 +59,8 @@ std::vector<ApiEvent> orderApiEvents();
 // `vm`, `board` and `host` must outlive this object.
 class OrderScript {
 public:
-    OrderScript(ScriptVM& vm, OrderBoard& board, IOrderHost& host);
+    // `menus` (optional, must outlive this object): what order.menu and order.info read; without it they find nothing.
+    OrderScript(ScriptVM& vm, OrderBoard& board, IOrderHost& host, const OrderMenus* menus = nullptr);
     ~OrderScript();
     OrderScript(const OrderScript&) = delete;
     OrderScript& operator=(const OrderScript&) = delete;

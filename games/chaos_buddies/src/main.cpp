@@ -16,6 +16,7 @@
 #include "khy/modules/ScriptModule.h"
 #include "khy/modules/SettingsModule.h"
 #include "khy/modules/StatsModule.h"
+#include "khy/modules/OrderModule.h"
 #include "khy/modules/TeamsModule.h"
 #include "khy/modules/AssetWarningModule.h"
 #include "khy/modules/UiModule.h"
@@ -62,6 +63,7 @@ int main() {
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<chaos::ChaosDataModule>(); // cb.data("items"): data/*.json for the scripts
         app.addModule<khy::TeamsModule>();       // the teams and their colours: data/teams.json, teams.* in Lua
+        app.addModule<khy::OrderModule>();       // the buddy and drone rings' orders: data/orders.json, order.* in Lua
         chaos::tuneChaosPlayer(app.addModule<starter::PlayerModule>());
         // Players 2 to 4 and split screen (G517, the engine's local players): a controller presses A to join; Versus.h decides
         // when and on which team. Each body walks as Chaos Buddies' do (tuned before it starts).

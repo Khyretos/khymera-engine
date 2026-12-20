@@ -62,6 +62,12 @@ std::vector<ApiFunction> orderApiFunctions() {
         fn("done", "Order done", "Ends someone's order (for units a script moves): the next queued order starts",
            { param("unit", Thing, "Who"), param("ok", Bool, "Worked", "true") }),
         fn("player", "The player", "The player, who gives the orders", {}, param("player", Thing, "Player"), true),
+        fn("give", "Give order", "Gives any order by name, the game's own too (\"defend\"): its brain reads it with order.current",
+           { units(), param("name", Text, "Order"), param("target", Thing, "Target", "nil"), param("pos", Vec, "Where", "nil") }),
+        // Tables are Lua only, like the list below.
+        fn("menu", "", "A menu's orders from data/orders.json: { {order, word, status, icon, picture, soon}, ... }",
+           { param("name", Text, "Menu") }),
+        fn("info", "", "An order's word, status, icon and picture from data/orders.json, or nil", { param("name", Text, "Order") }),
         // A list isn't something a node can hold: Lua only (and the default "Who").
         fn("selected", "", "Everyone the player has selected: { thing, ... }", {}),
     };
@@ -114,9 +120,25 @@ void pushThing(lua_State* L, uint32_t thing) {
 
 bool finiteVec(const glm::vec3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
 
+// One order's info as a table: order, word, status, icon, picture (left out when empty) and soon.
+void pushInfo(lua_State* L, const OrderInfo& o) {
+    lua_createtable(L, 0, 6);
+    lua_pushstring(L, o.order.c_str());
+    lua_setfield(L, -2, "order");
+    const std::pair<const char*, const std::string*> fields[] = { { "word", &o.word }, { "status", &o.status }, { "icon", &o.icon },
+                                                                  { "picture", &o.picture } };
+    for (const auto& [key, text] : fields)
+        if (!text->empty()) {
+            lua_pushstring(L, text->c_str());
+            lua_setfield(L, -2, key);
+        }
+    lua_pushboolean(L, o.soon);
+    lua_setfield(L, -2, "soon");
+}
 } // namespace
 
-OrderScript::OrderScript(ScriptVM& vm, OrderBoard& board, IOrderHost& host) : m_vm(vm), m_board(board), m_host(host) {
+OrderScript::OrderScript(ScriptVM& vm, OrderBoard& board, IOrderHost& host, const OrderMenus* menus)
+    : m_vm(vm), m_board(board), m_host(host) {
     ScriptVM* v = &vm;
     OrderBoard* b = &board;
     IOrderHost* h = &host;
@@ -167,9 +189,9 @@ OrderScript::OrderScript(ScriptVM& vm, OrderBoard& board, IOrderHost& host) : m_
             };
         } else if (n == "current") {
             f = [b](lua_State* L) {
-                const OrderKind k = b->currentKind(thingAt(L, 1));
-                if (k == OrderKind::None) lua_pushnil(L);
-                else lua_pushstring(L, orderName(k));
+                const UnitOrder* o = b->current(thingAt(L, 1));
+                if (!o || o->kind == OrderKind::None) lua_pushnil(L);
+                else lua_pushstring(L, orderNameOf(*o).c_str());
                 return 1;
             };
         } else if (n == "target") {
@@ -184,6 +206,56 @@ OrderScript::OrderScript(ScriptVM& vm, OrderBoard& board, IOrderHost& host) : m_
                 const bool had = b->current(u) != nullptr;
                 b->complete(u, lua_isnoneornil(L, 2) ? true : lua_toboolean(L, 2) != 0);
                 lua_pushboolean(L, had);
+                return 1;
+            };
+        } else if (n == "give") {
+            // order.give(units, name [, target [, pos]]) -> ok, why: a name in data/orders.json is the game's own
+            // (OrderKind::Custom, even "fetch"); else a built-in name gives that order (with its own needs: "attack"
+            // needs a target); any other name is the game's own too
+            f = [b, h, menus](lua_State* L) {
+                Order o;
+                o.units = unitsArg(L, 1, *h);
+                const std::string name = luaL_checkstring(L, 2);
+                const OrderKind k = menus && menus->info(name) ? OrderKind::None : orderFromName(name);
+                if (k != OrderKind::None && k != OrderKind::Custom) {
+                    o.kind = k;
+                } else {
+                    if (!validOrderName(name)) return luaL_error(L, "order.give: '%s' is not an order name (letters, digits, _ - .)", name.c_str());
+                    o.kind = OrderKind::Custom;
+                    o.name = name;
+                }
+                o.target = thingAt(L, 3);
+                if (!o.target && o.kind == OrderKind::Follow) o.target = h->player();
+                if (o.kind == OrderKind::Pet) o.target = h->player();
+                if (!lua_isnoneornil(L, 4)) {
+                    o.point = ScriptVM::toVec3(L, 4, glm::vec3(NAN));
+                    if (!finiteVec(o.point)) return luaL_error(L, "order.give: the place must be real numbers");
+                    o.hasPoint = true;
+                }
+                o.issuer = h->player();
+                std::string why = o.units.empty() ? "nobody to give it to" : "";
+                const bool ok = !o.units.empty() && b->issue(o, &why) != 0;
+                lua_pushboolean(L, ok);
+                if (ok) return 1;
+                lua_pushstring(L, why.c_str());
+                return 2;
+            };
+        } else if (n == "menu") {
+            f = [menus](lua_State* L) {
+                const std::vector<OrderInfo>* m = menus ? menus->menu(luaL_checkstring(L, 1)) : nullptr;
+                lua_createtable(L, m ? int(m->size()) : 0, 0);
+                if (m)
+                    for (size_t i = 0; i < m->size(); ++i) {
+                        pushInfo(L, (*m)[i]);
+                        lua_rawseti(L, -2, lua_Integer(i) + 1);
+                    }
+                return 1;
+            };
+        } else if (n == "info") {
+            f = [menus](lua_State* L) {
+                const OrderInfo* o = menus ? menus->info(luaL_checkstring(L, 1)) : nullptr;
+                if (o) pushInfo(L, *o);
+                else lua_pushnil(L);
                 return 1;
             };
         } else if (n == "player") {
@@ -207,7 +279,7 @@ OrderScript::OrderScript(ScriptVM& vm, OrderBoard& board, IOrderHost& host) : m_
     l.ordered = [this](uint32_t unit, const UnitOrder& o) {
         Event e;
         e.unit = unit;
-        e.order = orderName(o.kind);
+        e.order = orderNameOf(o);
         e.target = o.target;
         e.by = o.issuer;
         e.point = o.point;
@@ -218,7 +290,7 @@ OrderScript::OrderScript(ScriptVM& vm, OrderBoard& board, IOrderHost& host) : m_
         Event e;
         e.done = true;
         e.unit = unit;
-        e.order = orderName(o.kind);
+        e.order = orderNameOf(o);
         e.ok = ok;
         m_events.push_back(std::move(e));
     };

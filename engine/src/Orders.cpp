@@ -23,6 +23,7 @@ constexpr KindInfo kKinds[] = {
     { OrderKind::Pet, "pet", "Pet" },
     { OrderKind::Regroup, "regroup", "Regroup" },
     { OrderKind::Free, "free", "At ease" },
+    { OrderKind::Custom, "custom", "" },
 };
 
 glm::vec3 flat(const glm::vec3& v) { return glm::vec3(v.x, 0.0f, v.z); }
@@ -62,6 +63,17 @@ bool orderNeedsTarget(OrderKind kind) {
 }
 
 bool orderNeedsPoint(OrderKind kind) { return kind == OrderKind::Move; }
+
+bool validOrderName(const std::string& name) {
+    if (name.empty() || name.size() > 64) return false;
+    const auto letter = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); };
+    if (!letter(name[0])) return false;
+    for (char c : name)
+        if (!letter(c) && !(c >= '0' && c <= '9') && c != '_' && c != '-' && c != '.') return false;
+    return true;
+}
+
+std::string orderNameOf(const UnitOrder& o) { return o.kind == OrderKind::Custom ? o.name : std::string(orderName(o.kind)); }
 
 // ---------------------------------------------------------------- formations
 
@@ -388,6 +400,7 @@ uint64_t OrderBoard::issue(const Order& order, std::string* why) {
         return 0;
     };
     if (order.kind == OrderKind::None) return fail("no order");
+    if (order.kind == OrderKind::Custom && !validOrderName(order.name)) return fail("a game's order needs a name (letters, digits, _ - .)");
     if (order.units.empty()) return fail("nobody to give it to");
     if (orderNeedsTarget(order.kind) && !order.target) return fail("this order needs a target");
     if (orderNeedsPoint(order.kind) && !order.hasPoint) return fail("this order needs a place");
@@ -451,6 +464,7 @@ uint64_t OrderBoard::issue(const Order& order, std::string* why) {
         o.yawDegrees = yaw;
         o.hasYaw = formation || order.hasYaw;
         o.issuer = order.issuer;
+        if (order.kind == OrderKind::Custom) o.name = order.name;
         o.squad = units;
         auto it = m_units.find(units[i]);
         if (it == m_units.end()) it = m_units.emplace(units[i], Entry{}).first;

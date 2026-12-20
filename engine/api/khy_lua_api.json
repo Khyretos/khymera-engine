@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1336,
-  "documented": 1325,
+  "functions": 1339,
+  "documented": 1328,
   "draft": 0,
   "missing": 11
  },
@@ -8483,7 +8483,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 333
+       "line": 326
       },
       {
        "path": "games/showcase/scripts/targets.lua",
@@ -8556,7 +8556,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 679
+       "line": 672
       }
      ]
     },
@@ -9957,7 +9957,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 701
+       "line": 694
       }
      ]
     },
@@ -11296,7 +11296,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 1595
+       "line": 1612
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -21172,7 +21172,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 540
+       "line": 533
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
@@ -28820,7 +28820,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 1478
+       "line": 1495
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -29229,7 +29229,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 1554
+       "line": 1571
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -30511,7 +30511,13 @@
       "engine/src/OrderScript.cpp:62"
      ],
      "stability": "stable",
-     "node": "Order done"
+     "node": "Order done",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/ally.lua",
+       "line": 1118
+      }
+     ]
     },
     {
      "id": "lua:order.drop",
@@ -30706,6 +30712,141 @@
      ]
     },
     {
+     "id": "lua:order.give",
+     "name": "give",
+     "qualified": "order.give",
+     "signature": "order.give(units?, name, target?, pos?) -> ok, why",
+     "tip": "Gives any order by name, the game's own too (\"defend\"); its brain reads order.current.",
+     "doc": "A name in the game's data/orders.json is the game's own order, even one spelled like a\nbuilt-in (\"fetch\"): the engine only keeps it on the board and fires Ordered and OrderDone.\nAny other built-in name (\"attack\", \"move\") gives that order with its own needs; any other\nname is the game's own too. Names: letters, digits, _ - . with a letter first. Returns\nfalse and why when the order can't be given.\n",
+     "params": [
+      {
+       "name": "units",
+       "type": "Thing|Thing[]",
+       "optional": true,
+       "doc": "One unit or a list (default: whoever is selected)"
+      },
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The order's name"
+      },
+      {
+       "name": "target",
+       "type": "Thing",
+       "optional": true,
+       "doc": "Who or what it is about"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "optional": true,
+       "doc": "Where"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The order was valid and given"
+      },
+      {
+       "name": "why",
+       "type": "string|nil",
+       "doc": "Why not"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/OrderScript.cpp:65"
+     ],
+     "stability": "stable",
+     "example": "order.give(buddy, \"defend\", nil, Vec(4, 0, 9))",
+     "errors": [
+      "a thing or a table of things",
+      "is not an order name (letters, digits, _ - .)",
+      "the place must be real numbers"
+     ],
+     "node": "Give order",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/ally.lua",
+       "line": 1120
+      }
+     ]
+    },
+    {
+     "id": "lua:order.info",
+     "name": "info",
+     "qualified": "order.info",
+     "signature": "order.info(name) -> info",
+     "tip": "One order's word, status, icon and picture from data/orders.json, or nil.",
+     "doc": "The same fields as a menu entry, from \"orders\" only (no menu's own words).",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The order's name"
+      }
+     ],
+     "returns": [
+      {
+       "name": "info",
+       "type": "table|nil",
+       "doc": "{order, word, status, icon, picture, soon}"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/OrderScript.cpp:70"
+     ],
+     "stability": "stable",
+     "example": "local o = order.info(\"defend\"); print(o and o.word)",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/ally.lua",
+       "line": 1729
+      },
+      {
+       "path": "games/chaos_buddies/scripts/rings.lua",
+       "line": 261
+      }
+     ]
+    },
+    {
+     "id": "lua:order.menu",
+     "name": "menu",
+     "qualified": "order.menu",
+     "signature": "order.menu(name) -> entries",
+     "tip": "A menu's orders from data/orders.json, with their words and icons, in order.",
+     "doc": "Each entry: order, word, status, icon, picture (left out when not set) and soon (greyed\nout, not given). An entry's own fields win over its order's. Empty for a menu that isn't\nthere. The game's data/orders.json is read again within a second of a save, so call it\nwhen the menu opens rather than once.\n",
+     "params": [
+      {
+       "name": "name",
+       "type": "string",
+       "doc": "The menu's name in data/orders.json"
+      }
+     ],
+     "returns": [
+      {
+       "name": "entries",
+       "type": "table",
+       "doc": "{ {order, word, status, icon, picture, soon}, ... }"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/OrderScript.cpp:68"
+     ],
+     "stability": "stable",
+     "example": "for _, e in ipairs(order.menu(\"buddy\")) do print(e.order, e.word) end",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/ally.lua",
+       "line": 1723
+      }
+     ]
+    },
+    {
      "id": "lua:order.move",
      "name": "move",
      "qualified": "order.move",
@@ -30867,7 +31008,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/OrderScript.cpp:66"
+      "engine/src/OrderScript.cpp:72"
      ],
      "stability": "stable",
      "examples": [
@@ -37546,7 +37687,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 340
+       "line": 333
       },
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
@@ -37835,7 +37976,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 710
+       "line": 703
       },
       {
        "path": "games/chaos_buddies/scripts/throw_arc.lua",
@@ -43292,7 +43433,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/ally.lua",
-       "line": 1611
+       "line": 1628
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
@@ -43300,7 +43441,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 297
+       "line": 290
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -43347,7 +43488,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 306
+       "line": 299
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -43505,7 +43646,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 297
+       "line": 290
       }
      ]
     }
@@ -51790,7 +51931,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 759
+       "line": 752
       },
       {
        "path": "games/kreative_destruction/scripts/02_hud_notes.lua",
@@ -59480,7 +59621,7 @@
     {
      "name": "order",
      "type": "string",
-     "doc": "The order: move, follow, stay, attack, ..."
+     "doc": "The order: move, follow, stay, attack, ..., or the game's own name (order.give)"
     },
     {
      "name": "target",

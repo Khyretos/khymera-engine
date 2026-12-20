@@ -39,9 +39,10 @@ enum class OrderKind : uint8_t {
     Pet,       // the issuer is petting this unit: stand still, enjoy it
     Regroup,   // gather on the issuer (or a point) in formation
     Free,      // no order: do what you like (wander, play, guard)
+    Custom,    // one the game defines by name ("defend", "get_crates"): its own brain (a script) carries it out
 };
 
-// Stable name for files, Lua and logs: "move", "focus", ... ("" for None).
+// Stable name for files, Lua and logs: "move", "focus", ... ("" for None, "custom" for Custom).
 const char* orderName(OrderKind kind);
 // Accepts orderName() spellings; OrderKind::None if unknown.
 OrderKind orderFromName(const std::string& name);
@@ -51,6 +52,8 @@ const char* orderLabel(OrderKind kind);
 bool orderNeedsTarget(OrderKind kind);
 // True only for Move.
 bool orderNeedsPoint(OrderKind kind);
+// A game's own order name ("defend", "get_crates"): 1-64 letters, digits, '_', '-' or '.', starting with a letter.
+bool validOrderName(const std::string& name);
 
 // ---------------------------------------------------------------- formations
 
@@ -231,6 +234,7 @@ struct Order {
     float spacing = 1.6f;          // metres between units in formation
     uint32_t issuer = 0;           // the player (or unit) that gave it; Fetch brings things to them
     bool queue = false;            // after the current order instead of replacing it
+    std::string name;              // Custom: the game's name for it (validOrderName); others leave it empty
 };
 
 // One unit's share of an order: the unit's own slot, the shared target.
@@ -243,11 +247,15 @@ struct UnitOrder {
     float yawDegrees = 0.0f;
     bool hasYaw = false;
     uint32_t issuer = 0;
+    std::string name;              // Custom: the game's name for it
     std::vector<uint32_t> squad;   // everyone the order went to (FocusFire: who else is shooting)
     // How an order is going: given, running, done or failed.
     enum class Status : uint8_t { Given, Running, Done, Failed };
     Status status = Status::Given;
 };
+
+// The name an order goes by: a Custom one's own name, else orderName(kind).
+std::string orderNameOf(const UnitOrder& o);
 
 // Every unit's current order and queue. Give orders with issue(); a brain
 // reads current(), marks it running, then done or failed, and the next

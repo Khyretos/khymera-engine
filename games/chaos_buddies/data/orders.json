@@ -1,0 +1,23 @@
+{
+  "// what": "The orders you give your buddies and your drone (the engine's order.*, khy/OrderMenus.h). orders: each order's word on the ring, its status (what a buddy's card says it is doing), its line icon (tabler) and its coloured picture (a POLYGON Icons model). menus: the rings, clockwise from up: buddy (one buddy), everyone (all your buddies: no fetching one item, no taking over), drone. An entry is an order's name, or a table with order and what it shows differently on that ring; soon: greyed out, not given. Edit and save: the game takes it within a second. The orders themselves (what a buddy does) are scripts/ally.lua and scripts/drone.lua.",
+  "orders": {
+    "fetch": { "word": "GET CRATES", "status": "get crates", "icon": "&#xEAFF;", "picture": "POLYGON_Icons/SM_Icon_Chest_01" },
+    "take": { "word": "GET ITEM", "status": "get item", "icon": "&#xF091;", "picture": "POLYGON_Icons/SM_Icon_Pointer_02" },
+    "haul": { "word": "BRING IT", "status": "bringing it", "icon": "&#xEBBB;", "picture": "POLYGON_Icons/SM_Icon_Car_01" },
+    "bring": { "status": "bringing it" },
+    "defend": { "word": "DEFEND", "status": "defend", "icon": "&#xEB24;", "picture": "POLYGON_Icons/SM_Icon_Shield_01" },
+    "stay": { "word": "STAY", "status": "stay", "icon": "&#xEC2E;", "picture": "POLYGON_Icons/SM_Icon_Stopwatch_01" },
+    "follow": { "word": "FOLLOW", "status": "follow you", "icon": "&#xEC87;", "picture": "POLYGON_Icons/SM_Icon_RunningMan_01" },
+    "drop": { "word": "DROP IT", "status": "drop it", "icon": "&#xEC88;", "picture": "POLYGON_Icons/SM_Icon_Eject_01" },
+    "attack": { "word": "ATTACK", "status": "attack", "icon": "&#xF132;", "picture": "POLYGON_Icons/SM_Icon_Crosshair_01" },
+    "control": { "word": "TAKE CONTROL", "status": "take control", "icon": "&#xEC7B;", "picture": "POLYGON_Icons/SM_Icon_Controller_01" },
+    "crates": { "word": "GET CRATES", "status": "get crates", "icon": "&#xEAFF;", "picture": "POLYGON_Icons/SM_Icon_Chest_01" },
+    "home": { "word": "STAY HOME", "status": "stay home", "icon": "&#xEAC1;" },
+    "this": { "word": "THAT CRATE", "status": "that crate", "icon": "&#xEB35;" }
+  },
+  "menus": {
+    "buddy": [ "fetch", "take", "defend", "stay", "follow", "drop", "attack", "control" ],
+    "everyone": [ "fetch", "defend", "stay", "follow", "drop", "attack" ],
+    "drone": [ "crates", "home", { "order": "follow", "word": "COME TO ME", "status": "come to you" }, "this" ]
+  }
+}

@@ -190,3 +190,64 @@ functions:
   - name: units
     type: Thing[]
     doc: The selected things
+- name: give
+  tip: Gives any order by name, the game's own too ("defend"); its brain reads order.current.
+  doc: |
+    A name in the game's data/orders.json is the game's own order, even one spelled like a
+    built-in ("fetch"): the engine only keeps it on the board and fires Ordered and OrderDone.
+    Any other built-in name ("attack", "move") gives that order with its own needs; any other
+    name is the game's own too. Names: letters, digits, _ - . with a letter first. Returns
+    false and why when the order can't be given.
+  params:
+  - *id001
+  - name: name
+    type: string
+    doc: The order's name
+  - name: target
+    type: Thing
+    optional: true
+    doc: Who or what it is about
+  - name: pos
+    type: Vec
+    optional: true
+    doc: Where
+  returns:
+  - name: ok
+    type: boolean
+    doc: The order was valid and given
+  - name: why
+    type: string|nil
+    doc: Why not
+  errors:
+  - a thing or a table of things
+  - is not an order name (letters, digits, _ - .)
+  - the place must be real numbers
+  example: order.give(buddy, "defend", nil, Vec(4, 0, 9))
+- name: menu
+  tip: A menu's orders from data/orders.json, with their words and icons, in order.
+  doc: |
+    Each entry: order, word, status, icon, picture (left out when not set) and soon (greyed
+    out, not given). An entry's own fields win over its order's. Empty for a menu that isn't
+    there. The game's data/orders.json is read again within a second of a save, so call it
+    when the menu opens rather than once.
+  params:
+  - name: name
+    type: string
+    doc: The menu's name in data/orders.json
+  returns:
+  - name: entries
+    type: table
+    doc: '{ {order, word, status, icon, picture, soon}, ... }'
+  example: for _, e in ipairs(order.menu("buddy")) do print(e.order, e.word) end
+- name: info
+  tip: One order's word, status, icon and picture from data/orders.json, or nil.
+  doc: The same fields as a menu entry, from "orders" only (no menu's own words).
+  params:
+  - name: name
+    type: string
+    doc: The order's name
+  returns:
+  - name: info
+    type: table|nil
+    doc: '{order, word, status, icon, picture, soon}'
+  example: local o = order.info("defend"); print(o and o.word)

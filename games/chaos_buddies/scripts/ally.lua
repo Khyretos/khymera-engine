@@ -1107,7 +1107,24 @@ local function armFirst(a, now)
   return true
 end
 
+-- The engine's order board (order.*) holds each buddy's order too, by its body's character id, so the Ordered and
+-- OrderDone hooks, node graphs and other scripts see what it was told (19 Dec, engine orders). Every order is one of
+-- data/orders.json's, so the board keeps it as Chaos Buddies' own (it moves nobody); the brain below stays this file's.
+local function boardOrder(a)
+  if not (order and order.give) then return end
+  local thing = a.capsule
+  local want = thing and a.order or nil
+  if thing == a.boardThing and want == a.boardOrder then return end
+  if a.boardThing and a.boardThing ~= thing then order.done(a.boardThing, false) end -- (that body is gone: knocked out)
+  if want then
+    local ok, why = order.give(thing, want, nil, a.stayAt or a.attackAt)
+    if not ok then print(string.format("ally: %s's %s order isn't on the board (%s)", a.id, want, tostring(why))) end
+  end
+  a.boardThing, a.boardOrder = thing, want
+end
+
 local function decide(a)
+  boardOrder(a)
   if a.out or shared.cb.over then return stop(a) end
   local now = khy.time()
   if DEBUG and now - (a.debugAt or 0) > 2 then
@@ -1699,26 +1716,21 @@ end
 -- D-pad up opens the buddy ring: pick a buddy (or the drone, or everyone) with the right stick, the same ring turns into
 -- its orders. Pings (D-pad down) send them to a spot: attack here, defend here, get this, come to me. This part holds
 -- the orders themselves; rings.lua draws the rings and reads the pad.
-local ORDER_WORD = { fetch = "get crates", attack = "attack", defend = "defend", follow = "follow you", stay = "stay",
-  take = "get item", bring = "bringing it", haul = "bringing it", drop = "drop it", control = "take control" }
--- a buddy's orders, clockwise from up (tabler line icons); "soon" ones are greyed out
-local WHEEL = {
-  { order = "fetch", word = "GET CRATES", icon = "&#xEAFF;" }, { order = "take", word = "GET ITEM", icon = "&#xF091;" },
-  { order = "defend", word = "DEFEND", icon = "&#xEB24;" }, { order = "stay", word = "STAY", icon = "&#xEC2E;" },
-  { order = "follow", word = "FOLLOW", icon = "&#xEC87;" }, { order = "drop", word = "DROP IT", icon = "&#xEC88;" },
-  { order = "attack", word = "ATTACK", icon = "&#xF132;" }, { order = "control", word = "TAKE CONTROL", icon = "&#xEC7B;" },
-}
--- every buddy at once (the ring's EVERYONE): no fetching one item, no taking over
-local ALL_WHEEL = {
-  { order = "fetch", word = "GET CRATES", icon = "&#xEAFF;" }, { order = "defend", word = "DEFEND", icon = "&#xEB24;" },
-  { order = "stay", word = "STAY", icon = "&#xEC2E;" }, { order = "follow", word = "FOLLOW", icon = "&#xEC87;" },
-  { order = "drop", word = "DROP IT", icon = "&#xEC88;" }, { order = "attack", word = "ATTACK", icon = "&#xF132;" },
-}
-local DRONE_WHEEL = {
-  { order = "crates", word = "GET CRATES", icon = "&#xEAFF;" }, { order = "home", word = "STAY HOME", icon = "&#xEAC1;" },
-  { order = "follow", word = "COME TO ME", icon = "&#xEC87;" }, { order = "this", word = "THAT CRATE", icon = "&#xEB35;" },
-}
-local DRONE_WORD = { crates = "get crates", this = "that crate", home = "stay home", follow = "come to you" }
+-- The rings' orders, their words, icons and pictures, and what a buddy's card says it is doing: data/orders.json (the
+-- engine's order.menu / order.info, OrderModule; editor: Game data > orders), read again when it is saved. Menus:
+-- buddy (one buddy, clockwise from up), everyone (no fetching one item, no taking over), drone. "soon": greyed out.
+local function orderMenu(name)
+  return order and order.menu and order.menu(name) or {}
+end
+-- what someone with `name` shows on a card, on menu `menuName` ("drone": "come to you"), else the order's own status
+local function orderStatus(menuName, name)
+  if not name then return nil end
+  for _, e in ipairs(orderMenu(menuName)) do if e.order == name and e.status then return e.status end end
+  local o = order and order.info and order.info(name)
+  return o and o.status or nil
+end
+local ORDER_WORD = setmetatable({}, { __index = function(_, k) return orderStatus("buddy", k) end })
+local DRONE_WORD = setmetatable({}, { __index = function(_, k) return orderStatus("drone", k) end })
 
 local function buddiesOf(team)
   local list = {}
@@ -1971,7 +1983,8 @@ shared.cb.buddyBadge = function(a) return specOf(a).badge or "regular" end
 shared.cb.buddyCanEquip = function(a, key) return canEquip(a, key) end
 -- crate (optional): the crate for "this" (a ping); else the one you point at
 shared.cb.droneCommand = droneCommand
-shared.cb.orderLists = { buddy = WHEEL, all = ALL_WHEEL, drone = DRONE_WHEEL }
+-- the rings' entries ({order, word, icon, picture, soon}, ...): "buddy", "all" (the everyone ring) or "drone"
+shared.cb.orderLists = setmetatable({}, { __index = function(_, k) return orderMenu(k == "all" and "everyone" or k) end })
 
 print(string.format("ally: ready (costs %d crates, %d hits to send it home, comes by parachute)", A.cost or 2, HITS))
 
@@ -1990,6 +2003,7 @@ local function dropAllLocal()
     if a.sign then sign.remove(a.sign) end
     if a.bubble then sign.remove(a.bubble) end
     if a.capsule and character.valid(a.capsule) then character.remove(a.capsule) end
+    if a.boardThing and order and order.done then order.done(a.boardThing, false) end -- (off the engine's order board)
     allies[id] = nil
   end
 end

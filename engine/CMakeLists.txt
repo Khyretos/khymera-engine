@@ -169,6 +169,7 @@ set(ENGINE_SOURCES
     src/Teams.cpp
     src/VehicleKinds.cpp
     src/Orders.cpp
+    src/OrderMenus.cpp
     src/ToolWheel.cpp
     src/OrderScript.cpp
     src/OrderBridge.cpp
@@ -693,6 +694,7 @@ set(ENGINE_SOURCES
     src/modules/LightingControlsModule.cpp
     src/modules/LobbyModule.cpp
     src/modules/TeamsModule.cpp
+    src/modules/OrderModule.cpp
     src/modules/DemoPanelModule.cpp
     src/modules/GameShellModule.cpp
     src/modules/InputScreenModule.cpp

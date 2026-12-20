@@ -1,6 +1,8 @@
+#include "khy/OrderMenus.h"
 #include "khy/Orders.h"
 
 #include <gtest/gtest.h>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -31,6 +33,92 @@ TEST(Orders, NamesRoundTripAndSynonyms) {
     EXPECT_EQ(khy::orderFromName("hold"), khy::OrderKind::Stay);
     EXPECT_EQ(khy::orderFromName("banana"), khy::OrderKind::None);
     EXPECT_STREQ(khy::orderName(khy::OrderKind::None), "");
+}
+
+TEST(Orders, AGamesOwnOrdersGoByTheirName) {
+    EXPECT_TRUE(khy::validOrderName("defend"));
+    EXPECT_TRUE(khy::validOrderName("get_crates-2.b"));
+    EXPECT_FALSE(khy::validOrderName(""));
+    EXPECT_FALSE(khy::validOrderName("get crates"));
+    EXPECT_FALSE(khy::validOrderName("2go"));
+    EXPECT_FALSE(khy::validOrderName(std::string(65, 'a')));
+
+    khy::OrderBoard board;
+    std::vector<std::string> heard;
+    board.listen({ [&](uint32_t u, const khy::UnitOrder& o) { heard.push_back(std::to_string(u) + " " + khy::orderNameOf(o)); },
+                   [&](uint32_t u, const khy::UnitOrder& o, bool ok) { heard.push_back(std::to_string(u) + " " + khy::orderNameOf(o) + (ok ? " done" : " failed")); } });
+    khy::Order o;
+    o.kind = khy::OrderKind::Custom;
+    o.units = { 4 };
+    std::string why;
+    EXPECT_EQ(board.issue(o, &why), 0u); // no name
+    EXPECT_FALSE(why.empty());
+    o.name = "defend";
+    EXPECT_NE(board.issue(o), 0u); // no target or place needed
+    ASSERT_NE(board.current(4), nullptr);
+    EXPECT_EQ(board.currentKind(4), khy::OrderKind::Custom);
+    EXPECT_EQ(khy::orderNameOf(*board.current(4)), "defend");
+    o.name = "get_crates";
+    o.queue = true;
+    EXPECT_NE(board.issue(o), 0u);
+    board.complete(4, true);
+    EXPECT_EQ(khy::orderNameOf(*board.current(4)), "get_crates");
+    const std::vector<std::string> want{ "4 defend", "4 defend done", "4 get_crates" };
+    EXPECT_EQ(heard, want);
+    // A built-in order's name stays its kind's, even with a name set by mistake.
+    khy::Order sit;
+    sit.kind = khy::OrderKind::Sit;
+    sit.units = { 5 };
+    sit.name = "lie";
+    board.issue(sit);
+    EXPECT_EQ(khy::orderNameOf(*board.current(5)), "sit");
+}
+
+TEST(OrderMenus, OrdersMenusAndTheirOwnWords) {
+    const nlohmann::json doc = nlohmann::json::parse(R"({
+        "// what": "a note",
+        "orders": {
+            "follow": { "word": "FOLLOW", "status": "follow you", "icon": "&#xEC87;", "picture": "POLYGON_Icons/SM_Icon_RunningMan_01" },
+            "radar": { "word": "RADAR", "soon": true, "colour": "the game's own field" }
+        },
+        "menus": {
+            "buddy": [ "follow", "radar", "dance" ],
+            "drone": [ { "order": "follow", "word": "COME TO ME", "status": "come to you" } ]
+        }
+    })");
+    khy::OrderMenus m;
+    std::string why;
+    ASSERT_TRUE(m.load(doc, &why)) << why;
+    ASSERT_NE(m.info("follow"), nullptr);
+    EXPECT_EQ(m.info("follow")->word, "FOLLOW");
+    EXPECT_TRUE(m.info("radar")->soon);
+    EXPECT_EQ(m.info("dance"), nullptr); // only in a menu
+    const std::vector<khy::OrderInfo>* buddy = m.menu("buddy");
+    ASSERT_NE(buddy, nullptr);
+    ASSERT_EQ(buddy->size(), 3u);
+    EXPECT_EQ((*buddy)[0].picture, "POLYGON_Icons/SM_Icon_RunningMan_01");
+    EXPECT_EQ((*buddy)[2].order, "dance");
+    EXPECT_EQ((*buddy)[2].word, "");
+    const std::vector<khy::OrderInfo>* drone = m.menu("drone");
+    ASSERT_NE(drone, nullptr);
+    EXPECT_EQ((*drone)[0].word, "COME TO ME");
+    EXPECT_EQ((*drone)[0].icon, "&#xEC87;"); // the rest from "orders"
+    EXPECT_EQ(m.status("follow", "drone"), "come to you");
+    EXPECT_EQ(m.status("follow", "buddy"), "follow you");
+    EXPECT_EQ(m.status("follow"), "follow you");
+    EXPECT_EQ(m.status("dance", "buddy"), "");
+    EXPECT_EQ(m.menu("nope"), nullptr);
+    EXPECT_EQ(m.menuNames(), (std::vector<std::string>{ "buddy", "drone" }));
+
+    // A wrong file leaves what was read.
+    for (const char* bad : { R"([1])", R"({"orders": {"get crates": {}}})", R"({"orders": {"a": {"word": 3}}})",
+                             R"({"menus": {"buddy": [ {"word": "X"} ]}})", R"({"menus": {"buddy": "follow"}})", R"({"orders": {"a": {"soon": "yes"}}})" }) {
+        EXPECT_FALSE(m.load(nlohmann::json::parse(bad), &why)) << bad;
+        EXPECT_FALSE(why.empty()) << bad;
+        EXPECT_NE(m.info("follow"), nullptr) << bad;
+    }
+    m.clear();
+    EXPECT_EQ(m.info("follow"), nullptr);
 }
 
 TEST(Orders, YawMatchesCameraRig) {
@@ -686,5 +774,45 @@ TEST(OrderScript, AThingsGraphAnswersItsOwnOrders) {
     EXPECT_EQ(board.currentKind(7), khy::OrderKind::None);
     EXPECT_EQ(board.currentKind(8), khy::OrderKind::Sit);
     EXPECT_TRUE(vm.errors().empty());
+}
+
+TEST(OrderScript, AGamesOwnOrdersByNameAndItsMenus) {
+    khy::ScriptVM vm;
+    khy::OrderBoard board;
+    FakeHost host;
+    khy::OrderMenus menus;
+    ASSERT_TRUE(menus.load(nlohmann::json::parse(R"({
+        "orders": { "fetch": { "word": "GET CRATES", "status": "get crates", "icon": "&#xEAFF;" }, "defend": { "word": "DEFEND" } },
+        "menus": { "buddy": [ "fetch", { "order": "defend", "soon": true } ] }
+    })")));
+    khy::OrderScript script(vm, board, host, &menus);
+    ASSERT_TRUE(vm.runString(R"(
+        heard = {}
+        hook.Add("Ordered", "t", function(e) heard[#heard + 1] = e.unit .. " " .. e.order end)
+        assert(order.give(1, "defend", nil, Vec(3, 0, 4)))
+        assert(order.current(1) == "defend")
+        -- "fetch" is in orders.json: the game's own, no thing needed
+        assert(order.give(2, "fetch"))
+        assert(order.current(2) == "fetch")
+        -- a built-in one keeps its needs; a name nobody listed is the game's own
+        local ok, why = order.give(3, "attack")
+        assert(not ok and type(why) == "string", tostring(why))
+        assert(order.give(3, "attack", 9))
+        assert(order.give(3, "dance"))
+        assert(order.current(3) == "dance")
+        local m = order.menu("buddy")
+        assert(#m == 2 and m[1].order == "fetch" and m[1].word == "GET CRATES" and m[1].icon == "&#xEAFF;" and m[1].soon == false)
+        assert(m[2].word == "DEFEND" and m[2].soon == true and m[2].icon == nil)
+        assert(#order.menu("nope") == 0)
+        assert(order.info("fetch").status == "get crates")
+        assert(order.info("dance") == nil)
+    )", "test")) << vm.errors().back().message;
+    script.fireEvents();
+    ASSERT_TRUE(vm.runString(R"(
+        assert(heard[1] == "1 defend", heard[1])
+        assert(heard[2] == "2 fetch", heard[2])
+    )", "test")) << vm.errors().back().message;
+    EXPECT_FALSE(vm.runString("order.give(1, 'get crates')", "bad1"));
+    EXPECT_FALSE(vm.runString("order.give(1, 'stay', nil, Vec(0/0, 0, 0))", "bad2"));
 }
 #endif

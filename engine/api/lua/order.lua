@@ -54,6 +54,32 @@ function order.follow(units, leader) end
 ---@return boolean ok The order was valid and given
 function order.free(units) end
 
+--- A name in the game's data/orders.json is the game's own order, even one spelled like a
+--- built-in ("fetch"): the engine only keeps it on the board and fires Ordered and OrderDone.
+--- Any other built-in name ("attack", "move") gives that order with its own needs; any other
+--- name is the game's own too. Names: letters, digits, _ - . with a letter first. Returns
+--- false and why when the order can't be given.
+---@param units? Thing|Thing[] One unit or a list (default: whoever is selected)
+---@param name string The order's name
+---@param target? Thing Who or what it is about
+---@param pos? Vec Where
+---@return boolean ok The order was valid and given
+---@return string|nil why Why not
+function order.give(units, name, target, pos) end
+
+--- The same fields as a menu entry, from "orders" only (no menu's own words).
+---@param name string The order's name
+---@return table|nil info {order, word, status, icon, picture, soon}
+function order.info(name) end
+
+--- Each entry: order, word, status, icon, picture (left out when not set) and soon (greyed
+--- out, not given). An entry's own fields win over its order's. Empty for a menu that isn't
+--- there. The game's data/orders.json is read again within a second of a save, so call it
+--- when the menu opens rather than once.
+---@param name string The menu's name in data/orders.json
+---@return table entries { {order, word, status, icon, picture, soon}, ... }
+function order.menu(name) end
+
 --- Formations: "wedge" (default), "line", "column", "circle".
 ---@param units? Thing|Thing[] One unit or a list (default: whoever is selected)
 ---@param pos Vec Where
