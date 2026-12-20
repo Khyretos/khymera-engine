@@ -1,0 +1,2 @@
+# Run-time asset names that are not baked on purpose (tools/ci/check_bake_complete.py): "file.lua: prefix  # why".
+scripts/_music.lua: assets/ambience/  # G983: the engine's own CC0 ambience loops (assets/ambience in the engine runtime, as a mood's ambience plays them), not game art

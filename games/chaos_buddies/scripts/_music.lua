@@ -58,10 +58,41 @@ end
 print(string.format("music: %d of %d tracks found%s%s", found, wanted,
   off and " (KHY_OPTION_MUSIC=0: off)" or "", missing and ("; first missing " .. missing) or ""))
 
+-- G983 (BUILD 20392d736: "scenery: ambience not found (nil)" on every start): a library event the PC's sound library
+-- has no recording for gave nil and the loop stayed silent. Now the engine's own CC0 loop of the same name plays
+-- instead (assets/ambience/<name>.flac, .wav or .mp3, as a mood's ambience does), or the entry's "file" when music.json names one.
+-- Returns the voice (or nil) and how: "library", "engine file <path>", or "not found (<why>)".
+local function playAmbience(event, opts, file)
+  local why
+  if audio.event then
+    local ok, voice, err = pcall(audio.event, event, opts)
+    if ok and voice then return voice, "library" end
+    why = ok and err or voice
+  end
+  local tries = {}
+  if file then
+    tries[1] = file
+  else
+    local base = "assets/ambience/" .. (tostring(event):gsub("^ambience%.", ""))
+    for _, ext in ipairs({ "flac", "wav", "mp3" }) do tries[#tries + 1] = base .. "." .. ext end
+  end
+  if audio.play then
+    for _, path in ipairs(tries) do
+      local ok, voice = pcall(audio.play, path, opts)
+      if ok and voice then return voice, "engine file " .. path end
+    end
+  end
+  return nil, "not found (" .. tostring(why) .. "; no " .. table.concat(tries, ", ") .. ")"
+end
+shared.cb.ambience = playAmbience -- scenery.lua's meadow loop too
+
 -- ambience loops, started once per match load
 hook.Add("Init", "cb.music.ambience", function()
   for _, a in ipairs(data.ambience or {}) do
-    if a.event and audio.event then pcall(audio.event, a.event, { loop = true, volume = a.volume or 0.3, category = "ambience" }) end
+    if a.event then
+      local _, how = playAmbience(a.event, { loop = true, volume = a.volume or 0.3, category = "ambience" }, a.file)
+      print("music: ambience " .. a.event .. " " .. how)
+    end
   end
 end)
 

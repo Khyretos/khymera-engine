@@ -220,7 +220,14 @@ hook.Add("Init", "scenery.sky", function()
     if sky and sky.cloudShadows then sky.cloudShadows(0.3) end
   end
   if audio and audio.event then
-    local okA, voice = pcall(audio.event, "ambience.meadow_day", { loop = true, volume = 0.5 })
-    print("scenery: ambience " .. ((okA and voice) and "playing" or "not found (" .. tostring(voice) .. ")"))
+    -- G983: the library's meadow loop, else the engine's own (assets/ambience/meadow_day.flac): _music.lua's helper
+    local opts = { loop = true, volume = 0.5 }
+    if shared.cb and shared.cb.ambience then
+      local voice, how = shared.cb.ambience("ambience.meadow_day", opts)
+      print("scenery: ambience " .. (voice and ("playing (" .. how .. ")") or how))
+    else
+      local okA, voice, err = pcall(audio.event, "ambience.meadow_day", opts)
+      print("scenery: ambience " .. ((okA and voice) and "playing" or "not found (" .. tostring(okA and err or voice) .. ")"))
+    end
   end
 end)
