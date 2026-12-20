@@ -16160,6 +16160,7 @@ constexpr ApiEntry kEntries[] = {
     { "turnCorner", "bool turnCorner(const glm::vec3& side, glm::vec3& outFeet, glm::vec3& outEdge, glm::vec3& outNormal) const", "At the end of the edge while shimmying toward `side` (unit, along the wall): the hang spot around the corner, outside (the wall turns away) or inside (a wall...", "khy/Locomotion.h" },
     { "turnDir", "int turnDir(int dir, int turn) const", "A direction turned `turn` steps round (top and bottom stay).", "khy/WfcModels.h" },
     { "Turned", "khy::wfc::Kind::Turned", "One of khy::wfc::Kind: The kind of rule.", "khy/WfcRecipe.h" },
+    { "turnLetGoOn", "static bool turnLetGoOn()", "G172 r2: a let-go after a turn about mid-flight fades fast (false with KHY_STAIR_TURN_LETGO=0: blendOut, as before).", "khy/StairGait.h" },
     { "turnOfFrame", "glm::vec3 turnOfFrame(glm::mat4 frame)", "A shape's turn (pitch, yaw, roll in degrees, as Shape::rotationDegrees keeps it) from a frame's axes (scale ignored): the inverse of the turn local() makes.", "khy/Interactions.h" },
     { "TurnOrder", "struct khy::TurnOrder", "Head first, hips last (turnTo).", "khy/CharacterIk.h" },
     { "turnPreview", "void turnPreview(const std::string& path, const std::function<ModelLoadOptions()>& options, float maxFonts = 24.0f)", "EditorFilesUi.cpp", "khy/modules/EditorModule.h" },

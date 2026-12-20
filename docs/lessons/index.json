@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 82
+   "count": 83
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 734,
+ "count": 735,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1137,6 +1137,9 @@
    "editor/clip-toolbar-wraps-and-code-models-hide",
    "editor/clip-viewer-bones-fly-scroll-and-let-go",
    "editor/taller-panel-only-in-the-bottom-panel"
+  ],
+  "G172": [
+   "animation/a-stair-gait-letting-go-at-a-turn-lets-go-fast"
   ],
   "G231": [
    "controls/a-controller-types-on-the-on-screen-keyboard"
@@ -2538,6 +2541,30 @@
    ],
    "path": "animation/a-stair-foot-reaches-from-where-the-body-will-really-be.md",
    "words": 84
+  },
+  {
+   "id": "animation/a-stair-gait-letting-go-at-a-turn-lets-go-fast",
+   "title": "A stair gait that lets go at a turn about lets go fast",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G172"
+   ],
+   "tags": [
+    "stairs",
+    "turn",
+    "feet",
+    "fall"
+   ],
+   "what": "Turned about on a flight from a walk up into a walk down that is a jog for the gait (the clip's legs), StairGait let go and eased its weight out at blendOut (3/s).",
+   "why": "For about 10 frames the feet stayed 0.6-0.9 where the walk up had set them while the body turned over them: toes 7-15 cm into the risers, the feet crossed 3 cm, and walk_demo's fall rule dropped the body (the folded sit on the stairs, stairs proof c53eef97d at 46.65 s).",
+   "how": "A let-go after a turn about mid-flight (m_sinceTurn under 0.6 s) fades at the turned-over rate (20/s), as when the body turns over its feet. KHY_STAIR_TURN_LETGO=0 = before.",
+   "purpose": "Quick turns on stairs hand the feet to the walk at once, so they step round instead of being held crossed.",
+   "proof": [],
+   "path": "animation/a-stair-gait-letting-go-at-a-turn-lets-go-fast.md",
+   "words": 80
   },
   {
    "id": "animation/a-standing-body-pulls-its-far-foot-back",

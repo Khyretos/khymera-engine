@@ -192,6 +192,8 @@ public:
     bool holdingDown() const { return m_down && m_active && !m_jog && downHold() > 0.0f; }
     // Settings::downHold, or KHY_STAIR_DOWN_HOLD when set.
     float downHold() const;
+    // G172 r2: a let-go after a turn about mid-flight fades fast (false with KHY_STAIR_TURN_LETGO=0: blendOut, as before).
+    static bool turnLetGoOn();
     bool active() const { return m_active; }
     // Handing the feet back to the clip (off the stairs, a jump, switched off).
     bool fadingOut() const { return m_fadingOut; }
@@ -246,6 +248,9 @@ private:
     bool m_jog = false; // a jog down: the clip's legs carry the flight
     glm::vec3 m_jogDir{ 0.0f, 0.0f, -1.0f }; // which way the walk went when the jog began
     float m_sinceTurn = 1.0f;                 // s since the walk turned about
+    // G172 r2: the gait let go mid-flight because the walk turned about into a jog down (the clip's legs): it fades out at the
+    // turned-over rate, not blendOut (KHY_STAIR_TURN_LETGO=0 = before).
+    bool m_turnLetGo = false;
     float m_weight = 0.0f;
     bool m_active = false;
     bool m_down = false;

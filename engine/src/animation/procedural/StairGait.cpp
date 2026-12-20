@@ -13,7 +13,14 @@ float StairGait::downHold() const {
     return env >= 0.0f ? env : m_s.downHold;
 }
 
+bool StairGait::turnLetGoOn() {
+    static const bool on = !(std::getenv("KHY_STAIR_TURN_LETGO") && std::getenv("KHY_STAIR_TURN_LETGO")[0] == '0');
+    return on;
+}
+
 namespace {
+// 1/s: how fast the gait's weight goes when it lets go after a turn about mid-flight (G172 r2), as for turnedOver.
+constexpr float kTurnLetGoRate = 20.0f;
 // m past the centre of mass a settle step lands, on the other side of it from the standing foot (the feet then straddle it).
 constexpr float kSettleUnder = 0.05f;
 // m from the centre of mass past which a step in the air lands nearer once the body has stopped.
@@ -47,6 +54,7 @@ void StairGait::reset() {
     m_treads.clear();
     m_lastStepper = -1;
     m_sinceLanding = 1.0f;
+    m_turnLetGo = false;
     for (Foot& f : m_foot) f = Foot{};
 }
 
@@ -537,6 +545,12 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
             // Down, a pace the controller is to hold back to the gait's (Settings::downHold) is stepped, not jogged.
             if (m_down && downHold() > 0.0f && pace <= downHold()) m_jog = false;
             if (m_jog) m_jogDir = m_dir;
+            // G172 r2 (stairs proof c53eef97d, the quick turns from a run up into a walk down, f2620, f2789, f3205): let go here
+            // mid-flight, the gait's weight eased out at blendOut, 0.95 to 0.6 over 10 frames, holding both feet where the walk up
+            // had set them while the body turned about over them: toes 7-15 cm into the risers, and the feet crossed 3 cm, so the
+            // proof's fall rule took the body down (46.65 s, the folded sit on the stairs). Let go after a turn about, the feet go
+            // to the clip as fast as when the body turns over them (turnedOver).
+            if (m_jog && m_active && m_sinceTurn < 0.6f && turnLetGoOn()) m_turnLetGo = true;
             if (m_jog) m_active = false; // (at the head of the flight: both feet go back to the clip, eased out, as if it had never come on)
         }
         if (m_jog) stairs = false;
@@ -674,11 +688,13 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         }
     }
     if (!m_active) {
-        m_weight = std::max(0.0f, m_weight - fade(dt, m_s.blendOut) * m_weight);
+        m_weight = std::max(0.0f, m_weight - fade(dt, m_turnLetGo ? kTurnLetGoRate : m_s.blendOut) * m_weight);
+        if (m_weight < 1e-3f) m_turnLetGo = false;
         m_fadingOut = true;
         m_lagging = false;
         return;
     }
+    m_turnLetGo = false;
 
     // The foot in the air flies on.
     m_sinceLanding += dt;

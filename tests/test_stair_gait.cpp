@@ -386,6 +386,69 @@ TEST(StairGait, SettingOffTurnedAboutNeverTakesCrossedFeet) {
     EXPECT_TRUE(started) << "set off facing the flight with the feet the right way round, the gait comes on";
 }
 
+// G172 r2 (stairs proof c53eef97d, the quick turns, f2620/f2789/f3205): walking up the flight and turned about into a walk
+// down, which is a jog down (the clip's legs), the gait let go and eased its weight out at blendOut, holding the walk up's feet
+// at 0.6-0.9 for 10 frames while the body turned over them: toes 7-15 cm in the risers, the feet crossed and the body fell.
+// Let go after a turn about, it goes as fast as when the body turns over its feet.
+TEST(StairGait, TurnedAboutIntoAJogDownLetsTheFeetGoAtOnce) {
+    StairGait g;
+    auto& s = g.settings();
+    s.ankleHeight = 0.08f;
+    s.legLength = 0.88f;
+    s.hipHeight = 0.95f;
+    s.halfWidth = 0.1f;
+    s.toeFront = 0.18f;
+    const StairGait::Ground ground = [](const glm::vec3& top, float len, glm::vec3& hit) {
+        const float h = heightAt(top.z);
+        if (h > top.y || h < top.y - len) return false;
+        hit = glm::vec3(top.x, h, top.z);
+        return true;
+    };
+    // Up the flight (-z) at the proof's 1.5 m/s, facing it: its right is +x.
+    float z = kZ0 + 1.5f;
+    glm::vec3 ankles[2] = {glm::vec3(-0.1f, 0.08f, z), glm::vec3(0.1f, 0.08f, z + 0.3f)};
+    const float dt = 1.0f / 60.0f;
+    int f = 0;
+    for (; f < 600 && z > kZ0 - 4.5f * kDepth; ++f) {
+        z -= 1.5f * dt;
+        g.setIntent(glm::vec3(0.0f, 0.0f, -1.5f));
+        g.update(glm::vec3(0.0f, heightAt(z), z), glm::vec3(0.0f, 0.0f, -1.5f), glm::vec3(0, 0, -1), ankles, true, ground, dt);
+        if (g.active()) {
+            ankles[0] = g.foot(0).at;
+            ankles[1] = g.foot(1).at;
+        } else { // the clip's walk before the flight, as walk() has it (a step every 0.45 m)
+            const float ph = -z / 0.9f * 6.2831853f;
+            for (int i = 0; i < 2; ++i) {
+                const float zz = z - 0.35f * std::sin(ph + float(i) * 3.14159265f);
+                ankles[i] = glm::vec3(i ? 0.1f : -0.1f, heightAt(zz) + 0.08f + std::max(0.0f, 0.1f * std::cos(ph + float(i) * 3.14159265f)), zz);
+            }
+        }
+    }
+    ASSERT_TRUE(g.active()) << "walking up the flight, the gait carries the feet";
+    ASSERT_GT(g.weight(), 0.9f);
+    // Turned about into a walk down at 1.1 m/s (the proof's walk: faster than the gait's 1.0 m/s down 0.4 m treads, so a jog),
+    // the body turning over 0.3 s as the walk down begins.
+    int letGoAt = -1, goneAt = -1;
+    for (int k = 0; k < 90; ++k) {
+        const float a = std::min(1.0f, float(k) / 18.0f) * 3.14159265f;
+        const glm::vec3 facing(std::sin(a), 0.0f, -std::cos(a));
+        z += 1.1f * dt;
+        g.setIntent(glm::vec3(0.0f, 0.0f, 1.1f));
+        g.update(glm::vec3(0.0f, heightAt(z), z), glm::vec3(0.0f, 0.0f, 1.1f), facing, ankles, true, ground, dt);
+        if (g.active()) {
+            ankles[0] = g.foot(0).at;
+            ankles[1] = g.foot(1).at;
+        } else if (letGoAt < 0) {
+            letGoAt = k;
+        }
+        if (letGoAt >= 0 && goneAt < 0 && g.weight() < 0.1f) goneAt = k;
+    }
+    ASSERT_GE(letGoAt, 0) << "the walk down at a jog's pace is the clip's legs";
+    ASSERT_GE(goneAt, 0) << "the gait's weight never went";
+    // blendOut (3/s) took 45 frames from 0.95 to 0.1; the turned-over rate (20/s) about 7.
+    EXPECT_LE(goneAt - letGoAt, 12) << "frames from letting go until the clip has the feet (let go " << letGoAt << " frames into the turn)";
+}
+
 // CB 2026-11-26: off the stairs on flat ground the profile takes every coarseEvery-th ray only
 // (37 of 181); coming up to the stairs it sees them and takes every ray, and the gait starts as before.
 TEST(StairGait, FlatGroundTakesFewRays) {
