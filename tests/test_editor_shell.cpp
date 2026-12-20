@@ -615,3 +615,15 @@ TEST(EditorShell, AGamePanelThatComesOutOfTheLayoutOnItsOwnGoesBackAndOneAPerson
     EXPECT_EQ(panelSweepStep(fresh), PanelStep::Ignore); // a popup, a tooltip, one of the editor's own
     EXPECT_GE(khy::editor::kPanelPutBacks, 2);
 }
+
+// G706 + G908 round 2 (Windows 0520 on fe29952fc: on a clean layout Problems and Output each floated alone, so every game
+// panel waited for a bottom panel for good): the sweep makes one after a panel has waited two frames, a few times a run.
+TEST(EditorShell, TheSweepMakesTheBottomPanelWhenAPanelWaitsForOne) {
+    using khy::editor::makeBottomPanelNow;
+    EXPECT_FALSE(makeBottomPanelNow(true, true, 0, 1));  // one frame: the layout may still be settling
+    EXPECT_TRUE(makeBottomPanelNow(true, true, 0, 2));   // two frames waiting: made
+    EXPECT_FALSE(makeBottomPanelNow(false, true, 0, 9)); // no panel waiting: nothing to make it for
+    EXPECT_FALSE(makeBottomPanelNow(true, false, 0, 9)); // no middle to put it under (no dock space yet)
+    EXPECT_TRUE(makeBottomPanelNow(true, true, khy::editor::kPanelPutBacks - 1, 2));
+    EXPECT_FALSE(makeBottomPanelNow(true, true, khy::editor::kPanelPutBacks, 2)); // something keeps removing it: let be
+}

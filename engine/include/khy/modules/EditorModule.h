@@ -2136,6 +2136,8 @@ private:
     std::set<unsigned> m_placedWindows; // panels that have been a tab of the layout this run (G706 r1)
     std::map<unsigned, int> m_panelPutBacks; // times each placed panel came out on its own and was put back
     std::set<std::pair<unsigned, std::string>> m_panelSweepSaid; // (window, why) already logged: each said once a run
+    int m_bottomWaitFrames = 0; // frames a panel in sight has waited for a bottom panel (G706 r2: made after 2)
+    int m_bottomBuilds = 0;     // bottom panels the sweep made this run (at most editor::kPanelPutBacks)
     // The panels docked when Play started (window id -> its dock): after F2 one that came back floating goes back
     // (G54: the Scripts (Lua) panel came back as a loose window over Problems). Counts down frames to that.
     std::map<unsigned, unsigned> m_dockedBeforePlay;

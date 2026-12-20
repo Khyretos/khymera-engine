@@ -1695,6 +1695,8 @@ void EditorModule::defaultLayout(unsigned dockId) {
         gui::dock::put(w.name, bottom);
     }
     gui::dock::finish(dockId);
+    // G706 r2: said, so a run whose bottom panel goes missing later shows that the layout was made with one.
+    log::get(name())->info("editor: the default layout is made: the bottom panel is dock 0x{:08x} (Problems and Output)", bottom);
     m_fitW = m_fitH = 0.0f; // fit the new layout's panels to the window once its windows are in
     m_fitSettle = 3;
 }
@@ -2293,7 +2295,11 @@ void EditorModule::renderUi() {
         const bool personHolds = gui::isMouseDown(khy::MouseButton::Left) || gui::isMouseDown(khy::MouseButton::Right) ||
                                  gui::isMouseDown(khy::MouseButton::Middle);
         // Popups, tooltips and real child windows are not panels; a docked panel is a ChildWindow of its dock's host.
-        const int notPanel = gui::WindowFlags::Tooltip | gui::WindowFlags::Popup | gui::WindowFlags::NoDocking;
+        const int notPanel = gui::WindowFlags::Tooltip | gui::WindowFlags::Popup | gui::WindowFlags::NoDocking |
+                             // G706 r2 (Windows 0520: ImGuizmo's full-screen "gizmo" layer was taken for a panel): no title bar or
+                             // no mouse is an overlay, never a tab.
+                             gui::WindowFlags::NoTitleBar | gui::WindowFlags::NoMouseInputs;
+        bool waitingForBottom = false; // a panel in sight waits for a bottom panel that is not there
         auto say = [this](const gui::dock::Window& win, const std::string& why) {
             if (m_panelSweepSaid.emplace(win.id, why).second) log::get(name())->info("editor: '{}' {}", win.name, why);
         };
@@ -2341,6 +2347,7 @@ void EditorModule::renderUi() {
             case editor::PanelStep::Wait:
                 // Only a panel that floats in sight is worth a line: one not drawn says nothing new.
                 if (look.shown) say(w, std::string("is not a tab of the layout yet: ") + editor::panelWaitWhy(look));
+                if (look.shown && !look.bottomReady) waitingForBottom = true;
                 break;
             case editor::PanelStep::Dock:
                 gui::dock::put(w.name, problems);
@@ -2362,6 +2369,36 @@ void EditorModule::renderUi() {
                                                                                : "pulled out of its dock by a person");
                 break;
             }
+        }
+        // G706 + G908 round 2 (Windows 0520 on fe29952fc, all 3 runs: every game and demo panel "is not a tab of the layout
+        // yet: no bottom panel yet", and Problems and Output each floated on their own at the bottom, flags 0): the sweep
+        // waited for a bottom panel that never came. Now, when a panel in sight has waited two frames for one, the bottom
+        // panel is made: a dock under the game's own place, with Problems and Output in it (at most kPanelPutBacks times a
+        // run). The log says what Problems and Output were, to find out what lost it.
+        m_bottomWaitFrames = waitingForBottom ? m_bottomWaitFrames + 1 : 0;
+        if (editor::makeBottomPanelNow(waitingForBottom, middle != 0, m_bottomBuilds, m_bottomWaitFrames)) {
+            m_bottomWaitFrames = 0;
+            ++m_bottomBuilds;
+            auto was = [&](const char* id) {
+                gui::dock::Window p;
+                if (!gui::dock::window(gui::hash(id), p)) return std::string("not drawn yet");
+                char line[96];
+                gui::dock::Node n;
+                std::snprintf(line, sizeof line, "dock 0x%08x%s%s", unsigned(p.dockId), p.dockId == 0 ? " (floating)" : "",
+                              p.dockId == 0 ? "" : !gui::dock::node(p.dockId, n) ? " (gone)" : !dockInLayout(space, p.dockId) ? " (outside the layout)" : !n.leaf ? " (split)" : "");
+                return std::string(line);
+            };
+            const std::string problemsWas = was(kProblems), outputWas = was(kOutput);
+            gui::Id rest = middle;
+            const gui::Id made = gui::dock::split(middle, gui::Dir::Down, 0.3f, &rest);
+            gui::dock::put(kProblems, made);
+            gui::dock::put(kOutput, made);
+            gui::dock::finish(space);
+            m_fitW = m_fitH = 0.0f; // fit the new bottom panel to its share of the window
+            m_fitSettle = 3;
+            log::get(name())->info("editor: no bottom panel in the layout (Problems: {}; Output: {}): made one under the game, "
+                                   "dock 0x{:08x} ({} of {}); the waiting panels go in next",
+                                   problemsWas, outputWas, made, m_bottomBuilds, editor::kPanelPutBacks);
         }
     }
     // Back from Play (F2): a panel that was docked when Play started and that the hidden layout let go of goes back

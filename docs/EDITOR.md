@@ -3019,6 +3019,10 @@ the bottom panel too (G706 + G908, `editor::panelSweepStep` in
   back, at most 3 times a run;
 - one you pull out by its tab, or float with the tab menu's "Float this
   panel", stays where you put it;
+- when a panel waits for a bottom panel and there is none (Problems
+  and Output floating on their own), the editor makes one under the game
+  with Problems and Output in it, at most 3 times a run (log: "no bottom
+  panel in the layout ...: made one under the game");
 - the log says each step: "docked as a tab in the bottom panel", "came
   out of the layout with no one dragging it", "left where it is for this
   run", and, once for each reason, why a panel in sight is "not a tab of

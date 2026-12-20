@@ -179,6 +179,13 @@ inline PanelStep panelSweepStep(const PanelLook& p) {
     if (!p.shown || !p.bottomReady || p.personHolds) return PanelStep::Wait;
     return p.placed ? PanelStep::DockAgain : PanelStep::Dock;
 }
+// G706 + G908 round 2 (Windows 0520: Problems and Output floated on a clean layout, so every panel waited for a bottom
+// panel for good): whether the sweep makes the bottom panel itself this frame. A panel in sight has waited for one
+// `waitedFrames` frames in a row (2 are enough), the layout has a middle to put it under, and fewer than kPanelPutBacks
+// were made this run (something that keeps removing it is not fought over).
+inline bool makeBottomPanelNow(bool panelWaiting, bool hasMiddle, int madeThisRun, int waitedFrames) {
+    return panelWaiting && hasMiddle && madeThisRun < kPanelPutBacks && waitedFrames >= 2;
+}
 // Why the sweep left a panel where it is this frame, for the log (G706 r1: the Windows run had nothing to go on).
 inline const char* panelWaitWhy(const PanelLook& p) {
     if (!p.shown) return "not drawn";
