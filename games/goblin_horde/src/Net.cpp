@@ -348,6 +348,7 @@ void HordeModule::updateNet(float dt) {
         }
         if (!it->hasState) continue;
         const kn::NetPlayerState& s = it->state;
+        if (h.shared && glm::distance(h.position, s.position) > 3.0f) h.shared->noteTeleport(); // a revive or a respawn
         h.position = s.position;
         h.velocity = s.velocity;
         h.facing = glm::vec3(std::sin(glm::radians(s.yaw)), 0.0f, std::cos(glm::radians(s.yaw)));
@@ -363,6 +364,8 @@ void HordeModule::updateNet(float dt) {
             h.moveState = khy::int8Value(s.extra[1]); // 255: no move
             h.netProgress = static_cast<float>(s.extra[2]) / 255.0f;
         }
+        // G185 r3: on the shared body, the walk at the sender's place on the shared clock (empty from a puppet: off).
+        if (h.shared) h.shared->showRemoteAnim(s.anim, m_net->remoteDrawTime());
     }
     if (m_phase != Phase::Lobby)
         for (const khy::net::RemotePlayer& p : remote) {
@@ -410,6 +413,7 @@ void HordeModule::sendNet(float dt) {
         s.aux = std::clamp(h.spin / 360.0f * 32.0f, 0.0f, 32.0f);
         s.extra = { static_cast<uint8_t>(h.weapon), static_cast<uint8_t>(static_cast<int8_t>(h.moveState)),
                     static_cast<uint8_t>(std::clamp(c.healthFraction(), 0.0f, 1.0f) * 255.0f) };
+        if (h.shared) s.anim = h.shared->captureAnim(m_net->sharedTime()); // G185 r3: what the shared body's walk shows
         m_net->setLocalPlayer(h.slot, s);
     }
     if (!netHost()) return;

@@ -221,7 +221,7 @@ void HordeModule::dressHero(Hero& h) {
     }
     h.shared.reset();
     h.sharedLoco.reset();
-    if (!(mannequin && sharedBodyWanted() && !h.remote && h.body && dressShared(h, look))) dressPuppet(h.look, look, tint, 1.0f);
+    if (!(mannequin && sharedBodyWanted() && (h.remote || h.body) && dressShared(h, look))) dressPuppet(h.look, look, tint, 1.0f);
     if (!h.look.model) return;
     const Rig& r = *look->rig;
     const Accessory& acc = m_roster.accessories[static_cast<size_t>(std::clamp(h.accessory, 0, static_cast<int>(m_roster.accessories.size()) - 1))];
@@ -749,7 +749,8 @@ void HordeModule::animateShared(Hero& h, float dt) {
     starter::PlayerBody& b = *h.shared;
     khy::RigidWorld& world = m_rigid->world();
     const khy::Combatant& c = m_combat.get(h.id);
-    const glm::vec3 v = world.characterVelocity(h.body);
+    // G185 r3: a remote hero (no capsule here) shows what its machine sent: the state, the move, the velocity.
+    const glm::vec3 v = h.remote ? h.velocity : world.characterVelocity(h.body);
     h.sharedStateTime += dt;
     khy::Locomotion::Shown shown;
     shown.state = khy::Locomotion::State::Ground;
@@ -758,9 +759,13 @@ void HordeModule::animateShared(Hero& h, float dt) {
     shown.facing = h.facing;
     h.sharedLoco->show(shown);
 
-    const int state = static_cast<int>(c.state());
+    const int state = h.remote ? h.netState : static_cast<int>(c.state());
     const bool entered = state != h.look.lastState;
     h.look.lastState = state;
+    h.sharedInState = entered ? 0.0f : h.sharedInState + dt;
+    // How long this state lasts and how far in: the combatant's own here, counted from when the state arrived there.
+    const float inState = h.remote ? h.sharedInState : c.stateTime();
+    const float stateLength = h.remote ? c.stats().knockdownTime : c.stateLength();
     const std::string& now = b.actionName();
     const bool lying = now == "Hit_Knockback" || now == "Death01" || now == "Death02" || now == "LayToIdle" || now == "KipUp";
     switch (static_cast<S>(state)) {
@@ -776,7 +781,7 @@ void HordeModule::animateShared(Hero& h, float dt) {
         break;
     case S::Knockdown:
         if (entered) b.playAction({ "Hit_Knockback", "Death01" }, 0.05f, 0.8f, false, true);
-        if (c.stateTime() > c.stateLength() - 0.8f && now != "LayToIdle" && now != "KipUp") b.playAction({ "LayToIdle", "KipUp" }, 0.2f, 0.8f);
+        if (inState > stateLength - 0.8f && now != "LayToIdle" && now != "KipUp") b.playAction({ "LayToIdle", "KipUp" }, 0.2f, 0.8f);
         break;
     case S::Dead:
         if (entered) b.playAction({ "Death01", "Death02" }, 0.1f, 0.0f, false, true);

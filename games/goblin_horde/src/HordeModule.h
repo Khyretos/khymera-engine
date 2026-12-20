@@ -155,6 +155,7 @@ public:
         std::unique_ptr<khy::Locomotion> sharedLoco;
         float sharedStateTime = 0.0f;
         bool sharedReload = false;
+        float sharedInState = 0.0f; // G185 r3: time in the combat state shown (a remote hero's own clock)
         glm::vec3 facing{ 0.0f, 0.0f, 1.0f }, push{ 0.0f }, wish{ 0.0f };
         glm::vec3 position{ 0.0f }, velocity{ 0.0f }; // remote heroes: as sent
         // Melee
