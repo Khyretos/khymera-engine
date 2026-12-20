@@ -20,6 +20,7 @@
     "LoadingBar",
     "DebugControl",
     "Stats",
-    "DemoControls"
+    "DemoControls",
+    "RigidBodies"
   ]
 }

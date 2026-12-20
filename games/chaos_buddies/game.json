@@ -29,7 +29,9 @@
     "Network",
     "Online",
     "AssetWarning",
-    "Thumbnails"
+    "Thumbnails",
+    "Orders",
+    "Teams"
   ],
   "collisionLayers": [
     "Default",

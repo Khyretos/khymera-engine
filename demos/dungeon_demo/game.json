@@ -31,7 +31,8 @@
     "Coop",
     "Online",
     "DebugControl",
-    "Stats"
+    "Stats",
+    "Callout"
   ],
   "requirements": {
     "minimum": {
