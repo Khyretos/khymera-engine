@@ -12502,6 +12502,7 @@ constexpr ApiEntry kEntries[] = {
     { "scriptsDir", "const std::string& scriptsDir() const { return m_dir; }", "The scripts folder this module runs.", "khy/modules/ScriptModule.h" },
     { "ScriptSight", "class khy::ScriptSight", "The sight.* functions and the Sightlines they drive.", "khy/ScriptSight.h" },
     { "ScriptStateMachine", "class khy::ScriptStateMachine", "fsm.define / fsm.create build a khy::fsm machine from a Lua table (or a JSON text) of the same shape as Definition::fromJson, where a state may also carry Lu...", "khy/ScriptStateMachine.h" },
+    { "scriptStaticBodies", "static std::set<uint32_t> scriptStaticBodies(const RigidWorld& world, const std::set<uint32_t>& notTheScripts)", "The bodies in `world` the saved body edits (removed, hidden, moved, sized by key) apply to: the static ones, less `notTheScripts` (the prefab copies' bodies:...", "khy/modules/ScriptModule.h" },
     { "scriptStore", "ScriptStore* scriptStore() { return m_store.get(); }", "The scripts' saved-data store (store.*); null until it is made.", "khy/modules/ScriptModule.h" },
     { "ScriptStore", "class khy::ScriptStore", "Keeps what scripts want to outlive a session: scores, settings and so on.", "khy/ScriptStore.h" },
     { "scriptSummaries", "std::vector<ScriptSummary> scriptSummaries() const", "A summary of every script.", "khy/modules/ScriptModule.h" },

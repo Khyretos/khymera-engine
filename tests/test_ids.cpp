@@ -6,6 +6,7 @@
 #include "khy/Level.h"
 #include "khy/ProjectHistory.h"
 #include "khy/ProjectRegistry.h"
+#include "khy/RigidWorld.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/SceneFile.h"
 #include "khy/Spline.h"
@@ -18,11 +19,13 @@
 #include <gtest/gtest.h>
 
 #include <cctype>
+#include <cstdio>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <set>
 
 namespace fs = std::filesystem;
@@ -716,4 +719,49 @@ TEST(EditorScenes, ARoadTileLiesFlatOnItsRoadBoxAndAHouseDoesNot) {
     ScriptModule scripts((p.dir / "scripts").string());
     EXPECT_TRUE(scripts.bodyDressing(1).empty());
     EXPECT_EQ(scripts.dressedBody(1), 0u);
+}
+
+// G984 (shadow desktop, 20392d736): after Move into Scene the body count climbed 120 a second. A box moved into the scene
+// stands where its script original stood, so its prefab copy's body had the original's key in removedBodies: every half
+// second the take-out put it out of the world, and the copy, finding no body, made a new one. The saved edits act on the
+// scripts' static bodies only; the copies' bodies are left alone.
+TEST(EditorScenes, ABoxMovedIntoTheSceneIsNotTakenOutWithItsScriptOriginal) {
+    khy::RigidWorld::BodyDesc box;
+    box.motion = khy::RigidWorld::Motion::Static;
+    box.halfExtents = glm::vec3(2.0f, 0.25f, 1.0f);
+    box.position = glm::vec3(12.0f, 0.25f, -3.0f);
+    const std::set<std::string> removed = { ScriptModule::removedBodyKey(box.position, box.halfExtents) };
+    // Ten half-second rounds of the take-out, with a copy that makes its body again when it has none
+    // (updatePrefabBodies). The bodies in the world at the end, the taken-out ones counted (they are kept).
+    auto rounds = [&](bool skipCopies) {
+        khy::RigidWorld::Settings st;
+        st.threads = 0;
+        khy::RigidWorld world(st);
+        const uint32_t original = world.add(box); // the script's road box
+        khy::RigidWorld::BodyDesc crate = box;
+        crate.motion = khy::RigidWorld::Motion::Dynamic;
+        crate.mass = 1.0f;
+        crate.position = glm::vec3(0.0f, 5.0f, 0.0f);
+        const uint32_t moving = world.add(crate);
+        uint32_t copy = world.add(box); // the scene's copy: the same place and size
+        for (int round = 0; round < 10; ++round) {
+            if (!world.exists(copy)) copy = world.add(box);
+            const std::set<uint32_t> copies = skipCopies ? std::set<uint32_t>{ copy } : std::set<uint32_t>{};
+            const std::set<uint32_t> theirs = ScriptModule::scriptStaticBodies(world, copies);
+            EXPECT_FALSE(theirs.count(moving)) << "a moving body is not the scripts' to edit";
+            std::vector<khy::RigidWorld::BodyBox> boxes;
+            world.bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+            for (const khy::RigidWorld::BodyBox& b : boxes)
+                if (theirs.count(b.id) && removed.count(ScriptModule::removedBodyKey(b.center, b.halfExtents))) world.setInWorld(b.id, false);
+        }
+        EXPECT_FALSE(world.exists(original)) << "the script's original is taken out";
+        if (skipCopies) {
+            EXPECT_TRUE(world.exists(copy)) << "the scene's copy stands";
+        }
+        return world.bodyCount();
+    };
+    const size_t before = rounds(false), after = rounds(true);
+    std::printf("bodies after 10 take-outs: %zu the old way, %zu now (3 to start)\n", before, after);
+    EXPECT_GE(before, size_t(12)) << "the old way made a body a round (the climb)";
+    EXPECT_EQ(after, size_t(3)) << "now the original, the crate and the copy's one body";
 }

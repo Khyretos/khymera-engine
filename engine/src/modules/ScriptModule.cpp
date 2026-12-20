@@ -2775,6 +2775,15 @@ std::string ScriptModule::removedBodyKey(const glm::vec3& centre, const glm::vec
     return key;
 }
 
+std::set<uint32_t> ScriptModule::scriptStaticBodies(const RigidWorld& world, const std::set<uint32_t>& notTheScripts) {
+    std::vector<RigidWorld::BodyBox> boxes;
+    world.bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+    std::set<uint32_t> out;
+    for (const RigidWorld::BodyBox& b : boxes)
+        if (b.motion == RigidWorld::Motion::Static && !notTheScripts.count(b.id)) out.insert(b.id);
+    return out;
+}
+
 void ScriptModule::takeOutRemovedBodies() {
     m_drawListsStale = true; // paused, frameStart draws the change (update() doesn't run)
 #if KHY_ENABLE_JOLT
@@ -2783,9 +2792,16 @@ void ScriptModule::takeOutRemovedBodies() {
     if (!rbm) return;
     std::vector<RigidWorld::BodyBox> boxes;
     rbm->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
+    // G984: a prefab copy's body is the scene's, not the scripts': a box moved into the scene stands where its script
+    // original stood, so it has the original's key. Taken out with it, its copy made a new body the next frame, and this
+    // took that out again every half second (the shadow desktop's count climbed 120 a second after Move into Scene).
+    std::set<uint32_t> copies;
+    for (const LivePrefab& live : m_livePrefabs)
+        if (live.body != RigidWorld::kNoBody) copies.insert(live.body);
+    const std::set<uint32_t> theirs = scriptStaticBodies(rbm->world(), copies);
     std::set<uint32_t> hidden;
     for (const RigidWorld::BodyBox& b : boxes) {
-        if (b.motion != RigidWorld::Motion::Static) continue;
+        if (!theirs.count(b.id)) continue;
         const auto known = m_bodyHome.find(b.id);
         const std::string key = known != m_bodyHome.end() ? known->second : removedBodyKey(b.center, b.halfExtents);
         if (const auto to = m_placed.movedBodies.find(key); to != m_placed.movedBodies.end()) {

@@ -617,6 +617,9 @@ public:
     // picked in the view or moved by the handles; kept by Save.
     // A static body deleted in the editor: its place and size in cm (the script makes it again every run).
     static std::string removedBodyKey(const glm::vec3& centre, const glm::vec3& halfExtents);
+    // The bodies in `world` the saved body edits (removed, hidden, moved, sized by key) apply to: the static ones, less
+    // `notTheScripts` (the prefab copies' bodies: a box moved into the scene has its script original's key, G984).
+    static std::set<uint32_t> scriptStaticBodies(const RigidWorld& world, const std::set<uint32_t>& notTheScripts);
     // Deletes it (on) or brings it back: now, and after Save on every run.
     void setBodyRemoved(const std::string& key, bool on);
     void setBodiesRemoved(const std::vector<std::string>& keys, bool on); // many at once (G899 Move into Scene: a town's roads)
