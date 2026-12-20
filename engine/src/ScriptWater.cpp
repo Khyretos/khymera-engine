@@ -2,6 +2,7 @@
 #include "khy/LuaAux.h"
 
 #include "khy/Application.h"
+#include "khy/DevTools.h"
 #include "khy/OceanRenderer.h"
 #include "khy/ScriptVM.h"
 
@@ -10,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <vector>
 
 namespace khy {
@@ -348,6 +350,10 @@ void ScriptWater::bind(ScriptVM& vm) {
         l->ripples = std::clamp(ScriptVM::fieldNumber(L, 1, "ripples", 0.6f), 0.0f, 4.0f);
         read(L, 1, *l);
         edge(L, 1, *l);
+        // G477 fix 4: to tell which part draws a pattern on a lake (one phone run each, no new build):
+        // KHY_LAKE_RIPPLES=0 takes the per-pixel ripples away, KHY_LAKE_WAVES=0 the waves (glass).
+        if (const char* v = dev::env("KHY_LAKE_RIPPLES"); v && *v) l->ripples = std::clamp(static_cast<float>(std::atof(v)), 0.0f, 4.0f);
+        if (const char* v = dev::env("KHY_LAKE_WAVES"); v && v[0] == '0') l->wind = 0.0f;
         shape(*l);
         const float level = l->waves.seaLevel, half = l->size * 0.5f;
         const glm::vec2 centre = l->centre;

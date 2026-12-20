@@ -103,17 +103,29 @@ vec3 noiseD(vec2 x) {
     return vec3(a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y,
                 du * (vec2(b - a, c - a) + (a - b - c + d) * u.yx));
 }
-// The ripples' slope at p (metres): three octaves, 1.6 m down to 0.2 m.
-// G477 fix 3 (phone c4c650beb, the alpine lake an even grid of round dark bumps that fix 2's waves did not move): value
-// noise sits on a square grid, and lean water's single octave showed it as a lattice of 1.7 m blobs. The lookup is
-// bent (the grid's lines curve, so its cells no longer stand in rows) and lean water gets a cheap second octave on
-// turned axes. The slope's chain rule through the bend is left out: it only tilts the ripples' direction a little.
+// G477 fix 4 (phone c4c650beb: the alpine lake an even grid of round bumps, with lean water on or off): the ripples
+// tilted the normal by value noise's slope, and value noise's slope is zero at every corner of its square grid, whatever
+// the values there (the smoothstep's own slope is zero at 0 and 1). Every 1/0.6 = 1.7 m the water was flat, in rows:
+// at a low angle those flat spots mirror the sky differently, a lattice of round dots. Gradient noise (Perlin's: a
+// random slope at each corner) has no such points. Its slope (Quilez, "Gradient noise derivatives", MIT as the
+// author states), written anew.
+vec2 gradAt(vec2 i) { return vec2(hash21(i), hash21(i + vec2(17.31, 9.17))) * 2.0 - 1.0; }
+vec2 gradientSlope(vec2 x) {
+    vec2 i = floor(x), f = fract(x);
+    vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    vec2 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    vec2 ga = gradAt(i), gb = gradAt(i + vec2(1, 0)), gc = gradAt(i + vec2(0, 1)), gd = gradAt(i + vec2(1, 1));
+    float va = dot(ga, f), vb = dot(gb, f - vec2(1, 0)), vc = dot(gc, f - vec2(0, 1)), vd = dot(gd, f - vec2(1, 1));
+    return ga + u.x * (gb - ga) + u.y * (gc - ga) + u.x * u.y * (ga - gb - gc + gd) + du * (u.yx * (va - vb - vc + vd) + vec2(vb, vc) - va);
+}
+// The ripples' slope at p (metres): three octaves, 1.6 m down to 0.2 m (fix 3's bend and turned octaves kept; lean
+// water back to its one octave: gradient noise has no grid to hide).
 vec2 ripples(vec2 p) {
     p += 0.45 * vec2(sin(p.y * 0.73 + 2.3), sin(p.x * 0.61 + 0.7));
-    vec2 g = noiseD(p * 0.6).yz * 0.6;
-    if (kLeanWater) return g * 1.2 + noiseD(mat2(0.80, 0.60, -0.60, 0.80) * p * 1.7 + 13.1).yz * 1.7 * 0.3;
-    g += noiseD(mat2(0.80, 0.60, -0.60, 0.80) * p * 1.7 + 13.1).yz * 1.7 * 0.45;
-    g += noiseD(mat2(0.39, -0.92, 0.92, 0.39) * p * 4.9 + 41.7).yz * 4.9 * 0.18;
+    vec2 g = gradientSlope(p * 0.6) * 0.6;
+    if (kLeanWater) return g * 1.4; // (the big octave a little stronger, as the two it leaves out were most of the tilt)
+    g += gradientSlope(mat2(0.80, 0.60, -0.60, 0.80) * p * 1.7 + 13.1) * 1.7 * 0.45;
+    g += gradientSlope(mat2(0.39, -0.92, 0.92, 0.39) * p * 4.9 + 41.7) * 4.9 * 0.18;
     return g;
 }
 
