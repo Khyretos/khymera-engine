@@ -232,7 +232,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A scripted walk goes from doorway to doorway, a body's width off every wall, looking level](camera/walk-cameras-route-round-walls.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): the inside walk's camera passed through a wall's edge in the lobby and, riding the lift, looked up through the floor slabs (task156k-ev-walk-05.png: a ceiling filling the frame). |
 | [A free camera feels like a drone when every input sets a wanted speed the camera eases to](camera/free-camera-flies-like-a-drone.md) | technique | 217 | The demos' free camera (an orbit camera in editor controls) started and stopped dead, moved the point it orbits instead of itself, had no up and down on a controller and the same speed at 2 m and at 200 m; Kees found it annoying: it did not feel like a drone. |
 
-### cloth (13)
+### cloth (14)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -241,6 +241,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A garment nothing holds up keeps its waistband in the gravity settle](cloth/a-garment-nothing-holds-up-keeps-its-waistband.md) | fix | G714 | Unskinned shorts fell during sewGarment's gravity settle: a shirt hangs on the shoulders, but nothing under the hips held the shorts up. |
 | [A sleeve caught under a thin arm is sewn again with every seam at once](cloth/a-sleeve-caught-under-the-arm-is-sewn-again-all-at-once.md) | fix | G717 | Shoulders-first sewing (the default) left the UBC woman's sleeve seam open under her thin arm (107 mm); every seam at once closed it to 7.5 mm. The art tool retried by hand outside the engine. |
 | [The cape does not twitch when sub-steps switch on](cloth/cape-does-not-twitch.md) | fix | 134, 134b, 134c | The cape twitched at random moments, table cloths bubbled at the edges, bed sheets left a gap between layers. |
+| [The garment rows are checked on pictures of a dressed UBC body, before and after](cloth/garment-rows-are-checked-on-dressed-pictures.md) | fix | G712, G714, G715, G717, G729 | Five garment rows had only code and tests: no program sewed a garment on a UBC body and drew it, so a PC could not show how they look. Now one khy_tests case does, on one build, the old way next to the new. |
 | [Satin's ties are too fine to draw: silk showed a grid of bright dots](cloth/satin-ties-are-too-fine-to-draw.md) | fix | G246 | Silk over the cloth demo's tub showed a grid of white dots wherever the sheet caught the light, in both cloth modes (wrap and real faces). |
 | [A sleeping body is still an obstacle](cloth/a-sleeping-body-is-still-an-obstacle.md) | technique | earlier | Hair rested on a sheet for 2.5 s, then fell through once the sheet slept. |
 | [An outer garment hides the triangles of the layer under it](cloth/an-outer-garment-hides-the-layer-under-it.md) | technique | G729 | Under-layer triangles that an outer garment covers were still drawn, so skin or a shirt poked through a jacket as they moved; the art tool hid them outside the engine. |

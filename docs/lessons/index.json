@@ -16,7 +16,7 @@
   },
   "cloth": {
    "about": "cloth, capes, sheets, sewing, hair",
-   "count": 13
+   "count": 14
   },
   "controls": {
    "about": "input layouts, touch buttons, prompts",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 758,
+ "count": 759,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1404,17 +1404,24 @@
   "G709": [
    "editor/a-missing-file-says-not-found"
   ],
+  "G712": [
+   "cloth/garment-rows-are-checked-on-dressed-pictures"
+  ],
   "G714": [
-   "cloth/a-garment-nothing-holds-up-keeps-its-waistband"
+   "cloth/a-garment-nothing-holds-up-keeps-its-waistband",
+   "cloth/garment-rows-are-checked-on-dressed-pictures"
   ],
   "G715": [
-   "cloth/a-garment-carries-how-it-is-worn"
+   "cloth/a-garment-carries-how-it-is-worn",
+   "cloth/garment-rows-are-checked-on-dressed-pictures"
   ],
   "G717": [
-   "cloth/a-sleeve-caught-under-the-arm-is-sewn-again-all-at-once"
+   "cloth/a-sleeve-caught-under-the-arm-is-sewn-again-all-at-once",
+   "cloth/garment-rows-are-checked-on-dressed-pictures"
   ],
   "G729": [
-   "cloth/an-outer-garment-hides-the-layer-under-it"
+   "cloth/an-outer-garment-hides-the-layer-under-it",
+   "cloth/garment-rows-are-checked-on-dressed-pictures"
   ],
   "G731": [
    "animation/foot-slide-by-the-part-of-the-lock"
@@ -6811,6 +6818,38 @@
    ],
    "path": "cloth/cloth-comes-to-rest.md",
    "words": 125
+  },
+  {
+   "id": "cloth/garment-rows-are-checked-on-dressed-pictures",
+   "title": "The garment rows are checked on pictures of a dressed UBC body, before and after",
+   "area": "cloth",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G712",
+    "G714",
+    "G715",
+    "G717",
+    "G729"
+   ],
+   "tags": [
+    "garment",
+    "proof",
+    "pictures",
+    "ubc",
+    "layers"
+   ],
+   "what": "Five garment rows had only code and tests: no program sewed a garment on a UBC body and drew it, so a PC could not show how they look. Now one khy_tests case does, on one build, the old way next to the new.",
+   "why": "Coordinator, 20 Dec: the PCs need dressed pictures of G712, G714, G715, G717 and G729, before and after on one build.",
+   "how": "GarmentPictures.BeforeAndAfterOnAUbcBody (tests/test_garment_pictures.cpp) runs only with KHY_WRITE_GARMENT_PICTURES=<folder>; KHY_GARMENT_BODY picks the .fbx (default the UBC woman). It sews on body proxies with SewOptions switched per row, draws with a small software rasteriser (2x supersampled, no GPU) and writes one PNG per row: old way left, new way right, front over side. It prints the numbers each row is judged by. The jacket is sewn with the sewn shirt in the world as a cloth-only mesh: without it the jacket lay under the shirt on the chest.",
+   "purpose": "A row about how cloth looks gets a picture anyone can open, made the same way on every PC.",
+   "source": "EDITOR, coordinator request 20 Dec",
+   "proof": [
+    "tests/test_garment_pictures.cpp"
+   ],
+   "path": "cloth/garment-rows-are-checked-on-dressed-pictures.md",
+   "words": 132
   },
   {
    "id": "cloth/making-cloth-come-to-rest",
