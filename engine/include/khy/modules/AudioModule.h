@@ -198,6 +198,9 @@ public:
     uint32_t playFootstep(const glm::vec3& position, uint32_t material, float intensity, uint32_t seed = 0, float gain = 0.8f);
     // A UI sound, centred (not spatial): the library's ui.<earcon> event.
     uint32_t playEarcon(Earcon e, float gain = 0.6f);
+    // A sound the person asked for (the editor's Assistant ping, G138): the library's ui.<earcon> event when there is
+    // one, else the generated earcon, whatever generatedSounds and earcons say. A new project has no sound library.
+    uint32_t playChime(Earcon e, float gain = 0.6f);
     // A sound event of the library (khy::SoundLibrary) at `position`:
     // "gun.rifle", "explosion", "tree.chop". intensity 0..1 picks the heavy
     // files from the event's heavyFrom up. 0 when the event has no file
@@ -369,6 +372,8 @@ private:
     // The library's file for `event` into `d` (sound, gain, pitch); false
     // when it has none (logged once).
     [[nodiscard]] bool fromLibrary(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d);
+    // playEarcon and playChime: the library's sound, else the generated one when `generated`.
+    uint32_t earconVoice(Earcon e, float gain, bool generated);
     // True for a file a web export is still bringing (khy/LateFiles.h): silent for now, tried again later.
     static bool onItsWay(const std::string& path);
     // Loads the sound library (settings, KHY_SOUNDS_DIR, or the one next to the program); logs why when there is none.

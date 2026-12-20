@@ -810,7 +810,7 @@ void EditorModule::assistantPanel() {
     if (s.chime) { // G138: a soft ping when it answers or asks, so you can look away while it works
         s.chime = false;
         if (m_prefs.assistantPing && m_app)
-            if (auto* audio = m_app->getModule<AudioModule>()) audio->playEarcon(Earcon::Activate, 0.5f);
+            if (auto* audio = m_app->getModule<AudioModule>()) audio->playChime(Earcon::Activate, 0.5f); // its own chime when the game has no sounds
     }
     if (s.restartNow) {
         s.restartNow = false;

@@ -15,6 +15,7 @@
 #include "khy/EditorUi.h"
 #include "khy/Log.h"
 #include "khy/Mood.h"
+#include "khy/RuntimeFolder.h"
 #if KHY_ENABLE_STEAM_AUDIO
 #include "khy/SteamAudioSpatializer.h"
 #endif
@@ -315,11 +316,18 @@ uint32_t AudioModule::playFootstep(const glm::vec3& position, uint32_t material,
 }
 
 uint32_t AudioModule::playEarcon(Earcon e, float gain) {
-    if (!m_mixer || !settings.earcons || e >= Earcon::Count) return 0;
+    if (!settings.earcons) return 0;
+    return earconVoice(e, gain, settings.generatedSounds);
+}
+
+uint32_t AudioModule::playChime(Earcon e, float gain) { return earconVoice(e, gain, true); }
+
+uint32_t AudioModule::earconVoice(Earcon e, float gain, bool generated) {
+    if (!m_mixer || e >= Earcon::Count) return 0;
     VoiceDesc d;
     if (fromLibrary("ui." + SoundLibrary::eventPart(earconName(e)), 0.5f, 0, d)) {
         d.gain *= gain;
-    } else if (settings.generatedSounds) {
+    } else if (generated) {
         SoundHandle& h = m_earcons[size_t(e)];
         if (!h) h = std::make_shared<SoundBuffer>(synthesizeEarcon(e, settings.sampleRate));
         d.sound = h;
@@ -393,6 +401,20 @@ bool AudioModule::fromLibrary(std::string_view event, float intensity, uint32_t 
     return true;
 }
 
+namespace {
+// The open project's assets/sounds/sound_events.* ("" when there is no project or it has none).
+std::string projectSoundLibrary() {
+    const std::filesystem::path project = currentProjectFolder();
+    if (project.empty()) return {};
+    for (const char* name : { "sound_events.yaml", "sound_events.yml", "sound_events.json" }) {
+        std::error_code ec;
+        const std::filesystem::path f = project / "assets" / "sounds" / name;
+        if (std::filesystem::is_regular_file(f, ec)) return f.string();
+    }
+    return {};
+}
+} // namespace
+
 void AudioModule::loadLibrary() {
     auto log = log::get(name());
     if (const char* g = std::getenv("KHY_GENERATED_SOUNDS"); g && *g) settings.generatedSounds = std::string(g) != "0";
@@ -400,7 +422,11 @@ void AudioModule::loadLibrary() {
         log->info("KHY_SOUNDS_DIR={}: no sound library", dir);
         return;
     }
-    const std::string file = !settings.soundLibrary.empty() ? settings.soundLibrary : SoundLibrary::findMappingFile(platform::programFolder());
+    // The open project's own library first (G138: the editor looked only next to the program, so an editor opened on
+    // KD had no sounds unless KHY_SOUNDS_DIR named them), as an isolated game already does; KHY_SOUNDS_DIR still wins.
+    std::string file = settings.soundLibrary;
+    if (const char* named = std::getenv("KHY_SOUNDS_DIR"); file.empty() && !(named && *named)) file = projectSoundLibrary();
+    if (file.empty()) file = SoundLibrary::findMappingFile(platform::programFolder());
     if (file.empty()) {
         // Info, not a warning: a fresh project has no sounds and nothing is wrong yet (158-40m: Problems (1) on a new
         // project). The first sound the game asks for and can't get warns ("No sound for ... (there is none)").
