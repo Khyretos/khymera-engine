@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 224
+   "count": 226
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 750,
+ "count": 752,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1537,6 +1537,7 @@
   "G901": [
    "editor/a-copy-keeps-the-originals-texture",
    "editor/a-new-editor-save-goes-through-the-write-guard",
+   "editor/a-screen-turn-in-a-straight-view-turns-about-the-world-axis",
    "testing/a-check-reads-a-value-where-the-ui-list-carries-it"
   ],
   "G904": [
@@ -1618,7 +1619,8 @@
   ],
   "G934": [
    "editor/blockout-extrudes-snaps-to-pieces-and-bakes-into-the-scene",
-   "editor/start-hook-panels-outlive-the-saved-panel-list"
+   "editor/start-hook-panels-outlive-the-saved-panel-list",
+   "editor/the-level-views-show-the-scene-and-a-grab-keeps-its-offset"
   ],
   "G935": [
    "editor/an-icon-button-is-as-wide-as-the-icon-fonts-frame",
@@ -9894,6 +9896,35 @@
    "words": 21
   },
   {
+   "id": "editor/a-screen-turn-in-a-straight-view-turns-about-the-world-axis",
+   "title": "A screen-ring turn in a straight-down view turns about up exactly",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G901"
+   ],
+   "tags": [
+    "editor",
+    "gizmo",
+    "rotate",
+    "top-view"
+   ],
+   "what": "A 90 degree step on the white Screen ring in the Flat top view saved pitch -1.0, yaw 89.98, roll 1.0 on a sidewalk and a lamp: the piece leaned about 1.4 degrees, too little to see but saved.",
+   "why": "Shadow desktop on cbeb2c006, 20 Dec (SEEN G901-a).",
+   "how": "The screen ring turns about the line of sight, and the Flat top view looks about a degree off straight down (the fly camera never looks exactly down). editor::squareScreenTurn (EditorView.h) takes each drag step's turn: when its axis is within 2.5 degrees of a world axis and is not one of the piece's own ring axes, the same angle is made about that world axis exactly. Place and scale are kept. Test EditorView.AScreenRingTurnNearlyAboutUpIsAboutUpExactly.",
+   "purpose": "A turn the user means about up is saved as a pure turn about up.",
+   "source": "EDITOR, proof-run finding 20 Dec",
+   "proof": [
+    "engine/src/EditorView.cpp",
+    "engine/src/modules/EditorViewport.cpp",
+    "tests/test_editor_view.cpp"
+   ],
+   "path": "editor/a-screen-turn-in-a-straight-view-turns-about-the-world-axis.md",
+   "words": 90
+  },
+  {
    "id": "editor/a-scripts-level-moves-into-the-scene-by-place",
    "title": "Move into Scene: a script's level becomes editor copies, found again by place",
    "area": "editor",
@@ -14264,6 +14295,34 @@
    ],
    "path": "editor/the-games-levels-are-listed-by-name-with-play-from-here.md",
    "words": 23
+  },
+  {
+   "id": "editor/the-level-views-show-the-scene-and-a-grab-keeps-its-offset",
+   "title": "Level views show scene pieces, a grab keeps its offset, the snap logs its find",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G934"
+   ],
+   "tags": [
+    "editor",
+    "level",
+    "blockout",
+    "snap",
+    "synty"
+   ],
+   "what": "G934 step 5 on cbeb2c006: Snap to pieces did not put a shape's side on a Synty ExteriorWall (only grid values 5.0 and 5.5, with the snap on or off). The Level panel's Top, Front and Side views did not draw scene pieces, so the wall could not be seen while dragging. A shape grabbed 0.9 m off its centre jumped its centre to the mouse (z 0 to -1).",
+   "why": "Shadow desktop on cbeb2c006, 20 Dec (G934 step 5 PARTIAL, SEEN G934-a, G934-b).",
+   "how": "The flat views now draw every visible scene model (not the level's own baked copy, nothing 200 m or bigger) as a dim box under the shapes. A move keeps the offset from the mouse to the centre taken at the click (entities too). The cause of the missed snap was not found by reading: the side and reach maths agree with the drag. So every drag with the snap on now logs 'level snap: N piece(s) within 3 m of the shape, the nearest side X m from it (reach R m, M scene models)'. That says whether the wall was in the list and how close the side came.",
+   "purpose": "A snap target must be seen where the snapping happens, and a snap that fails must say what it had.",
+   "source": "EDITOR, proof-run finding 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorLevelUi.cpp"
+   ],
+   "path": "editor/the-level-views-show-the-scene-and-a-grab-keeps-its-offset.md",
+   "words": 116
   },
   {
    "id": "editor/the-open-scene-shows-on-its-tab",
