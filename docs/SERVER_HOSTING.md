@@ -440,9 +440,10 @@ Docker.
   in `directories`; the directory keeps a server while heartbeats arrive
   (every 10 s, dropped after 30 s) and answers list queries with name,
   game, address, players/max, whether it has a password, and its roles.
-  In a game, the Network panel's **Internet servers** asks a directory
-  for the servers of that game (name, players/max, a password or not)
-  and joins one with a click; servers of another protocol version or
+  In a game, the title's **Play online** page and the Network panel's
+  **Internet servers** ask a directory for the servers of that game (name,
+  players/max, a password or not) and join one with a press (or
+  `KHY_NET=list[:NAME]` from the command line); servers of another protocol version or
   full ones can't be picked. A game in a browser asks the same
   directory over WebSocket on TCP 27950 (open both UDP and TCP 27950;
   `--no-browsers` turns the TCP side off) and can only pick servers that

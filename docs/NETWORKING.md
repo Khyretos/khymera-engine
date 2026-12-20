@@ -30,7 +30,7 @@ there by themselves, on a LAN or a VPN ("Finding games" below).
 
 | Variable | Meaning |
 |---|---|
-| `KHY_NET` | `host`, `host:PORT`, `join:ADDRESS`, `join:ADDRESS:PORT` or `join:CODE[@RELAY]` |
+| `KHY_NET` | `host`, `host:PORT`, `join:ADDRESS`, `join:ADDRESS:PORT`, `join:CODE[@RELAY]`, `list` (the first server the directory lists that can be joined) or `list:NAME` |
 | `KHY_NET_RELAY` | `host[:port]` of a relay: hosting gets a join code, and codes typed without `@relay` are asked there (docs/SERVER_HOSTING.md "Join codes") |
 | `KHY_NET_NAME` | your name in the game and in the LAN list |
 | `KHY_NET_LAG` | extra one-way delay in ms on everything this game sends |
@@ -618,7 +618,14 @@ paddling / riding / wiped out in `state`.
 - Internet servers: the Network panel (F1) lists the public servers a
   directory knows for this game (docs/SERVER_HOSTING.md "Servers helping
   each other"): `KHY_DIRECTORIES=host:port` fills it at start, Refresh
-  asks again, Join connects (with the Password field's password).
+  asks again, Join connects (with the Password field's password). Players
+  get the same list without the developer panel on the title's **Play
+  online** page (docs/GAME_SHELL.md). `KHY_NET=list` joins the first
+  listed server that can be joined, `KHY_NET=list:NAME` the one called
+  NAME (tests and proofs without a click; a replay joins the same address).
+  One set of rules for all three (`khy/net/ServerBrowser.h`, tests
+  `ServerBrowser.*`). The list is asked for and read in `frameStart`, so
+  it also arrives while the title has the game frozen.
 
 ## Tests
 

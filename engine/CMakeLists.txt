@@ -355,6 +355,7 @@ set(ENGINE_SOURCES
     src/server/CrashUploader.cpp
     src/server/RunVerifier.cpp
     src/server/Directory.cpp
+    src/net/ServerBrowser.cpp
     src/voice/JitterBuffer.cpp
     src/storage/Store.cpp
     src/storage/MemoryStore.cpp

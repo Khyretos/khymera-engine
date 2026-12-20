@@ -7,8 +7,9 @@ same with a **controller**, the **keyboard** and the **mouse**.
 
 | Page | What's on it | How you get there |
 |---|---|---|
-| Title | the game's name; Play, friends hosting this game ("Join Kees (2/8)", with a `NetModule`: NETWORKING.md "Finding games"), Settings, Controls, Quit | when the game starts (in the editor: when you press **Play**, not while editing) |
+| Title | the game's name; Play, **Play online** and friends hosting this game ("Join Kees (2/8)") with a `NetModule` (NETWORKING.md "Finding games"), Settings, Controls, Quit | when the game starts (in the editor: when you press **Play**, not while editing) |
 | Modes | the game's modes with a line each (only when the game has modes) | Play |
+| Play online | row 83: **Internet servers** from the game's server list (`NetModule::directories`, `KHY_DIRECTORIES`): one Join row per server that can be joined, the others greyed with why (full, newer or older version, needs a password); **On this network**: the games hosted on the LAN; Refresh asks both again. The page is the same for every game: `setOnlinePage(false)` leaves it out (a game whose online play has its own lobby) | Play online |
 | Pause | Resume, the game's own rows, Settings, Controls, Main menu, Quit | **Start** or **View/Back** on a controller, **Esc** on the keyboard, the on-screen pause button on a touch screen |
 | Settings | tabs: **Display**, **Graphics**, **Effects**, **Sound**, **Controls**, **Accessibility** and the game's own **Game** tab. Every player setting of the engine, each row with a hint under the menu ("Settings" below) | Settings |
 | Controls | every button of the game, for the keyboard and mouse or for a controller: pick a row, press the new key or button. **Touch controls** edits the on-screen sticks and buttons on the frozen game ([TOUCH.md](TOUCH.md)) | Controls |
@@ -281,6 +282,7 @@ shell->blockPause = [this] { return m_cutscene; };
 | `KHY_MAIN_MENU=settings:graphics` | The Settings page on that tab (display, graphics, effects, sound, controls, accessibility, game) |
 | `KHY_MAIN_MENU=settings:controls:3` | That tab with its fourth row that does something focused (screenshots of the right-hand pane) |
 | `KHY_MAIN_MENU=hud` | The HUD layout editor 1.5 s in (`hud:8`: 8 s in, once the HUD has something in it), for a game whose HUD players may move |
+| `KHY_MAIN_MENU=online` | The Play online page on the first frame (screenshots; with `KHY_DIRECTORIES=host:port` the server list) |
 | `KHY_MAIN_MENU=touch` | The touch layout editor 1.5 s in (with `KHY_PROMPT_STYLE=touch KHY_UI_PROFILE=phone KHY_WINDOW=2400x1080` a phone on a PC) |
 
 The pure parts (simple remapping, frame caps, typed join addresses) are

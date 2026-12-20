@@ -179,6 +179,7 @@ add_executable(khy_tests
     test_floor_plan.cpp
     test_town_rules.cpp
     test_server_kit.cpp # row 83: server, relay and directory on one machine
+    test_server_browser.cpp # row 83: what a server list shows and joins
     test_gen.cpp
     test_kit.cpp
     test_art_guard.cpp

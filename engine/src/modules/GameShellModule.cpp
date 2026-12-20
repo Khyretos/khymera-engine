@@ -24,6 +24,8 @@
 #include "khy/modules/InputModule.h"
 #include "khy/modules/LobbyModule.h"
 #include "khy/modules/NetModule.h"
+#include "khy/net/Protocol.h"
+#include "khy/net/ServerBrowser.h"
 #include "khy/modules/ScriptModule.h"
 #include "khy/modules/SettingsModule.h"
 #include "khy/modules/UiModule.h"
@@ -971,6 +973,9 @@ void GameShellModule::init(Application& app) {
         m_openAt = hv[3] == ':' ? std::max(0.1f, static_cast<float>(std::atof(hv + 4))) : 1.5f;
         m_openPage = Page::Settings;
         m_openHudEdit = true;
+    } else if (envIs("online")) {
+        // KHY_MAIN_MENU=online: the Play online page from the title (screenshots, the row 83 list check).
+        m_openOnline = true;
     } else if (envIs("settings") || envIs("controls") || envIs("mods")) {
         m_openAt = 1.5f;
         m_openPage = envIs("settings") ? Page::Settings : envIs("mods") ? Page::Mods : Page::Controls;
@@ -988,6 +993,7 @@ void GameShellModule::init(Application& app) {
         m_openPage = Page::Settings;
     }
     if (!skip && m_openPage == Page::None) setPage(Page::Title);
+    if (skip) m_openOnline = false;
 }
 
 void GameShellModule::showClosed(ui::Document doc) {
@@ -1313,6 +1319,10 @@ void GameShellModule::buildPage() {
         if (m_modes.empty()) button("Play", [play] { play(""); });
         else button("Play", [push] { push(Page::Modes); });
 #if KHY_SHELL_HAS_NET
+        if (m_onlinePage && m_app->getModule<NetModule>()) button("Play online", [this, push] {
+                push(Page::Online);
+                refreshOnline();
+            });
         for (const HostedGame& g : m_friends) {
             button(g.label, [this, g] {
                 closeMenu(); // to the game (a lobby game: its lobby, where the host's picks show)
@@ -1393,6 +1403,63 @@ void GameShellModule::buildPage() {
             note.label = p.pack + ": " + p.message; // fixed text: no live function needed
             addRow(std::move(note));
         }
+        button("Back", [this] { back(); });
+        break;
+    }
+    case Page::Online: {
+        // Row 83: the game's server list (NetModule::directories, KHY_DIRECTORIES) and the games hosted on this network.
+        title = "Play online";
+        subtitle = "Choose a game to join";
+#if KHY_SHELL_HAS_NET
+        NetModule* net = m_app->getModule<NetModule>();
+        if (net) {
+            heading("Internet servers");
+            Row status;
+            status.kind = Row::Kind::Note;
+            status.live = [net] {
+                if (net->directories.empty()) return std::string("This game has no server list.");
+                const std::string& s = net->serverListStatus();
+                return s.empty() ? std::string("Asking the server list...") : s;
+            };
+            addRow(std::move(status));
+            const std::vector<server::DirectoryEntry>& listed = net->directoryServers();
+            for (const net::ServerChoice& c : net::serverChoices(listed, net::kProtocolVersion, net->hasJoinPassword(), NetModule::listJoinsOverUdp())) {
+                if (!c.joinable()) {
+                    Row note;
+                    note.kind = Row::Kind::Note;
+                    note.label = c.label + " (" + c.why + ")";
+                    addRow(std::move(note));
+                    continue;
+                }
+                const server::DirectoryEntry entry = listed[c.index];
+                Row r;
+                r.kind = Row::Kind::Button;
+                r.label = "Join " + c.label;
+                r.format = net::joinAddressText(entry.address, entry.port); // under the menu while focused
+                r.onChange = [this, net, entry] {
+                    std::string error;
+                    if (net->joinListed(entry, &error)) closeMenu(); // to the game, which runs while it connects
+                    else log::get(name())->warn("Can't join {}: {}", entry.name, error);
+                };
+                addRow(std::move(r));
+            }
+            heading("On this network");
+            if (m_friends.empty()) {
+                Row note;
+                note.kind = Row::Kind::Note;
+                note.label = "No game hosted here yet.";
+                addRow(std::move(note));
+            }
+            for (const HostedGame& g : m_friends) {
+                button(g.label, [this, net, g] {
+                    std::string error;
+                    if (net->join(g.address, g.port, &error)) closeMenu();
+                    else log::get(name())->warn("Can't join {}: {}", g.label, error);
+                });
+            }
+            button("Refresh", [this] { refreshOnline(); });
+        }
+#endif
         button("Back", [this] { back(); });
         break;
     }
@@ -2037,7 +2104,8 @@ void GameShellModule::back() {
         m_focus = 0;
         buildPage();
         // Back on the row that led to the page we left.
-        const char* label = from == Page::Settings ? "Settings" : from == Page::Controls ? "Controls" : from == Page::Modes ? "Play" : from == Page::Mods ? "Mods" : "";
+        const char* label = from == Page::Settings ? "Settings" : from == Page::Controls ? "Controls" : from == Page::Modes ? "Play" : from == Page::Mods ? "Mods"
+                          : from == Page::Online ? "Play online" : "";
         for (size_t i = 0; i < m_rows.size(); ++i)
             if (m_rows[i].label == label) m_focus = i;
         return;
@@ -2425,7 +2493,7 @@ void GameShellModule::findFriends(float dt) {
     std::vector<HostedGame> found;
 #if KHY_SHELL_HAS_NET
     NetModule* net = m_app ? m_app->getModule<NetModule>() : nullptr;
-    if (net && m_page == Page::Title && net->role() == NetModule::Role::Offline) {
+    if (net && (m_page == Page::Title || m_page == Page::Online) && net->role() == NetModule::Role::Offline) {
         if (tickDown(m_searchIn, dt)) {
             net->searchLan();
             m_searchIn = 3.0f;
@@ -2438,9 +2506,35 @@ void GameShellModule::findFriends(float dt) {
 #else
     (void)dt;
 #endif
+#if KHY_SHELL_HAS_NET
+    // The Play online page is drawn again when what it lists changes (an answer came in, a player joined a listed server).
+    if (net && m_page == Page::Online) {
+        std::string shown = net->serverListStatus();
+        for (const server::DirectoryEntry& e : net->directoryServers())
+            shown += "|" + e.name + " " + std::to_string(e.players) + "/" + std::to_string(e.maxPlayers) + " " + e.address + ":" + std::to_string(e.port);
+        if (shown != m_onlineShown) {
+            m_onlineShown = std::move(shown);
+            m_dirty = true;
+        }
+    }
+#endif
     if (found == m_friends) return;
     m_friends = std::move(found);
-    if (m_page == Page::Title) m_dirty = true;
+    if (m_page == Page::Title || m_page == Page::Online) m_dirty = true;
+}
+
+void GameShellModule::refreshOnline() {
+#if KHY_SHELL_HAS_NET
+    NetModule* net = m_app ? m_app->getModule<NetModule>() : nullptr;
+    if (!net) return;
+    if (!net->directories.empty()) {
+        std::string error;
+        if (!net->browseDirectory(net->directories.front(), &error)) log::get(name())->warn("Server list: {}", error);
+    }
+    if (net->role() == NetModule::Role::Offline) net->searchLan();
+    m_searchIn = 3.0f;
+    m_dirty = true;
+#endif
 }
 
 int GameShellModule::placeMenuBelow(ui::Document doc, int belowPx) {
@@ -2553,6 +2647,13 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
                 m_openHudEdit = false;
             }
         }
+    }
+    if (m_openOnline && m_page == Page::Title) {
+        // KHY_MAIN_MENU=online, on the first frame (every module's init is done: NetModule has its directories).
+        m_openOnline = false;
+        m_stack.push_back(Page::Title);
+        m_page = Page::Online;
+        refreshOnline();
     }
     if (m_titleAt > 0.0f && tickDown(m_titleAt, ctx.dt) && onTitle() && !netBusy()) setFrozen(true); // also while hidden: a project opens paused
     if (m_frozen && netBusy()) setFrozen(false); // joining or online (KHY_NET=join behind the title): the game runs, or it never connects

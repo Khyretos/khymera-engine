@@ -74,9 +74,10 @@ class SettingsModule;
 class GameShellModule : public Module {
     struct Row;
 
-// The pages of the menu: none (closed), title, modes, pause, settings, controls and mods.
+// The pages of the menu: none (closed), title, modes, pause, settings, controls, mods and play online (row 83: the
+// server list and the games on this network, for any game with a NetModule).
 public:
-    enum class Page : uint8_t { None, Title, Modes, Pause, Settings, Controls, Mods };
+    enum class Page : uint8_t { None, Title, Modes, Pause, Settings, Controls, Mods, Online };
 
     // A list of rows the game adds to a page (settings(), pauseRows()).
     class Rows {
@@ -226,6 +227,9 @@ public:
     // Start on the title (default). Off: the game starts at once (a game
     // that has its own start screen, or a tool).
     void setStartOnTitle(bool enabled) { m_startOnTitle = enabled; }
+    // Row 83: the title's "Play online" page (the game's server directories and the games hosted on this network, one press
+    // to join). On by default in a game with a NetModule; off for a game whose online play has its own menu (a lobby).
+    void setOnlinePage(bool enabled) { m_onlinePage = enabled; m_dirty = true; }
     // The small line over the title ("KHYMERA ENGINE" unless a game sets its own).
     void setBrand(std::string brand) { m_brand = std::move(brand); m_dirty = true; }
     // How wide the menu's rows are. By default every row is `width` dp and
@@ -255,8 +259,8 @@ public:
     bool coversGame() const { return menuCoversGame(menuOpen(), m_hudEditing); }
     // True while the menu is on screen: open, and not stepped aside (hidden).
     bool menuShown() const { return m_shown; }
-    // True on the title or the modes page.
-    bool onTitle() const { return m_page == Page::Title || m_page == Page::Modes; }
+    // True on the title, the modes page or the Play online page (all reached from the title, the game frozen behind them).
+    bool onTitle() const { return m_page == Page::Title || m_page == Page::Modes || m_page == Page::Online; }
     // Opens the pause menu (as Start would).
     void openPause();
     // Back to the game from any page.
@@ -486,6 +490,8 @@ private:
     DeviceClass deviceClass() const;
     // On the title page, offline: looks for friends hosting this game (LAN search) every few seconds.
     void findFriends(float dt);
+    // Row 83: asks the game's first server directory and this network again (the Play online page's Refresh, and on opening it).
+    void refreshOnline();
     // Hides the menu and opens the touch layout editor over the frozen game.
     void startTouchEdit();
     // Hides the menu and opens the HUD layout editor over the frozen game (UiModule::editHud).
@@ -503,6 +509,8 @@ private:
     std::vector<std::unique_ptr<Section>> m_sections;
     std::function<void()> m_advanced;
     bool m_startOnTitle = true;
+    bool m_onlinePage = true;            // the title's Play online (setOnlinePage)
+    std::string m_onlineShown;           // what the Play online page shows now (the list's words): drawn again when it changes
     bool m_hidden = false, m_shown = false; // hidden() as of this frame; the document is on screen
     // Shows or hides the menu's document for the page and hidden(), and logs when that changes.
     void showMenu();
@@ -536,6 +544,7 @@ private:
     bool m_wide = false;          // the page is laid out full screen (wideMenu)
     std::string m_detailShown;
     bool m_openTouchEdit = false; // KHY_MAIN_MENU=touch: the touch layout editor
+    bool m_openOnline = false;    // KHY_MAIN_MENU=online: the Play online page on the first frame
     int m_openFocus = -1;         // KHY_MAIN_MENU=settings:tab:n: the n-th row that does something
     int m_bindCol = 0;            // the bindings table: 0 first key, 1 second key, 2 press type
     int m_captureSlot = -1;       // the slot a capture fills; -1: every binding of the device (side panel)

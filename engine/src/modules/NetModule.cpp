@@ -14,6 +14,7 @@
 #include "khy/server/DirectoryWeb.h"
 #include "khy/server/ServerConfig.h"
 #include "khy/net/Relay.h"
+#include "khy/net/ServerBrowser.h"
 #include "khy/net/SecureTransport.h"
 #include "khy/net/ReplayTape.h"
 #include "khy/net/TapeTransport.h"
@@ -189,6 +190,8 @@ void NetModule::frameStart(const UpdateContext&) {
         if (now() > m_searchUntil + 5.0) m_search.reset();
     }
 #endif
+    // The server list too (row 83): asked from the title's Play online page, its answer must come in while the game is frozen.
+    pollServerList();
     // Playing an online replay: KHY_NET is the recording's (on the frame it
     // was acted on), never this run's.
     if (playingTape()) {
@@ -197,13 +200,31 @@ void NetModule::frameStart(const UpdateContext&) {
             m_envMode = line->substr(4);
             m_app->takeReplayData(kNetStream);
         }
-    } else if (!m_envMode.empty()) {
-        recordNet("env " + m_envMode);
+    } else if (!m_envMode.empty() && m_envMode != "list" && m_envMode.rfind("list:", 0) != 0) {
+        recordNet("env " + m_envMode); // list is never recorded: the join it picks is (as join:ADDRESS:PORT), so a replay joins the same
     }
     if (m_envMode.empty()) return;
     const std::string m = std::move(m_envMode);
     m_envMode.clear();
     std::string error;
+    if (m == "list" || m.rfind("list:", 0) == 0) {
+        m_listJoinName = m.size() > 5 ? m.substr(5) : std::string();
+        if (directories.empty()) {
+            log::get(name())->error("KHY_NET={}: no server directory set (KHY_DIRECTORIES=host:port, or the game's directories)", m);
+            return;
+        }
+        m_listJoinWanted = true;
+        // init() asked already; ask again when that answer is gone or failed, so the list is fresh.
+        if (m_browseStatus.rfind("asking", 0) != 0 && !browseDirectory(directories.front(), &error)) {
+            m_listJoinWanted = false;
+            log::get(name())->error("KHY_NET={}: {}", m, error);
+            return;
+        }
+        log::get(name())->info("Server list: KHY_NET={}: joining {} once {} answers", m,
+                               m_listJoinName.empty() ? std::string("the first server that can be joined") : "'" + m_listJoinName + "'",
+                               directories.front());
+        return;
+    }
     if (m == "host" || m.rfind("host:", 0) == 0) {
         uint16_t port = 0;
         if (m.size() > 5) port = static_cast<uint16_t>(khy::toInt(m.c_str() + 5));
@@ -215,7 +236,7 @@ void NetModule::frameStart(const UpdateContext&) {
         else splitAddress(m.substr(5), address, port);
         if (!join(address, port, &error)) log::get(name())->error("KHY_NET={}: {}", m, error);
     } else {
-        log::get(name())->error("KHY_NET='{}': expected host, host:PORT, join:ADDRESS[:PORT] or join:CODE[@RELAY]", m);
+        log::get(name())->error("KHY_NET='{}': expected host, host:PORT, join:ADDRESS[:PORT], join:CODE[@RELAY], list or list:NAME", m);
     }
 }
 
@@ -1261,29 +1282,6 @@ void NetModule::update(const UpdateContext& ctx) {
         std::string error;
         if (!join(address, m_joinPort, &error)) log::get(name())->warn("Can't join again: {}", error);
     }
-    if (m_webBrowser && !m_webBrowser->done()) {
-        m_webBrowser->update();
-        if (m_webBrowser->done()) {
-            const size_t n = m_webBrowser->servers().size();
-            m_browseStatus = !m_webBrowser->error().empty() ? m_webBrowser->error() : std::to_string(n) + (n == 1 ? " server" : " servers");
-            log::get(name())->info("Server list: {}", m_browseStatus);
-        } else if (now() > m_browseUntil && m_browseStatus.rfind("asking", 0) == 0) {
-            m_browseStatus = "no answer (is the address right, and the directory running?)";
-            log::get(name())->info("Server list: {}", m_browseStatus);
-        }
-    }
-#if KHY_NET_UDP
-    if (m_browser && !m_browser->done()) {
-        m_browser->update();
-        if (m_browser->done()) {
-            m_browseStatus = std::to_string(m_browser->servers().size()) + (m_browser->servers().size() == 1 ? " server" : " servers");
-            log::get(name())->info("Server list: {}", m_browseStatus);
-        } else if (now() > m_browseUntil && m_browseStatus.rfind("asking", 0) == 0) {
-            m_browseStatus = "no answer (is the address right, and the directory running?)";
-            log::get(name())->info("Server list: {}", m_browseStatus);
-        }
-    }
-#endif
     if (m_server) m_server->voice = voiceRules; // the host may change them while playing
     const double t = now();
     if (m_transport) m_transport->conditions = simulated;
@@ -1552,6 +1550,73 @@ bool NetModule::browseDirectory(const std::string& directory, std::string* error
 #endif
 }
 
+void NetModule::pollServerList() {
+    bool answered = false, failed = false;
+    if (m_webBrowser && !m_webBrowser->done()) {
+        m_webBrowser->update();
+        if (m_webBrowser->done()) {
+            const size_t n = m_webBrowser->servers().size();
+            m_browseStatus = !m_webBrowser->error().empty() ? m_webBrowser->error() : std::to_string(n) + (n == 1 ? " server" : " servers");
+            log::get(name())->info("Server list: {}", m_browseStatus);
+            answered = m_webBrowser->error().empty();
+            failed = !answered;
+        } else if (now() > m_browseUntil && m_browseStatus.rfind("asking", 0) == 0) {
+            m_browseStatus = "no answer (is the address right, and the directory running?)";
+            log::get(name())->info("Server list: {}", m_browseStatus);
+            failed = true;
+        }
+    }
+#if KHY_NET_UDP
+    if (m_browser && !m_browser->done()) {
+        m_browser->update();
+        if (m_browser->done()) {
+            m_browseStatus = std::to_string(m_browser->servers().size()) + (m_browser->servers().size() == 1 ? " server" : " servers");
+            log::get(name())->info("Server list: {}", m_browseStatus);
+            answered = true;
+        } else if (now() > m_browseUntil && m_browseStatus.rfind("asking", 0) == 0) {
+            m_browseStatus = "no answer (is the address right, and the directory running?)";
+            log::get(name())->info("Server list: {}", m_browseStatus);
+            failed = true;
+        }
+    }
+#endif
+    if (!m_listJoinWanted || (!answered && !failed)) return;
+    m_listJoinWanted = false;
+    if (failed) {
+        log::get(name())->error("KHY_NET=list: no server to join: {}", m_browseStatus);
+        return;
+    }
+    std::string why;
+    const std::vector<server::DirectoryEntry>& listed = directoryServers();
+    const int pick = net::pickListedServer(listed, m_listJoinName, net::kProtocolVersion, hasJoinPassword(), listJoinsOverUdp(), &why);
+    if (pick < 0) {
+        log::get(name())->error("KHY_NET=list: no server to join: {}", why);
+        return;
+    }
+    const server::DirectoryEntry& e = listed[static_cast<size_t>(pick)];
+    log::get(name())->info("Server list: joining '{}' at {}", e.name, net::joinAddressText(e.address, e.port));
+    // As a join: from here on (this frame, below) it is recorded and played back like KHY_NET=join:ADDRESS:PORT.
+    m_envMode = "join:" + e.address + ":" + std::to_string(e.port);
+}
+
+bool NetModule::listJoinsOverUdp() {
+#if KHY_NET_UDP
+    return true;
+#else
+    return false;
+#endif
+}
+
+bool NetModule::joinListed(const server::DirectoryEntry& entry, std::string* error) {
+    if (entry.password && !hasJoinPassword()) {
+        const std::string why = "'" + entry.name + "' needs a password: set it first, then Join";
+        m_browseStatus = why;
+        if (error) *error = why;
+        return false;
+    }
+    return join(entry.address, entry.port, error);
+}
+
 void NetModule::directoryUi() {
     gui::textUnformatted("Internet servers");
     gui::inputTextWithHint("##directory", "directory host:port", m_directoryInput, sizeof(m_directoryInput));
@@ -1588,13 +1653,8 @@ void NetModule::directoryUi() {
         }
         gui::popId();
         if (clicked) {
-            if (e.password && m_config.password.empty()) {
-                m_browseStatus = "'" + e.name + "' needs a password: type it above, then Join";
-                break;
-            }
-            const std::string address = e.address;
-            const uint16_t port = e.port;
-            join(address, port);
+            const server::DirectoryEntry chosen = e; // joining may ask the directory again and replace the list
+            joinListed(chosen);
             break;
         }
     }

@@ -83,7 +83,8 @@ namespace server { class DirectoryBrowser; class DirectoryWebBrowser; }
 // this game and joins one with a click. Which directory: `directories`,
 // or KHY_DIRECTORIES=host:port[,host:port].
 //
-// Start from the command line: KHY_NET=host | host:PORT | join:ADDRESS[:PORT] | join:CODE[@RELAY],
+// Start from the command line: KHY_NET=host | host:PORT | join:ADDRESS[:PORT] | join:CODE[@RELAY] | list | list:NAME
+// (list: ask the first server directory and join the first server it lists that can be joined, or the one called NAME),
 // KHY_NET_NAME=Kees, KHY_NET_PASSWORD=secret (to join one; hosting, to
 // require it). Feel a bad connection on a LAN: KHY_NET_LAG=ms,
 // KHY_NET_JITTER=ms, KHY_NET_LOSS=percent (also sliders in the panel).
@@ -165,6 +166,15 @@ public:
     bool browseDirectory(const std::string& directory, std::string* error = nullptr);
     // The servers the last browseDirectory answered with (empty until it answers).
     const std::vector<server::DirectoryEntry>& directoryServers() const;
+    // What the server list is doing, in words: "asking host:port...", "2 servers", "no answer (...)", or "" before any ask.
+    const std::string& serverListStatus() const { return m_browseStatus; }
+    // Joins one of directoryServers() (row 83): false with `error` when it asks for a password the player hasn't set, or the
+    // join can't start. The Network panel, the game menu's Play online page and KHY_NET=list all join through this.
+    bool joinListed(const server::DirectoryEntry& entry, std::string* error = nullptr);
+    // True when this game can join servers over UDP (desktop, phone); false in a browser build (WebSocket only).
+    static bool listJoinsOverUdp();
+    // True when the player set a password to join with (NetConfig::password, KHY_NET_PASSWORD, the panel).
+    bool hasJoinPassword() const { return !m_config.password.empty(); }
     // Games on the LAN and on this PC (the panel's Search LAN, for a
     // game's own menu): searchLan() asks, answers come in over the next
     // second. Offline only (hosting or joining stops the search).
@@ -343,6 +353,11 @@ public:
 
 private:
     std::string m_envMode;  // KHY_NET, acted on in the first frameStart (after every module's init set its players up)
+    // KHY_NET=list[:NAME]: waiting for the server list to join from it; the name wanted ("" = the first joinable one).
+    bool m_listJoinWanted = false;
+    std::string m_listJoinName;
+    // Polls the server list (in frameStart: the title menu freezes the game, and the list must still arrive under it).
+    void pollServerList();
     // Puts a kinematic capsule where each remote player is (removes those who left).
     void syncRemoteCapsules(float dt);
     void pollBreaks();                         // host: send what broke
