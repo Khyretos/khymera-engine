@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 227
+   "count": 228
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 759,
+ "count": 760,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1647,6 +1647,9 @@
   ],
   "G961": [
    "editor/a-typed-flatten-level-is-kept"
+  ],
+  "G984": [
+   "editor/a-moved-box-is-not-taken-out-with-its-original"
   ],
   "M2": [
    "feel/game-vision"
@@ -9453,6 +9456,35 @@
    ],
    "path": "editor/a-model-is-picked-by-its-triangles-not-its-box.md",
    "words": 32
+  },
+  {
+   "id": "editor/a-moved-box-is-not-taken-out-with-its-original",
+   "title": "A box moved into the scene is not taken out with its script original",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G984"
+   ],
+   "tags": [
+    "editor",
+    "scene",
+    "physics",
+    "move-into-scene",
+    "bodies"
+   ],
+   "what": "After File > Move Script Content into Scene the physics body count climbed about 120 a second and never stopped (1015 to 45,024 in 6 min), also after a save and restart. Ctrl+Z stopped it but left the extra bodies.",
+   "why": "Phone thread, G899 step 4 on 20392d736 (20 Dec): only the 61 moved scene_box pieces made it climb.",
+   "how": "The saved body edits (removedBodies and the rest) find static bodies by where they stand and their size. A moved box's prefab copy stands where its script original stood, so it had the original's key. Every half second takeOutRemovedBodies took the copy's body out of the world, and updatePrefabBodies, finding no body, made a new one. Now ScriptModule::scriptStaticBodies leaves out every prefab copy's body, so the edits touch only the scripts' static bodies. Test EditorScenes.ABoxMovedIntoTheSceneIsNotTakenOutWithItsScriptOriginal replays ten rounds: 12 bodies the old way, 3 now.",
+   "purpose": "What the editor deletes by place is the script's, never the scene copy that took its place.",
+   "source": "EDITOR, proof-run finding 20 Dec",
+   "proof": [
+    "engine/src/modules/ScriptModule.cpp",
+    "tests/test_ids.cpp"
+   ],
+   "path": "editor/a-moved-box-is-not-taken-out-with-its-original.md",
+   "words": 85
   },
   {
    "id": "editor/a-moved-game-area-is-presented-not-left-black",

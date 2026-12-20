@@ -459,7 +459,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (227)
+### editor (228)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -496,6 +496,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A missing sky picture says not found and its path, not unknown reason](editor/a-missing-file-says-not-found.md) | fix | G709 | Row 158 audit: the Problems panel said "can't read sky image ... (unknown reason)" when the file was simply missing. |
 | [A model file's preview in the Inspector turns with the mouse](editor/a-model-file-turns-in-the-inspector.md) | fix | G350 | Kees 6 Dec: a model file (a magnet .obj) showed a flat icon in the Inspector, and he expected a 3D preview he could turn with the mouse. |
 | [A model is picked by its triangles, not its box](editor/a-model-is-picked-by-its-triangles-not-its-box.md) | fix | G899 | Tester on 5f6dd2289: a right-click on the grass behind the player gave Player #1. pickAt picked models by their boxes (both buttons), and a character's box reaches past its arms and legs. |
+| [A box moved into the scene is not taken out with its script original](editor/a-moved-box-is-not-taken-out-with-its-original.md) | fix | G984 | After File > Move Script Content into Scene the physics body count climbed about 120 a second and never stopped (1015 to 45,024 in 6 min), also after a save and restart. Ctrl+Z stopped it but left the extra bodies. |
 | [A game area moved mid-frame gets the picture stretched into it, not a black half](editor/a-moved-game-area-is-presented-not-left-black.md) | fix | G784 | On every Ctrl+J, the first frame showed half of the UI view's game picture black (bottom half on close, top on open); the next frames were clean. Same with the game UI hidden and on the build before G760c. |
 | [A new editor save goes through the write guard; a label buffer fits any number](editor/a-new-editor-save-goes-through-the-write-guard.md) | fix | G899, G901 | BUILD round 1 (g1219) failed on two EDITOR commits: Town layout's Save wrote with a raw std::ofstream (IsolationWrites.NoRawWritersInTheEditor), and the snap-step buttons printed %g into a 24-byte label, which GCC's -Wformat-truncation warns about (zero-warning rule). Save now uses khy::isolation::ofstream; the label buffer is 40 bytes. |
 | [A new game keeps the engine's .khy folder out of its Git repository](editor/a-new-game-keeps-the-engines-folder-out-of-git.md) | fix | G151 | Windows proof on a8252948f: in a game made from games/template with its own Git repository, the editor's .khy/ folder showed as an uncommitted change. |
