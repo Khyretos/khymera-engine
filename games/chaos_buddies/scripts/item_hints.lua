@@ -131,3 +131,7 @@ hook.Add("Think", "cb.item_hints", function()
   end
 end)
 hook.Add("InputStyle", "cb.item_hints.style", setStyle)
+
+-- Phone 45d549a92 (G864 pause picture): this stayed up under the pause menu while the HUD hid (Think stops under
+-- the menu, so only the Menu hook can hide it): hidden while the game's menu is open, as hud.lua and rings.lua do.
+hook.Add("Menu", "cb.item_hints", function(open) ui.show(doc, not open) end)

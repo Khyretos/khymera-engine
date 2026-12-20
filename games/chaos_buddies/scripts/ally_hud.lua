@@ -496,3 +496,10 @@ hook.Add("Think", "cb.ally_hud", function()
     set("bub" .. vi, "display", "none")
   end
 end)
+
+-- Phone 45d549a92 (G864 pause picture): this stayed up under the pause menu while the HUD hid (Think stops under
+-- the menu, so only the Menu hook can hide it): hidden while the game's menu is open, as hud.lua and rings.lua do.
+hook.Add("Menu", "cb.ally_hud", function(open)
+  ui.show(doc, not open)
+  ui.show(mdoc, not open)
+end)

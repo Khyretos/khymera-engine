@@ -212,12 +212,20 @@ local function at(id, x, z) prop(id, "left", string.format("%.1fdp", x * S)); pr
 -- the map that stays: streets, park, bases and houses (made once everything has loaded; the town's houses come late)
 local houses = {} -- {id (structure), el, kind, team}
 local views = {} -- pid -> {doc, shown, pg, big, seen, box}
+-- Phone 45d549a92 (G864 pause picture): this stayed up under the pause menu while the HUD hid (Think stops under
+-- the menu, so only the Menu hook can hide it): hidden while the game's menu is open, as hud.lua and rings.lua do.
+local menuUp = false
+hook.Add("Menu", "cb.minimap", function(open)
+  menuUp = open and true or false
+  for _, v in pairs(views) do ui.show(v.doc, not menuUp) end
+end)
 local staticHtml, blocksHtml -- what every map holds (a map opened later gets them too)
 local function viewOf(pid)
   local v = views[pid]
   if not v then
     v = { doc = ui.open(HTML), shown = {}, pg = {}, big = false, seen = {} }
     views[pid] = v
+    if menuUp then ui.show(v.doc, false) end
     shared.cb.minimapDocs = shared.cb.minimapDocs or {}
     table.insert(shared.cb.minimapDocs, v.doc)
     if staticHtml then ui.rml(v.doc, "static", staticHtml) end
