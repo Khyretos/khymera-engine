@@ -37,6 +37,27 @@ scene's road for the new one. One undo step. Save (Ctrl+S) keeps the road with t
 **Pavement each side** (0: none) gives the road a raised pavement along both sides, this wide, with an upright
 **Kerb height** face where it meets the road and its own **Pavement colour** (a second material in the baked model).
 
+## Streams and retaining walls
+
+Kind **stream** makes no mesh: the path becomes the engine's flowing water (the same water as a script's
+`water.river`), as wide as the path, its surface **Water below the points** under the points' heights (0.25 m by
+default), flowing from the first point to the last. The water follows the path while you draw: drag a point and the
+stream moves with it; undo works the same. **Dig the bed** is a terrain edit: the land under the stream is dug **Bed
+depth** (0.8 m) below the points, as wide as the water, so banks rise round it. Draw a stream down a valley's floor,
+point by point, then Dig the bed. Opening the scene (in the editor or the game) fills its streams again from the paths
+file. At most 16 lakes and rivers in all (scripts' and streams' together).
+
+Kind **wall** bakes a stone retaining wall: as thick as the path is wide (choosing wall makes a road's 4 m a 0.5 m
+wall), its top **Height** above the curve (above the ground with Lie on the ground), its **Footing** under the ground, a
+top, two faces and closed ends. **Bake wall** places it like a road: a scene model with an exact collider. Draw it
+along the edge of a levelled road on a slope to hold the high side back.
+
+## Tags for scripts
+
+**Tags** (words with commas between them) mark a path for scripts: `spline.paths("ai_road")` gives the names of the
+paths tagged ai_road, `spline.path(name).tags` a path's tags and `.kind` its kind (road, street, path, pavement, stream,
+wall). Cars that keep to the roads, guards that walk a patrol, a race line: the game's own Lua decides what a tag means.
+
 ## Where roads meet
 
 **Bake all roads** bakes every path's road at once, each knowing the others. Where two roads meet or cross, the
@@ -86,7 +107,8 @@ not read is left alone (Save refuses to write over it) and the panel says why.
 }
 ```
 
-A street's look also has `pavement` (metres each side), `kerb` and `pavementColour`. A point with `handle` has its own curve handle (out of the point; the handle in is its mirror); one without is smooth.
+A street's look also has `pavement` (metres each side), `kerb` and `pavementColour`; a wall's `height`, a stream's
+`depth`; a path with tags has `"tags": ["ai_road"]`. A point with `handle` has its own curve handle (out of the point; the handle in is its mirror); one without is smooth.
 
 ## The curve
 
@@ -103,19 +125,20 @@ The racing game's track maths (centripetal Catmull-Rom through points, games/rac
 local line = spline.sample({ Vec(0, 0, 0), Vec(20, 0, 5), Vec(40, 0, 0) }, { spacing = 2 }) -- {Vec...}
 local metres = spline.length({ Vec(0, 0, 0), Vec(20, 0, 5) })
 for _, name in ipairs(spline.paths()) do print(name) end
-local road = spline.path("Main street", 1) -- {name, closed, length, points, widths, line, along, distances} or nil
+local road = spline.path("Main street", 1) -- {name, closed, tags, kind, length, points, widths, line, along, distances} or nil
+for _, name in ipairs(spline.paths("ai_road")) do print("cars may drive", name) end
 ```
 
 ## Proof runs
 
-`KHY_EDITOR_PATHS_STEP=show,new,add:<x> <y> <z>,...,width:<m>,loop,look:<kind>,bake,bakeall,props:<asset> <every> <side>,level,save,pick:<n>`:
+`KHY_EDITOR_PATHS_STEP=show,new,add:<x> <y> <z>,...,width:<m>,loop,look:<kind>,tags:<words>,bake,bakeall,props:<asset> <every> <side>,level,save,pick:<n>`:
 one step every 60 frames once the game's scripts are up. `add` puts the point on what stands under x z; `look:street`
 gives the picked path the street kind; `props:` adds a row to the picked path and places it. Only on a scratch copy of a game:
 `save` saves the scene as Ctrl+S does.
 
 ## Not yet
 
-Streams, retaining walls and path tags for AI are the next patch (G781 step 4). Roads join cleanly where they meet,
+Roads join cleanly where they meet,
 but a junction has no rounded kerb corner: the pavements end square at the other road's pavement edge. A road follows the ground but does not cut into it: Level the ground does that as a
 terrain edit. The road's undo after baking over an earlier one brings the earlier copy back with the new mesh (the file
 was written over), as the Level panel's Bake into scene does.

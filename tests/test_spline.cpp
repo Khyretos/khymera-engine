@@ -3,6 +3,7 @@
 #include "TestEnv.h"
 #include "khy/ModelAsset.h"
 #include "khy/ScriptVM.h"
+#include "khy/ScriptWater.h"
 #include "khy/Spline.h"
 
 #include <glm/glm.hpp>
@@ -491,6 +492,112 @@ TEST(Spline, PathsFileKeepsPavementsAndRowsOfProps) {
     EXPECT_EQ(back[0].spline.props[0].side, "both");
 }
 
+TEST(Spline, TagsAreReadAsWordsAndKeptInThePathsFile) {
+    EXPECT_EQ(splineTagsFromText("ai_road, patrol  ai_road;;race"), (std::vector<std::string>{ "ai_road", "patrol", "race" }));
+    EXPECT_TRUE(splineTagsFromText(" , ").empty());
+    EXPECT_EQ(splineTagsText({ "ai_road", "patrol" }), "ai_road, patrol");
+    std::vector<NamedSpline> paths(2);
+    paths[0].name = "Ring road";
+    paths[0].spline = through({ { 0, 0, 0 }, { 10, 0, 0 } });
+    paths[0].spline.tags = { "ai_road", "race" };
+    paths[1].name = "Footpath";
+    paths[1].spline = through({ { 0, 0, 5 }, { 10, 0, 5 } });
+    std::vector<NamedSpline> back;
+    ASSERT_TRUE(splinesFromJson(splinesToJson(paths), back));
+    EXPECT_EQ(back[0].spline.tags, paths[0].spline.tags);
+    EXPECT_TRUE(back[0].spline.hasTag("race"));
+    EXPECT_FALSE(back[0].spline.hasTag("patrol"));
+    EXPECT_TRUE(back[1].spline.tags.empty());
+    EXPECT_EQ(splinesToJson(paths).find("\"tags\": []"), std::string::npos) << "no tags, no list";
+    // Repeats and empty words read once; a list that is not words refused.
+    ASSERT_TRUE(splinesFromJson("{\"paths\": [{\"name\": \"x\", \"points\": [], \"tags\": [\"a\", \"\", \"a\", \"b\"]}]}", back));
+    EXPECT_EQ(back[0].spline.tags, (std::vector<std::string>{ "a", "b" }));
+    std::string why;
+    EXPECT_FALSE(splinesFromJson("{\"paths\": [{\"name\": \"x\", \"points\": [], \"tags\": [1]}]}", back, &why));
+    EXPECT_NE(why.find("tag"), std::string::npos);
+}
+
+TEST(Spline, ARetainingWallStandsFromUnderTheGroundToItsHeight) {
+    Spline s = through({ { 0, 3, 0 }, { 12, 3, 0 } }, 4.0f);
+    s.look = splineLookPreset("wall");
+    ASSERT_TRUE(s.isWall());
+    for (SplinePoint& p : s.points) p.width = 0.5f; // as the panel makes a wall of a road
+    const GroundHeight ground = [](float, float, float& y) {
+        y = 1.0f; // the low side's ground, 2 m under the curve
+        return true;
+    };
+    const ModelData m = splineWallMesh(s, ground);
+    ASSERT_EQ(m.meshes.size(), 1u);
+    ASSERT_EQ(m.materials.size(), 1u);
+    expectNear(m.materials[0].baseColor, s.look.colour);
+    // Top at the curve plus its height (a level wall), bottom its footing under the ground, as thick as the path is wide.
+    EXPECT_NEAR(m.boundsMax.y, 3.0f + s.look.height, 1e-4f);
+    EXPECT_NEAR(m.boundsMin.y, 1.0f - s.look.thickness, 1e-4f);
+    EXPECT_NEAR(m.boundsMax.z - m.boundsMin.z, 0.5f, 1e-3f);
+    EXPECT_NEAR(m.boundsMax.x - m.boundsMin.x, 12.0f, 1e-3f);
+    // Closed: the top faces up, the two long faces face out, the ends face along.
+    size_t up = 0, sides = 0, ends = 0;
+    for (const auto& t : splineTriangles(m.meshes[0])) {
+        const glm::vec3 n = glm::normalize(glm::cross(t[1] - t[0], t[2] - t[0]));
+        const glm::vec3 c = (t[0] + t[1] + t[2]) / 3.0f;
+        if (n.y > 0.99f) ++up;
+        else if (std::abs(n.z) > 0.99f) {
+            EXPECT_GT(n.z * c.z, 0.0f) << "a long face looks into the wall";
+            ++sides;
+        } else if (std::abs(n.x) > 0.99f) {
+            EXPECT_GT(n.x * (c.x - 6.0f), 0.0f) << "an end looks into the wall";
+            ++ends;
+        }
+    }
+    EXPECT_GE(up, 2u);
+    EXPECT_GE(sides, 4u);
+    EXPECT_EQ(ends, 4u);
+    // Lie on the ground: the top follows the ground instead.
+    s.look.followGround = true;
+    EXPECT_NEAR(splineWallMesh(s, ground).boundsMax.y, 1.0f + s.look.height, 1e-4f);
+    EXPECT_TRUE(splineWallMesh(through({ { 0, 0, 0 } })).meshes.empty());
+}
+
+TEST(Spline, AStreamIsFlowingWaterAtItsPointsHeights) {
+    Spline s = through({ { 0, 2, 0 }, { 20, 1, 0 }, { 40, 0, 5 } }, 3.0f);
+    s.look = splineLookPreset("stream");
+    ASSERT_TRUE(s.isStream());
+    EXPECT_GT(s.look.depth, 0.0f);
+    EXPECT_LT(s.look.lift, 0.0f) << "the water lies a little below the points, in the dug bed";
+    const std::vector<glm::vec3> line = splineWaterLine(s);
+    ASSERT_GT(line.size(), 30u);
+    expectNear(line.front(), { 0.0f, 2.0f + s.look.lift, 0.0f }, 1e-3f);
+    expectNear(line.back(), { 40.0f, s.look.lift, 5.0f }, 1e-3f);
+    // The engine's water (no app: nothing drawn, the surface still answers height()).
+    ScriptWater water{ nullptr };
+    const int id = water.addRiver(line, s.widest(), ScriptWater::kRiverFlow, "scene paths");
+    EXPECT_GT(id, 0);
+    float h = 0.0f;
+    ASSERT_TRUE(water.height(glm::vec2(20.0f, 0.0f), h));
+    EXPECT_NEAR(h, 1.0f + s.look.lift, 0.3f);
+    EXPECT_FALSE(water.height(glm::vec2(20.0f, 30.0f), h)) << "dry away from the stream";
+    water.release("scene paths");
+    EXPECT_FALSE(water.height(glm::vec2(20.0f, 0.0f), h));
+    EXPECT_EQ(water.addRiver({ glm::vec3(0.0f) }, 3.0f, 0.6f, "x"), 0) << "one point is no river";
+    // Kept in the paths file with its depth; a wall's height too.
+    std::vector<NamedSpline> paths(2);
+    paths[0].name = "Brook";
+    paths[0].spline = s;
+    paths[0].spline.look.depth = 1.25f;
+    paths[1].name = "Wall";
+    paths[1].spline = through({ { 0, 0, 0 }, { 5, 0, 0 } }, 0.5f);
+    paths[1].spline.look = splineLookPreset("wall");
+    paths[1].spline.look.height = 3.5f;
+    std::vector<NamedSpline> back;
+    ASSERT_TRUE(splinesFromJson(splinesToJson(paths), back));
+    EXPECT_TRUE(back[0].spline.isStream());
+    EXPECT_NEAR(back[0].spline.look.depth, 1.25f, 1e-5f);
+    EXPECT_NEAR(back[0].spline.look.lift, s.look.lift, 1e-5f);
+    EXPECT_FALSE(back[0].spline.look.followGround);
+    EXPECT_TRUE(back[1].spline.isWall());
+    EXPECT_NEAR(back[1].spline.look.height, 3.5f, 1e-5f);
+}
+
 TEST(Spline, TheRacingTrackCurveIsExactlyAsItWas) {
     const std::vector<glm::vec3> open = { { 0, 0, 0 }, { 30, 10, 2 }, { 55, -5, 4 }, { 90, 0, 1 }, { 120, 40, 0 } };
     const std::vector<glm::vec3> before = oldSmoothOpen(open, 0.5f);
@@ -513,9 +620,14 @@ TEST(Spline, ScriptsSampleCurvesAndReadTheEditorsPaths) {
     const std::filesystem::path game = khy_test::ownTemp("spline_lua_game");
     std::filesystem::remove_all(game);
     std::filesystem::create_directories(game / "paths");
-    std::vector<NamedSpline> paths(1);
+    std::vector<NamedSpline> paths(2);
     paths[0].name = "Main street";
     paths[0].spline = through({ { 0, 0, 0 }, { 50, 0, 0 } }, 6.0f);
+    paths[0].spline.tags = { "ai_road", "bus" };
+    paths[0].spline.look = splineLookPreset("street");
+    paths[1].name = "Brook";
+    paths[1].spline = through({ { 0, 0, 20 }, { 50, 0, 20 } }, 2.0f);
+    paths[1].spline.look = splineLookPreset("stream");
     std::ofstream(scenePathsFile(game, "town")) << splinesToJson(paths);
     ScriptVM vm;
     const std::filesystem::path file = scenePathsFile(game, "town");
@@ -526,7 +638,11 @@ TEST(Spline, ScriptsSampleCurvesAndReadTheEditorsPaths) {
       lastX = line[#line].x
       len = spline.length({ Vec(0, 0, 0), Vec(10, 0, 0), Vec(10, 0, 10) })
       names = table.concat(spline.paths(), ",")
+      roads = table.concat(spline.paths("ai_road"), ",")
+      none = #spline.paths("patrol")
       local p = spline.path("Main street", 5)
+      tags = table.concat(p.tags, ",")
+      kind = p.kind .. "," .. spline.path("Brook").kind
       pathLen = p.length
       pathWidth = p.widths[1]
       pathSamples = #p.line
@@ -552,7 +668,11 @@ TEST(Spline, ScriptsSampleCurvesAndReadTheEditorsPaths) {
     EXPECT_NEAR(num("lastX"), 10.0, 1e-5);
     EXPECT_GT(num("len"), 20.0); // through the corner, a little round it (about 20.4 m)
     EXPECT_LT(num("len"), 21.0);
-    EXPECT_EQ(str("names"), "Main street");
+    EXPECT_EQ(str("names"), "Main street,Brook");
+    EXPECT_EQ(str("roads"), "Main street");
+    EXPECT_EQ(num("none"), 0.0);
+    EXPECT_EQ(str("tags"), "ai_road,bus");
+    EXPECT_EQ(str("kind"), "street,stream");
     EXPECT_NEAR(num("pathLen"), 50.0, 0.01);
     EXPECT_NEAR(num("pathWidth"), 6.0, 1e-5);
     EXPECT_EQ(num("pathSamples"), 11.0);

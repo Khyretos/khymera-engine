@@ -247,6 +247,44 @@ void ScriptWater::render(const RenderContext& ctx) {
     }
 }
 
+int ScriptWater::finishRiver(std::unique_ptr<Lake> l) {
+    l->waves.seaLevel = 0.0f; // the path holds the heights
+    glm::vec3 lo = l->path.front(), hi = l->path.front();
+    for (const glm::vec3& p : l->path) {
+        lo = glm::min(lo, p);
+        hi = glm::max(hi, p);
+    }
+    l->centre = glm::vec2(lo.x + hi.x, lo.z + hi.z) * 0.5f;
+    l->size = std::max(hi.x - lo.x, hi.z - lo.z) + 2.0f * l->halfWidth;
+    shape(*l);
+    if (m_onWater) {
+        // The banks a little past the ribbon get wet too (and lose what grew there).
+        const std::vector<glm::vec3> bankPath = l->path;
+        const float reach = l->halfWidth + 2.5f;
+        m_onWater(glm::vec2(lo.x, lo.z) - glm::vec2(reach), glm::vec2(hi.x, hi.z) + glm::vec2(reach), l->bank,
+                  [bankPath, reach](const glm::vec2& xz, float& out) { return riverLevel(bankPath, reach, xz, out); });
+    }
+    buildRiver(*l);
+    const int id = l->id;
+    m_lakes.push_back(std::move(l));
+    return id;
+}
+
+int ScriptWater::addRiver(const std::vector<glm::vec3>& path, float width, float flow, const std::string& owner) {
+    if (m_lakes.size() >= kMaxLakes || path.size() < 2) return 0;
+    auto l = std::make_unique<Lake>();
+    l->id = m_nextId++;
+    l->owner = owner;
+    l->path = smoothRiver(path);
+    l->halfWidth = std::clamp(width, 0.5f, 200.0f) * 0.5f * 1.4f; // under the banks a little, as water.river's
+    l->wind = 1.0f;
+    l->choppiness = 0.2f;
+    l->flow = std::clamp(flow, 0.0f, 10.0f);
+    l->waveSpeed = kRiverWaveSpeed;
+    l->waves.speed = l->waveSpeed * m_flowSetting;
+    return finishRiver(std::move(l));
+}
+
 void ScriptWater::bind(ScriptVM& vm) {
     // The settings water.lake and water.set share.
     auto read = [](lua_State* L, int t, Lake& l) {
@@ -372,25 +410,7 @@ void ScriptWater::bind(ScriptVM& vm) {
         l->ripples = std::clamp(ScriptVM::fieldNumber(L, 1, "ripples", 1.0f), 0.0f, 4.0f);
         read(L, 1, *l);
         edge(L, 1, *l);
-        l->waves.seaLevel = 0.0f; // the path holds the heights
-        glm::vec3 lo = l->path.front(), hi = l->path.front();
-        for (const glm::vec3& p : l->path) {
-            lo = glm::min(lo, p);
-            hi = glm::max(hi, p);
-        }
-        l->centre = glm::vec2(lo.x + hi.x, lo.z + hi.z) * 0.5f;
-        l->size = std::max(hi.x - lo.x, hi.z - lo.z) + 2.0f * l->halfWidth;
-        shape(*l);
-        if (m_onWater) {
-            // The banks a little past the ribbon get wet too (and lose what grew there).
-            const std::vector<glm::vec3> bankPath = l->path;
-            const float reach = l->halfWidth + 2.5f;
-            m_onWater(glm::vec2(lo.x, lo.z) - glm::vec2(reach), glm::vec2(hi.x, hi.z) + glm::vec2(reach), l->bank,
-                      [bankPath, reach](const glm::vec2& xz, float& out) { return riverLevel(bankPath, reach, xz, out); });
-        }
-        buildRiver(*l);
-        lua_pushinteger(L, l->id);
-        m_lakes.push_back(std::move(l));
+        lua_pushinteger(L, finishRiver(std::move(l)));
         return 1;
     });
     // water.set(id, {level, wind, direction, choppiness}); a river's also {flow, waveSpeed}

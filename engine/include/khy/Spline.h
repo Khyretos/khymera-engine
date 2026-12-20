@@ -53,6 +53,10 @@ struct SplineLook {
     float pavement = 0.0f;
     float kerb = 0.12f;
     glm::vec3 pavementColour{ 0.55f, 0.55f, 0.53f };
+    // A retaining wall's height above the curve ("wall": the path's width is the wall's thickness), and a stream's bed: how
+    // far Level the ground digs under the points ("stream"; its water lies at the points' height plus lift).
+    float height = 2.0f;
+    float depth = 0.0f; // a stream bed's depth under the points (Dig the bed)
 };
 
 // A row of props along a path (G781 step 3: street lamps, fence posts, bollards): one copy of `asset` every `spacing`
@@ -79,7 +83,8 @@ struct SplinePlace {
 };
 
 // A preset look by name: "road" (dark asphalt), "street" (the road with a 2 m pavement and kerb each side), "path" (a
-// narrow dirt track) or "pavement" (light grey slabs). Any other name gives the road.
+// narrow dirt track), "pavement" (light grey slabs), "stream" (water along the path, its bed dug 0.8 m: no mesh, the
+// engine's flowing water) or "wall" (a stone retaining wall, 2 m above the curve). Any other name gives the road.
 SplineLook splineLookPreset(const std::string& name);
 
 // A path: points joined by cubic curves (Bezier, the handles from the points), open or closed into a loop.
@@ -91,6 +96,9 @@ struct Spline {
     std::vector<SplineProps> props;
     // The scene model the last Bake made of it (the editor's key, "editor#12"), "" when not baked: baking again swaps it.
     std::string baked;
+    // Words for scripts (G781 step 4): "ai_road", "patrol", "race" (spline.paths(tag), spline.path(name).tags). Kept in
+    // the order given, no repeats, no empty ones.
+    std::vector<std::string> tags;
 
     // How many curves join the points: one fewer than the points (open) or as many (closed, two or more points).
     size_t segments() const;
@@ -110,6 +118,11 @@ struct Spline {
     float length() const;
     // The widest point's width.
     float widest() const;
+    // True when it has this tag.
+    bool hasTag(const std::string& tag) const;
+    // True when the look makes water ("stream"), not a mesh; a wall when "wall".
+    bool isStream() const { return look.preset == "stream"; }
+    bool isWall() const { return look.preset == "wall"; } // a retaining wall (splineWallMesh)
     // The sample nearest `p` (all three axes): false when there is no curve. `spacing` sets how fine the search is.
     bool nearest(const glm::vec3& p, SplineSample& out, float spacing = 0.25f) const;
     // A new point on the curve at `t` of `segment` (the curve keeps its shape where the handles are smooth); returns its
@@ -159,6 +172,20 @@ struct SplineCrossing {
 // With look.pavement, a second mesh and material: the pavements, a kerb face where each meets the road. `crossings`: the
 // other roads it meets (SplineCrossing).
 ModelData splineRoadMesh(const Spline& spline, const GroundHeight& ground = {}, const std::vector<SplineCrossing>& crossings = {});
+
+// A retaining wall along a path ("wall" look): as thick as the path is wide, from under the ground (look.thickness below
+// the lower of the ground and the curve) up to look.height above the curve (above the ground with followGround), with a
+// top, both faces and closed ends; one mesh and material in world space, as splineRoadMesh's.
+ModelData splineWallMesh(const Spline& spline, const GroundHeight& ground = {});
+
+// A stream's water line ("stream" look): the curve about a metre apart at the points' heights plus look.lift (the water
+// surface), for the engine's flowing water (ScriptWater::addRiver). Empty with no curve.
+std::vector<glm::vec3> splineWaterLine(const Spline& spline);
+
+// Tags as typed in a field ("ai_road, patrol"): split at commas and spaces, empty and repeated ones left out.
+std::vector<std::string> splineTagsFromText(const std::string& text);
+// Back as text: "ai_road, patrol".
+std::string splineTagsText(const std::vector<std::string>& tags);
 
 // Where a row of props stands along a path: every `spacing` metres from `startAt` to the end, beside the road's edge (its
 // width there and its pavement) plus `offset`, on the ground when `ground` finds it. Facing along the path, turned by

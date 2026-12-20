@@ -66,6 +66,8 @@ struct PathsViewState {
     glm::vec2 grabFrom{ 0.0f }; // where the press was: a click with no move only picks (nothing shifts)
     bool grabMoved = false;
     std::string fieldBefore; // the same for a field dragged in the panel
+    std::string waterText;   // the stream paths as the scene's water was last made from them (G781 step 4)
+    int waterWait = 0;       // frames until they are compared again
     // KHY_EDITOR_PATHS_STEP (proof runs, docs/PATHS.md): one step every 60 frames.
     std::vector<std::string> steps;
     size_t stepNext = 0;
@@ -99,9 +101,15 @@ std::string pathFileName(const std::string& s) {
     return out.empty() ? std::string("path") : out;
 }
 
-const char* const kPathPresets[] = { "road", "street", "path", "pavement" };
+const char* const kPathPresets[] = { "road", "street", "path", "pavement", "stream", "wall" };
 constexpr int kPathPresetCount = int(sizeof kPathPresets / sizeof kPathPresets[0]);
 const char* const kPropSides[] = { "both", "left", "right" };
+
+// A wall is as thick as the path is wide: a road's 4 m becomes a wall's half metre when the kind changes to wall.
+void pathWallWidth(Spline& s) {
+    for (SplinePoint& pt : s.points)
+        if (pt.width > 1.5f) pt.width = 0.5f;
+}
 
 int pathPresetIndex(const std::string& name) {
     for (int i = 0; i < kPathPresetCount; ++i)
@@ -313,11 +321,15 @@ bool EditorModule::bakePathRoads(const std::vector<size_t>& which, std::string* 
     };
     if (!scripts || !models) return say("Not baked: this game has no scripts or models module to keep the road.", false);
     std::vector<size_t> todo;
-    for (const size_t i : which)
-        if (i < v.paths.size() && v.paths[i].spline.segments() > 0) todo.push_back(i);
-    if (todo.empty()) return say(which.size() == 1 && which[0] < v.paths.size() ? "Not baked: " + v.paths[which[0]].name + " needs two points or more."
-                                                                                 : std::string("Not baked: no path with two points or more."),
-                                 false);
+    for (const size_t i : which) // a stream is water, not a mesh: it follows its path by itself (pathsTick)
+        if (i < v.paths.size() && v.paths[i].spline.segments() > 0 && !v.paths[i].spline.isStream()) todo.push_back(i);
+    if (todo.empty()) {
+        if (which.size() == 1 && which[0] < v.paths.size() && v.paths[which[0]].spline.isStream())
+            return say(v.paths[which[0]].name + " is a stream: its water follows the path by itself (nothing to bake). Dig the bed to sink it in.", false);
+        return say(which.size() == 1 && which[0] < v.paths.size() ? "Not baked: " + v.paths[which[0]].name + " needs two points or more."
+                                                                  : std::string("Not baked: no path with two points or more."),
+                   false);
+    }
     const std::string before = pathsText(v);
     const std::filesystem::path game = scripts->projectFolder();
     // One road each: what it was (its earlier copy) and what it becomes.
@@ -334,7 +346,7 @@ bool EditorModule::bakePathRoads(const std::vector<size_t>& which, std::string* 
         Road r;
         r.path = i;
         r.asset = "paths/" + pathFileName(v.scene.empty() ? std::string("_world") : v.scene) + "_" + pathFileName(v.paths[i].name) + ".obj";
-        r.label = "Road " + v.paths[i].name;
+        r.label = (v.paths[i].spline.isWall() ? "Wall " : "Road ") + v.paths[i].name;
         const std::string oldKey = v.paths[i].spline.baked;
         const auto placed = scripts->placedOverrides().added.find(oldKey);
         r.hadCopy = !oldKey.empty() && placed != scripts->placedOverrides().added.end();
@@ -350,15 +362,15 @@ bool EditorModule::bakePathRoads(const std::vector<size_t>& which, std::string* 
         // The roads it meets: the narrower one gives way, of two as wide the later in the list.
         const float mine = v.paths[r.path].spline.widest();
         std::vector<SplineCrossing> crossings;
-        for (size_t j = 0; j < v.paths.size(); ++j) {
-            if (j == r.path || v.paths[j].spline.segments() == 0) continue;
+        for (size_t j = 0; j < v.paths.size(); ++j) { // walls and streams are not roads to give way to
+            if (j == r.path || v.paths[j].spline.segments() == 0 || v.paths[j].spline.isStream() || v.paths[j].spline.isWall()) continue;
             const float theirs = v.paths[j].spline.widest();
             crossings.push_back({ &v.paths[j].spline, theirs > mine || (theirs == mine && j < r.path) });
         }
         Spline spline = v.paths[r.path].spline;
         if (!spline.look.texture.empty() && std::filesystem::path(spline.look.texture).is_relative())
             spline.look.texture = (game / spline.look.texture).string(); // the writer copies it beside the mesh
-        r.model = splineRoadMesh(spline, ground, crossings);
+        r.model = spline.isWall() ? splineWallMesh(spline, ground) : splineRoadMesh(spline, ground, crossings);
     }
     std::string why;
     std::error_code ec;
@@ -561,18 +573,21 @@ bool EditorModule::levelGroundUnderPath(size_t index, std::string* message) {
     const NamedSpline& p = v.paths[index];
     terrainBegin(*st, 0.0f);
     Terrain& t = *st->terrain();
+    const bool stream = p.spline.isStream();
     for (const SplineSample& s : p.spline.sample(1.0f)) {
-        // Flat out to half the width and half a metre more (the brush is flat to 60% of its reach), then easing off.
-        const float reach = (s.width * 0.5f + 0.5f) / 0.6f;
-        const Terrain::Rect r = t.flatten(s.at, reach, s.at.y, 1.0f);
+        // Flat out to half the width and half a metre more (the brush is flat to 60% of its reach), then easing off. A
+        // stream's bed: dug its depth under the points, only as wide as the water, so the banks rise round it.
+        const float reach = stream ? s.width * 0.5f / 0.6f : (s.width * 0.5f + 0.5f) / 0.6f;
+        const Terrain::Rect r = t.flatten(s.at, reach, s.at.y - (stream ? p.spline.look.depth : 0.0f), 1.0f);
         if (r.empty()) continue;
         m_terrainRect.add(r);
         st->edited(r);
     }
     const bool any = !m_terrainRect.empty();
-    terrainEnd(*st, "Level the ground under " + p.name);
-    return any ? say("Levelled the ground under " + p.name + " to its points' heights (one undo step; Save keeps the terrain). Bake road again to lie on it.", true)
-               : say(p.name + " is not over the terrain: nothing levelled.", false);
+    terrainEnd(*st, (stream ? "Dig the bed of " : "Level the ground under ") + p.name);
+    if (!any) return say(p.name + " is not over the terrain: nothing " + (stream ? "dug." : "levelled."), false);
+    return stream ? say("Dug the bed of " + p.name + " under its points (one undo step; Save keeps the terrain): the water lies in it.", true)
+                  : say("Levelled the ground under " + p.name + " to its points' heights (one undo step; Save keeps the terrain). Bake road again to lie on it.", true);
 }
 
 // KHY_EDITOR_PATHS_STEP=show,new,add:<x> <y> <z>,width:<m>,loop,bake,level,save,pick:<n>: one every 60 frames once the game's scripts
@@ -636,10 +651,15 @@ void EditorModule::pathsStepRun(PathsViewState& v) {
         std::vector<size_t> all(v.paths.size());
         for (size_t i = 0; i < all.size(); ++i) all[i] = i;
         bakePathRoads(all, &msg);
-    } else if (s.rfind("look:", 0) == 0 && p) { // a preset by name: road, street, path, pavement
+    } else if (s.rfind("look:", 0) == 0 && p) { // a preset by name: road, street, path, pavement, stream, wall
         const std::string before = pathsText(v);
         p->spline.look = splineLookPreset(s.substr(5));
+        if (p->spline.isWall()) pathWallWidth(p->spline);
         pathsStep("Kind of " + p->name, before);
+    } else if (s.rfind("tags:", 0) == 0 && p) { // tags:ai_road patrol
+        const std::string before = pathsText(v);
+        p->spline.tags = splineTagsFromText(s.substr(5));
+        pathsStep("Tags of " + p->name, before);
     } else if (s.rfind("props:", 0) == 0 && p) { // props:<asset>[ <spacing>[ <side>]]: a row placed along the picked path
         char asset[256] = {}, side[16] = "both";
         float spacing = 12.0f;
@@ -663,7 +683,19 @@ void EditorModule::pathsStepRun(PathsViewState& v) {
 
 void EditorModule::pathsTick() {
     pathsSync();
-    pathsStepRun(pathsView());
+    PathsViewState& v = pathsView();
+    pathsStepRun(v);
+    // The streams' water follows their paths (drawn, undone, read with another scene), a few times a second and not
+    // while a point is being dragged.
+    if (v.unreadable || v.grab != PathGrab::None || ++v.waterWait < 15) return;
+    v.waterWait = 0;
+    std::vector<NamedSpline> streams;
+    for (const NamedSpline& p : v.paths)
+        if (p.spline.isStream()) streams.push_back(p);
+    const std::string text = splinesToJson(streams);
+    if (text == v.waterText) return;
+    v.waterText = text;
+    if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) scripts->setPathWater(streams);
 }
 
 void EditorModule::pathsPanel() {
@@ -806,8 +838,21 @@ void EditorModule::pathsPanel() {
     } else {
         gui::textDisabled("Click a point in the scene view to move it or change its width.");
     }
-    // The road it bakes into
-    if (ui::section(tb::Road, "Road", true, "What Bake road makes of the path: a mesh lying on the ground with its own collider, a model in the scene.")) {
+    // Tags for scripts: spline.paths("ai_road") lists the paths tagged so.
+    std::string tagsText = splineTagsText(s.tags);
+    ui::fieldLabel("Tags");
+    ui::fillNext();
+    if (gui::inputTextWithHint("##pathtags", "words for scripts: ai_road, patrol", tagsText, gui::InputTextFlags::EnterReturnsTrue)) {
+        s.tags = splineTagsFromText(tagsText);
+        changed = true;
+    }
+    ui::tip("Words scripts look paths up by (comma between them): spline.paths(\"ai_road\") gives the roads cars may drive, "
+            "spline.path(name).tags a path's own. Enter keeps them.");
+    // What it bakes into: a road, a wall, or a stream's water
+    const bool stream = s.isStream(), wall = s.isWall();
+    const char* sectionTitle = stream ? "Stream###pathlook" : wall ? "Wall###pathlook" : "Road###pathlook";
+    if (ui::section(stream ? tb::Ripple : wall ? tb::Wall : tb::Road, sectionTitle, true,
+                    "What the path makes: a road mesh lying on the ground, a retaining wall, or a stream's flowing water.")) {
         int preset = pathPresetIndex(s.look.preset);
         ui::fieldLabel("Kind");
         gui::setNextItemWidth(fs * 8.0f);
@@ -815,86 +860,99 @@ void EditorModule::pathsPanel() {
             const std::string texture = s.look.texture;
             s.look = splineLookPreset(kPathPresets[preset]);
             s.look.texture = texture;
+            if (s.isWall()) pathWallWidth(s);
             changed = true;
         }
         ui::tip("road: dark asphalt. street: the road with a pavement and kerb each side. path: a narrow dirt track. pavement: light slabs a "
-                "kerb's height up. Then change the colour or lay a picture.");
-        float colour[3] = { s.look.colour.x, s.look.colour.y, s.look.colour.z };
-        ui::fieldLabel("Colour");
-        if (gui::colorEdit3("##pathcolour", colour)) {
-            s.look.colour = glm::vec3(colour[0], colour[1], colour[2]);
-        }
-        if (gui::isItemActivated()) v.fieldBefore = before;
-        if (gui::isItemDeactivatedAfterEdit()) pathsStep("Colour of " + p->name, v.fieldBefore);
-        std::string texture = s.look.texture;
-        ui::fieldLabel("Picture");
-        ui::fillNext();
-        if (gui::inputTextWithHint("##pathtexture", "none: the colour (a .png in the game's folder)", texture, gui::InputTextFlags::EnterReturnsTrue)) {
-            s.look.texture = texture;
-            changed = true;
-        }
-        ui::tip("A picture laid along the road (u across, repeating along it), relative to the game's folder: textures/road.png.");
-        ui::fieldLabel("Repeat every");
-        gui::setNextItemWidth(fs * 8.0f);
-        gui::dragFloat("##pathuv", &s.look.uvMetres, 0.05f, 0.05f, 1000.0f, "%.2f m"); // its step when the drag lets go (below)
-        if (gui::isItemActivated()) v.fieldBefore = before;
-        if (gui::isItemDeactivatedAfterEdit()) pathsStep("Picture of " + p->name, v.fieldBefore);
-        ui::fieldLabel("Above the ground");
-        gui::setNextItemWidth(fs * 8.0f);
-        gui::dragFloat("##pathlift", &s.look.lift, 0.005f, -1.0f, 5.0f, "%.3f m"); // its step when the drag lets go (below)
-        if (gui::isItemActivated()) v.fieldBefore = before;
-        if (gui::isItemDeactivatedAfterEdit()) pathsStep("Lift of " + p->name, v.fieldBefore);
-        ui::fieldLabel("Edge depth");
-        gui::setNextItemWidth(fs * 8.0f);
-        gui::dragFloat("##paththick", &s.look.thickness, 0.01f, 0.0f, 10.0f, "%.2f m"); // its step when the drag lets go (below)
-        if (gui::isItemActivated()) v.fieldBefore = before;
-        if (gui::isItemDeactivatedAfterEdit()) pathsStep("Edges of " + p->name, v.fieldBefore);
-        // The pavement each side (street): its width, the kerb's height and its own colour.
-        ui::fieldLabel("Pavement each side");
-        gui::setNextItemWidth(fs * 8.0f);
-        gui::dragFloat("##pathpavement", &s.look.pavement, 0.05f, 0.0f, 20.0f, s.look.pavement > 0.0f ? "%.2f m" : "none"); // step on let go
-        if (gui::isItemActivated()) v.fieldBefore = before;
-        if (gui::isItemDeactivatedAfterEdit()) pathsStep("Pavement of " + p->name, v.fieldBefore);
-        ui::tip("A raised pavement along both sides of the road, this wide (0: none). Where another road joins, its pavement opens for it.");
-        if (s.look.pavement > 0.0f) {
-            ui::fieldLabel("Kerb height");
+                "kerb's height up. stream: flowing water along the path (Dig the bed sinks it in). wall: a stone retaining wall, as thick "
+                "as the path is wide.");
+        auto metres = [&](const char* label, const char* id, float* value, float speed, float lo, float hi, const char* format, const char* step,
+                          const char* tip) {
+            ui::fieldLabel(label);
             gui::setNextItemWidth(fs * 8.0f);
-            gui::dragFloat("##pathkerb", &s.look.kerb, 0.005f, 0.0f, 1.0f, "%.3f m"); // its step when the drag lets go (below)
+            gui::dragFloat(id, value, speed, lo, hi, format); // its step when the drag lets go (below)
             if (gui::isItemActivated()) v.fieldBefore = before;
-            if (gui::isItemDeactivatedAfterEdit()) pathsStep("Kerb of " + p->name, v.fieldBefore);
-            float pave[3] = { s.look.pavementColour.x, s.look.pavementColour.y, s.look.pavementColour.z };
-            ui::fieldLabel("Pavement colour");
-            if (gui::colorEdit3("##pathpavecolour", pave)) s.look.pavementColour = glm::vec3(pave[0], pave[1], pave[2]);
+            if (gui::isItemDeactivatedAfterEdit()) pathsStep(std::string(step) + " of " + p->name, v.fieldBefore);
+            ui::tip(tip);
+        };
+        if (stream) {
+            metres("Water below the points", "##pathwater", &s.look.lift, 0.01f, -5.0f, 2.0f, "%.2f m", "Water level",
+                   "The water's surface against the points' heights (negative: lower). Its width is the path's width.");
+            metres("Bed depth", "##pathdepth", &s.look.depth, 0.01f, 0.0f, 20.0f, "%.2f m", "Bed",
+                   "How deep Dig the bed digs the land under the points.");
+            gui::textDisabled("The water follows the path as you draw; Save keeps it with the scene.");
+            gui::beginDisabled(!scriptTerrain());
+            if (ui::button(tb::Shovel, "Dig the bed##pathdig", "A terrain edit: the land under the stream dug its bed depth below the points, "
+                                                              "as wide as the water, so banks rise round it (one undo step; Save keeps the terrain)."))
+                levelGroundUnderPath(size_t(v.picked));
+            gui::endDisabled();
+        } else {
+            float colour[3] = { s.look.colour.x, s.look.colour.y, s.look.colour.z };
+            ui::fieldLabel("Colour");
+            if (gui::colorEdit3("##pathcolour", colour)) s.look.colour = glm::vec3(colour[0], colour[1], colour[2]);
             if (gui::isItemActivated()) v.fieldBefore = before;
-            if (gui::isItemDeactivatedAfterEdit()) pathsStep("Pavement colour of " + p->name, v.fieldBefore);
+            if (gui::isItemDeactivatedAfterEdit()) pathsStep("Colour of " + p->name, v.fieldBefore);
+            std::string texture = s.look.texture;
+            ui::fieldLabel("Picture");
+            ui::fillNext();
+            if (gui::inputTextWithHint("##pathtexture", "none: the colour (a .png in the game's folder)", texture, gui::InputTextFlags::EnterReturnsTrue)) {
+                s.look.texture = texture;
+                changed = true;
+            }
+            ui::tip("A picture laid along it (repeating along it), relative to the game's folder: textures/road.png.");
+            metres("Repeat every", "##pathuv", &s.look.uvMetres, 0.05f, 0.05f, 1000.0f, "%.2f m", "Picture", "The picture repeats every this many metres.");
+            if (wall) {
+                metres("Height", "##pathheight", &s.look.height, 0.02f, 0.05f, 100.0f, "%.2f m", "Height",
+                       "How far the wall's top stands above the curve (above the ground with Lie on the ground). Its thickness is the path's width.");
+                metres("Footing", "##paththick", &s.look.thickness, 0.01f, 0.0f, 10.0f, "%.2f m", "Footing",
+                       "How far the wall reaches under the ground, so it meets sloping land with no gap.");
+            } else {
+                metres("Above the ground", "##pathlift", &s.look.lift, 0.005f, -1.0f, 5.0f, "%.3f m", "Lift", "No flicker with the ground under it.");
+                metres("Edge depth", "##paththick", &s.look.thickness, 0.01f, 0.0f, 10.0f, "%.2f m", "Edges",
+                       "Its sides reach down this far, so it meets sloping ground with no gap.");
+                // The pavement each side (street): its width, the kerb's height and its own colour.
+                metres("Pavement each side", "##pathpavement", &s.look.pavement, 0.05f, 0.0f, 20.0f, s.look.pavement > 0.0f ? "%.2f m" : "none",
+                       "Pavement", "A raised pavement along both sides of the road, this wide (0: none). Where another road joins, its pavement opens for it.");
+                if (s.look.pavement > 0.0f) {
+                    metres("Kerb height", "##pathkerb", &s.look.kerb, 0.005f, 0.0f, 1.0f, "%.3f m", "Kerb", "The pavement's top above the road.");
+                    float pave[3] = { s.look.pavementColour.x, s.look.pavementColour.y, s.look.pavementColour.z };
+                    ui::fieldLabel("Pavement colour");
+                    if (gui::colorEdit3("##pathpavecolour", pave)) s.look.pavementColour = glm::vec3(pave[0], pave[1], pave[2]);
+                    if (gui::isItemActivated()) v.fieldBefore = before;
+                    if (gui::isItemDeactivatedAfterEdit()) pathsStep("Pavement colour of " + p->name, v.fieldBefore);
+                }
+            }
+            bool follow = s.look.followGround;
+            if (gui::checkbox("Lie on the ground##pathfollow", &follow)) {
+                s.look.followGround = follow;
+                changed = true;
+            }
+            ui::tip(wall ? "On: the wall's top follows the ground under it. Off: the top follows the curve between the points (a level wall)."
+                         : "On: every bit of the road lies on what stands still under it (the land, a floor). Off: on the straight curve between the points.");
+            if (ui::button(wall ? tb::Wall : tb::Road, wall ? "Bake wall###pathbake" : "Bake road###pathbake",
+                           "Makes it: a mesh in paths/ with an exact collider, placed in the scene (baking again swaps it). Save (Ctrl+S) keeps it."))
+                bakePathRoad(size_t(v.picked));
+            ui::sameLineIfFits(fs * 11.0f);
+            gui::beginDisabled(v.paths.size() < 2);
+            if (ui::button(tb::Road, "Bake all roads##pathbakeall", "Every path's road and wall at once. Where two roads meet or cross, the narrower "
+                                                                    "one gives way: it stops at the wider road's edge and lies a little lower, "
+                                                                    "so nothing overlaps or flickers; the wider road's pavement opens for it.")) {
+                std::vector<size_t> all(v.paths.size());
+                for (size_t i = 0; i < all.size(); ++i) all[i] = i;
+                bakePathRoads(all);
+            }
+            gui::endDisabled();
+            if (!wall) {
+                ui::sameLineIfFits(fs * 12.0f);
+                gui::beginDisabled(!scriptTerrain());
+                if (ui::button(tb::Bulldozer, "Level the ground##pathlevel", "A terrain edit: the land under the path is made flat across, at its "
+                                                                             "points' heights (one undo step; Save keeps the terrain). Then Bake road again."))
+                    levelGroundUnderPath(size_t(v.picked));
+                gui::endDisabled();
+            }
+            if (!s.baked.empty()) gui::textDisabled("Baked: it is %s in the scene.", s.baked.c_str());
+            if (!wall && v.paths.size() > 1) gui::textDisabled("Roads that meet: Bake all roads joins them cleanly.");
         }
-        bool follow = s.look.followGround;
-        if (gui::checkbox("Lie on the ground##pathfollow", &follow)) {
-            s.look.followGround = follow;
-            changed = true;
-        }
-        ui::tip("On: every bit of the road lies on what stands still under it (the land, a floor). Off: on the straight curve between the points.");
-        if (ui::button(tb::Road, "Bake road##pathbake", "Makes the road: a mesh in paths/ with an exact collider, placed in the scene (baking again swaps it). "
-                                                     "Walk and drive on it; Save (Ctrl+S) keeps it."))
-            bakePathRoad(size_t(v.picked));
-        ui::sameLineIfFits(fs * 11.0f);
-        gui::beginDisabled(v.paths.size() < 2);
-        if (ui::button(tb::Road, "Bake all roads##pathbakeall", "Every path's road at once. Where two roads meet or cross, the narrower one "
-                                                                "gives way: it stops at the wider road's edge and lies a little lower, "
-                                                                "so nothing overlaps or flickers; the wider road's pavement opens for it.")) {
-            std::vector<size_t> all(v.paths.size());
-            for (size_t i = 0; i < all.size(); ++i) all[i] = i;
-            bakePathRoads(all);
-        }
-        gui::endDisabled();
-        ui::sameLineIfFits(fs * 12.0f);
-        gui::beginDisabled(!scriptTerrain());
-        if (ui::button(tb::Bulldozer, "Level the ground##pathlevel", "A terrain edit: the land under the path is made flat across, at its points' "
-                                                                     "heights (one undo step; Save keeps the terrain). Then Bake road again."))
-            levelGroundUnderPath(size_t(v.picked));
-        gui::endDisabled();
-        if (!s.baked.empty()) gui::textDisabled("Baked: its road is %s in the scene.", s.baked.c_str());
-        if (v.paths.size() > 1) gui::textDisabled("Roads that meet: Bake all roads joins them cleanly.");
         ui::endSection();
     }
     // Props along it: rows of any model from Assets (lamps, fence posts, bollards), placed as ordinary scene models.

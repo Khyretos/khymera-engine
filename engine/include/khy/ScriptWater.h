@@ -89,6 +89,10 @@ public:
     float flowSetting() const { return m_flowSetting; } // (see setFlowSetting)
     void render(const RenderContext& ctx);               // draws every lake and river
     void release(const std::string& source);             // takes away the water that script made
+    // A river from C++ as water.river makes one (G781 step 4: the editor's stream paths): `path` at the water's height
+    // (smoothed here), `width` of the water in metres, `flow` m/s; `owner` is what release() takes it away by. Returns
+    // its id, 0 when there are already kMaxLakes or the path has fewer than two points.
+    int addRiver(const std::vector<glm::vec3>& path, float width, float flow, const std::string& owner);
     void clear();                                        // takes away all of it
 
     // The water's surface at (x, z) now, if a lake or river covers it, or the sea (everywhere else).
@@ -141,6 +145,7 @@ private:
     // A river's drawn surface, made again (its velocities baked in) with flow x the setting.
     void buildRiver(Lake& l);
     void shape(Lake& l); // waves from wind, direction and choppiness
+    int finishRiver(std::unique_ptr<Lake> l); // a river's box, waves, wet banks and drawn surface, then kept: its id
 
     Application* m_app;
     Level m_ground;

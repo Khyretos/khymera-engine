@@ -21,12 +21,14 @@ function spline.length(points, opts) end
 --- scene has no path of that name.
 ---@param name string The path's name in the Paths panel
 ---@param spacing? number Metres between samples, 0.01 to 1000 (default 1)
----@return table|nil path {name, closed = boolean, length = metres, points = {Vec}, widths = {number}, line = {Vec}, along = {Vec}, distances = {number}}
+---@return table|nil path {name, closed = boolean, tags = {string}, kind = road|street|path|pavement|stream|wall, length = metres, points = {Vec}, widths = {number}, line = {Vec}, along = {Vec}, distances = {number}}
 function spline.path(name, spacing) end
 
---- In the order the Paths panel lists them. An empty list when the scene has none.
+--- In the order the Paths panel lists them. An empty list when the scene has none. With a tag, only the paths given
+--- that tag in the Paths panel (Tags field), e.g. spline.paths("ai_road") for the roads cars may drive.
+---@param tag? string Only paths with this tag
 ---@return table names Path names
-function spline.paths() end
+function spline.paths(tag) end
 
 --- The curve passes through every point. Open, its ends run straight on and the last point is the last Vec; closed, it
 --- comes back round to the first point (which is not repeated). At least four Vecs between two points.

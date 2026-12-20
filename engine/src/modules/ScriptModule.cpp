@@ -3241,6 +3241,8 @@ void ScriptModule::update(const UpdateContext& ctx) {
         if (!first.empty()) {
             std::string why;
             if (!openScene(first, &why)) log::get(name())->error("scene {} not opened: {}", first, why);
+        } else {
+            loadPathWater(); // the game's own world's streams (a scene's come with openScene)
         }
     }
     runSceneSwitch(); // scene.switch asked last frame

@@ -31,6 +31,21 @@ SplineLook splineLookPreset(const std::string& name) {
         l.preset = "street";
         l.pavement = 2.0f;
         l.kerb = 0.12f;
+    } else if (name == "stream") { // water along the path: its bed dug under the points, the water a little below them
+        l.preset = "stream";
+        l.colour = glm::vec3(0.16f, 0.27f, 0.30f);
+        l.lift = -0.25f;
+        l.depth = 0.8f;
+        l.thickness = 0.0f;
+        l.followGround = false;
+    } else if (name == "wall") { // a stone retaining wall, 2 m above the curve, its footing 0.4 m under the ground
+        l.preset = "wall";
+        l.colour = glm::vec3(0.46f, 0.44f, 0.40f);
+        l.thickness = 0.4f;
+        l.lift = 0.0f;
+        l.height = 2.0f;
+        l.uvMetres = 2.0f;
+        l.followGround = false;
     } else if (name == "pavement") { // light grey slabs, a kerb's height up
         l.preset = "pavement";
         l.colour = glm::vec3(0.55f, 0.55f, 0.53f);
@@ -157,6 +172,29 @@ std::vector<SplineSample> Spline::sample(float spacing) const {
     return out;
 }
 
+bool Spline::hasTag(const std::string& tag) const { return std::find(tags.begin(), tags.end(), tag) != tags.end(); }
+
+std::vector<std::string> splineTagsFromText(const std::string& text) {
+    std::vector<std::string> out;
+    std::string word;
+    auto flush = [&] {
+        if (!word.empty() && std::find(out.begin(), out.end(), word) == out.end()) out.push_back(word);
+        word.clear();
+    };
+    for (const char c : text) {
+        if (c == ',' || c == ' ' || c == '\t' || c == ';') flush();
+        else word += c;
+    }
+    flush();
+    return out;
+}
+
+std::string splineTagsText(const std::vector<std::string>& tags) {
+    std::string out;
+    for (const std::string& t : tags) out += (out.empty() ? "" : ", ") + t;
+    return out;
+}
+
 float Spline::widest() const {
     float w = 0.0f;
     for (const SplinePoint& p : points) w = std::max(w, p.width);
@@ -247,7 +285,10 @@ nlohmann::ordered_json splineToOrderedJson(const Spline& s, const std::string* n
         look["kerb"] = s.look.kerb;
         look["pavementColour"] = splineVec(s.look.pavementColour);
     }
+    if (s.look.preset == "wall" || s.look.height != splineLookPreset(s.look.preset).height) look["height"] = s.look.height;
+    if (s.look.depth != splineLookPreset(s.look.preset).depth) look["depth"] = s.look.depth;
     j["look"] = look;
+    if (!s.tags.empty()) j["tags"] = s.tags;
     nlohmann::ordered_json pts = nlohmann::ordered_json::array();
     for (const SplinePoint& p : s.points) {
         nlohmann::ordered_json one = nlohmann::ordered_json::object();
@@ -299,6 +340,16 @@ bool splineRead(const nlohmann::json& j, Spline& out, std::string* why) {
         s.look.kerb = std::clamp(l->value("kerb", s.look.kerb), 0.0f, 2.0f);
         if (l->contains("pavementColour") && !splineReadVec((*l)["pavementColour"], s.look.pavementColour))
             return fail("look.pavementColour is not [r, g, b]");
+        s.look.height = std::clamp(l->value("height", s.look.height), 0.05f, 100.0f);
+        s.look.depth = std::clamp(l->value("depth", s.look.depth), 0.0f, 50.0f);
+    }
+    if (const auto tags = j.find("tags"); tags != j.end()) {
+        if (!tags->is_array()) return fail("\"tags\" is not a list of words");
+        for (const auto& t : *tags) {
+            if (!t.is_string()) return fail("a tag is not a word");
+            const std::string word = t.get<std::string>();
+            if (!word.empty() && std::find(s.tags.begin(), s.tags.end(), word) == s.tags.end()) s.tags.push_back(word);
+        }
     }
     const auto pts = j.find("points");
     if (pts == j.end() || !pts->is_array()) return fail("a path has no \"points\" list");
@@ -607,6 +658,94 @@ ModelData splineRoadMesh(const Spline& spline, const GroundHeight& ground, const
         model.meshes.push_back(std::move(walk));
     }
     return model;
+}
+
+ModelData splineWallMesh(const Spline& spline, const GroundHeight& ground) {
+    ModelData model;
+    if (spline.segments() == 0) return model;
+    const SplineLook& look = spline.look;
+    const std::vector<SplineSample> samples = spline.sample(1.0f);
+    const size_t n = samples.size();
+    if (n < 2) return model;
+    ModelMesh mesh;
+    mesh.name = "wall";
+    mesh.material = 0;
+    std::vector<glm::vec3> across(n), top(n), bottom(n);
+    glm::vec3 last(1.0f, 0.0f, 0.0f);
+    for (size_t k = 0; k < n; ++k) {
+        const glm::vec3 a = samples[k].along;
+        glm::vec3 side(a.z, 0.0f, -a.x);
+        if (glm::length(side) > 1e-4f) last = glm::normalize(side);
+        across[k] = last;
+        float y = samples[k].at.y, groundY = y;
+        const bool onGround = ground && ground(samples[k].at.x, samples[k].at.z, groundY);
+        const float base = onGround && look.followGround ? groundY : y;
+        top[k] = glm::vec3(samples[k].at.x, base + look.lift + look.height, samples[k].at.z);
+        bottom[k] = glm::vec3(samples[k].at.x, std::min(onGround ? groundY : y, y) - std::max(look.thickness, 0.0f), samples[k].at.z);
+    }
+    if (spline.closed) {
+        top[n - 1] = top[0];
+        bottom[n - 1] = bottom[0];
+        across[n - 1] = across[0];
+    }
+    const float uvM = std::max(look.uvMetres, 0.05f);
+    auto vertex = [&](const glm::vec3& p, const glm::vec3& normal, const glm::vec2& uv) {
+        ModelVertex v;
+        v.position = p;
+        v.normal = normal;
+        v.uv = uv;
+        mesh.vertices.push_back(v);
+        return uint32_t(mesh.vertices.size() - 1);
+    };
+    // Each face its own vertices (hard edges): the top, then each side face, then the two ends.
+    for (const float side : { 0.0f, -1.0f, 1.0f }) {
+        std::vector<uint32_t> a(n), b(n);
+        for (size_t k = 0; k < n; ++k) {
+            const float half = samples[k].width * 0.5f, v = samples[k].distance / uvM;
+            const glm::vec3 l = across[k] * -half, r = across[k] * half;
+            if (side == 0.0f) { // the top: left to right at the top
+                a[k] = vertex(top[k] + l, glm::vec3(0.0f, 1.0f, 0.0f), glm::vec2(0.0f, v));
+                b[k] = vertex(top[k] + r, glm::vec3(0.0f, 1.0f, 0.0f), glm::vec2(samples[k].width / uvM, v));
+            } else { // a face: bottom to top on that side
+                const glm::vec3 off = side < 0.0f ? l : r, normal = across[k] * side;
+                a[k] = vertex(bottom[k] + off, normal, glm::vec2(v, 0.0f));
+                b[k] = vertex(top[k] + off, normal, glm::vec2(v, (top[k].y - bottom[k].y) / uvM));
+            }
+        }
+        for (size_t k = 0; k + 1 < n; ++k) {
+            const glm::vec3 facing = side == 0.0f ? glm::vec3(0.0f, 1.0f, 0.0f) : across[k] * side;
+            roadQuadFacing(mesh, a[k], b[k], b[k + 1], a[k + 1], facing);
+        }
+    }
+    if (!spline.closed) // the two ends, closed
+        for (const size_t k : { size_t(0), n - 1 }) {
+            const glm::vec3 out = samples[k].along * (k == 0 ? -1.0f : 1.0f);
+            const glm::vec3 half = across[k] * (samples[k].width * 0.5f);
+            const uint32_t a = vertex(bottom[k] - half, out, glm::vec2(0.0f, 0.0f)), b = vertex(bottom[k] + half, out, glm::vec2(1.0f, 0.0f)),
+                           c = vertex(top[k] + half, out, glm::vec2(1.0f, 1.0f)), d = vertex(top[k] - half, out, glm::vec2(0.0f, 1.0f));
+            roadQuadFacing(mesh, a, b, c, d, out);
+        }
+    ModelMaterial mat;
+    mat.name = "wall";
+    mat.baseColor = look.colour;
+    mat.roughness = 0.95f;
+    mat.albedoTexture = look.texture;
+    model.materials.push_back(mat);
+    glm::vec3 lo = mesh.vertices.front().position, hi = lo;
+    for (const ModelVertex& v : mesh.vertices) {
+        lo = glm::min(lo, v.position);
+        hi = glm::max(hi, v.position);
+    }
+    model.boundsMin = lo;
+    model.boundsMax = hi;
+    model.meshes.push_back(std::move(mesh));
+    return model;
+}
+
+std::vector<glm::vec3> splineWaterLine(const Spline& spline) {
+    std::vector<glm::vec3> out;
+    for (const SplineSample& one : spline.sample(1.0f)) out.push_back(one.at + glm::vec3(0.0f, spline.look.lift, 0.0f));
+    return out;
 }
 
 std::vector<SplinePlace> splinePropPlaces(const Spline& spline, const SplineProps& props, const GroundHeight& ground) {

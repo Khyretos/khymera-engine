@@ -92,17 +92,21 @@ void bindSplineLua(ScriptVM& vm, std::function<std::filesystem::path()> pathsFil
         lua_pushnumber(L, lua_Number(len));
         return 1;
     });
-    // spline.paths() -> {"Main street", ...}: the paths the editor drew in the open scene.
+    // spline.paths([tag]) -> {"Main street", ...}: the paths the editor drew in the open scene (with a tag: only those
+    // tagged so, e.g. "ai_road").
     vm.registerFunction("spline", "paths", [pathsFile](lua_State* L) {
         const std::vector<NamedSpline> paths = splineScenePaths(L, pathsFile, "spline.paths");
+        const std::string tag = luaL_optstring(L, 1, "");
         lua_createtable(L, int(paths.size()), 0);
-        for (size_t i = 0; i < paths.size(); ++i) {
-            lua_pushstring(L, paths[i].name.c_str());
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+        lua_Integer n = 0;
+        for (const NamedSpline& p : paths) {
+            if (!tag.empty() && !p.spline.hasTag(tag)) continue;
+            lua_pushstring(L, p.name.c_str());
+            lua_rawseti(L, -2, ++n);
         }
         return 1;
     });
-    // spline.path(name [, spacing]) -> {name, closed, length, points, widths, line, along, distances} or nil: a path the
+    // spline.path(name [, spacing]) -> {name, closed, tags, kind, length, points, widths, line, along, distances} or nil: a path the
     // editor drew, its own points and the curve sampled about spacing (1 m) apart.
     vm.registerFunction("spline", "path", [pathsFile](lua_State* L) {
         const char* what = "spline.path";
@@ -117,11 +121,19 @@ void bindSplineLua(ScriptVM& vm, std::function<std::filesystem::path()> pathsFil
         }
         const Spline& s = it->spline;
         const std::vector<SplineSample> samples = s.sample(spacing);
-        lua_createtable(L, 0, 8);
+        lua_createtable(L, 0, 10);
         lua_pushstring(L, it->name.c_str());
         lua_setfield(L, -2, "name");
         lua_pushboolean(L, s.closed);
         lua_setfield(L, -2, "closed");
+        lua_createtable(L, int(s.tags.size()), 0);
+        for (size_t i = 0; i < s.tags.size(); ++i) {
+            lua_pushstring(L, s.tags[i].c_str());
+            lua_rawseti(L, -2, lua_Integer(i + 1));
+        }
+        lua_setfield(L, -2, "tags");
+        lua_pushstring(L, s.look.preset.c_str());
+        lua_setfield(L, -2, "kind");
         splineSetNumber(L, "length", samples.empty() ? 0.0 : double(samples.back().distance));
         std::vector<glm::vec3> pts, line, along;
         for (const SplinePoint& p : s.points) pts.push_back(p.at);

@@ -43983,12 +43983,12 @@
       {
        "name": "path",
        "type": "table|nil",
-       "doc": "{name, closed = boolean, length = metres, points = {Vec}, widths = {number}, line = {Vec}, along = {Vec}, distances = {number}}"
+       "doc": "{name, closed = boolean, tags = {string}, kind = road|street|path|pavement|stream|wall, length = metres, points = {Vec}, widths = {number}, line = {Vec}, along = {Vec}, distances = {number}}"
       }
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptSpline.cpp:107"
+      "engine/src/ScriptSpline.cpp:111"
      ],
      "stability": "stable",
      "errors": [
@@ -44000,10 +44000,17 @@
      "id": "lua:spline.paths",
      "name": "paths",
      "qualified": "spline.paths",
-     "signature": "spline.paths() -> names",
-     "tip": "The names of the paths the editor drew in the open scene.",
-     "doc": "In the order the Paths panel lists them. An empty list when the scene has none.",
-     "params": [],
+     "signature": "spline.paths(tag?) -> names",
+     "tip": "The names of the paths the editor drew in the open scene, or only those with a tag.",
+     "doc": "In the order the Paths panel lists them. An empty list when the scene has none. With a tag, only the paths given\nthat tag in the Paths panel (Tags field), e.g. spline.paths(\"ai_road\") for the roads cars may drive.\n",
+     "params": [
+      {
+       "name": "tag",
+       "type": "string",
+       "optional": true,
+       "doc": "Only paths with this tag"
+      }
+     ],
      "returns": [
       {
        "name": "names",
@@ -44013,7 +44020,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptSpline.cpp:96"
+      "engine/src/ScriptSpline.cpp:97"
      ],
      "stability": "stable",
      "errors": [
@@ -55156,7 +55163,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:426"
+      "engine/src/ScriptWater.cpp:446"
      ],
      "stability": "stable",
      "example": "if (water.depth(player_pos) or -1) > 1.2 then swimming = true end",
@@ -55195,7 +55202,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:418"
+      "engine/src/ScriptWater.cpp:438"
      ],
      "stability": "stable"
     },
@@ -55294,7 +55301,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:267"
+      "engine/src/ScriptWater.cpp:305"
      ],
      "stability": "stable",
      "example": "local pond = water.lake{x = 10, z = -5, size = 30, level = 0.4, wind = 1}",
@@ -55345,7 +55352,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:436"
+      "engine/src/ScriptWater.cpp:456"
      ],
      "stability": "stable"
     },
@@ -55366,7 +55373,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:412"
+      "engine/src/ScriptWater.cpp:432"
      ],
      "stability": "stable",
      "examples": [
@@ -55479,7 +55486,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:346"
+      "engine/src/ScriptWater.cpp:384"
      ],
      "stability": "stable",
      "example": "local path = terrain.river{source = Vec(-60, 30, 0), width = 8}\nwater.river{path = path, width = 8, flow = 1.2}\n",
@@ -55569,7 +55576,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:315"
+      "engine/src/ScriptWater.cpp:353"
      ],
      "stability": "stable",
      "example": "local sea = water.sea{level = -3, wind = 7, direction = 40, choppiness = 0.5, bank = 1.5}",
@@ -55651,7 +55658,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:397"
+      "engine/src/ScriptWater.cpp:417"
      ],
      "stability": "stable",
      "errors": [

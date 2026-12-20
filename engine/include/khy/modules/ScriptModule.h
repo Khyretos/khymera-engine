@@ -99,6 +99,7 @@ class ScriptClock;
 class ScriptTerrain;
 class ScriptVoxels;
 class ScriptWater;
+struct NamedSpline; // khy/Spline.h: a path the editor drew (setPathWater)
 class ScriptSight;
 class ScriptSurf;
 struct SurfSpray;
@@ -492,6 +493,12 @@ public:
     ModelModule::InstanceId addEditorModel(const std::string& key, const std::string& asset, const PlacedOverride& at, std::string* why = nullptr,
                                            ModelModule::ModelId loaded = 0, ModelModule::InstanceId wanted = 0);
     void removeEditorModel(const std::string& key); // the instance and everything saved for it (its UUID is kept for an undo)
+    // The scene's streams (G781 step 4, khy/Spline.h "stream" paths) as flowing water owned by kPathWaterOwner: the old
+    // ones go, one river per stream path; returns how many. The editor calls it when a stream changes; loadPathWater
+    // reads the open scene's paths file (scenes opening and closing, the start).
+    size_t setPathWater(const std::vector<NamedSpline>& paths);
+    void loadPathWater(); // setPathWater with the open scene's paths file (paths/<scene>.paths.json)
+    static constexpr const char* kPathWaterOwner = "scene paths"; // what the streams' water is released by
     std::string newEditorKey() const;                // "editor#N", never used in this run (a removed one may come back by undo)
     // True for a key the editor made ("editor#N"), not a script.
     bool isEditorKey(const std::string& key) const { return key.rfind("editor#", 0) == 0; }

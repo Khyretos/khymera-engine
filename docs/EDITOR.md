@@ -2586,7 +2586,8 @@ Drag a point, its two curve handles (cyan) or its width knob (yellow); Del delet
 undo step. **Bake road** makes a solid road model in the scene (`paths/<scene>_<path>.obj`, an exact collider), and
 **Level the ground** flattens the terrain under it (a terrain edit). Kind **street** adds a pavement and kerb each side;
 **Bake all roads** joins roads that meet (the narrower gives way, no overlap); **Along it** places rows of any Assets
-model (lamps, fences) along the path as ordinary scene models. The paths are kept beside the scene
+model (lamps, fences) along the path as ordinary scene models. Kind **stream** is flowing water along the path (**Dig
+the bed** sinks it in), kind **wall** bakes a retaining wall; **Tags** mark paths for scripts (`spline.paths("ai_road")`). The paths are kept beside the scene
 (`paths/<scene>.paths.json`) and Save writes them with it; scripts read them with `spline.path`. See docs/PATHS.md.
 
 ## The Terrain panel (task 63)

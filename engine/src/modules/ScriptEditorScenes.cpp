@@ -15,6 +15,8 @@
 #include "khy/ProjectHistory.h"
 #include "khy/ScriptTerrain.h"
 #include "khy/ScriptVM.h"
+#include "khy/ScriptWater.h"
+#include "khy/Spline.h"
 #if KHY_ENABLE_JOLT
 #include "khy/modules/RigidBodyModule.h"
 #endif
@@ -114,6 +116,31 @@ void ScriptModule::takeEditorKeyed(EditorOverrides& from, EditorOverrides& to, b
     }
 }
 
+// ---------------------------------------------------------------- G781 step 4: the scene's streams
+
+size_t ScriptModule::setPathWater(const std::vector<NamedSpline>& paths) {
+    if (!m_water) return 0;
+    m_water->release(kPathWaterOwner);
+    size_t made = 0;
+    for (const NamedSpline& p : paths) {
+        if (!p.spline.isStream() || p.spline.segments() == 0) continue;
+        const std::vector<glm::vec3> line = splineWaterLine(p.spline);
+        if (m_water->addRiver(line, std::max(p.spline.widest(), 0.5f), ScriptWater::kRiverFlow, kPathWaterOwner)) ++made;
+        else log::get("Scripts")->warn("stream {}: no water (at most {} lakes and rivers)", p.name, ScriptWater::kMaxLakes);
+    }
+    return made;
+}
+
+void ScriptModule::loadPathWater() {
+    std::vector<NamedSpline> paths;
+    std::string why;
+    if (!loadScenePaths(scenePathsFile(projectFolder(), m_placed.scene), paths, &why)) {
+        log::get("Scripts")->warn("the scene's streams not made: {}", why);
+        return;
+    }
+    if (const size_t made = setPathWater(paths)) log::get("Scripts")->info("{} stream(s) of the scene's paths filled with water", made);
+}
+
 bool ScriptModule::closeScene(std::string* why) {
     (void)why;
     if (m_placed.scene.empty()) return true;
@@ -138,6 +165,7 @@ bool ScriptModule::closeScene(std::string* why) {
         else log::get("Scripts")->warn("the game's own world: {} ({}) not placed: {}", key, asset, addWhy);
     }
     m_editorKeysNoScene = true;
+    loadPathWater();
     log::get("Scripts")->info("scene {} closed: back in the game's own world, {} thing(s) placed with no scene open", was, placed);
     return true;
 }
@@ -213,6 +241,7 @@ bool ScriptModule::openScene(const std::string& name, std::string* why) {
     }
     log::get("Scripts")->info("scene {} opened: {} thing(s){}", name, sf.objects.size() - missing,
                             missing ? ", " + std::to_string(missing) + " not placed (assets not installed)" : std::string());
+    loadPathWater();
     sceneOpened(sf);
     return true;
 }
