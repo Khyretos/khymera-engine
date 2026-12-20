@@ -18,7 +18,7 @@ local t0, step, logged, waitFrom = nil, 0, -1, nil
 local inHand = nil -- G800: the item key in p1's hand last frame
 -- G798 hand check: the phone's touch buttons (Versus.cpp touch.buttons) and the look side's turn
 local HAND_BUTTONS = { "jump", "cb_slap", "interact", "crouch", "cb_drop", "cb_stow", "cb_detonate" }
-local lookYaw, lookAt = nil, 0
+local lookYaw, lookAt, pressedAt = nil, 0, -10
 hook.Add("Think", "zz.phonehud", function()
   local cb = shared.cb
   local me = cb and cb.people and cb.people.p1
@@ -63,7 +63,7 @@ hook.Add("Think", "zz.phonehud", function()
   -- swipe on the look side logs how far the view turned (each 0.5 s with a turn of 5 degrees or more)
   if step == #TAPS + 2 and t <= 72 then
     for _, a in ipairs(HAND_BUTTONS) do
-      if input.pressed and input.pressed(a) then say("hand check: button %s pressed at %.1f s", a, t) end
+      if input.pressed and input.pressed(a) then say("hand check: button %s pressed at %.1f s", a, t); pressedAt = t end
     end
     local f = camera and camera.forward and camera.forward()
     if f then
@@ -71,7 +71,8 @@ hook.Add("Think", "zz.phonehud", function()
       lookYaw = lookYaw or yaw
       if t > lookAt + 0.5 then
         local turn = (yaw - lookYaw + 540) % 360 - 180
-        if math.abs(turn) >= 5 then say("hand check: swipe turned the view %.0f deg at %.1f s", turn, t) end
+        -- (phone10 e948589f5: the slap turns you itself: a turn within 1 s of a button is the button's, not a swipe)
+        if math.abs(turn) >= 5 and t > pressedAt + 1 then say("hand check: swipe turned the view %.0f deg at %.1f s", turn, t) end
         lookYaw, lookAt = yaw, t
       end
     end

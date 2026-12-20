@@ -42,7 +42,7 @@ shared.cb = shared.cb or {}
 
 -- pad: RT, the one "use" trigger (Kees 2026-12-09: "everything with the weapons is RT"); with an item in hand RT is
 -- the engine's "fire" for that item instead (items.lua), so the slap stays quiet then
-input.define("cb_slap", "Slap (tap, or hold to charge)", "F", "rt")
+input.define("cb_slap", "Slap / tap, or hold to charge", "F", "rt") -- (" / ": the touch button says "Slap"; G798 phone10)
 
 local state = {} -- person id -> {charging, start, ready}
 local CH = S.charge or {}                     -- the charge block (khy/LuaCharge.h reads it)
