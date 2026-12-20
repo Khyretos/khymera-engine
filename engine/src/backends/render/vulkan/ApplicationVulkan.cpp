@@ -1950,8 +1950,8 @@ void Application::setResourceBudget(const ResourceBudget& budget) {
         m_renderer->setRenderScale(budget.renderScale);
         m_renderer->setPixelBudget(budget.pixelBudgetMpx);
     }
-    log::get("Governor")->info("budget: {} worker thread(s), frame cap {}, background cap {}, render scale {:.2f}{}", budget.workerThreads,
-                               budget.frameRateLimit, m_budget.backgroundFrameRate, budget.renderScale,
+    log::get("Governor")->info("budget: {} worker thread(s) ({} for a physics step), frame cap {}, background cap {}, render scale {:.2f}{}",
+                               budget.workerThreads, budget.stepThreads, budget.frameRateLimit, m_budget.backgroundFrameRate, budget.renderScale,
                                budget.useEverything ? " (use everything)" : "");
 }
 

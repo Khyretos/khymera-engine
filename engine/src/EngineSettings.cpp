@@ -145,6 +145,7 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
            accessibility.reduceMotion == o.accessibility.reduceMotion && accessibility.screenReader == o.accessibility.screenReader &&
            privacy.sendCrashReports == o.privacy.sendCrashReports &&
            performance.useEverything == o.performance.useEverything && performance.workerThreads == o.performance.workerThreads &&
+           performance.stepBorrowsCore == o.performance.stepBorrowsCore &&
            performance.renderScale == o.performance.renderScale && performance.dynamicResolution == o.performance.dynamicResolution &&
            performance.backgroundFrameRate == o.performance.backgroundFrameRate && performance.pixelBudgetMpx == o.performance.pixelBudgetMpx && performance.maxLivePieces == o.performance.maxLivePieces && custom == o.custom;
 }
@@ -195,6 +196,7 @@ std::string settingsToJson(const EngineSettings& s) {
     j["privacy"] = { {"sendCrashReports", s.privacy.sendCrashReports} };
     j["performance"] = {
         {"useEverything", s.performance.useEverything}, {"workerThreads", s.performance.workerThreads},
+        {"stepBorrowsCore", s.performance.stepBorrowsCore},
         {"renderScale", s.performance.renderScale}, {"pixelBudgetMpx", s.performance.pixelBudgetMpx}, {"dynamicResolution", s.performance.dynamicResolution}, {"backgroundFrameRate", s.performance.backgroundFrameRate}, {"maxLivePieces", s.performance.maxLivePieces},
     };
     j["custom"] = s.custom;
@@ -392,6 +394,7 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     const auto& pf = section(j, "performance");
     readIfPresent(pf, "useEverything", s.performance.useEverything);
     readIfPresent(pf, "workerThreads", s.performance.workerThreads);
+    readIfPresent(pf, "stepBorrowsCore", s.performance.stepBorrowsCore);
     readIfPresent(pf, "renderScale", s.performance.renderScale);
     readIfPresent(pf, "pixelBudgetMpx", s.performance.pixelBudgetMpx);
     readIfPresent(pf, "dynamicResolution", s.performance.dynamicResolution);

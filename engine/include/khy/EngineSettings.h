@@ -247,6 +247,9 @@ struct EngineSettings {
     struct Performance {
         bool useEverything = false;
         int workerThreads = 0;            // 0 = governor decides; takes effect on restart
+        // Row 182: a physics step the main thread only waits for (FEMFX) also takes the core the governor leaves free
+        // (ResourceBudget::stepThreads). Only with workerThreads 0; takes effect on restart.
+        bool stepBorrowsCore = true;
         float renderScale = 1.0f;         // 0.4..1: fewer pixels for the 3D view
         float pixelBudgetMpx = 0.0f;      // 0 = none; else the 3D view has at most this many megapixels (0.93 = 1280x720) whatever the panel
         bool dynamicResolution = false;   // keep the frame rate: fewer pixels while the GPU runs long, up to renderScale again after (khy/DynamicResolution.h); takes effect on restart

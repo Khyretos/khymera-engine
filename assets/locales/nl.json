@@ -219,6 +219,8 @@
     "Off leaves room for other programs. On lets the game take every core and the full graphics card.": "Uit laat ruimte voor andere programma's. Aan laat het spel elke kern en de hele videokaart gebruiken.",
     "Worker threads": "Werkthreads",
     "How many processor threads the game works on. Automatic leaves the rest for the computer.": "Op hoeveel processorthreads het spel werkt. Automatisch laat de rest voor de computer.",
+    "Physics borrows the free core": "Natuurkunde leent de vrije kern",
+    "While soft bodies step the game only waits, so they also use the core left for the computer. Automatic threads only. Restart.": "Terwijl zachte lichamen een stap rekenen wacht het spel alleen, dus gebruiken ze ook de kern die voor de computer vrij blijft. Alleen bij automatische threads. Herstart.",
     "CAMERA": "CAMERA",
     "Bloom": "Bloom",
     "Bright light glows into what is around it.": "Fel licht straalt uit over wat eromheen is.",

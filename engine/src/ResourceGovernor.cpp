@@ -35,6 +35,11 @@ ResourceBudget computeBudget(const EngineSettings& s, unsigned cores) {
         b.backgroundFrameRate = p.backgroundFrameRate;
     }
     if (p.workerThreads > 0) b.workerThreads = std::min(p.workerThreads, static_cast<int>(cores) * 2);
+    // Row 182 round 2: while FEMFX steps the main thread only waits (FmUpdateScene runs on it), so the core kept free for the
+    // rest of the game sits idle. The step borrows it: 8 bodies all awake on the 4-core Windows PC took 16.2 ms with 3 and
+    // 14.2 ms with 4. Between steps the solver's threads sleep, so the core is free again for everything else.
+    b.stepThreads = b.workerThreads;
+    if (p.stepBorrowsCore && p.workerThreads == 0) b.stepThreads = std::min(b.workerThreads + 1, static_cast<int>(cores));
     return b;
 }
 

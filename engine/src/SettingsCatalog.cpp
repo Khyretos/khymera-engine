@@ -380,6 +380,10 @@ std::vector<SettingInfo> build() {
                 KHY_FIELD(performance.workerThreads), { 0, 2, 4, 6, 8, 12, 16 }, { "Automatic", "2", "4", "6", "8", "12", "16" })
         .restart = true;
     b.out.back().optionNeeds = { SettingNeed{}, SettingNeed{ 0, 2 }, SettingNeed{ 0, 4 }, SettingNeed{ 0, 6 }, SettingNeed{ 0, 8 }, SettingNeed{ 0, 12 }, SettingNeed{ 0, 16 } };
+    b.toggle("performance.stepBorrowsCore", "Physics borrows the free core",
+             "While soft bodies step the game only waits, so they also use the core left for the computer. Automatic threads only. Restart.",
+             KHY_FIELD(performance.stepBorrowsCore))
+        .restart = true;
 
     // ------------------------------------------------------------ Effects
     b.tab(T::Effects);

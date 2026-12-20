@@ -215,7 +215,7 @@ and a phone has to stay cool in a hand. What the engine does instead:
 
 - **Starts each device on settings that fit it** (the targets above).
 - **Takes only what it needs** ([ResourceGovernor](../engine/include/khy/ResourceGovernor.h)):
-  half the cores by default (every core but one up to 4 cores), frame caps, a low cap in the background.
+  half the cores by default (every core but one up to 4 cores), frame caps, a low cap in the background; the FEMFX step also takes the free core while the main thread waits for it (`performance.stepBorrowsCore`).
 - **Measures instead of guessing.** `khy_bench` writes the target and the
   platform backend into every report, and
   `tools/benchmarks/docker/compose.yml` has hardware profiles from a 1-core

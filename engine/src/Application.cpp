@@ -1032,6 +1032,7 @@ std::string Application::writeBenchmarkReport(std::string* summary) {
     }
     config.emplace_back("frame_cap", m_frameRateLimit > 0.0f ? std::to_string(static_cast<int>(m_frameRateLimit)) : "none");
     config.emplace_back("worker_threads", std::to_string(m_budget.workerThreads));
+    config.emplace_back("step_threads", std::to_string(m_budget.stepThreads));
     config.emplace_back("fixed_update_hz", std::to_string(static_cast<int>(std::lround(1.0f / m_fixedDt))));
     config.emplace_back("mood", m_mood->name.empty() ? "none" : m_mood->name);
     std::vector<std::string> broken;

@@ -29,6 +29,31 @@ TEST(ResourceGovernor, LeavesRoomByDefault) {
     }
 }
 
+// Row 182 round 2: a step the main thread only waits for takes the core left free; the player's own count and the switch keep it.
+TEST(ResourceGovernor, AStepTheMainThreadWaitsForTakesTheFreeCore) {
+    khy::EngineSettings s;
+    EXPECT_TRUE(s.performance.stepBorrowsCore);
+    EXPECT_EQ(khy::computeBudget(s, 4).workerThreads, 3);
+    EXPECT_EQ(khy::computeBudget(s, 4).stepThreads, 4);
+    EXPECT_EQ(khy::computeBudget(s, 8).stepThreads, 5);
+    EXPECT_EQ(khy::computeBudget(s, 2).stepThreads, 2);
+    EXPECT_EQ(khy::computeBudget(s, 1).stepThreads, 1) << "one core: nothing to borrow";
+    for (unsigned cores = 1; cores <= 64; ++cores) {
+        const khy::ResourceBudget b = khy::computeBudget(s, cores);
+        EXPECT_LE(b.stepThreads, static_cast<int>(cores)) << cores << " cores: never more than there are";
+        EXPECT_GE(b.stepThreads, b.workerThreads) << cores << " cores";
+        EXPECT_LE(b.stepThreads, b.workerThreads + 1) << cores << " cores: one core borrowed at most";
+    }
+    s.performance.useEverything = true;
+    EXPECT_EQ(khy::computeBudget(s, 6).stepThreads, 6);
+    s.performance.useEverything = false;
+    s.performance.stepBorrowsCore = false;
+    EXPECT_EQ(khy::computeBudget(s, 4).stepThreads, 3);
+    s.performance.stepBorrowsCore = true;
+    s.performance.workerThreads = 2;
+    EXPECT_EQ(khy::computeBudget(s, 4).stepThreads, 2) << "the player's own count wins";
+}
+
 TEST(ResourceGovernor, CapsUnsyncedFrames) {
     khy::EngineSettings s;
     s.graphics.vsync = false;
@@ -60,6 +85,7 @@ TEST(ResourceGovernor, SettingsRoundTripAndSanitize) {
     khy::EngineSettings s;
     s.performance.useEverything = true;
     s.performance.workerThreads = 6;
+    s.performance.stepBorrowsCore = false;
     s.performance.renderScale = 0.75f;
     s.performance.backgroundFrameRate = 30.0f;
     EXPECT_EQ(khy::settingsFromJson(khy::settingsToJson(s)), s);

@@ -969,6 +969,19 @@ How many processor threads the game works on. Automatic leaves the rest for the 
 | `12` | 12 | 12 processor threads |
 | `16` | 16 | 16 processor threads |
 
+#### Physics borrows the free core
+
+While soft bodies step the game only waits, so they also use the core left for the computer. Automatic threads only. Restart.
+
+| | |
+|---|---|
+| Key | `performance.stepBorrowsCore` |
+| Kind | on / off (`true`, `false`) |
+| Default | `true` |
+| Needs | any computer the engine runs on |
+| Takes effect | the next time the game starts |
+| Lua | `settings.set("performance.stepBorrowsCore", true)` |
+
 ## Effects
 
 ### CAMERA

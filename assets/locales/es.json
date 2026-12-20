@@ -219,6 +219,8 @@
     "Off leaves room for other programs. On lets the game take every core and the full graphics card.": "Desactivado deja sitio a otros programas. Activado deja al juego usar todos los núcleos y toda la tarjeta gráfica.",
     "Worker threads": "Hilos de trabajo",
     "How many processor threads the game works on. Automatic leaves the rest for the computer.": "En cuántos hilos del procesador trabaja el juego. Automático deja el resto para el ordenador.",
+    "Physics borrows the free core": "La física toma prestado el núcleo libre",
+    "While soft bodies step the game only waits, so they also use the core left for the computer. Automatic threads only. Restart.": "Mientras los cuerpos blandos calculan un paso el juego solo espera, así que también usan el núcleo que queda libre para el ordenador. Solo con hilos automáticos. Reinicio.",
     "CAMERA": "CÁMARA",
     "Bloom": "Resplandor",
     "Bright light glows into what is around it.": "La luz intensa se derrama sobre lo que la rodea.",

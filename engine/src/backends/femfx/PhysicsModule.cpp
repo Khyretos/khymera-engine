@@ -432,7 +432,14 @@ void PhysicsModule::init(Application& app) {
     int numWorkers = (hwThreads == 0) ? 1 : static_cast<int>(hwThreads);
     // The resource governor's share of those (all of them only with
     // "use everything"); KHY_PHYSICS_THREADS still overrides.
-    numWorkers = std::max(1, std::min(numWorkers, app.resourceBudget().workerThreads));
+    // Row 182 round 2: FmUpdateScene runs on the main thread, which only
+    // waits for it (worker 0 takes queued tasks itself), and between steps
+    // every pool thread sleeps. So the step also takes the core the
+    // governor leaves free (stepThreads = share + 1, at most the usable
+    // cores). KHY_STEP_BORROW=0 keeps the share alone, to compare.
+    const ResourceBudget& budget = app.resourceBudget();
+    const bool borrow = !(dev::env("KHY_STEP_BORROW") && std::strcmp(dev::env("KHY_STEP_BORROW"), "0") == 0);
+    numWorkers = std::max(1, std::min(numWorkers, borrow ? budget.stepThreads : budget.workerThreads));
     m_hardwareThreads = std::thread::hardware_concurrency();
     if (const char* forced = std::getenv("KHY_PHYSICS_THREADS")) {
         int n = khy::toInt(forced);
@@ -443,7 +450,8 @@ void PhysicsModule::init(Application& app) {
     const bool fastPool = !(poolSwitch && std::strcmp(poolSwitch, "0") == 0);
     g_poolOwner = std::make_unique<ThreadPool>(numWorkers, fastPool);
     g_pool = g_poolOwner.get();
-    log::get(name())->info("Task system: {} worker(s) ({} usable cores), {} hand-over", numWorkers, hwThreads, fastPool ? "fast" : "old (KHY_FEMFX_POOL=0)");
+    log::get(name())->info("Task system: {} worker(s) ({} usable cores, governor share {}{}), {} hand-over", numWorkers, hwThreads,
+                           budget.workerThreads, borrow ? "" : ", KHY_STEP_BORROW=0", fastPool ? "fast" : "old (KHY_FEMFX_POOL=0)");
 
     // Sized for kMaxObjects (see PhysicsModule.h) plus the one ground
     // rigid body — generous-but-modest numbers, not derived from first
@@ -2400,6 +2408,7 @@ void PhysicsModule::writeBenchReport(double wall, uint32_t pieces, uint32_t tota
         { "physics_worker_threads", std::to_string(m_workerThreads) },
         { "hardware_concurrency", std::to_string(m_hardwareThreads) },
         { "KHY_PHYSICS_THREADS", env("KHY_PHYSICS_THREADS").empty() ? "(unset)" : env("KHY_PHYSICS_THREADS") },
+        { "KHY_STEP_BORROW", env("KHY_STEP_BORROW").empty() ? "(unset)" : env("KHY_STEP_BORROW") },
         { "max_fixed_steps_per_frame", std::to_string(m_app->maxFixedStepsPerFrame()) },
         { "render_scale", khy::floatText(m_renderScale) },
     };

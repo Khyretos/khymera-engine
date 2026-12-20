@@ -711,12 +711,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A tool lists the words a game shows and the languages that lack them](ui/finding-untranslated-words.md) | technique | F84 | Translators had no way to know which words of a game still lacked a translation, or whether a translation had lost a {placeholder}. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (43)
+### performance (44)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A setter called with its current value must cost nothing](performance/a-setter-with-the-same-value-costs-nothing.md) | fix | 148 | The living town jumped 2 ms on every 16th frame. |
 | [A start never looks frozen: a moving load screen, slow work on a worker thread](performance/a-start-never-looks-frozen.md) | fix | 217 | The town demo showed the intro's last frame (or nothing) for many seconds while it built, with the window not answering; Kees thought the PC or the command had frozen and cancelled starts that only needed time. |
+| [A step the main thread waits for may take the free core](performance/a-step-the-main-thread-waits-for-may-take-the-free-core.md) | fix | 182 | The governor keeps one core free for the rest of the game, but while FEMFX steps the main thread only waits (FmUpdateScene runs on it), so that core sat idle during the step. |
 | [A point light's shadow faces cull a short list gathered once per light](performance/cull-once-per-light-not-per-face.md) | fix | 148c | The living town's night street missed 60 fps (p95 19.4 ms) although its GPU took only 13.9 ms: recording the shadow passes took 10 ms of CPU. Each of the 24 point-shadow faces (4 lamps or shops x 6) walked all ~53,000 copies of the town and tested each box against its frustum. |
 | [Decode sounds off the frame, and name every part of a long frame](performance/decode-sounds-off-the-frame.md) | fix | 162e | After 162d the world builder still had 60 to 110 ms frames at each new layout on the PC (Scripts.update, once Audio.update 73.7 ms), plus ~50 ms frames where no listed part was over 0.3 ms. |
 | [Flat-shaded levels of detail pick each corner's closest normal](performance/flat-shaded-lods-pick-the-closest-normal.md) | fix | 194b | After task 194 the crowd town (./khy demo crowd, 51k rigid copies) fell from 134 to 33-39 fps on the RX 9070 XT: GPU 6.5 -> 21 ms, about 3x the triangles. |
