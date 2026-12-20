@@ -43352,7 +43352,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/minimap.lua",
-       "line": 71
+       "line": 77
       }
      ]
     },
@@ -57312,7 +57312,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/minimap.lua",
-       "line": 59
+       "line": 65
       }
      ]
     }
