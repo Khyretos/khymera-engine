@@ -2265,6 +2265,50 @@ namespace IMGUIZMO_NAMESPACE
          }
       }
 
+      // Khymera (KHY_VENDORED.md): a ring seen edge-on is drawn as a line, but the ray meets its plane far away (or not
+      // at all), so the test above never hits it and the click went to what was behind it. For a ring within about
+      // 12 degrees of edge-on, the mouse's distance to the ring as drawn decides instead.
+      for (int i = 0; i < 3 && type == MT_NONE; i++)
+      {
+         if (!Intersects(op, static_cast<OPERATION>(ROTATE_X << i)))
+         {
+            continue;
+         }
+         const bool isAxisMasked = ((1 << i) & gContext.mAxisMask) != 0;
+         if ((!isAxisMasked || isMultipleAxesMasked) && !isNoAxesMasked)
+         {
+            continue;
+         }
+         if (ImAbs(Dot(Normalized(gContext.mRayVector), Normalized(planNormals[i]))) > 0.2f)
+         {
+            continue;
+         }
+         const int segments = 64;
+         ImVec2 previous;
+         for (int k = 0; k <= segments && type == MT_NONE; k++)
+         {
+            const float ng = ZPI * 2.f * (float)k / (float)segments;
+            vec_t pos = makeVect(0.f, 0.f, 0.f);
+            pos[(i + 1) % 3] = cosf(ng);
+            pos[(i + 2) % 3] = sinf(ng);
+            pos = pos * (gContext.mScreenFactor * rotationDisplayFactor);
+            const ImVec2 at = worldToPos(pos, gContext.mMVP);
+            if (k > 0)
+            {
+               const ImVec2 seg = at - previous, toMouse = io.MousePos - previous;
+               const float segLen2 = seg.x * seg.x + seg.y * seg.y;
+               const float t = segLen2 > 0.f ? ImClamp((toMouse.x * seg.x + toMouse.y * seg.y) / segLen2, 0.f, 1.f) : 0.f;
+               const ImVec2 nearest = previous + seg * t;
+               const ImVec2 off = io.MousePos - nearest;
+               if (off.x * off.x + off.y * off.y < 64.f) // 8 pixels, as above
+               {
+                  type = static_cast<MOVETYPE>(MT_ROTATE_X + i);
+               }
+            }
+            previous = at;
+         }
+      }
+
       return type;
    }
 
