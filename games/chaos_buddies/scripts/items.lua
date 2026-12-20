@@ -1012,6 +1012,7 @@ end
 local function twoHanded(_, it)
   return it and it.two_hands
 end
+local noModelSaid = {} -- item key -> true once the log said its hand draws nothing (showHand)
 local function showHand(person)
   local h, b = held[person.id], bag[person.id]
   local it = h and items[h.key]
@@ -1027,6 +1028,13 @@ local function showHand(person)
   if person.stow and person.stowed and person.stowed() then person.stow(false) end -- off the back, then held as usual
   -- our own plain stand-in (models/, CC0) when the pack's model is not installed
   local m = model(it.model) or (it.standin and model(it.standin))
+  -- G581 r5 on c53eef97d (no C4 in the hand, both runs): say once per item when nothing can be drawn, so a run
+  -- without the pack's art (play-editor has no gathered art; set KHY_ASSETS_DIR) shows in the log, not only the film
+  if not m and not noModelSaid[h.key] then
+    noModelSaid[h.key] = true
+    print(string.format("items: %s holds %s with nothing drawn: model %s not installed%s", person.id, it.label, tostring(it.model),
+      it.standin and (", stand-in " .. it.standin .. " not found either") or " and it has no stand-in"))
+  end
   -- hold_scale (items.json): the pack's model drawn smaller in the hand about its grip (Kees 9 Dec 21:20, PC: the Synty
   -- heavy pistol is 0.39 m long against a 1.83 m mannequin; a real one is ~0.25 m)
   -- arm_swing (items.json, G581): the run's own arm swing with the item in the hand (a C4, a grenade)
