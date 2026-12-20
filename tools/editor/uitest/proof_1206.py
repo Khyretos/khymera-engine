@@ -1151,8 +1151,9 @@ def g157_barrow(ed, out, game):
     return "; ".join(notes)
 
 
-# G899: a street a script builds every run: three torches and three boxes it never touches again (one an invisible wall),
-# a torch it moves after making it and a tilted ramp (both stay with the script).
+# G899: a street a script builds every run: three torches and four boxes it never touches again (one an invisible wall,
+# one a tilted ramp: since row 22, d2185088b, a tilted box moves in with its tilt), and a torch it moves after making it
+# (that one stays with the script).
 STREET_LUA = """-- G899 proof: what Move into Scene takes, and what it leaves with the script.
 local torch = models.load("torch")
 for i = 1, 3 do models.spawn(torch, { pos = Vec(-3 + i * 1.5, 0, -6), group = "G899 street" }) end
@@ -1161,13 +1162,13 @@ models.move(walker, Vec(3.5, 0, -8)) -- moved by its script: stays with it
 physics.box { pos = Vec(0, -0.2, -6), size = Vec(8, 0.4, 2), static = true, color = Vec(0.62, 0.62, 0.64) }
 physics.box { pos = Vec(0, -0.15, -4.25), size = Vec(8, 0.3, 1.5), static = true, color = Vec(0.74, 0.72, 0.68) }
 physics.box { pos = Vec(4.5, 1, -6), size = Vec(0.2, 2, 2), static = true, visible = false }
-physics.box { pos = Vec(-5, 0.2, -6), size = Vec(1, 0.2, 2), static = true, rot = Vec(15, 0, 0) } -- tilted: stays
+physics.box { pos = Vec(-5, 0.2, -6), size = Vec(1, 0.2, 2), static = true, rot = Vec(15, 0, 0) } -- tilted: moves in, tilt kept
 """
 
 
 def g899_move_into_scene(ed, out, game):
-    """G899: File > Move Script Content into Scene > g899_street.lua: 3 torches and 3 boxes become the editor's own, the moved
-    torch and the tilted ramp stay with the script; Ctrl+S keeps it (bakedModels, removedBodies); Ctrl+Z gives it back."""
+    """G899: File > Move Script Content into Scene > g899_street.lua: 3 torches and 4 boxes (the tilted ramp too, row 22) become
+    the editor's own, the moved torch stays with the script; Ctrl+S keeps it (bakedModels, removedBodies); Ctrl+Z gives it back."""
     c = Check(ed, out, "G899")
     c.keep_trying()
     c.click("Scene", window="ActivityBar")
@@ -1186,14 +1187,14 @@ def g899_move_into_scene(ed, out, game):
     if not said:
         raise Missing("no 'move into scene:' line in the log")
     note = said[-1].split("move into scene:", 1)[1].strip()
-    if "Moved 3 model(s) and 3 box(es)" not in note:
-        raise Missing(f"expected 3 models and 3 boxes moved: {note}")
+    if "Moved 3 model(s) and 4 box(es)" not in note:
+        raise Missing(f"expected 3 models and 4 boxes moved: {note}")
     ed.key("S", "ctrl")
     c.settle()
     placed = json.loads((pathlib.Path(game) / "scripts" / "editor_placed.json").read_text())
     baked, removed = placed.get("bakedModels", []), placed.get("removedBodies", [])
-    if len(baked) != 3 or len(removed) != 3:
-        raise Missing(f"editor_placed.json after Save: {len(baked)} bakedModels, {len(removed)} removedBodies (want 3 and 3)")
+    if len(baked) != 3 or len(removed) != 4:
+        raise Missing(f"editor_placed.json after Save: {len(baked)} bakedModels, {len(removed)} removedBodies (want 3 and 4)")
     (c.dir / "editor_placed-after-save.json").write_text(json.dumps(placed, indent=1) + "\n")
     ed.key("Z", "ctrl")
     c.settle()
