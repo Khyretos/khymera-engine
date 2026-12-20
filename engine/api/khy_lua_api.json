@@ -7706,7 +7706,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1168"
+      "engine/src/modules/ScriptInteractions.cpp:1170"
      ],
      "stability": "stable",
      "examples": [
@@ -7760,7 +7760,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1174"
+      "engine/src/modules/ScriptInteractions.cpp:1176"
      ],
      "stability": "stable"
     },
@@ -7857,7 +7857,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1142"
+      "engine/src/modules/ScriptInteractions.cpp:1144"
      ],
      "stability": "stable",
      "example": "callout.show(\"crate\", { pos = crate.pos, name = \"Supply crate\", condition = 0.26, label = \"Grab\" })",
@@ -22011,7 +22011,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1065"
+      "engine/src/modules/ScriptInteractions.cpp:1067"
      ],
      "stability": "stable",
      "errors": [
@@ -22061,7 +22061,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:504"
+      "engine/src/modules/ScriptInteractions.cpp:506"
      ],
      "stability": "stable",
      "errors": [
@@ -22112,7 +22112,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:652"
+      "engine/src/modules/ScriptInteractions.cpp:654"
      ],
      "stability": "stable",
      "errors": [
@@ -22157,7 +22157,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:668"
+      "engine/src/modules/ScriptInteractions.cpp:670"
      ],
      "stability": "stable",
      "errors": [
@@ -22197,7 +22197,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1127"
+      "engine/src/modules/ScriptInteractions.cpp:1129"
      ],
      "stability": "stable",
      "examples": [
@@ -22235,7 +22235,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:458"
+      "engine/src/modules/ScriptInteractions.cpp:460"
      ],
      "stability": "stable",
      "errors": [
@@ -22271,7 +22271,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:596"
+      "engine/src/modules/ScriptInteractions.cpp:598"
      ],
      "stability": "stable",
      "errors": [
@@ -22317,7 +22317,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:896"
+      "engine/src/modules/ScriptInteractions.cpp:898"
      ],
      "stability": "stable",
      "errors": [
@@ -22349,7 +22349,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1193"
+      "engine/src/modules/ScriptInteractions.cpp:1195"
      ],
      "stability": "stable"
     },
@@ -22386,7 +22386,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:700"
+      "engine/src/modules/ScriptInteractions.cpp:702"
      ],
      "stability": "stable",
      "errors": [
@@ -22434,7 +22434,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:908"
+      "engine/src/modules/ScriptInteractions.cpp:910"
      ],
      "stability": "stable",
      "examples": [
@@ -22471,7 +22471,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:827"
+      "engine/src/modules/ScriptInteractions.cpp:829"
      ],
      "stability": "stable",
      "errors": [
@@ -22518,7 +22518,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:466"
+      "engine/src/modules/ScriptInteractions.cpp:468"
      ],
      "stability": "stable",
      "errors": [
@@ -22566,7 +22566,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:494"
+      "engine/src/modules/ScriptInteractions.cpp:496"
      ],
      "stability": "stable",
      "errors": [
@@ -22601,7 +22601,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:585"
+      "engine/src/modules/ScriptInteractions.cpp:587"
      ],
      "stability": "stable",
      "errors": [
@@ -22637,7 +22637,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:857"
+      "engine/src/modules/ScriptInteractions.cpp:859"
      ],
      "stability": "stable",
      "errors": [
@@ -22679,7 +22679,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:641"
+      "engine/src/modules/ScriptInteractions.cpp:643"
      ],
      "stability": "stable",
      "errors": [
@@ -22709,7 +22709,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:613"
+      "engine/src/modules/ScriptInteractions.cpp:615"
      ],
      "stability": "stable",
      "errors": [
@@ -22739,7 +22739,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1118"
+      "engine/src/modules/ScriptInteractions.cpp:1120"
      ],
      "stability": "stable",
      "errors": [
@@ -22780,7 +22780,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:788"
+      "engine/src/modules/ScriptInteractions.cpp:790"
      ],
      "stability": "stable",
      "example": "local s = interact.rig(digger, { left_y = 1, right_y = 1, boom = 0.5 }, 1 / 60)\nprint(s.speed, s.turn, s.joints.boom)\n",
@@ -22812,7 +22812,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:1109"
+      "engine/src/modules/ScriptInteractions.cpp:1111"
      ],
      "stability": "stable",
      "errors": [
@@ -22842,7 +22842,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:488"
+      "engine/src/modules/ScriptInteractions.cpp:490"
      ],
      "stability": "stable",
      "errors": [
@@ -22872,7 +22872,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:448"
+      "engine/src/modules/ScriptInteractions.cpp:450"
      ],
      "stability": "stable",
      "errors": [
@@ -22902,7 +22902,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptInteractions.cpp:712"
+      "engine/src/modules/ScriptInteractions.cpp:714"
      ],
      "stability": "stable",
      "errors": [
@@ -31564,7 +31564,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1322"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1367"
      ],
      "stability": "stable",
      "example": "print(physics.crumbsTouchCrumbs())\n",
@@ -32063,7 +32063,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1249"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1294"
      ],
      "stability": "stable",
      "examples": [
@@ -32102,7 +32102,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1346"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1391"
      ],
      "stability": "stable"
     },
@@ -32134,7 +32134,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1336"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1381"
      ],
      "stability": "stable",
      "example": "local on, with = physics.layersOf(b)\nif on & physics.layer(\"Player\") ~= 0 then print(\"a player's\") end\n",
@@ -32270,7 +32270,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1329"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1374"
      ],
      "stability": "stable",
      "example": "print(physics.overlapAllowed() * 1000 .. \" mm\")\n",
@@ -32546,7 +32546,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1255"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1300"
      ],
      "stability": "stable",
      "example": "player.seeThrough(true, 0.8, physics.seeThroughLayers()) -- walls the editor ticked turn see-through, nothing else\n"
@@ -32601,7 +32601,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1314"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1359"
      ],
      "stability": "stable",
      "example": "physics.setCrumbsTouchCrumbs(false) -- a heap of crumbs costs no pairs among itself\n",
@@ -32638,7 +32638,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1262"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1307"
      ],
      "stability": "stable",
      "example": "physics.setLayer(gate, \"Door\", { \"Enemy\", \"Default\" }) -- players walk through the gate, enemies don't\n",
@@ -32666,7 +32666,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1295"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1340"
      ],
      "stability": "stable",
      "example": "physics.setOverlapAllowed(0.001) -- rubble no longer sinks into itself\n",
@@ -32854,7 +32854,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1305"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1350"
      ],
      "stability": "stable",
      "example": "physics.setStepsPerFrame(4) -- fast throws of cups and bottles stay out of each other\n",
@@ -38244,7 +38244,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1226"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1271"
      ],
      "stability": "stable"
     },
@@ -38271,7 +38271,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1056"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1101"
      ],
      "stability": "stable",
      "errors": [
@@ -38306,7 +38306,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1077"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1122"
      ],
      "stability": "stable",
      "errors": [
@@ -38336,7 +38336,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1063"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1108"
      ],
      "stability": "stable",
      "errors": [
@@ -38492,7 +38492,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1093"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1138"
      ],
      "stability": "stable",
      "errors": [
@@ -42763,7 +42763,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1109"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1154"
      ],
      "stability": "stable",
      "example": "local m = models.load(\"assets/shapes/cube.obj\")\nlocal r = shapes.fit(m, { parts = 3 })\nprint(#r.parts, r.coverage)\n",
@@ -42824,7 +42824,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1171"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1216"
      ],
      "stability": "stable",
      "example": "local a, b = models.load(\"assets/shapes/cube.obj\"), models.load(\"assets/shapes/cube2.obj\")\nshapes.prefit({ a, b }, { parts = 6 })\nlocal r = shapes.fit(a, { parts = 6 }) -- kept already\n",

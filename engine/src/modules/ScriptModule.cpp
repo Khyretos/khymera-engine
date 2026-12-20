@@ -3184,6 +3184,12 @@ void ScriptModule::buildDrawLists(float dt, const std::function<void(const char*
 void ScriptModule::frameStart(const UpdateContext& ctx) {
     // The level's kept lightmaps (task 87) also while paused: the editor opens a scene paused, and update() does not run then.
     if (m_app && m_app->isPaused()) tickLightmaps(std::max(ctx.dt, 1.0f / 60.0f));
+    // Paused, things placed or moved in the editor still stand in the physics where they are drawn: the overlap finder
+    // and whatever lands on them see them (G924 on dbd4c24c8: a new copy's body came only on Play, a moved one's stayed).
+    if (m_app && m_app->isPaused()) {
+        holdPrefabBodiesPaused();
+        syncAssetBodies(true);
+    }
     if (!m_drawListsStale || !m_app || !m_app->isPaused()) return;
     m_drawListsStale = false;
     buildDrawLists(0.0f, [](const char*) {});

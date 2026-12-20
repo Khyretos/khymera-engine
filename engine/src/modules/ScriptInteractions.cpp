@@ -372,7 +372,7 @@ void ScriptModule::dropAssetBodies() {
     m_assetBodies.clear();
 }
 
-void ScriptModule::syncAssetBodies() {
+void ScriptModule::syncAssetBodies(bool paused) {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
     if (!models || !rbm) return;
@@ -428,7 +428,9 @@ void ScriptModule::syncAssetBodies() {
             glm::vec3 centre, half;
             glm::quat turn;
             boxAt(now * a.local[i], glm::vec3(1.0f), centre, turn, half);
-            world.moveKinematic(a.bodies[i], centre, turn, std::max(m_dt, 1.0f / 240.0f));
+            // Paused, no step comes to carry a driven body there (G924: the collider stayed where the copy had been).
+            if (paused) world.setTransform(a.bodies[i], centre, turn);
+            else world.moveKinematic(a.bodies[i], centre, turn, std::max(m_dt, 1.0f / 240.0f));
         }
     }
 }

@@ -1351,6 +1351,7 @@ private:
     // Makes the lights, effects, sounds and models of a prefab copy's parts, where the copy stands.
     void makePrefabParts(LivePrefab& live);
     void updatePrefabBodies(float dt);           // ScriptPrefabBodies.cpp
+    void holdPrefabBodiesPaused(); // paused: copies get their bodies and the bodies follow their models (G924, frameStart)
     void dropPrefabBody(LivePrefab& live); // removes a copy's physics body
     void makePrefabBody(LivePrefab& live, const prefab::Prefab& p); // builds a copy's body from its prefab's components
     void bindPrefabComponents(); // the Lua side of prefab components (ScriptPrefabBodies.cpp)
@@ -1422,7 +1423,7 @@ private:
     uint64_t m_assetBodiesGen = 0;
     size_t m_assetBodiesCopies = 0;
     // Keeps one kinematic box per "body" shape on each asset copy that has them, where the copy stands.
-    void syncAssetBodies();
+    void syncAssetBodies(bool paused = false); // paused: a moved copy's colliders are put there, not driven (no physics step)
     // Removes all those boxes.
     void dropAssetBodies();
     void bindInteractions(); // interact.* (ScriptInteractions.cpp)

@@ -104,6 +104,19 @@ RigidWorld::Motion motionOf(prefab::Motion m) {
     }
 }
 
+// Where a copy's body centre is from the model's origin (model space): the file's collider centre, or the model box's.
+glm::vec3 bodyCentre(const prefab::Prefab& p, const ModelData* data) {
+    const prefab::ColliderInfo& c = p.collider;
+    glm::vec3 centre = c.on && !c.autoFit ? c.center : glm::vec3(0.0f);
+    if ((!c.on || c.autoFit) && data && data->boundsMax != data->boundsMin) {
+        glm::vec3 lo = data->boundsMin;
+        const glm::vec3 hi = data->boundsMax;
+        if (hi.y - lo.y < 0.02f) lo.y = hi.y - 0.1f;
+        centre = (lo + hi) * 0.5f;
+    }
+    return centre;
+}
+
 } // namespace
 
 const std::vector<std::string>& ScriptModule::collisionLayerNames() {
@@ -306,6 +319,47 @@ void ScriptModule::makePrefabBody(LivePrefab& live, const prefab::Prefab& p) {
     if (live.body == RigidWorld::kNoBody) log::get(name())->warn("prefab {}: its body could not be made (the physics refused the shape)", live.name);
 }
 
+// Paused (the editor's pause), update() does not run, so updatePrefabBodies does not either: a copy made or given a body
+// then had none until Play, and a copy moved then left its body where it was (G924 on dbd4c24c8). Only the bodies are
+// looked after here, nothing of the game: each copy that should have one gets it, and a body is put where its model is
+// now, standing still. A running game's dynamic body that was moved goes on from there when the game goes on.
+void ScriptModule::holdPrefabBodiesPaused() {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+    if (!models || !rbm) return;
+    RigidWorld& world = rbm->world();
+    for (LivePrefab& live : m_livePrefabs) {
+        const prefab::Prefab* p = m_prefabLib.get(live.name);
+        if (!p || live.collected || !models->instanceModel(live.instance)) continue;
+        if (p->body.motion == prefab::Motion::None && !p->collider.on) {
+            dropPrefabBody(live);
+            continue;
+        }
+        if (live.body != RigidWorld::kNoBody && !world.exists(live.body)) live.body = RigidWorld::kNoBody;
+        const glm::mat4 at = models->transform(live.instance);
+        const CopyPose now = poseOf(at);
+        if (live.body != RigidWorld::kNoBody && glm::length(now.scale - live.bodyScale) > 1e-4f && !live.simulating) dropPrefabBody(live);
+        const bool dynamic = p->body.motion == prefab::Motion::Dynamic;
+        if (live.body == RigidWorld::kNoBody) {
+            makePrefabBody(live, *p); // where the model stands (bodyAt = its transform)
+            if (live.body == RigidWorld::kNoBody) continue;
+            if (dynamic && m_editing && live.source == "editor") { // held still, as updatePrefabBodies holds it
+                world.setMotion(live.body, RigidWorld::Motion::Kinematic);
+                live.heldKinematic = true;
+            }
+            continue;
+        }
+        if (at == live.bodyAt) continue;
+        const glm::vec3 centre = bodyCentre(*p, models->model(models->instanceModel(live.instance)));
+        world.setTransform(live.body, now.position + now.rotation * (centre * now.scale), now.rotation);
+        if (dynamic) {
+            world.setVelocity(live.body, glm::vec3(0.0f));
+            world.setAngularVelocity(live.body, glm::vec3(0.0f));
+        }
+        live.bodyAt = at;
+    }
+}
+
 void ScriptModule::updatePrefabBodies(float dt) {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
@@ -361,16 +415,7 @@ void ScriptModule::updatePrefabBodies(float dt) {
                     world.setSurface(live.body, surf);
                 }
                 const bool dynamic = p->body.motion == prefab::Motion::Dynamic;
-                const prefab::ColliderInfo& c = p->collider;
-                // Where the body's centre is from the model's origin (model space): the file's, or the model box's.
-                glm::vec3 centre = c.on && !c.autoFit ? c.center : glm::vec3(0.0f);
-                if (!c.on || c.autoFit)
-                    if (const ModelData* data = models->model(models->instanceModel(live.instance)); data && data->boundsMax != data->boundsMin) {
-                        glm::vec3 lo = data->boundsMin;
-                        const glm::vec3 hi = data->boundsMax;
-                        if (hi.y - lo.y < 0.02f) lo.y = hi.y - 0.1f;
-                        centre = (lo + hi) * 0.5f;
-                    }
+                const glm::vec3 centre = bodyCentre(*p, models->model(models->instanceModel(live.instance)));
                 if (dynamic && !held) {
                     if (!live.simulating) { // Play: from where it stands now
                         live.simulating = true;
