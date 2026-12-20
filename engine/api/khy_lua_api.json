@@ -12303,7 +12303,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
-       "line": 256
+       "line": 261
       }
      ]
     },
@@ -16268,7 +16268,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
-       "line": 27
+       "line": 32
       }
      ]
     },
@@ -16366,7 +16366,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
-       "line": 263
+       "line": 273
       }
      ]
     },
@@ -31531,7 +31531,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
-       "line": 29
+       "line": 34
       },
       {
        "path": "games/showcase/scripts/toys.lua",
@@ -39725,7 +39725,7 @@
       },
       {
        "path": "games/kreative_destruction/tests/town1_props.lua",
-       "line": 229
+       "line": 234
       }
      ]
     },
@@ -55544,7 +55544,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:446"
+      "engine/src/ScriptWater.cpp:473"
      ],
      "stability": "stable",
      "example": "if (water.depth(player_pos) or -1) > 1.2 then swimming = true end",
@@ -55583,7 +55583,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:438"
+      "engine/src/ScriptWater.cpp:465"
      ],
      "stability": "stable"
     },
@@ -55669,6 +55669,13 @@
          "optional": true,
          "default": "1",
          "doc": "How high up the bank the ground looks wet, m (0..5)"
+        },
+        {
+         "name": "ripples",
+         "type": "number",
+         "optional": true,
+         "default": "0.6",
+         "doc": "Small drifting ripples, 0 none .. 4 (keep the waves from reading as even bands)"
         }
        ]
       }
@@ -55682,7 +55689,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:305"
+      "engine/src/ScriptWater.cpp:329"
      ],
      "stability": "stable",
      "example": "local pond = water.lake{x = 10, z = -5, size = 30, level = 0.4, wind = 1}",
@@ -55733,7 +55740,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:456"
+      "engine/src/ScriptWater.cpp:483"
      ],
      "stability": "stable"
     },
@@ -55754,7 +55761,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:432"
+      "engine/src/ScriptWater.cpp:459"
      ],
      "stability": "stable",
      "examples": [
@@ -55867,7 +55874,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:384"
+      "engine/src/ScriptWater.cpp:411"
      ],
      "stability": "stable",
      "example": "local path = terrain.river{source = Vec(-60, 30, 0), width = 8}\nwater.river{path = path, width = 8, flow = 1.2}\n",
@@ -55957,7 +55964,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:353"
+      "engine/src/ScriptWater.cpp:380"
      ],
      "stability": "stable",
      "example": "local sea = water.sea{level = -3, wind = 7, direction = 40, choppiness = 0.5, bank = 1.5}",
@@ -56039,7 +56046,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:417"
+      "engine/src/ScriptWater.cpp:444"
      ],
      "stability": "stable",
      "errors": [

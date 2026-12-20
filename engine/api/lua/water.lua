@@ -20,7 +20,7 @@ function water.depth(pos) end
 function water.height(x, z) end
 
 --- A square body of water centred at x, z, size metres across, its surface at level.
----@param opts {x?: number, z?: number, size?: number, level?: number, wind?: number, direction?: number, choppiness?: number, foam?: number, shallows?: number, bank?: number} The lake
+---@param opts {x?: number, z?: number, size?: number, level?: number, wind?: number, direction?: number, choppiness?: number, foam?: number, shallows?: number, bank?: number, ripples?: number} The lake
 ---@return Handle id For water.set and water.remove
 function water.lake(opts) end
 
