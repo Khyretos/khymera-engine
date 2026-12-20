@@ -8487,7 +8487,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 326
+       "line": 329
       },
       {
        "path": "games/showcase/scripts/targets.lua",
@@ -8560,7 +8560,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 672
+       "line": 675
       }
      ]
     },
@@ -9961,7 +9961,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 694
+       "line": 697
       }
      ]
     },
@@ -21176,7 +21176,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 533
+       "line": 536
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
@@ -30812,7 +30812,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 261
+       "line": 264
       }
      ]
     },
@@ -37691,7 +37691,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 333
+       "line": 336
       },
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
@@ -37980,7 +37980,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 703
+       "line": 706
       },
       {
        "path": "games/chaos_buddies/scripts/throw_arc.lua",
@@ -43449,7 +43449,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 290
+       "line": 293
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -43496,7 +43496,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 299
+       "line": 302
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -43654,7 +43654,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 290
+       "line": 293
       }
      ]
     }
@@ -51974,7 +51974,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 752
+       "line": 755
       },
       {
        "path": "games/kreative_destruction/scripts/02_hud_notes.lua",
