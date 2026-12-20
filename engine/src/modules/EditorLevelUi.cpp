@@ -75,6 +75,10 @@ struct LevelViewState {
     int extrudeFrom = -1;
     int extruded = -1;
     bool snapPieces = true;  // moving and resizing also snap onto the edges of placed models and prop entities near it
+    glm::vec3 grabOffset{ 0.0f }; // from the mouse to the centre of what it grabbed (a shape grabbed off its centre keeps that offset)
+    // G934: what the snap saw during this drag (for the log when it ends): pieces near, and the nearest side's gap (m).
+    int snapNear = -1;
+    float snapGap = 0.0f;
     Level dragBefore;        // the level when the drag began
     struct Cam { glm::vec2 centre{ 0.0f }; float ppm = 24.0f; } cam[3];
     std::vector<LevelProblem> problems;
@@ -935,6 +939,18 @@ void EditorModule::levelPanel() {
         return out;
     };
     const float pieceReach = std::max(0.05f, level.grid > 0.0f ? level.grid * 0.4f : 0.2f); // m: within this a side snaps onto a piece
+    // G934-a: the scene's models drawn in the flat views (their boxes), so a shape can be pulled up to a Synty wall that is seen.
+    // Not this level's own baked copy, nor anything huge (a sky dome, a ground to the horizon).
+    std::vector<LevelSnapBox> sceneBoxes;
+    if (auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr)
+        for (const ModelModule::InstanceId inst : models->instanceIds()) {
+            LevelSnapBox box;
+            if (!models->instanceVisible(inst) || !models->instanceBounds(inst, box.lo, box.hi)) continue;
+            if (levelScripts && levelScripts->assetOf(inst).rfind("levels/", 0) == 0) continue;
+            const glm::vec3 size = box.hi - box.lo;
+            if (!(size.x < 200.0f && size.y < 200.0f && size.z < 200.0f) || sceneBoxes.size() >= 4000) continue;
+            sceneBoxes.push_back(box);
+        }
     for (int vi = 0; vi < 4; ++vi) {
         if (shapeOf.size() != level.entities.size()) lookShapes();
         Canvas c;
@@ -1025,6 +1041,17 @@ void EditorModule::levelPanel() {
             }
             std::sort(tris.begin(), tris.end(), [](const Tri& x, const Tri& y) { return x.depth < y.depth; });
             for (const Tri& t : tris) dl.addTriangleFilled(t.a, t.b, t.c, t.colour);
+        }
+        // the scene's models (G934-a): dim boxes under the shapes
+        if (vi < 3) {
+            const uint32_t fill = ui::colour(ui::Colour::Mist, 0.10f), edge = ui::colour(ui::Colour::Mist, 0.45f);
+            for (const LevelSnapBox& box : sceneBoxes) {
+                const glm::vec2 a = c.toScreen(box.lo), b = c.toScreen(box.hi);
+                const glm::vec2 lo = glm::min(a, b), hi = glm::max(a, b);
+                if (hi.x < c.min.x || lo.x > c.max.x || hi.y < c.min.y || lo.y > c.max.y) continue;
+                dl.addRectFilled(lo, hi, fill);
+                dl.addRect(lo, hi, edge, 0.0f, 1.0f);
+            }
         }
         // brushes: their 12 edges (a round post in the top view is a circle); cuts in their own colour
         const uint32_t cutColour = ui::colour(ui::Colour::Cyan);
@@ -1211,6 +1238,9 @@ void EditorModule::levelPanel() {
                 v.sel = b;
                 v.dragging = b;
                 v.dragEntity = e;
+                // G934-b: grabbed off its centre, it keeps that offset (its centre jumped to the mouse: z 0 -> -1).
+                const glm::vec3 centre = e >= 0 ? level.entities[size_t(e)].position : level.brushes[size_t(b)].position;
+                v.grabOffset = centre - worldAt(0.0f);
             } else if (v.tool >= 4) { // an entity
                 edit("Place entity", [&] {
                     LevelEntity ent;
@@ -1269,9 +1299,13 @@ void EditorModule::levelPanel() {
                 const int wa = std::abs(dir.x) > 0.999f ? 0 : std::abs(dir.y) > 0.999f ? 1 : std::abs(dir.z) > 0.999f ? 2 : -1;
                 if (v.snapPieces && wa >= 0) {
                     std::vector<float> reaches;
-                    for (const LevelSnapBox& box : pieceBoxes(b))
+                    const std::vector<LevelSnapBox> near = pieceBoxes(b);
+                    for (const LevelSnapBox& box : near)
                         for (float edge : { box.lo[wa], box.hi[wa] }) reaches.push_back((edge - b.position[wa]) * dir[wa]);
                     reachTo = snapToEdges(t, reaches, pieceReach, &onPiece);
+                    v.snapNear = int(near.size());
+                    for (float r : reaches)
+                        if (v.snapGap <= 0.0f || std::abs(r - t) < v.snapGap) v.snapGap = std::abs(r - t);
                 }
                 const float minSize = level.grid > 0.0f ? level.grid : 0.25f;
                 if (onPiece ? resizeBrushFaceTo(b, axis, sign, reachTo, minSize) : resizeBrushFace(b, axis, sign, t, level.grid))
@@ -1295,7 +1329,7 @@ void EditorModule::levelPanel() {
         } else if (v.dragEntity >= 0 && gui::isMouseDragging(khy::MouseButton::Left, 3.0f) && size_t(v.dragEntity) < level.entities.size()) {
             LevelEntity& e = level.entities[size_t(v.dragEntity)];
             glm::vec3 np = e.position;
-            const glm::vec3 g = snapToGrid(worldAt(0.0f), level.grid);
+            const glm::vec3 g = snapToGrid(worldAt(0.0f) + v.grabOffset, level.grid);
             if (vi == 0) { np.x = g.x; np.z = g.z; }
             else if (vi == 1) { np.x = g.x; np.y = g.y; }
             else { np.z = g.z; np.y = g.y; }
@@ -1312,7 +1346,7 @@ void EditorModule::levelPanel() {
         } else if (v.dragging >= 0 && gui::isMouseDragging(khy::MouseButton::Left, 3.0f) && size_t(v.dragging) < level.brushes.size()) {
             LevelBrush& b = level.brushes[size_t(v.dragging)];
             glm::vec3 np = b.position;
-            const glm::vec3 g = snapToGrid(worldAt(0.0f), level.grid);
+            const glm::vec3 g = snapToGrid(worldAt(0.0f) + v.grabOffset, level.grid);
             if (vi == 0) { np.x = g.x; np.z = g.z; }
             else if (vi == 1) { np.x = g.x; np.y = g.y; }
             else { np.z = g.z; np.y = g.y; }
@@ -1320,7 +1354,11 @@ void EditorModule::levelPanel() {
                 LevelBrush at = b;
                 at.position = np;
                 const glm::bvec3 axes(vi != 2, vi != 0, vi != 1);
-                np += snapBrushToBoxes(at, pieceBoxes(at), pieceReach, axes);
+                const std::vector<LevelSnapBox> near = pieceBoxes(at);
+                const glm::vec3 snapped = snapBrushToBoxes(at, near, pieceReach, axes);
+                np += snapped;
+                v.snapNear = int(near.size());
+                if (snapped != glm::vec3(0.0f)) v.snapGap = glm::length(snapped);
             }
             if (np != b.position) {
                 b.position = np;
@@ -1334,6 +1372,11 @@ void EditorModule::levelPanel() {
         }
     }
     if (gui::isMouseReleased(khy::MouseButton::Left)) {
+        if (v.snapNear >= 0) // G934: what Snap to pieces had to work with, for a drag that did not stick to a piece
+            log::get(name())->info("level snap: {} piece(s) within 3 m of the shape, the nearest side {:.3f} m from it (reach {:.2f} m, {} scene models)",
+                                   v.snapNear, v.snapGap, pieceReach, sceneBoxes.size());
+        v.snapNear = -1;
+        v.snapGap = 0.0f;
         if (v.dragChanged) { // the whole drag is one undo step
             const Level before = v.dragBefore, after = level;
             m_undo.push({ !v.dragPoint.empty() ? "Move " + v.dragPoint + " point" : v.extruded >= 0 ? "Extrude face" : v.handle >= 0 ? "Resize brush" : v.dragEntity >= 0 ? "Move entity" : "Move brush", [this, before] { levelView().level = before; levelView().dirty = levelView().problemsStale = true; },

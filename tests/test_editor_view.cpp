@@ -5,6 +5,7 @@
 #include "khy/Mood.h"
 
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/quaternion.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -367,6 +368,29 @@ TEST(EditorView, TheViewCubeGoesToACornerTheGamesHudLeavesClear) {
     // Touching edges is not covering: a bar that ends where the cube starts leaves it be.
     const std::vector<glm::vec4> beside = { { 100.0f, 50.0f, topRight.x - 100.0f, 200.0f } };
     EXPECT_EQ(viewCubeCorner(view, cube, 8.0f, beside), 0);
+}
+
+// G901-a: a 90 degree turn on the screen ring in the Flat top view (about a degree off straight down) saved pitch -1 and
+// roll 1. A turn about an axis that close to up is made about up exactly; the rings' own turns are kept.
+TEST(EditorView, AScreenRingTurnNearlyAboutUpIsAboutUpExactly) {
+    const glm::mat4 before = glm::translate(glm::mat4(1.0f), glm::vec3(2.0f, 0.5f, -3.0f)) * glm::scale(glm::mat4(1.0f), glm::vec3(2.0f));
+    const glm::vec3 nearlyUp = glm::normalize(glm::vec3(0.017f, 1.0f, 0.017f));
+    const glm::mat4 after = before * glm::mat4_cast(glm::angleAxis(glm::radians(90.0f), nearlyUp));
+    const glm::mat4 got = squareScreenTurn(before, after, 2.5f);
+    const glm::mat4 want = before * glm::mat4_cast(glm::angleAxis(glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f)));
+    for (int c = 0; c < 4; ++c)
+        for (int r = 0; r < 4; ++r) EXPECT_NEAR(got[c][r], want[c][r], 1e-4f) << c << "," << r;
+    // A ring of a piece already tilted 10 degrees: its own up, kept as it is.
+    const glm::mat4 tilted = glm::mat4_cast(glm::angleAxis(glm::radians(10.0f), glm::vec3(1.0f, 0.0f, 0.0f)));
+    const glm::mat4 ring = tilted * glm::mat4_cast(glm::angleAxis(glm::radians(30.0f), glm::vec3(0.0f, 1.0f, 0.0f)));
+    const glm::mat4 kept = squareScreenTurn(tilted, ring, 2.5f);
+    for (int c = 0; c < 4; ++c)
+        for (int r = 0; r < 4; ++r) EXPECT_NEAR(kept[c][r], ring[c][r], 1e-5f);
+    // A screen turn far from every world axis (a view at an angle): kept too.
+    const glm::mat4 slanted = glm::mat4_cast(glm::angleAxis(glm::radians(40.0f), glm::normalize(glm::vec3(1.0f, 1.0f, 0.0f))));
+    const glm::mat4 same = squareScreenTurn(glm::mat4(1.0f), slanted, 2.5f);
+    for (int c = 0; c < 4; ++c)
+        for (int r = 0; r < 4; ++r) EXPECT_NEAR(same[c][r], slanted[c][r], 1e-5f);
 }
 
 // G932: the sun's ray grabbed by its sun end and dragged aims the sun: the light travels from where the end is put,

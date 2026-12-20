@@ -78,6 +78,11 @@ glm::vec2 sunAnglesOf(const glm::mat4& frame);
 // that end follows a mouse ray (`rayOrigin`, normalized `rayDir`), kept `reach` metres from `at`: where the ray meets
 // that sphere nearest the camera, or, when it passes by, towards the ray's closest point. `rayDir` when it can't tell.
 glm::vec3 sunTravelsFromGrab(const glm::vec3& rayOrigin, const glm::vec3& rayDir, const glm::vec3& at, float reach);
+// A turn made with the gizmo's screen ring (or its free ball) about an axis within `degrees` of a world axis, made about
+// that world axis exactly (G901-a: the Flat top view looks about a degree off straight down, so a 90 degree screen turn
+// saved pitch -1 and roll 1). `before` and `after` are the frames of one drag step; a turn about one of `before`'s own axes
+// (one of its rings) is kept as it is, and so are place and scale.
+glm::mat4 squareScreenTurn(const glm::mat4& before, const glm::mat4& after, float degrees);
 
 // A picked spot's cone in the scene view (G837 step 3): its rim, and two knobs to drag, one at the end of its axis (which
 // way it points) and one on its rim (how wide). How far down the axis they stand: its range, kept between 1 and 8 m so a

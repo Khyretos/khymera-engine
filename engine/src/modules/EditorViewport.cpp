@@ -1866,6 +1866,8 @@ void EditorModule::sceneOverlay() {
         m_cornerSnapped = false;
         if (changed && using_ && op == kTranslate && m_prefs.cornerSnap && m_hasSelection && m_alsoPicked.empty() && m_selected.kind == Kind::Model)
             m_cornerSnapped = snapCorners(m_selected.id, m);
+        // G901-a: the screen ring in a view that looks (nearly) straight along a world axis turns about that axis only.
+        if (changed && using_ && (op & kRotate)) m = editor::squareScreenTurn(before, m, 2.5f);
         if (changed && using_) target.set(m);
         if (using_ && m_cornerSnapped) {
             glm::vec2 at;

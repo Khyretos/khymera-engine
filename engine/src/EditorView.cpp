@@ -3,6 +3,7 @@
 #include "khy/Mood.h"
 
 #include <glm/gtc/constants.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -331,6 +332,40 @@ int viewCubeCorner(const glm::vec4& rect, const glm::vec2& size, float margin, c
     for (int corner = 0; corner < kViewCubePlaces; ++corner)
         if (corner != keep && clear(corner)) return corner;
     return -1;
+}
+
+glm::mat4 squareScreenTurn(const glm::mat4& before, const glm::mat4& after, float degrees) {
+    auto turnOf = [](const glm::mat4& m, glm::vec3& scale) {
+        glm::mat3 r(m);
+        for (int i = 0; i < 3; ++i) {
+            scale[i] = glm::length(r[i]);
+            if (scale[i] > 1e-8f) r[i] /= scale[i];
+        }
+        return glm::normalize(glm::quat_cast(r));
+    };
+    glm::vec3 scale0, scale;
+    const glm::quat r0 = turnOf(before, scale0), r1 = turnOf(after, scale);
+    glm::quat d = r1 * glm::inverse(r0);
+    if (d.w < 0.0f) d = -d;
+    const glm::vec3 v(d.x, d.y, d.z);
+    const float sinHalf = glm::length(v);
+    if (sinHalf < 1e-6f) return after;
+    const glm::vec3 axis = v / sinHalf;
+    const glm::mat3 own = glm::mat3_cast(r0);
+    for (int i = 0; i < 3; ++i)
+        if (std::abs(glm::dot(axis, own[i])) > 0.99999f) return after; // one of its own rings
+    const float within = std::cos(glm::radians(degrees));
+    for (int i = 0; i < 3; ++i) {
+        if (std::abs(axis[i]) < within) continue;
+        glm::vec3 square(0.0f);
+        square[i] = axis[i] > 0.0f ? 1.0f : -1.0f;
+        const glm::quat r = glm::angleAxis(2.0f * std::atan2(sinHalf, d.w), square) * r0;
+        glm::mat4 out = glm::mat4_cast(r);
+        for (int c = 0; c < 3; ++c) out[c] *= scale[c];
+        out[3] = after[3];
+        return out;
+    }
+    return after;
 }
 
 } // namespace khy::editor

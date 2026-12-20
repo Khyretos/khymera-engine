@@ -14509,6 +14509,7 @@ constexpr ApiEntry kEntries[] = {
     { "Square", "khy::Shape::Square", "One of khy::Shape: a flake's outline", "khy/ParticleSim.h" },
     { "Square", "khy::wfc::Grid::Square", "One of khy::wfc::Grid: What shape of grid it is: square, hex or cube.", "khy/Wfc.h" },
     { "square", "static Topology square(int width, int height, bool wrapX = false, bool wrapY = false)", "A flat grid of width x height; wrap either side to make it loop.", "khy/Wfc.h" },
+    { "squareScreenTurn", "glm::mat4 squareScreenTurn(const glm::mat4& before, const glm::mat4& after, float degrees)", "A turn made with the gizmo's screen ring (or its free ball) about an axis within `degrees` of a world axis, made about that world axis exactly (G901-a: the F...", "khy/EditorView.h" },
     { "SrcAlpha", "khy::rhi::BlendFactor::SrcAlpha", "One of khy::rhi::BlendFactor: What a colour is multiplied by when blended: 0, 1, the source alpha or colour, the target colour, or one minus those.", "khy/rhi/PipelineState.h" },
     { "SrcColor", "khy::rhi::BlendFactor::SrcColor", "One of khy::rhi::BlendFactor: What a colour is multiplied by when blended: 0, 1, the source alpha or colour, the target colour, or one minus those.", "khy/rhi/PipelineState.h" },
     { "srgb", "uint32_t srgb(float r, float g, float b, float alpha = 1.0f)", "Any colour given as sRGB 0..1 (as a picker or a screen shows it), converted the same way: for swatches of what the game shows (khy/EditorLook.h).", "khy/EditorUi.h" },
