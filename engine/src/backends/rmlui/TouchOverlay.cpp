@@ -1,6 +1,7 @@
 #include "TouchOverlay.h"
 
 #include "khy/InputMap.h"
+#include "khy/Log.h"
 #include "khy/RmlTextSafety.h"
 #include "khy/modules/InputModule.h"
 
@@ -183,6 +184,7 @@ void TouchOverlay::rebuild() {
         m_elements[static_cast<size_t>(i)] = e;
         if (m_built[static_cast<size_t>(i)].kind == TouchControl::Kind::Stick && e->GetNumChildren() > 0) m_knobs[static_cast<size_t>(i)] = e->GetChild(0);
     }
+    m_reportIn = 3; // once laid out (a few updates on): the log says what each button shows
 }
 
 void TouchOverlay::update(float originX, float originY) {
@@ -244,6 +246,23 @@ void TouchOverlay::update(float originX, float originY) {
             const float scale = c.kind == TouchControl::Kind::Pause ? 0.8f : letters > 8 ? 0.30f : 0.40f;
             label->SetProperty("font-size", px(std::clamp(r * scale, 9.0f, 40.0f)));
         }
+    }
+    // G798 (CB phone10/11: the Drop and Slap buttons drew no word while Jump, Crouch, Interact did): after each rebuild,
+    // one line with every button's word, the text its element holds and the box it got, so a phone log says whether a
+    // word is missing or there but not drawn
+    if (m_reportIn > 0 && --m_reportIn == 0) {
+        std::string words;
+        for (size_t i = 0; i < m_built.size() && i < m_elements.size() && i < m_builtLabels.size(); ++i) {
+            const TouchControl& c = m_built[i];
+            Rml::Element* e = m_elements[i];
+            if (c.kind != TouchControl::Kind::Button || !e) continue;
+            Rml::Element* label = e->GetNumChildren() > 0 ? e->GetChild(0) : nullptr;
+            const Rml::Vector2f box = label ? label->GetBox().GetSize() : Rml::Vector2f(0.0f, 0.0f);
+            char size[48];
+            std::snprintf(size, sizeof size, " %.0fx%.0f px%s", static_cast<double>(box.x), static_cast<double>(box.y), t.shows(c) ? "" : " (off)");
+            words += " " + c.action + " '" + m_builtLabels[i] + "' holds '" + (label ? std::string(label->GetInnerRML()) : std::string("-")) + "'" + size + ";";
+        }
+        log::get("Input")->info("touch buttons' words:{}", words);
     }
     char opacity[16];
     std::snprintf(opacity, sizeof(opacity), "%.2f", static_cast<double>(t.editing() ? std::max(0.75f, t.opacity) : t.opacity));

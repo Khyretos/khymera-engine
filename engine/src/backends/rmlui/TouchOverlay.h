@@ -57,6 +57,7 @@ private:
     std::vector<Rml::Element*> m_elements, m_knobs;
     std::string m_infoShown;
     bool m_shown = false, m_barShown = false;
+    int m_reportIn = 0; // frames after a rebuild to the log line of each button's words (G798)
 };
 
 } // namespace khy

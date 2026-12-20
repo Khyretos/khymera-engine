@@ -71,8 +71,8 @@ hook.Add("Think", "zz.phonehud", function()
       lookYaw = lookYaw or yaw
       if t > lookAt + 0.5 then
         local turn = (yaw - lookYaw + 540) % 360 - 180
-        -- (phone10 e948589f5: the slap turns you itself: a turn within 1 s of a button is the button's, not a swipe)
-        if math.abs(turn) >= 5 and t > pressedAt + 1 then say("hand check: swipe turned the view %.0f deg at %.1f s", turn, t) end
+        -- (phone10 e948589f5: the slap turns you itself: a turn within 2 s of a button is the button's, not a swipe; phone11: one came 1.2 s after)
+        if math.abs(turn) >= 5 and t > pressedAt + 2 then say("hand check: swipe turned the view %.0f deg at %.1f s", turn, t) end
         lookYaw, lookAt = yaw, t
       end
     end
