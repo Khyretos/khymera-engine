@@ -1253,6 +1253,10 @@ private:
     Item m_renameItem{};
     bool m_renaming = false;
     bool m_treeFocused = false; // the Scene tree has the keyboard: F2 renames instead of hiding the editor
+    Item m_treeAnchor;          // the Scene tree row a Shift+Up/Down pick grows from (the last row picked by a plain or Ctrl click or arrow)
+    bool m_hasTreeAnchor = false; // m_treeAnchor is set
+    bool m_filterTyping = false;  // the Scene tree's filter field had the keyboard last frame: Ctrl+Z / Ctrl+Y there are the scene's (shortcuts())
+    void treeArrowKeys();         // Up/Down move the Scene tree's pick a row, Shift+Up/Down grow or shrink it from m_treeAnchor
     bool m_filesFocused = false; // the Files panel has the keyboard: F2 renames the picked file
     bool m_fileInspectorFocused = false; // ... or the Inspector showing that file has it (a click on a file moves the keyboard there)
     // F2 has one meaning per press, decided once in onInput: rename (the tree or the Inspector had the keyboard and a

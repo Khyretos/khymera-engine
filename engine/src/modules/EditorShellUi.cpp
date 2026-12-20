@@ -1428,10 +1428,58 @@ void EditorModule::registerCommands() {
         }
 }
 
+// Up and Down move the pick a row through the Scene tree's rows as last drawn (m_rowOrder, the same rows Shift click uses);
+// Shift+Up and Shift+Down pick every row from the anchor (the last row clicked or stepped to without Shift) to the row reached,
+// so the pick grows one way and shrinks back the other, as in a file manager (proof-run fail on f6489df32: Shift+Down did nothing).
+// Only while the tree has the keyboard and no text field is typed in (the filter, a rename).
+void EditorModule::treeArrowKeys() {
+    if (!m_treeFocused || m_renaming || gui::wantTextInput() || m_rowOrder.empty()) return;
+    const int dir = gui::isKeyPressed(khy::Key::Down) ? 1 : gui::isKeyPressed(khy::Key::Up) ? -1 : 0;
+    if (dir == 0) return;
+    auto rowOf = [&](const Item& it) {
+        for (size_t r = 0; r < m_rowOrder.size(); ++r)
+            if (m_rowOrder[r].kind == it.kind && m_rowOrder[r].id == it.id) return int(r);
+        return -1;
+    };
+    const int count = int(m_rowOrder.size());
+    const int at = m_hasSelection ? rowOf(m_selected) : -1;
+    const int to = khy::stepListIndex(count, at, dir);
+    if (to < 0) return;
+    const Item& reached = m_rowOrder[size_t(to)];
+    m_inspectGroup.clear();
+    m_piece = UINT32_MAX;
+    if (gui::keyShift()) {
+        int anchor = m_hasTreeAnchor ? rowOf(m_treeAnchor) : -1;
+        if (anchor < 0) anchor = at >= 0 ? at : to; // no anchor in the rows: the pick grows from where it is now
+        m_treeAnchor = m_rowOrder[size_t(anchor)];
+        m_hasTreeAnchor = true;
+        const khy::ListRange range = khy::listRange(count, anchor, to);
+        std::vector<Item> rows;
+        for (int r = range.first; r <= range.last; ++r) rows.push_back(m_rowOrder[size_t(r)]);
+        pickWith(rows, reached);
+    } else {
+        m_selected = reached;
+        m_hasSelection = true;
+        m_alsoPicked.clear();
+        m_treeAnchor = reached;
+        m_hasTreeAnchor = true;
+    }
+    // Kept in view without the new-pick flash (that is for picks made elsewhere): the tree scrolls to it for a few frames.
+    m_treeSeen = true;
+    m_treeSeenKind = reached.kind;
+    m_treeSeenId = reached.id;
+    m_treeRevealLeft = 4;
+}
+
 void EditorModule::shortcuts() {
     auto chord = [](int mods, khy::Key key) { return gui::shortcut(key, mods); };
-    if (chord(gui::Mod::Ctrl, khy::Key::Z)) runCommand("edit.undo"); // as Edit > Undo: the status bar says what came back (G931)
-    if (chord(gui::Mod::Ctrl, khy::Key::Y) || chord(gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::Z)) runCommand("edit.redo");
+    // The Scene tree's filter keeps no undo (NoUndoRedo) but, as the active text field, still holds the Ctrl+Z and Ctrl+Y
+    // routes: those keys typed in it are asked for here (proof-run fail on f6489df32: Ctrl+Z did nothing after typing there).
+    const bool inFilter = std::exchange(m_filterTyping, false) && gui::keyCtrl() && !gui::keyAlt();
+    const bool filterUndo = inFilter && !gui::keyShift() && gui::isKeyPressed(khy::Key::Z);
+    const bool filterRedo = inFilter && (gui::isKeyPressed(khy::Key::Y) || (gui::keyShift() && gui::isKeyPressed(khy::Key::Z)));
+    if (chord(gui::Mod::Ctrl, khy::Key::Z) || filterUndo) runCommand("edit.undo"); // as Edit > Undo: the status bar says what came back (G931)
+    if (chord(gui::Mod::Ctrl, khy::Key::Y) || chord(gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::Z) || filterRedo) runCommand("edit.redo");
     if (chord(gui::Mod::Ctrl, khy::Key::S)) m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : m_tab == Tab::Code ? (void)saveCode() : (void)save();
     if (chord(gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::U)) m_tab = Tab::Ui;
     // Shift twice, quickly, outside a text field: Search Everything (IntelliJ's Search Everywhere).
@@ -2991,7 +3039,10 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     addButton(); // + Add: a cube, sphere, light... (EditorAddUi.cpp)
     gui::sameLine();
     gui::setNextItemWidth(-(gui::frameHeight() + gui::style().itemSpacing.x) * 3.0f);
-    gui::inputTextWithHint("##filter", "Filter nodes", m_filter, sizeof m_filter);
+    // A filter is no document: it keeps no undo of its own, so Ctrl+Z typed in it undoes the scene (shortcuts()); without that
+    // the field took every Ctrl+Z while it had the cursor (proof-run fail on f6489df32).
+    gui::inputTextWithHint("##filter", "Filter nodes", m_filter, sizeof m_filter, gui::InputTextFlags::NoUndoRedo);
+    m_filterTyping = gui::isItemActive();
     ui::explain("Filter nodes", "Show only the nodes whose name, or whose group's name, has this text in it (any case). Groups with a match stay open.");
     gui::sameLine();
     // The game's levels and scenes, one click to open (G549, Kees 10 Dec: "how do I open a scene? I have no idea").
@@ -3184,6 +3235,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
     m_treeFocused = gui::isWindowFocused(gui::FocusedFlags::ChildWindows);
     if (m_treeFocused && !m_renaming && m_hasSelection && m_selected.kind == Kind::Model && models && std::exchange(m_f2Rename, false))
         startRename(&m_selected, {}, models->name(m_selected.id).empty() ? m_selected.label : models->name(m_selected.id));
+    treeArrowKeys();
     gui::beginChild("tree");
     gui::DrawList dl = gui::windowDrawList();
     const float indent = fs * 1.0f; // per level (Kees: the tree started too far right)
@@ -3570,11 +3622,15 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                     pickWith(range, *item);
                 } else if (gui::keyCtrl()) {
                     pickAlso(pickedAll(), *item);
+                    m_treeAnchor = *item; // Shift+Up/Down grows from here
+                    m_hasTreeAnchor = true;
                 } else {
                     m_selected = *item;
                     m_hasSelection = true;
                     m_alsoPicked.clear();
                     m_piece = UINT32_MAX; // its row picks the whole of it (G943)
+                    m_treeAnchor = *item;
+                    m_hasTreeAnchor = true;
                 }
                 m_treeSeen = true; // picked here: it is in view already
                 m_treeSeenKind = item->kind;
