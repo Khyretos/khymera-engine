@@ -53,6 +53,26 @@ TEST(TreeKit, TheSameSpeciesAndSeedGiveTheSameTree) {
     EXPECT_NE(fingerprint(a), fingerprint(lowPolyTree(TreeSpecies::Birch, 4)));
 }
 
+// G464: far stand-ins for another pack's trees take that pack's colours; the seed keeps its own tone.
+TEST(TreeKit, GivenColoursReplaceTheSpeciesOwnAndKeepTheSeedsTone) {
+    LowPolyTreeOptions o;
+    o.leaves = glm::vec3(0.12f, 0.13f, 0.05f);
+    o.bark = glm::vec3(0.20f, 0.17f, 0.12f);
+    const ModelData plain = lowPolyTree(TreeSpecies::Oak, 3);
+    const ModelData given = lowPolyTree(TreeSpecies::Oak, 3, o);
+    ASSERT_EQ(given.materials.size(), 3u);
+    EXPECT_EQ(given.meshes.size(), plain.meshes.size()) << "only the colours change";
+    for (int c = 0; c < 3; ++c) {
+        EXPECT_NEAR(given.materials[1].baseColor[c], o.leaves[c], o.leaves[c] * 0.3f) << "leaves channel " << c;
+        EXPECT_NEAR(given.materials[0].baseColor[c], o.bark[c], o.bark[c] * 0.3f) << "bark channel " << c;
+    }
+    EXPECT_LT(given.materials[1].baseColor.g, plain.materials[1].baseColor.g * 0.6f) << "darker than the kit's own oak";
+    EXPECT_GT(given.materials[2].baseColor.g, given.materials[1].baseColor.g) << "the sunny top still lighter";
+    // Another seed keeps its own tone round the colour given.
+    const ModelData other = lowPolyTree(TreeSpecies::Oak, 5, o);
+    EXPECT_NE(other.materials[1].baseColor, given.materials[1].baseColor);
+}
+
 TEST(TreeKit, ASmallerBudgetGivesAFewerTriangleTree) {
     LowPolyTreeOptions small;
     small.maxTriangles = 500;

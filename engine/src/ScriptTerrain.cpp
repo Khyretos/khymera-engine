@@ -1644,8 +1644,12 @@ void ScriptTerrain::bind(ScriptVM& vm) {
         const uint32_t seed = uint32_t(ScriptVM::fieldNumber(L, 1, "seed", 1.0f));
         LowPolyTreeOptions o;
         o.maxTriangles = int(std::clamp(ScriptVM::fieldNumber(L, 1, "maxTriangles", float(o.maxTriangles)), 100.0f, 4000.0f));
-        char key[96];
-        std::snprintf(key, sizeof key, "khy:treekit:%d:%u:%d", species, seed, o.maxTriangles);
+        // G464: leaves / bark colours (to stand in for another pack's trees); left out, the species' own.
+        o.leaves = glm::clamp(ScriptVM::fieldVec3(L, 1, "leaves", o.leaves), glm::vec3(-1.0f), glm::vec3(1.0f));
+        o.bark = glm::clamp(ScriptVM::fieldVec3(L, 1, "bark", o.bark), glm::vec3(-1.0f), glm::vec3(1.0f));
+        char key[160];
+        std::snprintf(key, sizeof key, "khy:treekit:%d:%u:%d:%.3f,%.3f,%.3f:%.3f,%.3f,%.3f", species, seed, o.maxTriangles, double(o.leaves.x),
+                      double(o.leaves.y), double(o.leaves.z), double(o.bark.x), double(o.bark.y), double(o.bark.z));
         lua_pushinteger(L, lua_Integer(m_models->add(lowPolyTree(TreeSpecies(species), seed, o), key)));
         return 1;
     });

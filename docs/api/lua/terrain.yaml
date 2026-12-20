@@ -691,6 +691,8 @@ functions:
     - {name: species, type: any, optional: true, default: "oak", doc: "oak, tall oak, birch, spruce, pine, willow, bushy, gnarled, or 1 to 8"}
     - {name: seed, type: integer, optional: true, default: "1", doc: "Another seed, another tree of the same kind"}
     - {name: maxTriangles, type: integer, optional: true, default: "1400", doc: "100 to 4000; thin branches and leaf blobs go until it fits"}
+    - {name: leaves, type: Color, optional: true, doc: "The leaves' colour (the seed keeps its own tone round it); left out, the species' own"}
+    - {name: bark, type: Color, optional: true, doc: "The bark's colour, the same way"}
   returns:
   - {name: model, type: ModelId, doc: "For terrain.scatter or models.spawn"}
   example: local birch = terrain.treeKit{species = "birch", seed = 3}; terrain.scatter{model = birch, density = 0.4, spacing = 6}

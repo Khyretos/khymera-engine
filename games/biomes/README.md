@@ -98,5 +98,6 @@ and stays there.
 
 Far trees (G464, off by default until the phone A/B): `KHY_OPTION_FARKIT=1` keeps the pack's trees only within
 `KHY_OPTION_FARNEAR` metres (50) of the flight's path and grows the rest as the engine's own low-poly trees
-(`terrain.treeKit`, at most `KHY_OPTION_FARTRIS` triangles each, 400), as tall as the pack's trees. The log says
+(`terrain.treeKit`, at most `KHY_OPTION_FARTRIS` triangles each, 800), one per pack tree on its seed, as tall and wide as it,
+in the pack's colours (`KHY_OPTION_FARLEAVES=r,g,b` overrides the leaves in every biome). The log says
 "biomes: far trees (G464): ..." with how many of each.

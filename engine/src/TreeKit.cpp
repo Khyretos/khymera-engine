@@ -283,6 +283,14 @@ ModelData lowPolyTree(TreeSpecies species, uint32_t seed, const LowPolyTreeOptio
     leaf.baseColor = glm::mix(sp.leaf[0], sp.leaf[1], tl) * rng.range(0.92f, 1.08f);
     leaf.roughness = 0.75f;
     light.name = "leaves light";
+    // G464: another pack's colours, keeping this seed's own tone round the species' middle.
+    auto recolour = [](glm::vec3 own, const glm::vec3 (&range)[2], const glm::vec3& want) {
+        if (want.x < 0.0f) return own;
+        const glm::vec3 mid = glm::max(0.5f * (range[0] + range[1]), glm::vec3(1e-3f));
+        return glm::clamp(want * (own / mid), glm::vec3(0.0f), glm::vec3(1.0f));
+    };
+    leaf.baseColor = recolour(leaf.baseColor, sp.leaf, options.leaves);
+    bark.baseColor = recolour(bark.baseColor, sp.bark, options.bark);
     light.baseColor = glm::min(leaf.baseColor * 1.28f + glm::vec3(0.02f, 0.03f, 0.0f), glm::vec3(1.0f));
     light.roughness = 0.75f;
     d.materials = { bark, leaf, light };

@@ -25,11 +25,18 @@ local function knob(name, default) return tonumber(khy.option(name) or "") or de
 local THIN = { trees = knob("trees", 1), flowers = knob("flowers", 1), rocks = knob("rocks", 1), bushes = knob("bushes", 1), grass = knob("grass", 1) }
 -- G464 (cheap far trees on the phone, the low-poly road instead of impostor cards): FARKIT=1 keeps the pack's trees only
 -- within FARNEAR metres (default 50) of the flight's path and grows the rest as the engine's own low-poly trees
--- (terrain.treeKit, khy/TreeKit.h) of at most FARTRIS triangles (default 400), as tall as the pack's tree they stand in for.
+-- (terrain.treeKit, khy/TreeKit.h) of at most FARTRIS triangles (default 800), one per pack tree on its seed, as tall and
+-- wide as that tree, in the pack's colours (FARLEAVES=r,g,b overrides them).
 -- Off by default until the phone A/B (fps and the picture) says it holds.
 local FARKIT = khy.option("farkit") == "1" and terrain.treeKit ~= nil
 local FARNEAR = knob("farnear", 50)
-local FARTRIS = math.floor(knob("fartris", 400))
+local FARTRIS = math.floor(knob("fartris", 800))
+-- FARLEAVES=r,g,b: the far trees' leaf colour in every biome (each biome's rule has its own; round 2 numbers are a first match).
+local FARLEAVES = nil
+do
+  local r, g, b = (khy.option("farleaves") or ""):match("^%s*([%d.]+)%s*,%s*([%d.]+)%s*,%s*([%d.]+)")
+  if r then FARLEAVES = Vec(tonumber(r), tonumber(g), tonumber(b)) end
+end
 hook.Add("Init", "biomes.range", function()
   DRAW_RANGE = knob("range", DRAW_RANGE)
   if camera and camera.range then camera.range(DRAW_RANGE) end
@@ -118,29 +125,27 @@ local function scatterAll(pack, names, rule)
     ::skip::
   end
   if near and #loaded > 0 then
-    -- As tall as the pack's trees on average (the kit's are 3 to 11 m), two seeds of each species named.
-    local tall = 0
-    for _, id in ipairs(loaded) do
-      local lo, hi = models.bounds(id)
-      tall = tall + (hi.y - lo.y)
-    end
-    tall = tall / #loaded
-    local kits = {}
-    for _, species in ipairs(rule.far) do
-      for seed = 1, 2 do kits[#kits + 1] = terrain.treeKit{ species = species, seed = (rule.seed or 1) * 10 + seed, maxTriangles = FARTRIS } end
-    end
-    for j, kit in ipairs(kits) do
-      local lo, hi = models.bounds(kit)
-      local k = tall / math.max(0.5, hi.y - lo.y)
+    -- G464 round 2 (phone 20392d736: bright blocky kit trees, the far hill nearly bare): one stand-in per pack tree, on the
+    -- same seed and density (so the far trees stand where the pack's would have), scaled to that tree's own height and
+    -- crown width, in the pack's colours (rule.leaves / rule.bark; FARLEAVES=r,g,b for every biome).
+    for i, id in ipairs(loaded) do
+      local species = rule.far[(i - 1) % #rule.far + 1]
+      local kit = terrain.treeKit{ species = species, seed = (rule.seed or 1) * 10 + i, maxTriangles = FARTRIS,
+                                   leaves = FARLEAVES or rule.leaves, bark = rule.bark }
+      local plo, phi = models.bounds(id)
+      local klo, khi = models.bounds(kit)
+      local tallK = (phi.y - plo.y) / math.max(0.5, khi.y - klo.y)
+      local wideK = math.max(phi.x - plo.x, phi.z - plo.z) / math.max(0.5, math.max(khi.x - klo.x, khi.z - klo.z))
+      local k = 0.5 * (tallK + wideK)
       local r = {}
       for key, v in pairs(rule) do r[key] = v end
       local sc = rule.scale or { 0.8, 1.2 }
       r.model = kit
       r.scale = type(sc) == "table" and { sc[1] * k, sc[2] * k } or sc * k
-      r.density = (rule.density or 1) / #kits * (THIN[rule.kind] or 1)
-      r.kind, r.far, r.near = nil, nil, nil
+      r.density = (rule.density or 1) / #loaded * (THIN[rule.kind] or 1)
+      r.kind, r.far, r.near, r.leaves, r.bark = nil, nil, nil, nil, nil
       r.clear = plus(rule.clear, near)
-      r.seed = (rule.seed or 1) * 100 + 50 + j
+      r.seed = (rule.seed or 1) * 100 + i -- the pack tree's own seed: the same places
       if r.density > 0 then
         local _, n = terrain.scatter(r)
         placed = placed + (n or 0)
@@ -315,10 +320,10 @@ local function meadow()
   local near = nearFlight(shots, FARNEAR)
   scatterAll(MEADOW, { "SM_Env_Tree_Birch_01", "SM_Env_Tree_Birch_02", "SM_Env_Tree_Birch_03", "SM_Env_Tree_Meadow_01", "SM_Env_Tree_Meadow_02" },
              { layer = "grass", density = 1.2, maxSlope = 22, scale = { 0.8, 1.3 }, sway = 0.25, solid = 0.3, seed = 1, clear = glade,
-               near = near, far = { "birch", "oak", "tall oak" } })
+               near = near, far = { "birch", "birch", "birch", "oak", "tall oak" }, leaves = Vec(0.11, 0.13, 0.05), bark = Vec(0.20, 0.16, 0.11) })
   scatterAll(MEADOW, { "SM_Env_Tree_Fruit_01", "SM_Env_Tree_Fruit_02", "SM_Env_Tree_Fruit_03" },
              { layer = "flowers", density = 0.4, maxSlope = 15, sway = 0.25, solid = 0.3, seed = 2, clear = glade,
-               near = near, far = { "bushy" } })
+               near = near, far = { "bushy", "oak", "bushy" }, leaves = Vec(0.12, 0.14, 0.05), bark = Vec(0.20, 0.16, 0.11) })
   scatterAll(MEADOW, { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03" },
              { layer = "grass", density = 2, sway = 0.3, seed = 3, clear = withSpot(nil, spot) })
   scatterAll(MEADOW, { "SM_Env_Wildflowers_01", "SM_Env_Wildflowers_02", "SM_Env_Wildflowers_03", "SM_Env_Sunflower_01" },
@@ -374,7 +379,8 @@ local function alpine()
                        { 60, 60, 10, -60, -60, 30, 55 }, { 100, -40, 70, -60, -60, 40 } })
   scatterAll(ALPINE, { "SM_Env_Pine_01", "SM_Env_Pine_02", "SM_Env_Pine_03", "SM_Env_Pine_04", "SM_Env_Pine_05" },
              { layer = "meadow", density = 2.5, maxSlope = 30, maxHeight = treeLine, scale = { 0.7, 1.4 }, sway = 0.2, solid = 0.35, seed = 1,
-               clear = withSpot(corridor(shots, 26, 7), spot), near = nearFlight(shots, FARNEAR), far = { "spruce", "pine" } })
+               clear = withSpot(corridor(shots, 26, 7), spot), near = nearFlight(shots, FARNEAR), far = { "spruce", "pine" },
+               leaves = Vec(0.06, 0.10, 0.06), bark = Vec(0.18, 0.13, 0.09) })
   scatterAll(ALPINE, { "SM_Env_Pine_NoLeaves_01", "SM_Env_Pine_Stump_01" }, { layer = "scree", density = 0.3, maxHeight = treeLine + 6, seed = 2 })
   scatterAll(ALPINE, { "SM_Env_Rock_01", "SM_Env_Rock_03", "SM_Env_Rock_05", "SM_Env_Rock_07", "SM_Env_Rock_Rough_01" },
              { layer = "rock", density = 3, align = true, scale = { 0.8, 2.0 }, seed = 3 })

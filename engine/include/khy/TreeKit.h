@@ -20,6 +20,10 @@ struct LowPolyTreeOptions {
     int maxTriangles = 1400; // the model never has more: thin branches and clusters are dropped until it fits
     int sides = 5;           // around a trunk or branch (3 to 8)
     int maxClusters = 22;    // leaf clusters at most (20 triangles each)
+    // G464: colours to match another pack's trees (a far stand-in). A negative x keeps the species' own. The seed's tone
+    // (its spread round the species' middle colour) stays: given 0.12, 0.13, 0.05, a seed half a step lighter is that too.
+    glm::vec3 leaves{-1.0f};
+    glm::vec3 bark{-1.0f};
 };
 
 // A species' name ("oak", "tall oak", "birch", "spruce", "pine", "willow", "bushy", "gnarled").
