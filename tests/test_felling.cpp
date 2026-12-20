@@ -305,3 +305,51 @@ TEST(Felling, ALyingLogIsBuckedByChopsAcrossIt) {
     // Too near an end: no buck.
     EXPECT_FALSE(khy::buckLog(top, trunk, from, to, from + 0.02f, pieces).ok);
 }
+
+// Close-out (85% rule): wood.pieces.json's edges. Numbers out of range are kept in range, text that is no object or has
+// an empty class list is refused (and leaves what it was read into as it was), and a piece is classed by its box in any
+// order, the last class taking what fits none.
+TEST(Felling, WoodPiecesKeepTheirNumbersInRangeAndRefuseBadText) {
+    khy::WoodPieces read;
+    std::string why;
+    ASSERT_TRUE(khy::woodPiecesFromText("{\"felling\": {\"toughness\": 0, \"strength\": -5, \"density\": 0, \"crownShare\": -1, "
+                                        "\"hingeSnap\": 200, \"branchSnap\": 0, \"debrisFade\": 9999}}",
+                                        read, &why))
+        << why;
+    EXPECT_FLOAT_EQ(read.felling.toughness, 1.0f);
+    EXPECT_FLOAT_EQ(read.felling.strength, 1.0f);
+    EXPECT_FLOAT_EQ(read.felling.density, 1.0f);
+    EXPECT_FLOAT_EQ(read.felling.crownShare, 0.0f);
+    EXPECT_FLOAT_EQ(read.felling.hingeSnap, 89.0f);
+    EXPECT_FLOAT_EQ(read.felling.branchSnap, 0.1f);
+    EXPECT_FLOAT_EQ(read.felling.debrisFade, 600.0f);
+    EXPECT_EQ(read.classes.size(), khy::defaultWoodPieces().classes.size()) << "no classes given: the defaults";
+
+    const float before = read.felling.toughness;
+    EXPECT_FALSE(khy::woodPiecesFromText("[1, 2]", read, &why));
+    EXPECT_NE(why.find("not an object"), std::string::npos) << why;
+    EXPECT_FALSE(khy::woodPiecesFromText("{\"classes\": []}", read, &why));
+    EXPECT_NE(why.find("not a list of classes"), std::string::npos) << why;
+    EXPECT_FALSE(khy::woodPiecesFromText("{\"classes\": \"log\"}", read, nullptr)) << "no error text asked for: still refused";
+    EXPECT_FLOAT_EQ(read.felling.toughness, before) << "a refused text changes nothing";
+
+    khy::WoodPieces none;
+    none.classes.clear();
+    EXPECT_EQ(khy::classifyPiece(none, 1.0f, glm::vec3(1.0f)), "debris") << "no classes at all";
+
+    khy::WoodPieces mine;
+    ASSERT_TRUE(khy::woodPiecesFromText("{\"classes\": [{\"name\": \"plank\", \"minVolume\": 0.001, \"maxThinness\": 0.25}, "
+                                        "{\"name\": \"chunk\", \"minVolume\": 0.001, \"minSide\": -3}, {\"name\": \"bits\"}]}",
+                                        mine, &why))
+        << why;
+    ASSERT_EQ(mine.classes.size(), 3u);
+    EXPECT_FLOAT_EQ(mine.classes[1].minSide, 0.0f) << "a negative least side is none";
+    // 1 m x 0.2 m x 0.02 m: thin, a plank, whichever way round its box is given (and signs don't matter).
+    EXPECT_EQ(khy::classifyPiece(mine, 0.004f, glm::vec3(0.02f, -1.0f, 0.2f)), "plank");
+    // A cube of the same volume is too thick for a plank: the next class.
+    EXPECT_EQ(khy::classifyPiece(mine, 0.004f, glm::vec3(0.16f)), "chunk");
+    // Too small for both: the last class.
+    EXPECT_EQ(khy::classifyPiece(mine, 0.0001f, glm::vec3(0.05f)), "bits");
+    // A flat box with no length can't be measured for thinness: not a plank.
+    EXPECT_EQ(khy::classifyPiece(mine, 0.004f, glm::vec3(0.0f)), "chunk");
+}
