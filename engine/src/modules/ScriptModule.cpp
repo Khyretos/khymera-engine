@@ -295,7 +295,8 @@ void ScriptModule::log(const std::string& source, const std::string& text) {
 void ScriptModule::init(Application& app) {
     m_app = &app;
     m_mainThread = std::this_thread::get_id();
-    // G420: lamps without shadows go to the clustered lights first under graphics.clusteredLamps (KHY_CLUSTERED_LAMPS=0/1 wins),
+    // G420: lamps without shadows go to the clustered lights first under graphics.clusteredLamps (on by default since 20 Dec;
+    // KHY_CLUSTERED_LAMPS=0/1 wins),
     // read when a lamp is placed. Never on the GL tier: it has no clusters (its many lights are folded into the key slots).
     m_lights.setClusterFirst([this] {
         if (!m_app || m_app->glTier()) return false;
@@ -303,7 +304,7 @@ void ScriptModule::init(Application& app) {
         const EngineSettings* es = nullptr;
         if (auto* shell = m_app->getModule<GameShellModule>()) es = &shell->engineSettings();
         else if (auto* sm = m_app->getModule<SettingsModule>()) es = &sm->settings();
-        return es && es->graphics.clusteredLamps;
+        return es ? es->graphics.clusteredLamps : EngineSettings{}.graphics.clusteredLamps; // no settings module: the default (on)
     });
     if (const char* d = dev::env("KHY_SCRIPTS_DIR"); d && *d) m_dir = d;
     // The asset packs are read on a worker thread while the rest starts up (a big pack cache takes seconds).

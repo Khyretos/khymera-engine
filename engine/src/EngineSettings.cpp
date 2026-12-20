@@ -226,6 +226,13 @@ const ProfileMove kProfileMoves[] = {
     // Revision 7 (G804): a phone test build (developer tools in) shows the frame rate; a file that still has it off as written moves
     // to the build's default (on in a test build, off in a release build, so a release build moves nothing).
     { "android", 6, "graphics", "fpsCounter", 0 },           { "ios", 6, "graphics", "fpsCounter", 0 },
+    // G420 (Kees 20 Dec: any gain counts when the picture holds; phone 4.6% less GPU time, 0.2% picture diff): clustered lamps start
+    // on in every profile (phones revision 8, integrated GPU 3, the others 2). A file that still has them off as written moves on.
+    { "android", 7, "graphics", "clusteredLamps", false },   { "ios", 7, "graphics", "clusteredLamps", false },
+    { "integrated-gpu", 2, "graphics", "clusteredLamps", false },
+    { "desktop", 1, "graphics", "clusteredLamps", false },   { "desktop-low", 1, "graphics", "clusteredLamps", false },
+    { "software-gpu", 1, "graphics", "clusteredLamps", false }, { "steam-deck", 1, "graphics", "clusteredLamps", false },
+    { "handheld-pc", 1, "graphics", "clusteredLamps", false },  { "web", 1, "graphics", "clusteredLamps", false },
 };
 
 bool sameValue(const nlohmann::json& a, const nlohmann::json& b) {

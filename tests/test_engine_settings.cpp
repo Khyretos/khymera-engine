@@ -112,13 +112,13 @@ TEST(EngineSettings, LiteShadingIsOffByDefaultKeptAndLeavesOnlyOffFeaturesOut) {
     EXPECT_EQ(khy::liteShadingBits(s.graphics), withHighlights | 1024u);
     EXPECT_FALSE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.lampHighlights);
     s.graphics.lampHighlights = true;
-    // G420 clustered lamps: off by default, kept by the saved file, and no lite bit of its own.
-    EXPECT_FALSE(s.graphics.clusteredLamps);
+    // G420 clustered lamps: on by default (20 Dec), an off kept by the saved file, and no lite bit of its own.
+    EXPECT_TRUE(s.graphics.clusteredLamps);
     const uint32_t beforeClustered = khy::liteShadingBits(s.graphics);
-    s.graphics.clusteredLamps = true;
-    EXPECT_EQ(khy::liteShadingBits(s.graphics), beforeClustered);
-    EXPECT_TRUE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.clusteredLamps);
     s.graphics.clusteredLamps = false;
+    EXPECT_EQ(khy::liteShadingBits(s.graphics), beforeClustered);
+    EXPECT_FALSE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.clusteredLamps);
+    s.graphics.clusteredLamps = true;
     // Lean surfaces (G462): bit 2048, on its own (lite shading on or off), off by default, kept by the saved file.
     EXPECT_FALSE(s.graphics.leanShading);
     const uint32_t withoutLean = khy::liteShadingBits(s.graphics);
@@ -670,6 +670,24 @@ TEST(EngineSettings, PhoneTestBuildsShowTheFrameRate) {
     own.settings = R"({ "graphics": { "fpsCounter": 0 } })";
     EXPECT_FALSE(khy::phoneTestBuildShowsFps(own));
     EXPECT_EQ(khy::settingsForTarget(own).graphics.fpsCounter, 0);
+}
+
+// G420 (Kees 20 Dec: any gain counts when the picture holds): clustered lamps start on in every profile. A file saved before the
+// bump with them off as written moves on; one turned off after the bump stays off.
+TEST(EngineSettings, ClusteredLampsStartOnInEveryProfile) {
+    for (const char* name : { "desktop", "desktop-low", "software-gpu", "integrated-gpu", "steam-deck", "handheld-pc", "android", "ios", "web" }) {
+        const khy::HardwareTarget* target = khy::findHardwareTarget(name);
+        ASSERT_NE(target, nullptr) << name;
+        const khy::EngineSettings p = khy::settingsForTarget(*target);
+        EXPECT_TRUE(p.graphics.clusteredLamps) << name;
+        const std::string old = "{\"profileRevision\": " + std::to_string(p.profileRevision - 1) + ", \"graphics\": {\"clusteredLamps\": false}}";
+        const std::string now = "{\"profileRevision\": " + std::to_string(p.profileRevision) + ", \"graphics\": {\"clusteredLamps\": false}}";
+        EXPECT_TRUE(khy::settingsFromJson(old, p).graphics.clusteredLamps) << name << ": an old file moves on";
+        EXPECT_FALSE(khy::settingsFromJson(now, p).graphics.clusteredLamps) << name << ": turned off by hand stays off";
+    }
+    EXPECT_TRUE(khy::settingsFromJson(R"({"graphics": {"clusteredLamps": false}})",
+                                      khy::settingsForTarget(*khy::findHardwareTarget("desktop"))).graphics.clusteredLamps)
+        << "a revision 1 desktop file (no profileRevision) moves on";
 }
 
 // G858: an automated run (a proof's KHY_QUIT_AT_FRAME or KHY_SHOTS) never writes the player's settings file, so settings a

@@ -25,18 +25,18 @@ namespace {
 // profiles (tools/benchmarks/docker/compose.yml) are where they get checked.
 std::vector<HardwareTarget> builtinTargets() {
     return {
-        { "desktop", "Desktop PC", "Engine defaults: any Windows, Linux or macOS PC with a real GPU.", 60.0f, "{}" },
+        { "desktop", "Desktop PC", "Engine defaults: any Windows, Linux or macOS PC with a real GPU.", 60.0f, "{}", 2 },
         { "desktop-low", "Low-end PC",
           "Old laptops, integrated graphics, 2 cores or less than 6 GB of RAM (what the program may use: a taskset or a container limit counts): no MSAA, shadows, bloom or contact shadows "
           "(1024 shadow tiles if turned on), 60% render scale upscaled (dynamic resolution keeps the frame rate), a 768 MB texture budget, closer LOD, 60 fps cap.", 60.0f,
           R"({ "graphics": { "msaa": 1, "shadowResolution": 1024, "shadows": false, "bloom": false, "contactShadows": false, "frameRateLimit": 60,
                               "textureMemoryMb": 768, "textureDetail": 0.75, "virtualTextureMb": 32, "lodBias": 1.0 },
-               "performance": { "renderScale": 0.6, "dynamicResolution": true } })" },
+               "performance": { "renderScale": 0.6, "dynamicResolution": true } })", 2 },
         { "software-gpu", "PC without a Vulkan GPU",
           "The only Vulkan device is the CPU (Mesa lavapipe: a graphics chip without a Vulkan driver, such as Intel HD 4000-series on Windows): "
           "no MSAA, SMAA, bloom or shadows, 75% render scale (the UI stays sharp), no fps cap. Measured on 4 cores: racing 11.6 -> 16.4 fps.", 30.0f,
           R"({ "graphics": { "msaa": 1, "smaa": false, "bloom": false, "shadowResolution": 1024, "shadows": false, "frameRateLimit": 0 },
-               "performance": { "renderScale": 0.75 } })" },
+               "performance": { "renderScale": 0.75 } })", 2 },
         { "integrated-gpu", "PC with integrated graphics",
           "A PC whose graphics chip shares the CPU's memory (Intel UHD, Iris or HD, an AMD APU): the phone's recommendations, because it is slow for the same reason, "
           "every pixel costs. The 3D view is drawn at 720p (0.93 Mpx) and brought up, no MSAA, lite shading, no contact shadows, bounced light, volumetric fog, bloom, depth of field or "
@@ -44,28 +44,28 @@ std::vector<HardwareTarget> builtinTargets() {
           R"({ "graphics": { "msaa": 1, "shadowResolution": 1024, "contactShadows": false, "instantBounce": false, "globalIllumination": false, "volumetricFog": false,
                               "taa": false, "bloom": false, "depthOfField": false, "motionBlur": false, "smaa": false, "liteShading": true, "leanShading": true, "groundMist": 0,
                               "cloudVolume": 0, "cloudShadows": 0, "frameRateLimit": 60, "lodBias": 1.0 },
-               "performance": { "renderScale": 1.0, "pixelBudgetMpx": 0.93 } })", 2 },
+               "performance": { "renderScale": 1.0, "pixelBudgetMpx": 0.93 } })", 3 },
         { "steam-deck", "Steam Deck",
           "Valve Steam Deck (LCD and OLED): fullscreen at the 1280x800 panel, 2x MSAA, 1024 shadow tiles, 60 fps cap, UI 25% larger for a 7-inch screen.", 60.0f,
           R"({ "graphics": { "fullscreen": true, "vsync": true, "msaa": 2, "shadowResolution": 1024, "frameRateLimit": 60, "uiScale": 1.25 },
-               "performance": { "renderScale": 1.0, "backgroundFrameRate": 10 } })" },
+               "performance": { "renderScale": 1.0, "backgroundFrameRate": 10 } })", 2 },
         { "handheld-pc", "PC handheld",
           "ROG Ally, Legion Go, MSI Claw and similar: 1080p+ panels on a laptop-class iGPU, so 75% render scale, 1024 shadow tiles and a 60 fps cap.", 60.0f,
           R"({ "graphics": { "fullscreen": true, "vsync": true, "msaa": 2, "shadowResolution": 1024, "frameRateLimit": 60, "uiScale": 1.25 },
-               "performance": { "renderScale": 0.75, "backgroundFrameRate": 10 } })" },
+               "performance": { "renderScale": 0.75, "backgroundFrameRate": 10 } })", 2 },
         { "android", "Android phone/tablet",
           "Vulkan phones and tablets (the mobile profile, baseline: Adreno 730): the 3D view drawn at 720p (0.93 Mpx, whatever the panel; Unreal's Android default is the same) and brought up with a plain bilinear upscale, no shadows (1024 shadow tiles if turned on), no contact shadows, bounced light, volumetric fog, bloom, depth of field or motion blur, 60 fps cap (30 is the least a phone should reach, not the goal; lower it in Settings to save heat and battery), UI 50% larger.", 60.0f,
           R"({ "graphics": { "fullscreen": true, "vsync": true, "msaa": 2, "shadowResolution": 1024, "shadows": false, "contactShadows": false, "instantBounce": false, "globalIllumination": false, "volumetricFog": false, "taa": false, "bloom": false, "depthOfField": false, "motionBlur": false, "smaa": false, "liteShading": true, "leanShading": true, "anisotropy": 2, "groundMist": 0, "lampHighlights": false, "surfaceDecals": false, "weatherSurfaces": 0, "cloudVolume": 0, "cloudShadows": 0, "upscaler": "bilinear", "frameRateLimit": 60, "uiScale": 1.5 },
-               "performance": { "renderScale": 1.0, "pixelBudgetMpx": 0.93, "maxLivePieces": 250 } })", 7 },
+               "performance": { "renderScale": 1.0, "pixelBudgetMpx": 0.93, "maxLivePieces": 250 } })", 8 },
         { "ios", "iPhone/iPad",
           "iOS and iPadOS through MoltenVK: same tier as Android: 3D view at 720p (0.93 Mpx), bilinear upscale, 60 fps cap.", 60.0f,
           R"({ "graphics": { "fullscreen": true, "vsync": true, "msaa": 2, "shadowResolution": 1024, "shadows": false, "contactShadows": false, "instantBounce": false, "globalIllumination": false, "volumetricFog": false, "taa": false, "bloom": false, "depthOfField": false, "motionBlur": false, "smaa": false, "liteShading": true, "leanShading": true, "anisotropy": 2, "groundMist": 0, "lampHighlights": false, "surfaceDecals": false, "weatherSurfaces": 0, "cloudVolume": 0, "cloudShadows": 0, "upscaler": "bilinear", "frameRateLimit": 60, "uiScale": 1.5 },
-               "performance": { "renderScale": 1.0, "pixelBudgetMpx": 0.93, "maxLivePieces": 250 } })", 7 },
+               "performance": { "renderScale": 1.0, "pixelBudgetMpx": 0.93, "maxLivePieces": 250 } })", 8 },
         { "web", "Web browser",
           "The web export (docs/WEB.md): WebGL2 through the GL tier, on whatever GPU the browser was given, often a laptop's: "
           "1024 shadow tiles, no fps cap (the browser paces frames to the display).", 60.0f,
           R"({ "graphics": { "msaa": 1, "shadowResolution": 1024, "frameRateLimit": 0 },
-               "performance": { "renderScale": 1.0 } })" },
+               "performance": { "renderScale": 1.0 } })", 2 },
     };
 }
 

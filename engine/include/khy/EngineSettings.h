@@ -73,9 +73,9 @@ struct EngineSettings {
         bool lampHighlights = true;
         // G420 forward+ lamps: a script's lamps without shadows go to the clustered lights (each pixel walks only the lamps that can
         // reach its cell of the view) instead of the 16 key slots every lit pixel walks. Meant for many street lamps at night on phones.
-        // The lamps then light no ground mist halos (the mist walks the key lights only). Off by default until a phone A/B shows the
-        // gain with the picture the same; Vulkan only (the GL tier has no clusters). Needs a restart (lamps already placed keep their slot).
-        bool clusteredLamps = false;
+        // The lamps then light no ground mist halos (the mist walks the key lights only). On by default since the phone A/B (G420, 20 Dec:
+        // 4.6% less GPU time, 0.2% picture diff); off turns it off. Vulkan only (the GL tier has no clusters). Needs a restart (lamps already placed keep their slot).
+        bool clusteredLamps = true;
         // Lean surfaces (G462): the model shader is built without the normal map, the specular anti-aliasing and the metal and roughness
         // texture reads (the material's own numbers stand in): BUILD measured 3% of the GPU time in Kreative Destruction, 4% in Chaos Buddies and
         // 7% in the biomes on the phone, the picture the same at phone size. Stone and cloth lose their fine relief up close. Needs a restart.
