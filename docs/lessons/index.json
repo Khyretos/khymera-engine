@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 207
+   "count": 209
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 728,
+ "count": 730,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1481,6 +1481,9 @@
    "libraries/a-windows-hot-library-must-resolve-every-name-when-linked",
    "platforms/a-windows-program-over-2-gb-will-not-start"
   ],
+  "G889": [
+   "editor/scene-tree-keys-ctrl-z-in-the-filter-and-shift-arrows"
+  ],
   "G898": [
    "process/a-hot-reload-hands-over-the-world-not-the-code"
   ],
@@ -1585,7 +1588,8 @@
    "editor/tab-picks-the-next-thing-under-the-mouse"
   ],
   "G934": [
-   "editor/blockout-extrudes-snaps-to-pieces-and-bakes-into-the-scene"
+   "editor/blockout-extrudes-snaps-to-pieces-and-bakes-into-the-scene",
+   "editor/start-hook-panels-outlive-the-saved-panel-list"
   ],
   "G935": [
    "editor/an-icon-button-is-as-wide-as-the-icon-fonts-frame",
@@ -12858,6 +12862,36 @@
    "words": 10
   },
   {
+   "id": "editor/scene-tree-keys-ctrl-z-in-the-filter-and-shift-arrows",
+   "title": "Scene tree keys: Ctrl+Z in the filter undoes the scene, Shift+Down grows the pick",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G889"
+   ],
+   "tags": [
+    "editor",
+    "scene-tree",
+    "keyboard",
+    "undo",
+    "multi-pick"
+   ],
+   "what": "After typing in the Scene tree's filter field Ctrl+Z did nothing to the scene; Shift+Down in the tree did not grow the pick (the tree had no Up/Down keys at all).",
+   "why": "Shadow-desktop proof of G889 on f6489df32, 20 Dec (SEEN).",
+   "how": "An active ImGui text field asks for the Ctrl+Z and Ctrl+Y routes itself (InputText calls Shortcut with its own id, score 300 over the editor's global 100), even with nothing to undo, so shortcuts() never saw them while the filter had the cursor. The filter now keeps no undo (NoUndoRedo), notes that it had the keyboard (m_filterTyping), and shortcuts() runs edit.undo / edit.redo for those keys typed in it. treeArrowKeys(): Up/Down move the pick a row through the rows as last drawn (m_rowOrder, the rows Shift click uses); Shift+Up/Down pick every row from the anchor (last plain or Ctrl click or plain arrow) to the row reached (khy::listRange), so the pick grows one way and shrinks back the other; the tree scrolls to it without the new-pick flash. Only while the tree has the keyboard and no text field is typed in.",
+   "purpose": "The keys that pick and undo in every file manager and editor work in the Scene tree too.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorShellUi.cpp",
+    "engine/include/khy/ListStep.h",
+    "tests/test_list_step.cpp"
+   ],
+   "path": "editor/scene-tree-keys-ctrl-z-in-the-filter-and-shift-arrows.md",
+   "words": 94
+  },
+  {
    "id": "editor/scene-tree-names-never-show-internal-keys",
    "title": "Scene tree rows are named by their file, never an internal key",
    "area": "editor",
@@ -12973,6 +13007,34 @@
    "purpose": "Any game that says what its bodies are made of gets a Made of section in the Inspector, with every number editable.",
    "path": "editor/show-what-it-is-made-of.md",
    "words": 47
+  },
+  {
+   "id": "editor/start-hook-panels-outlive-the-saved-panel-list",
+   "title": "A panel a KHY_EDITOR_* start hook opens stays open",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G934"
+   ],
+   "tags": [
+    "editor",
+    "panels",
+    "prefs",
+    "start-hooks"
+   ],
+   "what": "KHY_EDITOR_LEVEL=1 did not open the Level panel by itself; it showed only after View > Panels > Level.",
+   "why": "Shadow-desktop proof of G934 on f6489df32, 20 Dec (SEEN).",
+   "how": "The start hooks run in frameStart and set m_showLevel; the first renderUi then read prefs.json and restorePanels() put every saved open flag back, shutting the Level panel again (a run without KHY_SHOTS or KHY_EDITOR_RUN reads the saved list). loadPrefsOnce() now reads prefs and the saved panels once, before the start hooks, and renderUi only calls it again (it does nothing the second time). The same held for KHY_EDITOR_THINGS, _WIRES, _ZONES and the rest.",
+   "purpose": "A recipe's KHY_EDITOR_* line shows its panel on a person's own editor, not only in picture runs.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorModule.cpp",
+    "engine/include/khy/modules/EditorModule.h"
+   ],
+   "path": "editor/start-hook-panels-outlive-the-saved-panel-list.md",
+   "words": 82
   },
   {
    "id": "editor/status-message-fits-its-room",
