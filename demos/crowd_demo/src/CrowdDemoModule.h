@@ -345,7 +345,9 @@ private:
     };
     std::vector<InsideStop> m_insidePath;
     int m_insideLogSecond = -1; // row 156 fix 3: the inside walk's lift log, once a second
-    size_t m_insideCarStop = 0; // row 156 fix 2: the stop in the lift's car (0: none), where the look tips down
+    size_t m_insideCarStop = 0;
+    size_t m_insideRideStop = 0; // row 156 fix 4: the stop in the car whatever the framing (the eye rides with the car)
+    int m_insideLiftUnit = -1; // row 156 fix 2: the stop in the lift's car (0: none), where the look tips down
     // Task 156k (TownWalk.h): the walk's storeys' walls, the camera kept a body's width off them.
     static constexpr float kWalkRadius = 0.3f;
     WalkPlan m_insideGuard[2];

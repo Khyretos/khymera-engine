@@ -6,6 +6,7 @@
 
 #include "khy/Log.h"
 #include "khy/MaterialList.h"
+#include "khy/ModelAsset.h"
 #include "khy/SceneLoader.h"
 
 #include <glm/gtc/constants.hpp>
@@ -367,7 +368,14 @@ khy::ModelModule::ModelId TownDresser::kitModel(KitRole role, uint8_t variant, u
             auto doors = role == KitRole::ElevatorDoor ? std::make_shared<khy::ModelData>() : std::shared_ptr<khy::ModelData>();
             // Task 156j: its glass kept aside too, for the town's one see-through glass mesh (glassOf).
             auto panes = std::make_shared<khy::ModelData>();
-            options.edit = [plainCount, imageCount, plain, wallImage, atlas, seamlessHere, run, seamlessCount, doors, panes](khy::ModelData& d) {
+            // Row 156 fix 4 (BUILD 94e57b298, the inside walk at 25-29 s: the top floor's landing a lone window frame over
+            // the town): the kit's wall pieces are one-sided sheets facing out, so from inside a building they were culled
+            // and only the frames stood. Walls get their backs, as CrowdDemoModule::wallsBothSides gives pack walls (218-13).
+            const bool backs = isWall(role) || role == KitRole::InnerWall || role == KitRole::InnerDoor || role == KitRole::ElevatorDoor;
+            options.edit = [plainCount, imageCount, plain, wallImage, atlas, seamlessHere, run, seamlessCount, doors, panes, backs](khy::ModelData& d) {
+                if (backs)
+                    for (khy::ModelMesh& m : d.meshes)
+                        if (!m.skinned && m.morphs.empty()) khy::makeTwoSided(m);
                 for (khy::ModelMaterial& mat : d.materials) {
                     if (!isWallMaterial(mat.name)) continue;
                     if (!mat.albedoTexture.empty() && mat.albedoTexture == wallImage) {
@@ -687,6 +695,10 @@ khy::ModelModule::ModelId TownDresser::kitLiftCar(uint8_t open) {
     d.materials[0].baseColor = glm::vec3(0.66f, 0.63f, 0.57f);
     d.materials[0].metallic = 0.1f;
     d.materials[0].roughness = 0.55f;
+    // Fix 4 (BUILD 94e57b298: the log had the eye inside the car, its material the satin one, and the picture still one
+    // flat dark wall): nothing lights a shut car in its shaft (the ceiling panel glows but casts no light). The walls are
+    // lit panels: they give off a little light of their own, so the car reads; the doors stay unlit steel.
+    d.materials[0].emissive = glm::vec3(0.32f, 0.30f, 0.27f);
     const float M = kKitModule, w = 1.9f, h = 2.3f, t = 0.04f, lo = 0.5f * (M - w), hi = lo + w;
     // In the frame where the door side is +z (turned below).
     std::vector<std::pair<glm::vec3, glm::vec3>> boxes{

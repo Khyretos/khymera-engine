@@ -1954,6 +1954,8 @@ bool CrowdDemoModule::insideCamera(khy::Camera& camera) {
             const glm::vec3 inCar = atDoor ? -lo * 1.2f : -lo * 1.75f + side * 0.45f;
             const glm::vec3 across = atDoor ? lo * 3.0f : lo * 3.0f - side * 1.8f;
             m_insideCarStop = atDoor ? 0 : m_insidePath.size() + 1; // the stop in the car (after the landing's)
+            m_insideRideStop = m_insidePath.size() + 1;
+            m_insideLiftUnit = lift.unit;
             m_insidePath.insert(m_insidePath.end(), {
                              { landing + eyeUp, l0 + eyeUp, 1.3f, 1.0f },
                              { l0 + inCar + eyeUp, l0 + across + eyeUp, 1.0f, 3.4f }, // in the car, turned to its door
@@ -1997,6 +1999,24 @@ bool CrowdDemoModule::insideCamera(khy::Camera& camera) {
     };
     glm::vec3 look = glm::mix(way(a), way(b), glm::smoothstep(0.0f, 0.35f, k));
     if (glm::length(look) < 1e-3f) look = way(b);
+    // Fix 4 (BUILD 94e57b298: at 16 s the eye was at 4.63 m, the car's top at 4.47): the path rode at its own 1.5 m/s,
+    // the car at its own pace (updateLifts). In the car the eye now rides with the car itself, and it stays in the car
+    // until the car has reached the top.
+    if (m_insideRideStop > 0 && (i == m_insideRideStop + 1 || i == m_insideRideStop + 2)) {
+        const LiftCar* car = nullptr;
+        for (const LiftCar& c : m_liftCars)
+            if (c.piece.unit == m_insideLiftUnit) car = &c;
+        if (car) {
+            const float eyeOverFloor = m_insidePath[m_insideRideStop].eye.y - m_insidePath.front().eye.y + 1.6f;
+            const float floorY = car->at[3].y + car->y;
+            if (i == m_insideRideStop + 1) {
+                camera.position.y = floorY + eyeOverFloor;
+            } else if (car->y < car->top - 0.05f) { // the path wants out, the car is not up yet: stay in it
+                camera.position = glm::vec3(a.eye.x, floorY + eyeOverFloor, a.eye.z);
+                look = way(a);
+            }
+        }
+    }
     // The last guard: a body's width off the walls on the storeys walked (not in the shaft, where the
     // car's own walls are the guard).
     const int storey = static_cast<int>(std::lround((camera.position.y - m_insidePath.front().eye.y) / kKitStorey));
