@@ -148,6 +148,22 @@ for extra in (HAIR, BROWS):
 # pictures Blender can find, and the pack's Unity FBX names its eyes (and other maps) with no folder Blender finds,
 # so the eyes were left out of <out>.fbm. Each picture that is missing is looked for by its file name next to the
 # input, in the pack's Textures folders and beside --skin, and pointed there before the export copies it.
+def drop_picture(img, name):
+    """G982 (BUILD 20392d736, 6 lines): a hair map only left out of the copy is still named by the exported material,
+    by its absolute path in the export's own scratch folder, so the engine warned 'not found' 3 times per body. Its
+    texture nodes come off the materials instead: the FBX names no picture there. The material's own Base Color stays
+    (the exporter reads the socket's colour, linked or not), so the hair keeps the colour it has now."""
+    gone = 0
+    for mat in bpy.data.materials:
+        if not mat.use_nodes or not mat.node_tree:
+            continue
+        for n in [n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE" and n.image == img]:
+            mat.node_tree.nodes.remove(n)
+            gone += 1
+    print("UBC_DRESS picture %s left out (a hair map: the hair keeps its material colour; %d texture node(s) off "
+          "the materials, so the FBX doesn't name it)" % (name, gone))
+
+
 def find_pictures():
     here = os.path.dirname(os.path.abspath(SRC))
     roots = [here, os.path.join(here, "..", "Textures"), os.path.join(here, "..", "..", "Textures")]
@@ -163,7 +179,7 @@ def find_pictures():
         # The pack's hair maps (T_Hair_*) are grey templates for tinting: copying them turned the hair light grey
         # (BUILD c4c650beb, G698). Left out, the hair keeps its own dark material colour, as the first files had.
         if name.startswith("T_Hair_"):
-            print("UBC_DRESS picture %s left out (a hair map: the hair keeps its material colour)" % name)
+            drop_picture(img, name)
             continue
         found = None
         for root in roots:
