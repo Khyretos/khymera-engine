@@ -287,7 +287,6 @@ void Crawl::posture(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4&
     // ---- the hands on the floor under the shoulders, the elbows back.
     for (int i = 0; i < 2; ++i) {
         const LimbPhase g = limbAt(m_state.phase + kHandPhase[i], m_s.stance, stride);
-        const glm::vec3 s = worldPoint(w, m_arm[i].upper);
         const float side = i == 0 ? -1.0f : 1.0f;
         const glm::vec3 base = shoulders + right * (side * m_shoulderHalf * scale);
         glm::vec3 hand(base.x, groundY + m_s.handRadius + g.lift * m_s.handLift * lift * m_lift, base.z);
