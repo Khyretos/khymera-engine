@@ -104,6 +104,7 @@ public:
     bool characterOnGround(CharacterId id) const override;
     void teleportCharacter(CharacterId id, const glm::vec3& feet) override;
     bool setCharacterHeight(CharacterId id, float height) override;
+    bool setCharacterShape(CharacterId id, float height, float radius) override;
     float characterHeight(CharacterId id) const override;
     float characterRadius(CharacterId id) const override;
     bool setCharacterWraps(CharacterId id, const std::vector<std::vector<glm::vec3>>& hulls) override;

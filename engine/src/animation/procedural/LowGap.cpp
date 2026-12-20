@@ -124,6 +124,7 @@ LowGapProbe probeLowGap(const RigidWorld& world, const glm::vec3& feet, const gl
 }
 
 LowGapPosture choosePosture(float room, const LowGapSettings& s, bool crouchToggle) {
+    if (s.prone && room < std::min(s.proneRoom, s.crouchRoom)) return LowGapPosture::Prone;
     if (room < s.crouchRoom) return LowGapPosture::Crawl;
     if (room < s.duckRoom || crouchToggle) return LowGapPosture::Crouch;
     if (room < s.standRoom) return LowGapPosture::Duck;
@@ -138,6 +139,7 @@ float postureCapsule(LowGapPosture p, float room, const LowGapSettings& s) {
         case LowGapPosture::Duck: return std::clamp(fit, s.duckRoom - s.margin, s.height);
         case LowGapPosture::Crouch: return std::clamp(fit, s.crouchRoom - s.margin, s.crouchCapsule);
         case LowGapPosture::Crawl: return s.crawlCapsule;
+        case LowGapPosture::Prone: return s.proneCapsule;
     }
     return s.height;
 }
@@ -163,12 +165,29 @@ std::vector<SettingRef> lowGapSettingRefs(LowGapSettings& s, const std::string& 
     add("crouchCapsule", &s.crouchCapsule);
     add("crawlCapsule", &s.crawlCapsule);
     add("capsuleStep", &s.capsuleStep);
+    add("proneRoom", &s.proneRoom);       // G120 part 2: flat on the belly
+    add("proneCapsule", &s.proneCapsule);
+    add("proneRadius", &s.proneRadius);
     return refs;
 }
 
 float postureWalkSpeed(int posture, float crouchSpeed, float crawlSpeed, float crawlShare) {
     if (posture == 2) return crawlSpeed;
     return crouchSpeed + (crawlSpeed - crouchSpeed) * std::clamp(crawlShare, 0.0f, 1.0f);
+}
+
+float postureWalkSpeed(int posture, float crouchSpeed, float crawlSpeed, float crawlShare, float proneSpeed, float proneShare) {
+    if (posture == 3) return proneSpeed;
+    if (posture == 2) return crawlSpeed + (proneSpeed - crawlSpeed) * std::clamp(proneShare, 0.0f, 1.0f);
+    return postureWalkSpeed(posture, crouchSpeed, crawlSpeed, crawlShare);
+}
+
+float postureRadius(LowGapPosture p, float standing, const LowGapSettings& s) {
+    return p == LowGapPosture::Prone ? std::min(standing, s.proneRadius) : standing;
+}
+
+bool lowGapPasses(float room, const LowGapSettings& s) {
+    return room >= (s.prone ? s.proneCapsule : s.crawlCapsule) + s.margin - 1e-4f;
 }
 
 float duckHead(const ModelData& rig, Pose& pose, float maxHeadY, float weight, float maxBend) {

@@ -88,6 +88,10 @@ LimbPhase limbAt(float phase, float stance, float stride) {
 // quarter of the cycle apart (hands 0 = left, 1 = right; knees the same).
 constexpr float kHandPhase[2] = { 0.0f, 0.5f };
 constexpr float kKneePhase[2] = { 0.75f, 0.25f };
+// G120 part 2: flat on the belly a forearm and the opposite knee go together (left forearm with right knee): the knees
+// a quarter of the cycle on from the hands-and-knees order, eased between the two as the body goes down.
+constexpr float kFlatKneePhase[2] = { 0.5f, 0.0f };
+float mixf(float a, float b, float t) { return a + (b - a) * t; }
 
 } // namespace
 
@@ -138,6 +142,7 @@ Crawl::Crawl(const khy::ModelData& rig) {
 
 void Crawl::reset() {
     m_state = State{};
+    m_flatNow = 0.0f;
     m_haveBase = false;
     m_baseHeld = false;
     m_haveRel = false;
@@ -186,10 +191,14 @@ void Crawl::posture(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4&
     const float thigh = m_thigh * scale, shin = m_shin * scale, arm = (m_upperArm + m_forearm) * scale;
 
     // ---- the trunk: tipped forward until the hips are over the knees and the shoulders over the hands.
-    const float hipY = std::max(m_s.minHipHeight, thigh + m_s.kneeRadius - drop);
+    // G120 part 2: flat (f) the hips go down onto the floor and the shoulders onto the elbows; the fit's drop can take
+    // them no lower than that.
+    const float f = m_flatNow;
+    const float hipY = std::max(mixf(m_s.minHipHeight, m_s.flatHipHeight, f), mixf(thigh + m_s.kneeRadius, m_s.flatHipHeight, f) - drop);
     const float jointY = hipY; // the hip joints' height over the floor
     const float jointDrop = thigh + m_s.kneeRadius - jointY; // how far under a thigh's length they are
-    const float shoulderY = std::max(m_s.minHipHeight + 0.05f, arm * m_s.shoulderReach + m_s.handRadius - drop);
+    const float shoulderY = std::max(mixf(m_s.minHipHeight + 0.05f, m_s.flatShoulderHeight, f),
+                                     mixf(arm * m_s.shoulderReach + m_s.handRadius, m_s.flatShoulderHeight, f) - drop);
     const glm::vec3 hip = feet - fwd * m_s.hipBack + kUp * hipY;
     const glm::vec3 shoulders = feet + fwd * m_s.shoulderAhead + kUp * shoulderY;
     std::vector<glm::mat4> w = khy::poseToModel(rig, pose);
@@ -226,13 +235,15 @@ void Crawl::posture(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4&
     if (m_neck >= 0 && m_head >= 0 && m_s.headUp > 0.0f) {
         const glm::vec3 now = worldPoint(w, m_head) - worldPoint(w, m_neck);
         const glm::vec3 want = glm::normalize(fwd * 0.8f + kUp * 0.6f);
-        turnBone(w, m_neck, glm::slerp(glm::quat(1.0f, 0.0f, 0.0f, 0.0f), turnBetween(now, want), std::clamp(m_s.headUp, 0.0f, 1.0f)));
+        const float up = mixf(std::clamp(m_s.headUp, 0.0f, 1.0f), 1.0f, f); // flat: right up, or it looks at the floor
+        turnBone(w, m_neck, glm::slerp(glm::quat(1.0f, 0.0f, 0.0f, 0.0f), turnBetween(now, want), up));
     }
 
     const float lift = moving ? 1.0f : 0.0f;
     // ---- the knees on the floor, the shins lying back, the feet in line with them.
+    const float stride = mixf(m_s.stride, m_s.flatStride, f);
     for (int i = 0; i < 2; ++i) {
-        const LimbPhase g = limbAt(m_state.phase + kKneePhase[i], m_s.stance, m_s.stride);
+        const LimbPhase g = limbAt(m_state.phase + mixf(kKneePhase[i], kFlatKneePhase[i], f), m_s.stance, stride);
         const float side = i == 0 ? -1.0f : 1.0f;
         const glm::vec3 h = worldPoint(w, m_leg[i].upper);
         // Where the knee goes from the body's frame, not the clip's swaying hip: planted, it stays put.
@@ -249,7 +260,17 @@ void Crawl::posture(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4&
         const glm::vec3 hipAt(base.x, h.y, base.z);
         glm::vec3 knee = hipAt + fwd * d;
         knee.y = std::max(floorY, h.y - std::sqrt(std::max(0.0f, thigh * thigh - d * d)));
-        knee.y += g.lift * m_s.kneeLift * lift * m_lift;
+        knee.y += g.lift * m_s.kneeLift * lift * m_lift * (1.0f - 0.7f * f); // flat: the knee slides on the floor
+        if (f > 0.0f) {
+            // G120 part 2: flat, the thigh lies on the floor behind the hip, drawn up and out to the side as the knee comes
+            // forward (the frog leg that pushes), back in line as it pushes the body on.
+            const float onGround = std::max(1e-3f, stride * m_s.stance);
+            const float draw = std::clamp(g.ahead / onGround + 0.5f, 0.0f, 1.0f);
+            const float out = m_s.flatKneeOut * draw;
+            glm::vec3 flatKnee = glm::vec3(base.x, floorY, base.z) + (-fwd * std::cos(out) + right * (side * std::sin(out))) * (thigh * 0.97f);
+            flatKnee.y += g.lift * m_s.kneeLift * 0.3f * lift * m_lift;
+            knee = glm::mix(knee, flatKnee, f);
+        }
         // The shin lies back from it, the ankle a little off the floor (the foot's top on it).
         const float ankleY = groundY + m_s.kneeRadius * 1.4f + (knee.y - floorY) * 0.5f;
         const float rise = knee.y - ankleY;
@@ -265,14 +286,17 @@ void Crawl::posture(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4&
     }
     // ---- the hands on the floor under the shoulders, the elbows back.
     for (int i = 0; i < 2; ++i) {
-        const LimbPhase g = limbAt(m_state.phase + kHandPhase[i], m_s.stance, m_s.stride);
+        const LimbPhase g = limbAt(m_state.phase + kHandPhase[i], m_s.stance, stride);
         const glm::vec3 s = worldPoint(w, m_arm[i].upper);
         const float side = i == 0 ? -1.0f : 1.0f;
         const glm::vec3 base = shoulders + right * (side * m_shoulderHalf * scale);
         glm::vec3 hand(base.x, groundY + m_s.handRadius + g.lift * m_s.handLift * lift * m_lift, base.z);
-        hand += fwd * (m_s.handAhead + g.ahead) - right * side * 0.02f;
-        // The elbow back and a little out (an arm on the floor nearly straight, its pit forward).
-        aimTwoBone(w, m_arm[i], hand, s - fwd * 0.5f + right * (side * 0.25f) - s);
+        // G120 part 2: flat, the hand lies well ahead of the shoulder (the forearm on the floor), not under it.
+        hand += fwd * (mixf(m_s.handAhead, arm * m_s.flatReach, f) + g.ahead) - right * side * 0.02f;
+        // The elbow back and a little out (an arm on the floor nearly straight, its pit forward); flat, down and out
+        // onto the floor beside the chest.
+        const glm::vec3 bend = glm::mix(-fwd * 0.5f + right * (side * 0.25f), -kUp * 0.6f + right * (side * 0.6f) - fwd * 0.2f, f);
+        aimTwoBone(w, m_arm[i], hand, bend);
         // The palm flat on the floor, the fingers ahead and laid out straight.
         for (size_t k = 0; k < m_fingers[i].size(); ++k) pose[static_cast<size_t>(m_fingers[i][k])].r = m_fingerRest[i][k];
         khy::updateModelBelow(rig, pose, m_arm[i].end, w);
@@ -351,10 +375,17 @@ void Crawl::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4& t
         m_haveRel = false;
         m_state.lowered = m_state.shifted = 0.0f;
         m_state.clearance = 1.0f;
+        m_state.flat = m_flatNow = 0.0f; // G120 part 2: no crawl, not flat either
         return;
     }
+    // G120 part 2: down onto the belly and back up at a steady rate, eased at both ends (as the crawl's own weight).
+    {
+        const float fs = std::max(0.0f, dt) * m_s.flatRate;
+        m_state.flat += std::clamp(m_flatWant - m_state.flat, -fs, fs);
+        m_flatNow = smooth01(m_state.flat);
+    }
     // The gait runs on the distance covered: a limb on the floor stays where it was put.
-    if (dt > 0.0f) m_state.phase += std::max(0.0f, speed) * dt / std::max(0.05f, m_s.stride);
+    if (dt > 0.0f) m_state.phase += std::max(0.0f, speed) * dt / std::max(0.05f, mixf(m_s.stride, m_s.flatStride, m_flatNow));
     m_state.phase -= std::floor(m_state.phase);
     const bool moving = speed > 0.05f;
     m_lift += ((moving ? 1.0f : 0.0f) - m_lift) * fade(dt, 6.0f);
@@ -430,8 +461,9 @@ void Crawl::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4& t
     m_state.clearance = clearance(rig, crawl, toWorld, body, ray);
     m_state.down = 0;
     for (int i = 0; i < 2; ++i) {
-        m_state.limbDown[i] = limbAt(m_state.phase + kHandPhase[i], m_s.stance, m_s.stride).down;
-        m_state.limbDown[2 + i] = limbAt(m_state.phase + kKneePhase[i], m_s.stance, m_s.stride).down;
+        const float stride = mixf(m_s.stride, m_s.flatStride, m_flatNow);
+        m_state.limbDown[i] = limbAt(m_state.phase + kHandPhase[i], m_s.stance, stride).down;
+        m_state.limbDown[2 + i] = limbAt(m_state.phase + mixf(kKneePhase[i], kFlatKneePhase[i], m_flatNow), m_s.stance, stride).down;
         m_state.down += (m_state.limbDown[i] ? 1 : 0) + (m_state.limbDown[2 + i] ? 1 : 0);
     }
 

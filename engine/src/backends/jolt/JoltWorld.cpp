@@ -2120,6 +2120,25 @@ bool JoltWorld::setCharacterHeight(CharacterId id, float height) {
     return true;
 }
 
+bool JoltWorld::setCharacterShape(CharacterId id, float height, float radius) {
+    auto it = m->characters.find(id);
+    if (it == m->characters.end()) return false;
+    Impl::Character& c = it->second;
+    radius = std::max(0.05f, radius);
+    height = std::max(height, 2.0f * radius + 0.02f);
+    if (std::abs(height - c.desc.height) < 1e-4f && std::abs(radius - c.desc.radius) < 1e-4f && !c.wrapped) return true;
+    // Growing (taller or wider): refused where the new capsule would overlap anything (setCharacterHeight's tolerance).
+    const bool grows = height > c.desc.height + 1e-4f || radius > c.desc.radius + 1e-4f;
+    if (!c.ch->SetShape(characterShape(height, radius), grows ? 0.01f : FLT_MAX, m->system.GetDefaultBroadPhaseLayerFilter(Layers::kQuery),
+                        m->system.GetDefaultLayerFilter(Layers::kQuery), {}, {}, *m->temp))
+        return false;
+    if (c.desc.clothFeelsIt) c.ch->SetInnerBodyShape(c.ch->GetShape());
+    c.desc.height = height;
+    c.desc.radius = radius;
+    c.wrapped = false;
+    return true;
+}
+
 bool JoltWorld::setCharacterWraps(CharacterId id, const std::vector<std::vector<glm::vec3>>& hulls) {
     auto it = m->characters.find(id);
     if (it == m->characters.end()) return false;

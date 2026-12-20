@@ -670,6 +670,10 @@ public:
     // Returns false, changing nothing, when there's no room (standing up
     // under a low ceiling).
     bool setCharacterHeight(CharacterId id, float height);
+    // The same with a new radius too (G120 part 2: lying flat needs a capsule lower than the standing radius allows, as
+    // the height is never under twice the radius). Growing either way is refused, changing nothing, where it would not
+    // fit; shrinking always works. setCharacterHeight keeps the radius this last set.
+    bool setCharacterShape(CharacterId id, float height, float radius);
     // Its capsule's height now, metres (crouched or standing).
     float characterHeight(CharacterId id) const;
     // Its capsule's radius, metres.

@@ -257,6 +257,8 @@ public:
     virtual void teleportCharacter([[maybe_unused]] CharacterId id, [[maybe_unused]] const glm::vec3& feet) {}
     // RigidWorld::setCharacterHeight: what it does is written there (khy/RigidWorld.h).
     virtual bool setCharacterHeight([[maybe_unused]] CharacterId id, [[maybe_unused]] float height) { return {}; }
+    // RigidWorld::setCharacterShape: what it does is written there (khy/RigidWorld.h).
+    virtual bool setCharacterShape([[maybe_unused]] CharacterId id, [[maybe_unused]] float height, [[maybe_unused]] float radius) { return {}; }
     // RigidWorld::characterHeight: what it does is written there (khy/RigidWorld.h).
     virtual float characterHeight([[maybe_unused]] CharacterId id) const { return {}; }
     // RigidWorld::characterRadius: what it does is written there (khy/RigidWorld.h).
@@ -552,6 +554,7 @@ inline auto RigidWorld::characterVelocity(CharacterId id) const -> glm::vec3 { r
 inline auto RigidWorld::characterOnGround(CharacterId id) const -> bool { return m->characterOnGround(id); }
 inline auto RigidWorld::teleportCharacter(CharacterId id, const glm::vec3& feet) -> void { return m->teleportCharacter(id, feet); }
 inline auto RigidWorld::setCharacterHeight(CharacterId id, float height) -> bool { return m->setCharacterHeight(id, height); }
+inline auto RigidWorld::setCharacterShape(CharacterId id, float height, float radius) -> bool { return m->setCharacterShape(id, height, radius); }
 inline auto RigidWorld::characterHeight(CharacterId id) const -> float { return m->characterHeight(id); }
 inline auto RigidWorld::characterRadius(CharacterId id) const -> float { return m->characterRadius(id); }
 inline auto RigidWorld::setCharacterWraps(CharacterId id, const std::vector<std::vector<glm::vec3>>& hulls) -> bool { return m->setCharacterWraps(id, hulls); }

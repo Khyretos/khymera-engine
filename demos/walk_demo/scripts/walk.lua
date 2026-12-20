@@ -290,6 +290,10 @@ end
 local CAVE = { { z0 = Z(-64.0), z1 = Z(-71.0), w = draw(2.2, 2.0, 2.6), h = 2.7, name = "cave" },
                { z0 = Z(-71.0), z1 = Z(-75.5), w = draw(0.74, 0.68, 0.8), h = 2.4, name = "gap" },
                { z0 = Z(-75.5), z1 = Z(-81.5), w = draw(1.1, 1.0, 1.25), h = draw(0.85, 0.8, 0.92), name = "crawl" } }
+-- G120 part 2 test runs: KHY_OPTION_CRAWL_ROOF=<m> sets the crawl's height (0.5 to 1.2; 0.6 is lain under flat on the
+-- belly). Without it the route's own height, as before.
+local crawlRoof = tonumber(opt("crawl_roof") or "")
+if crawlRoof then CAVE[3].h = math.max(0.5, math.min(1.2, crawlRoof)) end
 local CAVE_WALL, CAVE_TOP = 0.9, 3.3
 for _, c in ipairs(CAVE) do
   local len, mid = c.z0 - c.z1, (c.z0 + c.z1) * 0.5

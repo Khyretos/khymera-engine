@@ -291,6 +291,9 @@ std::vector<khy::SettingRef> PlayerModule::tuningRefs() {
     flag("autoDuck", &autoDuck);
     number("roofMinMass", &roofMinMass);
     number("crawlSpeed", &crawlSpeed);
+    number("proneSpeed", &proneSpeed);
+    number("pronePivot", &pronePivot);
+    number("proneCameraEase", &proneCameraEase);
     number("postureEase", &postureEase);
     number("headTop", &headTop);
     for (khy::SettingRef& r : khy::lowGapSettingRefs(lowGap, "lowGap.")) refs.push_back(std::move(r));
@@ -2679,6 +2682,13 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
         if (m_rideArmUsed > 0.0f) m_rig.settings.armLength += e * (m_rideArmUsed - khy::CameraRig::Settings{}.armLength);
         if (m_ridePivotUsed > 0.0f) m_rig.settings.pivotHeight = pivot + e * (m_ridePivotUsed - pivot);
     }
+    // G120 part 2: flat on the belly the camera comes down with the body (to pronePivot, 0.4 m over the feet, under the
+    // lowest gap it lies under, 0.5 m), so it looks along the way in instead of from inside the slab over it.
+    // KHY_OPTION_PRONE=off never lies flat.
+    if (m_proneW > 0.001f) {
+        const float now = m_rig.settings.pivotHeight;
+        m_rig.settings.pivotHeight = now + (std::min(now, std::max(0.1f, pronePivot)) - now) * std::clamp(m_proneW, 0.0f, 1.0f);
+    }
     m_rig.update(dt, drawFeet, [&world](const glm::vec3& from, const glm::vec3& dir, float maxDist) {
         const auto hit = world.raycast(from, dir, maxDist, [](khy::RigidWorld::BodyId, khy::RigidWorld::Motion m) { return m == khy::RigidWorld::Motion::Static; });
         return hit.hit ? hit.distance : maxDist;
@@ -2982,7 +2992,15 @@ void PlayerModule::updatePosture(khy::Locomotion::Input& li, float dt) {
     // Task G120 (Kees 2026-11-26): the room over the way in, from his four forward rays (head, torso,
     // hips, knees) and up rays (khy/LowGap.h), picks standing, a duck (back and neck bent, the capsule
     // cut to the room), a crouch (ducking further for a lower roof) or a crawl on hands and knees.
-    const khy::LowGapSettings& gap = lowGap; // G876: tunable (was a fresh default each frame)
+    // G876: tunable (was a fresh default each frame). G120 part 2: under a gap too low for hands and knees
+    // (lowGap.proneRoom) it lies flat, the army crawl, in a lowGap.proneCapsule capsule. KHY_OPTION_PRONE=off: the crawl
+    // is the lowest (before).
+    static const bool proneOn = [] {
+        const char* v = std::getenv("KHY_OPTION_PRONE");
+        return !(v && std::string(v) == "off");
+    }();
+    khy::LowGapSettings gap = lowGap;
+    gap.prone = gap.prone && proneOn;
     const glm::vec3 feet = world.characterPosition(m_player);
     glm::vec3 ahead = glm::length(li.move) > 0.1f ? glm::normalize(glm::vec3(li.move.x, 0.0f, li.move.z)) : m_loco->facing();
     ahead.y = 0.0f;
@@ -3008,13 +3026,18 @@ void PlayerModule::updatePosture(khy::Locomotion::Input& li, float dt) {
     if (onGround && !autoPostureNow()) {
         // (CB) only what the player asked for: lying, a crouch or standing. Up where there is no room fails below
         // (setCharacterHeight: the taller capsule doesn't fit), so the body stays low there until it does.
-        p = m_lie ? khy::LowGapPosture::Crawl : m_crouchToggle ? khy::LowGapPosture::Crouch : khy::LowGapPosture::Stand;
+        // Lying down (m_lie) under a gap too low for hands and knees: flat on the belly.
+        const bool flat = khy::choosePosture(ceiling, gap) == khy::LowGapPosture::Prone;
+        p = m_lie ? (flat ? khy::LowGapPosture::Prone : khy::LowGapPosture::Crawl) : m_crouchToggle ? khy::LowGapPosture::Crouch : khy::LowGapPosture::Stand;
     }
-    const int want = p == khy::LowGapPosture::Crawl ? 2 : p == khy::LowGapPosture::Crouch ? 1 : 0;
-    // Lower at once; up only where the taller capsule fits.
+    const int want = p == khy::LowGapPosture::Prone ? 3 : p == khy::LowGapPosture::Crawl ? 2 : p == khy::LowGapPosture::Crouch ? 1 : 0;
+    // Lower at once; up only where the taller capsule fits. Flat, the capsule is narrower too (khy::postureRadius).
     const float height = khy::postureCapsule(p, ceiling, gap);
-    if (want != m_posture || std::abs(height - world.characterHeight(m_player)) > 0.01f) {
-        const bool fits = world.setCharacterHeight(m_player, height);
+    const float standRadius = khy::RigidWorld::CharacterDesc{}.radius; // the capsule addCharacter made
+    const float radius = khy::postureRadius(p, standRadius, gap);
+    const bool reshape = std::abs(radius - world.characterRadius(m_player)) > 1e-3f;
+    if (want != m_posture || reshape || std::abs(height - world.characterHeight(m_player)) > 0.01f) {
+        const bool fits = reshape ? world.setCharacterShape(m_player, height, radius) : world.setCharacterHeight(m_player, height);
         static const bool postureLog = std::getenv("KHY_POSTURE_LOG") != nullptr;
         if (postureLog && want != m_posture)
             khy::log::get("Player")->info("posture {} -> {} (ceiling {:.2f} m, capsule {:.2f} m, rays head {} torso {} hips {} knees {}, crouch toggle {}): {}", m_posture, want,
@@ -3033,12 +3056,15 @@ void PlayerModule::updatePosture(khy::Locomotion::Input& li, float dt) {
     // blend, so a value there that is not the one written last frame is a new tuning.
     float& crouchField = m_loco->settings().crouchSpeed;
     if (m_crouchWalk < 0.0f || crouchField != m_crouchWrote) m_crouchWalk = crouchField;
-    crouchField = khy::postureWalkSpeed(m_posture, m_crouchWalk, crawlSpeed, crawlDrawn);
+    // G120 part 2: flat on the belly at proneSpeed; on hands and knees the crawl's speed eases to it going down or up.
+    const float proneDrawn = m_mannequin ? m_mannequin->crawl().state().flat : 0.0f;
+    crouchField = khy::postureWalkSpeed(m_posture, m_crouchWalk, crawlSpeed, crawlDrawn, proneSpeed, proneDrawn);
     m_crouchWrote = crouchField;
     if (m_posture > 0 || crawlDrawn > 0.05f) li.fast = false;
     const float k = 1.0f - std::exp(-std::max(0.0f, postureEase) * std::max(0.0f, dt));
     m_crouchW += ((m_posture == 1 ? 1.0f : 0.0f) - m_crouchW) * k;
-    m_crawlW += ((m_posture == 2 ? 1.0f : 0.0f) - m_crawlW) * k;
+    m_crawlW += ((m_posture >= 2 ? 1.0f : 0.0f) - m_crawlW) * k;
+    m_proneW += ((m_posture == 3 ? 1.0f : 0.0f) - m_proneW) * (1.0f - std::exp(-std::max(0.0f, proneCameraEase) * std::max(0.0f, dt)));
     // The duck: how high over the floor the head bone may be, metres (the head's top is about 0.2 m over
     // the bone). Down at once with the room, back up eased.
     constexpr float kOpen = 3.0f; // (headTop: G876, tunable; was a constant 0.2)
@@ -3047,10 +3073,11 @@ void PlayerModule::updatePosture(khy::Locomotion::Input& li, float dt) {
     // edge counted as a low roof and bent the back and neck [theory from code; KHY_POSTURE_LOG shows the ceiling].
     static const bool envDuck = std::getenv("KHY_AUTO_DUCK") != nullptr;
     const bool ducks = autoPostureNow() || autoDuck || envDuck;
-    const float headRoom = (m_posture == 2 || !ducks) ? kOpen : std::min(kOpen, ceiling - gap.margin - headTop);
+    const float headRoom = (m_posture >= 2 || !ducks) ? kOpen : std::min(kOpen, ceiling - gap.margin - headTop);
     m_headShare = headRoom < m_headShare ? headRoom : m_headShare + (headRoom - m_headShare) * k;
     if (m_mannequin) {
-        m_mannequin->setPosture(m_posture == 1 ? 1.0f : m_crouchW, m_posture == 2 ? 1.0f : 0.0f);
+        m_mannequin->setPosture(m_posture == 1 ? 1.0f : m_crouchW, m_posture >= 2 ? 1.0f : 0.0f);
+        m_mannequin->crawl().setFlat(m_posture == 3 ? 1.0f : 0.0f); // G120 part 2: down onto the belly, eased there
         m_mannequin->setHeadRoom(m_headShare);
     }
 }

@@ -1,6 +1,7 @@
 // Low gaps (khy/LowGap.h, task G120): Kees's head, torso, hips and knee rays read the room of an opening,
 // the room picks a duck, a crouch or a crawl whose capsule fits through it, and the procedural duck bends
 // the mannequin's back and neck until its head is under the roof without moving its hips or feet.
+// G120 part 2: a gap too low for hands and knees is lain under flat (Prone), and a lower one refused.
 
 #include "khy/AnimRig.h"
 #include "khy/Animator.h"
@@ -237,7 +238,7 @@ TEST(LowGap, AHoleInAThinWallIsAWayIn) {
 TEST(LowGap, EveryLadderNumberHasANameAndTheFileSetsIt) {
     khy::LowGapSettings s;
     const std::vector<khy::SettingRef> refs = khy::lowGapSettingRefs(s, "lowGap.");
-    EXPECT_EQ(refs.size(), 13u);
+    EXPECT_EQ(refs.size(), 16u); // 13, and G120 part 2's proneRoom, proneCapsule, proneRadius
     std::set<std::string> keys;
     for (const khy::SettingRef& r : refs) {
         EXPECT_EQ(r.key.rfind("lowGap.", 0), 0u) << r.key;
@@ -266,4 +267,84 @@ TEST(LowGap, TheCrouchWalkKeepsItsTunedSpeedAndTheCrawlItsOwn) {
     EXPECT_FLOAT_EQ(khy::postureWalkSpeed(0, 2.0f, 0.5f, 3.0f), 0.5f);
     // the old fixed numbers come out as before
     EXPECT_FLOAT_EQ(khy::postureWalkSpeed(0, 1.4f, 0.42f, 0.25f), 1.4f + (0.42f - 1.4f) * 0.25f);
+}
+
+// G120 part 2: a gap too low for hands and knees (under crawlCapsule + margin) is lain under flat on the belly, with a
+// low narrow capsule; one lower than that capsule and the margin lets nobody through.
+TEST(LowGap, AGapTooLowToCrawlIsLainUnderFlatAndALowerOneIsRefused) {
+    const khy::LowGapSettings s;
+    const khy::LowGapProbe p = probeAt(0.6f);
+    EXPECT_NEAR(p.room, 0.6f, 0.02f);
+    EXPECT_TRUE(p.hit[0] && p.hit[1] && p.hit[2]) << "head, torso and hips rays meet the wall over the hole";
+    EXPECT_EQ(khy::choosePosture(p.room, s), khy::LowGapPosture::Prone);
+    EXPECT_LE(khy::postureCapsule(khy::LowGapPosture::Prone, p.room, s), p.room - s.margin + 1e-4f);
+    EXPECT_FLOAT_EQ(khy::postureRadius(khy::LowGapPosture::Prone, 0.3f, s), s.proneRadius);
+    EXPECT_FLOAT_EQ(khy::postureRadius(khy::LowGapPosture::Crawl, 0.3f, s), 0.3f) << "only lying flat narrows it";
+    EXPECT_TRUE(khy::lowGapPasses(p.room, s));
+    EXPECT_FALSE(khy::lowGapPasses(s.proneCapsule + s.margin - 0.02f, s)) << "lower than the flat capsule: no way through";
+    EXPECT_TRUE(khy::lowGapPasses(s.crawlCapsule + s.margin, s));
+    // Every room between the flat capsule's least and the crawl's has a capsule that fits and that the physics can make
+    // (a capsule is never lower than twice its radius).
+    for (float room = s.proneCapsule + s.margin; room < s.crawlCapsule + s.margin; room += 0.01f) {
+        const khy::LowGapPosture q = khy::choosePosture(room, s);
+        ASSERT_EQ(q, khy::LowGapPosture::Prone) << room;
+        const float h = khy::postureCapsule(q, room, s);
+        EXPECT_LE(h, room - s.margin + 1e-4f) << room;
+        EXPECT_GE(h, 2.0f * khy::postureRadius(q, 0.3f, s) + 0.02f - 1e-4f) << room;
+    }
+    // Off: the crawl is the lowest again, and it does not get under 0.6 m.
+    khy::LowGapSettings off;
+    off.prone = false;
+    EXPECT_EQ(khy::choosePosture(0.6f, off), khy::LowGapPosture::Crawl);
+    EXPECT_FALSE(khy::lowGapPasses(0.6f, off));
+}
+
+// The same with the character controller: lying flat it goes under a slab 0.55 m up, not under one 0.42 m up, and it
+// cannot get up again while the slab is over it.
+TEST(LowGap, LyingFlatTheCapsuleGoesUnderALowSlabAndNotUnderALowerOne) {
+    const khy::LowGapSettings s;
+    auto run = [&s](float gap, bool* upUnder) {
+        khy::RigidWorld w(single());
+        box(w, glm::vec3(0.0f, -0.5f, 0.0f), glm::vec3(20.0f, 0.5f, 20.0f));
+        box(w, glm::vec3(3.0f, gap + 0.2f, 0.0f), glm::vec3(1.0f, 0.2f, 2.0f)); // over x = 2..4, its underside at `gap`
+        khy::RigidWorld::CharacterDesc cd;
+        cd.position = glm::vec3(0.0f, 0.05f, 0.0f);
+        const auto ch = w.addCharacter(cd);
+        const float h = khy::postureCapsule(khy::LowGapPosture::Prone, gap, s);
+        const float r = khy::postureRadius(khy::LowGapPosture::Prone, cd.radius, s);
+        EXPECT_TRUE(w.setCharacterShape(ch, h, r)) << "lying down always fits";
+        EXPECT_NEAR(w.characterRadius(ch), r, 1e-4f);
+        EXPECT_NEAR(w.characterHeight(ch), h, 1e-4f);
+        khy::RigidWorld::CharacterInput in;
+        in.move = glm::vec3(3.0f, 0.0f, 0.0f);
+        for (int i = 0; i < 60; ++i) { w.setCharacterInput(ch, in); w.step(1.0f / 60.0f); }
+        in.move = glm::vec3(0.0f);
+        w.setCharacterInput(ch, in);
+        const float x = w.characterPosition(ch).x;
+        if (upUnder) *upUnder = w.setCharacterShape(ch, cd.height, cd.radius);
+        return x;
+    };
+    bool upUnder = true;
+    const float under = run(0.55f, &upUnder);
+    EXPECT_GT(under, 2.5f) << "flat, it goes under the 0.55 m slab";
+    EXPECT_LT(under, 3.5f);
+    EXPECT_FALSE(upUnder) << "no room to stand up under it";
+    EXPECT_LT(run(0.42f, nullptr), 2.0f) << "a 0.42 m gap stops it";
+}
+
+// G120 part 2 on G876's tuning: flat on the belly at its own speed, the crawl easing to it going down or getting up,
+// and the flat numbers tuned by name like the rest of the ladder.
+TEST(LowGap, LyingFlatHasItsOwnSpeedAndTuningKeys) {
+    EXPECT_FLOAT_EQ(khy::postureWalkSpeed(3, 2.0f, 0.5f, 1.0f, 0.3f, 1.0f), 0.3f);
+    EXPECT_FLOAT_EQ(khy::postureWalkSpeed(2, 2.0f, 0.5f, 1.0f, 0.3f, 0.0f), 0.5f) << "on hands and knees as G876 has it";
+    EXPECT_FLOAT_EQ(khy::postureWalkSpeed(2, 2.0f, 0.5f, 1.0f, 0.3f, 0.5f), 0.4f) << "half way down onto the belly";
+    EXPECT_FLOAT_EQ(khy::postureWalkSpeed(1, 2.0f, 0.5f, 0.5f, 0.3f, 0.0f), khy::postureWalkSpeed(1, 2.0f, 0.5f, 0.5f));
+    khy::LowGapSettings s;
+    const std::vector<khy::SettingRef> refs = khy::lowGapSettingRefs(s, "lowGap.");
+    ASSERT_TRUE(khy::settingRefsFromJson(R"({"lowGap.proneRoom": 0.7, "lowGap.proneCapsule": 0.5, "lowGap.proneRadius": 0.22})", refs));
+    EXPECT_FLOAT_EQ(s.proneCapsule, 0.5f);
+    EXPECT_FLOAT_EQ(s.proneRadius, 0.22f);
+    EXPECT_EQ(khy::choosePosture(0.75f, s), khy::LowGapPosture::Crawl) << "proneRoom lowered to 0.7: 0.75 m is a crawl";
+    EXPECT_EQ(khy::choosePosture(0.65f, s), khy::LowGapPosture::Prone);
+    EXPECT_FALSE(khy::lowGapPasses(0.52f, s)) << "a 0.5 m flat capsule needs 0.55 m";
 }

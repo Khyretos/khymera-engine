@@ -102,9 +102,11 @@ struct CrawlRun {
     int slideLimb = -1;          // which slid most (left hand, right hand, left knee, right knee)
 };
 
-CrawlRun crawl(float height, float width, float speed, float seconds, float xOffset = 0.0f) {
+// `flat` 1: flat on the belly (G120 part 2, Crawl::setFlat); measured once it is all the way down.
+CrawlRun crawl(float height, float width, float speed, float seconds, float xOffset = 0.0f, float flat = 0.0f) {
     Body& b = mannequin();
     Crawl c(b.rig);
+    c.setFlat(flat);
     const Crawl::RayQuery ray = cave(height, width);
     const int pelvis = boneOf(b.rig, "pelvis"), chestL = boneOf(b.rig, "upperarm_l"), chestR = boneOf(b.rig, "upperarm_r");
     const int limbs[4] = { boneOf(b.rig, "hand_l"), boneOf(b.rig, "hand_r"), boneOf(b.rig, "calf_l"), boneOf(b.rig, "calf_r") };
@@ -119,7 +121,7 @@ CrawlRun crawl(float height, float width, float speed, float seconds, float xOff
         const glm::vec3 at(xOffset, 0.0f, -speed * dt * static_cast<float>(i));
         const glm::mat4 toWorld = glm::rotate(glm::translate(glm::mat4(1.0f), at), glm::radians(b.yaw), glm::vec3(0, 1, 0));
         c.apply(b.rig, pose, toWorld, glm::vec3(0, 0, -1), speed, 1.0f, b.shape, ray, dt);
-        if (c.state().weight < 0.98f) continue; // fading in
+        if (c.state().weight < 0.98f || (flat > 0.0f && c.state().flat < 0.98f)) continue; // fading in
         const std::vector<glm::mat4> w = khy::poseToModel(b.rig, pose);
         out.worstClear = std::min(out.worstClear, c.clearance(b.rig, pose, toWorld, b.shape, ray));
         for (size_t k = 0; k < w.size(); ++k) {
@@ -334,4 +336,23 @@ TEST(PlayerCrawl, CostsLittle) {
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / frames;
     std::printf("crawl: %.3f ms a frame (the pose, the fit's rays and capsules)\n", ms);
     EXPECT_LT(ms, khy_test::timingLimitMs(2.0)) << "a debug or a slow machine may be slower; Release is far under this";
+}
+
+// G120 part 2: flat on the belly (the army crawl) the body lies under a roof 0.55 m up, where hands and knees (0.72 m at
+// the lowest, above) cannot go: the hips on the floor, the trunk about level, a forearm and the opposite knee moving
+// together, nothing in the floor or the roof.
+TEST(PlayerCrawl, FlatOnTheBellyItGoesUnderAHalfMetreRoof) {
+    Body& b = mannequin();
+    if (!b.ok) GTEST_SKIP() << "UAL1_Standard.fbx not there";
+    const CrawlRun knees = crawl(0.0f, 0.0f, 0.3f, 3.0f);
+    const CrawlRun r = crawl(0.55f, 1.1f, 0.3f, 6.0f, 0.0f, 1.0f);
+    EXPECT_LT(r.hips, 0.25f) << "the pelvis down on the floor";
+    EXPECT_LT(r.hips, knees.hips - 0.15f) << "well under the hands-and-knees hips";
+    EXPECT_GT(r.trunkPitch, -10.0f);
+    EXPECT_LT(r.trunkPitch, 20.0f) << "the trunk lies about level";
+    EXPECT_GE(r.minDown, 2) << "a forearm and the opposite knee swing together: two limbs down at least";
+    EXPECT_GT(r.worstFloor, -0.02f) << "nothing goes into the floor (" << r.lowest << ")";
+    EXPECT_GT(r.worstClear, -0.01f) << "the body is " << -r.worstClear * 1000.0f << " mm inside the 0.55 m roof";
+    std::printf("flat crawl: hips %.2f m (hands and knees %.2f), trunk %.1f deg, closest to the roof %.1f mm, lowest bone %.1f mm (%s)\n",
+                r.hips, knees.hips, r.trunkPitch, r.worstClear * 1000.0f, r.worstFloor * 1000.0f, r.lowest.c_str());
 }

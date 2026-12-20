@@ -111,6 +111,12 @@ public:
     // G876: m/s on hands and knees (task 122e: 0.42; adults crawl at about 0.4-0.7). The crouch walk's speed is
     // locomotion.crouchSpeed.
     float crawlSpeed = 0.42f;
+    // G120 part 2: m/s flat on the belly, the army crawl (people pull themselves along on the forearms at about 0.2-0.4).
+    float proneSpeed = 0.3f;
+    // G120 part 2: flat on the belly the camera's pivot comes down to this, m over the feet (under the lowest gap it lies
+    // under), eased in and out at proneCameraEase (1/s).
+    float pronePivot = 0.4f;
+    float proneCameraEase = 2.5f;
     // G876: how fast the drawn crouch and crawl follow the posture, 1/s (8).
     float postureEase = 8.0f;
     // G876: m from the head bone to the top of the head, kept under the roof by the duck (0.2).
@@ -176,7 +182,7 @@ public:
     // and 1.75 m up of the feet, ~2.03 m from the ankles against a ~1.45 m shoulder plus a ~0.58 m arm): step him
     // closer while it is over a few cm (player.handsReach().short).
     float handsShort() const { return m_handsShort; }
-    int posture() const { return m_posture; } // 0 standing, 1 crouching, 2 crawling
+    int posture() const { return m_posture; } // 0 standing, 1 crouching, 2 crawling, 3 flat on the belly (G120 part 2)
     // Aiming over the shoulder (player.aim, SPEC 3 #12): the arm comes in and the view narrows while it is on.
     void setAim(bool on) { m_rig.aiming = on; }
     // The body turns to face `dir` (flat) for `seconds`, quickly, not in one frame: a strike at the crosshair.
@@ -553,6 +559,7 @@ private:
     double m_lastCrouchPress = -10.0; // autoPosture off: when the last crouch press was (a second one soon after lies down)
     double m_postureClock = 0.0;      // autoPosture off: seconds of play, for the double press
     float m_crouchW = 0.0f, m_crawlW = 0.0f, m_ceiling = 99.0f, m_headShare = 3.0f; // m_headShare: the duck, m the head bone may be over the floor (G120)
+    float m_proneW = 0.0f; // G120 part 2: 0..1 how far down flat on the belly (eased; the camera comes down with it)
     float m_mouseSensitivity = 0.12f; // degrees per pixel
     // Task 122g: seconds since the player last turned the camera (mouse or
     // stick). A script's walk (steer) only eases the camera round behind the

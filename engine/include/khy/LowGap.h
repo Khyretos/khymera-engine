@@ -3,7 +3,8 @@
 //
 // Kees's design: forward rays from the front of the head, the middle of the torso, the hips and the knees
 // (a few a frame, cheap). Only the head ray hits: duck, the back and neck arched forward (to about 70 % of
-// the height). The torso ray hits too: crouch (to about 50 %). The hips or knees hit: on the floor.
+// the height). The torso ray hits too: crouch (to about 50 %). The hips or knees hit: on the floor, on hands and
+// knees, and under a gap too low for that (G120 part 2) flat on the belly, the army crawl (Prone).
 // It is only a bug when the gap is big enough for one of these and the character still cannot pass.
 //
 // probeLowGap casts those four rays where the body is going, and up rays over the feet, just ahead and
@@ -26,8 +27,8 @@
 
 namespace khy {
 
-// How low the body goes to get through: standing, ducking, crouch walking or crawling.
-enum class LowGapPosture { Stand = 0, Duck = 1, Crouch = 2, Crawl = 3 };
+// How low the body goes to get through: standing, ducking, crouch walking, crawling or flat on the belly.
+enum class LowGapPosture { Stand = 0, Duck = 1, Crouch = 2, Crawl = 3, Prone = 4 };
 
 // The sizes the low-gap rays and postures work with, in metres.
 struct LowGapSettings {
@@ -41,6 +42,12 @@ struct LowGapSettings {
     // crouchRoom); under crouchRoom it crawls on hands and knees (crawlCapsule + margin is the least).
     float standRoom = 1.85f, duckRoom = 1.3f, crouchRoom = 0.95f;
     float crouchCapsule = 1.2f, crawlCapsule = 0.75f;
+    // G120 part 2: under proneRoom (no more than crawlCapsule + margin, where the hands-and-knees capsule no longer
+    // fits) it lies flat: a proneCapsule tall capsule of proneRadius (narrower than the standing one, whose height is
+    // never under twice its radius). Under proneCapsule + margin nothing gets through (lowGapPasses). prone = false:
+    // no lying flat, the crawl is the lowest (before).
+    bool prone = true;
+    float proneRoom = 0.8f, proneCapsule = 0.45f, proneRadius = 0.2f;
     float capsuleStep = 0.05f; // m: the ducked capsule's height is rounded to this, so it is not rebuilt every frame
 };
 
@@ -69,6 +76,16 @@ std::vector<SettingRef> lowGapSettingRefs(LowGapSettings& s, const std::string& 
 // G876: the walk's crouch speed for a posture (2 = on hands and knees: crawlSpeed); otherwise the crouch walk's
 // crouchSpeed, eased towards crawlSpeed by crawlShare (0..1: how much the crawl still owns the body, getting up).
 float postureWalkSpeed(int posture, float crouchSpeed, float crawlSpeed, float crawlShare);
+// G120 part 2: the same with lying flat (posture 3: proneSpeed); on hands and knees the crawl's speed eases towards
+// proneSpeed by proneShare (0..1: how far down on the belly the body is, going down or getting up).
+float postureWalkSpeed(int posture, float crouchSpeed, float crawlSpeed, float crawlShare, float proneSpeed, float proneShare);
+
+// The capsule radius the posture wants: proneRadius lying flat, else `standing` (the character's own).
+float postureRadius(LowGapPosture p, float standing, const LowGapSettings& s);
+
+// Whether the lowest posture there is (Prone, or Crawl with prone off) gets through that room at all: its capsule and
+// the margin fit under it. False: the body stays where it is, in front of the gap.
+bool lowGapPasses(float room, const LowGapSettings& s);
 
 // The procedural duck: bends the spine forward and arches the neck (the head turned back up to look ahead) until the
 // head bone is no higher than `maxHeadY` (the model's own space, its up axis +Y: the caller maps the room from the world

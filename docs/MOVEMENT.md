@@ -321,6 +321,22 @@ heap's top), not over the ground. So the body crouches over a C4 hole's heap
 instead of crawling into it. It is only a bug when the gap is big enough for
 a posture and the character still cannot pass.
 
+**Flat on the belly** (G120 part 2, `LowGapPosture::Prone`): under
+`proneRoom` (0.8 m, where the hands-and-knees capsule no longer fits) the
+body lies flat with a `proneCapsule` (0.45 m) capsule of `proneRadius`
+(0.2 m), made with `RigidWorld::setCharacterShape` (a capsule is never
+lower than twice its radius, so the standing 0.3 m one could not go that
+low). Under `proneCapsule` + margin nothing gets through
+(`lowGapPasses`). The starter player's crawl (`PlayerCrawl.h`,
+`Crawl::setFlat`) goes down onto the belly over about 1.4 s: the hips on
+the floor, up on the elbows, a forearm and the opposite knee moving
+together at 0.3 m/s, and the camera comes down to 0.4 m. CB's lie-down
+(double press) lies flat too under such a gap. `KHY_OPTION_PRONE=off`:
+the crawl is the lowest (before). Tuning keys (G876's player tuning):
+`lowGap.proneRoom`, `lowGap.proneCapsule`, `lowGap.proneRadius`, and
+`proneSpeed`, `pronePivot`, `proneCameraEase`. Tests: `LowGap.AGapTooLowToCrawl...`,
+`LowGap.LyingFlatTheCapsule...`, `PlayerCrawl.FlatOnTheBelly...`.
+
 ## Free climbing (`khy::ClimbWall`, `khy::Climber`; `games/climb_race`)
 
 Ledge hang is for edges you run into; free climbing is a whole rock face

@@ -18,6 +18,10 @@
 //   - it is fitted to the space: the body's capsules (khy::BodyShape) are
 //     tested against the ceiling and the walls with rays, and the body goes
 //     lower (down to minHipHeight) and away from a wall until they clear.
+//   - G120 part 2: flat on the belly (setFlat, the army crawl): the hips on
+//     the floor, the shoulders up on the elbows, the forearms pulling ahead
+//     and the opposite knee drawn up and out beside the body at the same
+//     time (left forearm with right knee), the legs lying back.
 //
 // Pure CPU, no physics of its own: the world is seen through a ray
 // function, as Gestures does. Unit-tested in tests/test_player_crawl.cpp.
@@ -29,6 +33,7 @@
 
 #include <glm/glm.hpp>
 
+#include <algorithm>
 #include <functional>
 #include <vector>
 
@@ -61,6 +66,13 @@ public:
         // 122e: before, a fade of half a second that started at full speed: the hands went down to
         // the floor at 4.4 m/s and a knee came up at 6.3. A person takes a second or so.
         float blendRate = 0.85f;
+        // G120 part 2: flat on the belly (setFlat). All in metres over the floor unless said.
+        float flatRate = 0.7f;           // 1/s: down onto the belly and back up onto the knees, eased (about 1.4 s)
+        float flatHipHeight = 0.13f;     // the hip joints (the pelvis on the floor)
+        float flatShoulderHeight = 0.2f; // the shoulders (up on the elbows)
+        float flatReach = 0.72f;         // share of the arm's length from the shoulder to the hand on the floor
+        float flatKneeOut = 0.6f;        // radians: how far out to the side a knee is drawn up at its most
+        float flatStride = 0.3f;         // m the body moves per full cycle lying flat
     };
     struct Ray {
         bool hit = false;
@@ -75,6 +87,7 @@ public:
         float shifted = 0.0f;    // m the fit moved the body away from a wall (signed, + right)
         float clearance = 0.0f;  // m between the body and the nearest ceiling or wall after the fit (< 0 inside)
         int down = 4;            // limbs on the ground
+        float flat = 0.0f;       // 0..1 how far down flat on the belly (G120 part 2)
         bool limbDown[4] = { true, true, true, true }; // left hand, right hand, left knee, right knee
     };
 
@@ -92,6 +105,9 @@ public:
                const khy::BodyShape& body, const RayQuery& ray, float dt);
     // Back to standing at once (a teleport).
     void reset();
+    // G120 part 2: 1 lies flat on the belly while it crawls, 0 back on hands and knees (eased by flatRate). It only
+    // shows while the crawl does (apply's `want`).
+    void setFlat(float want) { m_flatWant = std::clamp(want, 0.0f, 1.0f); }
 
     const State& state() const { return m_state; }
     Settings& settings() { return m_s; }
@@ -121,6 +137,8 @@ private:
     float m_groundY = 0.0f;      // this frame's floor under the body (clearance: a roof is above it)
     glm::vec3 m_shift{0.0f};     // the fit's side shift, eased (world)
     float m_lift = 0.0f;         // swing lift, faded out when it stops
+    float m_flatWant = 0.0f;     // G120 part 2: setFlat's
+    float m_flatNow = 0.0f;      // this frame's eased flat share, for posture()
     khy::Pose m_base;            // task 122e: the clip's still frame the crawl is made over (taken as it begins)
     bool m_haveBase = false;
     bool m_baseHeld = false; // half in once: the still frame is kept until the crawl has faded out (task 122h)
