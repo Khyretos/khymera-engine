@@ -165,14 +165,16 @@ void VoiceModule::init(Application& app) {
 }
 
 void VoiceModule::shutdown() {
-    uint64_t late = 0, skipped = 0, underruns = 0;
+    uint64_t late = 0, skipped = 0, underruns = 0, received = 0;
     for (const auto& [id, sp] : m_speakers) {
+        received += sp.received;
         late += sp.jitter.late();
         skipped += sp.jitter.skipped();
         underruns += sp.stream->underruns();
     }
-    log::get(name())->info("Voice chat: sent {} frames, played {}, concealed {}; late {}, skipped {}, playback underruns {}; cleaned {}", m_framesSent,
-                           m_framesPlayed, m_framesConcealed, late, skipped, underruns, framesProcessed());
+    // (received, late, skipped and underruns are the voices still heard at quit; played and concealed count every one)
+    log::get(name())->info("Voice chat: sent {} frames, received {}, played {}, concealed {}; late {}, skipped {}, playback underruns {}; cleaned {}",
+                           m_framesSent, received, m_framesPlayed, m_framesConcealed, late, skipped, underruns, framesProcessed());
     stopWorker(); // before what it uses goes
     stopCapture();
     if (m_played)
@@ -218,6 +220,7 @@ void VoiceModule::onVoice(const net::VoiceMsg& m) {
     if (auto v = m_volumes.find(m.speaker); v != m_volumes.end()) s.gain = v->second;
     s.channel = m.channel;
     s.lastHeard = m_time;
+    ++s.received;
     s.jitter.push(m.seq, m.data);
 }
 
@@ -449,8 +452,19 @@ void VoiceModule::place(uint8_t id, Speaker& s) {
     auto* audio = m_app->getModule<AudioModule>();
     if (!audio) return;
     const bool spatial = id != kSelf && s.channel == net::VoiceChannel::Proximity;
+    // G372 (run A on 6bf8a6347: "played 13" on the client and 14 on the host, whatever the length): say why a voice is not
+    // started, once each time the reason changes.
+    auto notHeard = [&](uint8_t why, const std::string& text) {
+        if (why == s.notHeardWhy) return;
+        s.notHeardWhy = why;
+        if (why) log::get(name())->info("Voice: player {} is not heard: {}", int(id), text);
+        else log::get(name())->info("Voice: player {} is heard now", int(id));
+    };
     glm::vec3 pos(0.0f);
-    if (spatial && !mouthOf(id, pos)) return; // not placed yet: wait for their first state
+    if (spatial && !mouthOf(id, pos)) { // not placed yet: wait for their first state
+        notHeard(1, "no position for them yet (no player state from them)");
+        return;
+    }
     AudioMixer& mixer = audio->mixer();
     if (s.mixerVoice && mixer.isPlaying(s.mixerVoice)) {
         if (spatial) mixer.setPosition(s.mixerVoice, pos);
@@ -468,6 +482,13 @@ void VoiceModule::place(uint8_t id, Speaker& s) {
     d.category = SoundCategory::Voice;
     d.reverbSend = 0.4f;
     s.mixerVoice = mixer.play(d);
+    const float away = spatial ? glm::length(pos - mixer.listener().position) : 0.0f; // from the ears (the camera)
+    if (s.mixerVoice) notHeard(0, std::string());
+    else if (spatial && away > settings.hearingRange)
+        notHeard(2, "out of hearing range: " + std::to_string(int(away)) + " m from the listener, range " + std::to_string(int(settings.hearingRange)) + " m");
+    else
+        notHeard(3, "the mixer would not play it " + (spatial ? "(" + std::to_string(int(away)) + " m away, in range) " : std::string()) +
+                        "with all " + std::to_string(mixer.maxVoices()) + " voices taken by louder sounds, or the voice volume at 0");
 }
 
 void VoiceModule::playOut(float dt) {

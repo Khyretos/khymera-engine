@@ -209,6 +209,12 @@ private:
         double lastHeard = -1e9;
         float gain = 1.0f;
         float level = 0.0f; // 0..1, smoothed
+        // G372: why place() last could not start their voice (0: it could; 1: no position for them yet; 2: out of hearing
+        // range of the listener; 3: the mixer would not play it), so the log says it once each time it changes (a voice
+        // never played left no trace in the log).
+        uint8_t notHeardWhy = 0;
+        // G372: voice frames that came from them (the quit line's "received": what reached this side, against their "sent")
+        uint64_t received = 0;
     };
     // A voice frame from the network into its speaker's jitter buffer (not while voice chat is off).
     void onVoice(const net::VoiceMsg& m);
