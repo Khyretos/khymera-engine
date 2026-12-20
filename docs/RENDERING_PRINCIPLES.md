@@ -582,7 +582,16 @@ else changes. The editor's light panel shows the passes the lamps cost a frame
 shadows off (`graphics.shadows`), and the GL tier draws no lamp shadows, so a
 spot there lights without one (its cone stays). A script light's shadows set in the
 editor are saved with its cone (`editor_placed.json` `"shadows": {"on", "reach"}`).
-Not yet: the editor's cone gizmo (step 3).
+
+**Spot cone in the editor (G837 step 3).** A picked spot shows its cone in the
+scene view: its rim (`editor::spotRim`) as far down its axis as it reaches
+(`editor::spotHandleLength`: its range, kept between 1 and 8 m; 3 m when it
+reaches everywhere), four lines from the lamp to the rim, and a thin inner rim
+where its full light ends. Two knobs: the one at the end of the axis aims it
+(`editor::spotAimFromGrab`), the one on the rim makes the cone wider or narrower
+(`editor::spotOuterFromGrab`). A drag sets the Inspector's own Travels or Cone row,
+so a lamp a script placed keeps it with Save, and is one undo step. The Move
+handles still move the lamp.
 
 **Street lamps and the shop fronts' dark bands (task 133f, 2026-11-14).**
 Broad dark diagonal bands lay across the town's shop fronts at night. They

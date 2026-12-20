@@ -1908,6 +1908,12 @@ private:
     glm::mat4 m_sunGrabBefore{ 1.0f };
     std::function<void(const glm::mat4&)> m_sunGrabSet;
     std::string m_sunGrabLabel;
+    // A picked spot's cone knob being dragged (G837 step 3): 1 its aim (the end of its axis), 2 its width (its rim); the
+    // light's Travels or Cone row it sets, that row's value before, and the undo step's name. One undo step per drag.
+    int m_spotGrab = 0;
+    editor::Prop m_spotGrabProp;
+    editor::PropValue m_spotGrabBefore;
+    std::string m_spotGrabLabel;
     std::optional<Item> m_hovered;         // what a click would pick now (drawn faintly)
     glm::vec2 m_hoverMouse{ -1.0f };       // where the mouse was when m_hovered was looked up
     int m_hoverAge = 0;                    // frames since

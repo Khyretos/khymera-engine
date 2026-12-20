@@ -1894,6 +1894,85 @@ void EditorModule::sceneOverlay() {
         m_gizmoWasUsing = false; // the selection went away mid-drag: the step so far stays as done
         m_gizmoSet = nullptr;
     }
+    // A picked spot (G837 step 3): its cone, and two knobs. The end of its axis aims it, the knob on its rim makes it
+    // wider or narrower. A drag sets the Inspector's own Travels or Cone row, so a lamp a script placed keeps it with
+    // Save, and is one undo step. Shown with every tool; the knobs wait while the game has the mouse.
+    bool spotShown = false;
+    if (m_hasSelection && m_alsoPicked.empty() && m_selected.kind == Kind::Light && !itemHidden(m_selected))
+        if (const Light* spot = lightOf(*m_app, m_selected.id); spot && spot->isSpot()) {
+            spotShown = true;
+            const float len = editor::spotHandleLength(spot->range);
+            const float axisLength = glm::length(spot->direction);
+            const glm::vec3 at = spot->position, axis = axisLength > 1e-6f ? spot->direction / axisLength : glm::vec3(0.0f, -1.0f, 0.0f);
+            const glm::vec3 tip = at + axis * len;
+            const uint32_t edge = ui::colour(ui::Colour::Warn, 0.95f), soft = ui::colour(ui::Colour::Warn, 0.5f), dark = ui::colour(ui::Colour::Night, 0.7f);
+            const std::vector<glm::vec3> rim = editor::spotRim(at, axis, len, spot->spotOuter, 48);
+            for (size_t i = 1; i < rim.size(); ++i) {
+                line(rim[i - 1], rim[i], dark, 4.0f); // a dark edge under it: it reads on light and dark ground
+                line(rim[i - 1], rim[i], edge, 2.0f);
+            }
+            for (size_t i = 0; i + 1 < rim.size(); i += 12) line(at, rim[i], edge, 1.5f); // four lines from the lamp to its rim
+            if (spot->spotInner > 0.0f && spot->spotInner < spot->spotOuter) { // where its full light ends: thin
+                const std::vector<glm::vec3> inner = editor::spotRim(at, axis, len, spot->spotInner, 48);
+                for (size_t i = 1; i < inner.size(); ++i) line(inner[i - 1], inner[i], soft, 1.0f);
+            }
+            line(at, tip, soft, 1.5f);
+            // The width knob on the side of the rim that faces across the screen, so it is never hidden behind the axis.
+            const glm::vec3 eye = m_app->camera().position;
+            glm::vec3 across = glm::cross(axis, eye - tip);
+            if (glm::length(across) < 1e-4f) across = rim.front() - tip; // looking down the axis: any side will do
+            const float radius = len * std::tan(glm::radians(spot->spotOuter));
+            const glm::vec3 widthAt = tip + (glm::length(across) > 1e-6f ? glm::normalize(across) : glm::vec3(1.0f, 0.0f, 0.0f)) * radius;
+            glm::vec2 aimPx, widthPx;
+            const bool aimShown = editor::projectPoint(viewProj, rect, tip, aimPx);
+            const bool widthShown = editor::projectPoint(viewProj, rect, widthAt, widthPx);
+            const glm::vec2 mouse(gui::mousePos().x, gui::mousePos().y);
+            const float grab = gui::fontSize() * 0.6f;
+            const bool idle = !m_gameInput && !gui::gizmo::isUsing() && !m_sunGrab && m_spotGrab == 0;
+            const bool overAim = idle && aimShown && glm::length(mouse - aimPx) <= grab;
+            const bool overWidth = idle && !overAim && widthShown && glm::length(mouse - widthPx) <= grab;
+            if ((overAim || overWidth) && gui::isMouseClicked(khy::MouseButton::Left)) {
+                const std::vector<editor::Prop> ps = props(m_selected);
+                const editor::Prop* row = findProp(ps, overAim ? "Travels" : "Cone");
+                if (row && row->editable() && row->get) {
+                    m_spotGrab = overAim ? 1 : 2;
+                    m_spotGrabProp = *row;
+                    m_spotGrabBefore = row->get();
+                    m_spotGrabLabel = m_selected.label + (overAim ? ": aim" : ": cone");
+                }
+            }
+            if (m_spotGrab != 0) {
+                const glm::vec2 local((mouse.x - rect.x) / std::max(rect.z, 1.0f), (mouse.y - rect.y) / std::max(rect.w, 1.0f));
+                const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
+                const editor::PropValue now = m_spotGrab == 1 ? editor::PropValue(editor::spotAimFromGrab(ray.origin, ray.direction, at, len))
+                                                              : editor::PropValue(editor::spotOuterFromGrab(ray.origin, ray.direction, at, axis, len));
+                editor::apply(m_spotGrabProp, now);
+                if (!gui::isMouseDown(khy::MouseButton::Left)) { // let go: one step
+                    const editor::PropValue before = m_spotGrabBefore;
+                    if (!editor::sameValue(now, before)) {
+                        const editor::Prop prop = m_spotGrabProp;
+                        m_undo.push({ m_spotGrabLabel, [prop, before] { editor::apply(prop, before); }, [prop, now] { editor::apply(prop, now); } });
+                    }
+                    m_spotGrab = 0;
+                    m_spotGrabProp = editor::Prop{};
+                }
+            }
+            auto knob = [&](bool shown, const glm::vec2& px, bool lit, const char* hint) {
+                if (!shown) return;
+                dl.addCircleFilled(px, grab * (lit ? 0.8f : 0.6f), ui::colour(ui::Colour::Night, 0.8f));
+                dl.addCircleFilled(px, grab * (lit ? 0.6f : 0.45f), ui::colour(lit ? ui::Colour::Neon : ui::Colour::Warn));
+                if (lit) gui::setTooltip("%s", hint);
+            };
+            knob(aimShown, aimPx, overAim || m_spotGrab == 1, "Drag to aim the spot: its light goes towards here");
+            char wide[96];
+            std::snprintf(wide, sizeof wide, "Drag to make the cone wider or narrower (now %.1f deg from its axis)", double(spot->spotOuter));
+            knob(widthShown, widthPx, overWidth || m_spotGrab == 2, wide);
+            if (overAim || overWidth || m_spotGrab != 0) overHandle = true; // the click drags the knob, it picks nothing
+        }
+    if (!spotShown && m_spotGrab != 0) { // the pick went away mid-drag: the step so far stays as done
+        m_spotGrab = 0;
+        m_spotGrabProp = editor::Prop{};
+    }
     if (m_sunGrab && !(m_hasSelection && m_selected.kind == Kind::Light)) { // the sun's knob let go with the pick gone
         m_sunGrab = false;
         m_sunGrabSet = nullptr;

@@ -213,6 +213,56 @@ glm::vec3 sunTravelsFromGrab(const glm::vec3& rayOrigin, const glm::vec3& rayDir
     return len > 1e-6f ? travels / len : rayDir;
 }
 
+float spotHandleLength(float range) { return range > 0.0f ? std::clamp(range, 1.0f, 8.0f) : 3.0f; }
+
+glm::vec3 spotAimFromGrab(const glm::vec3& rayOrigin, const glm::vec3& rayDir, const glm::vec3& at, float length) {
+    return -sunTravelsFromGrab(rayOrigin, rayDir, at, length); // the sun's knob is where the light comes from; a spot's, where it goes
+}
+
+float spotOuterFromGrab(const glm::vec3& rayOrigin, const glm::vec3& rayDir, const glm::vec3& at, const glm::vec3& axis, float length) {
+    const float along = glm::dot(rayDir, axis);
+    glm::vec3 p(0.0f);
+    bool hit = false;
+    if (std::abs(along) < 0.7071f) { // from the side: the plane through the axis that faces the camera
+        const glm::vec3 n = glm::normalize(rayDir - axis * along);
+        const float t = glm::dot(at - rayOrigin, n) / glm::dot(rayDir, n);
+        if (t > 0.0f) {
+            p = rayOrigin + rayDir * t;
+            hit = true;
+        }
+    } else { // along the axis: the plane across it, at the rim
+        const glm::vec3 tip = at + axis * length;
+        const float t = glm::dot(tip - rayOrigin, axis) / along;
+        if (t > 0.0f) {
+            p = rayOrigin + rayDir * t;
+            hit = true;
+        }
+    }
+    if (!hit) { // the plane is behind the camera: the ray's nearest point to the rim's middle
+        const glm::vec3 tip = at + axis * length;
+        p = rayOrigin + rayDir * std::max(glm::dot(tip - rayOrigin, rayDir), 0.0f);
+    }
+    const glm::vec3 off = p - at;
+    const float down = glm::dot(off, axis), across = glm::length(off - axis * down);
+    const float degrees = glm::degrees(std::atan2(across, down)); // behind the lamp: 90 or more, the widest a spot goes
+    return std::clamp(degrees, 0.5f, kSpotMaxDegrees);
+}
+
+std::vector<glm::vec3> spotRim(const glm::vec3& at, const glm::vec3& axis, float length, float degrees, int steps) {
+    steps = std::max(steps, 3);
+    const glm::vec3 helper = std::abs(axis.y) < 0.9f ? glm::vec3(0.0f, 1.0f, 0.0f) : glm::vec3(1.0f, 0.0f, 0.0f);
+    const glm::vec3 u = glm::normalize(glm::cross(axis, helper)), v = glm::cross(axis, u);
+    const glm::vec3 middle = at + axis * length;
+    const float radius = length * std::tan(glm::radians(std::clamp(degrees, 0.0f, kSpotMaxDegrees)));
+    std::vector<glm::vec3> out;
+    out.reserve(size_t(steps) + 1);
+    for (int s = 0; s <= steps; ++s) {
+        const float a = glm::two_pi<float>() * float(s % steps) / float(steps);
+        out.push_back(middle + (u * std::cos(a) + v * std::sin(a)) * radius);
+    }
+    return out;
+}
+
 bool projectSegment(const glm::mat4& viewProj, const glm::vec4& rect, const glm::vec3& a, const glm::vec3& b, glm::vec2& outA, glm::vec2& outB) {
     glm::vec4 ca = viewProj * glm::vec4(a, 1.0f), cb = viewProj * glm::vec4(b, 1.0f);
     // Clip at w = near-ish (in front of the eye): a line half behind the camera keeps its visible half.

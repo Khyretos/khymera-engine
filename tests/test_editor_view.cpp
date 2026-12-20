@@ -363,6 +363,44 @@ TEST(EditorView, DraggingTheSunRaysEndAimsTheSun) {
     EXPECT_NEAR(glm::length(t), 1.0f, 1e-4f);
 }
 
+// G837 step 3: a picked spot's cone has two knobs in the scene view, one at the end of its axis (aim), one on its rim (width).
+TEST(EditorView, DraggingASpotsKnobsAimsItAndSetsItsCone) {
+    // The handles stand the lamp's range down its axis, kept between 1 and 8 m; 3 m for a lamp that reaches everywhere.
+    EXPECT_FLOAT_EQ(spotHandleLength(0.0f), 3.0f);
+    EXPECT_FLOAT_EQ(spotHandleLength(0.2f), 1.0f);
+    EXPECT_FLOAT_EQ(spotHandleLength(5.0f), 5.0f);
+    EXPECT_FLOAT_EQ(spotHandleLength(40.0f), 8.0f);
+
+    // Aim: the light goes towards the knob, the other way round from the sun's.
+    const glm::vec3 lamp(0.0f, 0.0f, -10.0f);
+    glm::vec3 aim = spotAimFromGrab(glm::vec3(0.0f), glm::normalize(glm::vec3(0.0f, -1.0f, -10.0f)), lamp, 1.5f);
+    EXPECT_LT(aim.y, 0.0f) << "the knob grabbed below the middle on the near side: the spot points down, towards the camera";
+    EXPECT_GT(aim.z, 0.0f);
+    EXPECT_NEAR(glm::length(aim), 1.0f, 1e-4f);
+    EXPECT_NEAR(glm::dot(aim, -sunTravelsFromGrab(glm::vec3(0.0f), glm::normalize(glm::vec3(0.0f, -1.0f, -10.0f)), lamp, 1.5f)), 1.0f, 1e-5f);
+
+    // Width, seen from the side: a spot at the origin pointing down, the mouse 2 m out and 2 m down: 45 degrees.
+    const glm::vec3 at(0.0f), down(0.0f, -1.0f, 0.0f);
+    EXPECT_NEAR(spotOuterFromGrab(glm::vec3(2.0f, -2.0f, 10.0f), glm::vec3(0.0f, 0.0f, -1.0f), at, down, 2.0f), 45.0f, 1e-3f);
+    // ... on the axis: as narrow as a spot goes; above the lamp (behind it): as wide as a spot goes.
+    EXPECT_FLOAT_EQ(spotOuterFromGrab(glm::vec3(0.0f, -2.0f, 10.0f), glm::vec3(0.0f, 0.0f, -1.0f), at, down, 2.0f), 0.5f);
+    EXPECT_FLOAT_EQ(spotOuterFromGrab(glm::vec3(2.0f, 3.0f, 10.0f), glm::vec3(0.0f, 0.0f, -1.0f), at, down, 2.0f), kSpotMaxDegrees);
+    // Seen from straight above: the plane across the axis at the rim, 1 m out at 2 m down: atan(1/2).
+    EXPECT_NEAR(spotOuterFromGrab(glm::vec3(1.0f, 10.0f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f), at, down, 2.0f), 26.565f, 1e-2f);
+
+    // The rim it draws: a closed circle len down the axis, len * tan(cone) round it.
+    const std::vector<glm::vec3> rim = spotRim(at, down, 2.0f, 45.0f, 16);
+    ASSERT_EQ(rim.size(), 17u);
+    EXPECT_NEAR(glm::length(rim.front() - rim.back()), 0.0f, 1e-5f);
+    for (const glm::vec3& p : rim) {
+        EXPECT_NEAR(p.y, -2.0f, 1e-5f);
+        EXPECT_NEAR(glm::length(glm::vec2(p.x, p.z)), 2.0f, 1e-4f);
+        // and the width knob put back on it reads the same cone
+        const glm::vec3 eye = p + glm::normalize(glm::vec3(-p.z, 0.0f, p.x)) * 10.0f; // from the side, square to the rim
+        EXPECT_NEAR(spotOuterFromGrab(eye, glm::normalize(p - eye), at, down, 2.0f), 45.0f, 0.05f);
+    }
+}
+
 // BUILD 19 Dec (proof 47-C3): a terrain cut hole could not be framed for its picture. editor.camera{pos, look} stands the
 // camera at pos looking at the spot, and the spot is its target.
 TEST(EditorView, TheCameraLooksFromAPointAtAnother) {

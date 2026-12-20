@@ -79,6 +79,22 @@ glm::vec2 sunAnglesOf(const glm::mat4& frame);
 // that sphere nearest the camera, or, when it passes by, towards the ray's closest point. `rayDir` when it can't tell.
 glm::vec3 sunTravelsFromGrab(const glm::vec3& rayOrigin, const glm::vec3& rayDir, const glm::vec3& at, float reach);
 
+// A picked spot's cone in the scene view (G837 step 3): its rim, and two knobs to drag, one at the end of its axis (which
+// way it points) and one on its rim (how wide). How far down the axis they stand: its range, kept between 1 and 8 m so a
+// long lamp's handles stay in view; 3 m when it reaches everywhere (range 0).
+float spotHandleLength(float range);
+// The way a spot points when the end of its axis, `length` metres from `at`, follows the mouse ray (as the sun's knob,
+// the other way round: the light goes towards the knob).
+glm::vec3 spotAimFromGrab(const glm::vec3& rayOrigin, const glm::vec3& rayDir, const glm::vec3& at, float length);
+// The cone grabbed by its rim: its half angle in degrees from `axis` (unit), from where the mouse ray meets the cone's
+// side. Seen from the side, the ray meets the plane through the axis that faces the camera, and the angle is that point's
+// from the axis at `at`; seen along the axis (within about 45 degrees), the ray meets the plane across the axis
+// `length` metres down it, and the angle is the rim's through that point. Kept between 0.5 and kSpotMaxDegrees.
+float spotOuterFromGrab(const glm::vec3& rayOrigin, const glm::vec3& rayDir, const glm::vec3& at, const glm::vec3& axis, float length);
+// `steps` + 1 points round a spot's rim (the first and last the same): the circle `length` metres down `axis` (unit)
+// from `at`, `degrees` from the axis.
+std::vector<glm::vec3> spotRim(const glm::vec3& at, const glm::vec3& axis, float length, float degrees, int steps);
+
 // A world line on the screen: clipped at the near plane, then to pixels in
 // `rect` (top-left origin). `viewProj` is what the engine renders with
 // (Vulkan's flipped Y). False when the whole line is behind the camera.
