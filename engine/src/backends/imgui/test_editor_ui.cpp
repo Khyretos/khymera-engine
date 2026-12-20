@@ -222,7 +222,8 @@ TEST(EditorUi, ThemesApplyLiveAndComeBackTheSame) {
         else EXPECT_GE(contrast(field, window), 1.09) << "a field is lost on the panel";
         // Sizes follow the content scale in every theme.
         EXPECT_FLOAT_EQ(s.WindowPadding.x, 18.0f); // 12 at the 1.5 content scale
-        EXPECT_FLOAT_EQ(s.ScrollbarSize, 18.0f);
+        EXPECT_FLOAT_EQ(s.ScrollbarSize, 12.0f); // 8 at the 1.5 content scale
+        EXPECT_FLOAT_EQ(s.ScrollbarPadding, 0.0f); // G912: the grab fills its bar, flush on the panel's edge
     }
     // Classic is square, with a line and a light edge around fields and buttons.
     ui::setTheme(ui::Theme::Classic);

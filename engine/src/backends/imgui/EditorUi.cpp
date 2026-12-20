@@ -1,5 +1,6 @@
 #include "khy/EditorUi.h"
 #include "khy/EditorIcons.h"
+#include "khy/PanelEdges.h"
 
 #include "khy/Log.h"
 #include "khy/TooltipAudit.h"
@@ -333,8 +334,10 @@ void applyTheme() {
     s.ItemSpacing = compact ? ImVec2(7, 5) : ImVec2(10, 8);
     s.ItemInnerSpacing = compact ? ImVec2(5, 4) : ImVec2(8, 5);
     s.IndentSpacing = compact ? 14 : 18;
-    s.ScrollbarSize = 12;
-    s.ScrollbarPadding = 3; // the thin grab ImGui drew before 1.92.3 made this a setting (its default is 2)
+    // The grab fills its bar (no padding): the bar sits flush on the panel's edge and the rows run up to it (G912 on
+    // c53eef97d: a 3 px padding left 2 px of panel between the grab and the border and 3 px between the rows and the grab).
+    s.ScrollbarSize = 8;
+    s.ScrollbarPadding = 0;
     s.GrabMinSize = 10;
     s.WindowBorderSize = 1;
     s.ChildBorderSize = 1;
@@ -1668,7 +1671,17 @@ void heading(Icon ic, const char* text) {
     }
     ImGui::TextUnformatted(text);
     const float y = ImGui::GetItemRectMax().y + 1.0f;
-    ImGui::GetWindowDrawList()->AddLine(ImVec2(start.x, y), ImVec2(start.x + width, y), colour(Colour::Violet, 0.55f), 1.0f);
+    // The rule spans the panel as a divider does, under its scroll bar too (G912 on c53eef97d: it stopped at the bar).
+    if (float innerLeft = 0.0f, innerRight = 0.0f; gui::dividerRoom(innerLeft, innerRight)) {
+        const gui::edges::Span span = gui::edges::divider(innerLeft, innerRight, 0.0f);
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImRect clip = ImGui::GetCurrentWindow()->ClipRect;
+        dl->PushClipRect(ImVec2(span.left, clip.Min.y), ImVec2(span.right, clip.Max.y), false);
+        dl->AddLine(ImVec2(span.left, y), ImVec2(span.right, y), colour(Colour::Violet, 0.55f), 1.0f);
+        dl->PopClipRect();
+    } else {
+        ImGui::GetWindowDrawList()->AddLine(ImVec2(start.x, y), ImVec2(start.x + width, y), colour(Colour::Violet, 0.55f), 1.0f);
+    }
     ImGui::Dummy(ImVec2(0.0f, 2.0f));
     ImGui::PopFont();
 }

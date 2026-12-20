@@ -371,20 +371,34 @@ void hsvToRgb(float h, float s, float v, float& r, float& g, float& b) { ImGui::
 // A divider runs the panel's width (khy/PanelEdges.h, Kees 19 Dec: "make it ... actually divide, almost get to the end"):
 // from the panel's left edge to its right edge, half the padding in, not inside the padding as ImGui draws it. In a
 // table, columns, a group or a row of items, and in menus and tooltips, ImGui's own.
-void separator() {
+bool dividerRoom(float& innerLeft, float& innerRight) {
     ImGuiContext& g = *GImGui;
     ImGuiWindow* w = g.CurrentWindow;
     const bool inGroup = w && g.GroupStack.Size > 0 && g.GroupStack.back().WindowID == w->ID;
     if (!w || w->SkipItems || g.CurrentTable || w->DC.CurrentColumns || inGroup || w->DC.LayoutType == ImGuiLayoutType_Horizontal ||
-        (w->Flags & (ImGuiWindowFlags_Popup | ImGuiWindowFlags_Tooltip))) {
+        (w->Flags & (ImGuiWindowFlags_Popup | ImGuiWindowFlags_Tooltip)))
+        return false;
+    innerLeft = w->InnerClipRect.Min.x;
+    innerRight = w->InnerClipRect.Max.x;
+    if (w->ScrollbarY) innerRight = std::min(w->OuterRectClipped.Max.x, w->Rect().Max.x - w->WindowBorderSize); // under the scroll bar
+    return true;
+}
+
+void separator() {
+    ImGuiWindow* w = GImGui->CurrentWindow;
+    float innerLeft = 0.0f, innerRight = 0.0f;
+    if (!dividerRoom(innerLeft, innerRight)) {
         ImGui::Separator();
         return;
     }
-    const edges::Span span = edges::divider(w->InnerClipRect.Min.x, w->InnerClipRect.Max.x, 0.0f);
+    const edges::Span span = edges::divider(innerLeft, innerRight, 0.0f);
     const float workRight = w->WorkRect.Max.x;
     w->DC.CursorPos.x = std::min(w->DC.CursorPos.x, span.left);
     w->WorkRect.Max.x = std::max(workRight, span.right);
+    // The line runs on under the scroll bar to the panel's edge: the window's own clip stops at the bar.
+    ImGui::PushClipRect(ImVec2(span.left, w->ClipRect.Min.y), ImVec2(span.right, w->ClipRect.Max.y), false);
     ImGui::Separator();
+    ImGui::PopClipRect();
     w->WorkRect.Max.x = workRight;
 }
 void separatorText(const char* label) { ImGui::SeparatorText(label); }

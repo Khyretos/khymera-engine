@@ -19,6 +19,11 @@ const std::string* iconOnlyTabName(ImGuiID windowId);
 // popup's Begin: the window reads it while it begins.
 void pushPopupPadding();
 
+// The room a divider spans in the current window: its inner left to its right edge, under a vertical scroll bar too (G912
+// on c53eef97d: dividers and heading rules stopped at the bar); edges::divider (khy/PanelEdges.h) takes its ends from it.
+// False where a divider keeps ImGui's own width (a table, columns, a group, a horizontal layout, a popup or tooltip).
+bool dividerRoom(float& innerLeft, float& innerRight);
+
 inline ImVec2 iv(Vec2 v) { return ImVec2(v.x, v.y); }
 inline ImVec4 iv(Vec4 v) { return ImVec4(v.x, v.y, v.z, v.w); }
 inline Vec2 gv(ImVec2 v) { return Vec2(v.x, v.y); }
