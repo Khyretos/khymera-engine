@@ -65,9 +65,13 @@ void ScriptWater::shape(Lake& l) {
             // G477 fix 2 (phone dbd4c24c8): four waves of nearly one length and one height crossed into an even grid of round
             // bumps (a polka-dot lake). Lengths far apart and not in step (no two near a whole ratio) and heights falling
             // with length's rank (one wave leads, the others break it up; the total stays as before).
-            static constexpr float kLonger[4] = { 1.0f, 1.37f, 1.83f, 2.61f };
-            static constexpr float kShare[4] = { 1.0f, 0.7f, 0.5f, 0.36f };
-            static constexpr float kTurn[4] = { 0.0f, 1.05f, -1.25f, 2.2f }; // radians from the wind's own direction
+            // G477 fix 5 (phone c4c650beb: the dots 4.5-6 m apart in a slanted lattice): fix 2's lengths left two near-equal
+            // trains (4.5 and 4.1 m at wind 3) crossing at 72 degrees, the strongest pair: their sum is a lattice. Now the
+            // four are 1.53 times apart (the longest first: 3.62, 2.37, 1.53, 1 x the shortest drawable), each as steep as
+            // the others (height in step with length), so no pair leads and no train alone draws bands; spread round.
+            static constexpr float kLonger[4] = { 3.62f, 2.37f, 1.53f, 1.0f };
+            static constexpr float kShare[4] = { 3.62f, 2.37f, 1.53f, 1.0f };
+            static constexpr float kTurn[4] = { 0.0f, 1.2f, -0.85f, 2.45f }; // radians from the wind's own direction
             const glm::vec2 wind = l.waves.waves().empty() ? glm::vec2(1.0f, 0.0f) : l.waves.waves()[0].direction;
             // No higher than before (G945 fix 1, phone 521b9f99a: with every wave drawn the crests added up, so a lake
             // 3 cm over the grass showed its bed in the troughs and lay on the grass at the crests): the heights are
@@ -84,9 +88,14 @@ void ScriptWater::shape(Lake& l) {
                 shares += kShare[i];
                 total += l.waves.waves()[i].amplitude;
             }
+            // The shortest: the wind's own shortest wave, at least 4.5 cells; the longest no longer than a fifth of the lake
+            // (unless the grid needs it longer).
+            float shortest = 1e9f;
+            for (size_t i = 0; i < shaped; ++i) shortest = std::min(shortest, l.waves.waves()[i].wavelength);
+            const float unit = std::max(4.5f * cell, std::min(shortest, l.size * 0.2f / kLonger[0]));
             for (size_t i = 0; i < shaped; ++i) {
                 GerstnerWave& w = l.waves.waves()[i];
-                w.wavelength = std::max(w.wavelength, 4.5f * cell * kLonger[i]);
+                w.wavelength = unit * kLonger[i]; // fix 5: set, not raised: the lengths must stay apart
                 w.amplitude = keep * total * kShare[i] / std::max(shares, 1e-6f); // the same total height, shared out unevenly
                 const float c = std::cos(kTurn[i]), s = std::sin(kTurn[i]);
                 w.direction = glm::vec2(wind.x * c - wind.y * s, wind.x * s + wind.y * c);

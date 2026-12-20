@@ -99,6 +99,11 @@ TEST(ScriptWater, ALightWindLakeHasCrossingWavesItsGridCanDraw) {
     EXPECT_NEAR(lake.ripples, 0.6f, 1e-6f);
     // Fix 2 (phone dbd4c24c8): four waves of one length and one height crossed into an even grid of round bumps. Now
     // the heights fall wave by wave and no two lengths are near a whole ratio (they never fall back in step).
+    // Fix 5 (phone c4c650beb, dots 5 m apart): no two lengths within 30% of each other, each wave as steep as the next.
+    for (size_t i = 1; i < waves.size() && i < 4; ++i) {
+        EXPECT_GT(waves[i - 1].wavelength, waves[i].wavelength * 1.3f) << "waves " << i - 1 << " and " << i << " too near in length";
+        EXPECT_NEAR(waves[i].amplitude / waves[i].wavelength, waves[0].amplitude / waves[0].wavelength, 1e-4f) << "wave " << i << "'s steepness";
+    }
     for (size_t i = 1; i < waves.size() && i < 4; ++i) {
         EXPECT_LT(waves[i].amplitude, waves[i - 1].amplitude * 0.95f) << "wave " << i << ": one wave leads, the rest break it up";
         for (size_t j = 0; j < i; ++j) {
