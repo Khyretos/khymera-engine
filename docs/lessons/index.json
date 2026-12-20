@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 209
+   "count": 213
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 730,
+ "count": 734,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1370,7 +1370,8 @@
   ],
   "G704": [
    "editor/scene-view-marks-step-back-from-the-games-hud",
-   "editor/the-view-cube-moves-off-the-games-hud"
+   "editor/the-view-cube-moves-off-the-games-hud",
+   "editor/view-cube-tries-the-edge-middles"
   ],
   "G705": [
    "editor/scene-view-marks-step-back-from-the-games-hud"
@@ -1429,6 +1430,7 @@
    "editor/count-every-button-in-a-row"
   ],
   "G774": [
+   "editor/row-click-area-stops-before-its-toggles",
    "editor/the-clip-viewers-bone-rows-have-an-eye-and-a-lock"
   ],
   "G779": [
@@ -1507,6 +1509,7 @@
    "editor/a-towns-houses-are-edited-by-lot-not-copied",
    "editor/delete-says-when-a-box-was-made-twice-and-undo-keeps-sleepers",
    "editor/every-border-one-pixel-every-tree-its-lines",
+   "editor/g899-uitest-counts-the-tilted-ramp",
    "editor/hide-is-only-the-picture-and-a-cut-away-shows-inside",
    "editor/kit-pieces-snap-corner-to-corner",
    "editor/move-into-scene-takes-lights-colours-and-friction",
@@ -1552,7 +1555,8 @@
    "editor/a-dragged-asset-shows-its-ghost-box-and-place-names-it"
   ],
   "G922": [
-   "editor/a-double-click-opens-the-collider-editor-when-colliders-show"
+   "editor/a-double-click-opens-the-collider-editor-when-colliders-show",
+   "editor/collider-parts-asset-view-and-two-word-filters"
   ],
   "G923": [
    "editor/h-isolates-the-picked-things-in-the-view",
@@ -10457,6 +10461,39 @@
    "words": 20
   },
   {
+   "id": "editor/collider-parts-asset-view-and-two-word-filters",
+   "title": "Collider parts pick first, View asset shows the clicked model, filters take words",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G922"
+   ],
+   "tags": [
+    "editor",
+    "colliders",
+    "picking",
+    "assets",
+    "filter"
+   ],
+   "what": "While a bush's colliders were edited, a part moved 2.5 m aside lost a click to the next bush standing there. With colliders off, a double-click on the bush opened the Asset studio on the road tile last clicked in the Assets panel. Two-word asset filters (\"road 01\") found nothing.",
+   "why": "Shadow-desktop proof of G922 on f6489df32, 20 Dec (SEEN).",
+   "how": "The click went through pickAt first, which takes the nearest model's box; the edited model's parts were only asked on a double-click of that same model. While colliders are shown and a part of the picked model is being edited, the click now asks colliderPartAt (the ray against each Body shape in its own space, split out of editColliders) first and keeps the pick on that model. View asset only opened the Assets view, whose studio shows m_assetPickedPath, the browser's last click: viewAssetOf(instance) sets that pick to the model's own file (and its catalog row) for the double-click, right-click > View asset and the tree row's double-click. matchesEveryWord (EditorEdits) splits the filter at spaces and wants every word somewhere in name, pack and kind.",
+   "purpose": "A click lands on what is under the mouse in the mode the person is in, and every view opened from a thing shows that thing.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorViewport.cpp",
+    "engine/src/modules/EditorInteractUi.cpp",
+    "engine/src/modules/EditorBuilderUi.cpp",
+    "engine/src/modules/EditorShellUi.cpp",
+    "engine/src/EditorEdits.cpp",
+    "tests/test_editor_edits.cpp"
+   ],
+   "path": "editor/collider-parts-asset-view-and-two-word-filters.md",
+   "words": 93
+  },
+  {
    "id": "editor/colliders-and-invisible-walls-show-name-and-resize",
    "title": "Colliders and invisible walls show, say what they are and take size handles",
    "area": "editor",
@@ -11204,6 +11241,32 @@
    "purpose": "Every editor panel can be read wherever it floats, over any panel or game.",
    "path": "editor/floating-panels-were-see-through.md",
    "words": 36
+  },
+  {
+   "id": "editor/g899-uitest-counts-the-tilted-ramp",
+   "title": "The G899 uitest counts the tilted ramp among the boxes moved into the scene",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "editor",
+    "uitest",
+    "move-into-scene"
+   ],
+   "what": "BUILD's uitest round on c53eef97d read \"Moved 3 model(s) and 4 box(es)\" where the G899 check wanted 3 boxes.",
+   "why": "BUILD uitest round 1 on c53eef97d, 20 Dec (SEEN).",
+   "how": "The check was written when Move into Scene left tilted boxes with their script. Row 22 (d2185088b) made boxCopyPlacement keep a box's tilt, so the street's 15-degree ramp now moves in too: 4 boxes is right. The check (tools/editor/uitest/proof_1206.py) now wants 3 models and 4 boxes, and 4 removedBodies after Ctrl+S; the moved torch still stays with the script.",
+   "purpose": "A proof check follows what the code is meant to do now, so a pass means the feature works.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "tools/editor/uitest/proof_1206.py"
+   ],
+   "path": "editor/g899-uitest-counts-the-tilted-ramp.md",
+   "words": 66
   },
   {
    "id": "editor/game-design-docs-in-the-project",
@@ -12767,6 +12830,33 @@
    ],
    "path": "editor/roads-that-meet-give-way-and-props-bake-into-scene-models.md",
    "words": 66
+  },
+  {
+   "id": "editor/row-click-area-stops-before-its-toggles",
+   "title": "A list row's click area stops before its eye and lock",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G774"
+   ],
+   "tags": [
+    "editor",
+    "clip-viewer",
+    "imgui",
+    "hover"
+   ],
+   "what": "In the Clip Viewer's bone list, the first click on a bone's eye straight after pressing Pause did nothing; the second took.",
+   "why": "Shadow-desktop proof of G774 on f6489df32, 20 Dec (SEEN).",
+   "how": "The row was a full-width selectable with AllowOverlap and the eye and lock were invisible buttons drawn over its right end. ImGui gives an overlapping later item the hover only from the frame after the overlapped one was hovered, so a click made the moment the mouse arrived (a jump from the top bar's Pause, as a test driver moves) went to the row. The row's selectable now ends where the lock begins (no overlap, no AllowOverlap), so the toggles own their clicks from the first frame.",
+   "purpose": "Small buttons on a row work on the first click, however fast the mouse got there.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorClipUi.cpp"
+   ],
+   "path": "editor/row-click-area-stops-before-its-toggles.md",
+   "words": 83
   },
   {
    "id": "editor/rows-under-a-tree-node-need-their-own-guide-line",
@@ -14386,6 +14476,34 @@
    ],
    "path": "editor/undo-says-what-came-back-in-the-status-bar.md",
    "words": 59
+  },
+  {
+   "id": "editor/view-cube-tries-the-edge-middles",
+   "title": "The view cube tries the middles of the view's edges when the HUD takes every corner",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G704"
+   ],
+   "tags": [
+    "editor",
+    "view-cube",
+    "hud"
+   ],
+   "what": "character_creator in the editor showed no view cube at all: its HUD has buttons top left and bottom left and the Create your character panel down the right, so every corner was taken and the cube was left out (until the mouse came near the top right), with the left and bottom middles of the view clear.",
+   "why": "PC proof of G704 on f6489df32, 20 Dec (SEEN); rollback_fight, duel and platoon passed.",
+   "how": "viewCubeCorner tried only the four corners and gave -1 when each covered a HUD box. It now tries the edge middles after them (4 left, 5 bottom, 6 right, 7 top; kViewCubePlaces), and viewCubeBox places those. The kept place is still tried first, so the cube does not hop.",
+   "purpose": "The view cube is always reachable in the editor without covering the game's own HUD.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/EditorView.cpp",
+    "engine/include/khy/EditorView.h",
+    "tests/test_editor_view.cpp"
+   ],
+   "path": "editor/view-cube-tries-the-edge-middles.md",
+   "words": 88
   },
   {
    "id": "editor/where-a-tool-hangs-is-dragged-in-the-scene",
