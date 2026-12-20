@@ -1109,13 +1109,16 @@ void DestructionDemoModule::sledgeHit() {
     // Into the wall from the hands, not along the camera (the camera is behind and above).
     glm::vec3 into = h.point - chest;
     if (glm::dot(into, -h.normal) <= 0.1f * glm::length(into)) into = -h.normal;
-    const khy::RigidBreakables::CrackHit hit = m_breakables->rigid().crackHit(h.point, into, 5.0e5f * m_sledgePower, 0.3f);
+    // Row 29c: a placed thing that bends takes the blow as a dent (5 cm a blow at full power), not as a crack.
+    const bool bent = m_wakeOn && wakeHit(h.point, into, std::clamp(0.05f * m_sledgePower, 0.01f, 0.2f), h.body);
+    const khy::RigidBreakables::CrackHit hit = bent ? khy::RigidBreakables::CrackHit{} : m_breakables->rigid().crackHit(h.point, into, 5.0e5f * m_sledgePower, 0.3f);
     static const std::string kStone = "stone";
     const Stuff& st = stuff(kStone);
     playEvent("impact.stone", m_sndHammer[size_t(m_hammerSound++ % 3)], h.point, 0.9f, 40.0f, m_rng.range(0.9f, 1.05f));
     m_fx->smoke(h.point + h.normal * 0.05f, h.normal * 0.8f, st.chip, 0.2f + 0.04f * float(hit.hits), 1.6f, 0.5f);
     if (m_chipsOn) spawnChips(h.point, h.normal, dir, st.chip, 3 + hit.hits, 0.03f);
     if (m_player) m_player->shake(hit.flew ? 0.02f : 0.008f);
+    if (bent) ++m_sledgeHits;
     if (!hit.object) return;
     ++m_sledgeHits;
     if (std::getenv("KHY_DESTRUCT_DEBUG"))

@@ -199,6 +199,7 @@ set(ENGINE_SOURCES
     src/StressSolver.cpp
     src/Dents.cpp
     src/WakeZones.cpp
+    src/WakeBodies.cpp
     src/AutoSeeInside.cpp
     src/VehicleFlex.cpp
     src/VehicleCage.cpp
@@ -773,6 +774,7 @@ set(ENGINE_HEADERS
     include/khy/StressSolver.h
     include/khy/Dents.h
     include/khy/WakeZones.h
+    include/khy/WakeBodies.h
     include/khy/AutoSeeInside.h
     include/khy/LifeSpots.h
     include/khy/Projectiles.h

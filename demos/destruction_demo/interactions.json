@@ -1,4 +1,7 @@
 {
+  "POLYGON_Construction/SM_Prop_I_Beam_01": { "tags": ["bends"] },
+  "POLYGON_Street_Racer/SM_Veh_Sedan_01_Fenders_02_Door_L": { "tags": ["bends"] },
+  "POLYGON_Office/SM_Bld_Wall_Brick_01": { "tags": ["bends", "breaks"] },
   "POLYGON_Construction/SK_Veh_Excavator_02": {
     "tags": ["breaker"],
     "forward": [1, 0, 0],

@@ -22,6 +22,7 @@
 #include "khy/ShotTrails.h"
 #include "khy/GunAim.h"
 #include "khy/StuckRounds.h"
+#include "khy/WakeBodies.h"
 #include "khy/modules/ModelModule.h"
 
 #include <glm/glm.hpp>
@@ -478,6 +479,38 @@ private:
     void removeDiggerRider();
     void updateDigger(float dt);
     void diggerCamera();
+    // Row 29c step 2 (WakeThings.cpp): things that bend when hit and stand still otherwise. Editor-placed copies whose
+    // interactions entry is tagged "bends" (a steel beam, a car door, a brick wall on the street) stand still for free; a
+    // bullet, a sledge blow or a blast wakes the one it hit as a soft body on a coarse cage (khy::WakeBodies: FEMFX when
+    // the build has it, else springs), it dents and settles, then sleeps with the dent baked into its mesh. One also
+    // tagged "breaks" breaks when a dent goes past m_wakeBreakDepth: its copy is hidden and a brick wall of its box takes
+    // its place in the rigid breakables, blown out where it was hit. Off: KHY_OPTION_DESTRUCT_WAKE_ZONES=off (or the panel).
+    struct WakeThing {
+        khy::ModelModule::InstanceId copy = 0;
+        uint32_t zone = 0;                                       // its id in m_wake
+        khy::RigidWorld::BodyId collider = khy::RigidWorld::kNoBody; // a still hull of its model where it stands (bullets, the sledge)
+        bool breaks = false;
+        bool broken = false;
+        glm::vec3 lastHit{ 0.0f }, lastPush{ 0.0f, 0.0f, -1.0f }; // where and which way it was hit last (where it breaks out)
+        float blastIn = -1.0f;                                   // s until its rigid pieces are blown out (they arm first)
+    };
+    std::unique_ptr<khy::WakeBodies> m_wake;
+    std::vector<WakeThing> m_wakeThings;
+    bool m_wakeOn = true;
+    float m_wakeLookFor = 0.0f;       // s to the next look for placed ones (while none are found)
+    bool m_wakeTold = false;          // "none placed" logged
+    float m_wakeMargin = 0.05f;       // m round each thing's box that still counts as hitting it
+    float m_wakeCell = 0.3f;          // m, the cage's cells
+    float m_wakeBudget = 20000.0f;    // awake tetrahedra at once
+    bool m_wakeBake = true;           // settled: the dent baked into the still mesh (off: it only rests)
+    float m_wakeBreakDepth = 0.06f;   // m a "breaks" thing's dent may go before it breaks
+    size_t m_wakeHits = 0, m_wakeBroken = 0; // headless checks
+    void placeWakeThings();
+    void removeWakeThings();
+    bool wakeHit(const glm::vec3& point, const glm::vec3& push, float depth, khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody);
+    void wakeBlast(const glm::vec3& at, float reach, float depth);
+    void updateWakeThings(float dt);
+    void breakWakeThing(WakeThing& t);
     // Charges on the columns, set off from the inside out so it falls in on itself.
     std::vector<khy_destruct::Charge> m_charges;
     khy_destruct::FrameBuilding m_frame; // the last frame building put up (its columns: where the charges go)

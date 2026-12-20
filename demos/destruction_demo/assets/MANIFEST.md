@@ -2,7 +2,7 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (120)
+## Copied here (123)
 
 - `synty/POLYGON_Casino/Textures/Misc/Concrete.png` (74.4 KB)
 - `unity-store/Procedural fire/Assets/Hovl Studio/Procedural fire/Demo scene/Concrete slab.png` (18953.6 KB)
@@ -32,6 +32,9 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Construction/MaterialList_PolygonConstruction.txt` (163.9 KB)
 - `synty/POLYGON_Construction/Textures/PolygonConstruction_Texture_01_A.png` (1279.3 KB)
 - `synty/POLYGON_Construction/FBX/SK_Veh_Excavator_02.fbx` (276.5 KB)
+- `synty/POLYGON_Construction/FBX/SM_Prop_I_Beam_01.fbx` (28.9 KB)
+- `synty/POLYGON_Office/FBX/SM_Bld_Wall_Brick_01.fbx` (25.9 KB)
+- `synty/POLYGON_Street_Racer/FBX/SM_Veh_Sedan_01_Fenders_02_Door_L.fbx` (34.2 KB)
 - `synty/POLYGON_Construction/FBX/SK_Veh_Excavator_02_Breaker_01.fbx` (28.5 KB)
 - `synty/POLYGON_Construction/FBX/SM_Item_WalkieTalkie_01.fbx` (32.2 KB)
 - `synty/POLYGON_Construction/FBX/SM_Tool_Concrete_Breaker_Hand_01.fbx` (53.0 KB)

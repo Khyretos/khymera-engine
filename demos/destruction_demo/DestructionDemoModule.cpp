@@ -202,6 +202,7 @@ void DestructionDemoModule::init(khy::Application& app) {
     if (const char* e = std::getenv("KHY_DESTRUCT_CHAIN")) m_craneChainOn = khy::toInt(e) != 0; // 0: the old wire (144d before)
     if (const char* e = std::getenv("KHY_DESTRUCT_CRANE_BALL")) m_craneBallModel = khy::toInt(e) == 2 ? 1 : 0; // 2: the heavy ball (row 23)
     if (const char* e = std::getenv("KHY_DESTRUCT_DIGGER")) m_diggerOn = std::string(e) != "0"; // 0: no excavator on the street (row 24)
+    if (const char* e = std::getenv("KHY_OPTION_DESTRUCT_WAKE_ZONES")) m_wakeOn = std::string(e) != "off"; // off: placed beam, door and wall don't bend (row 29c)
     if (const char* e = std::getenv("KHY_DESTRUCT_CRUSH")) m_landingCrush = std::clamp(static_cast<float>(khy::toDouble(e)), 0.0f, 0.05f); // 0: the old landing, whole
     loadScene(m_scene);
     buildPanel();
@@ -337,6 +338,7 @@ void DestructionDemoModule::clearScene() {
     m_crane.ball = m_crane.trolley = khy::RigidWorld::kNoBody;
     hideCraneModels();
     removeDigger();
+    removeWakeThings();
     m_charges.clear();
     m_frame = {};
     m_sinceDetonate = -1.0f;
@@ -716,6 +718,7 @@ void DestructionDemoModule::loadScene(int scene) {
         addStreet(glm::vec3(0.0f, 0.0f, 4.2f)); // you start at its edge, the breaker on it
         m_tool = kJackhammer;
         placeDigger(); // row 24: the excavator with its breaker, parked 4 m to the street's left
+        placeWakeThings(); // row 29c: the placed beam, car door and brick wall that bend when hit
     } else if (m_scene == kCar) {
         // A shop with a glass front 20 m ahead and 4 m to the left, and a
         // car 10 m behind you on that line, aimed straight at its window.
@@ -1667,6 +1670,24 @@ void DestructionDemoModule::buildPanel() {
     s.toggle("Excavator with a breaker", &m_diggerOn, [this] { loadScene(m_scene); }).showIf([this] { return m_scene == kStreet; });
     s.slider("Excavator blows per second", &m_diggerRate, 2.0f, 15.0f, "%.0f", {}, 1.0f).showIf([this] { return m_scene == kStreet && m_diggerOn; });
     s.slider("Excavator breaker power", &m_diggerPower, 1.0f, 10.0f, "%.1f x", {}, 0.5f).showIf([this] { return m_scene == kStreet && m_diggerOn; });
+    // Row 29c: the placed things that bend when hit (WakeThings.cpp). Any change places them again, whole.
+    s.toggle("Things bend when hit (FEM wake zones)", &m_wakeOn, [this] { placeWakeThings(); })
+        .showIf([this] { return m_scene == kStreet; })
+        .tip("The steel beam, car door and brick wall by the street stand still until hit; a hit wakes the one it struck as a soft body: it dents, settles and sleeps again. KHY_OPTION_DESTRUCT_WAKE_ZONES=off");
+    s.slider("Wake zone margin", &m_wakeMargin, 0.0f, 0.5f, "%.2f m", [this] { placeWakeThings(); }, 0.01f)
+        .showIf([this] { return m_scene == kStreet && m_wakeOn; })
+        .tip("How far round a thing's box a hit still counts as hitting it.");
+    s.slider("Cage size", &m_wakeCell, 0.1f, 0.8f, "%.2f m", [this] { placeWakeThings(); }, 0.05f)
+        .showIf([this] { return m_scene == kStreet && m_wakeOn; })
+        .tip("The cells of the cage of tetrahedra a woken thing bends on: smaller is finer and costs more.");
+    s.slider("Awake tetrahedra budget", &m_wakeBudget, 1000.0f, 80000.0f, "%.0f", [this] { placeWakeThings(); }, 1000.0f)
+        .showIf([this] { return m_scene == kStreet && m_wakeOn; })
+        .tip("Most tetrahedra awake at once: past it a hit wakes the thing on a coarser cage, bakes another early, or bends nothing.");
+    s.toggle("Bake dents back in when settled", &m_wakeBake, [this] { placeWakeThings(); })
+        .showIf([this] { return m_scene == kStreet && m_wakeOn; })
+        .tip("On: a settled thing sleeps with its dent in its still mesh and its tetrahedra freed. Off: it only rests, keeping them.");
+    s.slider("Brick wall breaks at a dent of", &m_wakeBreakDepth, 0.01f, 0.3f, "%.2f m", [this] { placeWakeThings(); }, 0.01f)
+        .showIf([this] { return m_scene == kStreet && m_wakeOn; });
     s.slider("Blows per second", &m_hammerRate, 4.0f, 30.0f, "%.0f", {}, 1.0f).showIf([this] { return m_tool == kJackhammer; });
     s.slider("Hammer power", &m_hammerPower, 0.2f, 4.0f, "x%.1f", {}, 0.1f).showIf([this] { return m_tool == kJackhammer; });
     s.toggle("Side view while hammering", &m_breakerSideView).showIf([this] { return m_tool == kJackhammer; });
@@ -1787,6 +1808,9 @@ void DestructionDemoModule::onHit(const khy::Projectiles::Hit& h) {
     }
 #endif
     m_trails.hit(h); // the last stretch of its streak, up to where it struck
+    // Row 29c: a placed thing that bends dents where it was struck, deeper for more energy (a pistol ~0.8 cm, a rifle
+    // ~5 cm, a .50 10 cm); no hole mark then (it would float off the dent).
+    const bool bent = m_wakeOn && !h.ricochet && !h.exit && wakeHit(h.point, h.velocity, std::clamp(h.energy / 60000.0f, 0.004f, 0.1f), h.body);
     uint32_t object = 0, chunk = 0;
     const Stuff& st = stuffAt(h.body, h.point, &object, &chunk);
     // Stopped in it: the round stays there (not a shrapnel bit; not in steel, where it flattens and drops).
@@ -1803,7 +1827,7 @@ void DestructionDemoModule::onHit(const khy::Projectiles::Hit& h) {
     const float e = h.energy;
     // A hole (entry) or a torn exit, a bigger one for a rifle.
     // A ricochet leaves a smaller scuff where it glanced off.
-    if (m_marksOn) {
+    if (m_marksOn && !bent) {
         Mark k;
         k.look.texture = st.name == std::string("glass") ? "crack" : "hole";
         k.look.position = h.point;
@@ -1930,6 +1954,7 @@ void DestructionDemoModule::explode(const glm::vec3& at) {
                 double(1.8f * std::sqrt(p))); // G257: where it went off, to compare with the site's walls (x -4, z -48)
     // The blast breaks joints round it and throws what came loose.
     rb.blast(at, 700.0f * p, 1.8f * std::sqrt(p), 5.0f * p);
+    if (m_wakeOn) wakeBlast(at, 1.8f * std::sqrt(p) + 1.0f, 0.15f * p); // row 29c: the placed things near it dent
     // G257 r7 (BUILD be78b53e6: the grenade left the material site's wood wall whole): the site's walls are the scripts'
     // breakables (material_site.lua, breakable.box), not this module's, so this blast never reached them. The scripts
     // get it as the "DemoBlast" hook (x, y, z, radius, impulse, push); material_site.lua passes it to breakable.blast,
@@ -2470,6 +2495,7 @@ void DestructionDemoModule::update(const khy::UpdateContext& ctx) {
     if (m_inCrane) craneCamera(dt);
     updateDigger(dt);
     if (m_digger.in) diggerCamera();
+    updateWakeThings(dt);
     updateCharges(dt);
     updateCar();
     if (std::getenv("KHY_DESTRUCT_DEBUG") && every(60))

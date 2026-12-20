@@ -149,8 +149,28 @@ any solver:
   since its last hit. With `bake` off it only rests, and keeps its tets.
 
 Step 1 is the bookkeeping, with unit tests (tests/test_wake_zones.cpp).
-The destruction demo's beam, door and wall come next. They're built on
-QW's FEMFX cage (khy/VehicleCage.h, task 200 step 2) once that is merged.
+
+Step 2 is `khy::WakeBodies` (khy/WakeBodies.h): the things themselves, on
+QW's cage (khy/VehicleCage.h, task 200 step 2). Each is a placed model
+with two cages of tetrahedra round it, the full one (`cage.cell`, 0.3 m)
+and a coarser one (`coarseCell` times bigger). Its drawn mesh is glued in
+the cage that runs (khy::skinOnCage). A hit cuts the mesh finer where it
+lands (khy::refineNear) and pushes the cage's corners there, as a car's
+dent does (VehicleWreck). It dents, settles, and the shape it settled in
+becomes its still mesh: the next hit bends on from there. A thing given a
+break depth (`setBreakDepth`) breaks when a dent goes deeper; the caller
+hands it to its rigid breakables (`takeBroken`). Pure CPU, no ModelModule:
+the caller draws `Body::dented` (tests/test_wake_bodies.cpp, with the
+cage's springs).
+
+The destruction demo uses it on the jackhammer street
+(demos/destruction_demo/WakeThings.cpp): any editor-placed copy whose
+interactions entry is tagged `bends` (a steel beam, a car door), and
+`breaks` too for the brick wall. Bullets, the sledge and grenades dent
+them; the panel sets the zone margin, the cage size, the awake-tet budget
+and bake on or off. Off: `KHY_OPTION_DESTRUCT_WAKE_ZONES=off`. Round 1
+limits: the still hull the bullets hit isn't dented with the mesh; the
+thrown ball, the car and the crane's ball don't wake them.
 
 ## Limits
 
