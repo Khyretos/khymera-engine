@@ -97,6 +97,7 @@ The idea of one Markdown file for the contents comes from mdBook's SUMMARY.md (h
 - [Wires: connect things without code](../WIRES.md)
 - [Trigger areas (zones)](../ZONES.md)
 - [Blockout levels](../LEVEL.md)
+- [Paths, roads, streams and walls](../PATHS.md)
 - [Scenes](../SCENES.md)
 - [The settings panel](../DEMO_PANEL.md)
 - [Timelines and cutscenes](../TIMELINE.md)
