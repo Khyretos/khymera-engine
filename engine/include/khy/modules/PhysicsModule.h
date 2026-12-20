@@ -352,7 +352,8 @@ public:
     // How many broken pieces sleep off balance: their centre of mass more than 2 cm outside what they stand on (their
     // vertices within 2 cm of their lowest point, seen from above), a pose nothing could rest in alone (a splinter put
     // to sleep while it tipped, Windows list E 220-autofire). `worstMetres`: the farthest; `sleeping`: all asleep.
-    // A piece leaning on another counts too. Cost: every vertex of every sleeping piece.
+    // A piece leaning on another counts too; a breakable that never broke does not (G909 r3: a whole glass pane in its
+    // frame read "104 cm"). Cost: every vertex of every sleeping piece.
     int offBalanceSleepers(float* worstMetres = nullptr, int* sleeping = nullptr) const;
     // Every vertex's velocity through `change(position, velocity)`, which
     // returns the new velocity: the same added to all of them is a kick

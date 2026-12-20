@@ -101,6 +101,9 @@ int PhysicsModule::offBalanceSleepers(float* worstMetres, int* sleeping) const {
     std::vector<glm::vec2> foot, hull;
     for (const auto& [handle, obj] : m_objects) {
         if (!obj || obj->breakable == kInvalidHandle || !obj->tetMesh || !AMD::FmIsTetMeshSleeping(*obj->tetMesh)) continue;
+        // G909 round 3 (Windows c3abab003: "4 of 6 ... worst 104.1 cm" while the glass stood upright and whole): a breakable
+        // that never broke is no broken piece; it may stand in a frame or on a part of its own, not on its lowest points.
+        if (const auto b = m_breakables.find(obj->breakable); b != m_breakables.end() && b->second.breaks == 0) continue;
         const AMD::FmTetMesh& mesh = *obj->tetMesh;
         const uint32_t n = AMD::FmGetNumVerts(mesh);
         if (n < 4) continue;
