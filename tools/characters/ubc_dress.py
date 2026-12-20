@@ -160,6 +160,11 @@ def find_pictures():
         if have and os.path.isfile(have):
             continue
         name = os.path.basename(have.replace("\\", "/")) or img.name
+        # The pack's hair maps (T_Hair_*) are grey templates for tinting: copying them turned the hair light grey
+        # (BUILD c4c650beb, G698). Left out, the hair keeps its own dark material colour, as the first files had.
+        if name.startswith("T_Hair_"):
+            print("UBC_DRESS picture %s left out (a hair map: the hair keeps its material colour)" % name)
+            continue
         found = None
         for root in roots:
             for at, _dirs, files in os.walk(root):
