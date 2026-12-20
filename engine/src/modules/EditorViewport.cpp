@@ -1010,6 +1010,25 @@ bool EditorModule::snapCorners(uint32_t id, glm::mat4& m) {
     return true;
 }
 
+std::vector<std::pair<std::string, editor::PropValue>> EditorModule::propState(const Item& item) const {
+    std::vector<std::pair<std::string, editor::PropValue>> out;
+    for (const editor::Prop& p : props(item))
+        if (p.editable() && p.get) out.emplace_back(p.section + "/" + p.name, p.get());
+    return out;
+}
+
+void EditorModule::putPropState(const Item& item, const std::vector<std::pair<std::string, editor::PropValue>>& state) {
+    // Twice: one value may be worked out from another (the sun's From from its frame, with the Height of the moment), so a
+    // second pass puts back whatever the first one moved again.
+    for (int pass = 0; pass < 2; ++pass)
+        for (const editor::Prop& p : props(item)) {
+            if (!p.editable() || !p.get) continue;
+            const std::string key = p.section + "/" + p.name;
+            for (const auto& [k, v] : state)
+                if (k == key && !editor::sameValue(p.get(), v)) editor::apply(p, v);
+        }
+}
+
 bool EditorModule::gizmoTarget(const Item& item, GizmoTarget& out) {
     if (!m_app || itemLocked(item)) return false; // locked (Scene tree padlock): no handles
     out.label = item.label;
@@ -1890,20 +1909,24 @@ void EditorModule::sceneOverlay() {
                 m_sunGrabBefore = target.matrix;
                 m_sunGrabSet = target.set;
                 m_sunGrabLabel = target.label + ": aim";
+                m_sunGrabItem = m_selected;
+                m_sunGrabProps = propState(m_selected);
             }
             if (m_sunGrab && m_sunGrabSet) {
                 const glm::vec2 local((mouse.x - rect.x) / std::max(rect.z, 1.0f), (mouse.y - rect.y) / std::max(rect.w, 1.0f));
                 const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
                 const glm::mat4 aimed = editor::directionFrame(editor::sunTravelsFromGrab(ray.origin, ray.direction, at, kReach), at);
                 m_sunGrabSet(aimed);
-                if (!gui::isMouseDown(khy::MouseButton::Left)) { // let go: one step
-                    const glm::mat4 b = m_sunGrabBefore;
-                    if (aimed != b) {
-                        auto set = m_sunGrabSet;
-                        m_undo.push({ m_sunGrabLabel, [set, b] { set(b); }, [set, aimed] { set(aimed); } });
+                if (!gui::isMouseDown(khy::MouseButton::Left)) { // let go: one step, its values put back as they were
+                    if (aimed != m_sunGrabBefore) {
+                        const Item item = m_sunGrabItem;
+                        auto before = m_sunGrabProps, after = propState(item);
+                        m_undo.push({ m_sunGrabLabel, [this, item, before] { putPropState(item, before); },
+                                      [this, item, after] { putPropState(item, after); } });
                     }
                     m_sunGrab = false;
                     m_sunGrabSet = nullptr;
+                    m_sunGrabProps.clear();
                 }
             }
             if (shown) {

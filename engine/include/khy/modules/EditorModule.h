@@ -1913,6 +1913,12 @@ private:
     glm::mat4 m_sunGrabBefore{ 1.0f };
     std::function<void(const glm::mat4&)> m_sunGrabSet;
     std::string m_sunGrabLabel;
+    // Its Inspector values before the drag (From, Height, its colour: every editable one), which undo puts back as they
+    // were: putting back the frame went through the angles again and left From and the colour off (G932, f6489df32 check).
+    Item m_sunGrabItem;
+    std::vector<std::pair<std::string, editor::PropValue>> m_sunGrabProps; // "<section>/<name>" -> value, before the drag
+    std::vector<std::pair<std::string, editor::PropValue>> propState(const Item& item) const; // its editable values now
+    void putPropState(const Item& item, const std::vector<std::pair<std::string, editor::PropValue>>& state); // puts those back
     // A picked spot's cone knob being dragged (G837 step 3): 1 its aim (the end of its axis), 2 its width (its rim); the
     // light's Travels or Cone row it sets, that row's value before, and the undo step's name. One undo step per drag.
     int m_spotGrab = 0;
