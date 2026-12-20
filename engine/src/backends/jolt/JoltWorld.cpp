@@ -536,6 +536,9 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     std::unordered_map<uint32_t, Toucher> touchers;
     std::vector<uint8_t> toucherFlag; // by body index, read by the workers: every touch of these is noted, not only those on watched bodies
     std::vector<ContactLoad> loadsNow; // what contactLoads() gives
+    // KHY_LOAD_TRACE=1 (G697 round 4, the KD roller on Windows: its push never reached the solve): twice a second, what each
+    // vehicle's wheels stand on and give, and every heavy body touching a watched one, counted or why not. Off: nothing.
+    double loadTraceAt = -1.0;
     bool loadWatched(const JPH::BodyID& id) const {
         return id.GetIndex() < loadWatch.size() && loadWatch[id.GetIndex()] == id.GetIndexAndSequenceNumber();
     }
@@ -4025,6 +4028,32 @@ void JoltWorld::Impl::loadsAfterStep(float dt, int collisionSteps) {
     loadsNow.clear();
     const float sub = dt / float(std::max(collisionSteps, 1)); // a wheel's lambdas are its last collision step's
     const JPH::Vec3 g = system.GetGravity();
+    static const bool traceOn = dev::env("KHY_LOAD_TRACE") && dev::env("KHY_LOAD_TRACE")[0] == '1';
+    const bool trace = traceOn && simulatedTime >= loadTraceAt;
+    if (trace) loadTraceAt = simulatedTime + 0.5;
+    auto kn = [](const JPH::Vec3& v) { return fmt::format("({:.1f} {:.1f} {:.1f}) kN", v.GetX() / 1000.0f, v.GetY() / 1000.0f, v.GetZ() / 1000.0f); };
+    if (trace) {
+        for (const auto& [vid, v] : vehicles) {
+            if (!v.constraint) continue;
+            std::string wheels;
+            int k = 0;
+            for (const JPH::Wheel* w : v.constraint->GetWheels()) {
+                if (!w->HasContact()) {
+                    wheels += fmt::format(" | w{} air", k++);
+                    continue;
+                }
+                const JPH::Vec3 n = w->GetContactNormal();
+                wheels += fmt::format(" | w{} on {}{} n ({:.2f} {:.2f} {:.2f}) susp {:.1f} long {:.1f} lat {:.1f} kN", k++, w->GetContactBodyID().GetIndexAndSequenceNumber(),
+                                      loadWatched(w->GetContactBodyID()) ? " (watched)" : "", n.GetX(), n.GetY(), n.GetZ(), w->GetSuspensionLambda() / sub / 1000.0f,
+                                      w->GetLongitudinalLambda() / sub / 1000.0f, w->GetLateralLambda() / sub / 1000.0f);
+            }
+            const JPH::BodyID id(v.body);
+            const JPH::Vec3 vel = bodies().IsAdded(id) ? bodies().GetLinearVelocity(id) : JPH::Vec3::sZero();
+            const uint32_t di = id.GetIndex();
+            log::get("Physics")->info("load trace t {:.2f}: vehicle body {} {:.0f} kg{} speed ({:.2f} {:.2f} {:.2f}) m/s, toucher {}{}", simulatedTime, v.body, v.mass,
+                                      v.parked ? " PARKED" : "", vel.GetX(), vel.GetY(), vel.GetZ(), di < toucherFlag.size() && toucherFlag[di] ? "yes" : "no", wheels);
+        }
+    }
     // The impulses a vehicle's wheels gave its body over the step (what is not a contact's), and the wheels' loads.
     std::unordered_map<uint32_t, JPH::Vec3> wheelsGave;
     for (const auto& [vid, v] : vehicles) {
@@ -4067,6 +4096,18 @@ void JoltWorld::Impl::loadsAfterStep(float dt, int collisionSteps) {
         const JPH::BodyID id(dyn);
         heard.insert(dyn);
         auto found = touchers.find(dyn);
+        if (trace) {
+            float invMass = 0.0f;
+            {
+                JPH::BodyLockRead lock(system.GetBodyLockInterface(), id);
+                if (lock.Succeeded() && lock.GetBody().IsDynamic()) invMass = lock.GetBody().GetMotionProperties()->GetInverseMass();
+            }
+            int onW = 0;
+            for (size_t k = i; k < end; ++k) onW += loadWatched(JPH::BodyID(loadTouches[k].other)) ? 1 : 0;
+            log::get("Physics")->info("load trace t {:.2f}: body {} {:.0f} kg touches {} ({} on watched): {}", simulatedTime, dyn, invMass > 0.0f ? 1.0f / invMass : 0.0f,
+                                      end - i, onW, !onWatched ? "none on a watched body" : found == touchers.end() ? "new, counted from the next step"
+                                                                : !found->second.hasBefore ? "no velocity before (held or just added)" : "counted");
+        }
         if (!onWatched) { // touches only others now: no longer pushing on a watched body
             if (found != touchers.end()) {
                 if (id.GetIndex() < toucherFlag.size()) toucherFlag[id.GetIndex()] = 0;
@@ -4093,8 +4134,12 @@ void JoltWorld::Impl::loadsAfterStep(float dt, int collisionSteps) {
             if (invMass > 0.0f) {
                 // What its contacts gave it: its momentum change less gravity's (and less its wheels').
                 JPH::Vec3 got = (bodies().GetLinearVelocity(id) - t.before - g * dt) / invMass;
+                const JPH::Vec3 whole = got;
                 if (const auto w = wheelsGave.find(dyn); w != wheelsGave.end()) got -= w->second;
                 const float size = got.Length();
+                if (trace)
+                    log::get("Physics")->info("load trace t {:.2f}: body {} momentum change less gravity {}, less its wheels {} (a step's push)", simulatedTime, dyn,
+                                              kn(whole / dt), kn(got / dt));
                 if (size > 1e-6f) {
                     const JPH::Vec3 way = got / size;
                     float total = 0.0f;
@@ -4107,6 +4152,9 @@ void JoltWorld::Impl::loadsAfterStep(float dt, int collisionSteps) {
                             // What it pushed back with; one load for each manifold (a compound's parts each have their own),
                             // so the push lands on the piece it is on.
                             t.loads.push_back({ c.other, dyn, toG(c.at), toG(-got * (share / dt)) });
+                            if (trace)
+                                log::get("Physics")->info("load trace t {:.2f}: body {} on {} share {:.2f} normal ({:.2f} {:.2f} {:.2f}) -> {}", simulatedTime, dyn, c.other, share,
+                                                          c.onDyn.GetX(), c.onDyn.GetY(), c.onDyn.GetZ(), kn(-got * (share / dt)));
                         }
                 }
             }

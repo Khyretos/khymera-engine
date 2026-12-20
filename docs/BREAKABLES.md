@@ -261,6 +261,10 @@ Characters (Jolt's CharacterVirtual) are not bodies and push nothing here.
 A body held by joints counts the joints' pull as contact push [theory].
 `KHY_CONTACT_LOADS=0` turns it off (the before for A/B runs); with
 `KHY_BLAST_LOG=1` a "steady loads" line once a simulated second.
+`KHY_LOAD_TRACE=1` (developer builds) says why a push does or doesn't count, twice a
+simulated second: each vehicle's wheels (what they stand on, watched or not, suspension,
+drive and side force), and each heavy body touching a watched piece (new, counted, or why
+not), its momentum change less gravity and less its wheels, and the share each touch gets.
 
 ### Coming to rest
 
