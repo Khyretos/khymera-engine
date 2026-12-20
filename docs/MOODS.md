@@ -343,7 +343,8 @@ Over a gradient sky (the clock's day and night, or a mood with `sky: gradient`) 
 sky picture (`sky.image`) shows the picture as it is, and the moods' pictures are Poly Haven "Pure Sky" ones
 with no clouds, so a cloudy weather there showed none (biomes' meadow on a PC with the pictures; without them
 the gradient stood in, with clouds). `sky.cloudsOverPicture(true)` draws the weather's clouds over the picture
-too (the flat layer or the volumetric one; far clouds still melt into the haze at the horizon). Default off,
+too (the flat layer or the volumetric one). Over a picture they fade into the picture's own horizon over its
+lowest 11 degrees and none are drawn below it (G398 round 2: they ended in a hard line there). Default off,
 so every other game's sky stays as it was.
 
 **Two ways to draw the clouds**, side by side; the game picks per scene with `sky.cloudVolume`:

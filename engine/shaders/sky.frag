@@ -461,8 +461,14 @@ void main() {
         if (lighting.night.x > 0.0) c += (starfield(dir) + (kLeanSky ? vec3(0.0) : meteors(dir, lighting.skyLife.w, max(length(fwidth(dir)), 1e-5)))) * lighting.night.x * above;
         if (lighting.moon.w > 0.0) c += moonDisc(dir, normalize(lighting.moon.xyz), abs(lighting.night.w), lighting.night.z, lighting.moon.w) * above;
     }
+    vec3 clearSky = c; // the sky before its clouds
     if (skyHasClouds()) c = cloudsOver(c, dir, cloud, at, relief, cirrus); // in front of the stars and the moon
     if (volume) c = c * heaps.a + heaps.rgb; // the heaps below the cirrus
+    // G398 round 2 (Windows c3abab003, biomes meadow): over a sky picture the clouds ended in a hard straight line at the
+    // horizon, with the heaps' streaks smeared below it. The layer's own fade (cloudAt: 0.08 up) melts it into the
+    // gradient's bright haze, which a picture does not have there. Over a picture every cloud (layer, cirrus, heaps) fades
+    // into the picture's own horizon over the lowest 11 degrees, and none is drawn below the horizon.
+    if (skyIsPicture()) c = mix(clearSky, c, smoothstep(0.02, 0.2, dir.y));
     if (pc.debug.x == 2.0) { outColor = vec4(c, 1.0); return; } // no fog
     // The sky is seen through Fog::skyDistance metres of air (weather.w; 0 = all of it); KHY_SKY_FOG_DISTANCE (debug.y) overrides it.
     float skyFog = pc.debug.y > 0.0 ? pc.debug.y : lighting.weather.w;
