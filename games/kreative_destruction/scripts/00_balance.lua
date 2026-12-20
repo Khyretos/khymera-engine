@@ -276,7 +276,8 @@ B.load = { on = true, tip = 25, jolt = 12 }
 -- the house, start the first job"): the room `at` (far from the town, its own floor), size m, door x m from its middle,
 -- the bed and wardrobe models (pack), the lamp's intensity, the wake shot's seconds (the ceiling, sitting up, looking),
 -- the dark going out the door (fade s) and the lines. ESTIMATES (words, places).
-B.home = { at = Vec(-300, 40, -300), size = Vec(5.5, 2.6, 4.5), doorX = 1.4, pack = "POLYGON_Town", bed = "SM_Prop_Bed_Single_01",
+-- reach: m from the wardrobe or the door that Interact works (G395 phone10: 2 m missed the wardrobe where you stand up).
+B.home = { at = Vec(-300, 40, -300), size = Vec(5.5, 2.6, 4.5), doorX = 1.4, reach = 2.6, pack = "POLYGON_Town", bed = "SM_Prop_Bed_Single_01",
            wardrobe = "SM_Prop_Wardrobe_01", lamp = 8, eye = 1.62, fade = 0.6, seconds = { ceiling = 2.0, sitUp = 1.2, look = 1.0 },
            lines = { wake = "07:00. Your first day on the new job.", dress = "Work clothes first.", wardrobe = "Get dressed",
                      dressed = "Overalls on. Boots on. (Pick your look later.)", door = "Go to work" } }

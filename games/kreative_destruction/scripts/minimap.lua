@@ -27,8 +27,18 @@ local doc = ui.open(([[
   .lab { position: absolute; width: 80dp; margin-left: -40dp; text-align: center; font-size: 12dp; color: #f4f2ee;
          font-effect: outline(1dp #14141a); }
 </style></head><body><div id="map"></div></body></rml>]]):format(M.right or 22, M.top or 46, SIZE, SIZE, R, R, R, R))
-ui.show(doc, not shared.hudShown or shared.hudShown())
-hook.Add("HudShown", "kd.minimap", function(on) ui.show(doc, on) end)
+-- G395 phone10: no map in the room you wake up in (it stands far from the town; in portrait the wardrobe's callout sat
+-- inside the map's circle). home.lua's steps are S.home until "done". KHY_OPTION_KD_MINIMAP_HOME=on: shown there too.
+local function atHome()
+  if khy.option("kd_minimap_home") == "on" then return false end
+  local h = shared.state and shared.state.home
+  return h ~= nil and h ~= "done"
+end
+local hudOn = not shared.hudShown or shared.hudShown()
+local function showMap() ui.show(doc, hudOn and not atHome()) end
+showMap()
+hook.Add("HudShown", "kd.minimap", function(on) hudOn = on showMap() end)
+hook.Add("HomeStep", "kd.minimap", showMap)
 
 -- where the yard is (its arrive spot, yard.lua), else B.yard.offset
 local function yardAt()

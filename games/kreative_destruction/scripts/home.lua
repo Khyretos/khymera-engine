@@ -152,6 +152,11 @@ local function go(to)
   print("home.lua: " .. to)
   hook.Run("HomeStep", to)
 end
+-- G395 phone10 (e948589f5: on the phone Interact at the wardrobe did nothing): where you stand up, the wardrobe's spot is
+-- 2.18 m away and the door's further, past the 2 m an offer reaches, so Interact only worked after a step towards it
+-- (a keyboard player walks; the phone tester tapped where they stood). B.home.reach (m) for both;
+-- KHY_OPTION_HOME_REACH=old: 2 m (before).
+local REACH = khy.option("home_reach") == "old" and 2.0 or (H.reach or 2.6)
 local function pressed(key)
   if poked[key] then poked[key] = nil; return true end
   return shared.interact and shared.interact.pressed(key)
@@ -242,7 +247,7 @@ hook.Add("Think", "home", function(dt)
       go("dress")
     end
   elseif step == "dress" then
-    if shared.interact then shared.interact.offer("home.wardrobe", room.wardrobe, 2.0, L.wardrobe or "Get dressed") end
+    if shared.interact then shared.interact.offer("home.wardrobe", room.wardrobe, REACH, L.wardrobe or "Get dressed") end
     if not picking then mark("home", room.wardrobe, "Wardrobe", L.wardrobe or "Get dressed") end
     local function dressed()
       showBody(true)
@@ -272,7 +277,7 @@ hook.Add("Think", "home", function(dt)
       else dressed() end
     end
   elseif step == "out" then
-    if shared.interact then shared.interact.offer("home.door", room.door, 2.0, L.door or "Go to work") end
+    if shared.interact then shared.interact.offer("home.door", room.door, REACH, L.door or "Go to work") end
     mark("home", fadeDir == 0 and room.door or nil, "Front door", L.door or "Go to work")
     if pressed("home.door") and fadeDir == 0 then fadeDir, clock = 1, 0 end
     if fadeDir > 0 and fadeT >= 1 then

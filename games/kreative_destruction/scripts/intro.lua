@@ -250,10 +250,14 @@ local function gone(p)
 end
 
 local speech -- the speech cloud: a sign over whoever talks
-local function cloud(over, text)
+local function cloud(over, text, lift)
   if speech then sign.remove(speech); speech = nil end
-  if over and text then speech = sign.add { pos = over + Vec(0, 2.25, 0), title = text, reach = 30 } end
+  if over and text then speech = sign.add { pos = over + Vec(0, lift or 2.25, 0), title = text, reach = 30 } end
 end
+-- G395 phone10 (e948589f5, landscape: the untucked mission note covered "Open the welcome box"): the box's label sits
+-- I.boxLabelLift m over the box (2.25 m is a person's speech, over his head), low on the screen, under the notes.
+-- KHY_OPTION_BOX_LABEL=old: 2.25 m (before).
+local BOX_LIFT = khy.option("box_label") == "old" and 2.25 or (I.boxLabelLift or 1.0)
 
 local start = SITE.start or Vec(0, 0, 11)
 local function spawnAll()
@@ -526,7 +530,7 @@ hook.Add("Think", "intro", function(dt)
         boxShown = true
         if newCall() then
           mission(I.lines.missionBox or I.lines.box)
-          cloud(W.pos, I.lines.boxLabel or "Open the welcome box")
+          cloud(W.pos, I.lines.boxLabel or "Open the welcome box", BOX_LIFT)
         else
           say(I.lines.boxWho or "Job", I.lines.box, input.promptText("{interact} at the box"))
           cloud(W.pos, I.lines.boxWho or "Job")
