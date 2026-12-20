@@ -5,10 +5,21 @@
 -- KHY_OPTION_KD_MINIMAP=0: no map (before).
 if khy.option("kd_minimap") == "0" then return end
 local B = shared.balance
-B.minimap = B.minimap or { size = 190, range = 120, right = 22, top = 46, signBand = 0.25 } -- top: % of the screen's height; signBand: share of its width
+B.minimap = B.minimap or {
+  size = 190, range = 120, right = 22, top = 46, signBand = 0.25, touchTop = 41, touchSize = 25,
+}
+-- top: % of the screen's height; signBand: share of its width; touchTop, touchSize: sideways on a phone (vh)
 local M = B.minimap
 local SIZE = math.floor((M.size or 190) / 2) * 2
 local R = SIZE // 2
+-- Proof fix (G420 phone, dbd4c24c8: sideways the map lay on Aim, Crouch and Interact): sideways with the touch controls
+-- (engine class khy-touch) it sits on the left, 10dp in, between the money note and the stick, M.touchSize vh
+-- round (the marks are placed in % of the map, so it may be any size).
+-- KHY_OPTION_MINIMAP_TOUCH=old: on the right as before.
+local TOUCH = khy.option("minimap_touch") ~= "old"
+local TS, TT = M.touchSize or 25, M.touchTop or 41
+local touchRule = (".khy-landscape.khy-touch.clear #map { right: auto; left: 10dp; top: %gvh; "
+  .. "width: %gvh; height: %gvh; border-radius: %gvh; }"):format(TT, TS, TS, TS / 2)
 
 local doc = ui.open(([[
 <rml><head><style>
@@ -16,9 +27,9 @@ local doc = ui.open(([[
   div { display: block; }
   #map { position: absolute; right: %ddp; top: %d%%; width: %ddp; height: %ddp; border-radius: %ddp;
          background-color: #1c2a1ccc; border-width: 3dp; border-color: #f4f2eecc; }
-  #me { position: absolute; left: %ddp; top: %ddp; width: 12dp; height: 12dp; margin-left: -6dp; margin-top: -6dp;
+  #me { position: absolute; left: 50%%; top: 50%%; width: 12dp; height: 12dp; margin-left: -6dp; margin-top: -6dp;
         border-radius: 6dp; background-color: #ffffff; border-width: 2dp; border-color: #14141a; }
-  #up { position: absolute; left: %ddp; top: 4dp; width: 20dp; margin-left: -10dp; text-align: center; font-size: 12dp;
+  #up { position: absolute; left: 50%%; top: 4dp; width: 20dp; margin-left: -10dp; text-align: center; font-size: 12dp;
         color: #f4f2ee; }
   .mk { position: absolute; width: 18dp; height: 18dp; margin-left: -9dp; margin-top: -9dp; border-radius: 4dp;
         border-width: 2dp; border-color: #14141a; }
@@ -26,7 +37,10 @@ local doc = ui.open(([[
   .truck { background-color: #3c7fd6; border-radius: 9dp; }
   .lab { position: absolute; width: 80dp; margin-left: -40dp; text-align: center; font-size: 12dp; color: #f4f2ee;
          font-effect: outline(1dp #14141a); }
-</style></head><body><div id="map"></div></body></rml>]]):format(M.right or 22, M.top or 46, SIZE, SIZE, R, R, R, R))
+  %s
+</style></head><body id="mapbody"><div id="map"></div></body></rml>]]):format(
+  M.right or 22, M.top or 46, SIZE, SIZE, R, touchRule))
+ui.class(doc, "mapbody", "clear", TOUCH)
 -- G395 phone10: no map in the room you wake up in (it stands far from the town; in portrait the wardrobe's callout sat
 -- inside the map's circle). home.lua's steps are S.home until "done". KHY_OPTION_KD_MINIMAP_HOME=on: shown there too.
 local function atHome()
@@ -39,12 +53,27 @@ local hudOn = not shared.hudShown or shared.hudShown()
 -- signs keep out of its column, a band of M.signBand of the screen's width at the right edge (engine sign.clearSides);
 -- hidden, the band is B.signSides' again. KHY_OPTION_MINIMAP_SIGN_BAND=off: signs may run under the map (before).
 local BAND = khy.option("minimap_sign_band") ~= "off" and sign and sign.clearSides and (M.signBand or 0.25) or nil
+-- sideways on a phone (the map on the left, TOUCH): window.size() in pixels, wider than tall
+local function sidewaysTouch()
+  if not (TOUCH and window and window.size and input and input.style and input.style() == "touch") then return false end
+  local w, h = window.size()
+  return (w or 0) > (h or 0)
+end
+local wasSideways, leftSet
 local function showMap()
   local on = hudOn and not atHome()
   ui.show(doc, on)
+  wasSideways = sidewaysTouch()
   if BAND then
-    local base = B.signSides and B.signSides[2] or 0
-    sign.clearSides(nil, on and math.max(base, BAND) or base)
+    local baseL, baseR = B.signSides and B.signSides[1] or 0, B.signSides and B.signSides[2] or 0
+    if on and wasSideways then -- the map on the left: its column there (TS vh wide, 10dp in) instead
+      local w, h = window.size()
+      sign.clearSides(math.max(baseL, TS / 100 * h / math.max(w, 1) + 0.02), baseR)
+      leftSet = true
+    else -- the left band is only given back when this file took it (nil keeps what others set)
+      sign.clearSides(leftSet and baseL or nil, on and math.max(baseR, BAND) or baseR)
+      leftSet = false
+    end
   end
 end
 showMap()
@@ -71,6 +100,8 @@ hook.Add("Think", "kd.minimap", function(dt)
   clock = clock + (dt or 0.016)
   if clock < 0.1 then return end
   clock = 0
+  -- turned the phone (or the controls changed): the sign bands follow
+  if sidewaysTouch() ~= wasSideways then showMap() end
   local me = player.position and player.position()
   if not me then return end
   local f = camera.forward()
@@ -78,7 +109,8 @@ hook.Add("Think", "kd.minimap", function(dt)
   fwd = fwd:length() > 1e-3 and fwd:normalized() or Vec(0, 0, 1)
   local right = Vec(-fwd.z, 0, fwd.x)
   local k = R / (M.range or 120) -- dp a metre
-  local out = { ('<div id="me" style="left: %ddp; top: %ddp;"></div><div id="up" style="left: %ddp;">^</div>'):format(R, R, R) }
+  local out = { '<div id="me"></div><div id="up">^</div>' }
+  local function pct(v) return v / SIZE * 100 end -- marks in % of the map (it is smaller sideways on a phone)
   local function mark(at, cls, label)
     if not at then return end
     local d = Vec(at.x - me.x, 0, at.z - me.z)
@@ -87,9 +119,10 @@ hook.Add("Think", "kd.minimap", function(dt)
     local rim = R - 12
     local far = len > rim
     if far then x, y = x * rim / len, y * rim / len end
-    out[#out + 1] = ('<div class="mk %s" style="left: %.0fdp; top: %.0fdp;"></div>'):format(cls, R + x, R + y)
+    out[#out + 1] = ('<div class="mk %s" style="left: %.1f%%; top: %.1f%%;"></div>'):format(cls, pct(R + x), pct(R + y))
     local text = far and ("%s %d m"):format(label, math.floor(d:length() + 0.5)) or label
-    out[#out + 1] = ('<div class="lab" style="left: %.0fdp; top: %.0fdp;">%s</div>'):format(R + x, R + y + 10, text)
+    out[#out + 1] = ('<div class="lab" style="left: %.1f%%; top: %.1f%%;">%s</div>'):format(
+      pct(R + x), pct(R + y + 10), text)
   end
   if not (shared.pickup and shared.pickup.riding and shared.pickup.riding()) then mark(truckAt(), "truck", "Pickup") end
   mark(yardAt(), "yard", "Junkyard")
