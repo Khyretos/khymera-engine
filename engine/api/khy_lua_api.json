@@ -55591,7 +55591,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:489"
+      "engine/src/ScriptWater.cpp:498"
      ],
      "stability": "stable",
      "example": "if (water.depth(player_pos) or -1) > 1.2 then swimming = true end",
@@ -55630,7 +55630,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:481"
+      "engine/src/ScriptWater.cpp:490"
      ],
      "stability": "stable"
     },
@@ -55736,7 +55736,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:341"
+      "engine/src/ScriptWater.cpp:350"
      ],
      "stability": "stable",
      "example": "local pond = water.lake{x = 10, z = -5, size = 30, level = 0.4, wind = 1}",
@@ -55787,7 +55787,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:499"
+      "engine/src/ScriptWater.cpp:508"
      ],
      "stability": "stable"
     },
@@ -55808,7 +55808,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:475"
+      "engine/src/ScriptWater.cpp:484"
      ],
      "stability": "stable",
      "examples": [
@@ -55921,7 +55921,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:427"
+      "engine/src/ScriptWater.cpp:436"
      ],
      "stability": "stable",
      "example": "local path = terrain.river{source = Vec(-60, 30, 0), width = 8}\nwater.river{path = path, width = 8, flow = 1.2}\n",
@@ -56011,7 +56011,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:396"
+      "engine/src/ScriptWater.cpp:405"
      ],
      "stability": "stable",
      "example": "local sea = water.sea{level = -3, wind = 7, direction = 40, choppiness = 0.5, bank = 1.5}",
@@ -56093,7 +56093,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptWater.cpp:460"
+      "engine/src/ScriptWater.cpp:469"
      ],
      "stability": "stable",
      "errors": [
