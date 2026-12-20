@@ -104,11 +104,16 @@ vec3 noiseD(vec2 x) {
                 du * (vec2(b - a, c - a) + (a - b - c + d) * u.yx));
 }
 // The ripples' slope at p (metres): three octaves, 1.6 m down to 0.2 m.
+// G477 fix 3 (phone c4c650beb, the alpine lake an even grid of round dark bumps that fix 2's waves did not move): value
+// noise sits on a square grid, and lean water's single octave showed it as a lattice of 1.7 m blobs. The lookup is
+// bent (the grid's lines curve, so its cells no longer stand in rows) and lean water gets a cheap second octave on
+// turned axes. The slope's chain rule through the bend is left out: it only tilts the ripples' direction a little.
 vec2 ripples(vec2 p) {
+    p += 0.45 * vec2(sin(p.y * 0.73 + 2.3), sin(p.x * 0.61 + 0.7));
     vec2 g = noiseD(p * 0.6).yz * 0.6;
-    if (kLeanWater) return g * 1.4; // (the big octave a little stronger, as the two it leaves out were most of the tilt)
-    g += noiseD(p * 1.7 + 13.1).yz * 1.7 * 0.45;
-    g += noiseD(p * 4.9 + 41.7).yz * 4.9 * 0.18;
+    if (kLeanWater) return g * 1.2 + noiseD(mat2(0.80, 0.60, -0.60, 0.80) * p * 1.7 + 13.1).yz * 1.7 * 0.3;
+    g += noiseD(mat2(0.80, 0.60, -0.60, 0.80) * p * 1.7 + 13.1).yz * 1.7 * 0.45;
+    g += noiseD(mat2(0.39, -0.92, 0.92, 0.39) * p * 4.9 + 41.7).yz * 4.9 * 0.18;
     return g;
 }
 

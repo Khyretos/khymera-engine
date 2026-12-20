@@ -110,7 +110,9 @@ void main() {
         if (inColor.g >= 10.0) {
             // A lake (khy::ScriptWater marks its vertices g = 10 + its ripples): small ripples per pixel in two patterns
             // drifting slowly different ways, so the few waves its grid can draw never read as even bands (G945, G477).
-            fragFlowUV = vec4(p + pc.misc.x * vec2(0.13, 0.05), p * 1.31 + pc.misc.x * vec2(-0.07, 0.11) + 17.0);
+            // G477 fix 3 (phone c4c650beb: an even grid of round dark bumps): the second pattern was the first one's square
+            // grid scaled, on the same axes, so the two lined up into a lattice. It is turned about 34 degrees as well.
+            fragFlowUV = vec4(p + pc.misc.x * vec2(0.13, 0.05), mat2(0.83, 0.56, -0.56, 0.83) * p * 1.31 + pc.misc.x * vec2(-0.07, 0.11) + 17.0);
             fragFlowMix = vec2(0.5, inColor.g - 10.0);
         }
     }
