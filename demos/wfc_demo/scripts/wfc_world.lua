@@ -20,7 +20,8 @@
 --   FILL=<seconds>       how long the filling takes (default 6)
 --   SIZE=<w>x<h>         the grid in blocks (dungeon default 9x7, town 8x8)
 --   BLOCKTILES=<n>       a town block's side in the pack's road tiles (default 6: 30 m with POLYGON_City's 5 m tiles)
---   ROADFLIP=1           turn the town road's tiles the other way round (if their lane lines meet at the kerbs)
+--   ROADFLIP=0           turn the town road's tiles the other way round (default on: POLYGON_City draws the dashes
+--                        on the tile's +x edge only, so they meet in the road's middle only this way round)
 --   ROADTURN=<degrees>   the town road tile's own turn so its lane dashes run along the road (default 90:
 --                        POLYGON_City's SM_Env_Road_01 draws them along its z; 0 = as loaded)
 --   WALK=0               stay up in the overview after it filled (videos of the layout)
@@ -620,7 +621,9 @@ local function buildTown(r)
         -- two tiles' edge lines meet in the road's middle (ROADFLIP=1 turns the other one, should a pack draw its line
         -- on the other edge).
         local mid0, mid1 = N / 2 - 1, N / 2
-        local flip = opt("roadflip") == "1"
+        -- Row 162 fix 5 (BUILD 45d549a92: SM_Env_Road_01 alone has its dashes on the +x edge only, a darker gutter on the
+        -- other; the street with ROADFLIP=1 drew one dashed centre line): on by default, ROADFLIP=0 the old way round.
+        local flip = opt("roadflip") ~= "0"
         -- Row 162 street film (94e57b298, 40 s): with the tile as loaded its dashes ran across the road, at each
         -- tile's edge; the pack's road runs along its own z, so it gets a quarter turn first (ROADTURN).
         local turnRoad = tonumber(opt("roadturn") or "") or 90
