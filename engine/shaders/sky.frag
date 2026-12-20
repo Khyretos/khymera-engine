@@ -340,6 +340,12 @@ vec4 cloudHeapsGl(vec3 dir, float amount, vec2 pixel) {
     float a = clamp(amount, 0.0, 1.0);
     float steps = floor(mix(3.0, 5.0, a) + 0.5);
     int octaves = a > 0.5 ? 3 : 2;
+    // G911 fix 2 (Windows a5bb6ba30: fix 1's heaps lost their round puffs and drew stretched diagonal streaks): 3 to 5
+    // steps over a low ray's 12 km made each step 2.4 to 4 km, more than two of the noise's 1100 m cells, so a pixel summed
+    // unrelated cells along its ray. The march now covers at most kHeapStepGl a step (half a cell): a ray meets the heap
+    // it looks at. The far part of a low ray is left out; its heaps were fading into the haze there anyway.
+    const float kHeapStepGl = 550.0; // m: half of cloudNoiseGl's 1100 m cell
+    t1 = min(t1, t0 + steps * kHeapStepGl);
     float dt = (t1 - t0) / steps;
     float jitter = fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715)))); // as cloudVolume: grain, not bands
     vec3 ro = lighting.cameraPos.xyz;
