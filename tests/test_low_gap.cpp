@@ -7,11 +7,15 @@
 #include "khy/LowGap.h"
 #include "khy/ModelAsset.h"
 #include "khy/RigidWorld.h"
+#include "khy/SettingRefs.h"
 
 #include <algorithm>
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <set>
+#include <string>
+#include <vector>
 
 namespace {
 
@@ -226,4 +230,40 @@ TEST(LowGap, AHoleInAThinWallIsAWayIn) {
     const khy::LowGapProbe p = khy::probeLowGap(w, glm::vec3(0.0f), glm::vec3(0.0f, 0.0f, 1.0f), khy::LowGapSettings{});
     const khy::LowGapPosture posture = khy::choosePosture(p.room, khy::LowGapSettings{});
     EXPECT_TRUE(posture == khy::LowGapPosture::Crouch || posture == khy::LowGapPosture::Crawl) << "room read " << p.room << " m";
+}
+
+// G876: a game tunes the low-gap ladder by name (player_tuning.json "lowGap", player.tune, the editor's Low spaces rows),
+// with no C++ rebuild: every number has its own key, and what the file sets is what the ladder then uses.
+TEST(LowGap, EveryLadderNumberHasANameAndTheFileSetsIt) {
+    khy::LowGapSettings s;
+    const std::vector<khy::SettingRef> refs = khy::lowGapSettingRefs(s, "lowGap.");
+    EXPECT_EQ(refs.size(), 13u);
+    std::set<std::string> keys;
+    for (const khy::SettingRef& r : refs) {
+        EXPECT_EQ(r.key.rfind("lowGap.", 0), 0u) << r.key;
+        EXPECT_NE(r.number, nullptr) << r.key;
+        keys.insert(r.key);
+    }
+    EXPECT_EQ(keys.size(), refs.size()) << "two numbers share a name";
+    // 0.9 m of room is a crawl with the defaults (crouchRoom 0.95) ...
+    EXPECT_EQ(khy::choosePosture(0.9f, s), khy::LowGapPosture::Crawl);
+    std::string skipped;
+    ASSERT_TRUE(khy::settingRefsFromJson(R"({"lowGap.crouchRoom": 0.8, "lowGap.rayKnees": 0.3, "lowGap.nope": 1})", refs, &skipped));
+    EXPECT_FLOAT_EQ(s.crouchRoom, 0.8f);
+    EXPECT_FLOAT_EQ(s.rayAt[3], 0.3f);
+    EXPECT_NE(skipped.find("lowGap.nope"), std::string::npos) << skipped;
+    // ... and a crouch once the game lowers crouchRoom to 0.8.
+    EXPECT_EQ(khy::choosePosture(0.9f, s), khy::LowGapPosture::Crouch);
+}
+
+// G876: the crouch walk goes at the game's own crouch speed (PlayerModule wrote 1.4 over locomotion.crouchSpeed every
+// frame, so a tuned one never reached it); on hands and knees at the crawl speed; getting up eases from one to the other.
+TEST(LowGap, TheCrouchWalkKeepsItsTunedSpeedAndTheCrawlItsOwn) {
+    EXPECT_FLOAT_EQ(khy::postureWalkSpeed(1, 2.0f, 0.5f, 0.0f), 2.0f);
+    EXPECT_FLOAT_EQ(khy::postureWalkSpeed(0, 2.0f, 0.5f, 0.0f), 2.0f);
+    EXPECT_FLOAT_EQ(khy::postureWalkSpeed(2, 2.0f, 0.5f, 0.0f), 0.5f);
+    EXPECT_FLOAT_EQ(khy::postureWalkSpeed(1, 2.0f, 0.5f, 0.5f), 1.25f);
+    EXPECT_FLOAT_EQ(khy::postureWalkSpeed(0, 2.0f, 0.5f, 3.0f), 0.5f);
+    // the old fixed numbers come out as before
+    EXPECT_FLOAT_EQ(khy::postureWalkSpeed(0, 1.4f, 0.42f, 0.25f), 1.4f + (0.42f - 1.4f) * 0.25f);
 }

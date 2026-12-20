@@ -9,6 +9,7 @@
 #include "khy/SettingRefs.h"
 #include "khy/Interactions.h"
 #include "khy/Locomotion.h"
+#include "khy/LowGap.h"
 #include "khy/Module.h"
 #include "khy/RigidWorld.h"
 #include "khy/VehicleRider.h"
@@ -101,6 +102,21 @@ public:
     bool autoPosture = true;
     float lieHoldS = 0.45f;
     float lieDoubleTapS = 0.3f;
+    // G876 (was hard-coded in updatePosture): with autoPosture off the back and neck still bend under a low roof
+    // (the duck). KHY_AUTO_DUCK=1 turns it on too.
+    bool autoDuck = false;
+    // G876: kg a moving body weighs at least to count as a roof over the player (a breakable wall's held pieces do,
+    // a ragdoll's limbs and loose stones don't; task 196b, CB b67).
+    float roofMinMass = 80.0f;
+    // G876: m/s on hands and knees (task 122e: 0.42; adults crawl at about 0.4-0.7). The crouch walk's speed is
+    // locomotion.crouchSpeed.
+    float crawlSpeed = 0.42f;
+    // G876: how fast the drawn crouch and crawl follow the posture, 1/s (8).
+    float postureEase = 8.0f;
+    // G876: m from the head bone to the top of the head, kept under the roof by the duck (0.2).
+    float headTop = 0.2f;
+    // G876: the low-gap rays and the room each posture needs (khy::LowGapSettings; player_tuning.json "lowGap").
+    khy::LowGapSettings lowGap;
     void start(const glm::vec3& at, float yaw = 0.0f);
     // Gives this player the whole player.* Lua API under the global table `table` (G517: players 2-4 on this screen,
     // LocalPlayersModule; player 1's is `player`, made in init). Call once, after start().
@@ -520,6 +536,8 @@ private:
     bool m_crouchToggle = false;
     bool m_crouchKeyBlocked = false; // crouchKeyBlocked
     bool m_crouchHeld = false; // the crouch binding's toggled state last frame (each change is one press)
+    float m_crouchWalk = -1.0f;  // G876: locomotion.crouchSpeed as tuned (the walk's own field carries the crawl's blend)
+    float m_crouchWrote = -1.0f; // G876: what updatePosture last put in that field (another value there is a new tuning)
     // autoPosture, or KHY_AUTO_POSTURE=0/1 when set (read once)
     bool autoPostureNow() const {
         static const int env = [] { const char* e = std::getenv("KHY_AUTO_POSTURE"); return e && *e ? (*e == '0' ? 0 : 1) : -1; }();

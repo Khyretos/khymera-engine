@@ -288,6 +288,12 @@ std::vector<khy::SettingRef> PlayerModule::tuningRefs() {
     flag("aimZoom", &aimZoom);
     flag("hideBodyInFirstPerson", &hideBodyInFirstPerson);
     flag("fullShadowInFirstPerson", &fullShadowInFirstPerson);
+    flag("autoDuck", &autoDuck);
+    number("roofMinMass", &roofMinMass);
+    number("crawlSpeed", &crawlSpeed);
+    number("postureEase", &postureEase);
+    number("headTop", &headTop);
+    for (khy::SettingRef& r : khy::lowGapSettingRefs(lowGap, "lowGap.")) refs.push_back(std::move(r));
     for (khy::SettingRef& r : khy::FirstPersonBody::settingRefs(m_fp.settings, "firstPerson.")) refs.push_back(std::move(r));
     if (m_loco)
         for (khy::SettingRef& r : khy::Locomotion::settingRefs(m_loco->settings(), "locomotion.")) refs.push_back(std::move(r));
@@ -343,7 +349,7 @@ std::vector<khy::editor::Prop> PlayerModule::tuningProps() {
         khy::editor::Prop p;
         const size_t dot = r.key.find('.');
         const std::string group = dot == std::string::npos ? std::string() : r.key.substr(0, dot);
-        p.section = group == "locomotion" ? "Walk" : group == "firstPerson" ? "First person" : "Player";
+        p.section = group == "locomotion" ? "Walk" : group == "firstPerson" ? "First person" : group == "lowGap" ? "Low spaces" : "Player";
         p.name = dot == std::string::npos ? r.key : r.key.substr(dot + 1);
         p.tip = "player_tuning.json / player.tune key \"" + r.key + "\" (G876).";
         p.kind = r.flag ? khy::editor::PropKind::Bool : r.whole ? khy::editor::PropKind::Int : khy::editor::PropKind::Float;
@@ -2327,7 +2333,9 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
     }
     if (m_speedScale != m_appliedScale) {
         khy::Locomotion::Settings& ls = m_loco->settings();
-        if (!m_baseSpeeds) m_baseSpeeds = glm::vec4(ls.walkSpeed, ls.runSpeed, ls.sprintSpeed, ls.crouchSpeed);
+        // (G876: the crouch walk's own speed, not the crawl's blend updatePosture may have left in the field)
+        const float crouchNow = m_crouchWalk >= 0.0f && ls.crouchSpeed == m_crouchWrote ? m_crouchWalk : ls.crouchSpeed;
+        if (!m_baseSpeeds) m_baseSpeeds = glm::vec4(ls.walkSpeed, ls.runSpeed, ls.sprintSpeed, crouchNow);
         ls.walkSpeed = m_baseSpeeds->x * m_speedScale;
         ls.runSpeed = m_baseSpeeds->y * m_speedScale;
         ls.sprintSpeed = m_baseSpeeds->z * m_speedScale;
@@ -2974,7 +2982,7 @@ void PlayerModule::updatePosture(khy::Locomotion::Input& li, float dt) {
     // Task G120 (Kees 2026-11-26): the room over the way in, from his four forward rays (head, torso,
     // hips, knees) and up rays (khy/LowGap.h), picks standing, a duck (back and neck bent, the capsule
     // cut to the room), a crouch (ducking further for a lower roof) or a crawl on hands and knees.
-    khy::LowGapSettings gap;
+    const khy::LowGapSettings& gap = lowGap; // G876: tunable (was a fresh default each frame)
     const glm::vec3 feet = world.characterPosition(m_player);
     glm::vec3 ahead = glm::length(li.move) > 0.1f ? glm::normalize(glm::vec3(li.move.x, 0.0f, li.move.z)) : m_loco->facing();
     ahead.y = 0.0f;
@@ -2983,12 +2991,13 @@ void PlayerModule::updatePosture(khy::Locomotion::Input& li, float dt) {
     // ragdoll leaning in, a thrown crate or a swinging lamp.
     // CB 2026-11-26 (PC film b67, PROOF=c4throw WALK=1: stuck for good in a C4 hole): a breakable wall's pieces are
     // dynamic bodies held by their bonds, so the wall over the hole was no ceiling and the body never ducked under it.
-    // A heavy body (a wall piece, kHeavy and up) counts as the level here; a ragdoll's limbs and loose stones never
+    // A heavy body (a wall piece, roofMinMass and up) counts as the level here; a ragdoll's limbs and loose stones never
     // weigh that much.
     // Nor the cart he pushes and what rides in it (kinematic, ahead of his knees: he crawled up the ramp behind it).
-    constexpr float kHeavy = 80.0f;
-    const auto level = [this, &world](khy::RigidWorld::BodyId b, khy::RigidWorld::Motion m) {
-        return (m != khy::RigidWorld::Motion::Dynamic || world.mass(b) >= kHeavy) &&
+    // G876: roofMinMass (was kHeavy 80 kg).
+    const float heavy = roofMinMass;
+    const auto level = [this, &world, heavy](khy::RigidWorld::BodyId b, khy::RigidWorld::Motion m) {
+        return (m != khy::RigidWorld::Motion::Dynamic || world.mass(b) >= heavy) &&
                std::find(m_roomIgnore.begin(), m_roomIgnore.end(), b) == m_roomIgnore.end();
     };
     const khy::LowGapProbe probe = khy::probeLowGap(world, feet, ahead, gap, level);
@@ -3019,20 +3028,26 @@ void PlayerModule::updatePosture(khy::Locomotion::Input& li, float dt) {
     // 1.4 m/s at once and the crawling knee swung at 6.7 m/s to keep up).
     const float crawlDrawn = m_mannequin ? m_mannequin->crawl().state().weight : 0.0f;
     li.crouch = li.crouch || m_posture > 0 || crawlDrawn > 0.05f;
-    m_loco->settings().crouchSpeed = m_posture == 2 ? 0.42f : 1.4f + (0.42f - 1.4f) * std::clamp(crawlDrawn, 0.0f, 1.0f);
+    // G876: the crouch walk's speed is locomotion.crouchSpeed as tuned (player_tuning.json, player.tune, player.speedScale);
+    // it was 1.4 written over that field every frame, so those never reached the crouch walk. The field carries the crawl's
+    // blend, so a value there that is not the one written last frame is a new tuning.
+    float& crouchField = m_loco->settings().crouchSpeed;
+    if (m_crouchWalk < 0.0f || crouchField != m_crouchWrote) m_crouchWalk = crouchField;
+    crouchField = khy::postureWalkSpeed(m_posture, m_crouchWalk, crawlSpeed, crawlDrawn);
+    m_crouchWrote = crouchField;
     if (m_posture > 0 || crawlDrawn > 0.05f) li.fast = false;
-    const float k = 1.0f - std::exp(-8.0f * std::max(0.0f, dt));
+    const float k = 1.0f - std::exp(-std::max(0.0f, postureEase) * std::max(0.0f, dt));
     m_crouchW += ((m_posture == 1 ? 1.0f : 0.0f) - m_crouchW) * k;
     m_crawlW += ((m_posture == 2 ? 1.0f : 0.0f) - m_crawlW) * k;
     // The duck: how high over the floor the head bone may be, metres (the head's top is about 0.2 m over
     // the bone). Down at once with the room, back up eased.
-    constexpr float kHeadTop = 0.2f, kOpen = 3.0f;
+    constexpr float kOpen = 3.0f; // (headTop: G876, tunable; was a constant 0.2)
     // (CB, Kees 16 Dec 00:33: "being close to the vehicle makes him do some weird animation where he bends down"): with
-    // the automatic posture off nothing ducks by itself either. A parked 1800 kg truck weighs over kHeavy, so its body
+    // the automatic posture off nothing ducks by itself either. A parked 1800 kg truck weighs over roofMinMass, so its body
     // edge counted as a low roof and bent the back and neck [theory from code; KHY_POSTURE_LOG shows the ceiling].
     static const bool envDuck = std::getenv("KHY_AUTO_DUCK") != nullptr;
-    const bool autoDuck = autoPostureNow() || envDuck;
-    const float headRoom = (m_posture == 2 || !autoDuck) ? kOpen : std::min(kOpen, ceiling - gap.margin - kHeadTop);
+    const bool ducks = autoPostureNow() || autoDuck || envDuck;
+    const float headRoom = (m_posture == 2 || !ducks) ? kOpen : std::min(kOpen, ceiling - gap.margin - headTop);
     m_headShare = headRoom < m_headShare ? headRoom : m_headShare + (headRoom - m_headShare) * k;
     if (m_mannequin) {
         m_mannequin->setPosture(m_posture == 1 ? 1.0f : m_crouchW, m_posture == 2 ? 1.0f : 0.0f);

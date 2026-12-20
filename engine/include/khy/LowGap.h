@@ -16,10 +16,12 @@
 #include "khy/AnimRig.h"
 #include "khy/ModelAsset.h"
 #include "khy/RigidWorld.h"
+#include "khy/SettingRefs.h"
 
 #include <glm/glm.hpp>
 
 #include <functional>
+#include <string>
 #include <vector>
 
 namespace khy {
@@ -59,6 +61,14 @@ LowGapPosture choosePosture(float room, const LowGapSettings& s, bool crouchTogg
 
 // The capsule height the posture wants in that room.
 float postureCapsule(LowGapPosture p, float room, const LowGapSettings& s);
+
+// G876: every LowGapSettings number by name (prefix + "standRoom", "duckRoom", ...; the forward rays as "rayHead",
+// "rayTorso", "rayHips", "rayKnees"), so a game tunes the low-gap ladder from its data file, Lua or the editor.
+std::vector<SettingRef> lowGapSettingRefs(LowGapSettings& s, const std::string& prefix = "");
+
+// G876: the walk's crouch speed for a posture (2 = on hands and knees: crawlSpeed); otherwise the crouch walk's
+// crouchSpeed, eased towards crawlSpeed by crawlShare (0..1: how much the crawl still owns the body, getting up).
+float postureWalkSpeed(int posture, float crouchSpeed, float crawlSpeed, float crawlShare);
 
 // The procedural duck: bends the spine forward and arches the neck (the head turned back up to look ahead) until the
 // head bone is no higher than `maxHeadY` (the model's own space, its up axis +Y: the caller maps the room from the world

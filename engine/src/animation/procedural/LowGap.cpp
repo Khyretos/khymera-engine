@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace khy {
 
@@ -138,6 +140,35 @@ float postureCapsule(LowGapPosture p, float room, const LowGapSettings& s) {
         case LowGapPosture::Crawl: return s.crawlCapsule;
     }
     return s.height;
+}
+
+std::vector<SettingRef> lowGapSettingRefs(LowGapSettings& s, const std::string& prefix) {
+    std::vector<SettingRef> refs;
+    const auto add = [&](const char* name, float* value) {
+        SettingRef r;
+        r.key = prefix + name;
+        r.number = value;
+        refs.push_back(std::move(r));
+    };
+    add("height", &s.height);
+    add("margin", &s.margin);
+    add("reach", &s.reach);
+    add("rayHead", &s.rayAt[0]);
+    add("rayTorso", &s.rayAt[1]);
+    add("rayHips", &s.rayAt[2]);
+    add("rayKnees", &s.rayAt[3]);
+    add("standRoom", &s.standRoom);
+    add("duckRoom", &s.duckRoom);
+    add("crouchRoom", &s.crouchRoom);
+    add("crouchCapsule", &s.crouchCapsule);
+    add("crawlCapsule", &s.crawlCapsule);
+    add("capsuleStep", &s.capsuleStep);
+    return refs;
+}
+
+float postureWalkSpeed(int posture, float crouchSpeed, float crawlSpeed, float crawlShare) {
+    if (posture == 2) return crawlSpeed;
+    return crouchSpeed + (crawlSpeed - crouchSpeed) * std::clamp(crawlShare, 0.0f, 1.0f);
 }
 
 float duckHead(const ModelData& rig, Pose& pose, float maxHeadY, float weight, float maxBend) {
