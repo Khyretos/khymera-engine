@@ -1999,22 +1999,18 @@ bool CrowdDemoModule::insideCamera(khy::Camera& camera) {
     };
     glm::vec3 look = glm::mix(way(a), way(b), glm::smoothstep(0.0f, 0.35f, k));
     if (glm::length(look) < 1e-3f) look = way(b);
-    // Fix 4 (BUILD 94e57b298: at 16 s the eye was at 4.63 m, the car's top at 4.47): the path rode at its own 1.5 m/s,
-    // the car at its own pace (updateLifts). In the car the eye now rides with the car itself, and it stays in the car
-    // until the car has reached the top.
-    if (m_insideRideStop > 0 && (i == m_insideRideStop + 1 || i == m_insideRideStop + 2)) {
+    // Fix 4 (BUILD 94e57b298: at 16 s the eye was at 4.63 m, the car's top at 4.47) pinned the eye to the car's floor.
+    // Fix 5 (BUILD r21 45d549a92: no "car leaves" line, the eye at 1.65 m from 13 to 29 s): updateLifts sends the car
+    // to where the eye is (want = the eye's height less 1.6 m), so an eye pinned to the car never asked it to go, and
+    // the two waited on each other. The path leads again on the ride; only on the way out, while the car is not up yet,
+    // the eye waits in the car (at the path's top height, which keeps calling the car up).
+    if (m_insideRideStop > 0 && i == m_insideRideStop + 2) {
         const LiftCar* car = nullptr;
         for (const LiftCar& c : m_liftCars)
             if (c.piece.unit == m_insideLiftUnit) car = &c;
-        if (car) {
-            const float eyeOverFloor = m_insidePath[m_insideRideStop].eye.y - m_insidePath.front().eye.y + 1.6f;
-            const float floorY = car->at[3].y + car->y;
-            if (i == m_insideRideStop + 1) {
-                camera.position.y = floorY + eyeOverFloor;
-            } else if (car->y < car->top - 0.05f) { // the path wants out, the car is not up yet: stay in it
-                camera.position = glm::vec3(a.eye.x, floorY + eyeOverFloor, a.eye.z);
-                look = way(a);
-            }
+        if (car && car->y < car->top - 0.05f) {
+            camera.position = a.eye;
+            look = way(a);
         }
     }
     // The last guard: a body's width off the walls on the storeys walked (not in the shaft, where the
