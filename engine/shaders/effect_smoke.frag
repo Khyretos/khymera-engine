@@ -13,6 +13,12 @@ layout(location = 0) out vec4 outColor;
 
 #include "pbr_common.glsl"
 
+#ifndef KHY_GL_TIER
+// G832 r2: KHY_SOFT_SMOKE=0 turns the fade at walls off here (ParticleEffects sets it), not only smoke's wish for the
+// behind image: flames wish for it too, so with a fire on screen the before and the after drew the same.
+layout(constant_id = 0) const bool kSoftSmoke = true;
+#endif
+
 void main() {
     float r = length(fragUV);
     if (r >= 1.0) discard;
@@ -33,7 +39,7 @@ void main() {
     // has no hard straight edge (CB's C4 smoke wedge, G721). The behind image holds each pixel's distance
     // to the solid surface (0: sky); there while smoke or flames ask for it (lighting.behind.w), not on a
     // phone unless KHY_BEHIND_PAUSE=1. The fade runs over 0.8 of the puff's radius, at least 5 cm.
-    if (lighting.behind.w > 0.5) {
+    if (kSoftSmoke && lighting.behind.w > 0.5) {
         float there = texture(behindImage, gl_FragCoord.xy / lighting.behind.yz).a;
         if (there > 0.0) alpha *= clamp((there - dist) / max(fragParams.x * 0.8, 0.05), 0.0, 1.0);
     }

@@ -17,6 +17,19 @@
 
 namespace khy {
 
+namespace {
+// G832: smoke fades where a puff meets a wall or the ground (effect_smoke.frag, the behind image); KHY_SOFT_SMOKE=0
+// turns that off in the shader and stops smoke wishing for the behind image (the hard edge again, for a before/after
+// on one build).
+bool softSmokeOn() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_SOFT_SMOKE");
+        return !(v != nullptr && v[0] == '0');
+    }();
+    return on;
+}
+} // namespace
+
 struct ParticleEffects::GpuSide {
     // One kind's GPU particles: the ring of slots, the CPU's copy of every
     // record, and per frame in flight its own buffer, written only while
@@ -106,6 +119,7 @@ Pipeline& ParticleEffects::pipeline(Kind kind) {
                                                          "shaders/effect_glow.frag.spv", "shaders/effect_flake.frag.spv",
                                                          "shaders/effect_ring.frag.spv" };
     const bool gl = m_app.glTier();
+    if (kind == Kind::Smoke && !gl) config.fragmentConstants = { softSmokeOn() ? 1u : 0u }; // G832 r2 (GL: no fade there)
     made = std::make_unique<Pipeline>(m_app.gpu(), m_app.scenePass(), tierShader(gl, "shaders/effect.vert.spv"),
                                       tierShader(gl, kFragments[static_cast<int>(kind)]), config);
     return *made;
@@ -203,6 +217,7 @@ Pipeline& ParticleEffects::gpuPipeline(Kind kind) {
     static const char* const kFragments[kKindCount] = { "shaders/effect_smoke.frag.spv", "shaders/effect_spark.frag.spv",
                                                          "shaders/effect_glow.frag.spv", "shaders/effect_flake.frag.spv",
                                                          "shaders/effect_ring.frag.spv" };
+    if (kind == Kind::Smoke) config.fragmentConstants = { softSmokeOn() ? 1u : 0u }; // G832 r2
     made = std::make_unique<Pipeline>(m_app.gpu(), m_app.scenePass(), "shaders/effect_gpu.vert.spv",
                                       kFragments[static_cast<int>(kind)], config);
     return *made;
@@ -772,17 +787,21 @@ void ParticleEffects::drawHaze(const RenderContext& ctx) {
     // they meet a surface (effect_glow.frag), or a fire's base ends in a hard line.
     buildHaze(m_hazeScratch);
     const float now = m_sim.time();
-    // G832: smoke asks for it too, to fade where a puff meets a wall (effect_smoke.frag); KHY_SOFT_SMOKE=0: it doesn't
-    // (the hard edge again, for a before/after on one build in a scene with no flames).
-    static const bool softSmoke = [] {
-        const char* v = std::getenv("KHY_SOFT_SMOKE");
-        return !(v != nullptr && v[0] == '0');
-    }();
+    // G832: smoke asks for it too, to fade where a puff meets a wall (effect_smoke.frag); KHY_SOFT_SMOKE=0: it doesn't,
+    // and the smoke shader leaves the fade out even when flames have the image there (softSmokeOn).
+    const bool softSmoke = softSmokeOn();
     if (m_flamesDrawn > 0 || (softSmoke && m_smokeDrawn)) m_lastFlameAt = now;
     const bool want = m_lastFlameAt >= 0.0f && now - m_lastFlameAt < kHazeKeep;
     if (want != m_wantBehind) {
         m_wantBehind = want;
         m_app.wantSceneBehind(this, want);
+    }
+    // G832 r2 (phone 45d549a92: before and after looked the same): the log says once whether the first smoke fades
+    if (m_smokeDrawn && !m_smokeFadeSaid) {
+        m_smokeFadeSaid = true;
+        log::get("ParticleEffects")->info("soft smoke (G832): {}", !softSmoke ? "off (KHY_SOFT_SMOKE=0): hard edges at walls"
+                                                                   : m_app.sceneBehindWanted() ? "on: puffs fade where they meet a wall or the ground"
+                                                                                               : "off: the behind image was refused (a phone; KHY_BEHIND_PAUSE=1 allows it)");
     }
     if (m_wantBehind && !m_app.sceneBehindWanted()) return; // the app refused the behind image (a phone, G460): no haze to draw without it
     if (m_hazeScratch.empty() || ctx.viewIndex != 0) return; // one view only, as the behind image

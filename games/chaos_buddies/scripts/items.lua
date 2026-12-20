@@ -1279,9 +1279,13 @@ local blastMade, blastAs = false, nil
 local function blastName()
   -- (KHY_OPTION_BLAST_FX=0: the engine's smoke, the before of G721's pictures)
   if BLAST.ON ~= 1 or khy.option("blast_fx") == "0" or not (fx and fx.define) then return "demolition" end
-  local now = string.format("%g %g %g", BLAST.SMOKE_R, BLAST.DARK_OPACITY, BLAST.DUST_OPACITY)
+  -- G832 r2 (the puff's hard straight left edge was the same with the soft fade off and on): KHY_OPTION_SMOKE_COLLIDE=0
+  -- lets the smoke pass through the world, to see whether that edge is puffs piled up where they hit something
+  local smokeCollide = khy.option("smoke_collide") ~= "0"
+  local now = string.format("%g %g %g %s", BLAST.SMOKE_R, BLAST.DARK_OPACITY, BLAST.DUST_OPACITY, tostring(smokeCollide))
   if blastAs == now then return blastMade and "cb_blast" or "demolition" end
   blastAs = now
+  if not smokeCollide then print("items.lua: blast smoke does not collide (KHY_OPTION_SMOKE_COLLIDE=0, G832)") end
   local r = BLAST.SMOKE_R
   blastMade = fx.define("cb_blast", {
     description = "CB's demolition charge: the engine's, with its smoke sliding along the world, smaller and lighter",
@@ -1296,9 +1300,9 @@ local function blastName()
       { kind = "flake", collide = true, count = 45, speed = { 5, 14 }, spread = 70,
         colors = { { 0.45, 0.38, 0.34 }, { 0.3, 0.27, 0.25 }, { 0.2, 0.18, 0.16 } },
         radius = { 0.04, 0.11 }, life = { 2.5, 3.5 }, drag = 0.25, rise = -9.81, spin = { -10, 10 }, flip = { -12, 12 }, shape = "shard" },
-      { kind = "smoke", collide = true, count = 30, delay = 0.05, speed = { 2, 5 }, spread = 85, jitter = 0.5, colors = { { 0.62, 0.58, 0.52 } },
+      { kind = "smoke", collide = smokeCollide, count = 30, delay = 0.05, speed = { 2, 5 }, spread = 85, jitter = 0.5, colors = { { 0.62, 0.58, 0.52 } },
         brightness = 0.12, radius = { 0.6 * r, 1.0 * r }, growth = 1.6, opacity = BLAST.DUST_OPACITY, life = { 2.5, 3.5 }, drag = 2.2, rise = 0.2 },
-      { kind = "smoke", collide = true, count = 24, delay = 0.15, speed = { 0.8, 2.5 }, spread = 60, up = true, jitter = 0.5,
+      { kind = "smoke", collide = smokeCollide, count = 24, delay = 0.15, speed = { 0.8, 2.5 }, spread = 60, up = true, jitter = 0.5,
         colors = { { 0.1, 0.09, 0.08 } }, colorEnd = { 0.4, 0.4, 0.4 }, brightness = 0.15, radius = { 0.6 * r, 1.0 * r }, growth = 1.5,
         opacity = BLAST.DARK_OPACITY, life = { 3.5, 5 }, drag = 1.4, rise = 1.1 },
     },

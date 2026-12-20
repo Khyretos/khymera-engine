@@ -206,6 +206,7 @@ private:
     std::unique_ptr<Pipeline> m_hazePipeline;
     std::vector<GpuInstance> m_hazeScratch;
     size_t m_flamesDrawn = 0;
+    bool m_smokeFadeSaid = false; // G832 r2: the "soft smoke" log line was written
     bool m_smokeDrawn = false; // G832: smoke (CPU or GPU) drawn last frame; it reads the behind image to fade at walls
     bool m_wantBehind = false; // asked Application for the behind image (the haze, soft smoke)
     float m_lastFlameAt = -1.0f; // sim time a flame (or, G832, smoke) was last drawn
