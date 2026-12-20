@@ -3477,7 +3477,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/announce.lua",
-       "line": 100
+       "line": 105
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
@@ -49035,7 +49035,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/announce.lua",
-       "line": 113
+       "line": 118
       }
      ]
     },
@@ -51970,7 +51970,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/announce.lua",
-       "line": 92
+       "line": 97
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
@@ -52374,7 +52374,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/announce.lua",
-       "line": 76
+       "line": 81
       },
       {
        "path": "games/chaos_buddies/scripts/hit_feedback.lua",
