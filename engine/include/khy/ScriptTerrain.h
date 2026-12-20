@@ -126,7 +126,8 @@ public:
     std::filesystem::path editsFile() const;
     uint32_t collisionBody() const { return m_body; } // its height-field body in the RigidWorld (kNoBody when none)
     // The editor's eye on the Terrain row (G917: the eye on the land changed its icon and the ground stayed drawn): no
-    // chunk is drawn while hidden, the ones made later included; the land still holds things up. For this run only.
+    // chunk is drawn while hidden, the ones made later included, nor its grass blades; the land still holds things up. For
+    // this run only.
     void setHidden(bool hidden);
     bool hidden() const { return m_hidden; } // setHidden(true) and not shown again yet
     // Whether `mesh` is one of this land's chunks (the editor shows them as the one Terrain row, not as loose meshes).

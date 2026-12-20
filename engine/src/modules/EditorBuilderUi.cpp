@@ -660,21 +660,25 @@ bool EditorModule::deleteOne() {
     m_builderNote.clear();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    // The land itself (the Terrain row, G917): taking its ground away would leave a picture to fall through. Del opens the
+    // Terrain panel with Cut hole picked, for the part to take away; a smaller land with Size on this row (Kees 19 Dec: the
+    // KD land scaled down). Asked first: the land's height field is not among the world's boxes, so the body search below
+    // missed it and the row was only hidden as a module's thing (f6489df32 check: Del hid the land, Raise stayed picked).
+    if (m_hasSelection && m_selected.kind == Kind::Body)
+        if (const std::string owner = terrainOwnerOf(m_selected.id); !owner.empty()) {
+            showTerrain();
+            m_brush.mode = TerrainBrushMode::CutHole;
+            m_builderNote = "The land is made by " + std::filesystem::path(owner).filename().string() + ". Cut hole is picked in the Terrain "
+                            "panel (opened now): click the land to take that part away. Or make it smaller with Size on this row in the "
+                            "Inspector. To have no land at all, take terrain.create out of that script.";
+            return false;
+        }
 #if KHY_ENABLE_JOLT
     if (auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr; rbm && scripts && m_hasSelection && m_selected.kind == Kind::Body) {
         std::vector<RigidWorld::BodyBox> boxes;
         rbm->world().bodiesInBox(glm::vec3(-1e6f), glm::vec3(1e6f), boxes);
         for (const RigidWorld::BodyBox& b : boxes) {
             if (b.id != m_selected.id) continue;
-            if (const std::string owner = terrainOwnerOf(b.id); !owner.empty()) {
-                // The land itself: taking its ground away would leave a picture to fall through. Parts go with the Terrain
-                // panel's Cut hole; a smaller land with Size on this row (Kees 19 Dec: the KD land scaled down).
-                showTerrain();
-                m_builderNote = "The land is made by " + std::filesystem::path(owner).filename().string() + ". Take part of it away with Cut hole in the Terrain "
-                                "panel (opened now), or make it smaller with Size on this row in the Inspector. To have no land at all, "
-                                "take terrain.create out of that script.";
-                return false;
-            }
             if (b.motion != RigidWorld::Motion::Static) {
                 // A moving body has no place to be known by on the next run: out of the world for this run (19 Dec:
                 // every row can be deleted). Its script makes it again next run.

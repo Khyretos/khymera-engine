@@ -748,7 +748,7 @@ void ScriptTerrain::render(const RenderContext& ctx) {
             else m_meshes[i]->draw(ctx, glm::mat4(1.0f), 0.0f, 0.9f);
             ++m_drawnLastFrame;
         }
-    if (m_blades) {
+    if (m_blades && !m_hidden) { // the land's eye off: its grass goes with it, or it floats where the ground was (G917)
         const int zone = m_app->beginSceneSplitNamed("scene Scripts: grass blades");
         m_blades->render(ctx);
         m_app->endSceneSplit(zone);
