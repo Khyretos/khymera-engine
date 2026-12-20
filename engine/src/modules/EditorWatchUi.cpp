@@ -1597,6 +1597,17 @@ std::vector<uint32_t> EditorModule::breakableRowsOf(const std::string& script) c
     return rows;
 }
 
+std::vector<std::pair<std::string, size_t>> EditorModule::breakableScripts() const {
+    std::map<std::string, size_t> count;
+    if (m_watchView)
+        for (const WatchViewState::BreakableView& b : m_watchView->breakables) {
+            if (b.source.empty() || b.source == "scene" || b.baked.rfind("scenes/parts/", 0) == 0) continue; // the scene's already
+            ++count[std::filesystem::path(b.source).filename().string()];
+        }
+    count.erase("");
+    return { count.begin(), count.end() };
+}
+
 std::string EditorModule::breakableKey(uint32_t row) const {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     ScriptBreakables* sb = scripts ? scripts->rigidBreakables() : nullptr;

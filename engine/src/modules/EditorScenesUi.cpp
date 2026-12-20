@@ -274,8 +274,15 @@ void EditorModule::sceneMenuItems() {
     if (ui::beginMenu(tb::FileImport, "Move Script Content into Scene",
                       "A script's models and static boxes become the scene's own things: delete, move and swap them like anything placed "
                       "here (the script's own are kept unseen, so it still works). What a script moves or animates stays with it.")) {
-        const std::vector<std::pair<std::string, size_t>> files = scripts ? scripts->scriptsWithContent() : std::vector<std::pair<std::string, size_t>>{};
-        if (files.empty()) gui::textDisabled("No script has placed models or static boxes.");
+        std::vector<std::pair<std::string, size_t>> files = scripts ? scripts->scriptsWithContent() : std::vector<std::pair<std::string, size_t>>{};
+        // The scripts that made breakables too (G906: a shed's furniture, the meteor house), counted with the rest.
+        for (const auto& [file, n] : breakableScripts()) {
+            const auto at = std::find_if(files.begin(), files.end(), [&f = file](const auto& e) { return e.first == f; });
+            if (at != files.end()) at->second += n;
+            else files.emplace_back(file, n);
+        }
+        std::sort(files.begin(), files.end());
+        if (files.empty()) gui::textDisabled("No script has placed models, static boxes, lights or breakables.");
         for (const auto& [file, count] : files) {
             const std::string label = file + " (" + std::to_string(count) + ")";
             if (ui::menuItem(tb::FileCode, label.c_str(), nullptr, false,

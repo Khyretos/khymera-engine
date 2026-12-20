@@ -1335,6 +1335,9 @@ public:
     uint32_t breakableObject(uint32_t row) const; // the breakable a tree row shows, 0 for none
     std::string breakableKey(uint32_t row) const; // EditorWatchUi.cpp
     std::vector<uint32_t> breakableRowsOf(const std::string& script) const; // the tree rows of the breakables that script made (G906)
+    // The script files that made breakables still standing as their own (not the scene's), with how many: File > Move
+    // Script Content into Scene lists them too (G906, f6489df32 check: shed_furniture.lua and meteor_house.lua were missing).
+    std::vector<std::pair<std::string, size_t>> breakableScripts() const;
     // Copy, Cut and Paste of models (Kees 2026-11-24: "undo, redo, copy, paste and cut must be flawless"): the clipboard
     // holds the picked model as text (JSON with "khy_models"), so a paste works in another game or another editor window
     // too. Paste places each beside where it was copied (or at the view's centre in another game), as one undo step, and
