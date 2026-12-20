@@ -55,7 +55,11 @@ local doc = ui.open([[
   #ok { display: block; margin-top: 14dp; padding: 10dp 14dp; text-align: center; font-size: 34dp; font-weight: bold;
         decorator: image(../ui/sticky_yellow.png fill); transform: rotate(1.5deg); box-shadow: #00000060 2dp 4dp 8dp 0dp; cursor: pointer; }
   .keys { font-size: 20dp; color: #5a4a30; margin-top: 8dp; }
-</style></head><body><div id="panel"></div></body></rml>]])
+  /* G395 r3 (phone11 landscape: Interact, Jump and Fire lay over Accept): sideways with the touch controls (engine class
+     khy-touch), the panel stands left of the button column and higher. KHY_OPTION_LOOK_PANEL=old: at the right (before). */
+  .khy-landscape.khy-touch.clear #panel { right: 46vh; top: 3%; }
+</style></head><body id="lookbody"><div id="panel"></div></body></rml>]])
+if khy.option("look_panel") ~= "old" then ui.class(doc, "lookbody", "clear", true) end
 
 local open, row, done, back = false, 1, nil, nil
 local pick = { body = 1, main = L.main, second = L.second }

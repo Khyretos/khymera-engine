@@ -5,7 +5,7 @@
 -- KHY_OPTION_KD_MINIMAP=0: no map (before).
 if khy.option("kd_minimap") == "0" then return end
 local B = shared.balance
-B.minimap = B.minimap or { size = 190, range = 120, right = 22, top = 46 } -- top: % of the screen's height
+B.minimap = B.minimap or { size = 190, range = 120, right = 22, top = 46, signBand = 0.25 } -- top: % of the screen's height; signBand: share of its width
 local M = B.minimap
 local SIZE = math.floor((M.size or 190) / 2) * 2
 local R = SIZE // 2
@@ -35,7 +35,18 @@ local function atHome()
   return h ~= nil and h ~= "done"
 end
 local hudOn = not shared.hudShown or shared.hudShown()
-local function showMap() ui.show(doc, hudOn and not atHome()) end
+-- G395 r3 (phone11 landscape yard: "Open the welcome box" ran under the map, "...bo" cut): while the map shows, world
+-- signs keep out of its column, a band of M.signBand of the screen's width at the right edge (engine sign.clearSides);
+-- hidden, the band is B.signSides' again. KHY_OPTION_MINIMAP_SIGN_BAND=off: signs may run under the map (before).
+local BAND = khy.option("minimap_sign_band") ~= "off" and sign and sign.clearSides and (M.signBand or 0.25) or nil
+local function showMap()
+  local on = hudOn and not atHome()
+  ui.show(doc, on)
+  if BAND then
+    local base = B.signSides and B.signSides[2] or 0
+    sign.clearSides(nil, on and math.max(base, BAND) or base)
+  end
+end
 showMap()
 hook.Add("HudShown", "kd.minimap", function(on) hudOn = on showMap() end)
 hook.Add("HomeStep", "kd.minimap", showMap)

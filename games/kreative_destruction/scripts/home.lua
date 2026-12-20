@@ -38,6 +38,10 @@ local doc = ui.open([[
           font-effect: outline(2dp #1c1424); }
   #hint { position: absolute; left: 20%; width: 60%; bottom: 9%; text-align: center; font-size: 18dp; color: #ffd84a;
           font-effect: outline(2dp #1c1424); }
+  /* G395 r3 (phone11 portrait: "at the wardrobe" lay over Interact): upright with the touch controls (engine class
+     khy-touch), the line and its hint stand above the buttons. KHY_OPTION_HOME_LINE=old: down among them (before). */
+  .khy-portrait.khy-touch.clear #line { bottom: 36%; }
+  .khy-portrait.khy-touch.clear #hint { bottom: 32%; }
   /* the mission on a sticky note, pencil hand (Kees 15 Dec 21:44: the paper style everywhere). G395 (phone ad20ba057: it
      lay top left under the money note, and a finger on it was the touch controls' look): top right where the work order
      goes, 24dp from the edge; upright under the money note (and lower while that sits under the frame-rate readout);
@@ -69,6 +73,7 @@ local function mission(text)
 end
 -- G395: the sticky is a HUD note (tap: to the front; its ring: tucked away) top right, clear of the touch controls;
 -- KHY_OPTION_MISSION_NOTE=old: top left and not tappable, as before
+if khy.option("home_line") ~= "old" then ui.class(doc, "homebody", "clear", true) end
 if khy.option("mission_note") == "old" then
   ui.class(doc, "homebody", "oldnote", true)
 else
