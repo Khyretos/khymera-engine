@@ -9,6 +9,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
 
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -492,6 +493,21 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     if (ec) {
         if (error) *error = file.string() + ": " + ec.message();
         return false;
+    }
+    return true;
+}
+
+bool matchesEveryWord(const std::string& text, const std::string& words) {
+    auto lower = [](std::string s) {
+        for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+        return s;
+    };
+    const std::string hay = lower(text), all = lower(words);
+    size_t at = 0;
+    while (at < all.size()) {
+        const size_t end = std::min(all.find(' ', at), all.size());
+        if (end > at && hay.find(all.substr(at, end - at)) == std::string::npos) return false;
+        at = end + 1;
     }
     return true;
 }

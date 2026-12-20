@@ -3652,8 +3652,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             }
         }
         if (openIt) {
-            openView(Workspace::Assets);
-            frameSelection();
+            viewAssetOf(item->id);
         }
         if (rowMenu) gui::openPopup("node");
         if (gui::beginPopupContextItem("node") || gui::beginPopup("node")) {

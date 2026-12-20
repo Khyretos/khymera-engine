@@ -1475,6 +1475,9 @@ public:
     // part under `ray` (or its first) picked with its handles, the Inspector's Physics section opened and pointed at. A model
     // with none says how to make it solid. Double-click a model with colliders shown, or right-click > Edit colliders.
     bool editColliders(uint32_t instance, const Ray* ray = nullptr);
+    // The collider part (a Body shape of its interactions) of `instance` nearest along `ray`, "" when it misses them all; `first`
+    // gets its first part's name ("" when it has none).
+    std::string colliderPartAt(uint32_t instance, const Ray& ray, std::string* first = nullptr);
     glm::vec2 m_sceneMenuAt{ 0.0f }; // where the scene view's right-click menu was asked for, in screen pixels
     // One piece of a breakable house (G943, EditorPiecesUi.cpp): a double-click on a picked breakable (or right-click >
     // Select this piece) picks the piece under the mouse; the handles move only it, Del deletes only it, Hide hides only
@@ -2128,6 +2131,9 @@ private:
     // A model's row as the Scene tree shows it ("crate.fbx #12"), and picking it.
     Item modelItem(uint32_t instance) const;
     void pickModelItem(uint32_t instance);
+    // The Assets view on a placed model's own asset (double-click, right-click > View asset, a tree row's double-click): its
+    // file becomes the Asset studio's pick, never the one last clicked in the browser (G922 on f6489df32).
+    void viewAssetOf(uint32_t instance);
     // Undo's way back to an earlier pick: none when there was none or that model is gone.
     void restorePick(bool had, const Item& item);
     void pickAgain(const Item& item); // an undo or redo of a value: picks what it changed (a model that is gone: the pick stays)

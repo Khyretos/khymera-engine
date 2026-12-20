@@ -254,6 +254,27 @@ void EditorModule::pickModelItem(uint32_t instance) {
     m_hasSelection = true;
 }
 
+void EditorModule::viewAssetOf(uint32_t instance) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const std::string path = models ? models->modelPath(models->instanceModel(instance)) : std::string();
+    if (!path.empty()) {
+        m_assetPicked.clear();
+        m_assetPickedPath = std::filesystem::path(path).lexically_normal().generic_string();
+        m_assetPickedPack.clear();
+        // Its row in the game's and packs' catalog, when it has one: the studio then names its pack and offers Place.
+        if (const AssetCatalog* cat = scripts ? scripts->catalogIfReady() : nullptr)
+            for (const CatalogAsset& a : cat->assets)
+                if (std::filesystem::path(a.path).lexically_normal().generic_string() == m_assetPickedPath) {
+                    m_assetPicked = qualified(a);
+                    m_assetPickedPack = a.pack;
+                    break;
+                }
+    }
+    openView(Workspace::Assets);
+    frameSelection();
+}
+
 void EditorModule::restorePick(bool had, const Item& item) {
     // A model that is gone meanwhile (deleted, its script ran again) is not picked: nothing is better than a stale id.
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
@@ -934,7 +955,7 @@ void EditorModule::assetsView() {
                           "every kind (sounds, scripts, pictures) are in the Project panel.");
     gui::setNextItemWidth(-1.0f);
     gui::inputTextWithHint("##assetFilter", "Filter models (name, pack, kind)", m_assetFilter, sizeof m_assetFilter);
-    ui::explain("Filter models", "Show only the models whose name, pack or kind has this text in it (any case).");
+    ui::explain("Filter models", "Show only the models whose name, pack or kind has every word typed in it, in any order (any case): \"road 01\" finds SM_Env_Road_01.");
     // The rows passing the filter, worked out again only when it changes.
     const std::string filter = lowerCase(m_assetFilter);
     // Worked out again when the filter, the catalog or the number of models in the scene changes (the "In this game" rows).
@@ -955,7 +976,7 @@ void EditorModule::assetsView() {
                 bool headed = false;
                 for (size_t i = 0; i < cat.assets.size(); ++i) {
                     const CatalogAsset& a = cat.assets[i];
-                    if (lowerCase(a.name + " " + a.pack + " " + a.category).find(filter) == std::string::npos) continue;
+                    if (!matchesEveryWord(a.name + " " + a.pack + " " + a.category, filter)) continue; // each word, any order
                     if (!used.count(std::filesystem::path(a.path).lexically_normal().generic_string())) continue;
                     if (!headed) m_assetRows.push_back(kUsedHeading);
                     headed = true;
@@ -965,7 +986,7 @@ void EditorModule::assetsView() {
         const std::string* lastPack = nullptr;
         for (size_t i = 0; i < cat.assets.size(); ++i) {
             const CatalogAsset& a = cat.assets[i];
-            if (!filter.empty() && lowerCase(a.name + " " + a.pack + " " + a.category).find(filter) == std::string::npos) continue;
+            if (!matchesEveryWord(a.name + " " + a.pack + " " + a.category, filter)) continue;
             // A pack's name gets a row of its own above its models (-1 - index): on the
             // model's row it ran into the model's name (158-4 PC picture).
             if (!lastPack || *lastPack != a.pack) m_assetRows.push_back(-1 - int(i));

@@ -160,7 +160,7 @@
 { "Yes", "This is what you meant: it goes on from here.", "Assistant", "view.assistant" },
 { "Name", "", "Behaviour", "view.behaviour" },
 { "Assets", "The game's building blocks. Prefabs are models with their parts (collider, sound, script); surfaces are textures you drop on a model; models come from the game's assets/models folder and the packs gam", "Builder", "" },
-{ "Filter models", "Show only the models whose name, pack or kind has this text in it (any case).", "Builder", "" },
+{ "Filter models", "Show only the models whose name, pack or kind has every word typed in it, in any order (any case): \"road 01\" finds SM_Env_Road_01.", "Builder", "" },
 { "List", "List", "Builder", "" },
 { "Models", "The game's models/ folder and the installed asset packs, a pack's name over its models.", "Builder", "" },
 { "Pictures", "Pictures", "Builder", "" },

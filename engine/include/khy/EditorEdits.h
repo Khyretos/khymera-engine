@@ -225,6 +225,11 @@ struct EditorOverrides {
 // it holds, "1 model, 2 lights"; "empty" when it holds nothing.
 std::string groupContentsText(size_t models, size_t lights);
 
+// A filter box's words against a row's text (any case): every word typed (split at spaces) is somewhere in it, in any order,
+// so "road 01" finds SM_Env_Road_01 and "env road" finds it too (G922 on f6489df32: two words matched nothing). An empty
+// filter lets every row through.
+bool matchesEveryWord(const std::string& text, const std::string& words);
+
 // A placement matrix (translate * turn by yaw, pitch, roll * scale) taken apart.
 PlacedOverride decomposePlacement(const glm::mat4& m);
 glm::mat4 composePlacement(const PlacedOverride& p);

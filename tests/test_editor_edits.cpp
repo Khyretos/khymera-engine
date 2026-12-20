@@ -659,3 +659,14 @@ TEST(EditorUi, ATabsTooltipIconNeverTakesTheWindowsId) {
     EXPECT_EQ(khy::ui::titleIcon(""), "");
     EXPECT_EQ(khy::ui::titleIcon(nullptr), "");
 }
+
+// G922 (shadow desktop on f6489df32): "road 01" and "env road" found 0 of 2995 models, "road" found 30.
+TEST(EditorEdits, AFilterFindsEveryWordInAnyOrder) {
+    const std::string row = "SM_Env_Road_01 POLYGON_Town Roads";
+    EXPECT_TRUE(khy::matchesEveryWord(row, "road 01"));
+    EXPECT_TRUE(khy::matchesEveryWord(row, "env road"));
+    EXPECT_TRUE(khy::matchesEveryWord(row, "ROAD  town ")); // any case, extra spaces
+    EXPECT_FALSE(khy::matchesEveryWord(row, "road 02"));
+    EXPECT_TRUE(khy::matchesEveryWord(row, ""));
+    EXPECT_TRUE(khy::matchesEveryWord(row, "   "));
+}

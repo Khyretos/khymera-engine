@@ -2071,6 +2071,23 @@ void EditorModule::sceneOverlay() {
             m_hasSelection = had;
         }
     }
+    // While a model's colliders are being edited with the colliders shown, a click on one of its parts picks that part, even
+    // with another model under it (G922 on f6489df32: a part moved 2.5 m aside picked the next bush, which stood there).
+    if (m_click && !overHandle && m_prefs.showColliders && m_hasSelection && m_selected.kind == Kind::Model && !m_interShape.empty() &&
+        m_interShapeOf == m_selected.id) {
+        glm::mat4 cview, cproj;
+        if (viewMatrices(cview, cproj)) {
+            const glm::vec2 local((m_click->x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (m_click->y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
+            if (const std::string part = colliderPartAt(m_selected.id, screenToRay(local, glm::vec2(1.0f), cview, cproj)); !part.empty()) {
+                if (part != m_interShape) {
+                    pickInteractShape(part);
+                    m_status = "Editing the colliders of " + m_selected.label + ": " + part + " picked.";
+                    m_statusUntil = float(gui::time()) + 6.0f;
+                }
+                m_click.reset();
+            }
+        }
+    }
     // A click that wasn't on a handle picks.
     if (m_click) {
         const bool also = gui::keyCtrl() || gui::keyShift();
@@ -2113,8 +2130,7 @@ void EditorModule::sceneOverlay() {
                     const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
                     editColliders(m_selected.id, &ray);
                 } else {
-                    openView(Workspace::Assets);
-                    frameSelection();
+                    viewAssetOf(m_selected.id);
                 }
                 m_lastClickAt = -1.0;
             } else {
@@ -2191,8 +2207,7 @@ void EditorModule::sceneOverlay() {
         if (m_selected.kind == Kind::Model &&
             ui::menuItem(tb::Package, "View asset", "double-click", false,
                          "Opens the Assets view on it: its own axes as arrows, which way it points, where a hand holds it, its file and definition.")) {
-            openView(Workspace::Assets);
-            frameSelection();
+            viewAssetOf(m_selected.id);
         }
         if (m_selected.kind == Kind::Model &&
             ui::menuItem(tb::Movie, "Animation Studio", "", false,

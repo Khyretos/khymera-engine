@@ -240,6 +240,32 @@ int blockIndexOf(const std::string& name) {
 }
 } // namespace
 
+std::string EditorModule::colliderPartAt(uint32_t instance, const Ray& ray, std::string* first) {
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (first) first->clear();
+    const interact::Entry* e = scripts && models ? scripts->interactionsOf(instance) : nullptr;
+    if (!e) return {};
+    const glm::mat4 at = models->transform(instance);
+    std::string hit;
+    float nearest = FLT_MAX;
+    for (const interact::Shape& sh : e->shapes) {
+        if (sh.kind != interact::ShapeKind::Body) continue;
+        if (first && first->empty()) *first = sh.name;
+        // The click's ray in the part's own space (its box is -half..half there), the hit back in the world for its distance.
+        const glm::mat4 world = interact::shapeWorld(at, sh), toLocal = glm::inverse(world);
+        const Ray local{ glm::vec3(toLocal * glm::vec4(ray.origin, 1.0f)), glm::vec3(toLocal * glm::vec4(ray.direction, 0.0f)) };
+        const float t = rayAabb(local, -sh.halfSize, sh.halfSize);
+        if (t < 0.0f) continue;
+        const float d = glm::distance(ray.origin, glm::vec3(world * glm::vec4(local.at(t), 1.0f)));
+        if (d < nearest) {
+            nearest = d;
+            hit = sh.name;
+        }
+    }
+    return hit;
+}
+
 bool EditorModule::editColliders(uint32_t instance, const Ray* ray) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
@@ -248,26 +274,9 @@ bool EditorModule::editColliders(uint32_t instance, const Ray* ray) {
     m_alsoPicked.clear();
     m_showInspector = true;
     ui::reveal("Physics"); // the section opens, scrolls into view and is outlined
-    const interact::Entry* e = scripts->interactionsOf(instance);
-    const glm::mat4 at = models->transform(instance);
-    std::string first, hit;
-    float nearest = FLT_MAX;
-    if (e)
-        for (const interact::Shape& sh : e->shapes) {
-            if (sh.kind != interact::ShapeKind::Body) continue;
-            if (first.empty()) first = sh.name;
-            if (!ray) continue;
-            // The click's ray in the part's own space (its box is -half..half there), the hit back in the world for its distance.
-            const glm::mat4 world = interact::shapeWorld(at, sh), toLocal = glm::inverse(world);
-            const Ray local{ glm::vec3(toLocal * glm::vec4(ray->origin, 1.0f)), glm::vec3(toLocal * glm::vec4(ray->direction, 0.0f)) };
-            const float t = rayAabb(local, -sh.halfSize, sh.halfSize);
-            if (t < 0.0f) continue;
-            const float d = glm::distance(ray->origin, glm::vec3(world * glm::vec4(local.at(t), 1.0f)));
-            if (d < nearest) {
-                nearest = d;
-                hit = sh.name;
-            }
-        }
+    std::string first;
+    const Ray none{ glm::vec3(0.0f), glm::vec3(0.0f, 1.0f, 0.0f) }; // no click: only its first part's name is asked for
+    const std::string hit = colliderPartAt(instance, ray ? *ray : none, &first);
     if (first.empty()) {
         m_interShape.clear();
         m_status = m_selected.label + " is not solid yet: Inspector > Physics > Make it solid (Box, Convex or Exact). Then double-click it again "
@@ -275,7 +284,7 @@ bool EditorModule::editColliders(uint32_t instance, const Ray* ray) {
         m_statusUntil = float(gui::time()) + 10.0f;
         return false;
     }
-    const std::string part = hit.empty() ? first : hit;
+    const std::string part = ray && !hit.empty() ? hit : first;
     pickInteractShape(part);
     m_status = "Editing the colliders of " + m_selected.label + ": " + part +
                " picked. Drag its handles (W moves, E turns, R sizes); Inspector > Physics has its shape and numbers, + Box adds a part. "
