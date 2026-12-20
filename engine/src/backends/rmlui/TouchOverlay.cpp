@@ -267,7 +267,19 @@ void TouchOverlay::update(float originX, float originY) {
             const Rml::Vector2f box = label ? label->GetBox().GetSize() : Rml::Vector2f(0.0f, 0.0f);
             char size[48];
             std::snprintf(size, sizeof size, " %.0fx%.0f px%s", static_cast<double>(box.x), static_cast<double>(box.y), t.shows(c) ? "" : " (off)");
-            words += " " + c.action + " '" + m_builtLabels[i] + "' holds '" + (label ? std::string(label->GetInnerRML()) : std::string("-")) + "'" + size + ";";
+            words += " " + c.action + " '" + m_builtLabels[i] + "' holds '" + (label ? std::string(label->GetInnerRML()) : std::string("-")) + "'" + size;
+            // where its word's box ends against the context's height: past it, RmlUi 6.3's Render() culled the text
+            // (UiModule::renderOverlay now renders to the window's corner); the log says it, not a theory
+            if (label && m_context) {
+                const float top = label->GetAbsoluteOffset(Rml::BoxArea::Border).y, bottom = top + box.y;
+                const int ctxH = m_context->GetDimensions().y;
+                char where[96];
+                std::snprintf(where, sizeof where, ", word y %.0f..%.0f of the context's %d%s", static_cast<double>(top),
+                              static_cast<double>(bottom), ctxH,
+                              top >= static_cast<float>(ctxH) ? " (all UNDER it: Render() culled it)" : bottom > static_cast<float>(ctxH) ? " (partly under it)" : "");
+                words += where;
+            }
+            words += ";";
         }
         log::get("Input")->info("touch buttons' words:{}", words);
     }

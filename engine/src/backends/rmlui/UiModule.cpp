@@ -1181,7 +1181,14 @@ void UiModule::renderOverlay(const RenderContext& ctx) {
     m_drawnInMain = true; // the extra windows draw it after this (drawOverWindows)
     m_renderInterface->beginFrame(*ctx.list, glm::vec2(m_frameSize.x, m_frameSize.y), glm::vec2(m_origin.x, m_origin.y));
     const auto renderStart = std::chrono::steady_clock::now();
-    m_state->context->Render();
+    // G798 (CB phone: the Drop and Slap touch buttons drew their rings but never their words, 4 rounds): RmlUi 6.3 skips
+    // a text line that is outside the viewport (ElementText::OnRender's visibility test), and Render()'s viewport is the
+    // context's size, which ends at the safe area. The lowest touch buttons reach under it (a ring is drawn, a word in
+    // it is culled). Rendered to the window's bottom right corner instead, as drawOverWindows does for extra windows.
+    const Rml::Vector2i laidOut = m_state->context->GetDimensions();
+    const Rml::Vector2i toCorner(std::max(laidOut.x, static_cast<int>(std::ceil(m_frameSize.x - m_origin.x))),
+                                 std::max(laidOut.y, static_cast<int>(std::ceil(m_frameSize.y - m_origin.y))));
+    m_state->context->RenderInViewport(toCorner);
     if (alloc::tracking()) m_msRender += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - renderStart).count();
     m_renderInterface->endFrame();
     // A backdrop-filter over the 3D scene reads the frame's own image, which
