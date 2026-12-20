@@ -9,6 +9,9 @@
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 shared.cb = shared.cb or {}
+-- G698 log: this file's documents ask for Black Ops One, and Versus loaded it only on its first update (after the scripts built
+-- their documents: 'not loaded', Noto Sans). Load the face here first; UiModule::loadFont skips a face it has.
+if ui and ui.font then pcall(ui.font, "fonts/BlackOpsOne-Regular.ttf") end
 local K = tune.table("scoreboard", {
   BASE_M = 22,   -- m round a base's house a blast counts as on that base
   CREDIT_S = 6,  -- s after a blast on a base its new damage still goes to that blaster

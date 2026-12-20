@@ -3,6 +3,7 @@
 #include "khy/Text.h"
 #include "RmlAccess.h"
 #include <unordered_map>
+#include <filesystem>
 #include "khy/Parse.h"
 #include "khy/InputKeys.h"
 #include "khy/ui/Page.h"
@@ -972,9 +973,14 @@ void UiModule::onSettingsChanged(const EngineSettings& settings) {
 }
 
 bool UiModule::loadFont(const std::string& path) {
-    if (!m_loadedFonts.insert(path).second) return true; // loaded already
+    // G698: the same face asked for by two spellings (Versus's game-folder path, a script's ui.font) is one face:
+    // keyed by its full path, so the second ask does not load it again.
+    std::error_code ec;
+    std::string key = std::filesystem::weakly_canonical(std::filesystem::path(path), ec).string();
+    if (ec || key.empty()) key = path;
+    if (!m_loadedFonts.insert(key).second) return true; // loaded already
     if (Rml::LoadFontFace(path)) return true;
-    m_loadedFonts.erase(path);
+    m_loadedFonts.erase(key);
     log::get(name())->warn("font '{}' not loaded: text asking for it uses Noto Sans", path);
     return false;
 }

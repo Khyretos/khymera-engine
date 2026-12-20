@@ -6,6 +6,9 @@
 -- bubble on that card (the emote wheel will call it).
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match
 
+-- G698 log: this file's documents ask for Black Ops One, and Versus loaded it only on its first update (after the scripts built
+-- their documents: 'not loaded', Noto Sans). Load the face here first; UiModule::loadFont skips a face it has.
+if ui and ui.font then pcall(ui.font, "fonts/BlackOpsOne-Regular.ttf") end
 local LEFT = tune.number("allyHud.left2", 28, 0, 1200, "Buddy cards: distance from left edge (dp)", "Where the buddy cards start: in line with the crate counter (Kees 9 Dec: above the crate icon, left to right).")
 local BOTTOM = tune.number("allyHud.bottom2", 150, 0, 900, "Buddy cards: distance from bottom (dp)", "Height of the buddy cards' bottom edge: just over health and crates.")
 -- The portrait: a cowboy shot (head to the thighs) cut from the buddy's picture (Kees 9 Dec: "the torso, like a cowboy

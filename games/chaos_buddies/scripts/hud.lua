@@ -19,6 +19,9 @@
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
 shared.cb = shared.cb or {}
+-- G698 log: this file's documents ask for Black Ops One, and Versus loaded it only on its first update (after the scripts built
+-- their documents: 'not loaded', Noto Sans). Load the face here first; UiModule::loadFont skips a face it has.
+if ui and ui.font then pcall(ui.font, "fonts/BlackOpsOne-Regular.ttf") end
 local match = assert(shared.cb.file("match"))
 local WIN = (shared.cb and shared.cb.setup and shared.cb.setup.win_pct) or match.win_demolish_pct or 90
 hook.Add("CbSetupLive", "cb.hud.win", function(s) WIN = s.win_pct or WIN end)

@@ -14,6 +14,9 @@
 -- push m/s, person damage, who), so bodies and crates get thrown.
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
+-- G698 log: this file's documents ask for Black Ops One, and Versus loaded it only on its first update (after the scripts built
+-- their documents: 'not loaded', Noto Sans). Load the face here first; UiModule::loadFont skips a face it has.
+if ui and ui.font then pcall(ui.font, "fonts/BlackOpsOne-Regular.ttf") end
 local items = assert(shared.cb.file("items"))
 shared.cb = shared.cb or {}
 local bases = shared.cb.bases

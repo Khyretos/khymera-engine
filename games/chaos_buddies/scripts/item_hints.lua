@@ -4,6 +4,9 @@
 -- phone 7 Dec: the PC words "Left mouse / Q" ran off a portrait screen over the buttons).
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
 
+-- G698 log: this file's documents ask for Black Ops One, and Versus loaded it only on its first update (after the scripts built
+-- their documents: 'not loaded', Noto Sans). Load the face here first; UiModule::loadFont skips a face it has.
+if ui and ui.font then pcall(ui.font, "fonts/BlackOpsOne-Regular.ttf") end
 local HOW = {
   sledgehammer  = "{fire} swing   hold {fire} charge a slam (let go in the white: 2.5x)",
   pistol        = "hold {aim} aim   {fire} shoot",

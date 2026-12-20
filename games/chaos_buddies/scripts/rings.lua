@@ -15,6 +15,9 @@
 if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match
 
 shared.cb = shared.cb or {}
+-- G698 log: this file's documents ask for Black Ops One, and Versus loaded it only on its first update (after the scripts built
+-- their documents: 'not loaded', Noto Sans). Load the face here first; UiModule::loadFont skips a face it has.
+if ui and ui.font then pcall(ui.font, "fonts/BlackOpsOne-Regular.ttf") end
 local K = tune.table("rings", {
   RADIUS = 130,     -- dp from the ring's middle to its entries
   PICK = 0.55,      -- how far the right stick is pushed to pick an entry
