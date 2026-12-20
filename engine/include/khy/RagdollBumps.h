@@ -9,7 +9,8 @@
 //
 // A part of the moving body touches the other one (a part's box, or, for a body that is only animated now, a standing
 // capsule from its feet up) while it moves toward it faster than `minSpeed`: the push the other body gets is that
-// closing speed x `share` (the two weigh about the same, and the mover keeps going) along the way the part moves.
+// closing speed x `share` (the two weigh about the same) along the way the part moves; the mover loses as much on every
+// part (ScriptRagdoll::bumpBodies, 176 round 2), so the two go on together instead of one sinking into the other.
 #include <glm/glm.hpp>
 
 #include <optional>

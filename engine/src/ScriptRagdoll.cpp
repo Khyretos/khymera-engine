@@ -560,6 +560,10 @@ void ScriptRagdoll::bumpBodies(float dt, ModelModule& models, IRagdollPhysics& p
             int part = -1;
             const HitReaction r = hitBody(struck, bump->point, bump->push, 0.0f, false, &moverAt, glm::vec3(0.0f), -1.0f, models, physics, &part);
             struck.bumpWait = 0.35f; // one bump a blow, not one a frame while they touch
+            // 176 round 2 (Windows fe29952fc: the falling body's head sank into the other's back for about 2 frames): what the
+            // struck body gets, the mover loses (the two weigh about the same), on every part, so it stops closing in
+            // instead of passing through a body that is only a capsule to the check.
+            for (size_t i = 0; i < mover.partsNow.size(); ++i) physics.pushRagdollBody(mover.handle, static_cast<int>(i), -bump->push);
             if (r == HitReaction::None) continue;
             const std::string partName = part >= 0 && size_t(part) < struck.powered.desc().bodies.size() ? struck.powered.desc().bodies[size_t(part)].name : std::string();
             if (std::getenv("KHY_RAGDOLL_BUMPS"))
