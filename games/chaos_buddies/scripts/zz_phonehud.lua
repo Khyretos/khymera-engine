@@ -5,7 +5,7 @@
 --   ring [9-10], all closed again [11.5-12]. "zz_phonehud:" lines name each tap and what rings.lua says is open.
 --   The clock starts once your team has a buddy (run with KHY_OPTION_TEAM_SIZE=3; BUILD a06b61f67: with none the
 --   buddy ring has nothing to show and stays shut, "rings: no buddies or drone to order"), at most 15 s in; a plain
---   banner (shared.cb.announce: the megaphone picture over its title) shows at [1-3] of that clock.
+--   banner (shared.cb.announce: the megaphone picture beside its title) shows at [1-3] of that clock.
 --   G800 (Drop): the Drop button (cb_drop, items.lua) drops the ITEM in your hand; with a crate in your arms it does
 --   nothing (phone 97edafbf0 skipped: a crate was the wrong test). At [1] a sledgehammer goes in your hand; tap Drop
 --   (a phone: adb shell input tap on the button) and "zz_phonehud: sledgehammer dropped at .. s" says when.
@@ -33,7 +33,7 @@ hook.Add("Think", "zz.phonehud", function()
   local t = khy.time() - t0
   if step == 0 then
     say("input style %s, phone layout %s", tostring(input.style and input.style()), tostring(cb.phoneMap and cb.phoneMap() ~= nil))
-    if cb.announce then cb.announce("BUDDIES READY", "a plain banner: the megaphone over its title"); say("banner shown") end
+    if cb.announce then cb.announce("BUDDIES READY", "a plain banner: the megaphone beside its title"); say("banner shown") end
     if cb.equip then
       cb.equip(me, "sledgehammer")
       say("a sledgehammer in your hand: tap Drop")

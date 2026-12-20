@@ -1,7 +1,7 @@
 -- announce.lua: a big banner across the top for everyone (2026-11-30). The first use: a legendary crate
 -- dropping (crates.lua, data/crates.json tiers "announce").
 --   shared.cb.announce(title, line, colour, icon)   colour: a Vec (0..2 per channel, as the crate tints); icon: a model
---   (a POLYGON Icons model name), drawn as a picture over the title (G801, Kees 14 Dec: POLYGON Icons for the
+--   (a POLYGON Icons model name), drawn as a picture beside the title (on its line, G801 r2) (G801, Kees 14 Dec: POLYGON Icons for the
 --   notifications); left out, announce.ICON
 -- It pops in, stays SHOW seconds, fades out over FADE; a new one replaces the old. A chime plays with it
 -- (the engine's own synthesized metal ring: the game has no fanfare sound yet).
@@ -26,9 +26,12 @@ local banner = ui.open([[
      rule under the title that grows out from the middle */
   #box { display: none; position: absolute; top: 210dp; left: 50%; margin-left: -330dp; width: 660dp; padding: 6dp 20dp 8dp 20dp;
          text-align: center; }
-  #aico { display: none; margin: 0 auto 2dp auto; width: ]] .. math.floor(K.ICON_DP) .. [[dp; height: ]] .. math.floor(K.ICON_DP) .. [[dp; }
+  /* G801 r2 (PC 720x1600 on c53eef97d: the megaphone over the title sat ~40 px up, on the item hint line): the picture
+     goes beside the title, on its line, so the banner is no taller than a title alone and starts where it did */
+  #trow { display: block; text-align: center; }
+  #aico { display: none; vertical-align: middle; margin-right: 10dp; width: ]] .. math.floor(K.ICON_DP) .. [[dp; height: ]] .. math.floor(K.ICON_DP) .. [[dp; }
   #aico img { width: ]] .. math.floor(K.ICON_DP) .. [[dp; height: ]] .. math.floor(K.ICON_DP) .. [[dp; }
-  #title { font-size: 48dp; font-weight: bold; color: #ffc640; font-effect: outline(5dp #1c1424); }
+  #title { display: inline-block; vertical-align: middle; font-size: 48dp; font-weight: bold; color: #ffc640; font-effect: outline(5dp #1c1424); }
   #rule { margin: 2dp auto 0 auto; width: 60%; height: 4dp; background-color: #ffc640; border-radius: 2dp; }
   #line { font-size: 22dp; font-weight: bold; color: #f2eee6; margin-top: 6dp; font-effect: outline(3dp #1c1424); }
   /* the gold crate (announceCrate): the crate drops in over turning rays, the title pops under it */
@@ -48,11 +51,13 @@ local banner = ui.open([[
      the KA-BOOM burst (hud.lua BURST_Y_UPRIGHT, to 270dp): at 12% it hid the burst (n134 phone film) */
   @media (orientation: portrait) {
     #box { top: 290dp; left: 3%; width: 94%; margin-left: 0; padding: 8dp 10dp 10dp 10dp; box-sizing: border-box; }
-    #title { white-space: normal; font-size: 32dp; font-effect: outline(3dp #1c1424); } /* 44dp: the box reached the player's head */
+    #title { white-space: normal; max-width: 80%; font-size: 32dp; font-effect: outline(3dp #1c1424); }
+    #aico { width: 40dp; height: 40dp; margin-right: 6dp; } /* the upright title's height: the row grows no taller */
+    #aico img { width: 40dp; height: 40dp; } /* 44dp: the box reached the player's head */
     #gold { top: 250dp; transform: scale(0.7); }
   }
 </style></head>
-<body><div id="box"><div id="aico"></div><div id="title"></div><div id="rule"></div><div id="line"></div></div>
+<body><div id="box"><div id="trow"><div id="aico"></div><div id="title"></div></div><div id="rule"></div><div id="line"></div></div>
 <div id="gold"><div id="rays"><div class="ray" style="transform: rotate(0deg);"></div><div class="ray" style="transform: rotate(30deg);"></div><div class="ray" style="transform: rotate(60deg);"></div><div class="ray" style="transform: rotate(90deg);"></div><div class="ray" style="transform: rotate(120deg);"></div><div class="ray" style="transform: rotate(150deg);"></div><div class="ray" style="transform: rotate(180deg);"></div><div class="ray" style="transform: rotate(210deg);"></div><div class="ray" style="transform: rotate(240deg);"></div><div class="ray" style="transform: rotate(270deg);"></div><div class="ray" style="transform: rotate(300deg);"></div><div class="ray" style="transform: rotate(330deg);"></div></div><div id="gcrate"></div><div id="gtitle"></div><div id="gline"></div></div></body>
 </rml>]])
 
@@ -73,7 +78,7 @@ local function putIcon()
   if iconWant and iconWant ~= "" and not pic then return end
   iconShown = iconWant
   ui.rml(banner, "aico", pic and string.format('<img src="%s"/>', pic) or "")
-  ui.property(banner, "aico", "display", pic and "block" or "none")
+  ui.property(banner, "aico", "display", pic and "inline-block" or "none")
 end
 local function show(title, line, colour, icon)
   colour = colour or Vec(1, 0.8, 0.2)
