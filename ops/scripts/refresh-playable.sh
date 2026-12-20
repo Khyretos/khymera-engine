@@ -125,6 +125,11 @@ for d in data levels textures assets; do
 done || true
 art "$base/play-games/goblin_horde" goblin_horde
 folder "$base/play-games/destruction_demo" "$bin/demos/destruction_demo" destruction_demo
+# Rows 23/24: the destruction demo's pack art too, as Chaos Buddies and Goblin Horde get theirs (G743). Its
+# folder was an export (runtime/isolated: it reads runtime/assets/synty, not the checkout's packs) and only the program and
+# scripts were refreshed, so models it named after that export never came: 9 of its 14 POLYGON_Construction files, without
+# the crane's heavy ball (SK_Veh_Crane_01_WreckingBall_02) and the excavator (SK_Veh_Excavator_02). KHY_OPTION_DEMO_ART=off: as before.
+[ "${KHY_OPTION_DEMO_ART:-}" = off ] || art "$base/play-games/destruction_demo" destruction_demo
 # Kees 15 Dec: the editor and launcher the desktop entry and ~/.local/bin/khy start ($repo/play, a link to $base/play-editor)
 # follow every install. It was a 9 Dec copy nothing refreshed, so both editors ran an old build and fixes looked lost. The
 # build's own khy script (tools/launcher/khy.sh) refuses to start a build that is not the newest head.
