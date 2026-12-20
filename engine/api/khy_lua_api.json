@@ -8487,7 +8487,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 332
+       "line": 335
       },
       {
        "path": "games/showcase/scripts/targets.lua",
@@ -8560,7 +8560,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 678
+       "line": 682
       }
      ]
     },
@@ -9961,7 +9961,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 700
+       "line": 704
       }
      ]
     },
@@ -21176,7 +21176,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 539
+       "line": 542
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
@@ -21667,7 +21667,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
-       "line": 49
+       "line": 63
       },
       {
        "path": "games/kreative_destruction/scripts/foreman.lua",
@@ -21858,7 +21858,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
-       "line": 43
+       "line": 57
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -30816,7 +30816,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 267
+       "line": 270
       }
      ]
     },
@@ -37695,7 +37695,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 339
+       "line": 342
       },
       {
        "path": "games/chaos_buddies/scripts/zz_parked.lua",
@@ -37984,7 +37984,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 709
+       "line": 713
       },
       {
        "path": "games/chaos_buddies/scripts/throw_arc.lua",
@@ -43453,7 +43453,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 296
+       "line": 299
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -43500,7 +43500,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 305
+       "line": 308
       },
       {
        "path": "games/chaos_buddies/scripts/rival.lua",
@@ -43658,7 +43658,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 296
+       "line": 299
       }
      ]
     }
@@ -48951,7 +48951,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
-       "line": 58
+       "line": 74
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -51978,7 +51978,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
-       "line": 758
+       "line": 762
       },
       {
        "path": "games/kreative_destruction/scripts/02_hud_notes.lua",
