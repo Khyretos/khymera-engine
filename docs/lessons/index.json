@@ -9765,7 +9765,7 @@
    ],
    "what": "With the rotate tool, dragging the X ring while it was seen edge-on (a straight red line) picked \"Floor (invisible wall 1)\" behind it, twice. At an angle the ring dragged fine.",
    "why": "Phone-thread G927 r2 step 3 on f6cf67b52, 20 Dec (SEEN).",
-   "how": "ImGuizmo's GetRotateType meets the ring's plane with the mouse ray and measures the point it gets. Edge-on, that point is far away or behind the gizmo, so no ring was hit, ImGuizmo did not say it was over a handle, and the click picked the body behind. The vendored ImGuizmo.cpp now has one marked change: a ring within about 12 degrees of edge-on is hit when the mouse is within 8 pixels of the ring as drawn (KHY_VENDORED.md).",
+   "how": "ImGuizmo's GetRotateType meets the ring's plane with the mouse ray and measures the point it gets. Edge-on, that point is far away or behind the gizmo, so no ring was hit, ImGuizmo did not say it was over a handle, and the click picked the body behind. The vendored ImGuizmo.cpp now has one marked change: a ring within about 12 degrees of edge-on is hit when the mouse is within 8 pixels of the ring as drawn (KHY_VENDORED.md). The drag too: edge-on, the point where the ray meets the plane does not move, so Rotation X stayed 0.00 (cdd03b682 check). A ring grabbed edge-on now turns by the mouse's travel along its line on screen, over its radius on screen (mRotationEdgeOn).",
    "purpose": "A handle you can see takes the click, whatever angle it is seen from.",
    "source": "EDITOR, proof-run finding 20 Dec",
    "proof": [
@@ -9773,7 +9773,7 @@
     "third_party/imguizmo/KHY_VENDORED.md"
    ],
    "path": "editor/a-ring-seen-edge-on-is-still-a-handle.md",
-   "words": 96
+   "words": 105
   },
   {
    "id": "editor/a-road-is-its-box-and-the-tiles-on-it",
@@ -22253,7 +22253,7 @@
    ],
    "what": "The G901 uitest said FAILED (the Move step field does not read 2.50) while its own picture showed 2.50 after one click on 2.5 m.",
    "why": "BUILD uitest run on c53eef97d, 20 Dec: the check looked for 2.50 in the items' text.",
-   "how": "The Move step field is a drag field with a hidden label (##Move step (m)); the editor's UI list reports a value only for combos, so no item ever reads 2.50. The Snapping toggle's tooltip is written from the same setting every frame (\"Handles move in steps: 2.50 m, ...\"), and the list carries whole tooltips: the check now reads it before and after the click.",
+   "how": "The Move step field is a drag field with a hidden label (##Move step (m)); the editor's UI list reports a value only for combos, so no item ever reads 2.50. The Snapping toggle's tooltip is written from the same setting every frame (\"Handles move in steps: 2.50 m, ...\"), and the list carries whole tooltips: the check now reads it before and after the click. Every icon button is listed with the label \"##icon\", not its own id, so the check finds the arrow and the toggle by their tooltips (\"Snapping steps.\", \"Snapping. \"; cdd03b682 run).",
    "purpose": "A uitest that fails says something is wrong in the editor, not in the test.",
    "source": "EDITOR, proof-failure fix 20 Dec",
    "proof": [
