@@ -2,7 +2,7 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (1058)
+## Copied here (1083)
 
 - `unity-store/Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack/Bear/Bear (Legacy)/Anims/Be_Attack Paws.anim` (390.2 KB)
 - `unity-store/Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack/Cougar/Anims/Coug_Run.anim` (2108.7 KB)
@@ -34,6 +34,11 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Coffee_Shop/MaterialList_PolygonCoffeeShop.txt` (1.9 KB)
 - `synty/POLYGON_Coffee_Shop/Textures/Polygon_Texture_01_A.png` (115.5 KB)
 - `synty/POLYGON_Coffee_Shop/FBX/SM_Prop_Table_01.fbx` (29.1 KB)
+- `synty/POLYGON_Heist/FBX/SM_Prop_Couch_01.fbx` (29.4 KB)
+- `synty/POLYGON_Heist/Textures/PolygonHeist_Texture_01_A.png` (94.9 KB)
+- `synty/POLYGON_Heist/MaterialList_PolygonHeist.txt` (106.5 KB)
+- `synty/POLYGON_Heist/Textures/Emissive_01.png` (34.6 KB)
+- `synty/POLYGON_Heist/Textures/PolygonHeist_Texture_01_A.png` (94.9 KB)
 - `synty/POLYGON_Office/FBX/SM_Prop_Cabinets_01.fbx` (30.6 KB)
 - `synty/POLYGON_Office/MaterialList_PolygonOffice.txt` (173.2 KB)
 - `synty/POLYGON_Office/Textures/PolygonOffice_Texture_01_A.png` (1017.1 KB)
@@ -53,17 +58,42 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/FBX/SM_Prop_BathroomSink_01.fbx` (26.0 KB)
 - `synty/POLYGON_Town/FBX/SM_Prop_Bed_Double_01.fbx` (37.8 KB)
 - `synty/POLYGON_Town/FBX/SM_Prop_Bed_Single_01.fbx` (37.6 KB)
+- `synty/POLYGON_Town/FBX/SM_Prop_DiningChair_01.fbx` (23.1 KB)
 - `synty/POLYGON_Town/FBX/SM_Prop_Oven_01.fbx` (36.5 KB)
+- `synty/POLYGON_Town/FBX/SM_Prop_ShopCounter_01.fbx` (91.9 KB)
+- `synty/POLYGON_Town/FBX/SM_Prop_ShopShelf_01.fbx` (73.0 KB)
 - `synty/POLYGON_Town/FBX/SM_Prop_Toilet_01.fbx` (38.2 KB)
 - `unity-store/Fighting Motions Vol1/Assets/FightingMotionsVolume1/Textures/plane.png` (17.5 KB)
 - `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Sprites/Props.png` (1.8 KB)
 - `unity-store/Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack/Rabbit/Anims/Rab_Run.anim` (1086.2 KB)
 - `unity-store/Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack/Raccoon/Anims/Raccoon Walk 1.FBX` (390.5 KB)
 - `unity-store/Animal Controller Malbers Character Controller/Assets/Malbers Animations/Common/Human Anims/Locomotion/Run.anim` (653.6 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_Biker.fbx` (277.5 KB)
+- `synty/POLYGON_City_Characters/Textures/Polygon_City_Characters_Texture_04_B.png` (112.2 KB)
+- `synty/POLYGON_City_Characters/MaterialList_POLYGONCityCharacters.txt` (51.2 KB)
+- `synty/POLYGON_City_Characters/Textures/Polygon_City_Characters_Texture_01_A.png` (114.6 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_FastFoodGuy.fbx` (270.2 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_FireFighter.fbx` (293.8 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_GamerGirl.fbx` (285.6 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_Gangster.fbx` (276.5 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_Grandma.fbx` (273.7 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_Grandpa.fbx` (275.6 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_HipsterGirl.fbx` (286.3 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_HipsterGuy.fbx` (298.9 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_Hobo.fbx` (285.9 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_Hotdog.fbx` (257.2 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_Jock.fbx` (263.0 KB)
 - `synty/POLYGON_City_SourceFiles/FBX/Characters/SK_Character_Male_Hoodie.fbx` (463.7 KB)
 - `synty/POLYGON_City_SourceFiles/Textures/PolygonCity_Texture_01_C.png` (106.0 KB)
 - `synty/POLYGON_City_SourceFiles/MaterialList_PolygonCity.txt` (124.8 KB)
 - `synty/POLYGON_City_SourceFiles/Textures/PolygonCity_Texture_01_A.png` (84.3 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_Paramedic.fbx` (262.3 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_PunkGirl.fbx` (281.8 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_PunkGuy.fbx` (286.2 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_Roadworker.fbx` (274.5 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_ShopKeeper.fbx` (282.8 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_SummerGirl.fbx` (280.9 KB)
+- `synty/POLYGON_City_Characters/FBX/Characters/SK_Character_Tourist.fbx` (276.9 KB)
 - `synty/POLYGON_Casino/FBX/Building/SM_Bld_Awning_01.fbx` (83.7 KB)
 - `synty/POLYGON_Casino/MaterialList_PolygonCasino.txt` (366.2 KB)
 - `synty/POLYGON_Farm/FBX/SM_Bld_Barn_01.fbx` (351.9 KB)
@@ -203,10 +233,6 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Town/FBX/SM_Prop_DiningChair_01.fbx` (23.1 KB)
 - `synty/POLYGON_Town/FBX/SM_Prop_DiningTable_01.fbx` (23.6 KB)
 - `synty/POLYGON_Heist/FBX/SM_Prop_Drawers_01.fbx` (24.9 KB)
-- `synty/POLYGON_Heist/Textures/PolygonHeist_Texture_01_A.png` (94.9 KB)
-- `synty/POLYGON_Heist/MaterialList_PolygonHeist.txt` (106.5 KB)
-- `synty/POLYGON_Heist/Textures/Emissive_01.png` (34.6 KB)
-- `synty/POLYGON_Heist/Textures/PolygonHeist_Texture_01_A.png` (94.9 KB)
 - `synty/POLYGON_Town/FBX/SM_Prop_Dresser_01.fbx` (40.8 KB)
 - `synty/POLYGON_Town/FBX/SM_Prop_Flamingo_01.fbx` (27.9 KB)
 - `synty/POLYGON_Town/FBX/SM_Prop_Flowers_01.fbx` (34.9 KB)
@@ -312,7 +338,6 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_BowAndCrossbow/MaterialList_PolygonBowCrossbow.txt` (1.2 KB)
 - `synty/POLYGON_BubblegumKillStick/MaterialList_PolygonKillStick.txt` (1.5 KB)
 - `synty/POLYGON_CityZombies/MaterialList_PolygonCityZombies.txt` (661.3 KB)
-- `synty/POLYGON_City_Characters/MaterialList_POLYGONCityCharacters.txt` (51.2 KB)
 - `synty/POLYGON_Dogs/MaterialList_PolygonDog.txt` (84.4 KB)
 - `synty/POLYGON_Dungeons_Realms/MaterialList_PolygonDungeonRealms.txt` (449.7 KB)
 - `synty/POLYGON_Easter/MaterialList_PolygonEaster.txt` (2.9 KB)
@@ -376,7 +401,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Starter/Textures/PolygonStarter_Texture_01.png` (169.6 KB)
 - `synty/POLYGON_Starter/Textures/Polygon_Plane_Texture_01.png` (229.1 KB)
 - `synty/POLYGON_Starter/Textures/Simple_Sky_Texture_01.png` (20.4 KB)
-- `synty/POLYGON_City_Characters/Textures/Polygon_City_Characters_Texture_01_A.png` (114.6 KB)
+- `unity-store/Undead Survivor Assets Pack/Assets/Undead Survivor/Audio/Dead.wav` (13.6 KB)
 - `unity-store/RayFire for Unity - Obsolete/Assets/RayFire/Tutorial/Fbx/debris.FBX` (49.6 KB)
 - `unity-store/Poly Art Animal Forest Set/Assets/Malbers Animations/Animals Packs/01 Forest Pack/Deer/Models/Poly Art/Deer.FBX` (905.5 KB)
 - `sprites/kenney_scribble/kenney_scribble-dungeons/PNG/Double (128px)/doorway.png` (0.8 KB)
@@ -1068,7 +1093,7 @@ Made by `tools/project/gather_assets.py`.
 Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't have.
 
 
-## Guessed: a name in more than one pack (265)
+## Guessed: a name in more than one pack (300)
 
 - Be_Attack Paws is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Coug_Run is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
@@ -1080,6 +1105,7 @@ Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't 
 - DRun is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - DTrot is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - DWalk is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Death is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Deer Walk is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Flowers is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Fox_Run is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
@@ -1099,7 +1125,26 @@ Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't 
 - Rab_Run is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Raccoon Walk 1 is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Run is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Biker is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_FastFoodGuy is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_FireFighter is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_GamerGirl is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Gangster is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Grandma is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Grandpa is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_HipsterGirl is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_HipsterGuy is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Hobo is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Hotdog is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Jock is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
 - SK_Character_Male_Hoodie is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Paramedic is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_PunkGirl is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_PunkGuy is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Roadworker is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_ShopKeeper is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_SummerGirl is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- SK_Character_Tourist is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
 - SM_Bld_Awning_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
 - SM_Bld_Barn_01 is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
 - SM_Bld_Base_Ceiling_01 is in 3 packs (assets, synty, unity-store); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
@@ -1250,6 +1295,7 @@ Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't 
 - Shoes is in 2 packs (assets, ui); took ui. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Tree is in 3 packs (assets, sprites, unity-store); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Walk is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- Wall is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Wolfr_Attack_Bite_Forward is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Wolfr_Death_01 is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Wolfr_Drink is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
@@ -1266,16 +1312,23 @@ Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't 
 - Wolfr_Swim_Forward is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Wolfr_Trot_Forward is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Wolfr_Walk_Forward is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- albedo is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - arrow is in 3 packs (assets, sprites, unity-store); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- bag is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - bear is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- bed is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- block is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - blocks is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - boar is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
-- chair is in 2 packs (sprites, unity-store); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- cactus is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- chair is in 3 packs (assets, sprites, unity-store); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - column is in 3 packs (assets, sprites, unity-store); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - cougar is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - cow is in 3 packs (animals, assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
 - debris is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - deer is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- doorway is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
+- fence is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - fish is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
 - floor is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - flower is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
@@ -1291,10 +1344,14 @@ Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't 
 - meat is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - moose is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - moss is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
+- normal is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- obelisk is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - pig is in 3 packs (animals, assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
 - plane is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- plank is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - railing is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - rock is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- roof is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - run is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - sand is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
 - sheep is in 3 packs (animals, assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
@@ -1303,13 +1360,16 @@ Made at run time, downloaded by `khy_assets`, or in a pack this machine doesn't 
 - snow is in 2 packs (assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
 - stage is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - stump is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- table is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - terrain is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - tile is in 3 packs (assets, sprites, unity-store); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - trail is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
 - tree is in 3 packs (assets, sprites, unity-store); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - walk is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- wall is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - water is in 3 packs (assets, sprites, unity-store); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - wheel is in 2 packs (assets, unity-store); took unity-store. Write Pack/Name or name the pack in docs/ASSETS.md.
+- window is in 2 packs (assets, sprites); took sprites. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Cow.fbx is in 3 packs (animals, assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Horse.fbx is in 3 packs (animals, assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
 - Pig.fbx is in 3 packs (animals, assets, synty); took synty. Write Pack/Name or name the pack in docs/ASSETS.md.
