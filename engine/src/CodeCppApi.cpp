@@ -12874,7 +12874,7 @@ constexpr ApiEntry kEntries[] = {
     { "setBroken", "void setBroken(uint32_t id)", "Counts as broken already: update() won't report it (a restored save).", "khy/ScriptBreakables.h" },
     { "setBudgetMs", "void setBudgetMs(double ms) { m_budgetMs = ms; }", "The frame time to hold, in ms (the refresh interval, or the frame limit's).", "khy/DynamicResolution.h" },
     { "setBuild", "void setBuild(const Build& build) { m_build = build; }", "Sets the fighter's build.", "khy/Moveset.h" },
-    { "setBuildStampAvoid", "void setBuildStampAvoid(std::vector<BuildStampBox> boxes)", "", "khy/BuildCommit.h" },
+    { "setBuildStampAvoid", "void setBuildStampAvoid(std::vector<BuildStampBox> boxes)", "the boxes the build line keeps clear of (replaces the last set)", "khy/BuildCommit.h" },
     { "setBuildStampBottomCovered", "void setBuildStampBottomCovered(float share)", "G683: the share of the window's height (0..1) along its bottom that other UI covers now (the on-screen keyboard while it is open): the line is drawn just ove...", "khy/BuildCommit.h" },
     { "setBuildStampNote", "void setBuildStampNote(const std::string& note)", "A note drawn after the build on the stamp line (\"target desktop-low\"): which hardware target the run chose, so two films of one demo with different shadows o...", "khy/BuildCommit.h" },
     { "setBusGain", "void setBusGain(SoundCategory bus, float gain, float seconds = 0.0f)", "Buses: the game's own gain per category, on top of the player's volumes, gliding to a new value over `seconds` (no clicks).", "khy/AudioMixer.h" },
