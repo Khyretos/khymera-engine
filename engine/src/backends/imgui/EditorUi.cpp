@@ -17,6 +17,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <map>
+#include <set>
 #include <vector>
 #include <cfloat>
 #include <cmath>
@@ -250,6 +251,7 @@ ImFont* addIcons(const char* file, float px, const ImWchar* ranges) {
 }
 
 std::map<ImGuiID, float> g_minimised, g_restore; // panel groups shrunk to their titles: dock node -> the height before
+std::set<ImGuiID> g_floatedByPerson; // windows a person floated with "Float this panel" (G706 r1: the panel sweep leaves them out)
 
 // A panel's name in that menu: a tab squeezed to its icon (a narrow side bar) gets its name after it (tabTip's).
 std::string tabMenuName(const char* windowName, const char* shown);
@@ -284,7 +286,10 @@ void panelMenu(ImGuiContext* ctx, ImGuiDockNode* node, ImGuiTabBar* tabBar) {
     } else if (ImGui::MenuItem("Minimise", nullptr, false, stacked)) {
         g_minimised[node->ID] = node->Size.y;
     }
-    if (ImGui::MenuItem("Float this panel")) ImGui::DockContextQueueUndockWindow(ImGui::GetCurrentContext(), front->Window);
+    if (ImGui::MenuItem("Float this panel")) {
+        g_floatedByPerson.insert(front->Window->ID);
+        ImGui::DockContextQueueUndockWindow(ImGui::GetCurrentContext(), front->Window);
+    }
     if (ImGui::MenuItem("Close this panel", nullptr, false, front->Window->HasCloseButton)) ImGui::TabBarCloseTab(tabBar, front);
 }
 
@@ -1258,6 +1263,8 @@ void tabTip(const char* windowId, const char* what, const char* explanation) {
         }
     tabTipList().push_back({ windowId, { what, explanation ? explanation : "" } });
 }
+
+bool floatedByPerson(unsigned windowId) { return g_floatedByPerson.count(windowId) > 0; }
 
 void tabTips() {
     ImGuiContext* g = ImGui::GetCurrentContext();

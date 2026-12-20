@@ -144,6 +144,47 @@ inline bool panelShown(bool active, bool hidden, bool dockHost, bool leftColumn,
 // Frames in a row with no panel shown before the watch logs (two seconds at 60 fps).
 inline constexpr int kLostPanelFrames = 120;
 
+// G706 + G908 round 1 (Windows a5bb6ba30: the showcase's panel and the destruction demo's settings still floated over the
+// scene tree, and no log said why): what the editor's panel sweep (EditorModule::renderUi) does with one window this
+// frame. A panel counts as placed once it has been a tab of the layout, not the first frame it was looked at: one that
+// comes out again with no person dragging it (its own code placing it, or ImGui letting it go) is put back.
+struct PanelLook {
+    bool panel = true;        // a game's, demo's or module's panel (false: a popup, a tooltip, a child, one of the editor's own)
+    bool shown = false;       // drawn this frame or the last
+    bool inLayout = false;    // a tab in a dock of the editor's layout
+    bool inMiddle = false;    // that dock is the game's own place (the Scene view's), where only the middle's tools go
+    bool placed = false;      // it has been a tab of the layout this run
+    bool personHolds = false; // a mouse button is down: a person may be dragging it (a tab pulled out of its dock)
+    bool bottomReady = false; // the bottom panel is up: Problems' (or Output's) dock, a whole dock of the layout
+    int putBacks = 0;         // times the sweep docked it this run (the first time too)
+};
+enum class PanelStep {
+    Ignore,    // not a panel: left alone for the rest of the run
+    Wait,      // not shown, no bottom panel yet, or a person is dragging: looked at again next frame
+    Home,      // a tab of the layout: noted as placed
+    Dock,      // a tab in the bottom panel (it floated, or sat in the game's own place)
+    DockAgain, // a placed panel that came out with no person dragging it: back in the bottom panel
+    LetGo,     // pulled out by a person, or it kept coming out: left where it is for the rest of the run
+};
+// How many times the sweep docks one panel in a run: one whose own code (or another part of the editor) keeps moving it
+// stops being fought over, so it never flickers between two places.
+inline constexpr int kPanelPutBacks = 3;
+inline PanelStep panelSweepStep(const PanelLook& p) {
+    if (!p.panel) return PanelStep::Ignore;
+    if (p.inLayout && (!p.inMiddle || p.placed)) return PanelStep::Home; // beside the Scene view on purpose once placed
+    if (p.putBacks >= kPanelPutBacks) return PanelStep::LetGo;
+    if (p.placed && !p.inLayout && p.personHolds) return PanelStep::LetGo;
+    if (!p.shown || !p.bottomReady || p.personHolds) return PanelStep::Wait;
+    return p.placed ? PanelStep::DockAgain : PanelStep::Dock;
+}
+// Why the sweep left a panel where it is this frame, for the log (G706 r1: the Windows run had nothing to go on).
+inline const char* panelWaitWhy(const PanelLook& p) {
+    if (!p.shown) return "not drawn";
+    if (!p.bottomReady) return "no bottom panel yet (Problems and Output are not docked in the layout)";
+    if (p.personHolds) return "a mouse button is down";
+    return "";
+}
+
 // The share a panel `pixels` wide (or tall) has of `total`, as kept in Prefs
 // (between 0.05 and 0.6; 0 when there is no total).
 float panelShare(float pixels, float total);

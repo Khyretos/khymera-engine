@@ -2127,7 +2127,10 @@ private:
     // Called every frame: applies or lifts the idle frame cap by the rule above.
     void throttleWhenIdle();
     double m_playHintAt = -100.0; // when the editor last said how to hand the keys to the game (claimEvent)
-    std::set<unsigned> m_seenWindows; // ImGui windows placed for this run: a game's or module's panel outside the layout goes in with Problems
+    std::set<unsigned> m_seenWindows; // ImGui windows left alone for this run: not panels, or let go (editor::PanelStep)
+    std::set<unsigned> m_placedWindows; // panels that have been a tab of the layout this run (G706 r1)
+    std::map<unsigned, int> m_panelPutBacks; // times each placed panel came out on its own and was put back
+    std::set<std::pair<unsigned, std::string>> m_panelSweepSaid; // (window, why) already logged: each said once a run
     // The panels docked when Play started (window id -> its dock): after F2 one that came back floating goes back
     // (G54: the Scripts (Lua) panel came back as a loose window over Problems). Counts down frames to that.
     std::map<unsigned, unsigned> m_dockedBeforePlay;

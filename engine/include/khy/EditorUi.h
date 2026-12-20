@@ -206,6 +206,9 @@ void explain(const char* what, const char* explanation, const char* shortcut = n
 void tabTip(const char* windowId, const char* what, const char* explanation);
 // Shows the tooltip of the panel tab under the mouse (the editor calls it once a frame).
 void tabTips();
+// A window (its id) that a person floated with its tab menu's "Float this panel" this run: the editor's panel sweep
+// leaves it floating (G706 r1).
+bool floatedByPerson(unsigned windowId);
 // Search Everything (158-40i): point at one named part of a panel. The next ui::section, ui::explain or ui::fieldLabel
 // drawn with that name (any case, "##id" ignored) opens (a section), scrolls into view and is outlined for a couple of
 // seconds; a name no panel draws within five seconds is dropped. An empty name clears it.

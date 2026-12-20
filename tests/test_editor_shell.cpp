@@ -570,3 +570,48 @@ TEST(EditorShell, ModelRowsAreNamedByTheirFileNeverAnInternalKey) {
     EXPECT_EQ(modelRowName("1117"), "Model (made in code)");
     EXPECT_EQ(modelRowName(""), "Model (made in code)");
 }
+
+// G706 + G908 round 1 (Windows a5bb6ba30: the showcase's panel and the destruction demo's settings still floated over the scene
+// tree, and none of 6 logs said why): a panel counts as placed while it is a tab of the layout, and one that comes out again with
+// no one dragging it goes back, a few times at most; one a person pulls out stays out.
+TEST(EditorShell, AGamePanelThatComesOutOfTheLayoutOnItsOwnGoesBackAndOneAPersonPullsOutStaysOut) {
+    using khy::editor::PanelLook;
+    using khy::editor::PanelStep;
+    using khy::editor::panelSweepStep;
+    PanelLook p;
+    p.shown = true;
+    p.bottomReady = true;
+    EXPECT_EQ(panelSweepStep(p), PanelStep::Dock); // floating at first sight: a tab in the bottom panel
+    p.putBacks = 1;
+    p.inLayout = true;
+    EXPECT_EQ(panelSweepStep(p), PanelStep::Home); // now a tab of the layout: placed
+    p.placed = true;
+    p.inLayout = false;
+    EXPECT_EQ(panelSweepStep(p), PanelStep::DockAgain); // out again, no one dragging (its own code placed it): back
+    p.putBacks = khy::editor::kPanelPutBacks;
+    EXPECT_EQ(panelSweepStep(p), PanelStep::LetGo); // it keeps coming out: no flicker between two places
+    p.putBacks = 1;
+    p.personHolds = true;
+    EXPECT_EQ(panelSweepStep(p), PanelStep::LetGo); // pulled out by a person: stays where it is
+    PanelLook fresh;
+    fresh.shown = true;
+    fresh.bottomReady = true;
+    fresh.personHolds = true;
+    EXPECT_EQ(panelSweepStep(fresh), PanelStep::Wait); // never placed yet, a mouse button down: not docked under the mouse
+    fresh.personHolds = false;
+    fresh.bottomReady = false;
+    EXPECT_EQ(panelSweepStep(fresh), PanelStep::Wait); // no bottom panel yet: tried again, never given up
+    EXPECT_NE(std::string(khy::editor::panelWaitWhy(fresh)).find("no bottom panel"), std::string::npos);
+    fresh.bottomReady = true;
+    fresh.shown = false;
+    EXPECT_EQ(panelSweepStep(fresh), PanelStep::Wait); // closed: nothing to do until it is drawn
+    fresh.shown = true;
+    fresh.inLayout = true;
+    fresh.inMiddle = true;
+    EXPECT_EQ(panelSweepStep(fresh), PanelStep::Dock); // an old layout left it beside the Scene view: to the bottom
+    fresh.placed = true;
+    EXPECT_EQ(panelSweepStep(fresh), PanelStep::Home); // once placed, beside the Scene view is a person's choice
+    fresh.panel = false;
+    EXPECT_EQ(panelSweepStep(fresh), PanelStep::Ignore); // a popup, a tooltip, one of the editor's own
+    EXPECT_GE(khy::editor::kPanelPutBacks, 2);
+}

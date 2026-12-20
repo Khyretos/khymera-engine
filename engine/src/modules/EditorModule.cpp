@@ -2277,22 +2277,35 @@ void EditorModule::renderUi() {
     // look was spent when there was no bottom dock yet, or when an earlier run's imgui.ini had it in a dock that the
     // layout no longer has (a dock of its own, floating: dockId set, so it counted as docked). Now a panel counts as
     // placed only in a dock of this layout, and one that isn't is tried again each frame until the bottom panel is up.
-    // Once placed it is left alone for the run, so a person can pull it out. Not while Play's layout comes back
+    // One a person pulls out (or floats from its tab menu) is left alone for the run. Not while Play's layout comes back
     // (m_redockAfterPlay puts those back where they were).
     if (m_openFrames >= 3 && m_redockAfterPlay == 0) {
         const gui::Id space = m_app->debugUi().dockSpaceId();
         const gui::Id problems = problemsDock();
+        // G706 + G908 round 1 (Windows a5bb6ba30: still floating, and no "docked as a tab" line in any of 6 logs): a panel
+        // seen once in the layout was left alone for the run, so one that came out of its dock again afterwards stayed out.
+        // Now a panel counts as placed while it is a tab of the layout; one that comes out with no person dragging it goes
+        // back (editor::panelSweepStep, at most editor::kPanelPutBacks times), and every frame a panel is left floating the
+        // log says why, once for each reason.
+        gui::dock::Node bottomNode, central;
+        const bool bottomReady = problems != 0 && dockInLayout(space, problems) && gui::dock::node(problems, bottomNode) && bottomNode.leaf;
+        const gui::Id middle = gui::dock::centralNode(space, central) ? central.id : 0;
+        const bool personHolds = gui::isMouseDown(khy::MouseButton::Left) || gui::isMouseDown(khy::MouseButton::Right) ||
+                                 gui::isMouseDown(khy::MouseButton::Middle);
         // Popups, tooltips and real child windows are not panels; a docked panel is a ChildWindow of its dock's host.
         const int notPanel = gui::WindowFlags::Tooltip | gui::WindowFlags::Popup | gui::WindowFlags::NoDocking;
+        auto say = [this](const gui::dock::Window& win, const std::string& why) {
+            if (m_panelSweepSaid.emplace(win.id, why).second) log::get(name())->info("editor: '{}' {}", win.name, why);
+        };
         gui::dock::Window w;
         for (int wi = 0; gui::dock::windowAt(wi, w); ++wi) {
-            if (m_seenWindows.count(w.id)) continue; // placed (or not a panel): left alone for the rest of the run
-            const bool docked = w.dockId != 0 || w.dockActive;
-            if (dockInLayout(space, w.dockId)) {
-                m_seenWindows.insert(w.id); // already a tab of the layout (a saved one, or put there by a person)
-                continue;
-            }
-            if ((w.flags & notPanel) || (!docked && (w.flags & gui::WindowFlags::ChildWindow)) || w.name[0] == '#' ||
+            if (m_seenWindows.count(w.id)) continue; // not a panel, or let go: left alone for the rest of the run
+            // A child window with no dock: a real child window, or a panel let go of its dock at the start of this frame that
+            // still has the flags of its last (docked) Begin. Not written off for the run (it was: one more way a panel stayed
+            // out for good with no line in the log); looked at again next frame.
+            if (w.dockId == 0 && !w.dockActive && (w.flags & gui::WindowFlags::ChildWindow)) continue;
+            editor::PanelLook look;
+            look.panel = !((w.flags & notPanel) || w.name[0] == '#' ||
                 std::strcmp(w.name, "Debug##Default") == 0 ||
                 std::strncmp(w.name, "WindowOverViewport", 18) == 0 || std::strstr(w.name, "###Side") || std::strstr(w.name, "###SceneView") || std::strstr(w.name, kInspector) ||
                 std::strstr(w.name, kProblems) || std::strstr(w.name, kOutput) || std::strstr(w.name, kAnimation) || std::strstr(w.name, kMachine) ||
@@ -2301,15 +2314,54 @@ void EditorModule::renderUi() {
                 std::strstr(w.name, kDependencies) || std::strstr(w.name, kProcess) || std::strstr(w.name, kWfc) || std::strstr(w.name, kVoxels) ||
                 std::strstr(w.name, kEvents) || std::strstr(w.name, kKit) || std::strstr(w.name, kSound) || std::strstr(w.name, kWeaponStyles) ||
                 std::strstr(w.name, kProceduralAnim) || // the middle's tools (EditorViews.cpp)
-                std::strstr(w.name, kHouse)) { // big, over the scene: its plan and the Livable line in view (G433 PC n125)
+                std::strstr(w.name, kHouse)); // big, over the scene: its plan and the Livable line in view (G433 PC n125)
+            look.shown = w.active || w.wasActive;
+            // A tool in the middle's own dock space (EditorViews.cpp toolPage) is in its place too.
+            look.inLayout = dockInLayout(space, w.dockId) || dockInLayout(gui::hash("khy.editor.middle"), w.dockId);
+            // Docs may sit beside the Scene view on purpose (G169); any other panel there was put by an old layout.
+            look.inMiddle = middle != 0 && (w.dockId == middle || w.dockNode == middle) && !std::strstr(w.name, kDocs);
+            look.placed = m_placedWindows.count(w.id) > 0;
+            look.personHolds = personHolds || ui::floatedByPerson(w.id); // dragged out, or floated from its tab menu
+            look.bottomReady = bottomReady;
+            const auto tries = m_panelPutBacks.find(w.id);
+            look.putBacks = tries == m_panelPutBacks.end() ? 0 : tries->second;
+            switch (editor::panelSweepStep(look)) {
+            case editor::PanelStep::Ignore:
                 m_seenWindows.insert(w.id);
-                continue;
+                // A floating window in sight that the sweep never docks: said once, so a panel wrongly taken for one of the
+                // editor's own (its name, or no-docking flags) shows in the log.
+                if (look.shown && w.dockId == 0 && !(w.flags & (gui::WindowFlags::Tooltip | gui::WindowFlags::Popup | gui::WindowFlags::ChildWindow)) &&
+                    w.name[0] != '#' && std::strcmp(w.name, "Debug##Default") != 0 && std::strncmp(w.name, "WindowOverViewport", 18) != 0)
+                    log::get(name())->info("editor: '{}' floats and is never docked by the editor: one of its own windows, or it asks for no docking (flags 0x{:x})",
+                                           w.name, unsigned(w.flags));
+                break;
+            case editor::PanelStep::Home:
+                m_placedWindows.insert(w.id);
+                break;
+            case editor::PanelStep::Wait:
+                // Only a panel that floats in sight is worth a line: one not drawn says nothing new.
+                if (look.shown) say(w, std::string("is not a tab of the layout yet: ") + editor::panelWaitWhy(look));
+                break;
+            case editor::PanelStep::Dock:
+                gui::dock::put(w.name, problems);
+                ++m_panelPutBacks[w.id];
+                log::get(name())->info("editor: '{}' docked as a tab in the bottom panel ({})", w.name,
+                                       look.inMiddle ? "it was a tab in the game's own place"
+                                       : w.dockId != 0 ? "an earlier layout's dock, gone from this one" : "it was floating");
+                break;
+            case editor::PanelStep::DockAgain:
+                gui::dock::put(w.name, problems);
+                ++m_panelPutBacks[w.id];
+                log::get(name())->info("editor: '{}' came out of the layout with no one dragging it (dock 0x{:08x}): back in the bottom panel ({} of {})",
+                                       w.name, w.dockId, m_panelPutBacks[w.id], editor::kPanelPutBacks);
+                break;
+            case editor::PanelStep::LetGo:
+                m_seenWindows.insert(w.id);
+                log::get(name())->info("editor: '{}' left where it is for this run ({})", w.name,
+                                       look.putBacks >= editor::kPanelPutBacks ? "it keeps leaving the bottom panel: its own code, or another part of the editor, places it"
+                                                                               : "pulled out of its dock by a person");
+                break;
             }
-            if (problems == 0 || !w.wasActive) continue; // no bottom panel yet, or not shown: tried again next frame
-            gui::dock::put(w.name, problems);
-            m_seenWindows.insert(w.id);
-            log::get(name())->info("editor: '{}' docked as a tab in the bottom panel ({})", w.name,
-                                   w.dockId != 0 ? "an earlier layout's dock, gone from this one" : "it was floating");
         }
     }
     // Back from Play (F2): a panel that was docked when Play started and that the hidden layout let go of goes back
