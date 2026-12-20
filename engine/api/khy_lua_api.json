@@ -6824,7 +6824,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 597
+       "line": 603
       }
      ]
     },
@@ -7031,7 +7031,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 605
+       "line": 611
       }
      ]
     },
@@ -7105,7 +7105,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 606
+       "line": 612
       }
      ]
     }
@@ -8248,7 +8248,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 244
+       "line": 249
       }
      ]
     },
@@ -8348,7 +8348,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 35
+       "line": 42
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
@@ -12058,7 +12058,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 440
+       "line": 446
       }
      ]
     },
@@ -21846,7 +21846,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 555
+       "line": 561
       },
       {
        "path": "games/chaos_buddies/scripts/ally_hud.lua",
@@ -38825,7 +38825,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 472
+       "line": 478
       }
      ]
     },
@@ -39679,7 +39679,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 469
+       "line": 475
       },
       {
        "path": "games/chaos_buddies/scripts/zz_perf.lua",
@@ -39729,7 +39729,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 479
+       "line": 485
       },
       {
        "path": "games/chaos_buddies/scripts/zz_perf.lua",
@@ -39793,7 +39793,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 480
+       "line": 486
       },
       {
        "path": "games/chaos_buddies/scripts/zz_perf.lua",
@@ -40331,7 +40331,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 500
+       "line": 506
       }
      ]
     },
@@ -43887,7 +43887,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 346
+       "line": 351
       }
      ]
     },
@@ -45548,7 +45548,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 306
+       "line": 311
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
@@ -45731,7 +45731,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1654"
+      "engine/src/ScriptTerrain.cpp:1658"
      ],
      "stability": "stable",
      "example": "local b = terrain.bushKit{style = \"flowering\", seed = 2}; terrain.scatter{model = b, density = 0.3, spacing = 3}",
@@ -45994,7 +45994,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 303
+       "line": 308
       }
      ]
     },
@@ -46033,7 +46033,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 517
+       "line": 523
       },
       {
        "path": "games/kreative_destruction/tests/climb_high.lua",
@@ -46107,7 +46107,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 362
+       "line": 367
       }
      ]
     },
@@ -46187,7 +46187,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1689"
+      "engine/src/ScriptTerrain.cpp:1693"
      ],
      "stability": "stable",
      "example": "terrain.grass{layer = \"grass\", radius = 40, density = 400, height = 0.4}",
@@ -46206,7 +46206,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 340
+       "line": 345
       }
      ]
     },
@@ -46252,7 +46252,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1752"
+      "engine/src/ScriptTerrain.cpp:1756"
      ],
      "stability": "stable"
     },
@@ -46732,7 +46732,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1762"
+      "engine/src/ScriptTerrain.cpp:1766"
      ],
      "stability": "stable",
      "errors": [
@@ -46746,7 +46746,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 517
+       "line": 523
       }
      ]
     },
@@ -46819,7 +46819,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 304
+       "line": 309
       }
      ]
     },
@@ -47058,13 +47058,13 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1758"
+      "engine/src/ScriptTerrain.cpp:1762"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 505
+       "line": 511
       }
      ]
     },
@@ -47486,6 +47486,18 @@
          "optional": true,
          "default": "1400",
          "doc": "100 to 4000; thin branches and leaf blobs go until it fits"
+        },
+        {
+         "name": "leaves",
+         "type": "Color",
+         "optional": true,
+         "doc": "The leaves' colour (the seed keeps its own tone round it); left out, the species' own"
+        },
+        {
+         "name": "bark",
+         "type": "Color",
+         "optional": true,
+         "doc": "The bark's colour, the same way"
         }
        ]
       }
@@ -47510,7 +47522,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 130
+       "line": 133
       }
      ]
     },
@@ -47531,7 +47543,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1739"
+      "engine/src/ScriptTerrain.cpp:1743"
      ],
      "stability": "stable",
      "errors": [
@@ -48347,7 +48359,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 592
+       "line": 598
       }
      ]
     },
@@ -52196,7 +52208,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 552
+       "line": 558
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
@@ -52498,7 +52510,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 550
+       "line": 556
       },
       {
        "path": "games/chaos_buddies/scripts/ally_hud.lua",
@@ -55765,7 +55777,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 384
+       "line": 390
       },
       {
        "path": "games/chaos_buddies/scripts/zz_vdamage.lua",
@@ -55829,7 +55841,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 515
+       "line": 521
       }
      ]
     },
@@ -55943,7 +55955,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 342
+       "line": 347
       }
      ]
     },
@@ -57609,7 +57621,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 646
+       "line": 652
       }
      ]
     },
@@ -57830,7 +57842,7 @@
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 656
+       "line": 662
       }
      ]
     },
@@ -58180,7 +58192,7 @@
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
-       "line": 610
+       "line": 616
       }
      ]
     },
