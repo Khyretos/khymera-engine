@@ -680,9 +680,13 @@ khy::ModelModule::ModelId TownDresser::kitLiftCar(uint8_t open) {
     d.materials.resize(1);
     d.meshes.resize(1);
     d.meshes[0].material = 0;
-    d.materials[0].baseColor = glm::vec3(0.58f, 0.60f, 0.62f);
-    d.materials[0].metallic = 0.7f;
-    d.materials[0].roughness = 0.4f;
+    // Row 156 fix 2 (BUILD f6cf67b52, 13 and 18 s of the inside walk): all of the car was one bare metal (0.7 metallic):
+    // shut in, it mirrored only the dark sky light, so the ride was a flat dark-blue box with its lamp. The walls are
+    // now a satin panel (they take the lamp's light), the floor dark and rough, the handrail bright steel; the doors stay
+    // brushed steel, so they stand out from the walls.
+    d.materials[0].baseColor = glm::vec3(0.66f, 0.63f, 0.57f);
+    d.materials[0].metallic = 0.1f;
+    d.materials[0].roughness = 0.55f;
     const float M = kKitModule, w = 1.9f, h = 2.3f, t = 0.04f, lo = 0.5f * (M - w), hi = lo + w;
     // In the frame where the door side is +z (turned below).
     std::vector<std::pair<glm::vec3, glm::vec3>> boxes{
@@ -704,8 +708,10 @@ khy::ModelModule::ModelId TownDresser::kitLiftCar(uint8_t open) {
         const glm::vec2 q(p.x - 0.5f * M, p.z - 0.5f * M);
         return glm::vec3(q.x * c + q.y * sn + 0.5f * M, p.y, -q.x * sn + q.y * c + 0.5f * M);
     };
-    khy::ModelMesh& m = d.meshes[0];
-    for (const auto& [blo, bhi] : boxes) {
+    khy::ModelMesh carWalls, carFloor, carRail;
+    for (size_t b = 0; b < boxes.size(); ++b) {
+        const auto& [blo, bhi] = boxes[b];
+        khy::ModelMesh& m = b == 0 ? carFloor : b == 5 ? carRail : carWalls; // boxes[0] the floor, [5] the handrail
         khy::ModelMesh box;
         addBox(box, blo, bhi);
         const uint32_t base = static_cast<uint32_t>(m.vertices.size());
@@ -717,6 +723,8 @@ khy::ModelModule::ModelId TownDresser::kitLiftCar(uint8_t open) {
         }
         for (uint32_t i : box.indices) m.indices.push_back(base + i);
     }
+    d.meshes[0] = std::move(carWalls);
+    d.meshes[0].material = 0;
     // Task 156j: a lit panel under its ceiling, so the car reads from the landing and from inside
     // (the shaft was 8 s of dark close-up in PC batch 22's walk). In the cell's middle: no turn.
     d.materials.push_back({});
@@ -725,6 +733,17 @@ khy::ModelModule::ModelId TownDresser::kitLiftCar(uint8_t open) {
     d.meshes.push_back({});
     d.meshes[1].material = 1;
     addBox(d.meshes[1], { 0.5f * M - 0.6f, h - t - 0.02f, 0.5f * M - 0.6f }, { 0.5f * M + 0.6f, h - t, 0.5f * M + 0.6f });
+    d.materials.push_back({}); // 2: the floor, dark and rough
+    d.materials[2].baseColor = glm::vec3(0.13f, 0.12f, 0.11f);
+    d.materials[2].roughness = 0.9f;
+    d.materials.push_back({}); // 3: the handrail, bright steel
+    d.materials[3].baseColor = glm::vec3(0.9f, 0.9f, 0.92f);
+    d.materials[3].metallic = 1.0f;
+    d.materials[3].roughness = 0.25f;
+    carFloor.material = 2;
+    carRail.material = 3;
+    d.meshes.push_back(std::move(carFloor));
+    d.meshes.push_back(std::move(carRail));
     d.boundsMin = glm::vec3(1e9f);
     d.boundsMax = glm::vec3(-1e9f);
     for (const khy::ModelMesh& mesh : d.meshes)

@@ -1948,8 +1948,12 @@ bool CrowdDemoModule::insideCamera(khy::Camera& camera) {
             const char* liftEye = std::getenv("KHY_CROWD_LIFT_EYE");
             const bool atDoor = liftEye && std::string_view(liftEye) == "door";
             const glm::vec3 side(lo.z, 0.0f, -lo.x);
-            const glm::vec3 inCar = atDoor ? -lo * 1.2f : -lo * 2.0f + side * 0.75f;
-            const glm::vec3 across = atDoor ? lo * 3.0f : lo * 3.0f - side * 2.5f;
+            // Fix 2 (BUILD f6cf67b52): the car (TownDresser::kitLiftCar) is 1.9 m inside, its back wall 2.16 m and its
+            // sides 0.91 m from the door's middle: 2.0 m back and 0.75 m over left the eye a hand off two walls. Now 1.75 m
+            // back and 0.45 m over, looking 30 degrees off the doors, tipped down 15 degrees (the floor and handrail show).
+            const glm::vec3 inCar = atDoor ? -lo * 1.2f : -lo * 1.75f + side * 0.45f;
+            const glm::vec3 across = atDoor ? lo * 3.0f : lo * 3.0f - side * 1.8f;
+            m_insideCarStop = atDoor ? 0 : m_insidePath.size() + 1; // the stop in the car (after the landing's)
             m_insidePath.insert(m_insidePath.end(), {
                              { landing + eyeUp, l0 + eyeUp, 1.3f, 1.0f },
                              { l0 + inCar + eyeUp, l0 + across + eyeUp, 1.0f, 3.4f }, // in the car, turned to its door
@@ -2001,6 +2005,15 @@ bool CrowdDemoModule::insideCamera(khy::Camera& camera) {
         const glm::vec2 kept = walkKeepClear(m_insideGuard[storey == 0 ? 0 : 1], glm::vec2(camera.position.x, camera.position.z), kWalkRadius * 0.8f);
         camera.position.x = kept.x;
         camera.position.z = kept.y;
+    }
+    // In the car (and up the shaft) the look tips down a little; stepping in, it tips as the car comes near.
+    if (m_insideCarStop > 0) {
+        const size_t carStop = m_insideCarStop;
+        const float tip = i == carStop ? glm::smoothstep(0.5f, 1.0f, k)               // stepping in
+                        : i == carStop + 1 ? 1.0f                                       // the doors shut, the ride
+                        : i == carStop + 2 ? 1.0f - glm::smoothstep(0.0f, 0.5f, k)    // the doors open at the top, out
+                                     : 0.0f;
+        look = glm::normalize(look) + glm::vec3(0.0f, -0.27f * tip, 0.0f); // about 15 degrees
     }
     camera.target = camera.position + glm::normalize(look) * 3.0f;
     return true;

@@ -344,6 +344,7 @@ private:
         float hold = 0.0f;  // seconds waited here (the lift's doors open or close, task 156j)
     };
     std::vector<InsideStop> m_insidePath;
+    size_t m_insideCarStop = 0; // row 156 fix 2: the stop in the lift's car (0: none), where the look tips down
     // Task 156k (TownWalk.h): the walk's storeys' walls, the camera kept a body's width off them.
     static constexpr float kWalkRadius = 0.3f;
     WalkPlan m_insideGuard[2];
