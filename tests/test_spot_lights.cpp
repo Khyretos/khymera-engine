@@ -118,7 +118,7 @@ TEST(SpotLights, TheLightingBlockCarriesEachKeyLightsConeAtItsEnd) {
     for (int c = 0; c < 4; ++c) EXPECT_FLOAT_EQ(read[3][c], want[c]) << "component " << c;
     EXPECT_LT(read[3].y, 0.0f) << "it points down";
     for (size_t i = 0; i < read.size(); ++i)
-        if (i != 3) EXPECT_EQ(read[i], glm::vec4(0.0f, 0.0f, 0.0f, 1.0f)) << "light " << i << " is no spot";
+        if (i != 3) { EXPECT_EQ(read[i], glm::vec4(0.0f, 0.0f, 0.0f, 1.0f)) << "light " << i << " is no spot"; }
 }
 
 TEST(SpotLights, AScriptsSpotKeepsItsConeInAKeySlotAndAsAManyLight) {
