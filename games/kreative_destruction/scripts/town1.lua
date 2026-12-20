@@ -555,6 +555,13 @@ end
 -- G430: a dormant house is one static model and a box for a collider; waking builds the pieces and takes both away, sleeping
 -- an untouched one puts them back. A house that has broken, or lost a piece, or has a loose piece, stays built (no state is
 -- baked: a touched house is not many, and what it does matters to the job).
+-- G430b r4 (HARD, phone 521b9f99a: the 2 wrecks never slept, awake 2): a wreck sleeps too, once no piece of it moves
+-- (breakable.atRest): saved as it lies (breakable.save) and baked as drawn (bakeStatic) under a new name each time it
+-- changed, its pieces taken away and the bake shown; waking it is breakable.load of that save (every piece asleep where it
+-- lay). Its crumbs stay in the world (they are breakables of their own): the crumbs a load brings back are removed, so
+-- none is doubled. Asleep, a wreck has no collider box (the house's box would stand where it fell). KHY_OPTION_WRECK_SLEEP=off:
+-- a touched house stays built (before).
+local wreckSleep = khy.option("wreck_sleep") ~= "off" and breakable.atRest and breakable.save and breakable.load and true or false
 local function makeDormant(i, name, lot, plan)
   local h = houseOf[i]
   local st = shared.structures[name]
@@ -565,7 +572,7 @@ local function makeDormant(i, name, lot, plan)
     if h.model and not h.inst then h.inst = models.spawn(h.model, { pos = Vec(0, 0, 0), group = "Town 1/Dormant" }) end
     if h.farModel and not h.farInst then h.farInst = models.spawn(h.farModel, { pos = Vec(0, 0, 0), group = "Town 1/Dormant far" }) models.visible(h.farInst, false) end
     h.farShown = false
-    if not h.box then
+    if not h.box and not h.wreck then
       local lo, hi
       for _, p in ipairs(h.parts) do
         local c, r = h.pos + p.pos, p.size:length() * 0.5
@@ -579,8 +586,16 @@ local function makeDormant(i, name, lot, plan)
   h.dorm = dormancy.add {
     pos = centre, radius = radius, awake = true, -- built at first; the first sleep bakes what is built (bakeStatic) so asleep looks as awake
     wake = function()
-      local id, why = spawnHouse(i)
+      local id, why
+      if h.wreck then -- G430b r4: the wreck as it slept, its crumbs left out (the old ones still lie there)
+        local got, ms = breakable.load(h.wreck)
+        id, why = got and got[1], ms
+        for k = 2, #(got or {}) do breakable.remove(got[k]) end
+      else
+        id, why = spawnHouse(i)
+      end
       if not id then print(("town1.lua: house %s could not wake: %s"):format(name, tostring(why))) return end
+      h.dirty = false
       if h.inst then models.remove(h.inst) h.inst = nil end
       if h.farInst then models.remove(h.farInst) h.farInst = nil end
       if h.box then physics.remove(h.box) h.box = nil end
@@ -590,7 +605,23 @@ local function makeDormant(i, name, lot, plan)
     end,
     sleep = function()
       if not h.id then return end
-      if breakable.pieces(h.id) ~= h.pieces0 or breakable.broken(h.id) then print(("town1.lua: %s stays built (pieces %d of %d, broken %s)"):format(name, breakable.pieces(h.id), h.pieces0, tostring(breakable.broken(h.id)))) return end -- touched: stays built
+      local touched = h.dirty or breakable.pieces(h.id) ~= h.pieces0 or (not h.wreck and breakable.broken(h.id))
+      if touched and not wreckSleep then print(("town1.lua: %s stays built (pieces %d of %d, broken %s)"):format(name, breakable.pieces(h.id), h.pieces0, tostring(breakable.broken(h.id)))) return end -- touched: stays built
+      if touched then -- G430b r4: a wreck at rest is saved and baked again, under a new name (the last bake may be shown)
+        if not breakable.atRest(h.id) then return end -- still moving: asked again at the next sleep
+        local gen = (h.wreckGen or 0) + 1
+        local base = ("hlod/%s_wreck%d"):format(name, gen)
+        local saved, err = breakable.save({ h.id }, base .. ".json")
+        if not saved then print(("town1.lua: %s wreck not saved (%s): stays built"):format(name, tostring(err))) return end
+        local tris = breakable.bakeStatic({ h.id }, base)
+        local model = tris and models.load(base .. ".obj")
+        if not model then return end -- not drawn yet: stays built, asked again at the next sleep
+        local far = (T.FAR_RATIO or 1) < 1 and breakable.bakeStatic({ h.id }, base .. "_far", T.FAR_RATIO)
+        h.wreckGen, h.wreck, h.model = gen, base .. ".json", model
+        h.farModel = far and models.load(base .. "_far.obj") or nil
+        if h.box then physics.remove(h.box) h.box = nil end
+        print(("town1.lua: %s wreck asleep (%s, %d breakables saved, %s triangles)"):format(name, h.wreck, saved, tostring(tris)))
+      end
       if not h.model then -- the first sleep: the static model is the house as built (same parts, same colours), written once
         local tris = breakable.bakeStatic({ h.id }, "hlod/" .. name)
         if not tris then return end -- not drawn yet: stays built, asked again at the next sleep
@@ -613,9 +644,22 @@ local function makeDormant(i, name, lot, plan)
     if h.id and from and to and from[1] == h.id and to[1] then h.id = to[1] end
   end)
   hook.Add("Break", "town1.dormant." .. name, function(id)
-    if h.id and id == h.id then dormancy.changed(h.dorm) dormancy.rest(h.dorm, false) end
+    if h.id and id == h.id then h.dirty = true h.restless = true dormancy.changed(h.dorm) dormancy.rest(h.dorm, false) end
   end)
 end
+
+-- G430b r4: a broken house may sleep again once nothing of it moves (dormancy.rest; checked twice a second)
+local restFrame = 0
+hook.Add("Think", "town1.wreckRest", function()
+  restFrame = restFrame + 1
+  if not wreckSleep or restFrame % 30 ~= 0 then return end
+  for _, h in pairs(houseOf) do
+    if h.restless and h.id and h.dorm and breakable.atRest(h.id) then
+      h.restless = nil
+      dormancy.rest(h.dorm, true)
+    end
+  end
+end)
 
 -- G487: sleeping houses show the simplified stand-in when far, the full static model when near (hysteresis 10 m).
 local function swapFar()
