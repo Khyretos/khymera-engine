@@ -2639,6 +2639,7 @@ constexpr ApiEntry kEntries[] = {
     { "clothTuneCpp", "std::string clothTuneCpp(const ClothTune& tune, const std::string& desc = \"d\")", "The tune as C++ a game can paste where it makes the cloth: only what differs from the fabric preset of the same name (clothFabric()), and from ClothDesc's de...", "khy/ClothEdits.h" },
     { "clothTuneOf", "ClothTune clothTuneOf(const ClothDesc& desc)", "A description's tune, and a tune laid over a description.", "khy/ClothEdits.h" },
     { "clothView", "ClothViewState& clothView() const", "", "khy/modules/EditorModule.h" },
+    { "clothWayOutFromOneRead", "bool clothWayOutFromOneRead(const char* setting)", "Whether cloth on a body's real faces reads its way out from the same cell read as its distance (G442, the default: one read of 8 corners, about 6% less physics...", "khy/DistanceMap.h" },
     { "cloudDensity", "float cloudDensity(float clouds, float noise)", "0..1 cloud in front of the sky", "khy/Sky.h" },
     { "cloudDetailNoiseAt", "glm::vec4 cloudDetailNoiseAt(const glm::vec3& uvw)", "0..1 each, a = 1", "khy/CloudNoise.h" },
     { "Clouds", "editor::Channel::Clouds", "One of editor::Channel: What a graph shows; Count is how many there are.", "khy/EditorLook.h" },

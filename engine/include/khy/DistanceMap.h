@@ -85,4 +85,10 @@ private:
     mutable float m_deepest = -1.0f; // deepest(), kept once asked (< 0: not known); read and written between steps only
 };
 
+// Whether cloth on a body's real faces reads its way out from the same cell read as its distance (G442, the
+// default: one read of 8 corners, about 6% less physics time in the raid, fewer points inside on average) or from
+// wayOut()'s six extra samples, as before. `setting` is KHY_KONTACT_CLOTH_NORMAL: "old" turns it off, anything
+// else (or nullptr, not set) keeps it on. docs/KONTACT.md "In a fight".
+bool clothWayOutFromOneRead(const char* setting);
+
 } // namespace khy

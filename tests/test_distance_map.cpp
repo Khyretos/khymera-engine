@@ -127,6 +127,15 @@ TEST(DistanceMap, KnowsInsideFromOutsideAndHowFar) {
     EXPECT_GT(out.y, 0.95f);
 }
 
+TEST(DistanceMap, ClothReadsItsWayOutFromOneReadUnlessTurnedOff) {
+    // G442: on by default (KHY_KONTACT_CLOTH_NORMAL not set), "old" is the switch back to wayOut()'s six samples.
+    EXPECT_TRUE(khy::clothWayOutFromOneRead(nullptr));
+    EXPECT_TRUE(khy::clothWayOutFromOneRead(""));
+    EXPECT_TRUE(khy::clothWayOutFromOneRead("new"));
+    EXPECT_TRUE(khy::clothWayOutFromOneRead("olden"));
+    EXPECT_FALSE(khy::clothWayOutFromOneRead("old"));
+}
+
 // G442: the cloth path reads the distance and the way out from one cell. Same distance as sample(); the way out
 // points like wayOut() (within a few degrees on a ball) and away from the middle, also right at the box's edge
 // where wayOut()'s half-cell steps fall outside the box.

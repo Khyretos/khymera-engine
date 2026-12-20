@@ -243,6 +243,13 @@ So dressing 8 players costs about 5 ms here whichever way, Kontact costs 5% more
 seventh of the clipping. The enemies are capsules in every row: a walking body touches the floor and its neighbour,
 and nothing finer pays.
 
+A cloth point more than a cell from the faces reads its way out from the same 8 corners as its distance (G442, on
+by default), not from six more samples; within a cell, where a wall can be thinner than a cell, it keeps the six.
+The raid over 8 fights (`KHY_RAID_SEED=0` to `7`, build a9ea2e121) is faster in all 8: 12.86 -> 12.12 ms a step on
+average (6% less). Fewer shirt and hair points sit inside a body on average (worst moment 838 -> 679), though 2 of the
+8 fights end with more. Each fight gives the same counts run after run, so these are real, not noise.
+`KHY_KONTACT_CLOTH_NORMAL=old` turns it off, for an A/B on the same build.
+
 Dress a fighter with `ClothProtection::Basic`. `Full` (cloth against cloth and against itself) is for layers that
 can cross: a cape over a coat, sheets on a bed. On a shirt worn on a body there is nothing to cross, and it costs:
 the same raid on the cloud machine is 7.6 ms a step with Basic, 50 ms with Full on the eight shirts, and over 1.6 s

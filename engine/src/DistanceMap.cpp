@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <map>
 #include <utility>
 
@@ -367,6 +368,10 @@ float DistanceMap::deepestInside(const std::vector<glm::vec3>& pointsA, const gl
         if (mapB.sample(glm::vec3(aInB * glm::vec4(p, 1.0f)), d)) deepest = std::max(deepest, -d);
     }
     return deepest;
+}
+
+bool clothWayOutFromOneRead(const char* setting) {
+    return !(setting && std::strcmp(setting, "old") == 0);
 }
 
 } // namespace khy

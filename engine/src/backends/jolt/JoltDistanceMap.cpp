@@ -44,7 +44,6 @@
 #include <atomic>
 #include <cmath>
 #include <limits>
-#include <string>
 #include <utility>
 
 #if defined(JPH_EXTERNAL_PROFILE)
@@ -251,10 +250,7 @@ public:
         // G442: away from the faces the way out comes from the same cell read as the distance (DistanceMap::sample
         // with a way out), and a point far from the box is dropped before any read. KHY_KONTACT_CLOTH_NORMAL=old: wayOut()'s six extra
         // samples, as before (same-build A/B).
-        static const bool oldNormal = [] {
-            const char* v = dev::env("KHY_KONTACT_CLOTH_NORMAL");
-            return v && std::string(v) == "old";
-        }();
+        static const bool oldNormal = !clothWayOutFromOneRead(dev::env("KHY_KONTACT_CLOTH_NORMAL"));
         const JPH::Mat44 back = com.InversedRotationTranslation();
         const glm::vec3 lo = map.boxMin(), hi = map.boxMax();
         for (JPH::CollideSoftBodyVertexIterator v = vertices, end = vertices + count; v != end; ++v) {
