@@ -265,7 +265,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (35)
+### destruction (36)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -274,6 +274,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A low-poly panel needs more corners where it dents, cut alike on both sides of every seam](destruction/a-low-poly-panel-needs-more-corners-where-it-dents.md) | fix | 200, G438 | Kees 2026-11-15 (racing): crashes do not dent like metal and the wheels do not flex like tyres. The engine already pressed G438's dents into the drawn body, but a Synty door is four corners: moving the vertices near a hit showed nothing. |
 | [An added nail or screw sits on the face the two parts share](destruction/a-point-joint-sits-on-the-shared-face.md) | fix | G822 | Windows G377 run on 9f0c6592f: a joint added in the editor sat on the wall face nearest the camera (screw at z -4.85), though the board it ties (part 7) is on the far face at z -5.2. |
 | [A thrown stone is a plain rigid sphere, released from the hand at the throw's fast moment](destruction/a-thrown-stone-is-a-rigid-sphere.md) | fix | 122g | In walk_demo 'throw a stone' played an odd arm movement and no stone flew; Reset left the stones lying. |
+| [Undoing Move into Scene puts a breakable back at rest, and wakes nothing round it](destruction/an-undo-puts-a-breakable-back-at-rest.md) | fix | G906 | After Move into Scene and undo, Breakable 47 came back "paused (it would move: awake)" while 46 was asleep. Find overlapping things then listed it against Breakable 8, the hut it stands in. Before the move there was no overlap. It was seen twice, once on a fresh start with no Play. |
 | [A charge on a wall throws its pieces out through the wall, not along it](destruction/blast-throws-pieces-out-not-along.md) | fix | 218, 225 | Chaos Buddies: a C4 broke a wall, but its pieces stayed where they were. Thrown straight out from the charge on the wall's face, they went along the wall into each other, the frame and the ground and stopped within 0.1 s. The heap's calming also slowed pieces still flying. |
 | [A bullet that goes through a pane breaks it where it hits](destruction/bullets-break-glass.md) | fix | 218, 218c | A bullet went through a glass pane (tracer line on to the floor) and the pane stayed whole, no hole, no shards. |
 | [A C4 charge has a blast radius, not only a hole](destruction/c4-blast-reaches-round-it.md) | fix | 218, 218e | A C4 charge cut an oval hole where it sat and hurt nothing else: pieces, crates and balls next to it stood still. |
@@ -354,12 +355,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Smooth a texture before its brightness is cut into steps](lighting/posterise-after-smoothing.md) | technique | 224 | Steps laid on a grainy area whose brightness sits near a step's edge turn its grain into flecks. |
 | [Shadow rays without ray-tracing hardware](lighting/shadow-rays-without-rt-hardware.md) | technique | F86 | Software ray-traced sun shadows on a GPU with no ray query. |
 
-### sound (9)
+### sound (10)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Use Kees's recorded sounds, never generated ones](sound/real-recordings-not-generated.md) | direction | 145, 145b | Every game sound comes from Kees's own sound library through named sound events. No new generated (synthesized) sounds. Never use the Silent Hill folder: it is ripped from a commercial game. |
 | [A capture run decodes sounds in the frame that asks, not on a worker](sound/a-capture-run-decodes-sounds-in-the-asking-frame.md) | fix | 102d | With KHY_FIXED_DT and KHY_AUDIO=on, recordings were decoded on a worker thread, so a sound (and its caption) started on a different frame each run. |
+| [The Assistant's ping plays its own chime, and the editor finds the project's sounds](sound/a-ping-asked-for-plays-without-the-games-sounds.md) | fix | G138 | "Ping when it answers or asks" was silent in the Starter Game. In the KD copy it was silent too, until KHY_SOUNDS_DIR named KD's assets/sounds. |
 | [An excluded sound pack takes its own copies with it, not every pack named alike](sound/an-excluded-pack-takes-only-its-own-copies.md) | fix | rule | While checking whether map_sounds could have removed Chaos Buddies' Megacity music: it deletes only the unpacked folders of excluded packs, and its exclusion test was too wide. |
 | [The editor's sound player has a speed field](sound/editor-sound-speed.md) | fix | 218 | Kees asked for a playback speed number in the editor's sound player (drag from 0 to 10, type more), and said Stop deleted the sound. Stop only stops the voice in the Sound window, and nothing there deletes a file; the speed field is new. |
 | [Match sound files by whole words and pack kind](sound/match-sound-names-by-whole-words.md) | fix | 145b, 175b | The sound mapper picked wrong files: 'back' in 'feedback', 'ball' in 'fireball', 'iron' in 'environment', and music tracks won the ambience slots on length alone. |
@@ -454,7 +456,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (217)
+### editor (219)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -497,6 +499,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A panel says what it is in one line; the long steps open on request](editor/a-panel-says-what-it-is-in-one-line.md) | fix | G351 | The panel pass of 6 Dec (Kees: many small panels still unrefined): the Assistant's setup steps filled its whole column in every view when no model answered, and the UI view named twelve layers the same way, ui.open in <script>. |
 | [A panel's scroll bar sits on its edge and a divider runs across it, in every panel](editor/a-panels-scroll-bar-sits-on-its-edge.md) | fix | G899 | The Scene tree and Project lists are borderless scrolled parts inside a padded panel, so their scroll bars stood a padding (12 px) in from the panel's edge and ImGui's dividers stopped 12 px short on both sides. gui::beginChild now grows such a part over the padding on the right (and bottom when it fills the rest) with a widened clip, and gui::separator spans the panel; one place, every panel. |
 | [A body or breakable deleted while paused kept showing until the game ran again](editor/a-paused-edit-is-drawn-at-once.md) | fix | G899 | In the paused editor a deleted road box and a deleted breakable sign stayed on screen (BUILD's real KD check on 404fd35ac: 0.15% of pixels changed). The script bodies' batched mesh and the breakables' piece buckets are made in ScriptModule::update, and Application skips every module's update while paused; only rendering runs. |
+| [Paused, a copy's body is made at once and follows its model when it is moved](editor/a-paused-editor-keeps-bodies-with-their-models.md) | fix | G924 | Two crates with a Rigid body were placed into each other while paused, and Find overlapping things saw no pair: Rigid bodies said 1015, but 1012 were checked. After a run, one crate was moved apart, and its collider stayed on the other crate, so the pair stayed listed. |
 | [A tool's change shows on a paused game; joints move by IK and stop where they can't go](editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach.md) | fix | rule | In the Weapon Styles view (n74) Kees turned the thumb to 180 on all three axes, then to -180, and saved. Nothing changed on the fighter. The gizmo was on the bones, but dragging it showed nothing. The other hand had one number, not X/Y/Z. W did nothing on a finger. Nothing said what was unsaved or out of reach. |
 | [In the UI tab a pick outlines what is drawn; the UI view has no Files side bar](editor/a-pick-outlines-what-is-drawn.md) | fix | rule | Kees, 4 Dec: picking the crosshair in the UI tab selected a giant area; the Files tab beside the UI view added nothing. |
 | [A placed prop tilts about every axis and its scene keeps the tilt](editor/a-placed-prop-tilts-about-every-axis-and-keeps-it.md) | fix | G899 | Models a script or the editor placed turned about the up axis only: a sign could not lean on a wall or a plank tip onto a step. Placements, scene files and .kkb bakes kept a yaw only, so any tilt was flattened on the next edit, and Move into Scene skipped tilted models and ramps. |
@@ -511,6 +514,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A game's whole balance table is editable in the editor with one line](editor/a-whole-table-is-editable.md) | fix | rule | Editor-first audit 6 Dec: KD keeps hundreds of numbers in 00_balance.lua and CB keeps its numbers in data JSON files; none could be changed in the editor, only as code. |
 | [Add component promised a prefab for a script-placed model, then refused](editor/add-component-says-why-when-it-cant.md) | fix | G761 | BUILD on 1bad4bd02: a code-placed model's Inspector said '+ Add component makes this model a prefab first', and every pick from the menu only said it can't. |
 | [Add Script on a model the game's code places did nothing on screen](editor/add-script-on-a-script-placed-model-said-nothing.md) | fix | G291 | PC check of G291: right-click a script-placed model (KD's Player) > Add Script: nothing happened; only the log said it can't take components. |
+| [Up and Down in the Scene tree keep the picked row in view instead of centring it](editor/an-arrow-step-keeps-the-row-in-view.md) | fix | G889 | Each Down press in the Scene tree also scrolled the list up by a row or two: the picked row moved down the screen while the list shifted the other way. |
 | [An icon button is as wide as the icon font's frame, not the text's](editor/an-icon-button-is-as-wide-as-the-icon-fonts-frame.md) | fix | G935 | At 150% text on a 1920x1080 screen the window's close button was pushed off the right of the title bar, the scene view's toolbar was cut after the camera button, and the Assistant's model box read "Qwen o". |
 | [An icon-only tab's tooltip stops at its id](editor/an-icon-only-tabs-tooltip-stops-at-the-id.md) | fix | G351 | Hovering the Rigid bodies tab in a narrow bottom row drew its raw ImGui id ("###Rigi...") beside the tab, under the tooltip. |
 | [The Animation panel's Check motion button was cut off at 1280 x 720](editor/animation-panel-row-wraps-when-narrow.md) | fix | G754 | BUILD g43 on b302d76a4 at 1280x720: the Animation panel's top row (Player, Freeze, speed, reset, Check motion) ran past the panel; Check motion was cut. |
@@ -858,13 +862,14 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (41)
+### testing (42)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [A video never goes out with stand-in poses or missing assets](testing/no-stand-in-poses-in-videos.md) | direction | 46c | Before any capture goes to Kees, read the run log for stand-in or missing-asset warnings and re-record if there are any. |
 | [Before/after speed videos show the fps counter on both sides](testing/speed-videos-show-fps.md) | direction | rule, 15k | A video for a speed-only change shows the fps counter on screen in both the before and the after clip. |
 | [Visual work is done only after Kees's look-OK; motion needs a video](testing/visual-work-needs-kees-look.md) | direction | rule | Anything visual waits for Kees's look-OK; anything that moves needs a real-GPU video from soucouyant. All proof goes under the showcase folder with its exact full path. |
+| [A UI check reads a setting where the UI list carries it, not from a field it cannot see](testing/a-check-reads-a-value-where-the-ui-list-carries-it.md) | fix | G901 | The G901 uitest said FAILED (the Move step field does not read 2.50) while its own picture showed 2.50 after one click on 2.5 m. |
 | [Row 178's mist tour filmed black: the rule book's rooms are dark until lit](testing/a-dark-level-proof-lights-it-first.md) | fix | 178 | BUILD on 322e12fe7: the AIR_SHOW room tour (LAYOUT=gen) logged every room's mist right, but all 18 lights were off and every frame was black. |
 | [A test of the model loader parses the file itself, never the model cache](testing/a-loader-test-reads-no-model-cache.md) | fix | rule | ModelAsset.NoAnimationsLoadsTheSameMeshAndSkeleton failed on the PC with n76: boundsMin one float step apart between the load with clips and the one without; the cloud passed. |
 | [Dungeon proof logged "no mood called 'dungeon'" with no clue where it looked](testing/a-missing-mood-names-where-it-looked.md) | fix | 178, G114 | BUILD on 18d740028: dungeon_demo logged "no mood called 'dungeon'" though demos/dungeon_demo/moods/dungeon.yaml exists since 13 Nov. The run's game folder (the parent of its scripts folder) had no moods/, so it was a scripts-only or stale copy, but the line didn't say which folder. |

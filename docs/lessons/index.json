@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 35
+   "count": 36
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -36,7 +36,7 @@
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
-   "count": 9
+   "count": 10
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 217
+   "count": 219
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 41
+   "count": 42
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 739,
+ "count": 744,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1112,6 +1112,9 @@
    "animation/slots-are-data-on-the-character",
    "editor/body-slots-are-made-in-the-object-tab"
   ],
+  "G138": [
+   "sound/a-ping-asked-for-plays-without-the-games-sounds"
+  ],
   "G140": [
    "editor/a-games-switches-sit-on-its-script"
   ],
@@ -1490,6 +1493,7 @@
    "platforms/a-windows-program-over-2-gb-will-not-start"
   ],
   "G889": [
+   "editor/an-arrow-step-keeps-the-row-in-view",
    "editor/scene-tree-keys-ctrl-z-in-the-filter-and-shift-arrows"
   ],
   "G898": [
@@ -1530,7 +1534,8 @@
   ],
   "G901": [
    "editor/a-copy-keeps-the-originals-texture",
-   "editor/a-new-editor-save-goes-through-the-write-guard"
+   "editor/a-new-editor-save-goes-through-the-write-guard",
+   "testing/a-check-reads-a-value-where-the-ui-list-carries-it"
   ],
   "G904": [
    "ui/every-sign-in-the-scene-shares-one-depth-order"
@@ -1539,6 +1544,7 @@
    "ui/a-bar-beside-a-panel-stops-where-the-panel-starts"
   ],
   "G906": [
+   "destruction/an-undo-puts-a-breakable-back-at-rest",
    "editor/a-breakable-moved-into-the-scene-hands-its-id-over",
    "editor/a-breakables-row-moves-into-the-scene-too",
    "editor/breakables-move-into-the-scene-as-wreck-files"
@@ -1574,6 +1580,7 @@
    "editor/the-plans-button-is-named-and-a-house-menu-leads-to-it"
   ],
   "G924": [
+   "editor/a-paused-editor-keeps-bodies-with-their-models",
    "editor/dont-save-writes-nothing-and-a-faulty-file-is-never-overwritten",
    "editor/overlapping-props-ease-apart-the-shallow-way",
    "editor/settled-bodies-are-not-overlaps",
@@ -7403,6 +7410,37 @@
    "words": 95
   },
   {
+   "id": "destruction/an-undo-puts-a-breakable-back-at-rest",
+   "title": "Undoing Move into Scene puts a breakable back at rest, and wakes nothing round it",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G906"
+   ],
+   "tags": [
+    "editor",
+    "breakables",
+    "undo",
+    "sleep",
+    "overlap-finder"
+   ],
+   "what": "After Move into Scene and undo, Breakable 47 came back \"paused (it would move: awake)\" while 46 was asleep. Find overlapping things then listed it against Breakable 8, the hut it stands in. Before the move there was no overlap. It was seen twice, once on a fresh start with no Play.",
+   "why": "Phone-thread G906 r2 on dbd4c24c8, 20 Dec (SEEN).",
+   "how": "The undo takes the scene's copy away, and RigidWorld::remove wakes what rests round it. Then it puts the original back with setInWorld, which wakes the body's own top and what rests on it. Now ScriptBreakables::setEdits remembers whether a breakable was at rest when it went out (sleptOut). After putting one back, everything that was at rest before, the returned one included, is put to sleep again. removeSceneWreck takes the copy away with removeAtRest, which keeps what was at rest round it asleep.",
+   "purpose": "An undo gives back the scene as it was, at rest too, so the overlap finder (which skips what has settled) sees what it saw before.",
+   "source": "EDITOR, proof-run finding 20 Dec",
+   "proof": [
+    "engine/src/ScriptBreakables.cpp",
+    "engine/include/khy/ScriptBreakables.h",
+    "engine/src/modules/ScriptModule.cpp",
+    "tests/test_breakable_buckets.cpp"
+   ],
+   "path": "destruction/an-undo-puts-a-breakable-back-at-rest.md",
+   "words": 75
+  },
+  {
    "id": "destruction/anchors-need-structural",
    "title": "A part marked anchor is only held in a structural breakable",
    "area": "destruction",
@@ -9491,6 +9529,37 @@
    "words": 49
   },
   {
+   "id": "editor/a-paused-editor-keeps-bodies-with-their-models",
+   "title": "Paused, a copy's body is made at once and follows its model when it is moved",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G924"
+   ],
+   "tags": [
+    "editor",
+    "physics",
+    "prefabs",
+    "pause",
+    "overlap-finder"
+   ],
+   "what": "Two crates with a Rigid body were placed into each other while paused, and Find overlapping things saw no pair: Rigid bodies said 1015, but 1012 were checked. After a run, one crate was moved apart, and its collider stayed on the other crate, so the pair stayed listed.",
+   "why": "Phone-thread G924 r2 step 2 on dbd4c24c8, 20 Dec.",
+   "how": "Prefab copies get and move their bodies in updatePrefabBodies, and interactions colliders in syncAssetBodies, both from update(). The Application skips update() while paused, which is how the editor opens. ScriptModule::frameStart now calls holdPrefabBodiesPaused() when paused. It makes a missing body where the model stands (held kinematic for an editor copy) and puts a moved copy's body where its model is now, standing still. It also calls syncAssetBodies(paused), which sets a moved copy's colliders in place instead of driving them, since no physics step comes to carry them. Nothing of the game runs.",
+   "purpose": "What the editor shows and what the physics and the overlap finder see are the same scene, paused or not.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "engine/src/modules/ScriptPrefabBodies.cpp",
+    "engine/src/modules/ScriptInteractions.cpp",
+    "engine/src/modules/ScriptModule.cpp",
+    "engine/include/khy/modules/ScriptModule.h"
+   ],
+   "path": "editor/a-paused-editor-keeps-bodies-with-their-models.md",
+   "words": 114
+  },
+  {
    "id": "editor/a-paused-game-shows-a-tools-change-and-joints-stop-at-their-reach",
    "title": "A tool's change shows on a paused game; joints move by IK and stop where they can't go",
    "area": "editor",
@@ -10016,6 +10085,34 @@
    "purpose": "Nothing silent in the editor: an action that can't run here is shown disabled with why, and a refusal shows on screen, not only in the log.",
    "path": "editor/add-script-on-a-script-placed-model-said-nothing.md",
    "words": 18
+  },
+  {
+   "id": "editor/an-arrow-step-keeps-the-row-in-view",
+   "title": "Up and Down in the Scene tree keep the picked row in view instead of centring it",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G889"
+   ],
+   "tags": [
+    "editor",
+    "scene-tree",
+    "keys",
+    "scrolling"
+   ],
+   "what": "Each Down press in the Scene tree also scrolled the list up by a row or two: the picked row moved down the screen while the list shifted the other way.",
+   "why": "Phone-thread rerun of G889 on dbd4c24c8, 20 Dec (SEEN).",
+   "how": "The arrow step reused the new-pick reveal, which scrolls the row to the list's middle (Kees: picks from elsewhere show in the centre). A key step now sets m_treeKeyStep and only scrolls when the row would leave the list, by just enough to show it, as a file list does; a pick from the view or the search still goes to the middle.",
+   "purpose": "Stepping through rows with the keys keeps the list still until the pick reaches its edge.",
+   "source": "EDITOR, proof-run finding 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorShellUi.cpp",
+    "engine/include/khy/modules/EditorModule.h"
+   ],
+   "path": "editor/an-arrow-step-keeps-the-row-in-view.md",
+   "words": 86
   },
   {
    "id": "editor/an-icon-button-is-as-wide-as-the-icon-fonts-frame",
@@ -21743,6 +21840,35 @@
    "words": 28
   },
   {
+   "id": "sound/a-ping-asked-for-plays-without-the-games-sounds",
+   "title": "The Assistant's ping plays its own chime, and the editor finds the project's sounds",
+   "area": "sound",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G138"
+   ],
+   "tags": [
+    "editor",
+    "assistant",
+    "sound-library",
+    "earcons"
+   ],
+   "what": "\"Ping when it answers or asks\" was silent in the Starter Game. In the KD copy it was silent too, until KHY_SOUNDS_DIR named KD's assets/sounds.",
+   "why": "Phone-thread G138 retry on dbd4c24c8, 20 Dec: the log said \"No sound for 'ui.activate' (no sound library): silent\".",
+   "how": "The ping played the earcon through the game's sound library only, and a new project has none. The editor also looked for the library only next to the program and in the folders above it, never in the open project. Now AudioModule::playChime plays the library's ui.activate when the library has it and the generated earcon otherwise, whatever generatedSounds and the menu-sound setting say. loadLibrary also tries the open project's assets/sounds/sound_events.* first, the way an isolated game already does. KHY_SOUNDS_DIR and the sound library setting still win.",
+   "purpose": "A sound the person switched on is heard in every project, and an editor opened on a game uses that game's sounds.",
+   "source": "EDITOR, proof-run finding 20 Dec",
+   "proof": [
+    "engine/src/modules/AudioModule.cpp",
+    "engine/include/khy/modules/AudioModule.h",
+    "engine/src/modules/EditorAssistantUi.cpp"
+   ],
+   "path": "sound/a-ping-asked-for-plays-without-the-games-sounds.md",
+   "words": 87
+  },
+  {
    "id": "sound/an-excluded-pack-takes-only-its-own-copies",
    "title": "An excluded sound pack takes its own copies with it, not every pack named alike",
    "area": "sound",
@@ -21991,6 +22117,32 @@
    "proof": [],
    "path": "sound/the-ears-follow-the-camera-the-player-sees.md",
    "words": 120
+  },
+  {
+   "id": "testing/a-check-reads-a-value-where-the-ui-list-carries-it",
+   "title": "A UI check reads a setting where the UI list carries it, not from a field it cannot see",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G901"
+   ],
+   "tags": [
+    "uitest",
+    "editor",
+    "snapping"
+   ],
+   "what": "The G901 uitest said FAILED (the Move step field does not read 2.50) while its own picture showed 2.50 after one click on 2.5 m.",
+   "why": "BUILD uitest run on c53eef97d, 20 Dec: the check looked for 2.50 in the items' text.",
+   "how": "The Move step field is a drag field with a hidden label (##Move step (m)); the editor's UI list reports a value only for combos, so no item ever reads 2.50. The Snapping toggle's tooltip is written from the same setting every frame (\"Handles move in steps: 2.50 m, ...\"), and the list carries whole tooltips: the check now reads it before and after the click.",
+   "purpose": "A uitest that fails says something is wrong in the editor, not in the test.",
+   "source": "EDITOR, proof-failure fix 20 Dec",
+   "proof": [
+    "tools/editor/uitest/proof_1206.py"
+   ],
+   "path": "testing/a-check-reads-a-value-where-the-ui-list-carries-it.md",
+   "words": 60
   },
   {
    "id": "testing/a-checker-zero-means-nothing",
