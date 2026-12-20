@@ -1,6 +1,6 @@
 # ImGuizmo, vendored
 
-`ImGuizmo.h` and `LICENSE` are copied unchanged, and `ImGuizmo.cpp` with one change (below), from
+`ImGuizmo.h` and `LICENSE` are copied unchanged, and `ImGuizmo.cpp` with two changes (below), from
 <https://github.com/CedricGuillemet/ImGuizmo> (commit
 5b473bc30438dc128520b90b688745bca85c4a91, 2026-11-24; the sources now sit in the repository's `src/`), MIT licence. Only the
 gizmo itself: the graph editor, curve editor, sequencer and zoom slider in
@@ -21,7 +21,12 @@ off (it is not our code), and is on the engine's include path as
 `<ImGuizmo.h>`, marked SYSTEM. Code that uses it still keeps to the
 zero-warnings rule.
 
-The one change (20 Dec 2026, G927 check on f6cf67b52): `GetRotateType` meets each ring's plane with the mouse ray, which
+The changes. First (20 Dec 2026, G927 check on f6cf67b52): `GetRotateType` meets each ring's plane with the mouse ray, which
 misses a ring seen edge-on (drawn as a straight line), so a click on it went to the scene behind. After that test, a ring
 within about 12 degrees of edge-on is hit when the mouse is within 8 pixels of the ring as drawn. The block is marked
 "Khymera (KHY_VENDORED.md)"; keep it when ImGuizmo is updated, unless the new version hits edge-on rings itself.
+
+Second (20 Dec 2026, cdd03b682 check): a ring grabbed that way did not turn, because `HandleRotation` measures the angle
+where the ray meets the ring's plane, and edge-on that point does not move. A ring grabbed within the same 12 degrees
+now turns by the mouse's travel along its line on screen, divided by the ring's radius on screen (`mRotationEdgeOn`, also
+marked "Khymera (KHY_VENDORED.md)").

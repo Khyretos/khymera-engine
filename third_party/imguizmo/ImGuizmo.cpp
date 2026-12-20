@@ -729,6 +729,11 @@ namespace IMGUIZMO_NAMESPACE
       vec_t mRotationVectorSource;
       float mRotationAngle;
       float mRotationAngleOrigin;
+      // Khymera (KHY_VENDORED.md): a ring grabbed edge-on turns by the mouse along its line on screen.
+      bool mRotationEdgeOn = false;
+      ImVec2 mRotationEdgeStart;
+      ImVec2 mRotationEdgeDir;
+      float mRotationEdgeRadius = 1.f;
       //vec_t mWorldToLocalAxis;
 
       // scale
@@ -2674,6 +2679,42 @@ namespace IMGUIZMO_NAMESPACE
             vec_t localPos = gContext.mRayOrigin + gContext.mRayVector * len - gContext.mModel.v.position;
             gContext.mRotationVectorSource = Normalized(localPos);
             gContext.mRotationAngleOrigin = ComputeAngleOnPlan();
+            // Khymera (KHY_VENDORED.md): seen edge-on, the ray never meets the ring's plane where the ring is, so the angle
+            // above never changes (cdd03b682: Rotation X stayed 0.00). The ring is a line on screen: the mouse's travel
+            // along it, over the ring's radius on screen, is the turn.
+            gContext.mRotationEdgeOn = false;
+            const vec_t planeNormal = makeVect(gContext.mTranslationPlan.x, gContext.mTranslationPlan.y, gContext.mTranslationPlan.z, 0.f);
+            if (type != MT_ROTATE_SCREEN && ImAbs(Dot(Normalized(gContext.mRayVector), Normalized(planeNormal))) <= 0.2f)
+            {
+               const int axis = type - MT_ROTATE_X;
+               const ImVec2 centre = worldToPos(makeVect(0.f, 0.f, 0.f), gContext.mMVP);
+               ImVec2 far1 = centre;
+               float best = -1.f;
+               for (int k = 0; k < 64; k++) // the ring point farthest from the middle on screen: one end of the line
+               {
+                  const float ng = ZPI * 2.f * (float)k / 64.f;
+                  vec_t pos = makeVect(0.f, 0.f, 0.f);
+                  pos[(axis + 1) % 3] = cosf(ng);
+                  pos[(axis + 2) % 3] = sinf(ng);
+                  const ImVec2 at = worldToPos(pos * (gContext.mScreenFactor * rotationDisplayFactor), gContext.mMVP);
+                  const ImVec2 off = at - centre;
+                  const float d = off.x * off.x + off.y * off.y;
+                  if (d > best)
+                  {
+                     best = d;
+                     far1 = at;
+                  }
+               }
+               const float radius = sqrtf(ImMax(best, 0.f));
+               if (radius > 4.f)
+               {
+                  gContext.mRotationEdgeOn = true;
+                  gContext.mRotationEdgeStart = io.MousePos;
+                  gContext.mRotationEdgeDir = (far1 - centre) * (1.f / radius);
+                  gContext.mRotationEdgeRadius = radius;
+                  gContext.mRotationAngleOrigin = 0.f;
+               }
+            }
          }
       }
 
@@ -2685,7 +2726,15 @@ namespace IMGUIZMO_NAMESPACE
 #else
          ImGui::CaptureMouseFromApp();
 #endif
-         gContext.mRotationAngle = ComputeAngleOnPlan();
+         if (gContext.mRotationEdgeOn)
+         {
+            const ImVec2 moved = io.MousePos - gContext.mRotationEdgeStart;
+            gContext.mRotationAngle = (moved.x * gContext.mRotationEdgeDir.x + moved.y * gContext.mRotationEdgeDir.y) / gContext.mRotationEdgeRadius;
+         }
+         else
+         {
+            gContext.mRotationAngle = ComputeAngleOnPlan();
+         }
          if (snap)
          {
             float snapInRadian = snap[0] * DEG2RAD;
