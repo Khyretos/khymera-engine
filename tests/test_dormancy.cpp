@@ -227,3 +227,45 @@ TEST(Dormancy, TheLuaApiCallsWakeAndSleepAndCountsBuildings) {
     EXPECT_NE(str("log").find("S"), std::string::npos);
     d.release("");
 }
+
+// The small rules round the wake and sleep: settings that would flicker are kept apart, a blast's reach is measured from the
+// building's edge, a removed building's slot is used again, and ids nobody made (or removed) are ignored everywhere.
+TEST(Dormancy, SettingsReachAndRemovedBuildingsKeepTheirLimits) {
+    Dormancy bad({ -3.0f, 0.0f, -1.0f });
+    EXPECT_EQ(bad.config().wakeDistance, 0.0f);
+    EXPECT_EQ(bad.config().sleepDistance, 1.0f) << "sleep stays 1 m beyond wake, so it cannot flicker";
+    EXPECT_EQ(bad.config().settleSeconds, 0.0f);
+
+    Dormancy d({ 8.0f, 16.0f, 2.0f });
+    const int a = d.add({ 0, 0, 0 }, 10.0f);
+    const int b = d.add({ 50, 0, 0 }, -4.0f); // a negative radius counts as 0
+    EXPECT_TRUE(d.near(a, { 12, 0, 0 }, 2.0f)) << "2 m from its edge, reach 2 m";
+    EXPECT_FALSE(d.near(a, { 12, 0, 0 }, 1.9f));
+    EXPECT_TRUE(d.near(a, { 3, 0, 0 }, 0.0f)) << "inside it";
+    EXPECT_TRUE(d.near(b, { 51, 0, 0 }, 1.0f));
+    EXPECT_FALSE(d.near(b, { 52, 0, 0 }, 1.0f));
+    EXPECT_FALSE(d.near(-1, { 0, 0, 0 }, 100.0f));
+    EXPECT_FALSE(d.near(99, { 0, 0, 0 }, 100.0f));
+
+    d.remove(a);
+    EXPECT_FALSE(d.near(a, { 0, 0, 0 }, 100.0f)) << "removed: nowhere";
+    EXPECT_EQ(d.dormantCount(), 1u);
+    d.touch(a); // ignored, like every call on an id that is gone
+    d.markChanged(a);
+    d.setAtRest(a, false);
+    d.touch(99);
+    d.remove(99);
+    const std::vector<glm::vec3> far = { { 1000, 0, 0 } };
+    EXPECT_TRUE(d.update(far, 0.1f).empty()) << "a removed building never wakes";
+    EXPECT_EQ(d.state(-1), Dormancy::State::Dormant);
+    EXPECT_EQ(d.state(99), Dormancy::State::Dormant);
+
+    const int c = d.add({ 0, 0, 0 }, 1.0f, true);
+    EXPECT_EQ(c, a) << "the removed building's slot is used again";
+    EXPECT_EQ(d.awakeCount(), 1u);
+    EXPECT_EQ(d.dormantCount(), 1u);
+    auto ev = d.update(far, 2.5f);
+    ASSERT_EQ(ev.size(), 1u);
+    EXPECT_EQ(ev[0].id, c);
+    EXPECT_FALSE(ev[0].changed) << "what was marked on the removed one does not carry over to the new one";
+}
