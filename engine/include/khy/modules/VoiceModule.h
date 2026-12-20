@@ -241,6 +241,8 @@ private:
     bool mouthOf(uint8_t id, glm::vec3& mouth) const;
     // Ends every speaker's stream and mixer voice and forgets them.
     void clearSpeakers();
+    // Adds a speaker's counts (received, late, skipped, underruns) to m_goneCounts before it goes.
+    void keepCounts(const Speaker& s);
     static constexpr uint8_t kSelf = 255; // "hear myself"
 
     Application* m_app = nullptr;
@@ -269,6 +271,12 @@ private:
     float m_toneHz = 0.0f;
     double m_tonePhase = 0.0, m_toneBacklog = 0.0;
     uint64_t m_framesSent = 0, m_framesPlayed = 0, m_framesConcealed = 0;
+    // Per-speaker counts summed over the whole run, for the quit line.
+    struct SpeakerCounts {
+        uint64_t received = 0, late = 0, skipped = 0, underruns = 0;
+    };
+    // The counts of speakers that are gone (left, cleared at a join or leave, and at quit all of them).
+    SpeakerCounts m_goneCounts;
 };
 
 } // namespace khy

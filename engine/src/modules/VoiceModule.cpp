@@ -165,14 +165,10 @@ void VoiceModule::init(Application& app) {
 }
 
 void VoiceModule::shutdown() {
-    uint64_t late = 0, skipped = 0, underruns = 0, received = 0;
-    for (const auto& [id, sp] : m_speakers) {
-        received += sp.received;
-        late += sp.jitter.late();
-        skipped += sp.jitter.skipped();
-        underruns += sp.stream->underruns();
-    }
-    // (received, late, skipped and underruns are the voices still heard at quit; played and concealed count every one)
+    for (const auto& [id, sp] : m_speakers) keepCounts(sp);
+    const SpeakerCounts& c = m_goneCounts;
+    const uint64_t late = c.late, skipped = c.skipped, underruns = c.underruns, received = c.received;
+    // (every voice of the run: those still heard at quit and those that left or were cleared before it)
     log::get(name())->info("Voice chat: sent {} frames, received {}, played {}, concealed {}; late {}, skipped {}, playback underruns {}; cleaned {}",
                            m_framesSent, received, m_framesPlayed, m_framesConcealed, late, skipped, underruns, framesProcessed());
     stopWorker(); // before what it uses goes
@@ -224,9 +220,17 @@ void VoiceModule::onVoice(const net::VoiceMsg& m) {
     s.jitter.push(m.seq, m.data);
 }
 
+void VoiceModule::keepCounts(const Speaker& s) {
+    m_goneCounts.received += s.received;
+    m_goneCounts.late += s.jitter.late();
+    m_goneCounts.skipped += s.jitter.skipped();
+    m_goneCounts.underruns += s.stream->underruns();
+}
+
 void VoiceModule::clearSpeakers() {
     auto* audio = m_app ? m_app->getModule<AudioModule>() : nullptr;
     for (auto& [id, s] : m_speakers) {
+        keepCounts(s); // the quit line counts the whole run (G372 r3b pair: the host left first, the client said "received 0")
         s.stream->close();
         if (audio && s.mixerVoice) audio->mixer().stop(s.mixerVoice);
     }
@@ -578,6 +582,7 @@ void VoiceModule::update(const UpdateContext& ctx) {
             const bool present = it->first == kSelf || std::any_of(net->remotePlayers().begin(), net->remotePlayers().end(),
                                                                     [&](const net::RemotePlayer& p) { return p.id == it->first; });
             if (!present && m_time - it->second.lastHeard > 2.0) {
+                keepCounts(it->second);
                 it->second.stream->close();
                 it = m_speakers.erase(it);
             } else {
