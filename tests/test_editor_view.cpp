@@ -25,6 +25,19 @@ void expectNear(const glm::vec3& a, const glm::vec3& b, float eps = 1e-4f) {
 
 } // namespace
 
+TEST(EditorView, MarkersFadeOutBetweenNearAndFar) {
+    EXPECT_FLOAT_EQ(markerFade(0.0f), 1.0f);
+    EXPECT_FLOAT_EQ(markerFade(kMarkerNear), 1.0f);
+    EXPECT_FLOAT_EQ(markerFade((kMarkerNear + kMarkerFar) * 0.5f), 0.5f);
+    EXPECT_FLOAT_EQ(markerFade(kMarkerFar), 0.0f);
+    EXPECT_FLOAT_EQ(markerFade(1000.0f), 0.0f);
+    float last = 1.0f; // never brighter further away
+    for (float m = 0.0f; m < 60.0f; m += 0.5f) {
+        EXPECT_LE(markerFade(m), last);
+        last = markerFade(m);
+    }
+}
+
 TEST(EditorView, FlyCameraStartsWhereTheCameraLooks) {
     Camera c;
     c.position = { 1.0f, 2.0f, 3.0f };

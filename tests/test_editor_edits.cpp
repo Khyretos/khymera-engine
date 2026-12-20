@@ -100,6 +100,52 @@ TEST(EditorEdits, DontSaveTakesTheChangesBackToTheSave) {
     EXPECT_EQ(tile, 0);
 }
 
+TEST(EditorEdits, StepsSinceAMarkBecomeOneStep) {
+    UndoStack undo;
+    std::vector<std::string> log;
+    const auto step = [&](const std::string& name) {
+        return UndoStack::Step{ name, [&log, name] { log.push_back("undo " + name); }, [&log, name] { log.push_back("redo " + name); } };
+    };
+    undo.push(step("before"));
+    undo.markSaved();
+    const size_t from = undo.mark();
+    EXPECT_EQ(from, 1u);
+    undo.push(step("road"));
+    undo.push(step("lamp 1"));
+    undo.push(step("lamp 2"));
+    undo.mergeFrom(from, "Bake 2 roads");
+    EXPECT_EQ(undo.size(), 2u);
+    EXPECT_EQ(undo.undoLabel(), "Bake 2 roads");
+    EXPECT_EQ(undo.redoLabel(), "");
+    EXPECT_TRUE(undo.dirty()) << "the saved point (before the merge) is still where it was";
+    // One undo takes the three back, newest first; one redo does them again, oldest first.
+    ASSERT_TRUE(undo.undo());
+    EXPECT_EQ(log, (std::vector<std::string>{ "undo lamp 2", "undo lamp 1", "undo road" }));
+    EXPECT_FALSE(undo.dirty());
+    EXPECT_EQ(undo.redoLabel(), "Bake 2 roads");
+    EXPECT_EQ(undo.undoLabel(), "before");
+    log.clear();
+    ASSERT_TRUE(undo.redo());
+    EXPECT_EQ(log, (std::vector<std::string>{ "redo road", "redo lamp 1", "redo lamp 2" }));
+    // One step, or none, since the mark: left as it is.
+    const size_t one = undo.mark();
+    undo.push(step("single"));
+    undo.mergeFrom(one, "renamed");
+    EXPECT_EQ(undo.undoLabel(), "single");
+    undo.mergeFrom(undo.mark(), "nothing");
+    EXPECT_EQ(undo.size(), 3u);
+    // A saved point inside the merged steps can't come back: dirty from then on, as far back as it goes.
+    UndoStack saved;
+    const size_t start = saved.mark();
+    saved.push(step("a"));
+    saved.markSaved();
+    saved.push(step("b"));
+    saved.mergeFrom(start, "a and b");
+    EXPECT_TRUE(saved.dirty());
+    saved.undo();
+    EXPECT_TRUE(saved.dirty());
+}
+
 TEST(EditorEdits, TheStackKeepsItsLimit) {
     UndoStack undo(3);
     for (int i = 0; i < 10; ++i) undo.push({ std::to_string(i), nullptr, nullptr });

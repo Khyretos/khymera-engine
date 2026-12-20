@@ -120,6 +120,21 @@ std::string folder() {
 
 } // namespace
 
+TEST(BreakableBake, AWreckFileNameLandsInTheGamesLevelsFolder) {
+    namespace fs = std::filesystem;
+    const fs::path game = fs::path("games") / "kd";
+    // A bare name: <game>/levels/<name>.json.
+    EXPECT_EQ(fs::path(khy::wreckFilePath(game.string(), "street_after")), game / "levels" / "street_after.json");
+    // A relative path (a folder or an extension in it): under the game's folder as given.
+    EXPECT_EQ(fs::path(khy::wreckFilePath(game.string(), "scenes/parts/house_3.json")), game / "scenes" / "parts" / "house_3.json");
+    EXPECT_EQ(fs::path(khy::wreckFilePath(game.string(), "wall.json")), game / "wall.json");
+    // An absolute path stays as it is.
+    const fs::path absolute = fs::absolute("wreck_elsewhere.json"); // a name only: nothing is written
+    EXPECT_EQ(fs::path(khy::wreckFilePath(game.string(), absolute.string())), absolute);
+    // No folder: the current one.
+    EXPECT_EQ(fs::path(khy::wreckFilePath("", "w")), fs::current_path() / "levels" / "w.json");
+}
+
 TEST(BreakableBake, Base64RoundTripsEveryLength) {
     for (size_t n = 0; n < 9; ++n) {
         std::vector<uint8_t> in(n);

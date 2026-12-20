@@ -65,6 +65,19 @@ std::string quakeBox(glm::vec3 lo, glm::vec3 hi) {
 
 } // namespace
 
+TEST(Level, EveryShapeIsFoundByItsName) {
+    for (const LevelShape shape : { LevelShape::Box, LevelShape::Wedge, LevelShape::Cylinder, LevelShape::Stairs }) {
+        LevelShape back = LevelShape::Box;
+        ASSERT_TRUE(levelShapeFromName(levelShapeName(shape), back)) << levelShapeName(shape);
+        EXPECT_EQ(back, shape);
+    }
+    LevelShape kept = LevelShape::Stairs;
+    EXPECT_FALSE(levelShapeFromName("pyramid", kept));
+    EXPECT_FALSE(levelShapeFromName("", kept));
+    EXPECT_FALSE(levelShapeFromName("Box", kept)) << "names are lower case";
+    EXPECT_EQ(kept, LevelShape::Stairs) << "an unknown name changes nothing";
+}
+
 TEST(Level, SavesAndLoadsAndSnaps) {
     Level l = room(true);
     l.brushes[0].material = "steel";
