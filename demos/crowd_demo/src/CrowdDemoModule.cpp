@@ -1942,11 +1942,20 @@ bool CrowdDemoModule::insideCamera(khy::Camera& camera) {
             m_insideGuardStorey = top->storey;
             khy::log::get(name())->info("inside walk: lobby route {} legs ({} walls, {} doorways near), {}", route.size(), lobby.walls.size(), lobby.doors.size(),
                                         route.size() > 1 ? "round the walls" : "straight");
+            // Row 156 proof (BUILD, f6489df32): 1.2 m in front of the shut car doors, the whole ride (0.4-0.7 of the film) was
+            // one blank wall. The rider now stands in the car's back corner and looks across at the far front corner: the
+            // doors, a side wall and the floor show, so the ride reads as a lift. KHY_CROWD_LIFT_EYE=door: the old framing.
+            const char* liftEye = std::getenv("KHY_CROWD_LIFT_EYE");
+            const bool atDoor = liftEye && std::string_view(liftEye) == "door";
+            const glm::vec3 side(lo.z, 0.0f, -lo.x);
+            const glm::vec3 inCar = atDoor ? -lo * 1.2f : -lo * 2.0f + side * 0.75f;
+            const glm::vec3 across = atDoor ? lo * 3.0f : lo * 3.0f - side * 2.5f;
             m_insidePath.insert(m_insidePath.end(), {
                              { landing + eyeUp, l0 + eyeUp, 1.3f, 1.0f },
-                             { l0 - lo * 1.2f + eyeUp, l0 + lo * 3.0f + eyeUp, 1.0f, 3.4f }, // in the car, turned to its door
-                             { lt - lo * 1.2f + eyeUp, lt + lo * 3.0f + eyeUp, 1.5f, 1.6f }, // up the shaft, in the car
+                             { l0 + inCar + eyeUp, l0 + across + eyeUp, 1.0f, 3.4f }, // in the car, turned to its door
+                             { lt + inCar + eyeUp, lt + across + eyeUp, 1.5f, 1.6f }, // up the shaft, in the car
                              { lt + lo * 1.6f + eyeUp, lt + lo * 6.0f + eyeUp, 1.0f, 0.0f } });
+            khy::log::get(name())->info("inside walk: in the car {}", atDoor ? "at its doors (KHY_CROWD_LIFT_EYE=door)" : "in its back corner, looking across to the doors");
             khy::log::get(name())->info("inside walk: unit {} lift up {} storeys ({:.0f} m); its door at ({:.1f}, {:.1f}, {:.1f}), landing side ({:.2f}, {:.2f})", lift.unit,
                                         top->storey, storey * static_cast<float>(top->storey), l0.x, l0.y, l0.z, lo.x, lo.z);
             break;
