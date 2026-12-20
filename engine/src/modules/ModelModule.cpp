@@ -1909,10 +1909,19 @@ void ModelModule::update(const UpdateContext& ctx) {
     m_lodBiasNow = busySceneLodBias(m_lodBias, m_instances.size(), m_lodBusyCopies);
     // Levels of detail are made the first time an instance of a model is small enough to want one, here, between
     // frames (the upload waits for the GPU): a hitch of a few milliseconds once per big model.
+    // G402 (biomes PC n106: one 63 ms Models update as the flight reached the next biome): every model that came into
+    // range that frame built its levels at once. KHY_LOD_BUILDS_PER_FRAME (default 1, 0 = no limit) spreads them over
+    // the next frames; a model still waiting is drawn at full detail meanwhile, so nothing looks different.
+    static const int lodBuildsPerFrame = [] {
+        const char* v = dev::env("KHY_LOD_BUILDS_PER_FRAME");
+        return v && *v ? std::max(0, std::atoi(v)) : 1;
+    }();
     if (m_autoLod && !m_lodSwitch.empty()) {
         const Camera& cam = m_app->camera();
         const float tanHalf = std::tan(glm::radians(cam.fovDegrees) * 0.5f);
+        int built = 0;
         for (const auto& group : m_drawGroups.groups()) {
+            if (lodBuildsPerFrame > 0 && built >= lodBuildsPerFrame) break;
             LoadedModel& lm = *m_models.at(static_cast<uint32_t>(group.key.model));
             for (Instance* member : group.members) {
                 if (lm.lodsBuilt) break; // built (now or before): the rest of the group needn't be looked at
@@ -1920,7 +1929,10 @@ void ModelModule::update(const UpdateContext& ctx) {
                 if (!inst.visible) continue;
                 const glm::vec3 centre = glm::vec3(inst.transform * glm::vec4(0.5f * (lm.data.boundsMin + lm.data.boundsMax), 1.0f));
                 const float radius = 0.5f * glm::length(lm.data.boundsMax - lm.data.boundsMin) * instanceScale(inst.transform);
-                if (lodScreenHeight(radius, glm::length(centre - cam.position), tanHalf) * m_lodBiasNow < m_lodSwitch.front() * 1.3f) ensureLods(lm);
+                if (lodScreenHeight(radius, glm::length(centre - cam.position), tanHalf) * m_lodBiasNow < m_lodSwitch.front() * 1.3f) {
+                    ensureLods(lm);
+                    ++built;
+                }
             }
         }
     }

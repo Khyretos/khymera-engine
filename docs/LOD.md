@@ -13,7 +13,9 @@ presets Low 1.0, Medium 1.5, High 2.0, Ultra 3.0),
 sqrt(limit / copies), never below 1.0 or the set value if that is lower; 0 = off),
 `graphics.lodFade` (0: switch at once, the default; up to 1 second of dithered cross-fade) and `graphics.impostors` (true). `KHY_LOD_FADE=0` and `KHY_IMPOSTORS=0`
 turn the last two off for comparisons; `KHY_LOD_BUSY=<copies>` (0 = off) overrides the busy-scene limit and `KHY_LOD_FACETED=0` gives flat-shaded
-parts no levels (task 194's state).
+parts no levels (task 194's state). Levels are made the first time a model is small enough to want them, at most
+`KHY_LOD_BUILDS_PER_FRAME` models a frame (default 1, 0 = no limit; G402: a flight into a new area built them all in one 63 ms frame);
+a model still waiting is drawn at full detail.
 
 ## How it works
 
