@@ -571,6 +571,20 @@ local function buildTown(r)
   body { pos = Vec(0, -0.25, 0), size = Vec(W * B + 40, 0.5, H * B + 40), static = true, material = M.Stone or 0, visible = false }
   keep(made.bodies, physics.ground({ width = W * B + 40, depth = H * B + 40, viewDistance = span * 1.8, color = Vec(0.25, 0.3, 0.2) }))
   local first
+  -- Row 162 proof (c53eef97d): every piece ran without an error, yet only the roads showed. Each kind's first piece
+  -- says what it spawned (model, scale, instance) and the end line counts the kinds, so a rerun names the cause.
+  local kinds, told = {}, {}
+  for i = 1, W * H do local k = tostring(r.pieces[i]) kinds[k] = (kinds[k] or 0) + 1 end
+  local parts = {}
+  for k, n in pairs(kinds) do parts[#parts + 1] = k .. " " .. n end
+  table.sort(parts)
+  khy.log("wfc: town kinds: " .. table.concat(parts, ", "))
+  local function tell(kind, what, id, scale, inst)
+    if told[kind .. what] then return end
+    told[kind .. what] = true
+    khy.log(string.format("wfc: town first %s %s: model %s, scale (%.3f, %.3f, %.3f), instance %s", kind, what, tostring(id),
+      scale and scale.x or 0, scale and scale.y or 0, scale and scale.z or 0, tostring(inst)))
+  end
   for y = 1, H do
     for x = 1, W do
       local i = x + (y - 1) * W
@@ -581,8 +595,13 @@ local function buildTown(r)
         local function ground(id, color, height)
           local s = id and size(id)
           -- A piece with no width (it loaded without its mesh) scaled to the block is drawn nowhere: a plain block then.
-          if s and s.x > 0.01 and s.z > 0.01 then model(id, p.x, 0, p.z, yaw, Vec(B / s.x, 1, B / s.z))
-          else body { pos = p + Vec(0, (height or 0.05) / 2, 0), size = Vec(B, height or 0.05, B), static = true, color = color } end
+          if s and s.x > 0.01 and s.z > 0.01 then
+            local sc = Vec(B / s.x, 1, B / s.z)
+            tell(tostring(piece), "ground", id, sc, model(id, p.x, 0, p.z, yaw, sc))
+          else
+            tell(tostring(piece), "ground (plain block)", nil, nil, nil)
+            body { pos = p + Vec(0, (height or 0.05) / 2, 0), size = Vec(B, height or 0.05, B), static = true, color = color }
+          end
         end
         if piece == "road" then
           -- The road tile runs along its long side; turned so it runs the way the copy does.
@@ -607,7 +626,7 @@ local function buildTown(r)
               for q = 0, 3 do
                 local turn = (hash % 4) * 90 + q * 90
                 -- By its pivot (not its bounds): the four turn round the tower's middle.
-                keep(made.models, models.spawn(id, { pos = Vec(p.x, 0.15 - lo.y * k, p.z), yaw = turn, scale = sc }))
+                tell("office", "quarter", id, sc, keep(made.models, models.spawn(id, { pos = Vec(p.x, 0.15 - lo.y * k, p.z), yaw = turn, scale = sc })))
                 if roof then
                   local _, rlo = size(roof)
                   keep(made.models, models.spawn(roof, { pos = Vec(p.x, 0.15 + (hi.y - lo.y) * k - rlo.y * k, p.z), yaw = turn, scale = sc }))
