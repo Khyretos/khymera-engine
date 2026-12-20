@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**316 files cited, 2 still to trace** (the list is in
+**317 files cited, 2 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -2438,6 +2438,17 @@ Triangles that don't move, as tinybvh's compressed 8-wide BVH (CWBVH:
 Ylitie et al. 2017, "Efficient Incoherent Ray Traversal on GPUs Through
 Compressed Wide BVHs"): 80 bytes a node, the children's boxes quantized
 to 8 bits per side, at most 3 triangles a leaf.
+```
+
+## `engine/include/khy/SpotLight.h`
+
+```text
+Spot lights (G837): a lamp that shines in a cone round the way it points (a street lamp's pool, a
+headlamp, a stage light). The cone's soft edge in the one form the CPU (khy::Light::falloffAt, the
+light probes) and every lit shader (lighting_ubo.glsl spotShare, the many lights) share.
+
+Credit: Lagarde and de Rousiers 2014, "Moving Frostbite to Physically Based Rendering 3.0" (SIGGRAPH
+course notes), section 4.7.1: a spot's angle fade as one scale and one offset on the cosine, squared.
 ```
 
 ## `engine/include/khy/StairGait.h`
