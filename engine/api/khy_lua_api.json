@@ -7872,7 +7872,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1442
+       "line": 1465
       },
       {
        "path": "games/chaos_buddies/scripts/outline.lua",
@@ -14206,7 +14206,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1476
+       "line": 1499
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -14259,7 +14259,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1631
+       "line": 1656
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -14310,7 +14310,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1464
+       "line": 1487
       },
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
@@ -14366,7 +14366,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1762
+       "line": 1787
       }
      ]
     },
@@ -14398,7 +14398,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1771
+       "line": 1796
       }
      ]
     },
@@ -14437,7 +14437,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1764
+       "line": 1789
       }
      ]
     },
@@ -14464,7 +14464,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1751
+       "line": 1776
       }
      ]
     },
@@ -14559,7 +14559,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1780
+       "line": 1805
       }
      ]
     },
@@ -34495,7 +34495,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1537
+       "line": 1560
       },
       {
        "path": "demos/walk_demo/scripts/houses.lua",
@@ -35082,7 +35082,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1551
+       "line": 1574
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -35440,6 +35440,10 @@
      "stability": "experimental",
      "examples": [
       {
+       "path": "demos/dungeon_demo/scripts/dungeon.lua",
+       "line": 1446
+      },
+      {
        "path": "demos/walk_demo/scripts/walk.lua",
        "line": 626
       },
@@ -35458,10 +35462,6 @@
       {
        "path": "games/kreative_destruction/tests/hold_run.lua",
        "line": 28
-      },
-      {
-       "path": "games/kreative_destruction/tests/nail_high.lua",
-       "line": 21
       }
      ]
     },
@@ -36207,7 +36207,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1494
+       "line": 1517
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
@@ -36458,7 +36458,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1433
+       "line": 1440
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -37066,7 +37066,7 @@
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1582
+       "line": 1605
       },
       {
        "path": "demos/dungeon_demo/scripts/rule_book.lua",
@@ -39981,7 +39981,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptRagdoll.cpp:645"
+      "engine/src/ScriptRagdoll.cpp:649"
      ],
      "stability": "stable",
      "example": "ragdoll.add(foe, {mass = 80})",
@@ -40077,7 +40077,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptRagdoll.cpp:704"
+      "engine/src/ScriptRagdoll.cpp:708"
      ],
      "stability": "stable",
      "example": "local r = ragdoll.hit(foe, Vec(0, 1, 0), Vec(0, 0, -2), {brace = 1})\nprint(r.reaction)\n",
@@ -40130,7 +40130,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptRagdoll.cpp:773"
+      "engine/src/ScriptRagdoll.cpp:777"
      ],
      "stability": "stable",
      "example": "local s = ragdoll.info(foe)\nif s.physical then print(s.state, s.feet) end\n",
@@ -40176,7 +40176,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptRagdoll.cpp:818"
+      "engine/src/ScriptRagdoll.cpp:822"
      ],
      "stability": "stable"
     },
@@ -40197,7 +40197,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptRagdoll.cpp:761"
+      "engine/src/ScriptRagdoll.cpp:765"
      ],
      "stability": "stable",
      "examples": [
@@ -40228,7 +40228,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptRagdoll.cpp:692"
+      "engine/src/ScriptRagdoll.cpp:696"
      ],
      "stability": "stable",
      "examples": [
@@ -40269,7 +40269,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptRagdoll.cpp:850"
+      "engine/src/ScriptRagdoll.cpp:854"
      ],
      "stability": "stable",
      "example": "ragdoll.setJoint(foe, \"knee_l\", {rest = 14, tone = 0.1})"
@@ -44721,7 +44721,7 @@
       },
       {
        "path": "demos/dungeon_demo/scripts/dungeon.lua",
-       "line": 1620
+       "line": 1645
       },
       {
        "path": "demos/voxel_demo/scripts/voxels.lua",
