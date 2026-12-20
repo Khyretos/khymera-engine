@@ -2,7 +2,8 @@
 -- per-view throw arcs and the shop could not be shown, players 2-4 need pads held). KHY_OPTION_PADTEST=1 with
 -- KHY_OPTION_COOP=4 (players 2-4 on no device), once all four play:
 --    1 s  a crate drops in front of players 1, 2 and 4
---    3 s  they pick it up and aim (the aimed arc shows, each in their own view: G744)
+--    3 s  they pick it up, aim and hold the throw at 60 % (the charged arc shows, each in their own view: G744; an aim
+--         alone shows no crate arc since 15 Dec, so the trigger is held for them: shared.cb.proofCharge, crates.lua)
 --    4 s  player 3 stands at their team's computer and its shop opens (the panel fills player 3's view only)
 --    5 s  "padtest: ready for the shot" (film from here)
 --   15 s  the aims end and the shop shuts ("padtest: done")
@@ -14,6 +15,7 @@ if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end
 
 local AIMERS = { "p1", "p2", "p4" }
 local SHOPPER = "p3"
+local CHARGE = 0.6 -- the held throw's charge the arcs show (0 a tap .. 1 full)
 local startAt, done = nil, {}
 local function say(text) print("padtest: " .. text) end
 local function once(key, at, t, fn)
@@ -52,7 +54,9 @@ hook.Add("Think", "cb.padtest", function()
       local list = shared.cb.cratesNear and shared.cb.cratesNear(p.pos(), 3) or {}
       local ok = list[1] and shared.cb.pickUpAs(id, list[1]) or false
       shared.cb.proofAim[id] = true
-      got[#got + 1] = id .. (ok and " carries and aims" or " aims (no crate picked up)")
+      shared.cb.proofCharge = shared.cb.proofCharge or {}
+      shared.cb.proofCharge[id] = CHARGE
+      got[#got + 1] = id .. (ok and " carries, aims and holds the throw" or " aims (no crate picked up: no arc)")
     end
     say(table.concat(got, "; "))
   end)
@@ -68,6 +72,7 @@ hook.Add("Think", "cb.padtest", function()
   once("ready", 5, t, function() say("ready for the shot: arcs for " .. table.concat(AIMERS, ", ") .. ", shop for " .. SHOPPER) end)
   once("end", 15, t, function()
     shared.cb.proofAim = nil -- (slap.lua reads any proofAim table as a filmed proof)
+    shared.cb.proofCharge = nil
     if shared.cb.openMenu then shared.cb.openMenu(person(SHOPPER), false) end
     say("done")
   end)

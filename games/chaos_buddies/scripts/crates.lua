@@ -1290,6 +1290,9 @@ hook.Add("Think", "cb.crates.carry", function()
     elseif not st.c then st.useAt, st.usePad = nil, nil end
     -- the arc shows while the throw charges and grows with it (Kees 15 Dec: "it doesn't grow"; G538's aimed arc at
     -- full strength while aiming is gone: a crate's throw is the charged one)
+    -- shared.cb.proofCharge[id] = k: a filmed proof's held trigger (zz_padtest.lua, G744 r5 on c53eef97d: the padtest only
+    -- aimed, and an aim alone has shown no crate arc since 15 Dec), the arc at that charge; nothing is thrown
+    if not useK and st.c and shared.cb.proofCharge and shared.cb.proofCharge[person.id] then useK = shared.cb.proofCharge[person.id] end
     showArc(person, nil, useK)
     -- the model between the hands, level, facing the way they face
     if st.c then
