@@ -554,9 +554,14 @@ private:
     void playHint(); // "Playing: F2 for the editor", for a few seconds after playGame()
     uint64_t m_playHintUntil = 0; // SDL ticks (ms)
     // How far the strip over the game is squeezed so its last button still shows: 0 whole, 1 without the hint, 2 also
-    // without most words, 3 icons only. Measured as drawn; back to 0 when the width or what it shows changes.
+    // without most words, 3 icons only, 4 Plans without its name, 5 the view toggles folded into one menu (G935: 150% text
+    // on a 1080p screen). Measured as drawn; back to 0 when the width or what it shows changes.
     int m_barLevel = 0;
     uint64_t m_barKey = 0;
+    // The title bar's play controls and its right group (layout toggles, window buttons) as last drawn: the search box
+    // gives way so the window's close button always shows (G935: at 150% text it was pushed off the right edge).
+    float m_titlePlayW = 0.0f;
+    float m_titleRightW = 0.0f;
     void activityBar();
     void statusBar();
     void sideBar(const std::vector<Item>& items);

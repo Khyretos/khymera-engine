@@ -1271,65 +1271,89 @@ void EditorModule::sceneToolbar() {
                    "Models placed from the asset browser land on whatever is under the mouse (floors, tables, terrain) instead of in the air. End drops the "
                    "picked one onto the surface under it."))
         editor::savePrefs(m_prefs);
-    // Named on the button (G923, tester row 47: "the best view so far... a human would never find it: unlabeled icon").
-    constexpr const char* kPlansLabel = "Plans / colliders";
-    ui::sameLineIfFits(gui::calcTextSize(kPlansLabel).x + gui::fontSize() * 2.5f);
-    if (ui::toggle(tb::LayoutDashboard, "Plans / colliders##blueprint", &m_prefs.blueprint, "Plans / colliders (blueprint layout)",
-                   "Splits the scene view in four: the game's view and three flat plans (top, front, side) of every model's outline and every "
-                   "physics box (brown fixed, violet moved by code, green free), also what is inside a house. Click a plan to pick, drag the "
-                   "picked one to move it on that plane, wheel to zoom, right drag to pan. Right-click a house > See inside on the plans.",
-                   "Ctrl+Shift+4"))
-        editor::savePrefs(m_prefs);
-    gui::sameLine();
-    if (ui::toggle(tb::LayoutColumns, "##grid", &m_prefs.grid, "Grid",
-                   "A grid on the ground (y = 0): 1 m squares, wider ones as the camera goes up. Drawn over the picture, so it shows through hills."))
-        editor::savePrefs(m_prefs);
-    gui::sameLine();
-    if (ui::toggle(tb::Sparkles, "##markers", &m_prefs.showMarkers, "Effect and sound markers",
-                   "Where particle effects and sounds play, as markers you can click: green emits, amber plays once, grey has stopped and its last particles "
-                   "are fading; a sound's ring grows with how loud it reaches you."))
-        editor::savePrefs(m_prefs);
-    gui::sameLine();
-    if (ui::toggle(tb::BoxModel2, "##outlines", &m_prefs.showOutlines, "Outlines",
-                   "The orange box round the picked thing, the faint one round what the mouse is over, and the picked copy's collider lines. "
-                   "Off: none of them, to see a body you pose on a bike without the bike's box across it. A picked physics box shows either way."))
-        editor::savePrefs(m_prefs);
-    gui::sameLine();
-    if (ui::toggle(tb::BoxMultiple, "##colliders", &m_prefs.showColliders, "Show colliders + invisible walls",
-                   "Every physics box near the camera as lines: solid ones in cyan, invisible walls and floors in magenta, so you see where "
-                   "the level stops you. Click one to pick it; a box a script made takes the size handles (Scale tool) and Half size in the Inspector."))
-        editor::savePrefs(m_prefs);
-    gui::sameLine();
-    // See inside (Kees 19 Dec: "the items inside the house are hard to reach"): breakable pieces over a height are not
-    // drawn, and clicks go through to the rooms under it. Only the editor's picture: the physics keeps every piece.
-    if (ui::toggle(tb::LayersSubtract, "##cutaway", &m_cutAway, "Cut away (see inside)",
-                   "Houses and other breakables are not drawn above a height, so you look into their rooms from above and click what is inside. "
-                   "Only the editor's view: the game, its physics and Play keep every piece. The height is set next to it (on: 1.5 m above the "
-                   "picked thing's floor).",
-                   nullptr) &&
-        m_cutAway) {
-        glm::vec3 lo, hi;
-        if (m_hasSelection && selectionBounds(m_selected, lo, hi)) m_cutHeight = lo.y + 1.5f; // one storey of the picked house
-    }
-    if (m_cutAway) {
+    // The view toggles. When the bar is short of room (m_barLevel 5: 150% text in a 1080p window, G935) they fold into one
+    // "View options" menu, each with its name, so the camera, input and play buttons after them stay on the bar.
+    const bool folded = m_barLevel >= 5;
+    bool listed = true;
+    if (folded) {
         gui::sameLine();
-        gui::setNextItemWidth(gui::fontSize() * 5.0f);
-        gui::dragFloat("##cutHeight", &m_cutHeight, 0.05f, -500.0f, 2000.0f, "cut %.2f m");
-        ui::tip("The cut-away's height (m): breakable pieces whose middle is higher are not drawn. Drag, or click and type. One storey is about 3 m.");
+        if (ui::iconButton(tb::AdjustmentsHorizontal, "##viewMore", "View options",
+                           "The scene view's toggles, folded into a menu because the bar is short of room: plans, grid, markers, outlines, colliders, "
+                           "cut away, work light, hitboxes and clipping marks."))
+            gui::openPopup("##viewMorePopup");
+        listed = gui::beginPopup("##viewMorePopup");
+    }
+    // In the bar: the next icon on the same line. In the menu: one named toggle a line.
+    auto next = [folded] {
+        if (!folded) gui::sameLine();
+    };
+    auto named = [folded](const char* label, const char* id) { return folded ? std::string(label) + id : std::string(id); };
+    if (listed) {
+        // Named on the button (G923, tester row 47: "the best view so far... a human would never find it: unlabeled icon"); only
+        // its icon at m_barLevel 4.
+        constexpr const char* kPlansLabel = "Plans / colliders";
+        if (!folded) {
+            if (m_barLevel >= 4) gui::sameLine();
+            else ui::sameLineIfFits(gui::calcTextSize(kPlansLabel).x + gui::fontSize() * 2.5f);
+        }
+        if (ui::toggle(tb::LayoutDashboard, m_barLevel >= 4 && !folded ? "##blueprint" : "Plans / colliders##blueprint", &m_prefs.blueprint, "Plans / colliders (blueprint layout)",
+                       "Splits the scene view in four: the game's view and three flat plans (top, front, side) of every model's outline and every "
+                       "physics box (brown fixed, violet moved by code, green free), also what is inside a house. Click a plan to pick, drag the "
+                       "picked one to move it on that plane, wheel to zoom, right drag to pan. Right-click a house > See inside on the plans.",
+                       "Ctrl+Shift+4"))
+            editor::savePrefs(m_prefs);
+        next();
+        if (ui::toggle(tb::LayoutColumns, named("Grid", "##grid").c_str(), &m_prefs.grid, "Grid",
+                       "A grid on the ground (y = 0): 1 m squares, wider ones as the camera goes up. Drawn over the picture, so it shows through hills."))
+            editor::savePrefs(m_prefs);
+        next();
+        if (ui::toggle(tb::Sparkles, named("Effect and sound markers", "##markers").c_str(), &m_prefs.showMarkers, "Effect and sound markers",
+                       "Where particle effects and sounds play, as markers you can click: green emits, amber plays once, grey has stopped and its last particles "
+                       "are fading; a sound's ring grows with how loud it reaches you."))
+            editor::savePrefs(m_prefs);
+        next();
+        if (ui::toggle(tb::BoxModel2, named("Outlines", "##outlines").c_str(), &m_prefs.showOutlines, "Outlines",
+                       "The orange box round the picked thing, the faint one round what the mouse is over, and the picked copy's collider lines. "
+                       "Off: none of them, to see a body you pose on a bike without the bike's box across it. A picked physics box shows either way."))
+            editor::savePrefs(m_prefs);
+        next();
+        if (ui::toggle(tb::BoxMultiple, named("Colliders and invisible walls", "##colliders").c_str(), &m_prefs.showColliders, "Show colliders + invisible walls",
+                       "Every physics box near the camera as lines: solid ones in cyan, invisible walls and floors in magenta, so you see where "
+                       "the level stops you. Click one to pick it; a box a script made takes the size handles (Scale tool) and Half size in the Inspector."))
+            editor::savePrefs(m_prefs);
+        next();
+        // See inside (Kees 19 Dec: "the items inside the house are hard to reach"): breakable pieces over a height are not
+        // drawn, and clicks go through to the rooms under it. Only the editor's picture: the physics keeps every piece.
+        if (ui::toggle(tb::LayersSubtract, named("Cut away (see inside)", "##cutaway").c_str(), &m_cutAway, "Cut away (see inside)",
+                       "Houses and other breakables are not drawn above a height, so you look into their rooms from above and click what is inside. "
+                       "Only the editor's view: the game, its physics and Play keep every piece. The height is set next to it (on: 1.5 m above the "
+                       "picked thing's floor).",
+                       nullptr) &&
+            m_cutAway) {
+            glm::vec3 lo, hi;
+            if (m_hasSelection && selectionBounds(m_selected, lo, hi)) m_cutHeight = lo.y + 1.5f; // one storey of the picked house
+        }
+        if (m_cutAway) {
+            gui::sameLine();
+            gui::setNextItemWidth(gui::fontSize() * 5.0f);
+            gui::dragFloat("##cutHeight", &m_cutHeight, 0.05f, -500.0f, 2000.0f, "cut %.2f m");
+            ui::tip("The cut-away's height (m): breakable pieces whose middle is higher are not drawn. Drag, or click and type. One storey is about 3 m.");
+        }
+        next();
+        ui::toggle(tb::Bulb, named("Work light", "##worklight").c_str(), &m_workLight, "Work light",
+                   "A lamp at the camera that goes where it goes, to see the pieces of a dark level (a dungeon by torchlight) while editing. "
+                   "Only the editor's view: the game's lights stay as they are, and it goes off when the editor closes.");
+        next();
+        ui::toggle(tb::Shield, named("Hitboxes", "##hitboxes").c_str(), &m_showHitboxes, "Hitboxes",
+                   "Draws every fighter's hurt boxes (coloured by body zone) and strike volumes (grey at rest, orange while an attack is active) over the scene, "
+                   "so you can see what a swing can touch (docs/HITBOXES.md), and the posed character's body parts. Only in the editor.");
+        next();
+        ui::toggle(tb::AlertTriangle, named("Clipping marks", "##clipmarks").c_str(), &studioShowClipping(), "Clipping marks",
+                   "The red rings on a posed or played character: where a limb goes into the body (the Animation Studio's clipping check). "
+                   "Off: none, to pose without them.");
+        if (folded) gui::endPopup();
     }
     if (auto* cutScripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) cutScripts->setBreakableCut(m_cutAway, m_cutHeight);
-    gui::sameLine();
-    ui::toggle(tb::Bulb, "##worklight", &m_workLight, "Work light",
-               "A lamp at the camera that goes where it goes, to see the pieces of a dark level (a dungeon by torchlight) while editing. "
-               "Only the editor's view: the game's lights stay as they are, and it goes off when the editor closes.");
-    gui::sameLine();
-    ui::toggle(tb::Shield, "##hitboxes", &m_showHitboxes, "Hitboxes",
-               "Draws every fighter's hurt boxes (coloured by body zone) and strike volumes (grey at rest, orange while an attack is active) over the scene, "
-               "so you can see what a swing can touch (docs/HITBOXES.md), and the posed character's body parts. Only in the editor.");
-    gui::sameLine();
-    ui::toggle(tb::AlertTriangle, "##clipmarks", &studioShowClipping(), "Clipping marks",
-               "The red rings on a posed or played character: where a limb goes into the body (the Animation Studio's clipping check). "
-               "Off: none, to pose without them.");
     ui::popIconTint();
     gui::endDisabled();
     gui::sameLine();

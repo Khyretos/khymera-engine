@@ -2422,12 +2422,23 @@ void EditorModule::menuBar() {
     }
     sceneBadge();
     const float fs = gui::fontSize();
-    const float boxW = std::min(fs * 28.0f, gui::windowWidth() * 0.32f);
     const float side = gui::frameHeight();
-    const float startX = std::max(gui::cursorPosX() + fs, (gui::windowWidth() - boxW) * 0.5f - side * 3.5f);
+    // The right group: three layout toggles, a gap, three window buttons. Its buttons take the icon font's frame height
+    // (more than this font's at large text sizes); the width as last drawn wins when it is more still (G935).
+    const float spacing = gui::style().itemSpacing.x;
+    const float rightW = std::max(ui::iconButtonSide(tb::X) * 6.0f + spacing * 5.0f + fs + spacing, m_titleRightW);
+    const float edge = std::round(fs * 0.55f); // the same margin as the panels' from the window's edge
+    const float rightStart = gui::windowWidth() - rightW - edge;
+    const float playW = m_titlePlayW > 0.0f ? m_titlePlayW : side * 7.0f;
+    float boxW = std::min(fs * 28.0f, gui::windowWidth() * 0.32f);
+    // Centred when there is room; else as far left as the menus allow, and the box shrinks to what is left before the right group.
+    const float startX = std::max(gui::cursorPosX() + fs, std::min((gui::windowWidth() - boxW) * 0.5f - side * 3.5f, rightStart - spacing - boxW - fs * 0.5f - playW));
     gui::setCursorPosX(startX);
+    const float playFrom = gui::cursorPosX();
     playControls();
+    m_titlePlayW = gui::itemRectMax().x - gui::windowPos().x - playFrom;
     gui::dummy(glm::vec2(fs * 0.5f, 0.0f));
+    boxW = std::min(boxW, rightStart - spacing - gui::cursorPosX());
     // The command centre.
     std::string shownName = gameName(app);
     auto boxText = [&](const std::string& n) { return std::string(ui::utf8(tb::Search).s) + "  Search " + n + "   (Ctrl+P)"; };
@@ -2436,11 +2447,15 @@ void EditorModule::menuBar() {
         while (!shownName.empty() && (static_cast<unsigned char>(shownName.back()) & 0xC0) == 0x80);
         if (!shownName.empty() && static_cast<unsigned char>(shownName.back()) >= 0xC0) shownName.pop_back();
     }
-    const std::string centre = boxText(shownName == gameName(app) ? shownName : shownName + "...");
+    // Too narrow for the words: the magnifier alone (the box keeps its tip and Ctrl+P).
+    const std::string named = boxText(shownName == gameName(app) ? shownName : shownName + "...");
+    const bool words = gui::calcTextSize(named.c_str()).x <= boxW - fs * 1.5f;
+    const std::string centre = words ? named : std::string(ui::utf8(tb::Search).s);
+    if (!words) boxW = std::max(boxW, side);
     gui::pushStyleColor(gui::StyleColor::Button, ui::colour(ui::Colour::Panel));
     gui::pushStyleColor(gui::StyleColor::ButtonHovered, ui::colour(ui::Colour::Orange, 0.18f));
     gui::pushStyleVar(gui::StyleVar::FrameRounding, fs * 0.4f);
-    if (gui::button(centre.c_str(), glm::vec2(boxW, 0.0f))) runCommand("palette.goto");
+    if (gui::button((centre + "###commandCentre").c_str(), glm::vec2(boxW, 0.0f))) runCommand("palette.goto");
     gui::popStyleVar();
     gui::popStyleColor(2);
     ui::explain("Search everything", "Click (or Ctrl+P, or Shift twice) and type part of anything: a command, a setting or any panel's control, "
@@ -2448,9 +2463,8 @@ void EditorModule::menuBar() {
                 "commands only.",
                 "Ctrl+P");
     // Layout toggles on the right, as in VS Code's title bar.
-    const float w = side * 6.0f + gui::style().itemSpacing.x * 5.0f + gui::fontSize() + gui::style().itemSpacing.x;
-    const float edge = std::round(gui::fontSize() * 0.55f); // the same margin as the panels' from the window's edge
-    gui::setCursorPosX(std::max(gui::cursorPosX(), gui::windowWidth() - w - edge));
+    gui::setCursorPosX(std::max(gui::cursorPosX(), rightStart));
+    const float rightFrom = gui::cursorPosX();
     const Tint layoutTint(ui::Colour::Slate);
     ui::toggle(m_prefs.showSideBar ? tb::LayoutSidebar : tb::LayoutSidebarInactive, "##sidebar", &m_prefs.showSideBar, "Side bar", "Show or hide the side bar on the left (scene tree, files, search). Hiding it gives the scene view more room.", "Ctrl+B");
     ui::toggle(m_prefs.showPanel ? tb::LayoutBottombar : tb::LayoutBottombarInactive, "##panel", &m_prefs.showPanel, "Bottom panel", "Show or hide the bottom panel (Problems, Output, the script console). Hiding it gives the scene view more room.", "Ctrl+J");
@@ -2466,6 +2480,7 @@ void EditorModule::menuBar() {
     if (ui::iconButton(tb::X, "winclose", "Close the editor (as the window's close button).")) {
         if (!askBeforeClose()) app.window().requestClose();
     }
+    m_titleRightW = gui::itemRectMax().x - gui::windowPos().x - rightFrom;
     ui::popFlatButtons();
     // Dragging an empty part of the bar moves the window (Kees 2026-11-27: "the top bar is not draggable").
     app.window().setTitleBarDrag(ui::pointerOnEmptyBar() ? int(gui::windowHeight()) : 0);
@@ -4655,7 +4670,7 @@ void EditorModule::centre() {
             if (ui::toggle(tb::Eye, "##sceneui", &shown, "Show game UI: the game's RmlUi pages (menus, HUD) over the game. Off: the game alone. The UI view edits them."))
                 setGameUiShown(shown);
             // The last button ran past the edge: the next frame squeezes one step more.
-            if (gui::itemRectMax().x > pos.x + size.x - fs * 0.3f && m_barLevel < 3) ++m_barLevel;
+            if (gui::itemRectMax().x > pos.x + size.x - fs * 0.3f && m_barLevel < 5) ++m_barLevel;
         } else if (m_tab == Tab::Ui) {
             uiToolbar();
             gui::sameLine();

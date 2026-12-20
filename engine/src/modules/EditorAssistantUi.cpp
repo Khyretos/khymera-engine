@@ -940,10 +940,14 @@ void EditorModule::assistantPanel() {
     // narrow for the model's name beside them puts the buttons under it. G764: History (G133) came in uncounted, so the
     // model box left room for one button too few and the Dock button (G141) sat past the panel's edge; each button after
     // New also goes to the next line if it still would not fit.
-    const float buttonsW = (s.alone ? 5.0f : 6.0f) * (gui::frameHeight() + gui::style().itemSpacing.x) + 1.0f;
-    const bool twoRows = gui::contentRegionAvail().x - buttonsW < fs * 4.0f;
+    // G935: the buttons are as wide as the icon font's frame (more than the text's at 150%), and the box keeps room for the
+    // model's name (up to 14 em), not 4 em ("Qwen o" at 150% on a 1080p screen): else the buttons go under it.
+    const float buttonsW = (s.alone ? 5.0f : 6.0f) * (ui::iconButtonSide(tb::Plus) + gui::style().itemSpacing.x) + 1.0f;
+    const std::string shownModel = s.models.empty() ? "none" : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))];
+    const float nameW = gui::calcTextSize(shownModel.c_str()).x + gui::style().framePadding.x * 2.0f + gui::frameHeight();
+    const bool twoRows = gui::contentRegionAvail().x - buttonsW < std::max(fs * 4.0f, std::min(nameW, fs * 14.0f));
     gui::setNextItemWidth(twoRows ? -1.0f : gui::contentRegionAvail().x - buttonsW);
-    if (gui::beginCombo("##Model", s.models.empty() ? "none" : s.models[size_t(std::clamp(s.model, 0, int(s.models.size()) - 1))].c_str())) {
+    if (gui::beginCombo("##Model", shownModel.c_str())) {
         for (int i = 0; i < int(s.models.size()); ++i)
             if (gui::selectable(s.models[size_t(i)].c_str(), i == s.model)) {
                 s.model = i;

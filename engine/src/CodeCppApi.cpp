@@ -6451,6 +6451,7 @@ constexpr ApiEntry kEntries[] = {
     { "icon", "void icon(Icon icon, uint32_t tint = 0)", "The icon alone, inline, in its font and orange (or `tint`).", "khy/EditorUi.h" },
     { "iconButton", "bool iconButton(Icon icon, const char* id, const char* tooltip)", "square, icon only", "khy/EditorUi.h" },
     { "iconButton", "bool iconButton(Icon icon, const char* id, const char* what, const char* why, const char* shortcut = nullptr)", "The icon-only button with the longer tooltip of explain().", "khy/EditorUi.h" },
+    { "iconButtonSide", "float iconButtonSide(Icon icon)", "the width of iconButton(icon, ...): the icon font's frame height, more than the text's at large text sizes", "khy/EditorUi.h" },
     { "iconByName", "std::optional<Icon> iconByName(std::string_view name)", "none: no icon of that name", "khy/EditorIconNames.h" },
     { "iconColour", "uint32_t iconColour(uint32_t tint = 0)", "The colour an icon is drawn in: `tint` (0: the brand's icon colour) in Colourful, the text colour in Monochrome.", "khy/EditorUi.h" },
     { "iconEditor", "void iconEditor(const char* id, bool group, const std::string& key, uint32_t kindTint)", "with undo", "khy/modules/EditorModule.h" },
