@@ -104,6 +104,12 @@ TEST(ScriptWater, ALightWindLakeHasCrossingWavesItsGridCanDraw) {
         EXPECT_GT(waves[i - 1].wavelength, waves[i].wavelength * 1.3f) << "waves " << i - 1 << " and " << i << " too near in length";
         EXPECT_NEAR(waves[i].amplitude / waves[i].wavelength, waves[0].amplitude / waves[0].wavelength, 1e-4f) << "wave " << i << "'s steepness";
     }
+    // Fix 6 (phone cbeb2c006, long bands): no two crest lines near parallel (two such trains beat into bands).
+    for (size_t i = 1; i < waves.size() && i < 4; ++i)
+        for (size_t j = 0; j < i; ++j) {
+            const float cosLine = std::fabs(glm::dot(glm::normalize(waves[i].direction), glm::normalize(waves[j].direction)));
+            EXPECT_LT(cosLine, std::cos(0.6f)) << "waves " << j << " and " << i << ": crest lines under 35 degrees apart";
+        }
     for (size_t i = 1; i < waves.size() && i < 4; ++i) {
         EXPECT_LT(waves[i].amplitude, waves[i - 1].amplitude * 0.95f) << "wave " << i << ": one wave leads, the rest break it up";
         for (size_t j = 0; j < i; ++j) {

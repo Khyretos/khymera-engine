@@ -71,7 +71,11 @@ void ScriptWater::shape(Lake& l) {
             // the others (height in step with length), so no pair leads and no train alone draws bands; spread round.
             static constexpr float kLonger[4] = { 3.62f, 2.37f, 1.53f, 1.0f };
             static constexpr float kShare[4] = { 3.62f, 2.37f, 1.53f, 1.0f };
-            static constexpr float kTurn[4] = { 0.0f, 1.2f, -0.85f, 2.45f }; // radians from the wind's own direction
+            // G477 fix 6 (phone cbeb2c006, alpine lake: long even bands instead of dots): fix 5's turns put waves 2 and 3
+            // (-0.85 and 2.45 rad, 189 degrees apart) on crest lines only 9 degrees from parallel, 1.53 times apart in
+            // length: two near-parallel trains beat into long bands. Crest lines (direction mod 180 degrees) are now
+            // spread round, at least 39 degrees from any other: 0, 47, 98 and 141 degrees.
+            static constexpr float kTurn[4] = { 0.0f, 0.82f, 1.71f, -0.68f }; // radians from the wind's own direction
             const glm::vec2 wind = l.waves.waves().empty() ? glm::vec2(1.0f, 0.0f) : l.waves.waves()[0].direction;
             // No higher than before (G945 fix 1, phone 521b9f99a: with every wave drawn the crests added up, so a lake
             // 3 cm over the grass showed its bed in the troughs and lay on the grass at the crests): the heights are
@@ -99,6 +103,18 @@ void ScriptWater::shape(Lake& l) {
                 w.amplitude = keep * total * kShare[i] / std::max(shares, 1e-6f); // the same total height, shared out unevenly
                 const float c = std::cos(kTurn[i]), s = std::sin(kTurn[i]);
                 w.direction = glm::vec2(wind.x * c - wind.y * s, wind.x * s + wind.y * c);
+            }
+            // Fix 6, for the phone with no new build: KHY_LAKE_WAVE_HEIGHTS=a,b,c,d scales each of the four waves' heights
+            // (longest first; 1 = as shaped, 0 = that wave off), to tell which wave draws a pattern.
+            if (const char* v = dev::env("KHY_LAKE_WAVE_HEIGHTS"); v && *v) {
+                const char* at = v;
+                for (size_t i = 0; i < shaped && *at; ++i) {
+                    char* end = nullptr;
+                    const float scale = std::strtof(at, &end);
+                    if (end == at) break;
+                    l.waves.waves()[i].amplitude *= std::clamp(scale, 0.0f, 4.0f);
+                    at = *end == ',' ? end + 1 : end;
+                }
             }
         }
     }
