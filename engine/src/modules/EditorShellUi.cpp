@@ -1198,16 +1198,18 @@ void EditorModule::registerCommands() {
         m_resetLayout = true;
         keepPrefs();
     });
-    add("edit.undo", "Edit", "Undo", "Ctrl+Z", tb::ArrowBackUp, "Undo the last edit.", [this] { undo(); }, [this] { return m_undo.canUndo(); });
-    add("edit.redo", "Edit", "Redo", "Ctrl+Y", tb::ArrowForwardUp, "Redo the edit just undone.", [this] { redo(); }, [this] { return m_undo.canRedo(); });
-    // The level builder (task 158-4, EditorBuilderUi.cpp).
-    auto modelPicked = [this] { return m_hasSelection && m_selected.kind == Kind::Model; };
     // What the builder said (why nothing happened, or what Delete did) goes to the status bar.
     auto said = [this] {
         if (m_builderNote.empty()) return;
         m_status = m_builderNote;
         m_statusUntil = float(gui::time()) + 6.0f;
     };
+    // Undo and redo say what they did in the status bar too: the Delete's "Deleted ..." stayed there after Ctrl+Z
+    // brought the thing back (G931, f6489df32 check; the banner said Restored only in the Assets panel).
+    add("edit.undo", "Edit", "Undo", "Ctrl+Z", tb::ArrowBackUp, "Undo the last edit.", [this, said] { if (undo()) said(); }, [this] { return m_undo.canUndo(); });
+    add("edit.redo", "Edit", "Redo", "Ctrl+Y", tb::ArrowForwardUp, "Redo the edit just undone.", [this, said] { if (redo()) said(); }, [this] { return m_undo.canRedo(); });
+    // The level builder (task 158-4, EditorBuilderUi.cpp).
+    auto modelPicked = [this] { return m_hasSelection && m_selected.kind == Kind::Model; };
     add("edit.duplicate", "Edit", "Duplicate", "Ctrl+D", tb::Copy,
         "A copy of the picked model beside it, kept by Save (editor_placed.json). Models made in code can't be copied (no file to load).",
         [this, said] { duplicateSelection(); said(); }, modelPicked);
@@ -1428,8 +1430,8 @@ void EditorModule::registerCommands() {
 
 void EditorModule::shortcuts() {
     auto chord = [](int mods, khy::Key key) { return gui::shortcut(key, mods); };
-    if (chord(gui::Mod::Ctrl, khy::Key::Z)) undo();
-    if (chord(gui::Mod::Ctrl, khy::Key::Y) || chord(gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::Z)) redo();
+    if (chord(gui::Mod::Ctrl, khy::Key::Z)) runCommand("edit.undo"); // as Edit > Undo: the status bar says what came back (G931)
+    if (chord(gui::Mod::Ctrl, khy::Key::Y) || chord(gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::Z)) runCommand("edit.redo");
     if (chord(gui::Mod::Ctrl, khy::Key::S)) m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : m_tab == Tab::Code ? (void)saveCode() : (void)save();
     if (chord(gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::U)) m_tab = Tab::Ui;
     // Shift twice, quickly, outside a text field: Search Everything (IntelliJ's Search Everywhere).
