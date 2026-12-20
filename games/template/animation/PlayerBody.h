@@ -658,6 +658,18 @@ public:
     // else a cast), a press (Interact).
     enum class Once : uint8_t { Shoot, Throw, Place, Reload };
     void playOnce(Once what);
+    // G185 (Goblin Horde's heroes onto this body): a game's own move on the WHOLE body, over the walk and the arms'
+    // layer: a sword combo, a block, a roll, a hit, a knockdown, a death. `names`: the clips to try, first found wins
+    // (AnimPlayer::findClip). `seconds` > 0: played at the speed that makes it last that long (0: its own length).
+    // `loop`: on until stopAction. A one-off fades back to the walk over `fadeOut` s at its end, unless `hold` (a death,
+    // a held block): then its last frame stays until stopAction. Feet IK and the body's layers after the clip still run.
+    // False (nothing changes) when the body isn't loaded or no clip of those names is in its set.
+    bool playAction(const std::vector<std::string>& names, float fade = 0.1f, float seconds = 0.0f, bool loop = false,
+                    bool hold = false, float fadeOut = 0.2f);
+    void stopAction(float fade = 0.2f);
+    bool actionPlaying() const;         // an action is on (a held or looping one until stopAction)
+    float actionTime() const;           // 0..1 through the action playing now, -1 for none
+    const std::string& actionName() const { return m_actionName; } // the clip playing as the action ("" for none)
     // Called each frame between the clip and the IK with the posed bones (model space) and the model's
     // transform: where to put held things and the hands on them (hand()).
     std::function<void(const std::vector<glm::mat4>& bones, const glm::mat4& toWorld)> beforeIk;
@@ -730,6 +742,7 @@ public:
 
 private:
     void arms(); // setUpper's and playOnce's clips on the arms' layer
+    void action(); // playAction's end: a one-off that has played out fades back to the walk
     void bendSpine(khy::Pose& pose, const glm::mat4& toWorld);
     // G409: a leg in the air turned back at the hip until its knee is out of the piece carried in front (CarryKnees.h).
     void carryKneesClear(khy::Pose& pose, const glm::vec3& facing, const glm::mat4& toWorld, bool ground, float dt);
@@ -872,6 +885,11 @@ private:
     // Tools in the hands (setUpper, playOnce, hand, bend).
     khy::AnimState *m_gunLow = nullptr, *m_gunAim = nullptr, *m_shoot = nullptr, *m_throw = nullptr, *m_place = nullptr, *m_reload = nullptr;
     khy::AnimState* m_once = nullptr; // playing once on the arms
+    // playAction (G185): the whole-body move on its own layer (kActionLayer, PlayerBody.cpp) and how it ends.
+    khy::AnimState* m_action = nullptr;
+    std::string m_actionName;
+    bool m_actionHold = false;
+    float m_actionFadeOut = 0.2f;
     Upper m_upper = Upper::None;
     float m_pitch = 0.0f;       // the arms' last aim pitch (degrees)
     float m_armsTarget = -1.0f; // the weight arms() last faded towards (-1: not yet)

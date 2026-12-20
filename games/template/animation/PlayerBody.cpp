@@ -828,6 +828,8 @@ bool PlayerBody::load(khy::ModelModule& models, const khy::Locomotion::Settings&
     }
     bakeMantles();
     m_player = std::make_unique<khy::AnimPlayer>(*m_set);
+    m_action = nullptr; // playAction (G185): its state went with the old player
+    m_actionName.clear();
     khy::AnimPlayer& p = *m_player;
 
     // One number, the speed, blends standing, walking, jogging and
@@ -1316,6 +1318,67 @@ void PlayerBody::playOnce(Once what) {
     m_player->layer(1).fadeTo(1.0f, 0.06f);
     m_once = s;
     m_armsUsed = true;
+}
+
+// G185: the whole-body moves (playAction) play on a layer of their own over the base (0) and the arms (1), every bone.
+// Layer 2 is left free; AnimSync sends layers 0..3, but an action's state ("action:" + its clip) is not in syncNames(),
+// so a remote copy does not get it from captureAnim (a game sends its own move, as Goblin Horde's Net.cpp does).
+static constexpr int kActionLayer = 3;
+
+bool PlayerBody::playAction(const std::vector<std::string>& names, float fade, float seconds, bool loop, bool hold, float fadeOut) {
+    if (!m_player) return false;
+    int clip = -1;
+    std::string found;
+    for (const std::string& n : names)
+        if (!n.empty() && (clip = m_player->findClip(n)) >= 0) {
+            found = n;
+            break;
+        }
+    if (clip < 0) return false;
+    khy::AnimState* s = m_player->clipState(clip, "action:" + found);
+    if (!s) return false;
+    khy::AnimLayer& layer = m_player->layer(kActionLayer);
+    layer.mask.clear(); // every bone
+    fade = std::max(0.0f, fade);
+    // From the walk, not a pop: the layer fades in (play() sets an unfaded layer to 1 at once otherwise).
+    if (layer.weight() <= 0.0f && fade > 0.0f) {
+        layer.setWeight(0.0f);
+        layer.fadeTo(1.0f, fade);
+    } else {
+        layer.fadeTo(1.0f, std::max(0.02f, fade));
+    }
+    khy::AnimPlay how;
+    how.layer = kActionLayer;
+    how.fade = fade;
+    how.startTime = 0.0f;
+    how.loop = loop;
+    const float length = s->length();
+    how.speed = seconds > 0.0f && length > 1e-4f ? length / seconds : 1.0f;
+    m_player->play(*s, how);
+    m_action = s;
+    m_actionName = found;
+    m_actionHold = hold || loop;
+    m_actionFadeOut = std::max(0.02f, fadeOut);
+    return true;
+}
+
+void PlayerBody::stopAction(float fade) {
+    if (!m_player || !m_action) return;
+    m_player->layer(kActionLayer).fadeTo(0.0f, std::max(0.02f, fade));
+    m_action = nullptr;
+    m_actionName.clear();
+}
+
+bool PlayerBody::actionPlaying() const { return m_action != nullptr && (m_actionHold || !m_action->isFinished()); }
+
+float PlayerBody::actionTime() const {
+    if (!m_action) return -1.0f;
+    const float n = m_action->normalizedTime();
+    return m_action->loop ? n - std::floor(n) : std::clamp(n, 0.0f, 1.0f);
+}
+
+void PlayerBody::action() {
+    if (m_action && !m_actionHold && m_action->isFinished()) stopAction(m_actionFadeOut);
 }
 
 void PlayerBody::arms() {
@@ -2048,6 +2111,7 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
     // Task 175: a swing that has played out hands the arms back to the walk.
     if (m_strike && m_strike->isFinished()) endStrike(0.15f);
     arms();
+    action(); // G185: a whole-body move that has played out goes back to the walk
     if (m_remoteAnimOn && (st == State::Ground || st == State::Air)) syncRemoteAnim(dt);
     m_player->update(dt);
     g_bodyTiming.mark(1);
