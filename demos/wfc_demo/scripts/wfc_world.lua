@@ -131,6 +131,16 @@ end
 
 -- ------------------------------------------------------------------ what is built, to take away
 local made = { models = {}, bodies = {}, lights = {}, sounds = {}, fx = {}, breakables = {}, decals = {}, ceilings = {} }
+-- Models and bodies taken away one by one (a key picked up, a door opened, a bomb gone off) are still in made.*; the
+-- list removes refuse a whole list with one stale id in it ("is not a model spawned by a script") and remove nothing,
+-- so the next place was built on top of the last one's pieces (row 162 proof, c53eef97d). gone[] marks them.
+local gone = {}
+local function live(list)
+  local out = {}
+  for _, h in ipairs(list) do if not gone[h] then out[#out + 1] = h end end
+  return out
+end
+local failed, firstFailure = 0, nil -- pieces whose placing raised an error, for the summary line
 local queue, queued, shown = {}, 0, 0 -- the pieces still to appear: {at = order position, fn}
 -- What the rule book put in the dungeon, to play with: keys, gates (doors, cracked walls) and bombs.
 local things, carried, fuses = {}, { keys = {}, bombs = 0 }, {} -- fuses: bombs thrown {pos, at}
@@ -154,15 +164,21 @@ local function clear()
   baked = false
   -- Hundreds of models and bodies: removed as lists, one pass each (one call per piece took a
   -- whole frame of 30 to 150 ms on the PC).
-  zone("clear models", pcall, models.remove, made.models)
-  zone("clear bodies", pcall, physics.remove, made.bodies)
+  local function clearList(what, fn, list)
+    local ok, err = pcall(fn, live(list))
+    if not ok then khy.log("wfc: clearing " .. what .. " failed: " .. tostring(err)) end
+  end
+  zone("clear models", clearList, "models", models.remove, made.models)
+  zone("clear bodies", clearList, "bodies", physics.remove, made.bodies)
   zone("clear lights", function() for _, l in ipairs(made.lights) do pcall(light.remove, l) end end)
   zone("clear sounds", function() for _, s in ipairs(made.sounds) do pcall(audio.stop, s, 0.5) end end)
   zone("clear fx", function() for _, f in ipairs(made.fx) do pcall(fx.stop, f) end end)
   zone("clear crates", function() for _, b in ipairs(made.breakables) do pcall(breakable.remove, b) end end)
   zone("clear decals", function() for _, d in ipairs(made.decals) do pcall(decal.remove, d) end end)
   made = { models = {}, bodies = {}, lights = {}, sounds = {}, fx = {}, breakables = {}, decals = {}, ceilings = {} }
+  gone = {}
   queue, queued, shown = {}, 0, 0
+  failed, firstFailure = 0, nil
   later1 = {}
 end
 local function keep(list, h) if h then list[#list + 1] = h end return h end
@@ -539,6 +555,15 @@ local function buildTown(r)
   local B = 12.0 -- a block's size: one road tile (measured below)
   if T.road then local s = size(T.road) B = math.max(6.0, math.min(24.0, math.max(s.x, s.z))) end
   local plain = T.road == nil
+  -- What the pieces measure as loaded (row 162 proof: from above only the roads stood): one line, to tell a missing or
+  -- odd-sized piece from a placing error.
+  local function measured(name, id)
+    if not id then return name .. " missing" end
+    local s = size(id)
+    return string.format("%s %.2fx%.2fx%.2f", name, s.x, s.y, s.z)
+  end
+  khy.log("wfc: town pieces: " .. table.concat({ measured("road", T.road), measured("crossing", T.crossing), measured("pavement", T.pavement),
+    measured("office 1", T.offices[1]), measured("office 2", T.offices[2]), measured("tree", T.tree) }, ", ") .. string.format("; block %.1f m", B))
   -- The grass goes a little under the tiles (physics.ground, khy/Ground.h): at the same height the
   -- road and pavement tiles flicker against it, the more the farther away. The overview sees it
   -- from up to about 1.8 blocks' width away. You walk on an invisible floor at the tiles' height.
@@ -554,7 +579,9 @@ local function buildTown(r)
       local hash = (x * 73 + y * 151 + (r.seedUsed or 0)) % 997
       later(i, function()
         local function ground(id, color, height)
-          if id then local s = size(id) model(id, p.x, 0, p.z, yaw, Vec(B / s.x, 1, B / s.z))
+          local s = id and size(id)
+          -- A piece with no width (it loaded without its mesh) scaled to the block is drawn nowhere: a plain block then.
+          if s and s.x > 0.01 and s.z > 0.01 then model(id, p.x, 0, p.z, yaw, Vec(B / s.x, 1, B / s.z))
           else body { pos = p + Vec(0, (height or 0.05) / 2, 0), size = Vec(B, height or 0.05, B), static = true, color = color } end
         end
         if piece == "road" then
@@ -739,8 +766,12 @@ end
 -- ------------------------------------------------------------------ keys, doors and bombs
 local BOMB_CARRY, FLOWER_BOMBS, FUSE = 9, 3, 1.6
 local function takeAway(t)
-  if #t.models > 0 then pcall(models.remove, t.models) t.models = {} end
-  if t.body then pcall(physics.remove, { t.body }) t.body = nil end
+  if #t.models > 0 then
+    pcall(models.remove, t.models)
+    for _, h in ipairs(t.models) do gone[h] = true end
+    t.models = {}
+  end
+  if t.body then pcall(physics.remove, { t.body }) gone[t.body] = true t.body = nil end
   if t.light then pcall(light.remove, t.light) t.light = nil end
 end
 local function flat(a, b) local d = a - b return math.sqrt(d.x * d.x + d.z * d.z) end
@@ -796,6 +827,7 @@ local function playRules(now)
     if now - f.at > FUSE then
       table.remove(fuses, k)
       pcall(physics.remove, { f.body })
+      gone[f.body] = true
       fx.play("explosion", f.pos)
       audio.event("explosion", { pos = f.pos, volume = 1.0 })
       breakable.blast(f.pos, 3, 400, 6)
@@ -948,7 +980,11 @@ hook.Add("Think", "wfc.frame", function(dt)
       while shown < want do
         shown = shown + 1
         local ok, err = pcall(queue[shown].fn)
-        if not ok then khy.log("wfc: a piece failed: " .. tostring(err)) end
+        if not ok then
+          khy.log("wfc: a piece failed: " .. tostring(err))
+          failed = failed + 1
+          firstFailure = firstFailure or tostring(err)
+        end
       end
       profile.pop()
     end
@@ -959,6 +995,9 @@ hook.Add("Think", "wfc.frame", function(dt)
     end
     if shown >= total then
       doneAt = khy.time()
+      local cap = models.limit and models.limit() or 2000
+      khy.log(string.format("wfc: %s placed: %d pieces, %d failed%s; %d models of %d this script may have", scene, total, failed,
+        firstFailure and (" (first: " .. firstFailure .. ")") or "", #live(made.models), cap))
       if not WALK then zone("bake", bakeBounce) end -- staying above: bake now, without the ceilings
       if WALK then zone("walk", walk) else state = "overview" end
     end
