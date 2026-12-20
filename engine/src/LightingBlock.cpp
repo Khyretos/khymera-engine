@@ -87,7 +87,8 @@ void composeShared(LightingUBOData& data, const Lighting& lighting, const glm::v
     if (sky) {
         // Shaders that take one ambient colour (translucent, fluid) get the average.
         data.ambient = glm::vec4(sky->ambientAverage, data.ambient.a);
-        data.skyZenith = glm::vec4(sky->zenith, static_cast<float>(sky->kind));
+        // Kind 3 (G398): the picture with the engine's clouds drawn over it (SkyLife::cloudsOverPicture; sky.frag skyHasClouds).
+        data.skyZenith = glm::vec4(sky->zenith, skyKindForShader(sky->kind, life.cloudsOverPicture));
         data.skyHorizon = glm::vec4(sky->horizon, sky->horizonFalloff);
         data.skyGround = glm::vec4(sky->ground, sky->yawRadians);
         data.sunDisc = glm::vec4(sky->sunDisc, sky->sunCosRadius);

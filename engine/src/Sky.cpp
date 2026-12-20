@@ -495,6 +495,15 @@ SkyLife drawnSkyLife(const SkyLife& game, const SkyQuality& player) {
     return d;
 }
 
+bool engineCloudsDrawn(Sky::Kind kind, float cloudsOverPicture) {
+    return kind == Sky::Kind::Gradient || (kind == Sky::Kind::Image && cloudsOverPicture > 0.5f);
+}
+
+float skyKindForShader(Sky::Kind kind, float cloudsOverPicture) {
+    if (kind == Sky::Kind::Image && engineCloudsDrawn(kind, cloudsOverPicture)) return 3.0f;
+    return static_cast<float>(kind);
+}
+
 // Mirrors starTwinkle in engine/shaders/sky.frag. Scintillation: the air bends a star's light
 // this way and that, so its brightness flickers a few times a second; through more air
 // (near the horizon) it flickers more. Two waves at unrelated rates never repeat in step.

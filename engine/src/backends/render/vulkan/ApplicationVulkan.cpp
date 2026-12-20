@@ -810,7 +810,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             else drawViews[i].lighting->setCloudNoise(VK_NULL_HANDLE, VK_NULL_HANDLE, VK_NULL_HANDLE);
             // The cloud pass (one view): half the rays a side, blended over frames, for the sky to read.
             if (i == 0) {
-                cloudPassOn = singleView && m_cloudNoise && !m_cloudsFullRes && !m_sceneCovered && m_lighting.sky.kind == Sky::Kind::Gradient &&
+                cloudPassOn = singleView && m_cloudNoise && !m_cloudsFullRes && !m_sceneCovered && engineCloudsDrawn(m_lighting.sky.kind, m_lighting.life.cloudsOverPicture) &&
                               m_lighting.weather.clouds > 0.0f && drawnSkyLife(m_lighting.life, m_skyQuality).cloudVolume > 0.0f;
                 if (cloudPassOn) {
                     if (!m_cloudPass) m_cloudPass = std::make_unique<CloudPass>(m_renderer->device(), m_lightingBuffer->descriptorSetLayout());

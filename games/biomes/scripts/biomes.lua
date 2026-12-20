@@ -259,6 +259,8 @@ local function meadow()
   if #river >= 2 then waters[#waters + 1] = water.river{ path = river, width = 7, wind = 1.5, direction = 30, choppiness = 0.25 } end
   mood.set("golden_hour")
   if weather then weather.set("partly_cloudy", 0) end
+  -- G398: the mood's sky picture ("Pure Sky") has no clouds of its own; partly cloudy draws the engine's clouds over it
+  if sky and sky.cloudsOverPicture then sky.cloudsOverPicture(true) end
   flight(riverView(spot, shots), 26)
 end
 
@@ -301,6 +303,7 @@ local function alpine()
   terrain.grass{ layer = "meadow", pos = lake, radius = 60, density = 120 * THIN.grass, height = 0.3, color = Vec(0.32, 0.45, 0.18), max = 25000 }
   mood.set("misty_morning")
   if weather then weather.set("clear", 0) end
+  if sky and sky.cloudsOverPicture then sky.cloudsOverPicture(false) end -- the picture as it is (G398)
   flight(riverView(spot, shots), 28)
 end
 
@@ -331,6 +334,7 @@ local function desert()
   spawn(DESERT, "SM_Env_Rock_Arch_01", ground(-20, 10, -1), 40, 1.5)
   mood.set("noon")
   if weather then weather.set("heat", 0) end
+  if sky and sky.cloudsOverPicture then sky.cloudsOverPicture(false) end -- the picture as it is (G398)
   flight(plan({ { 100, 100, 35, -20, 10, 4 }, { 40, 40, 8, -20, 10, 6 }, { -10, 25, 4, -40, -10, 4, 50 },
                 { -60, -30, 12, 0, -80, 0 }, { -100, -100, 45, 0, 0, 0 } }), 26)
 end

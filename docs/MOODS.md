@@ -339,6 +339,13 @@ Over a gradient sky (the clock's day and night, or a mood with `sky: gradient`) 
 - **Cloud shadows** drift over the ground, and dim the bounce light of baked light probes too
   (each probe knows how much of its light came from the sun or the moon).
 
+**Clouds over a sky picture (G398).** The engine's clouds are drawn over the gradient sky. A mood with a
+sky picture (`sky.image`) shows the picture as it is, and the moods' pictures are Poly Haven "Pure Sky" ones
+with no clouds, so a cloudy weather there showed none (biomes' meadow on a PC with the pictures; without them
+the gradient stood in, with clouds). `sky.cloudsOverPicture(true)` draws the weather's clouds over the picture
+too (the flat layer or the volumetric one; far clouds still melt into the haze at the horizon). Default off,
+so every other game's sky stays as it was.
+
 **Two ways to draw the clouds**, side by side; the game picks per scene with `sky.cloudVolume`:
 
 - **Flat** (0, the default): one painted layer, lit as above. The cheapest, and the look of every

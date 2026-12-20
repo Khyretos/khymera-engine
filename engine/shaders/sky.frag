@@ -199,7 +199,8 @@ vec3 moonDisc(vec3 dir, vec3 m, float cosRadius, float phase, float bright) {
 // as octaves that lose less light each time, and the "beer-powder" darkening of
 // thin edges. Here it runs on one layer, not a ray march: the light's path
 // through the cloud is a few taps of the layer's noise towards the light.
-// Over the gradient sky only (a sky image has its own clouds).
+// Over the gradient sky, and over a sky picture when the game asks (G398, sky.cloudsOverPicture: the moods' pictures
+// are "Pure Sky", with no clouds of their own).
 // hgPhase, dualLobePhase: clouds_volume.glsl.
 
 // Where the view ray meets the layer (world x, z), and the cloud there: x = how much, y = how thick.
@@ -421,7 +422,7 @@ void main() {
         outColor = vec4(lighting.cameraPos.y / 100.0, clamp(dir.y, 0.0, 1.0), lighting.fogVolume.x, 1.0);
         return;
     }
-    if (skyKind() == 2) {
+    if (skyIsPicture()) {
         c = imageSky(dir);
     } else {
         c = skyGradient(dir);
@@ -438,12 +439,12 @@ void main() {
     float relief = 0.5;
     // The clouds: the flat layer, or (cloudLayer.w > 0) the volumetric one in its place.
 #ifdef KHY_GL_TIER
-    bool heapsGl = skyKind() == 1 && lighting.cloudLayer.w > 0.0 && !kLeanSky; // G911 (the lean sky keeps the flat layer)
+    bool heapsGl = skyHasClouds() && lighting.cloudLayer.w > 0.0 && !kLeanSky; // G911 (the lean sky keeps the flat layer)
 #else
     const bool heapsGl = false;
 #endif
-    bool volume = skyKind() == 1 && (KHY_CLOUDS_VOLUMETRIC || heapsGl);
-    vec2 cloud = skyKind() == 1 && !volume && pc.debug.x != 3.0 ? cloudAt(dir, at, relief) : vec2(0.0);
+    bool volume = skyHasClouds() && (KHY_CLOUDS_VOLUMETRIC || heapsGl);
+    vec2 cloud = skyHasClouds() && !volume && pc.debug.x != 3.0 ? cloudAt(dir, at, relief) : vec2(0.0);
     vec4 heaps = vec4(0.0, 0.0, 0.0, 1.0);
 #ifndef KHY_GL_TIER
     if (volume && pc.debug.x != 3.0) heaps = lighting.cloudImage.x > 0.5 ? textureLod(cloudImage, gl_FragCoord.xy * lighting.cloudImage.yz, 0.0)
@@ -451,7 +452,7 @@ void main() {
 #else
     if (heapsGl && pc.debug.x != 3.0) heaps = cloudHeapsGl(dir, lighting.cloudLayer.w, gl_FragCoord.xy);
 #endif
-    float cirrus = skyKind() == 1 && pc.debug.x != 3.0 ? cirrusAt(dir) : 0.0;
+    float cirrus = skyHasClouds() && pc.debug.x != 3.0 ? cirrusAt(dir) : 0.0;
     if (skyKind() == 1 && dir.y > 0.0) {
         // Stars, meteors and moon (ENG-F82): above the horizon, fading into its haze,
         // and gone behind even thin cloud (they are faint next to it).
@@ -460,7 +461,7 @@ void main() {
         if (lighting.night.x > 0.0) c += (starfield(dir) + (kLeanSky ? vec3(0.0) : meteors(dir, lighting.skyLife.w, max(length(fwidth(dir)), 1e-5)))) * lighting.night.x * above;
         if (lighting.moon.w > 0.0) c += moonDisc(dir, normalize(lighting.moon.xyz), abs(lighting.night.w), lighting.night.z, lighting.moon.w) * above;
     }
-    if (skyKind() == 1) c = cloudsOver(c, dir, cloud, at, relief, cirrus); // in front of the stars and the moon
+    if (skyHasClouds()) c = cloudsOver(c, dir, cloud, at, relief, cirrus); // in front of the stars and the moon
     if (volume) c = c * heaps.a + heaps.rgb; // the heaps below the cirrus
     if (pc.debug.x == 2.0) { outColor = vec4(c, 1.0); return; } // no fog
     // The sky is seen through Fog::skyDistance metres of air (weather.w; 0 = all of it); KHY_SKY_FOG_DISTANCE (debug.y) overrides it.

@@ -114,6 +114,10 @@ struct SkyLife {
     // through, dark bases, tall storm towers, shadows cast by the same shapes. Between
     // 0 and 1: volumetric with fewer steps. Neither replaces the other; the game picks.
     float cloudVolume = 0.0f;
+    // G398: 1 = the engine's clouds (the flat layer or the volumetric one, as the weather asks) are drawn over the
+    // mood's sky picture too. 0 (the default) = only over the gradient sky: a picture brings its own sky, and the
+    // Poly Haven "Pure Sky" pictures the moods use have none, so a cloudy weather showed no clouds where they are.
+    float cloudsOverPicture = 0.0f;
 };
 
 // The player's sky settings (settings.json graphics.skyTwinkle, cloudDetail, cloudShadows, cloudVolume, cloudGlow;
@@ -129,6 +133,12 @@ struct SkyQuality {
 
 // What the sky shader gets: the game's SkyLife times the player's SkyQuality.
 SkyLife drawnSkyLife(const SkyLife& game, const SkyQuality& player);
+
+// G398: whether the engine's clouds are drawn with this sky (the gradient always; the mood's picture when the game set
+// SkyLife::cloudsOverPicture), and the sky kind the shaders get (lighting.skyZenith.a, sky.frag skyKind): the Kind's number,
+// or 3 for a picture with the clouds over it.
+bool engineCloudsDrawn(Sky::Kind kind, float cloudsOverPicture);
+float skyKindForShader(Sky::Kind kind, float cloudsOverPicture);
 
 // How much of the weather the player wants to see (settings.json graphics.weatherParticles,
 // weatherSurfaces, weatherClouds; the Settings menu's WEATHER rows): each 0 (off) .. 1 (all of it).

@@ -333,7 +333,7 @@ void ScriptWeather::bind(ScriptVM& vm) {
         { "milkyWay", &SkyLife::milkyWay, 2.0f },       { "meteors", &SkyLife::meteors, 15.0f },
         { "cloudMotion", &SkyLife::cloudMotion, 2.0f }, { "cloudLight", &SkyLife::cloudLight, 2.0f },
         { "cloudShadows", &SkyLife::cloudShadows, 2.0f }, { "cloudVolume", &SkyLife::cloudVolume, 1.0f },
-        { "cloudGlow", &SkyLife::cloudGlow, 2.0f },
+        { "cloudGlow", &SkyLife::cloudGlow, 2.0f },     { "cloudsOverPicture", &SkyLife::cloudsOverPicture, 1.0f },
     };
     for (const LifeKnob& k : kKnobs) {
         vm.registerFunction("sky", k.name, [this, k](lua_State* L) {

@@ -35,6 +35,18 @@ functions:
     same shapes. Between 0 and 1 it is volumetric with fewer steps. Neither replaces the other.
   params: [{name: amount, type: number|boolean, optional: true, doc: "0..1; omit to read"}]
   returns: [{name: amount, type: number, doc: "When read: the value now"}]
+- name: cloudsOverPicture
+  tip: "true = the engine's clouds over the mood's sky picture too (default false: gradient sky only)."
+  doc: |
+    The engine draws its clouds (the flat layer, or the volumetric one) over the gradient sky. A mood
+    with a sky picture shows the picture as it is, and the moods' pictures are "Pure Sky" ones with no
+    clouds. Set this to true to draw the weather's clouds over the picture as well (G398).
+  params: [{name: on, type: number|boolean, optional: true, doc: "true or false (1 or 0); omit to read"}]
+  returns: [{name: on, type: number, doc: "When read: 1 or 0"}]
+  example: |
+    mood.set("golden_hour")
+    weather.set("partly_cloudy", 0)
+    sky.cloudsOverPicture(true)
 - name: life
   tip: Reads every knob as a table, or sets several at once ({twinkle = 0.5, ...}).
   doc: With a table, sets the knobs it names (every value is checked before any is set). Without, returns all of them.
@@ -42,7 +54,7 @@ functions:
   - name: knobs
     type: table
     optional: true
-    doc: "Any of twinkle, starColors, milkyWay, meteors, cloudMotion, cloudLight, cloudShadows, cloudVolume, cloudGlow"
+    doc: "Any of twinkle, starColors, milkyWay, meteors, cloudMotion, cloudLight, cloudShadows, cloudVolume, cloudGlow, cloudsOverPicture"
   returns: [{name: knobs, type: "table<string, number>", doc: "When read: every knob's value"}]
   errors: ["a knob outside its range", "something other than a table or nothing"]
   example: sky.life{meteors = 15, milkyWay = 1.5, cloudVolume = 1}

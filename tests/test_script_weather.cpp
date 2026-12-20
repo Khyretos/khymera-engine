@@ -555,3 +555,30 @@ TEST(ScriptWeather, CloudsChangeShapeFasterInWindAndHoldStillWhenAsked) {
     f.tick(10);
     EXPECT_GT(f.lighting.weather.cloudMorph, before);
 }
+
+// G398: biomes on a PC showed no clouds: the engine draws its clouds over the gradient sky only, and the moods' sky
+// pictures are "Pure Sky" ones with none. sky.cloudsOverPicture(true) draws them over the picture too (sky kind 3).
+TEST(ScriptWeather, AGameCanDrawTheCloudsOverTheMoodsSkyPicture) {
+    Fixture f;
+    ASSERT_TRUE(f.run("was = sky.cloudsOverPicture() sky.cloudsOverPicture(true) now = sky.cloudsOverPicture()")) << lastError(f.vm);
+    EXPECT_DOUBLE_EQ(globalNumber(f.vm, "was"), 0.0) << "off by default: every other game's sky stays as it was";
+    EXPECT_DOUBLE_EQ(globalNumber(f.vm, "now"), 1.0);
+    EXPECT_FALSE(f.run("sky.cloudsOverPicture(2)")) << "0..1";
+    ASSERT_TRUE(f.run("sky.life{ cloudsOverPicture = false }")) << lastError(f.vm);
+    EXPECT_FLOAT_EQ(f.lighting.life.cloudsOverPicture, 0.0f);
+
+    // What the shaders get: the gradient always has clouds; a picture only when asked, as kind 3.
+    EXPECT_TRUE(engineCloudsDrawn(Sky::Kind::Gradient, 0.0f));
+    EXPECT_FALSE(engineCloudsDrawn(Sky::Kind::Image, 0.0f));
+    EXPECT_TRUE(engineCloudsDrawn(Sky::Kind::Image, 1.0f));
+    EXPECT_FALSE(engineCloudsDrawn(Sky::Kind::None, 1.0f)) << "no sky drawn: no clouds";
+    EXPECT_FLOAT_EQ(skyKindForShader(Sky::Kind::Gradient, 1.0f), 1.0f);
+    EXPECT_FLOAT_EQ(skyKindForShader(Sky::Kind::Image, 0.0f), 2.0f);
+    EXPECT_FLOAT_EQ(skyKindForShader(Sky::Kind::Image, 1.0f), 3.0f);
+    EXPECT_FLOAT_EQ(skyKindForShader(Sky::Kind::None, 1.0f), 0.0f);
+
+    // The player's sky settings don't take it away (it says where clouds go, not how many).
+    SkyLife game;
+    game.cloudsOverPicture = 1.0f;
+    EXPECT_FLOAT_EQ(drawnSkyLife(game, SkyQuality{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }).cloudsOverPicture, 1.0f);
+}

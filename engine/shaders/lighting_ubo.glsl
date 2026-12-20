@@ -521,6 +521,9 @@ vec3 envBRDFApprox(vec3 specularColor, float roughness, float NdotV) {
 }
 
 int skyKind() { return int(lighting.skyZenith.a + 0.5); }
+// G398: kind 3 is the mood's picture with the engine's clouds drawn over it (khy::skyKindForShader, SkyLife::cloudsOverPicture).
+bool skyIsPicture() { int k = skyKind(); return k == 2 || k == 3; }
+bool skyHasClouds() { int k = skyKind(); return k == 1 || k == 3; }
 
 // How much of light i reaches worldPos: 1 for the sun and for point lights with no range, params.x <= 0; otherwise (1 - (d / range)^4)^2, 1 at the light and 0 at range, as khy::Light::falloffAt.
 // params.w = 1: times 1 / (1 + d^2) as well (khy::Light::inverseSquare).
