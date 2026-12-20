@@ -889,6 +889,145 @@ Iso buildIso(const NodeLibrary& l) {
     return t;
 }
 
+// Lesson n5 (U4b, "the node library can build a game"): a small 3D game made only of the nodes added for it. A flat floor, a row of
+// crates and a gate (a box with a name); you are a walker with the mannequin shown on it (Space jumps); a guard on your side and an
+// enemy with an enemy mind that walks up and fights it; both healths on the screen; E finds the gate by its name, lifts it and turns it
+// green. tools/lessons/check_node_lessons.py runs it in a Blank project ("arena").
+struct Arena : Lesson {
+    int start = 0, floor = 0, again = 0, crate = 0, gate = 0, gateName = 0, walker = 0, man = 0, guard = 0, foe = 0, mind = 0;
+    int think = 0, walk = 0, move = 0, thinks = 0, fight = 0, guardText = 0, foeText = 0, open = 0, named = 0, lift = 0, green = 0;
+};
+
+Arena buildArena(const NodeLibrary& l) {
+    Arena t;
+    t.g.name = "Arena";
+    t.part = "The arena";
+    t.start = t.node(l, "When the game starts");
+    t.floor = t.node(l, "Make a flat floor", { { "size", "24 0 24" }, { "color", "0.35 0.45 0.35" } }, "the floor");
+    t.again = t.node(l, "Do it again", { { "times", "4" } }, "four crates");
+    // Crate number n stands at across n * 3 - 7.5, half a metre up, 6 m along.
+    const int apart = t.node(l, "Times", { { "b", "3" } }, "crate: across");
+    const int middle = t.node(l, "Take away", { { "b", "7.5" } }, "crate: from the middle");
+    const int where = t.node(l, "Place", { { "y", "0.5" }, { "z", "-6" } }, "crate: where");
+    t.crate = t.node(l, "Make a box", { { "size", "1 1 1" }, { "color", "0.6 0.45 0.3" } }, "a crate");
+    t.gate = t.node(l, "Make a box", { { "pos", "0 1.5 -9" }, { "size", "4 3 0.4" }, { "color", "0.5 0.5 0.55" } }, "the gate");
+    t.gateName = t.node(l, "Give a box or ball a name", { { "name", "gate" } });
+    t.wire(l, t.start, ">", t.floor, ">");
+    t.wire(l, t.floor, ">", t.again, ">");
+    t.wire(l, t.again, "count", apart, "a");
+    t.wire(l, apart, "result", middle, "a");
+    t.wire(l, middle, "result", where, "x");
+    t.wire(l, t.again, "each", t.crate, ">");
+    t.wire(l, where, "pos", t.crate, "pos");
+    t.wire(l, t.again, "done", t.gate, ">");
+    t.wire(l, t.gate, ">", t.gateName, ">");
+    t.wire(l, t.gate, "body", t.gateName, "body");
+
+    t.part = "You";
+    t.walker = t.node(l, "Make a walker", { { "pos", "0 0.1 4" } });
+    const int keepWalker = t.node(l, "Remember", { { "name", "me" } }, "the walker");
+    const int load = t.node(l, "Load a model");
+    t.man = t.node(l, "Show a model", { { "pos", "0 0 4" } });
+    const int keepMan = t.node(l, "Remember", { { "name", "man" } }, "the mannequin");
+    t.wire(l, t.gateName, ">", t.walker, ">");
+    t.wire(l, t.walker, ">", keepWalker, ">");
+    t.wire(l, t.walker, "walker", keepWalker, "value");
+    t.wire(l, keepWalker, ">", load, ">");
+    t.wire(l, load, ">", t.man, ">");
+    t.wire(l, load, "model", t.man, "model");
+    t.wire(l, t.man, ">", keepMan, ">");
+    t.wire(l, t.man, "instance", keepMan, "value");
+
+    t.part = "The fight";
+    t.guard = t.node(l, "Make a fighter", { { "pos", "-3 0 -3" }, { "side", "0" } }, "the guard (your side)");
+    const int keepGuard = t.node(l, "Remember", { { "name", "guard" } }, "the guard");
+    t.foe = t.node(l, "Make a fighter", { { "pos", "5 0 1" }, { "side", "1" } }, "the enemy");
+    const int keepFoe = t.node(l, "Remember", { { "name", "foe" } }, "the enemy");
+    t.mind = t.node(l, "Give a fighter an enemy mind", { { "aggression", "0.6" } });
+    t.wire(l, keepMan, ">", t.guard, ">");
+    t.wire(l, t.guard, ">", keepGuard, ">");
+    t.wire(l, t.guard, "fighter", keepGuard, "value");
+    t.wire(l, keepGuard, ">", t.foe, ">");
+    t.wire(l, t.foe, ">", keepFoe, ">");
+    t.wire(l, t.foe, "fighter", keepFoe, "value");
+    t.wire(l, keepFoe, ">", t.mind, ">");
+    t.wire(l, t.foe, "fighter", t.mind, "fighter");
+
+    t.part = "Every frame";
+    t.think = t.node(l, "Every frame");
+    const int me = t.node(l, "Remembered", { { "name", "me" } }, "the walker");
+    const int man = t.node(l, "Remembered", { { "name", "man" } }, "the mannequin");
+    const int dir = t.node(l, "Walk direction (W A S D)");
+    const int jump = t.node(l, "Key is held down", { { "key", "Space" } }, "jump");
+    t.walk = t.node(l, "Walk a walker", { { "speed", "3" } });
+    const int feet = t.node(l, "Where is the walker");
+    t.move = t.node(l, "Move a model", {}, "the mannequin on the walker");
+    t.wire(l, t.think, ">", t.walk, ">");
+    t.wire(l, me, "value", t.walk, "walker");
+    t.wire(l, dir, "direction", t.walk, "direction");
+    t.wire(l, jump, "held", t.walk, "jump");
+    t.wire(l, me, "value", feet, "walker");
+    t.wire(l, t.walk, ">", t.move, ">");
+    t.wire(l, man, "value", t.move, "instance");
+    t.wire(l, feet, "pos", t.move, "pos");
+    t.wire(l, dir, "direction", t.move, "facing");
+    const int len = t.node(l, "Length of a place");
+    const int moving = t.node(l, "Is more than", { { "b", "0.1" } });
+    const int branch = t.node(l, "If", {}, "walking or standing");
+    const int playWalk = t.node(l, "Play animation", { { "clip", "Walk_Loop" } }, "walking");
+    const int playIdle = t.node(l, "Play animation", { { "clip", "Idle_Loop" } }, "standing");
+    const int follow = t.node(l, "Camera follows", { { "distance", "6" }, { "height", "3" } });
+    t.wire(l, dir, "direction", len, "v");
+    t.wire(l, len, "length", moving, "a");
+    t.wire(l, t.move, ">", branch, ">");
+    t.wire(l, moving, "yes", branch, "yes");
+    t.wire(l, branch, "then", playWalk, ">");
+    t.wire(l, branch, "else", playIdle, ">");
+    t.wire(l, man, "value", playWalk, "instance");
+    t.wire(l, man, "value", playIdle, "instance");
+    t.wire(l, playWalk, ">", follow, ">");
+    t.wire(l, playIdle, ">", follow, ">");
+    t.wire(l, man, "value", follow, "instance");
+
+    const int foe = t.node(l, "Remembered", { { "name", "foe" } }, "the enemy");
+    const int guard = t.node(l, "Remembered", { { "name", "guard" } }, "the guard");
+    t.thinks = t.node(l, "Enemy thinks");
+    t.fight = t.node(l, "Run the fight");
+    t.wire(l, follow, ">", t.thinks, ">");
+    t.wire(l, foe, "value", t.thinks, "fighter");
+    t.wire(l, t.think, "dt", t.thinks, "seconds");
+    t.wire(l, t.thinks, ">", t.fight, ">");
+    t.wire(l, t.think, "dt", t.fight, "seconds");
+    const int guardHealth = t.node(l, "Fighter's health", {}, "the guard");
+    const int foeHealth = t.node(l, "Fighter's health", {}, "the enemy");
+    const int guardWords = t.node(l, "Join words", { { "a", "Guard " } }, "the guard's line");
+    const int foeWords = t.node(l, "Join words", { { "a", "Enemy " } }, "the enemy's line");
+    t.guardText = t.node(l, "Show text on screen", { { "name", "guard" } }, "the guard's health");
+    t.foeText = t.node(l, "Show text on screen", { { "name", "foe" }, { "y", "56" }, { "color", "1 0.6 0.5" } }, "the enemy's health");
+    t.wire(l, guard, "value", guardHealth, "fighter");
+    t.wire(l, foe, "value", foeHealth, "fighter");
+    t.wire(l, guardHealth, "health", guardWords, "b");
+    t.wire(l, foeHealth, "health", foeWords, "b");
+    t.wire(l, guardWords, "text", t.guardText, "text");
+    t.wire(l, foeWords, "text", t.foeText, "text");
+    t.wire(l, t.fight, ">", t.guardText, ">");
+    t.wire(l, t.guardText, ">", t.foeText, ">");
+
+    t.part = "The gate";
+    const int pressed = t.node(l, "Key was just pressed", { { "key", "E" } });
+    t.open = t.node(l, "If", {}, "E opens the gate");
+    t.named = t.node(l, "Box or ball named", { { "name", "gate" } });
+    t.lift = t.node(l, "Put a box or ball at", { { "pos", "0 4.5 -9" } }, "the gate, lifted");
+    t.green = t.node(l, "Colour a box or ball", { { "color", "0.2 0.8 0.3" } }, "the gate, open");
+    t.wire(l, t.foeText, ">", t.open, ">");
+    t.wire(l, pressed, "pressed", t.open, "yes");
+    t.wire(l, t.open, "then", t.lift, ">");
+    t.wire(l, t.named, "body", t.lift, "body");
+    t.wire(l, t.lift, ">", t.green, ">");
+    t.wire(l, t.named, "body", t.green, "body");
+    return t;
+}
+
 CompileOptions level() {
     CompileOptions o;
     o.source = "graph:Walk";
@@ -1121,6 +1260,29 @@ TEST(NodeLesson, TheDungeonGraphCompilesClean) {
     write(dir, "dungeon.graph.json", t.g.toJson());
     write(dir, "dungeon.lua", c.lua);
     write(dir, "dungeon.nodes.json", nodesJson(t, l));
+}
+
+TEST(NodeLesson, TheArenaGraphCompilesCleanWithTheGameNodesOnly) {
+    // U4b: the floor, named box, walker and fighter nodes make a whole small game together.
+    const NodeLibrary l = lib();
+    Arena t = buildArena(l);
+    CompileOptions o;
+    o.source = "graph:Arena";
+    const CompiledGraph c = compileGraph(t.g, l, o);
+    ASSERT_TRUE(c.ok()) << issues(c) << c.lua;
+    EXPECT_TRUE(c.issues.empty()) << issues(c);
+    for (const char* call : { "node.makePlane(", "node.nameBody(", "node.bodyNamed(", "node.putBody(", "node.colourBody(", "node.makeWalker(",
+                              "node.walkWalker(", "node.walkerPosition(", "node.makeFighter(", "node.giveEnemyMind(", "node.enemyThinks(",
+                              "node.runFight(", "node.fighterHealth(", "node.cameraBehind(", "node.keyPressed(\"E\")" })
+        EXPECT_NE(c.lua.find(call), std::string::npos) << call << "\n" << c.lua;
+    EXPECT_NE(c.lua.find("hook.Add(\"Think\""), std::string::npos) << c.lua;
+    for (const Diagnostic& d : checkCompiledGraph(c, "arena"))
+        EXPECT_EQ(d.message.find("undefined variable 'node'"), std::string::npos) << d.message;
+    const char* dir = std::getenv("KHY_WRITE_LESSON_DIR");
+    if (!dir) return;
+    write(dir, "arena.graph.json", t.g.toJson());
+    write(dir, "arena.lua", c.lua);
+    write(dir, "arena.nodes.json", nodesJson(t, l));
 }
 
 #if KHY_ENABLE_LUA

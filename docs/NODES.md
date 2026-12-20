@@ -63,6 +63,12 @@ The Node Graph inspector (right side) lists the graph's variables when nothing i
 value and "one for all", delete, or add one by name. Inside an opened own block it also lists the block's pins (values in and
 out): rename, change the type, delete or add. Every change is one undo step.
 
+## A small game from these nodes only
+
+Lesson graph n5 "Arena" (`tests/test_node_lesson.cpp`, `buildArena`) is a whole small 3D game made of the nodes above: a flat floor,
+crates and a named gate, a walker with the mannequin on it, a guard and an enemy with an enemy mind, healths on the screen, and E lifting
+the gate found by its name. `tools/lessons/check_node_lessons.py --only arena` runs it in a Blank project and takes pictures.
+
 ## Not covered yet
 
 Clickable screen documents beyond the button node (`ui.onClick` on your own `.rml` page) have no node yet.
