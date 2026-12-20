@@ -60,7 +60,11 @@ void ScriptWater::shape(Lake& l) {
             // parallel crests: light and dark bands across the whole lake. Every wave is kept drawable (at least 4.5
             // cells, each a little longer than the last) and they cross at wider angles, so no single direction wins.
             const float cell = l.size / float(std::clamp(int(l.size / 0.5f), 16, 200)); // as the lake's mesh below
-            static constexpr float kLonger[4] = { 1.0f, 1.27f, 1.13f, 1.41f };
+            // G477 fix 2 (phone dbd4c24c8): four waves of nearly one length and one height crossed into an even grid of round
+            // bumps (a polka-dot lake). Lengths far apart and not in step (no two near a whole ratio) and heights falling
+            // with length's rank (one wave leads, the others break it up; the total stays as before).
+            static constexpr float kLonger[4] = { 1.0f, 1.37f, 1.83f, 2.61f };
+            static constexpr float kShare[4] = { 1.0f, 0.7f, 0.5f, 0.36f };
             static constexpr float kTurn[4] = { 0.0f, 1.05f, -1.25f, 2.2f }; // radians from the wind's own direction
             const glm::vec2 wind = l.waves.waves().empty() ? glm::vec2(1.0f, 0.0f) : l.waves.waves()[0].direction;
             // No higher than before (G945 fix 1, phone 521b9f99a: with every wave drawn the crests added up, so a lake
@@ -72,10 +76,16 @@ void ScriptWater::shape(Lake& l) {
                 drawnBefore += w.amplitude * std::clamp((w.wavelength / cell - 2.0f) * 0.5f, 0.0f, 1.0f);
             }
             const float keep = all > 0.0f ? std::min(1.0f, drawnBefore / all) : 1.0f;
-            for (size_t i = 0; i < l.waves.waves().size() && i < 4; ++i) {
+            const size_t shaped = std::min<size_t>(l.waves.waves().size(), 4);
+            float shares = 0.0f, total = 0.0f;
+            for (size_t i = 0; i < shaped; ++i) {
+                shares += kShare[i];
+                total += l.waves.waves()[i].amplitude;
+            }
+            for (size_t i = 0; i < shaped; ++i) {
                 GerstnerWave& w = l.waves.waves()[i];
                 w.wavelength = std::max(w.wavelength, 4.5f * cell * kLonger[i]);
-                w.amplitude *= keep;
+                w.amplitude = keep * total * kShare[i] / std::max(shares, 1e-6f); // the same total height, shared out unevenly
                 const float c = std::cos(kTurn[i]), s = std::sin(kTurn[i]);
                 w.direction = glm::vec2(wind.x * c - wind.y * s, wind.x * s + wind.y * c);
             }

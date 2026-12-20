@@ -11,6 +11,7 @@ layout(location = 2) in float fragCrest;
 layout(location = 3) in vec4 fragFlowUV;  // ocean.vert: the ripple detail's place in two drift cycles
 layout(location = 4) in vec2 fragFlowMix; // x the first cycle's weight, y the ripples' strength (0 off flowing water)
 layout(location = 5) in vec4 fragShore;  // ocean.vert: depth over the ground, shallows, extra foam, foam strength
+layout(location = 7) in float fragWaveHeight; // ocean.vert: the waves' summed height here (m)
 layout(location = 6) in float fragTime;
 layout(location = 0) out vec4 outColor;
 
@@ -113,10 +114,16 @@ vec2 ripples(vec2 p) {
 
 const float kRippleStrength = 0.06; // how much the small ripples tilt a flowing surface
 
-// Foam's broken pattern: 0..1 value noise, two octaves.
+// Foam's broken pattern: 0..1 value noise, two octaves. G477 fix 2 (phone dbd4c24c8: square foam flecks on the surf): value
+// noise is built on a square grid, and a threshold on it shows the squares, the more so with lean water's one octave. The
+// lookup is turned off the world's axes and bent a little, and the second octave turned again.
+const mat2 kFoamTurn = mat2(0.80, 0.60, -0.60, 0.80);   // about 37 degrees
+const mat2 kFoamTurn2 = mat2(0.39, -0.92, 0.92, 0.39);  // about 67 degrees the other way
 float foamNoise(vec2 p) {
+    p = kFoamTurn * p;
+    p += 0.35 * vec2(sin(p.y * 1.3 + 1.7), sin(p.x * 1.1 + 4.1)); // a gentle bend: the grid's straight lines curve
     if (kLeanWater) return noiseD(p).x;
-    return noiseD(p).x * 0.65 + noiseD(p * 2.7 + 7.3).x * 0.35;
+    return noiseD(p).x * 0.65 + noiseD(kFoamTurn2 * p * 2.7 + 7.3).x * 0.35;
 }
 
 void main() {
@@ -153,8 +160,12 @@ void main() {
     // Sun glint (Blinn-Phong, very tight).
     vec3 H = normalize(L + V);
     color += sunColor * pow(max(dot(N, H), 0.0), 600.0) * 1.5;
-    // Foam where the surface is highest and steepest.
+    // Foam where the surface is highest and steepest. G477 fix 2 (phone dbd4c24c8): fragCrest is the crest's share of the
+    // waves' height, so a lake a few centimetres high grew a white ring on every bump where its waves met in step (a
+    // polka-dot lake), and the sea's crests where its four waves meet a regular grid of caps. Whitecaps need waves of
+    // a real height (none under about 25 cm summed, whole from 60 cm), and break up in the foam noise.
     float foam = smoothstep(0.55, 0.9, fragCrest) * (1.0 - N.y) * 6.0;
+    foam *= smoothstep(0.25, 0.6, fragWaveHeight) * smoothstep(0.25, 0.7, foamNoise(fragPos.xz * 0.45));
     color = mix(color, vec3(0.85, 0.9, 0.92), clamp(foam, 0.0, 0.8));
     // Foam along the water's edge, lapping in and out, and where the water is fast or
     // turns (fragShore.z, from ScriptWater): it rides the flow like the ripples do.

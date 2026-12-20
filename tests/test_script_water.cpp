@@ -97,6 +97,15 @@ TEST(ScriptWater, ALightWindLakeHasCrossingWavesItsGridCanDraw) {
     EXPECT_LE(sum, 0.25f * (2.0f / 30.0f + 1.22f / 30.0f * 0.8f * 0.22f) + 1e-4f) << "a lake 3 cm over the grass must not show its bed or spill";
     EXPECT_GT(sum, 0.015f) << "still moves";
     EXPECT_NEAR(lake.ripples, 0.6f, 1e-6f);
+    // Fix 2 (phone dbd4c24c8): four waves of one length and one height crossed into an even grid of round bumps. Now
+    // the heights fall wave by wave and no two lengths are near a whole ratio (they never fall back in step).
+    for (size_t i = 1; i < waves.size() && i < 4; ++i) {
+        EXPECT_LT(waves[i].amplitude, waves[i - 1].amplitude * 0.95f) << "wave " << i << ": one wave leads, the rest break it up";
+        for (size_t j = 0; j < i; ++j) {
+            const float ratio = std::max(waves[i].wavelength, waves[j].wavelength) / std::min(waves[i].wavelength, waves[j].wavelength);
+            EXPECT_GT(std::fabs(ratio - std::round(ratio)), 0.08f) << "waves " << j << " and " << i << " in step";
+        }
+    }
 }
 
 // A script's lakes go with it; water.remove takes one away.

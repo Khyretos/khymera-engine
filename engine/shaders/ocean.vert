@@ -42,6 +42,7 @@ layout(location = 4) out vec2 fragFlowMix;
 // The sea has none: x very deep, the rest 0.
 layout(location = 5) out vec4 fragShore;
 layout(location = 6) out float fragTime;
+layout(location = 7) out float fragWaveHeight; // the waves' summed height here (m): crest foam needs real waves (G477 fix 2)
 
 // The waves at p: displacement (added to the flat point) and the normal's
 // sums, and the crest. `at` is where the wave phase is read: p itself, or
@@ -125,5 +126,6 @@ void main() {
     fragPos = pos;
     fragNormal = normalize(n);
     fragCrest = ampSum > 0.0 ? crest / ampSum : 0.0;
+    fragWaveHeight = ampSum;
     gl_Position = lighting.viewProj * vec4(pos, 1.0);
 }
