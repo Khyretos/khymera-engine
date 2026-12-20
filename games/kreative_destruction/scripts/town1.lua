@@ -555,6 +555,24 @@ end
 -- G430: a dormant house is one static model and a box for a collider; waking builds the pieces and takes both away, sleeping
 -- an untouched one puts them back. A house that has broken, or lost a piece, or has a loose piece, stays built (no state is
 -- baked: a touched house is not many, and what it does matters to the job).
+-- The house as built, baked as drawn (same parts, same colours) and loaded: h.model, and for when it is far h.farModel
+-- (G487). False when it has not been drawn yet (bakeStatic needs one frame) or a model did not load.
+local function bakeHouse(h, name)
+  local tris = breakable.bakeStatic({ h.id }, "hlod/" .. name)
+  if not tris then return false end
+  h.model = models.load("hlod/" .. name .. ".obj")
+  if not h.model then return false end
+  if (T.FAR_RATIO or 1) < 1 then -- G487: the same house with fewer triangles, for when it is far
+    local far = breakable.bakeStatic({ h.id }, "hlod/" .. name .. "_far", T.FAR_RATIO)
+    h.farModel = far and models.load("hlod/" .. name .. "_far.obj") or nil
+    print(("town1.lua: %s static model %s triangles, far stand-in %s"):format(name, tostring(tris), tostring(far)))
+  end
+  return true
+end
+-- G430 phone9 (HARD: a first sleep took 56-68 ms, one frame 298 ms with both bakes, the loads and the swap): every dormant
+-- house is baked as soon as it has been drawn, the frames right after the town is built (where you arrive), so a sleep
+-- in play only swaps it for its model. KHY_OPTION_TOWN1_PREBAKE=off: baked at its first sleep (before).
+local prebake, prebakeFrames = {}, 0
 -- G430b r4 (HARD, phone 521b9f99a: the 2 wrecks never slept, awake 2): a wreck sleeps too, once no piece of it moves
 -- (breakable.atRest): saved as it lies (breakable.save) and baked as drawn (bakeStatic) under a new name each time it
 -- changed, its pieces taken away and the bake shown; waking it is breakable.load of that save (every piece asleep where it
@@ -565,6 +583,7 @@ local wreckSleep = khy.option("wreck_sleep") ~= "off" and breakable.atRest and b
 local function makeDormant(i, name, lot, plan)
   local h = houseOf[i]
   local st = shared.structures[name]
+  if khy.option("town1_prebake") ~= "off" then prebake[#prebake + 1] = { h = h, name = name } end
   local centre, radius = circleOf(h.parts, h.pos)
   h.centre, h.radius = centre, radius
   h.box = nil
@@ -622,17 +641,8 @@ local function makeDormant(i, name, lot, plan)
         if h.box then physics.remove(h.box) h.box = nil end
         print(("town1.lua: %s wreck asleep (%s, %d breakables saved, %s triangles)"):format(name, h.wreck, saved, tostring(tris)))
       end
-      if not h.model then -- the first sleep: the static model is the house as built (same parts, same colours), written once
-        local tris = breakable.bakeStatic({ h.id }, "hlod/" .. name)
-        if not tris then return end -- not drawn yet: stays built, asked again at the next sleep
-        h.model = models.load("hlod/" .. name .. ".obj")
-        if not h.model then return end
-        if (T.FAR_RATIO or 1) < 1 then -- G487: the same house with fewer triangles, for when it is far
-          local far = breakable.bakeStatic({ h.id }, "hlod/" .. name .. "_far", T.FAR_RATIO)
-          h.farModel = far and models.load("hlod/" .. name .. "_far.obj") or nil
-          print(("town1.lua: %s static model %s triangles, far stand-in %s"):format(name, tostring(tris), tostring(far)))
-        end
-      end
+      -- the first sleep (unless baked after the town was built): the static model is the house as built, written once
+      if not h.model and not bakeHouse(h, name) then return end -- not drawn yet: stays built, asked again at the next sleep
       breakable.remove(h.id)
       for k = #ids, 1, -1 do if ids[k] == h.id then table.remove(ids, k) end end
       h.id = nil
@@ -647,6 +657,23 @@ local function makeDormant(i, name, lot, plan)
     if h.id and id == h.id then h.dirty = true h.restless = true dormancy.changed(h.dorm) dormancy.rest(h.dorm, false) end
   end)
 end
+
+-- G430 phone9: the bakes of every dormant house, in the frames after the town is built (bakeStatic needs it drawn once:
+-- from the 2nd frame; one not drawn by the 30th is left to its first sleep)
+hook.Add("Think", "town1.prebake", function()
+  if #prebake == 0 then prebakeFrames = 0 return end
+  prebakeFrames = prebakeFrames + 1
+  if prebakeFrames < 2 then return end
+  local done, left = 0, {}
+  for _, q in ipairs(prebake) do
+    local h = q.h
+    if h.id and not h.model and not h.dirty then
+      if bakeHouse(h, q.name) then done = done + 1 else left[#left + 1] = q end
+    end
+  end
+  print(("town1.lua: %d houses baked after the town was built (frame %d after it), %d not drawn yet"):format(done, prebakeFrames, #left))
+  prebake = prebakeFrames < 30 and left or {}
+end)
 
 -- G430b r4: a broken house may sleep again once nothing of it moves (dormancy.rest; checked twice a second)
 local restFrame = 0
