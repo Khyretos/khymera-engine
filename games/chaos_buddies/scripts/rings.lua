@@ -251,10 +251,13 @@ local PIC_WORD = {
   ["TAKE OUT"] = "POLYGON_Icons/SM_Icon_Chest_02",
   DROP = "POLYGON_Icons/SM_Icon_Eject_01",
 }
+-- G801 dbd4c24c8 phone: the running man is a near-black figure (the pack's own colour), lost on the dark slot: the
+-- dark pictures stand on a light disc (.ri img.plate)
+local DARK_PIC = { ["POLYGON_Icons/SM_Icon_RunningMan_01"] = true }
 local function entryIcon(e)
   local name = e.picture or (e.ping and PIC_PING[e.ping]) or PIC_WORD[e.word or ""]
   local pic = name and shared.cb.picOf and shared.cb.picOf({ model = name })
-  if pic then return string.format('<img src="%s"/>', pic) end
+  if pic then return string.format('<img src="%s"%s/>', pic, DARK_PIC[name] and ' class="plate"' or "") end
   return e.icon or ""
 end
 local function orderEntries(who, a, team, thing)
@@ -613,6 +616,7 @@ local doc = ui.open(string.format([[
   .ri { position: relative; left: 38dp; width: 48dp; height: 48dp; line-height: 48dp; border-radius: 24dp; background-color: #1c1f2ae0;
         border: 3dp #00000000; font-family: tabler-icons; font-size: 26dp; color: #ffffff; text-align: center; }
   .ri img { width: 40dp; height: 40dp; margin-top: 4dp; } /* a POLYGON Icons picture (G801) */
+  .ri img.plate { background-color: #e9e4d8; border-radius: 20dp; } /* a dark picture on a light disc (G801 dbd4c24c8) */
   .rl { margin-top: 4dp; font-family: Black Ops One; font-size: 14dp; line-height: 15dp; color: #ffffff; font-effect: outline(2dp #1c1424); white-space: nowrap; }
   .rs { font-size: 11dp; font-weight: bold; color: #d8d8e0; font-effect: outline(2dp #1c1424); white-space: nowrap; text-transform: uppercase; }
   .re.cur .rl { text-decoration: underline; }
