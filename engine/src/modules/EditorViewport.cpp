@@ -1982,6 +1982,10 @@ void EditorModule::sceneOverlay() {
     if (viewCubeOverlay(dl, view, rect)) m_click.reset(); // the view cube's click looks from a side, it picks nothing
     if (townOverlay(dl, viewProj, rect)) m_click.reset(); // the Town layout panel's lots: a click on one's ground picks that lot
     pathsTick();
+    // The land sculpted while the game is paused is drawn as it changes (G919: it stayed as it was until a reopen): the
+    // scripts' update, which rebuilds the touched chunks, does not run while paused.
+    if (m_app && m_app->isPaused())
+        if (ScriptTerrain* st = scriptTerrain()) st->updateAfterEdit(m_fly.position);
     if (pathsOverlay(dl, viewProj, rect)) m_click.reset(); // the Paths panel (G781): a press on a point, knob or line, or a new point, is its own
     // Isolated (H): copies made since are left out too, and the view says so, or a near-empty level looks broken.
     if (m_isolated) {

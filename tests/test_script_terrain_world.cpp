@@ -334,6 +334,38 @@ TEST(ScriptTerrain, GrazedGrassGrowsBack) {
     EXPECT_EQ(st.grazedCount(), 0u);
 }
 
+// G919: while the game is paused the scripts' update does not run, so the editor's sculpting stayed undrawn and the body
+// unchanged until a reopen. updateAfterEdit (called by the paused editor each frame) catches the land up, for 300 frames after
+// the last edit, and lets no time pass for the grass.
+TEST(ScriptTerrain, ThePausedEditorsSculptingIsCaughtUpWithoutTheGameRunning) {
+    khy::RigidWorld world(single());
+    khy::ScriptVM vm;
+    khy::ScriptTerrain st(nullptr, &world);
+    st.bind(vm);
+    ASSERT_TRUE(vm.runString("assert(terrain.create{ size = 64, resolution = 65, flat = true, rock = false })", "w.lua")) << lastError(vm);
+    // Nothing edited: nothing to do.
+    EXPECT_FALSE(st.updateAfterEdit(glm::vec3(0.0f)));
+    khy::Terrain::ScatterRule rule;
+    rule.density = 150.0f;
+    rule.maxCount = 20000;
+    rule.seed = 3;
+    st.addGrass(st.terrain()->scatter(rule));
+    const glm::vec3 mid = st.terrain()->corner() + glm::vec3(32.0f, 0.0f, 32.0f);
+    st.graze(mid.x, mid.z, 3.0f, 0.5f);
+    const float bitten = st.grassAt(mid.x, mid.z, 3.0f);
+    st.grassRegrowth = 0.1f; // a second's update would bring back a tenth
+    // A stroke, then a second of paused frames: the body is rebuilt after the delay, the grass is as it was.
+    const uint32_t first = st.collisionBody();
+    ASSERT_TRUE(vm.runString("terrain.raise(Vec(0, 0, 0), 8, 3)", "w.lua")) << lastError(vm);
+    for (int i = 0; i < 60; ++i) EXPECT_TRUE(st.updateAfterEdit(glm::vec3(0.0f))); // with no GPU its chunks stay to be built
+    EXPECT_NE(st.collisionBody(), first);
+    EXPECT_EQ(world.bodyCount(), 1u);
+    EXPECT_NEAR(st.grassAt(mid.x, mid.z, 3.0f), bitten, 1e-4f + 1e-4f * bitten);
+    // It stops 300 frames after the last edit.
+    for (int i = 60; i < 300; ++i) st.updateAfterEdit(glm::vec3(0.0f));
+    EXPECT_FALSE(st.updateAfterEdit(glm::vec3(0.0f)));
+}
+
 // G401: biomes' land is 240 m across but the camera draws 100 m by default, so ground and trees past that were cut off (rocks
 // floated over a ridge, oaks lost their trunks). The game must set a draw range that covers its land from the far side.
 TEST(BiomesGame, DrawsFarEnoughToShowItsWholeLand) {

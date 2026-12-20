@@ -499,6 +499,22 @@ void ScriptTerrain::touched(const Terrain::Rect& r) {
     reground(r);
     m_collisionDirty = true;
     m_sinceEdit = 0.0f;
+    m_editFrames = 300;
+}
+
+bool ScriptTerrain::updateAfterEdit(const glm::vec3& camera) {
+    if (m_editFrames <= 0) return false;
+    --m_editFrames;
+    const bool chunksDirty = m_chunks && std::any_of(m_chunks->chunks().begin(), m_chunks->chunks().end(),
+                                                     [](const TerrainChunks::Chunk& c) { return c.dirty; });
+    if (!m_collisionDirty && !chunksDirty) {
+        m_editFrames = 0;
+        return false;
+    }
+    m_noRegrow = true;
+    update(1.0f / 60.0f, camera); // a frame's time: the collision's delay after the last stroke counts on
+    m_noRegrow = false;
+    return true;
 }
 
 void ScriptTerrain::rebuildCollision() {
@@ -572,7 +588,7 @@ void ScriptTerrain::update(float dt, const glm::vec3& camera) {
     if (!m_terrain) return;
     {
         KHY_PROFILE_SCOPE("Terrain.regrow");
-        regrow(dt);
+        if (!m_noRegrow) regrow(dt);
     }
     if (m_blades) {
         KHY_PROFILE_SCOPE("Terrain.blades");

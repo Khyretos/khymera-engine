@@ -16383,6 +16383,7 @@ constexpr ApiEntry kEntries[] = {
     { "update", "void update(float dt, const std::vector<glm::mat4>& bodyWorld, const std::vector<glm::mat4>& animTargets)", "Every frame while physical().", "khy/PoweredRagdoll.h" },
     { "update", "void update(float dt, double now, const Ray& ray)", "Checks what is due within the ray budget and eases every opacity. Fills changes() with the copies whose opacity moved this step (to draw).", "khy/ai/Sightlines.h" },
     { "update", "void update(float now)", "Drops the ones that have faded out by `now`.", "khy/Decals.h" },
+    { "updateAfterEdit", "bool updateAfterEdit(const glm::vec3& camera)", "The paused editor's sculpting (G919): update() does not run while the game is paused, so after an edit the stroke's chunks, look and collision are brought up...", "khy/ScriptTerrain.h" },
     { "updateAir", "void updateAir(const Input& in, float dt, bool grounded)", "In the air: steering, landing, and grabs (a vault, climb, hang or wall run).", "khy/Locomotion.h" },
     { "updateAll", "bool updateAll(int maxSteps = 1000)", "update() until done, at most maxSteps times", "khy/ai/NavMesh.h" },
     { "updateAllocationTracking", "void updateAllocationTracking()", "Turns allocation counting on while the panel wants it, a capture runs, or KHY_ALLOC_STATS is set (process-wide profiler only).", "khy/Profiler.h" },
