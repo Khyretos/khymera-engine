@@ -1188,8 +1188,9 @@ bool EditorModule::pathsOverlay(gui::DrawList dl, const glm::mat4& viewProj, con
         dl.addText(at, ui::colour(ui::Colour::Orange), note);
     }
     if (hoverKnob != PathGrab::None || hoverPoint >= 0) m_overHandle = true; // a press there drags it, it picks nothing
-    // A press in the view.
-    if (!taken && mouseIn && canEdit && gui::isMouseClicked(khy::MouseButton::Left) && !gui::gizmo::isOver()) {
+    // A press in the view: one the scene view took (m_click), not one on a menu, popup or panel over it (f6489df32 check:
+    // picking a right-click menu item also added a point to the path being drawn, 41 m -> 81 m).
+    if (!taken && mouseIn && canEdit && m_click && !gui::gizmo::isOver()) {
         NamedSpline* p = pickedPath(v);
         if (p && hoverKnob != PathGrab::None) { // a handle or the width knob
             v.grab = hoverKnob;
