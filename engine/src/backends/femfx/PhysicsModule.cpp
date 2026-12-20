@@ -1417,14 +1417,18 @@ PhysicsModule::ObjectHandle PhysicsModule::spawnTetMeshInternal(const TetMeshDat
     // steps (a third of a second here). A tall splinter left nearly upright starts to tip slowly: one 1 m long, 2 degrees
     // off upright, still averages about 0.11 m/s after 0.33 s, so it went to sleep mid-fall and stayed standing. Now the
     // average must stay under 0.03 m/s and every vertex under 0.25 m/s for 45 steps (0.75 s): by then the same splinter
-    // turns at over 1 rad/s and falls. Resting pieces still sleep, a little later. Fracture pieces inherit these
-    // (FEMFXMeshConnectedComponents copies them). KHY_FEMFX_SLEEP=old gives FEMFX's own, to compare;
-    // KHY_PIECE_POISE=1 logs how many sleeping pieces rest off balance (offBalanceSleepers).
-    static const bool oldSleep = [] {
+    // turns at over 1 rad/s and falls. Fracture pieces inherit these (FEMFXMeshConnectedComponents copies them).
+    // G909 round 2 (Windows fe29952fc, wood bay): those limits are OFF again by default. Elastic pieces keep a small
+    // wobble, so about half of them never got that still: 24 of 44 still awake after 20 s and the FEMFX step at 31-38 ms
+    // (FEMFX's own limits: all asleep, 0.07 ms), and the tall splinter stood on its point in both films anyway, so it is
+    // not put to sleep standing: something else holds it (the next round looks at its contacts, not at sleep).
+    // KHY_FEMFX_SLEEP=strict brings the round 1 limits back, to compare; KHY_PIECE_POISE=1 logs how many sleeping pieces
+    // rest off balance (offBalanceSleepers; a piece leaning on another counts too, so it is a hint, not a pass mark).
+    static const bool strictSleep = [] {
         const char* e = std::getenv("KHY_FEMFX_SLEEP");
-        return e && std::string(e) == "old";
+        return e && std::string(e) == "strict";
     }();
-    if (!oldSleep) {
+    if (strictSleep) {
         AMD::FmSetSleepMaxSpeedThreshold(obj->tetMesh, 0.25f);
         AMD::FmSetSleepAvgSpeedThreshold(obj->tetMesh, 0.03f);
         AMD::FmSetSleepStableCount(obj->tetMesh, 45);
@@ -1718,7 +1722,7 @@ void PhysicsModule::fixedUpdate(const FixedUpdateContext& ctx) {
         int pieces = 0;
         const int off = offBalanceSleepers(&worst, &pieces);
         log::get(name())->info("pieces asleep off balance: {} of {} sleeping broken pieces (worst: centre {:.1f} cm past its footing){}", off, pieces,
-                               100.0f * worst, std::getenv("KHY_FEMFX_SLEEP") ? " [FEMFX's own sleep]" : "");
+                               100.0f * worst, std::getenv("KHY_FEMFX_SLEEP") ? " [KHY_FEMFX_SLEEP limits]" : "");
     }
     {
         KHY_PROFILE_SCOPE("Physics.breakables");
