@@ -15753,6 +15753,7 @@ constexpr ApiEntry kEntries[] = {
     { "title", "std::string title(Icon icon, const char* name)", "A window title with a Tabler outline icon (ui::icons::tb, merged into the default font): \"<icon>  Name###Name\".", "khy/EditorUi.h" },
     { "title", "virtual std::string title() const", "its window's title (\"Weapon arts\")", "khy/EditorPanels.h" },
     { "titleBand", "void titleBand(Icon icon, const char* text)", "A title over a list or a group (Kees 2026-11-24: \"everything that is a title should be distinguishable\"): the heading font, bold, on a tinted band the width ...", "khy/EditorUi.h" },
+    { "titleIcon", "std::string titleIcon(const char* windowName)", "The icon a window's title starts with: \"<icon>  Name###Name\" (title()) or a tab drawn as its icon alone (\"<icon>###Name\", a narrow tab row); \"\" when it start...", "khy/EditorUi.h" },
     { "toast", "Toast toast() const", "The status bar's last message and whether it shows (the live link's ping sends the same as \"status\").", "khy/modules/EditorModule.h" },
     { "Toast", "struct khy::Toast", "A short message shown to the players.", "khy/Lobby.h" },
     { "toast", "void toast(const std::string& text, float seconds = 4.0f)", "Shows a short message for `seconds`.", "khy/Lobby.h" },

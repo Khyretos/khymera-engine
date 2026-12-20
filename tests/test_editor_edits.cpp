@@ -4,6 +4,7 @@
 #include "khy/EditorEdits.h"
 #include "khy/EditorIconNames.h"
 #include "khy/EditorIcons.h"
+#include "khy/EditorUi.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -635,4 +636,17 @@ TEST(EditorEdits, AGroupSaysEveryKindItHolds) {
     EXPECT_EQ(khy::groupContentsText(3, 0), "3 models");
     EXPECT_EQ(khy::groupContentsText(0, 1), "1 light");
     EXPECT_EQ(khy::groupContentsText(0, 0), "empty");
+}
+
+// Row 39 recheck on a5bb6ba30: a tab drawn as its icon alone is titled "<icon>###Rigid bodies (Jolt)", and its tooltip
+// took everything up to the first space as the icon, so it showed "###Rigid". The icon stops at the id as well.
+TEST(EditorUi, ATabsTooltipIconNeverTakesTheWindowsId) {
+    namespace tb = khy::ui::icons::tb;
+    const std::string icon = khy::ui::utf8(tb::BoxMultiple).s;
+    EXPECT_EQ(khy::ui::titleIcon(khy::ui::title(tb::BoxMultiple, "Rigid bodies (Jolt)").c_str()), icon);
+    EXPECT_EQ(khy::ui::titleIcon((icon + "###Rigid bodies (Jolt)").c_str()), icon); // the icon-only tab
+    EXPECT_EQ(khy::ui::titleIcon((icon + "###Rigid").c_str()), icon);
+    EXPECT_EQ(khy::ui::titleIcon("Performance###Performance"), "");
+    EXPECT_EQ(khy::ui::titleIcon(""), "");
+    EXPECT_EQ(khy::ui::titleIcon(nullptr), "");
 }

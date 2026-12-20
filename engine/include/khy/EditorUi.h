@@ -160,6 +160,9 @@ Icon filled(Icon icon);
 // default font): "<icon>  Name###Name". The id stays
 // "###Name", so code that finds the window (ImGui::SetWindowPos) uses that.
 std::string title(Icon icon, const char* name);
+// The icon a window's title starts with: "<icon>  Name###Name" (title()) or a tab drawn as its icon alone
+// ("<icon>###Name", a narrow tab row); "" when it starts with no icon. Never any of the "###" id after it.
+std::string titleIcon(const char* windowName);
 
 // The colour the widgets below draw their icon in until popIconTint()
 // (orange when none is pushed): a status or kind colour, ui::colour(...).

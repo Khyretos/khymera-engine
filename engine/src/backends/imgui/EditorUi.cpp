@@ -681,6 +681,14 @@ std::string title(Icon ic, const char* name) {
     return std::string(utf8(ic).s) + "  " + name + "###" + name;
 }
 
+std::string titleIcon(const char* windowName) {
+    if (!windowName || static_cast<unsigned char>(windowName[0]) < 0x80) return {};
+    // Up to the first space or the id, whichever comes first: an icon-only tab's title has no space before "###"
+    // (the row39 recheck on a5bb6ba30 saw "###Rigi..." in the Rigid bodies tab's tooltip).
+    const std::string_view name(windowName);
+    return std::string(name.substr(0, std::min(name.find(' '), name.find("###"))));
+}
+
 void pushIconTint(uint32_t tint) { g_iconTints.push_back(tint); }
 void forceIconColour(uint32_t colour) { g_forcedIcon = colour; }
 void pushFlatButtons() {
@@ -1304,9 +1312,7 @@ void tabTips() {
         // Hovered the usual tooltip time, nothing dragged: the tab's own tooltip, like ui::explain draws one.
         if (hoveredTab != w->TabId || ImGui::GetTime() - hoveredSince < g->Style.HoverDelayNormal || ImGui::IsMouseDragging(ImGuiMouseButton_Left)) continue;
         // The tab's own icon starts its title ("<icon>  Name###Name"): the tooltip starts with it too.
-        std::string glyph;
-        if (static_cast<unsigned char>(w->Name[0]) >= 0x80)
-            if (const char* space = std::strchr(w->Name, ' ')) glyph.assign(static_cast<const char*>(w->Name), space);
+        const std::string glyph = titleIcon(w->Name);
         std::string name = t->what, rest = t->explanation;
         if (const size_t colon = name.find(": "); colon != std::string::npos) { // "Problems: what is wrong right now"
             std::string after = name.substr(colon + 2);
