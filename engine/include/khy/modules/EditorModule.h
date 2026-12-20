@@ -1233,6 +1233,7 @@ private:
     uint32_t m_treeSeenId = 0;
     double m_treeFlashUntil = 0.0;
     int m_treeRevealLeft = 0; // frames the tree still scrolls the new pick to its middle
+    bool m_treeKeyStep = false; // the pick came from Up/Down in the tree: scroll only to keep it in view, not to the middle
     char m_newGroup[64] = {};
     char m_levelNewProp[48] = {}; // the Level panel's new entity value name
     // Files a model under a group in the scene tree (ModelModule::setGroup), one

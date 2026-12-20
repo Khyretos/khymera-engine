@@ -1469,6 +1469,7 @@ void EditorModule::treeArrowKeys() {
     m_treeSeenKind = reached.kind;
     m_treeSeenId = reached.id;
     m_treeRevealLeft = 4;
+    m_treeKeyStep = true;
 }
 
 void EditorModule::shortcuts() {
@@ -3217,6 +3218,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
         // only from the next frame, and ImGui clamps a scroll to the length
         // it knew (a row near the bottom stayed out of view).
         m_treeRevealLeft = 4;
+        m_treeKeyStep = false;
     }
     if (m_treeRevealLeft > 0 && m_hasSelection) {
         --m_treeRevealLeft;
@@ -3360,7 +3362,13 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             }
             gui::endDragDropTarget();
         }
-        if (i == revealNode) {
+        if (i == revealNode && m_treeKeyStep) {
+            // An arrow key's step only keeps the row in view, as a file list does: centring it shifted the whole list
+            // against the step on every press (dbd4c24c8 check, G889).
+            const float top = gui::windowPos().y, bottom = top + gui::windowHeight();
+            if (rowLo.y < top) gui::setScrollY(gui::scrollY() - (top - rowLo.y));
+            else if (rowHi.y > bottom) gui::setScrollY(gui::scrollY() + (rowHi.y - bottom));
+        } else if (i == revealNode) {
             // In the middle of the list (Kees: "show it in the center of the list").
             gui::setScrollHereY(0.5f);
         }
