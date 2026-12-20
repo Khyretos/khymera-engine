@@ -2255,13 +2255,26 @@ void EditorModule::renderUi() {
         // KHY_EDITOR_PAGE=projects (./khy editor): start on the Projects page, like Godot's project list (task 227).
         if (const char* page = dev::env("KHY_EDITOR_PAGE"); page && std::strcmp(page, "projects") == 0) m_tab = Tab::Projects;
         if (const char* w = dev::env("KHY_EDITOR_WORKLIGHT"); w && *w == '1') m_workLight = true;
-        // KHY_EDITOR_CODE=<file>[;<file>...] opens those files in the Code tab (pictures and tests).
+        // KHY_EDITOR_CODE=<file>[;<file>...] opens those files in the Code tab (pictures and tests). A relative path is the
+        // game's (scripts/game.lua), as the recipes write it: the program's own folder is the working folder of an editor
+        // the launcher started, so it was looked for there and not found (row 62 on c53eef97d).
         if (const char* files = dev::env("KHY_EDITOR_CODE"); files && *files) {
+            auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+            std::string game = scripts ? scripts->projectFolder() : std::string();
+            if (game.empty()) game = currentProjectFolder().string();
+            auto openOne = [&](const std::string& one) {
+                std::error_code ec;
+                const std::filesystem::path inGame = std::filesystem::path(game) / one;
+                if (std::filesystem::path(one).is_relative() && !game.empty() && std::filesystem::is_regular_file(inGame, ec))
+                    openCode(inGame.lexically_normal().string());
+                else
+                    openCode(one);
+            };
             std::string list = files;
             for (size_t at = 0; at <= list.size();) {
                 const size_t end = list.find(';', at);
                 const std::string one = list.substr(at, end == std::string::npos ? std::string::npos : end - at);
-                if (!one.empty()) openCode(one);
+                if (!one.empty()) openOne(one);
                 if (end == std::string::npos) break;
                 at = end + 1;
             }
