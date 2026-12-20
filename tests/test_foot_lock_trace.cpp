@@ -90,3 +90,40 @@ TEST(FootLockTrace, TheReportNamesEachPartAndTheWorstPlants) {
     EXPECT_EQ(t.plants(), 0);
     EXPECT_TRUE(t.worst().empty());
 }
+
+// Close-out (85% rule): the edges. A foot number that is not 0 or 1 is ignored, a phase past the last counts as no hold,
+// keep 0 keeps no plants but still counts them, every part has its log name, and clear() forgets a plant still under
+// way and the biggest jump too.
+TEST(FootLockTrace, TheEdgesAreSafe) {
+    FootLockTrace t(0);
+    t.step(-1, true, glm::vec2(0.0f), FootLockTrace::Held, 0.0);
+    t.step(2, true, glm::vec2(0.0f), FootLockTrace::Held, 0.0);
+    t.step(2, false, glm::vec2(1.0f, 0.0f), FootLockTrace::NoHold, 0.1);
+    EXPECT_EQ(t.plants(), 0) << "no foot but 0 and 1";
+    EXPECT_EQ(t.worstPhase(), FootLockTrace::NoHold) << "nothing slid yet";
+    EXPECT_DOUBLE_EQ(t.phaseCmPerPlant(FootLockTrace::Held), 0.0) << "no plants: no division by zero";
+
+    plant(t, 0, 0.0, { { 0.03f, FootLockTrace::kPhases } });
+    EXPECT_EQ(t.plants(), 1);
+    EXPECT_TRUE(t.worst().empty()) << "keep 0: none kept";
+    EXPECT_NEAR(t.phaseCm(FootLockTrace::NoHold), 3.0, 1e-3) << "a phase past the last counts as no hold";
+    EXPECT_EQ(t.worstPhase(), FootLockTrace::NoHold);
+    EXPECT_NEAR(t.jumpWorstCm(), 3.0, 1e-3);
+    EXPECT_NE(t.report().find("(most: no hold)"), std::string::npos) << t.report();
+    EXPECT_NE(t.report().find("worst plants: -"), std::string::npos) << t.report();
+
+    EXPECT_STREQ(FootLockTrace::phaseName(FootLockTrace::TakingHold), "taking hold");
+    EXPECT_STREQ(FootLockTrace::phaseName(FootLockTrace::Held), "held");
+    EXPECT_STREQ(FootLockTrace::phaseName(FootLockTrace::LettingGo), "letting go");
+    EXPECT_STREQ(FootLockTrace::phaseName(FootLockTrace::NoHold), "no hold");
+    EXPECT_STREQ(FootLockTrace::phaseName(FootLockTrace::kPhases), "no hold");
+
+    // A foot down when clear() comes: lifting it afterwards counts nothing.
+    t.step(1, true, glm::vec2(0.0f), FootLockTrace::Held, 1.0);
+    t.step(1, true, glm::vec2(0.05f, 0.0f), FootLockTrace::Held, 1.1);
+    t.clear();
+    t.step(1, false, glm::vec2(0.05f, 0.0f), FootLockTrace::NoHold, 1.2);
+    EXPECT_EQ(t.plants(), 0);
+    EXPECT_DOUBLE_EQ(t.jumpWorstCm(), 0.0);
+    EXPECT_DOUBLE_EQ(t.phaseCm(FootLockTrace::NoHold), 0.0);
+}
