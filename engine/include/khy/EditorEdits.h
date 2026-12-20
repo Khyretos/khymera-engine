@@ -261,9 +261,11 @@ struct OverlapBox {
     glm::vec3 half{0.5f};
     uint32_t group = 0;
     bool moves = false;
+    bool resting = false; // asleep in the physics: it has settled where it is, so it bursts out of nothing on Play
 };
 // The pairs (i < j) that go into each other deeper than `depth` metres on every side (separating axes), where at least
-// one can move and the two are not of the same group; in the order found, at most `most` of them.
+// one can move and is not resting (a thing standing on a floor, rubble lying on rubble: the physics settled them; G924,
+// f6489df32 check) and the two are not of the same group; in the order found, at most `most` of them.
 std::vector<std::pair<size_t, size_t>> overlappingBoxes(const std::vector<OverlapBox>& boxes, float depth, size_t most = 200);
 // The push that takes box `b` out of box `a`: along the axis they go into each other least (of the separating axes), away
 // from `a`, by that depth plus `gap` metres. Zero when some axis already keeps them apart.

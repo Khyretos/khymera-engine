@@ -764,6 +764,8 @@ void EditorModule::overlapCandidates(std::vector<OverlapBox>& boxes, std::vector
         bool falls = false; // a copy the editor placed with a rigid body is held still (kinematic) until Play
         if (scripts) scripts->prefabCopyOfBody(b.id, &falls);
         o.moves = b.motion == RigidWorld::Motion::Dynamic || falls;
+        // Asleep: the physics has settled it where it is (on a floor, rubble on rubble); a copy the editor holds still is not.
+        o.resting = !falls && b.motion == RigidWorld::Motion::Dynamic && !rb->world().isActive(b.id);
         boxes.push_back(o);
         ids.push_back(b.id);
     }

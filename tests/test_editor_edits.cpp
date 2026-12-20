@@ -564,6 +564,15 @@ TEST(EditorEdits, TheSettleCheckFindsPropsPlacedIntoEachOther) {
     const auto again = khy::overlappingBoxes(boxes, 0.03f);
     ASSERT_EQ(again.size(), 2u);
     EXPECT_EQ(again[1], std::make_pair(size_t(7), size_t(8)));
+    // f6489df32 check: things the physics has settled (asleep: on an invisible floor, rubble lying on rubble) are not
+    // found, however their boxes meet; one held still by the editor in a resting one still is.
+    boxes[2].resting = true;
+    boxes[8].resting = true;
+    const auto settled = khy::overlappingBoxes(boxes, 0.03f);
+    ASSERT_EQ(settled.size(), 2u); // crate 1 still moves into the resting crate 2, and crate 7 into 8
+    boxes[1].resting = true;
+    boxes[7].resting = true;
+    EXPECT_TRUE(khy::overlappingBoxes(boxes, 0.03f).empty()); // all of them settled: nothing bursts apart
 }
 
 // Kees 19 Dec (a gentle settle): Ease apart pushes each overlap out along its shallowest way, a fixed box holding still and

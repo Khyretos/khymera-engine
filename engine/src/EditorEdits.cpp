@@ -627,7 +627,7 @@ std::vector<std::pair<size_t, size_t>> overlappingBoxes(const std::vector<Overla
         for (size_t t = s + 1; t < spans.size() && spans[t].lo <= spans[s].hi - depth && out.size() < most; ++t) {
             const size_t i = std::min(spans[s].at, spans[t].at), j = std::max(spans[s].at, spans[t].at);
             const OverlapBox &a = boxes[i], &b = boxes[j];
-            if (!(a.moves || b.moves) || (a.group != 0 && a.group == b.group)) continue;
+            if (!((a.moves && !a.resting) || (b.moves && !b.resting)) || (a.group != 0 && a.group == b.group)) continue;
             const glm::vec3 gap = glm::abs(b.centre - a.centre) - (reach[i] + reach[j]);
             if (gap.y > -depth || gap.z > -depth) continue; // their bounds don't go that deep into each other
             bool deep = true;
