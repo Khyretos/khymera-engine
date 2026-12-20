@@ -3612,10 +3612,12 @@ void ScriptModule::render(const RenderContext& ctx) {
         if (m_batchIndices && seen(m_batchBox)) m_batch->draw(ctx, glm::mat4(1.0f), 0.0f, 0.6f);
         if (m_batchSeeIndices && seen(m_batchSeeBox)) m_batchSee->draw(ctx, glm::mat4(1.0f), Lighting::kSeeThroughMark, 0.6f);
     });
-    // G396: KHY_PIECE_CULL=1 culls back faces of closed fracture pieces (2 = front, if the winding is reversed); 0 = off
-    // (default) until a phone A/B shows it is faster with no visible change. See-through pieces are never culled: the
-    // cut wall shows their inside.
-    static const int pieceCull = [] { const char* e = std::getenv("KHY_PIECE_CULL"); return e && *e ? std::atoi(e) : 0; }();
+    // G396: back faces of closed fracture pieces are culled (on by default since the phone A/B on 45d549a92: KD
+    // town_wreck_walk, pieces pass 1.86-1.93 -> 1.47-1.50 ms, fps 33.6 -> 34.0, picture diff 0.02-0.03%). KHY_PIECE_CULL=0
+    // turns it off for A/B runs. Front culling (the old mode 2, a winding check) is gone: the pieces wind the usual way, so
+    // it drew their insides (the far house wall dark and flat in all three runs); any value but 0 is back culling.
+    // See-through pieces are never culled: the cut wall shows their inside.
+    static const int pieceCull = [] { const char* e = std::getenv("KHY_PIECE_CULL"); return e && *e && std::atoi(e) == 0 ? 0 : 1; }();
     part("pieces", [&] {
         for (const auto& [key, b] : m_pieces) {
             if (b.list == 2 || !b.indices || !seen(b.box)) continue;
