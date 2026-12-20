@@ -1682,6 +1682,16 @@ void ScriptBreakables::remove(uint32_t id) {
     std::erase_if(m_items, [id](const Item& i) { return i.id == id; });
 }
 
+void ScriptBreakables::removeAtRest(const std::vector<uint32_t>& ids) {
+    std::vector<uint32_t> resting; // RigidWorld::remove wakes what rests round a body it takes away
+    for (const Item& i : m_items)
+        if (!i.physicsOut && std::find(ids.begin(), ids.end(), i.id) == ids.end() && m_rigid.asleep(i.id)) resting.push_back(i.id);
+    for (const uint32_t id : ids)
+        if (id) remove(id);
+    for (const uint32_t id : resting)
+        if (!m_rigid.asleep(id)) m_rigid.sleep(id);
+}
+
 uint32_t ScriptBreakables::idOfNet(uint16_t netId) const {
     for (const Item& i : m_items)
         if (netId && i.netId == netId) return i.id;
@@ -2758,6 +2768,14 @@ void ScriptBreakables::setRemoved(const std::set<std::string>& keys) { setEdits(
 void ScriptBreakables::setEdits(const std::set<std::string>& removed, const std::set<std::string>& hidden,
                                 const std::map<std::string, std::array<float, 7>>& moved) {
     RigidWorld& world = m_rigid.world();
+    // Putting one back in the physics (the undo of a delete or of Move into Scene) wakes it and what rests round it
+    // (setInWorld). Back where it was, it was at rest there: what slept before sleeps again below, or the overlap finder
+    // and the Watch panel saw it "awake" next to the hut it stood in (G906 on dbd4c24c8).
+    std::set<uint32_t> sleptBefore;
+    const bool anyBack = std::any_of(m_items.begin(), m_items.end(), [&](const Item& i) { return !i.home.empty() && i.physicsOut && !removed.count(i.home); });
+    if (anyBack)
+        for (const Item& i : m_items)
+            if (i.physicsOut ? i.sleptOut : m_rigid.asleep(i.id)) sleptBefore.insert(i.id);
     for (Item& i : m_items) {
         if (i.home.empty()) continue;
         // Hidden is only not drawn: its bodies stay in the physics, so nothing wakes and nothing standing on it falls
@@ -2773,6 +2791,7 @@ void ScriptBreakables::setEdits(const std::set<std::string>& removed, const std:
             std::set<RigidWorld::BodyId> bodies; // several pieces share one body
             for (uint32_t c = 0; c < f->chunks.size(); ++c)
                 if (const RigidWorld::BodyId b = m_rigid.bodyOf(i.id, c); b != RigidWorld::kNoBody) bodies.insert(b);
+            if (gone && !i.physicsOut) i.sleptOut = m_rigid.asleep(i.id); // asked while it is still in the world
             for (const RigidWorld::BodyId b : bodies) {
                 if (moving) world.setTransform(b, world.position(b) + step, world.rotation(b));
                 if (gone != i.physicsOut) world.setInWorld(b, !gone);
@@ -2784,6 +2803,8 @@ void ScriptBreakables::setEdits(const std::set<std::string>& removed, const std:
         i.takenOut = out;
         i.shifted = shift;
     }
+    for (const Item& i : m_items)
+        if (!i.physicsOut && sleptBefore.count(i.id) && !m_rigid.asleep(i.id)) m_rigid.sleep(i.id);
     // G943: single pieces ("<keyOf>/<piece>"), gathered per breakable and put on each whose edits changed.
     std::map<std::string, PieceEdits> pieces;
     std::string home;

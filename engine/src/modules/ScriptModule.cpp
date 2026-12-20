@@ -2907,8 +2907,7 @@ void ScriptModule::removeSceneWreck(const std::string& file) {
     if (m_rigidBreakables) {
         // Told before they go, while the copy's ids still name breakables.
         if (const uint32_t back = original.empty() ? 0 : m_rigidBreakables->idOfKey(original)) handOverBreakables(at->second, { back }, original);
-        for (const uint32_t id : at->second)
-            if (id) m_rigidBreakables->remove(id);
+        m_rigidBreakables->removeAtRest(at->second); // the hut it stood in sleeps on (G906: undo woke it)
     }
 #endif
     m_sceneWrecks.erase(at);

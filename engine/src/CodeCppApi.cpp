@@ -11497,6 +11497,7 @@ constexpr ApiEntry kEntries[] = {
     { "remove", "void remove(uint32_t id)", "also from every group (a unit died)", "khy/Orders.h" },
     { "remove", "void remove(uint32_t sleeper)", "Forgets a thing (taken away, or broken into rigid rubble for good). Its tets no longer count.", "khy/WakeZones.h" },
     { "removeAction", "void removeAction(const std::string& name) { m_actions.erase(name); }", "Forgets an action.", "khy/ai/BehaviorTree.h" },
+    { "removeAtRest", "void removeAtRest(const std::vector<uint32_t>& ids)", "Takes these away as remove() does, and what was at rest round them stays at rest: the editor's undo of Move into Scene takes the scene's copy away and puts t...", "khy/ScriptBreakables.h" },
     { "removeAttribute", "void removeAttribute(const std::string& name) const", "Takes the attribute off.", "khy/ui/Element.h" },
     { "removeBeforeLayout", "void removeBeforeLayout(int id)", "Stops a function added with addBeforeLayout(); an unknown id does nothing.", "khy/modules/UiModule.h" },
     { "removeBinding", "void removeBinding(size_t index)", "Removes one binding (later indices move down one).", "khy/InputMap.h" },

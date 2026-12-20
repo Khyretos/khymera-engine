@@ -14,6 +14,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -522,6 +523,40 @@ TEST(BreakableBuckets, AHiddenBreakableIsNotDrawnButKeepsItsPhysicsAsleep) {
     s.sb.setEdits({ key }, {}, {});
     size_t awakeGone = 0;
     EXPECT_LT(bodies(awakeGone), inWorld);
+}
+
+// G906 (dbd4c24c8): a breakable at rest that is taken out of the physics and put back (the undo of a delete or of Move
+// into Scene) is at rest again, not "awake" next to what it stood in.
+TEST(BreakableBuckets, ABreakablePutBackAtRestStaysAsleep) {
+    Scene s;
+    ASSERT_TRUE(s.vm.runString(kWall, "level.lua"));
+    const std::vector<uint32_t> ids = s.sb.ids();
+    ASSERT_EQ(ids.size(), 1u);
+    const std::string key = s.sb.keyOf(ids[0]);
+    s.sb.rigid().sleep(ids[0]);
+    ASSERT_TRUE(s.sb.rigid().asleep(ids[0]));
+    s.sb.setEdits({ key }, {}, {}); // deleted (or moved into the scene)
+    s.sb.setEdits({}, {}, {});      // and back
+    EXPECT_TRUE(s.sb.rigid().asleep(ids[0])) << "put back where it rested, it rests";
+    EXPECT_EQ(s.sb.ids(), ids);
+}
+
+// G906: the undo of Move into Scene takes the scene's copy away where the original goes back: what was at rest beside
+// it (the hut it stood in) is not woken by that.
+TEST(BreakableBuckets, TakingACopyAwayAtRestWakesNothingBesideIt) {
+    Scene s;
+    ASSERT_TRUE(s.vm.runString(kWall, "level.lua"));
+    std::string beside = kWall;
+    const std::string from = "pos = Vec(0, 0, 0)", to = "pos = Vec(0, 0, 0.3)"; // touching the first one's back
+    ASSERT_NE(beside.find(from), std::string::npos);
+    beside.replace(beside.find(from), from.size(), to);
+    ASSERT_TRUE(s.vm.runString(beside, "copy.lua"));
+    const std::vector<uint32_t> ids = s.sb.ids();
+    ASSERT_EQ(ids.size(), 2u);
+    for (const uint32_t id : ids) s.sb.rigid().sleep(id);
+    s.sb.removeAtRest({ ids[1] });
+    EXPECT_EQ(s.sb.ids(), std::vector<uint32_t>{ ids[0] });
+    EXPECT_TRUE(s.sb.rigid().asleep(ids[0])) << "the one beside it rests on";
 }
 
 // The editor's cut-away (see inside a house): pieces whose middle is over the height are not drawn, the rest are; off,

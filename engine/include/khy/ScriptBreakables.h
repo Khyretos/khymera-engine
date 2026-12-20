@@ -118,6 +118,9 @@ public:
                            const std::string& source);
     // Takes a box away (onGone for its network id, onRemoved).
     void remove(uint32_t id);
+    // Takes these away as remove() does, and what was at rest round them stays at rest: the editor's undo of Move into
+    // Scene takes the scene's copy away and puts the original back in the same place (G906).
+    void removeAtRest(const std::vector<uint32_t>& ids);
 
     // The editor's Delete: every breakable whose key (keyOf) is in `keys` is taken out of the world (not drawn, not
     // hit, not listed) and one no longer in it comes back. The breakable itself stays, so scripts keep their ids.
@@ -359,6 +362,7 @@ private:
         std::string home;                   // keyOf: fixed when it was made
         bool takenOut = false;              // setEdits: not drawn (deleted or hidden)
         bool physicsOut = false;            // setEdits: out of the physics (deleted only)
+        bool sleptOut = false;              // setEdits: it was at rest when it was taken out of the physics (put back asleep)
         bool gone = false;                  // deleted: not listed either
         glm::vec3 shifted{0.0f};            // the move already applied
         glm::vec3 color{1.0f};
