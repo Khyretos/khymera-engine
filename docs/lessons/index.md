@@ -709,7 +709,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A tool lists the words a game shows and the languages that lack them](ui/finding-untranslated-words.md) | technique | F84 | Translators had no way to know which words of a game still lacked a translation, or whether a translation had lost a {placeholder}. |
 | [One list drives the settings menu, the scripts and the tests](ui/one-list-drives-the-settings-menu.md) | technique | earlier | A settings menu written row by row drifts: saved but never shown, untranslated rows. |
 
-### performance (42)
+### performance (43)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -720,6 +720,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Flat-shaded levels of detail pick each corner's closest normal](performance/flat-shaded-lods-pick-the-closest-normal.md) | fix | 194b | After task 194 the crowd town (./khy demo crowd, 51k rigid copies) fell from 134 to 33-39 fps on the RX 9070 XT: GPU 6.5 -> 21 ms, about 3x the triangles. |
 | [Free GPU things after the frames that still use them](performance/free-gpu-things-after-the-frames-that-use-them.md) | fix | 165b | Switching between the worlds demo's voxel, marching and dual small demos logged 20 Vulkan validation errors (vkDestroyBuffer and vkDestroyPipeline "currently in use by VkCommandBuffer"). |
 | [Clamp a depth-pyramid fetch with sizes you computed, not textureSize()](performance/gpu-occlusion-edge-clamp.md) | fix | PF7 | With GPU occlusion on, wall pieces and lamp posts at the right and bottom edges of the crowd town were missing. |
+| [Half the cores starves a four-core PC](performance/half-the-cores-starves-a-four-core-pc.md) | fix | 182 | The resource governor gave workers half the usable cores, so a 4-core i5-4590 ran FEMFX, Jolt and the model workers on 2 threads. |
 | [A hidden developer panel must cost nothing: the Performance panel was built every frame](performance/hidden-panels-cost-nothing.md) | fix | 225 | A cloud profile of a CB match showed the Performance panel (Stats.renderUi) at 0.32 ms and 359 allocations a frame, as much as the game's own player, while nobody could see it: hidden panels still run ImGui's frame, and the panel kept allocation counting and the shading-rate readback on. |
 | [A breakable's piece hulls are found again by key, not by their points](performance/hulls-by-key.md) | fix | 225 | CB soak 2026-11-26: a sledge hit cost about 14 ms even when it threw nothing; 4.7 ms was rebuilding the house body. The compound path copied, hashed and compared every piece's points (1 300 pieces of ~1 200 points) to find each hull again, and kept a copy of all of them for good (up to 65 536 hulls), which fits the soak's memory climbing early and then staying flat. |
 | [Levels of detail never collapse across a hard edge](performance/lod-never-collapses-across-hard-edges.md) | fix | 194 | Every Synty asset (worst in the dungeon top view) showed a faceted triangle look, odd shading and shadows and LOD pops. The automatic levels simplified by shape only, so a far triangle got the normal and palette UV of another face. |

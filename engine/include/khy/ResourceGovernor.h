@@ -31,7 +31,9 @@ unsigned usableCpuCount();
 // The rules:
 // - "Use everything": every usable core, no caps except the player's own.
 // - Otherwise: leave room for the OS and whatever else runs (a browser,
-//   voice chat, a stream): half the cores, at least 1, at most 8; with
+//   voice chat, a stream): half the cores, but every core but one up to
+//   4 cores (4 -> 3: half starved FEMFX on a 4-core PC, row 182), at
+//   least 1, at most 8; with
 //   vsync off and no limit set, 144 fps is the cap (past that the GPU
 //   only makes heat); 15 fps in the background.
 // - An explicit worker count or frame limit from the player always wins.

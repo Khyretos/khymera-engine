@@ -17,6 +17,16 @@ TEST(ResourceGovernor, LeavesRoomByDefault) {
     EXPECT_FLOAT_EQ(b.backgroundFrameRate, 15.0f);
     EXPECT_EQ(khy::computeBudget(s, 1).workerThreads, 1); // the 1-core floor still runs
     EXPECT_EQ(khy::computeBudget(s, 64).workerThreads, 8);
+    // Row 182: small machines keep one core free instead of half (4 cores: 3 workers, not 2); 5 cores and up as before.
+    EXPECT_EQ(khy::computeBudget(s, 2).workerThreads, 1);
+    EXPECT_EQ(khy::computeBudget(s, 3).workerThreads, 2);
+    EXPECT_EQ(khy::computeBudget(s, 4).workerThreads, 3);
+    EXPECT_EQ(khy::computeBudget(s, 6).workerThreads, 3);
+    for (unsigned cores = 2; cores <= 64; ++cores) {
+        const int w = khy::computeBudget(s, cores).workerThreads;
+        EXPECT_LE(w, static_cast<int>(cores) - 1) << cores << " cores: one stays free";
+        EXPECT_GE(w, khy::computeBudget(s, cores - 1).workerThreads) << cores << " cores: never fewer than with one core less";
+    }
 }
 
 TEST(ResourceGovernor, CapsUnsyncedFrames) {

@@ -40,7 +40,7 @@
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
-   "count": 56
+   "count": 57
   },
   "assets": {
    "about": "importing Synty, Unity and Mixamo assets",
@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 226
+   "count": 227
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 42
+   "count": 43
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 752,
+ "count": 755,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -704,6 +704,7 @@
   "182": [
    "animation/hits-push-bodies-and-parries-push-back",
    "controls/one-item-list-swap-it-per-mode",
+   "performance/half-the-cores-starves-a-four-core-pc",
    "performance/soft-bodies-wake-only-where-hit",
    "physics/a-held-blade-follows-its-hand",
    "physics/a-kinematic-hand-is-not-infinitely-strong"
@@ -1628,6 +1629,12 @@
   ],
   "G943": [
    "editor/one-piece-of-a-breakable-house-is-picked-and-edited-alone"
+  ],
+  "G960": [
+   "world/a-before-run-leaves-the-saved-land-off"
+  ],
+  "G961": [
+   "editor/a-typed-flatten-level-is-kept"
   ],
   "M2": [
    "feel/game-vision"
@@ -10168,6 +10175,34 @@
    "words": 43
   },
   {
+   "id": "editor/a-typed-flatten-level-is-kept",
+   "title": "The Flatten level takes a typed value and keeps it for every stroke",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G961"
+   ],
+   "tags": [
+    "editor",
+    "terrain",
+    "flatten",
+    "input"
+   ],
+   "what": "The Terrain panel's Flatten level would not take a typed value, only a drag. Each stroke then set it again to the height under its first spot, so a level such as 0.50 could not be used.",
+   "why": "Phone thread, G900 on 45d549a92 (20 Dec): the visible Flatten owed for G900 needs a set level.",
+   "how": "The level is a text box with - and + steps (inputDouble, 2 decimals), not a drag field. Typing a value sets TerrainBrush::flattenKeepsLevel, and then the strokes, the KHY_EDITOR_TERRAIN_STEP flatten steps and terrainBegin keep that level. Before, each of them wrote the first spot's height over it, and a path's Level the ground set it to 0. A 'From the first spot' box turns the old way back on.",
+   "purpose": "A number the user types is the number used, until they say otherwise.",
+   "source": "EDITOR, proof-run finding 20 Dec",
+   "proof": [
+    "engine/src/modules/EditorTerrainUi.cpp",
+    "engine/include/khy/TerrainBrush.h"
+   ],
+   "path": "editor/a-typed-flatten-level-is-kept.md",
+   "words": 106
+  },
+  {
    "id": "editor/a-whole-table-is-editable",
    "title": "A game's whole balance table is editable in the editor with one line",
    "area": "editor",
@@ -18508,6 +18543,31 @@
    "words": 152
   },
   {
+   "id": "performance/half-the-cores-starves-a-four-core-pc",
+   "title": "Half the cores starves a four-core PC",
+   "area": "performance",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "182"
+   ],
+   "tags": [
+    "threads",
+    "governor",
+    "femfx",
+    "physics",
+    "windows"
+   ],
+   "what": "The resource governor gave workers half the usable cores, so a 4-core i5-4590 ran FEMFX, Jolt and the model workers on 2 threads.",
+   "why": "Row 182 bench on Windows (45d549a92): 8 bodies all awake stepped in 25.8 ms with 2 workers and 14.2 ms with 4 (KHY_PHYSICS_THREADS=4); implicit 3.69 to 2.21 ms, solve 3.96 to 1.88 ms. Half of a small machine leaves the solver waiting while cores sit idle.",
+   "how": "khy::computeBudget: every core but one up to 4 cores (2 -> 1, 3 -> 2, 4 -> 3), half the cores from 5 on as before (phones and desktops of 8 and more keep their count). One core always stays free; performance.workerThreads and Use everything still win.",
+   "purpose": "A 4-core PC gets most of its cores for physics without taking the last one from the OS, voice chat or a browser.",
+   "proof": [],
+   "path": "performance/half-the-cores-starves-a-four-core-pc.md",
+   "words": 31
+  },
+  {
    "id": "performance/hidden-panels-cost-nothing",
    "title": "A hidden developer panel must cost nothing: the Performance panel was built every frame",
    "area": "performance",
@@ -23994,6 +24054,36 @@
    "purpose": "No 2D game shows what lies past its level's edges, on any window or phone.",
    "path": "world/a-2d-camera-stays-inside-the-level.md",
    "words": 55
+  },
+  {
+   "id": "world/a-before-run-leaves-the-saved-land-off",
+   "title": "A before run can leave the saved land work off (terrain.create edits = false)",
+   "area": "world",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-20",
+   "tasks": [
+    "G960"
+   ],
+   "tags": [
+    "terrain",
+    "editor",
+    "kd",
+    "options"
+   ],
+   "what": "With KHY_OPTION_LAND_EDITS=ignore and KHY_OPTION_TOWN1_GROUND=box, a cut saved in the editor still drew as a flat light-grey patch, wider than the 4 m cut (whole 4.3 m land cells), though the hidden grass box under it held the player.",
+   "why": "Phone thread, G900 step 6 on 45d549a92 (20 Dec).",
+   "how": "The engine put terrain_editor.kkterrain on the land whenever it matched, and the option only stopped the scripts from skipping their own work. The cut cells showed what was under them, which was the unseen box. terrain.create now takes edits = false, which leaves the saved brush work off, so terrain.info().edited is false. KD's look.lua passes edits = false when land_edits is ignore, so the before run is the script's own land (grass) with the box under it. Test ScriptTerrain.InfoSaysWhenTheEditorsSavedWorkIsOnTheLand.",
+   "purpose": "An option that says 'as before' must take away all of the new work, not only the part the scripts see.",
+   "source": "EDITOR, proof-run finding 20 Dec",
+   "proof": [
+    "engine/src/ScriptTerrain.cpp",
+    "docs/api/lua/terrain.yaml",
+    "games/kreative_destruction/scripts/look.lua",
+    "tests/test_script_terrain_world.cpp"
+   ],
+   "path": "world/a-before-run-leaves-the-saved-land-off.md",
+   "words": 101
   },
   {
    "id": "world/a-living-town-is-a-schedule",

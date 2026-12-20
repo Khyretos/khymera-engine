@@ -27,7 +27,10 @@ ResourceBudget computeBudget(const EngineSettings& s, unsigned cores) {
         b.frameRateLimit = s.graphics.frameRateLimit;
         b.backgroundFrameRate = 0.0f;
     } else {
-        b.workerThreads = static_cast<int>(std::clamp(cores / 2, 1u, 8u));
+        // Row 182 (Windows i5-4590, 4 cores): half the cores was 2 workers, and FEMFX with 8 bodies all awake took 25.8 ms a
+        // step against 14.2 ms with 4. Up to 4 cores: every core but one (4 -> 3, 3 -> 2); from 5 on, half as before
+        // (phones and desktops of 8 and more cores keep their count). One core always stays free.
+        b.workerThreads = static_cast<int>(std::clamp(std::max(cores / 2, std::min(cores - 1, 3u)), 1u, 8u));
         b.frameRateLimit = s.graphics.frameRateLimit > 0.0f ? s.graphics.frameRateLimit : (s.graphics.vsync ? 0.0f : 144.0f);
         b.backgroundFrameRate = p.backgroundFrameRate;
     }
