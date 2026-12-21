@@ -83,7 +83,7 @@ end
 -- ------------------------------------------------------------------ what the current demo made
 local made -- { models, bodies, lights, sounds, fx, voxels, breakables, decals, terrain, stream, wfc, gen }
 local function fresh()
-  return { models = {}, bodies = {}, lights = {}, sounds = {}, fx = {}, voxels = {}, breakables = {}, decals = {}, jobs = {} }
+  return { models = {}, bodies = {}, lights = {}, sounds = {}, fx = {}, voxels = {}, breakables = {}, decals = {}, jobs = {}, rivers = {} }
 end
 made = fresh()
 
@@ -106,6 +106,7 @@ local function clear()
   if made.weather and weather then pcall(weather.set, "clear", 2) end
   if made.probes and probes then pcall(probes.clear) end
   if made.sea and water then pcall(water.remove, made.sea) end
+  for _, r in ipairs(made.rivers or {}) do pcall(water.remove, r) end
   pcall(camera.range, 400)
   made = fresh()
   profile.pop()
@@ -171,6 +172,7 @@ local function makeCtx(key)
   end
   -- The open sea round an island (water.sea; it goes again when the demo is left).
   function ctx.sea(spec) if water then made.sea = water.sea(spec) return made.sea end end
+  function ctx.river(spec) if water and water.river then return keep(made.rivers, water.river(spec)) end end -- (row 163 r2)
   function ctx.light(spec) return keep(made.lights, light.point(spec)) end
   function ctx.fx(name, pos, o) return keep(made.fx, fx.start(name, pos, o)) end
   function ctx.sound(name, o) return keep(made.sounds, audio.event(name, o)) end

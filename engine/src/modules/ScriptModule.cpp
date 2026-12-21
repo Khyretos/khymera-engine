@@ -1343,6 +1343,12 @@ void ScriptModule::bindAll() {
         return 0;
     });
     vm.registerFunction("khy", "time", [this](lua_State* L) { lua_pushnumber(L, m_time); return 1; });
+    // khy.clockMs() -> wall-clock milliseconds (steady clock, any start), to time work inside one frame: khy.time stays
+    // still inside a frame and scripts have no os.clock (row 163: a scene's stage times all read 0 ms).
+    vm.registerFunction("khy", "clockMs", [](lua_State* L) {
+        lua_pushnumber(L, std::chrono::duration<lua_Number, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count());
+        return 1;
+    });
     // khy.timeScale([scale]) -> the game's speed against the wall clock (1 normal, 0.25 slow motion); with a number it sets it (0.05..4).
     vm.registerFunction("khy", "timeScale", [app](lua_State* L) {
         if (app && lua_gettop(L) >= 1 && !lua_isnil(L, 1)) app->setTimeScale(std::clamp(static_cast<float>(luaL_checknumber(L, 1)), 0.05f, 4.0f));

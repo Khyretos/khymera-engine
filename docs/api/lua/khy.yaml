@@ -98,3 +98,9 @@ functions:
   doc: The game's total time in seconds (the frame's totalTime), the clock timers run on.
   params: []
   returns: [{name: seconds, type: number, doc: "Seconds since start"}]
+- name: clockMs
+  tip: Wall-clock milliseconds, to time work inside one frame.
+  doc: "Milliseconds on a steady wall clock with an arbitrary start; only differences mean anything. khy.time does not move inside a frame and scripts have no os.clock, so use this to time loading or building steps."
+  params: []
+  returns: [{name: ms, type: number, doc: "Milliseconds, steady clock"}]
+  example: local t0 = khy.clockMs(); build(); khy.log("built in", khy.clockMs() - t0, "ms")
