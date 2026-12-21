@@ -156,6 +156,25 @@ class GatherAssets(unittest.TestCase):
         for rel in ("Other_Look.png", "Dungeons_Texture_04_D.png"):
             self.assertFalse(self.copied("POLYGON_Dungeon", "Textures", rel), rel)
 
+    def test_a_one_line_slot_brings_the_image_it_names_without_an_extension(self):
+        # Row 26: Sci-fi City's "Slot: PolygonScifi_01_A (PolygonScifi_01_A)" names no extension and no _Texture_01 atlas
+        # exists, so the pistol came without any image and was drawn white. Off: KHY_OPTION_GATHER_SLOT_IMAGES=off.
+        pack = os.path.join(self.packs, "POLYGON_SciFi_City")
+        write(os.path.join(pack, "FBX", "SM_Wep_Pistol_01.fbx"), b"Kaydara FBX Binary\x00U:/Working/PolygonScifi_Texture.psd\x00")
+        write(os.path.join(pack, "MaterialList_PolygonSciFiCity.txt"),
+              "Prefab Name: SM_Wep_Pistol_01\n    Mesh Name: SM_Wep_Pistol_01\n        Slot: PolygonScifi_01_A (PolygonScifi_01_A)\n"
+              "    Mesh Name: SM_Wep_Pistol_Slide_01\n        Slot: PolygonScifi_01_A (PolygonScifi_01_A)\n"
+              "Prefab Name: SM_Bld_Other\n    Mesh Name: SM_Bld_Other\n        Slot: PolygonScifi_02_A (PolygonScifi_02_A)\n")
+        for name in ("PolygonScifi_01_A.png", "PolygonScifi_02_A.png", "PolygonSciFiCity_Texture_Normal.png"):
+            write(os.path.join(pack, "Textures", name))
+        write(os.path.join(pack, "Textures", "Alternates", "PolygonScifi_01_B.png"))
+        self.lua('models.load("SM_Wep_Pistol_01")\n')
+        self.run_tool()
+        self.assertTrue(self.copied("POLYGON_SciFi_City", "Textures", "PolygonScifi_01_A.png"))
+        for rel in (("Textures", "PolygonScifi_02_A.png"), ("Textures", "PolygonSciFiCity_Texture_Normal.png"),
+                    ("Textures", "Alternates", "PolygonScifi_01_B.png")):
+            self.assertFalse(self.copied("POLYGON_SciFi_City", *rel), rel)
+
     def test_extra_txt_brings_the_models_a_name_built_at_run_time_will_ask_for(self):
         # G121: the script builds "SM_Prop_Crate_" .. n, which no string read can find; assets/EXTRA.txt names the family.
         self.lua('local id = models.load("SM_Prop_Crate_" .. n)\n')

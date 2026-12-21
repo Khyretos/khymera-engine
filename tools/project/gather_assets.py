@@ -245,6 +245,14 @@ def copy_textures(by_name, root, model, dest, dry, done):
 
 ATLAS = re.compile(r"_texture_01(_a)?$")
 LISTED = re.compile(r"^\s*(?:Prefab Name|Mesh Name)\s*:\s*(\S+)|^\s*[A-Za-z ]+:\s*([^:()]+?\.(?:png|tga|jpg|jpeg|bmp|tif|tiff))\b", re.IGNORECASE)
+# "Slot: PolygonScifi_01_A (PolygonScifi_01_A)": the one-line slot names its image without an extension, which the
+# engine finds by stem (AssetCatalog materialListImage); "Uses custom shader" means the slot's own name is the image.
+SLOT = re.compile(r"^\s*Slot\s*:\s*(.*?)\s*\(([^()]*)\)\s*$", re.IGNORECASE)
+
+
+def slot_images_on():
+    """KHY_OPTION_GATHER_SLOT_IMAGES=off: only images named with an extension, as before row 26 round 2."""
+    return os.environ.get("KHY_OPTION_GATHER_SLOT_IMAGES", "").lower() not in ("off", "0")
 
 
 def pack_folder(root, model):
@@ -265,13 +273,20 @@ def pack_folder(root, model):
 
 def listed_images(lists, stem):
     """The image names a pack's material lists give the prefab or mesh called `stem`."""
-    out, wanted = [], stem.lower()
+    out, wanted, slot_images = [], stem.lower(), slot_images_on()
     for path in lists:
         prefab = mesh = ""
         with open(path, encoding="utf-8", errors="replace") as f:
             for line in f:
                 m = LISTED.match(line)
                 if not m:
+                    slot = SLOT.match(line) if slot_images and wanted in (prefab, mesh) else None
+                    if slot:
+                        inside = slot.group(2).strip().lower()
+                        if inside == "uses custom shader":
+                            out.append(slot.group(1).strip().lower())
+                        elif inside and not inside.startswith("no "):
+                            out.append(inside)
                     continue
                 if m.group(1):
                     if line.strip().lower().startswith("prefab"):
@@ -289,12 +304,14 @@ def copy_pack_look(root, model, dest, dry, done):
     if not pack:
         return []
     wanted = set(listed_images(lists, os.path.splitext(os.path.basename(model))[0]))
+    # An image named without its extension (a one-line slot), or as a .psd the pack ships as .png: the same stem.
+    stems = {os.path.splitext(w)[0] for w in wanted} if slot_images_on() else set()
     take = list(lists)
     for dp, dn, fn in os.walk(pack):
         for f in sorted(fn):
             stem, ext = os.path.splitext(f.lower())
             # The pack's atlas sits directly in Textures/; the _Texture_01 files below it (Terrain/...) are not wanted unasked.
-            if ext in TEX and (f.lower() in wanted or (os.path.basename(dp).lower() == "textures" and ATLAS.search(stem))):
+            if ext in TEX and (f.lower() in wanted or stem in stems or (os.path.basename(dp).lower() == "textures" and ATLAS.search(stem))):
                 take.append(os.path.join(dp, f))
     out = []
     for hit in take:
