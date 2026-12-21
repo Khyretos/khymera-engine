@@ -190,7 +190,7 @@ TEST(UnityStore, FindsAnimalsThatCanRoam) {
             EXPECT_EQ(clips, (std::vector<std::string>{ "Fox4x4.fbx", "Fox_Idles.FBX", "Fox_Run.FBX", "Fox_Walk.FBX" }));
             EXPECT_EQ(a.moreClips.size(), 2u); // attacks, walking back: when it is picked
         }
-        if (a.label == "Tiger (MalberS)") EXPECT_EQ(a.model.filename(), "Tiger4x4.fbx"); // row 37: the palette's UVs
+        if (a.label == "Tiger (MalberS)") { EXPECT_EQ(a.model.filename(), "Tiger4x4.fbx"); } // row 37: the palette's UVs
         if (a.label == "Wolf (MalberS)") {
             EXPECT_EQ(a.model.filename(), "Wolf Pa v2.FBX"); // the v2 model for the v2 clips (no 4x4 twin)
             ASSERT_GE(a.clipFiles.size(), 2u);
