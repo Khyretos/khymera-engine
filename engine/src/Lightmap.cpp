@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstring>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -521,6 +522,115 @@ std::vector<LightmapCopyPlace> lightmapRecordPlaces(const std::string& text) {
             c.place[k / 4][k % 4] = (*place)[size_t(k)].get<float>();
         }
         out.push_back(std::move(c));
+    }
+    return out;
+}
+
+std::filesystem::path lightmapLayoutFile(const std::filesystem::path& picture) {
+    std::filesystem::path f = picture;
+    f.replace_extension(".layout");
+    return f;
+}
+
+namespace {
+constexpr char kLayoutMagic[8] = { 'K', 'H', 'Y', 'L', 'M', 'L', 'A', 'Y' };
+constexpr uint32_t kLayoutVersion = 1;
+} // namespace
+
+bool writeLightmapLayout(const std::filesystem::path& file, const LightmapLayout& layout, const std::vector<LightmapMesh>& meshes) {
+    if (layout.meshes.size() != meshes.size() || !layout.error.empty()) return false;
+    isolation::ofstream out(file, std::ios::binary | std::ios::trunc);
+    if (!out) return false;
+    const auto u32 = [&](uint32_t v) { out.write(reinterpret_cast<const char*>(&v), sizeof v); };
+    out.write(kLayoutMagic, sizeof kLayoutMagic);
+    u32(kLayoutVersion);
+    u32(layout.width);
+    u32(layout.height);
+    out.write(reinterpret_cast<const char*>(&layout.texelsPerMeter), sizeof(float));
+    u32(uint32_t(meshes.size()));
+    for (size_t k = 0; k < meshes.size(); ++k) {
+        const LightmapLayout::Placed& p = layout.meshes[k];
+        if (p.uv.size() != p.from.size()) return false;
+        u32(uint32_t(meshes[k].positions.size()));
+        u32(uint32_t(meshes[k].indices.size()));
+        u32(uint32_t(p.from.size()));
+        u32(uint32_t(p.indices.size()));
+        out.write(reinterpret_cast<const char*>(p.from.data()), std::streamsize(p.from.size() * sizeof(uint32_t)));
+        out.write(reinterpret_cast<const char*>(p.uv.data()), std::streamsize(p.uv.size() * sizeof(glm::vec2)));
+        out.write(reinterpret_cast<const char*>(p.indices.data()), std::streamsize(p.indices.size() * sizeof(uint32_t)));
+    }
+    return bool(out);
+}
+
+bool readLightmapLayout(const std::filesystem::path& file, LightmapLayout& out, std::vector<LightmapLayoutSize>& sizes, std::string* error) {
+    const auto fail = [&](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    isolation::ifstream in(file, std::ios::binary);
+    if (!in) return fail("no " + file.filename().string());
+    const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    size_t at = 0;
+    const auto take = [&](void* to, size_t n) {
+        if (n > bytes.size() - at) return false;
+        std::memcpy(to, bytes.data() + at, n);
+        at += n;
+        return true;
+    };
+    char magic[8] = {};
+    uint32_t version = 0, count = 0;
+    LightmapLayout layout;
+    if (!take(magic, sizeof magic) || std::memcmp(magic, kLayoutMagic, sizeof magic) != 0) return fail("not a lightmap layout");
+    if (!take(&version, 4) || version != kLayoutVersion) return fail("a layout of another version");
+    if (!take(&layout.width, 4) || !take(&layout.height, 4) || !take(&layout.texelsPerMeter, 4) || !take(&count, 4))
+        return fail("cut short");
+    std::vector<LightmapLayoutSize> got;
+    for (uint32_t k = 0; k < count; ++k) {
+        LightmapLayoutSize size;
+        uint32_t outVertices = 0, outIndices = 0;
+        if (!take(&size.vertices, 4) || !take(&size.indices, 4) || !take(&outVertices, 4) || !take(&outIndices, 4)) return fail("cut short");
+        // Each part must fit in what is left before anything is made that big (a damaged count).
+        const size_t need = size_t(outVertices) * (sizeof(uint32_t) + sizeof(glm::vec2)) + size_t(outIndices) * sizeof(uint32_t);
+        if (need > bytes.size() - at) return fail("cut short");
+        LightmapLayout::Placed p;
+        p.from.resize(outVertices);
+        p.uv.resize(outVertices);
+        p.indices.resize(outIndices);
+        take(p.from.data(), outVertices * sizeof(uint32_t));
+        take(p.uv.data(), outVertices * sizeof(glm::vec2));
+        take(p.indices.data(), outIndices * sizeof(uint32_t));
+        for (uint32_t f : p.from)
+            if (f >= size.vertices) return fail("a vertex out of range");
+        for (uint32_t i : p.indices)
+            if (i >= outVertices) return fail("an index out of range");
+        layout.meshes.push_back(std::move(p));
+        got.push_back(size);
+    }
+    if (at != bytes.size()) return fail("more bytes than it says");
+    out = std::move(layout);
+    sizes = std::move(got);
+    return true;
+}
+
+bool layoutFits(const LightmapLayoutSize& size, const LightmapMesh& mesh) {
+    return size.vertices == mesh.positions.size() && size.indices == mesh.indices.size();
+}
+
+std::vector<size_t> flatDressing(const std::vector<LightmapCopyBox>& boxes) {
+    constexpr float kFlat = 0.01f;   // thinner than this is paint, not a thing
+    constexpr float kBelow = 0.05f;  // how far under it the top it lies on may be
+    constexpr float kAbove = 0.005f; // or how far over it (paint level with the ground)
+    std::vector<size_t> out;
+    for (size_t i = 0; i < boxes.size(); ++i) {
+        const LightmapCopyBox& a = boxes[i];
+        if (a.hi.y - a.lo.y >= kFlat) continue;
+        for (size_t j = 0; j < boxes.size(); ++j) {
+            const LightmapCopyBox& b = boxes[j];
+            if (j == i || b.hi.y < a.lo.y - kBelow || b.hi.y > a.lo.y + kAbove) continue;
+            if (b.hi.x <= a.lo.x || b.lo.x >= a.hi.x || b.hi.z <= a.lo.z || b.lo.z >= a.hi.z) continue; // not under it
+            out.push_back(i);
+            break;
+        }
     }
     return out;
 }

@@ -108,6 +108,7 @@ void ScriptModule::loadSceneLightmaps() {
             if (models->instanceModel(id) && !models->lightmapOf(id).empty()) models->clearLightmap(id);
     m_lightmapped.clear();
     m_lightmapsToLoad.clear();
+    m_lightmapKeys.clear();
     m_lightmapScene = m_placed.scene;
     m_lightmapsRead = true;
     m_lightmapWait = m_lightmapTry = 0.0;
@@ -144,6 +145,46 @@ void drawLightmapWithout(ModelModule* models, const std::filesystem::path& folde
             ++listed;
         }
     if (missing > listed && listed) named += ", ...";
+    const std::string mask = (folder / record.picture).string();
+    const auto said = [&](size_t drawn, const char* how) {
+        log::get("Scripts")->warn("lightmaps/{}: drawn on {} of its {} copies{}; {} are not in the scene (deleted, or a script spawns them "
+                                  "otherwise now): {}. The ground where they stood stays dark until you bake it again in the editor's "
+                                  "light panel",
+                                  record.picture, drawn, record.copies.size(), how, missing, named.empty() ? "(not named: bake again)" : named);
+    };
+    // Round 3: the layout the bake kept, when it fits every copy that is here. No unwrap (about 40 s on the CB arena, the
+    // game frozen) and no mesh for the missing ones.
+    {
+        LightmapLayout kept;
+        std::vector<LightmapLayoutSize> sizes;
+        if (readLightmapLayout(lightmapLayoutFile(folder / record.picture), kept, sizes) && sizes.size() == record.copies.size()) {
+            std::vector<std::pair<size_t, ModelModule::InstanceId>> here;
+            std::vector<LightmapMesh> meshes;
+            bool fits = true;
+            for (size_t k = 0; k < record.copies.size() && fits; ++k) {
+                const auto at = byId.find(record.copies[k]);
+                if (at == byId.end()) continue;
+                const ModelData* data = models->model(models->instanceModel(at->second));
+                if (!data) continue;
+                meshes.push_back(lightmapMesh(*data, models->transform(at->second)));
+                fits = layoutFits(sizes[k], meshes.back());
+                here.emplace_back(k, at->second);
+            }
+            if (fits) {
+                size_t drawn = 0;
+                for (size_t n = 0; n < here.size(); ++n) {
+                    const ModelData* data = models->model(models->instanceModel(here[n].second));
+                    const std::vector<LightmappedPart> parts = lightmappedParts(*data, meshes[n], kept.meshes[here[n].first]);
+                    if (!parts.empty() && models->setLightmap(here[n].second, parts, mask)) {
+                        lightmapped.push_back(here[n].second);
+                        ++drawn;
+                    }
+                }
+                said(drawn, ", by the bake's layout");
+                return;
+            }
+        }
+    }
     if (places.empty()) {
         log::get("Scripts")->warn("lightmaps/{}: {} of its {} copies are not in the scene, and the record is from before it kept where each "
                                   "stood: none of the {} are drawn with it (live light). Bake it again in the editor's light panel",
@@ -187,7 +228,6 @@ void drawLightmapWithout(ModelModule* models, const std::filesystem::path& folde
         log::get("Scripts")->warn("lightmaps/{} not drawn: {}", record.picture, layout.error);
         return;
     }
-    const std::string mask = (folder / record.picture).string();
     size_t drawn = 0;
     for (size_t k = 0; k < ids.size(); ++k) {
         if (!ids[k]) continue;
@@ -197,9 +237,7 @@ void drawLightmapWithout(ModelModule* models, const std::filesystem::path& folde
             ++drawn;
         }
     }
-    log::get("Scripts")->warn("lightmaps/{}: drawn on {} of its {} copies; {} are not in the scene (deleted, or a script spawns them "
-                              "otherwise now): {}. The ground where they stood stays dark until you bake it again in the editor's light panel",
-                              record.picture, drawn, record.copies.size(), missing, named);
+    said(drawn, ", unwrapped again (no layout kept that fits)");
 }
 } // namespace
 
@@ -219,7 +257,22 @@ void ScriptModule::tickLightmaps(float dt) {
         if (!m.key.empty() && models->instanceModel(m.id)) byId.emplace(idForKey(m_placed, project, m.key), m.id);
     const std::filesystem::path folder = std::filesystem::path(projectFolder()) / "lightmaps";
     constexpr double kWaitForCopies = 30.0; // a level whose scripts spawn over its first seconds
+    std::unordered_map<std::string, ModelModule::InstanceId> byKey;
+    for (const ModelInstance& m : m_models)
+        if (!m.key.empty() && models->instanceModel(m.id)) byKey.emplace(m.key, m.id);
     for (auto it = m_lightmapsToLoad.begin(); it != m_lightmapsToLoad.end();) {
+        // A copy whose id is not here may be here by its key: ids come from the project's id, and a build that left
+        // .khy/project.json behind (the phone's) has another one (row 87 round 3).
+        auto keys = m_lightmapKeys.find(it->picture);
+        if (keys == m_lightmapKeys.end()) {
+            std::vector<std::string> list;
+            for (LightmapCopyPlace& p : placesOf(folder, it->picture)) list.push_back(std::move(p.key));
+            keys = m_lightmapKeys.emplace(it->picture, std::move(list)).first;
+        }
+        if (keys->second.size() == it->copies.size())
+            for (size_t c = 0; c < it->copies.size(); ++c)
+                if (!byId.count(it->copies[c]))
+                    if (const auto k = byKey.find(keys->second[c]); k != byKey.end()) byId.emplace(it->copies[c], k->second);
         std::vector<ModelModule::InstanceId> ids;
         size_t missing = 0;
         for (const std::string& id : it->copies) {

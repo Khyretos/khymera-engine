@@ -175,6 +175,34 @@ TEST(ArtGuard, TheApkPackerLetsCardsThroughOnlyForAPrivateBuild) {
     EXPECT_EQ(WIFEXITED(st) ? WEXITSTATUS(st) : -1, 0) << "exit code = the number of the first failing check";
 }
 
+// Row 87 round 3: aapt2 leaves a dot-name out of an APK (games/chaos_buddies/.khy/project.json: the baked lightmap's copy
+// ids come from it), and a folder starting with "_": the packer sets those aside and adds them itself.
+TEST(ArtGuard, TheApkPackerKeepsNamesAapt2WouldDrop) {
+    const fs::path script = fs::path(KHY_SOURCE_DIR) / "build-setup/android/build_apk.py";
+    if (!fs::exists(script)) GTEST_SKIP() << "no source tree";
+    const fs::path work = khy_test::tempRoot() / ("khy_apk_names_" + std::to_string(getpid()));
+    fs::remove_all(work);
+    write(work / "assets/games/cb/.khy/project.json", "{}");
+    write(work / "assets/games/cb/_old/a.txt", "a");
+    write(work / "assets/games/cb/lightmaps/level.png", "p");
+    write(work / "assets/games/cb/_keep.txt", "k");
+    const std::string py =
+        "import importlib.util as u,sys,pathlib\n"
+        "sp=u.spec_from_file_location('ba','" + script.string() + "');m=u.module_from_spec(sp);sp.loader.exec_module(m)\n"
+        "w=pathlib.Path('" + work.string() + "')\n"
+        "moved=sorted(n for _,n in m.set_aside_named(w/'assets', w/'named'))\n"
+        "ok=[moved==['assets/games/cb/.khy/project.json','assets/games/cb/_old/a.txt'],\n"
+        " (w/'named/games/cb/.khy/project.json').is_file(), (w/'assets/games/cb/lightmaps/level.png').is_file(),\n"
+        " not m.aapt2_drops('games/cb/_keep.txt'), m.aapt2_drops('games/cb/.khy/project.json')]\n"
+        "sys.exit(0 if all(ok) else 1+ok.index(False))\n";
+    const fs::path file = work / "check.py";
+    write(file, py);
+    const int st = std::system(("python3 -I '" + file.string() + "' > /dev/null 2>&1").c_str());
+    std::error_code ec;
+    fs::remove_all(work, ec);
+    EXPECT_EQ(WIFEXITED(st) ? WEXITSTATUS(st) : -1, 0) << "exit code = the number of the first failing check";
+}
+
 // package.sh --private (an internal desktop package made without --cooked) is a known argument; one that is not stays refused.
 TEST(ArtGuard, PackageShTakesThePrivateFlag) {
     const fs::path script = fs::path(KHY_SOURCE_DIR) / "tools/packaging/package.sh";

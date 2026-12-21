@@ -131,10 +131,21 @@ stood, so bake a level's still things, not its props.
 - `copies` are the baked copies' entity ids ([UUIDs](UUIDS.md)), in the bake's order. Only copies with an id that is
   the same on every run are baked: a script's copy (by its script and spawn number) or the editor's (saved with it);
   a copy the game's C++ makes is left out. So is a copy its script moves, shows, hides, animates or nests after spawning it (`models.move`, `play`, `setParent` ...):
-  where it stands in the editor is not where it stands in the game. The tip under Bake counts what was left out;
+  where it stands in the editor is not where it stands in the game. Also left out: a copy its script spawned more than
+  5 s of play after the scripts started (`ScriptModule::spawnedInPlay`: made by the game as it runs, like a crate's
+  ring), and flat paint lying on another copy (thinner than 1 cm: baked, it and the ground under it come out black;
+  `khy::flatDressing`). Those keep live light. The tip under Bake counts what was left out;
 - `places` (one per copy, same order) keeps each copy's key, model file (from the game's folder when it is inside it)
   and where it stood (`khy/LightmapPlaces.h`). A record without them (baked before) still loads when every copy
-  stands.
+  stands. A copy whose id is not in the game is looked for by its key too: the ids come from the project's id
+  (`.khy/project.json`), and a build without it has another one.
+
+Beside them the bake keeps its atlas as `lightmaps/<name>.layout` (binary, `khy::writeLightmapLayout`): the game draws
+with it at once, and a missing copy needs no mesh. Without it (or when a model changed and no longer fits) every copy is
+unwrapped again, which took about 40 s, the game frozen, on a level of 519 copies. The log line says which way it went
+("the bake's layout" or "unwrapped again"). The game's build copies `lightmaps/*.png`, `*.lightmap.json` and `*.layout`
+and `.khy/project.json` next to its scripts (`khy_add_game`), and the APK packer adds names aapt2 would leave out
+(a dot-name, a folder starting with `_`) itself.
 
 When that scene opens (in the editor or the game, by `startScene`, File > Open Scene or `scene.switch`), the script
 module reads the folder's records for it and, once every named copy stands (scripts may spawn them over the first

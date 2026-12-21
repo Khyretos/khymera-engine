@@ -3263,6 +3263,7 @@ void ScriptModule::update(const UpdateContext& ctx) {
         if (d.playerScale) applyDocumentScale(d); // the player may have moved "Menu and HUD size"
     m_dt = ctx.dt;
     m_time = static_cast<double>(ctx.totalTime);
+    m_playClock += double(ctx.dt); // update() does not run while paused (spawnedInPlay)
     if (!m_inited) {
         m_inited = true;
         m_vm->callHook("Init");

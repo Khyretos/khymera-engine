@@ -691,6 +691,7 @@ void ScriptModule::bindModels() {
         applySurface(inst, key); // a texture chosen in the editor (task 158-7)
         // G899: moved into the scene in the editor (Move into Scene): the scene's copy is drawn, this one is kept unseen.
         m_spawnedAt[inst] = glm::vec3(t[3]);
+        m_spawnClock[inst] = m_playClock; // row 87 round 3: level or play (spawnedInPlay)
         if (!m_placed.bakedModels.empty() &&
             m_placed.bakedModels.count(bakedModelKey(std::filesystem::path(src).filename().string(), std::filesystem::path(models->modelPath(model)).filename().string(), glm::vec3(t[3])))) {
             models->setVisible(inst, false);
@@ -4732,6 +4733,7 @@ void ScriptModule::bindCreatures() {
 
 void ScriptModule::forgetCreature(uint32_t instance) {
     m_spawnedAt.erase(instance); // (G899) a removed model's bake place and marks go with it
+    m_spawnClock.erase(instance);
     m_bakedAway.erase(instance);
     m_drivenModels.erase(instance);
     for (CrowdMember& c : m_crowdMembers)
@@ -5197,6 +5199,7 @@ void ScriptModule::releaseAll() {
     m_placedLights.clear();
     m_lightCount.clear();
     m_spawnCount.clear();
+    m_playClock = 0.0; // what the scripts spawn next is the level again (spawnedInPlay)
     m_modelLimit.clear();
     m_fx.clear();
     if (m_fxLibrary) m_fxLibrary->stopAll();

@@ -1700,6 +1700,18 @@ function(khy_add_game TARGET)
         COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/impostors -DDEST=${KHY_RUNTIME_DIR}/games/${TARGET}/impostors
                 -P ${CMAKE_SOURCE_DIR}/tools/packaging/prune_cards.cmake
         VERBATIM)
+    # Row 87 round 3: the editor's baked lightmaps (lightmaps/<name>.png, .lightmap.json, .layout) and the project's id
+    # (.khy/project.json: the baked copies' ids are made from it) travel with the game too; a phone build had neither,
+    # so the game drew no baked light.
+    file(GLOB _khy_lightmaps CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/lightmaps/*.png ${CMAKE_CURRENT_SOURCE_DIR}/lightmaps/*.lightmap.json
+         ${CMAKE_CURRENT_SOURCE_DIR}/lightmaps/*.layout)
+    foreach(_lm IN LISTS _khy_lightmaps)
+        get_filename_component(_lm_name ${_lm} NAME)
+        engine_copy_runtime_file(${TARGET} ${_lm} games/${TARGET}/lightmaps/${_lm_name})
+    endforeach()
+    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/.khy/project.json)
+        engine_copy_runtime_file(${TARGET} ${CMAKE_CURRENT_SOURCE_DIR}/.khy/project.json games/${TARGET}/.khy/project.json)
+    endif()
     # G357: a shipping game that still holds a developer tool (console, live link, hitch log) fails its build.
     if(KHY_SHIPPING AND Python3_EXECUTABLE AND NOT IOS)
         add_custom_command(TARGET ${TARGET} POST_BUILD

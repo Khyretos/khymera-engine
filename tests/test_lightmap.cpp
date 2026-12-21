@@ -570,3 +570,65 @@ TEST(Lightmap, AMissingCopyIsLaidOutFromItsPlaceAndTheOthersKeepTheirSpots) {
     for (size_t v = 0; !moved && v < c.meshes[1].uv.size(); ++v) moved = c.meshes[1].uv[v] != a.meshes[2].uv[v];
     EXPECT_TRUE(moved) << "without it the unwrap differs: why the missing copy is laid out from its place";
 }
+
+// Row 87 round 3: the game froze about 40 s on the CB arena while it unwrapped all 519 copies again. The bake keeps its
+// layout beside the picture; read back it is the same atlas, a changed model does not fit it, a damaged file is refused.
+TEST(Lightmap, TheBakesLayoutIsKeptAndReadBackTheSame) {
+    const std::vector<khy::LightmapMesh> meshes = { ground(4), box({ -0.5f, 0.0f, -0.5f }, { 0.5f, 1.0f, 0.5f }) };
+    const khy::LightmapLayout layout = khy::layoutLightmap(meshes, { .texelsPerMeter = 6.0f });
+    ASSERT_TRUE(layout.error.empty());
+    EXPECT_EQ(khy::lightmapLayoutFile("lightmaps/level.png"), std::filesystem::path("lightmaps/level.layout"));
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_lightmap_layout";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+    const std::filesystem::path file = dir / "level.layout";
+    ASSERT_TRUE(khy::writeLightmapLayout(file, layout, meshes));
+    khy::LightmapLayout back;
+    std::vector<khy::LightmapLayoutSize> sizes;
+    std::string why;
+    ASSERT_TRUE(khy::readLightmapLayout(file, back, sizes, &why)) << why;
+    EXPECT_EQ(back.width, layout.width);
+    EXPECT_EQ(back.height, layout.height);
+    EXPECT_FLOAT_EQ(back.texelsPerMeter, layout.texelsPerMeter);
+    ASSERT_EQ(back.meshes.size(), 2u);
+    ASSERT_EQ(sizes.size(), 2u);
+    for (size_t k = 0; k < 2; ++k) {
+        EXPECT_EQ(back.meshes[k].from, layout.meshes[k].from);
+        EXPECT_EQ(back.meshes[k].uv, layout.meshes[k].uv);
+        EXPECT_EQ(back.meshes[k].indices, layout.meshes[k].indices);
+        EXPECT_TRUE(khy::layoutFits(sizes[k], meshes[k]));
+    }
+    EXPECT_FALSE(khy::layoutFits(sizes[0], meshes[1])) << "another mesh (a changed model) does not fit";
+    EXPECT_FALSE(khy::writeLightmapLayout(dir / "x.layout", layout, { meshes[0] })) << "not the meshes it was laid out from";
+
+    // Cut short, and not a layout at all: refused, with why.
+    {
+        std::ifstream in(file, std::ios::binary);
+        std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        std::ofstream(dir / "short.layout", std::ios::binary) << bytes.substr(0, bytes.size() - 5);
+    }
+    EXPECT_FALSE(khy::readLightmapLayout(dir / "short.layout", back, sizes, &why));
+    EXPECT_EQ(why, "cut short");
+    std::ofstream(dir / "text.layout") << "hello there, not a layout";
+    EXPECT_FALSE(khy::readLightmapLayout(dir / "text.layout", back, sizes, &why));
+    EXPECT_EQ(why, "not a lightmap layout");
+    EXPECT_FALSE(khy::readLightmapLayout(dir / "none.layout", back, sizes, &why));
+    std::filesystem::remove_all(dir);
+}
+
+// Row 87 round 3: CB's road paint, baked, came out black (it hid the ground from the sky, and paint on paint hid each
+// other). Flat copies lying on another copy are left out of a bake; a floor and a crate stay in.
+TEST(Lightmap, FlatPaintLyingOnSomethingIsLeftOutOfABake) {
+    using B = khy::LightmapCopyBox;
+    const std::vector<B> boxes = {
+        B{ { -10, -0.2f, -10 }, { 10, 0.0f, 10 } },     // 0 the floor (a slab)
+        B{ { -1, 0.0f, -2 }, { 1, 0.0f, 2 } },          // 1 a painted patch on it (no thickness)
+        B{ { -0.1f, 0.002f, -1 }, { 0.1f, 0.002f, 1 } }, // 2 a dash on the patch
+        B{ { 3, 0.0f, 3 }, { 4, 1.0f, 4 } },            // 3 a crate on the floor
+        B{ { 3.2f, 1.0f, 3.2f }, { 3.8f, 1.004f, 3.8f } }, // 4 a sticker on the crate's top
+        B{ { 30, 0.0f, 30 }, { 32, 0.0f, 32 } },        // 5 paint on nothing baked (terrain): it stays
+        B{ { -1, 0.5f, -1 }, { 1, 0.5f, 1 } },          // 6 a flat sheet in the air over the patch: it stays
+    };
+    EXPECT_EQ(khy::flatDressing(boxes), (std::vector<size_t>{ 1, 2, 4 }));
+    EXPECT_TRUE(khy::flatDressing({ boxes[0], boxes[3] }).empty());
+}

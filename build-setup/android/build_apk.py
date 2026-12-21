@@ -304,13 +304,21 @@ def find_bundletool(args):
         f"put bundletool-all-{BUNDLETOOL_VERSION}.jar at {candidates[0]} or pass --bundletool")
 
 
+def aapt2_drops(rel):
+    """Whether aapt2 leaves an asset out by its name (its default ignore list): a dot-name (.khy/project.json, row 87
+    round 3) or a folder starting with "_" anywhere in the path."""
+    parts = rel.split("/")
+    return any(p.startswith(".") for p in parts) or any(p.startswith("_") for p in parts[:-1])
+
+
 def set_aside_named(assets, aside):
-    """Moves assets with non-ASCII names out of aapt2's folder, as (file, name in the zip). aapt2 writes such a name as
-    other characters than khy_bundle.txt has, so the phone finds no such asset; zipfile keeps the UTF-8 name."""
+    """Moves assets aapt2 would get wrong out of its folder, as (file, name in the zip): a non-ASCII name (aapt2 writes it
+    as other characters than khy_bundle.txt has, so the phone finds no such asset; zipfile keeps the UTF-8 name), and a
+    name aapt2 leaves out (aapt2_drops)."""
     moved = []
     for f in sorted(p for p in assets.rglob("*") if p.is_file()):
         rel = f.relative_to(assets).as_posix()
-        if not rel.isascii():
+        if not rel.isascii() or aapt2_drops(rel):
             to = aside / rel
             to.parent.mkdir(parents=True, exist_ok=True)
             f.rename(to)

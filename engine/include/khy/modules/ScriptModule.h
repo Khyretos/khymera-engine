@@ -433,6 +433,14 @@ public:
     // A script model its script moved, showed, hid, animated, held or nested after spawning it (models.move, aim, visible,
     // play, hold, setParent): its script drives it, so a copy in the scene would not follow. Move into Scene leaves it.
     bool modelDriven(ModelModule::InstanceId instance) const { return m_drivenModels.count(instance) != 0; }
+    // A script model spawned more than kLevelSpawnSeconds of play after the scripts started: made by the game as it runs
+    // (a crate's ring, a dropped thing), not the level, so a lightmap leaves it out (row 87 round 3: CB's legendary
+    // crate ring was baked, and the game spawns it elsewhere or not at all).
+    bool spawnedInPlay(ModelModule::InstanceId instance) const {
+        const auto at = m_spawnClock.find(instance);
+        return at != m_spawnClock.end() && at->second > kLevelSpawnSeconds;
+    }
+    static constexpr double kLevelSpawnSeconds = 5.0; // spawnedInPlay: what the scripts spawn before this is the level
     // Script lights (light.point) go the same way: found by their script and where it put them ("town1.lua light@120,410,-50",
     // cm), saved in editor_placed.json "bakedLights"; a baked-away light keeps its slot (the script's handle still works)
     // but stays off, light.set's "on" included. A light its script moved or changed (light.move, light.set) is driven.
@@ -1238,6 +1246,9 @@ private:
     std::string m_lightmapScene;                        // the scene they were read for
     bool m_lightmapsRead = false;                       // read once at all
     double m_lightmapWait = 0.0, m_lightmapTry = 0.0;   // seconds waited for their copies; till the next look
+    // Row 87 round 3: each kept lightmap's copies by key (its places), by picture: a game whose project id is not the
+    // editor's (a phone build without .khy/project.json) finds them by key when their ids don't match.
+    std::unordered_map<std::string, std::vector<std::string>> m_lightmapKeys;
     void sceneOpened(const SceneFile& file); // moves the player to the spawn point and runs the SceneChanged hook
     // Live reload of the data files (developer builds): the scene file (editor_placed.json) and things.json, by modification time.
     std::filesystem::file_time_type m_placedMtime{}, m_thingsMtime{};
@@ -1262,6 +1273,9 @@ private:
     std::unordered_map<ModelModule::InstanceId, glm::vec3> m_spawnedAt;
     std::unordered_set<ModelModule::InstanceId> m_bakedAway;
     std::unordered_set<ModelModule::InstanceId> m_drivenModels;
+    // Row 87 round 3: play time (paused frames not counted) since the scripts started, and each script model's at its spawn.
+    double m_playClock = 0.0;
+    std::unordered_map<ModelModule::InstanceId, double> m_spawnClock;
     std::string bakeKeyOf(const ModelInstance& m) const; // (the public one finds m first)
     std::map<std::string, size_t> m_modelLimit;     // models.limit per script (else maxModelsPerScript)
     std::map<std::string, int> m_lightCount;        // and light.point calls

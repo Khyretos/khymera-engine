@@ -640,12 +640,24 @@ void EditorModule::giPanel() {
         const size_t named = still.size();
         // Nor what its script moves, shows and hides, or hangs on something (a carried prop, a door): baked light is wrong
         // once it moves, and a copy that is somewhere else in the game takes the whole atlas with it (row 87 round 2).
+        // Round 3: nor what the game made as it ran (spawned after its first seconds: CB's legendary crate ring), nor flat paint
+        // lying on something (baked, it and the ground under it came out black).
         if (lmScripts)
-            std::erase_if(still, [&](ModelModule::InstanceId id) { return lmScripts->modelDriven(id) || !lmScripts->placedParent(lmScripts->placedKey(id)).empty(); });
+            std::erase_if(still, [&](ModelModule::InstanceId id) {
+                return lmScripts->modelDriven(id) || lmScripts->spawnedInPlay(id) || !lmScripts->placedParent(lmScripts->placedKey(id)).empty();
+            });
+        const size_t notMoved = still.size();
+        if (models) {
+            std::vector<LightmapCopyBox> boxes(still.size());
+            for (size_t k = 0; k < still.size(); ++k) models->instanceBounds(still[k], boxes[k].lo, boxes[k].hi);
+            const std::vector<size_t> paint = flatDressing(boxes);
+            for (size_t n = paint.size(); n-- > 0;) still.erase(still.begin() + std::ptrdiff_t(paint[n]));
+        }
         gui::textDisabled("%d model copies a lightmap suits (no skin, no leaves or glass)", int(still.size()));
         if (suits.size() > still.size())
-            ui::tip(("Left out: " + std::to_string(suits.size() - named) + " copies the game's C++ made, which the level can't name, and " +
-                     std::to_string(named - still.size()) + " that their script moves or hangs on something.").c_str());
+            ui::tip(("Left out: " + std::to_string(suits.size() - named) + " copies the game's C++ made, which the level can't name, " +
+                     std::to_string(named - notMoved) + " that their script moves, hangs on something or made as the game ran, and " +
+                     std::to_string(notMoved - still.size()) + " flat paint lying on something (it keeps live light).").c_str());
         const std::filesystem::path lmFile = std::filesystem::path(lmScripts ? lmScripts->projectFolder() : std::string()) / "lightmaps" /
                                              (std::string(lightmapName) + ".png"); // in the game's folder (R7)
         gui::beginDisabled(still.empty() || lightmapName[0] == 0);

@@ -1,4 +1,5 @@
 #include "khy/modules/ModelModule.h"
+#include "khy/LightmapPlaces.h"
 #include "ModelModuleParts.h"
 #include "khy/FootFloor.h"
 #include "khy/TextureStreaming.h"
@@ -2432,7 +2433,18 @@ std::string ModelModule::bakeLightmaps(const std::vector<InstanceId>& ids, const
         meshes.push_back(lightmapMesh(data, it->second.transform));
         models.push_back(&data);
     }
-    const LightmapLayout layout = layoutLightmap(meshes, request.layout);
+    // Row 87 round 3: drawing a baked one again uses the layout the bake kept beside it (lightmapLayoutFile) when every
+    // mesh still fits it: unwrapping all of them again took about 40 s on the CB arena, the game frozen meanwhile.
+    LightmapLayout layout;
+    bool kept = false;
+    if (request.reuse) {
+        std::vector<LightmapLayoutSize> sizes;
+        if (readLightmapLayout(lightmapLayoutFile(request.maskFile), layout, sizes) && sizes.size() == meshes.size()) {
+            kept = true;
+            for (size_t k = 0; k < meshes.size() && kept; ++k) kept = layoutFits(sizes[k], meshes[k]);
+        }
+    }
+    if (!kept) layout = layoutLightmap(meshes, request.layout);
     if (!layout.error.empty()) return layout.error;
     if (request.reuse) {
         std::error_code ec;
@@ -2441,6 +2453,9 @@ std::string ModelModule::bakeLightmaps(const std::vector<InstanceId>& ids, const
         LightmapImage mask = bakeLightmask(meshes, layout, request.sunDirection, request.bake);
         dilateLightmap(mask, request.dilate);
         if (!writeLightmaskPng(mask, request.maskFile)) return "could not write " + request.maskFile;
+        if (!writeLightmapLayout(lightmapLayoutFile(request.maskFile), layout, meshes))
+            log::get("Models")->warn("lightmap: {} could not be written: the game will unwrap the copies again to draw them (slow)",
+                                     lightmapLayoutFile(request.maskFile).string());
     }
     std::vector<std::vector<LightmappedPart>> parts(ids.size());
     for (size_t k = 0; k < ids.size(); ++k) {
@@ -2456,8 +2471,9 @@ std::string ModelModule::bakeLightmaps(const std::vector<InstanceId>& ids, const
     if (!lightmapSetFor(request.maskFile, true)) return "the new " + request.maskFile + " did not load";
     for (size_t k = 0; k < ids.size(); ++k)
         if (!setLightmap(ids[k], parts[k], request.maskFile)) return "model copy " + std::to_string(ids[k]) + ": the mask did not load";
-    log::get("Models")->info("lightmap: {} copies {} {} ({} x {} texels, {:.1f} a metre)", ids.size(), request.reuse ? "drawn with" : "baked into",
-                             request.maskFile, layout.width, layout.height, layout.texelsPerMeter);
+    log::get("Models")->info("lightmap: {} copies {} {} ({} x {} texels, {:.1f} a metre{})", ids.size(), request.reuse ? "drawn with" : "baked into",
+                             request.maskFile, layout.width, layout.height, layout.texelsPerMeter,
+                             !request.reuse ? "" : kept ? ", the bake's layout" : ", unwrapped again: no layout kept that fits");
     return "";
 }
 
