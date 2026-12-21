@@ -257,6 +257,16 @@ public:
     static std::string breakKind(std::string material);
     // Events asked for that had no file (each logged once).
     const std::unordered_set<std::string>& missingEvents() const { return m_missingEvents; }
+    // The line logged once for an event with no file: whether there is no library at all, and whether a generated sound
+    // plays in its place (impacts, footsteps and earcons with generatedSounds on, and every playChime: G953, the
+    // Assistant's ping said "silent" while its chime played). A library that lacks the event with nothing in its place
+    // is a real gap: a warning; the rest is info.
+    struct MissingSound {
+        std::string line;     // "No sound for '<event>' (no sound library): silent" and the like
+        bool warning = false; // logged as a warning (else info)
+    };
+    // That line for `event` (fromLibrary logs it).
+    static MissingSound missingSoundLine(std::string_view event, bool noLibrary, bool generatedPlays);
     // Navigation pings: `pingRays` rays around the listener, level with it;
     // each wall within pingRange pings from its direction, higher the
     // closer; a direction with nothing in range sounds "open". Staggered
@@ -380,8 +390,8 @@ private:
     // Plays `d` with its sound path (occlusion, the opening it comes through) worked out first.
     uint32_t playTracked(VoiceDesc d);
     // The library's file for `event` into `d` (sound, gain, pitch); false
-    // when it has none (logged once).
-    [[nodiscard]] bool fromLibrary(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d);
+    // when it has none (logged once, saying a generated sound plays in its place when `generatedInstead`: the caller does).
+    [[nodiscard]] bool fromLibrary(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d, bool generatedInstead = false);
     // playEarcon and playChime: the library's sound, else the generated one when `generated`.
     uint32_t earconVoice(Earcon e, float gain, bool generated);
     // True for a file a web export is still bringing (khy/LateFiles.h): silent for now, tried again later.

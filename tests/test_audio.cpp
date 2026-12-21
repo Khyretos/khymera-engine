@@ -177,6 +177,23 @@ TEST(AudioModule, BreakSoundsOffSilencesEveryDestructionSound) {
 }
 
 // Row 28: a material's break sound from its name, any case; a wood panel is no window, the rest crumbles as stone.
+// G953: the editor's Assistant ping in a project with no sound library logged "No sound for 'ui.activate' (no sound
+// library): silent" while its generated chime played. The line now says what the caller plays in its place.
+TEST(AudioModule, AMissingSoundSaysWhatPlaysInItsPlace) {
+    const AudioModule::MissingSound chime = AudioModule::missingSoundLine("ui.activate", true, true);
+    EXPECT_EQ(chime.line, "No sound for 'ui.activate' (no sound library): the generated one plays");
+    EXPECT_FALSE(chime.warning);
+    const AudioModule::MissingSound gun = AudioModule::missingSoundLine("gun.rifle", true, false); // nothing is made for a gun
+    EXPECT_EQ(gun.line, "No sound for 'gun.rifle' (no sound library): silent");
+    EXPECT_FALSE(gun.warning); // loadLibrary already said there is no library
+    const AudioModule::MissingSound gap = AudioModule::missingSoundLine("gun.rifle", false, false);
+    EXPECT_EQ(gap.line, "No sound for 'gun.rifle' in the sound library: silent");
+    EXPECT_TRUE(gap.warning); // a library that lacks it: a real gap
+    const AudioModule::MissingSound step = AudioModule::missingSoundLine("footstep.grass", false, true);
+    EXPECT_EQ(step.line, "No sound for 'footstep.grass' in the sound library: the generated one plays");
+    EXPECT_FALSE(step.warning);
+}
+
 TEST(AudioModule, BreakSoundKindFromTheMaterialsName) {
     EXPECT_EQ(AudioModule::breakKind("safety_glass"), "glass");
     EXPECT_EQ(AudioModule::breakKind("Window frame"), "glass");

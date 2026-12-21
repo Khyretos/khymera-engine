@@ -267,7 +267,7 @@ uint32_t AudioModule::playImpact(const glm::vec3& position, uint32_t material, f
     if (seed == 0) seed = m_seedCounter++;
     VoiceDesc d;
     const std::string event = "impact." + SoundLibrary::eventPart(m_materials.get(material).name);
-    if (fromLibrary(event, intensity, seed, d)) {
+    if (fromLibrary(event, intensity, seed, d, settings.generatedSounds)) {
         d.gain *= gain * (0.35f + 0.65f * std::clamp(intensity, 0.0f, 1.0f)); // a recording is one loudness: softer hits play it softer
     } else if (settings.generatedSounds) {
         d.sound = m_bank->get(material, intensity, seed);
@@ -304,7 +304,7 @@ uint32_t AudioModule::playFootstep(const glm::vec3& position, uint32_t material,
     if (seed == 0) seed = m_seedCounter++;
     VoiceDesc d;
     const std::string event = "footstep." + SoundLibrary::eventPart(m_materials.get(material).name);
-    if (fromLibrary(event, intensity, seed, d)) {
+    if (fromLibrary(event, intensity, seed, d, settings.generatedSounds)) {
         d.gain *= gain * (0.5f + 0.5f * std::clamp(intensity, 0.0f, 1.0f));
     } else if (settings.generatedSounds) {
         d.sound = m_bank->getFootstep(material, intensity, seed);
@@ -333,7 +333,7 @@ uint32_t AudioModule::playChime(Earcon e, float gain) { return earconVoice(e, ga
 uint32_t AudioModule::earconVoice(Earcon e, float gain, bool generated) {
     if (!m_mixer || e >= Earcon::Count) return 0;
     VoiceDesc d;
-    if (fromLibrary("ui." + SoundLibrary::eventPart(earconName(e)), 0.5f, 0, d)) {
+    if (fromLibrary("ui." + SoundLibrary::eventPart(earconName(e)), 0.5f, 0, d, generated)) {
         d.gain *= gain;
     } else if (generated) {
         SoundHandle& h = m_earcons[size_t(e)];
@@ -374,7 +374,15 @@ float AudioModule::eventVolume(std::string_view event) const {
     return std::clamp(v, 0.0f, 2.0f);
 }
 
-bool AudioModule::fromLibrary(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d) {
+AudioModule::MissingSound AudioModule::missingSoundLine(std::string_view event, bool noLibrary, bool generatedPlays) {
+    MissingSound m;
+    m.line = fmt::format("No sound for '{}'{}: {}", event, noLibrary ? " (no sound library)" : " in the sound library",
+                         generatedPlays ? "the generated one plays" : "silent");
+    m.warning = !noLibrary && !generatedPlays;
+    return m;
+}
+
+bool AudioModule::fromLibrary(std::string_view event, float intensity, uint32_t seed, VoiceDesc& d, bool generatedInstead) {
     const float volume = eventVolume(event); // row 28
     if (volume <= 0.0f) return false;     // turned off: silent, and nothing is missing
     const SoundLibrary::Pick p = m_library.pick(event, intensity, seed);
@@ -398,13 +406,12 @@ bool AudioModule::fromLibrary(std::string_view event, float intensity, uint32_t 
         if (m_missingEvents.insert(std::string(event)).second) {
             // G707 (row 158 audit: the showcase listed "No sound for footstep.default / impact.*" in Problems): with no
             // library at all, loadLibrary already said so once (info); each event then says it only in the log. A library
-            // that lacks the event is a real gap and stays a warning, unless a generated sound plays in its place.
+            // that lacks the event is a real gap and stays a warning, unless a generated sound plays in its place. Only the
+            // caller knows whether one does (G953: a chime plays whatever generatedSounds says; gun.* has none).
             if (p.path.empty()) {
-                if (m_library.empty() || settings.generatedSounds)
-                    log::get(name())->info("No sound for '{}'{}: {}", event, m_library.empty() ? " (no sound library)" : " in the sound library",
-                                           settings.generatedSounds ? "the generated one plays" : "silent");
-                else
-                    log::get(name())->warn("No sound for '{}' in the sound library: silent", event);
+                const MissingSound m = missingSoundLine(event, m_library.empty(), generatedInstead);
+                if (m.warning) log::get(name())->warn("{}", m.line);
+                else log::get(name())->info("{}", m.line);
             }
         }
         return false;

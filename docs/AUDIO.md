@@ -21,9 +21,13 @@ and what's next. Code: `khy/AudioMixer.h`, `khy/ImpactSynth.h`,
   (`impact.metal`, `footstep.dirt`, `ui.focus`, `gun.rifle`) that plays
   one of a few recordings from the sound packs on your machine, never the
   same one twice running ("Sound library" below). An event with no file
-  is silent and logged once. The old synthesized sounds (modal synthesis,
-  below) are still there for a machine with no library:
-  `KHY_GENERATED_SOUNDS=1` or the Audio panel's checkbox.
+  is logged once (`No sound for 'ui.activate' (no sound library): ...`),
+  ending in what plays instead: `silent`, or `the generated one plays`.
+  The old synthesized sounds (modal synthesis, below) are still there for
+  a machine with no library: `KHY_GENERATED_SOUNDS=1` or the Audio panel's
+  checkbox. They stand in for impacts, steps and menu sounds only; a sound
+  the person asked for (the editor's Assistant ping) always gets its
+  generated chime.
 - **3D.** Constant-power stereo pan, inverse-distance fall-off, a fade
   near the maximum distance, and a gentle high cut for sounds behind you
   (the cheapest front/back cue there is).
