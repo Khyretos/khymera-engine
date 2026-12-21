@@ -35,8 +35,10 @@ ControllerCard controllerCard(const InputDevices::Device& d, int number);
 // The default picture for a family (Xelu's CC0 prompts: assets/prompts/xelu); "" when there is none.
 std::string defaultControllerIcon(const std::string& family);
 
+// Turns the list of connected controllers into cards, one at a time in the order they came.
 class ControllerNotice {
 public:
+    // When a card shows, and for how long.
     struct Options {
         bool enabled = true;      // EngineSettings controls.controllerNotice
         bool atStart = false;     // also a card for each controller already in when the game starts
@@ -44,6 +46,7 @@ public:
         float seconds = 4.0f;     // how long a card stays (it slides in and out within it)
         bool virtualToo = false;  // also SDL's virtual test pads (KHY_VIRTUAL_INPUT; for test runs and films)
     };
+    // This game's choices; read on every update().
     Options options;
     // A game's own picture per family (replaces the default; "" hides the picture for that family).
     std::map<std::string, std::string> icons;
@@ -59,6 +62,7 @@ public:
     void reset() { m_seen.clear(); m_started = false; m_queue.clear(); }
 
 private:
+    // A card in the queue, and when it came on screen (below 0: still waiting).
     struct Shown { ControllerCard card; double from = -1.0; };
     std::set<uint32_t> m_seen;
     bool m_started = false;

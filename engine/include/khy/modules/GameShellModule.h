@@ -149,6 +149,7 @@ public:
     // read after the built-in one (ids #ctl-card, #ctl-title, #ctl-name, #ctl-id, #ctl-icon; classes .ctl-<family>,
     // .ctl-gone, .ctl-shape), and its options and pictures. The player turns it off with controls.controllerNotice.
     void setControllerNoticeStyle(std::string rcss);
+    // The cards themselves: their options, their pictures and what is showing now.
     ControllerNotice& controllerNotice() { return m_ctlNotice; }
     // Called when the player starts a game from the title (the mode's id).
     std::function<void(const std::string& mode)> onPlay;
@@ -597,8 +598,9 @@ private:
     std::string m_ctlStyle;
     uint32_t m_ctlShownRef = 0;
     bool m_ctlShownConnected = true;
-    // Builds the card's document (init) and shows, fills, slides and hides it (frameStart).
+    // Builds the card's document (at init).
     void initControllerNotice(UiModule* ui);
+    // Shows, fills, slides and hides the card (each frameStart).
     void stepControllerNotice();
     // The menu box starts under the frame-rate readout (G408): the pixels it was moved down to, and the page that was for (-1: not moved).
     int m_menuPushed = -1;
