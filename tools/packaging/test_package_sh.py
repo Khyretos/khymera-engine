@@ -97,7 +97,9 @@ class PackageSh(unittest.TestCase):
     def test_pictures_of_paid_models_stay_out_of_a_public_package(self):
         # tools/packaging/private_only.txt: KD's design doc renders of Synty vehicles (in the repository, private builds only).
         images = "install/games/kreative_destruction/docs/design/images/"
-        self.assertIn("leaving out " + images + "kd-veh-", self.made.stderr)
+        # (The published repository does not hold them at all; then there is nothing to leave out.)
+        if any((HERE.parents[1] / "games/kreative_destruction/docs/design/images").glob("kd-veh-*")):
+            self.assertIn("leaving out " + images + "kd-veh-", self.made.stderr)
         main = self.files("-main")
         self.assertFalse([f for f in main if f.startswith(images + "kd-veh-") or f == images + "vehicles-page.jpg"])
         self.assertIn(images + "game-design-1.png", main)  # the rest of the design doc stays
