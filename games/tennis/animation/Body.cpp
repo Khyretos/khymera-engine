@@ -32,6 +32,17 @@ namespace fs = std::filesystem;
 
 namespace {
 
+// The arm's limits for a player's arms (199b round 2). The engine caps the collarbone's lift at 25 deg
+// (ArmLimits::shoulderLiftMax, CB 15 Dec: a hang clip pushed the shoulders into the head). A serve meets the ball
+// at full reach overhead, and the cap held its shoulder low: on Windows 149e44c85 the kick serve met the ball 18.4 cm
+// and the flat serve 27.6 cm off the face's middle (5.7 and 12.9 cm on 61bc88178, before the cap). A player's
+// collarbone lifts as far as the girdle's shrug takes it, as before. KHY_SHOULDER_LIFT_MAX=25 puts the cap back (A/B).
+khy::ArmLimits playerArmLimits() {
+    khy::ArmLimits l;
+    l.shoulderLiftMax = 0.0f; // 0: no cap
+    return l;
+}
+
 // Task 199b: the shaft's lie in the strings' plane near contact (Body::pose).
 constexpr float kLieSteps[] = { -30.0f, -10.0f, 10.0f, 30.0f }; // degrees tried each frame round last frame's lie
 constexpr float kLieMost = 90.0f;                 // degrees from the stroke's own lie, at most
@@ -681,7 +692,7 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
         }
         khy::BodyAvoid avoid;
         avoid.held = m_equip.heldShape(1);
-        khy::BodyAvoidResult got = khy::solveHumanArm(rig, pose, m_rig.humanArm(1), goal, shape, avoid, &m_avoid[1], khy::ArmLimits{}, world);
+        khy::BodyAvoidResult got = khy::solveHumanArm(rig, pose, m_rig.humanArm(1), goal, shape, avoid, &m_avoid[1], playerArmLimits(), world);
         racketM = m_equip.itemTransform(khy::EquipSlot::RightHand, world);
         if (playing && atContact > 0.0f) {
             // Closed loop (task 199): where the joints' ranges left the
@@ -696,7 +707,7 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
                 glm::mat4 onBall = racketM;
                 onBall[3] += glm::vec4(miss * atContact, 0.0f);
                 goal = m_equip.armGoal(1, racketItem, 0, onBall);
-                got = khy::solveHumanArm(rig, pose, m_rig.humanArm(1), goal, shape, avoid, &m_avoid[1], khy::ArmLimits{}, world);
+                got = khy::solveHumanArm(rig, pose, m_rig.humanArm(1), goal, shape, avoid, &m_avoid[1], playerArmLimits(), world);
                 racketM = m_equip.itemTransform(khy::EquipSlot::RightHand, world);
             }
         }
@@ -746,7 +757,7 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
                     z = glm::normalize(z - y * glm::dot(z, y));
                     const glm::mat4 h(glm::vec4(glm::cross(y, z), 0.0f), glm::vec4(y, 0.0f), glm::vec4(z, 0.0f), glm::vec4(fr.toModel(hand), 1.0f));
                     khy::ArmGoal g = m_equip.armGoal(1, racketItem, 0, h);
-                    got = khy::solveHumanArm(rig, pose, m_rig.humanArm(1), g, shape, avoid, &m_avoid[1], khy::ArmLimits{}, world);
+                    got = khy::solveHumanArm(rig, pose, m_rig.humanArm(1), g, shape, avoid, &m_avoid[1], playerArmLimits(), world);
                     racketM = m_equip.itemTransform(khy::EquipSlot::RightHand, world);
                     for (int pass = 0; pass < 4; ++pass) {
                         const glm::vec3 miss = wantSweet - glm::vec3(racketM * sweetLocal);
@@ -754,7 +765,7 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
                         glm::mat4 onBall = racketM;
                         onBall[3] += glm::vec4(miss * atContact, 0.0f);
                         g = m_equip.armGoal(1, racketItem, 0, onBall);
-                        got = khy::solveHumanArm(rig, pose, m_rig.humanArm(1), g, shape, avoid, &m_avoid[1], khy::ArmLimits{}, world);
+                        got = khy::solveHumanArm(rig, pose, m_rig.humanArm(1), g, shape, avoid, &m_avoid[1], playerArmLimits(), world);
                         racketM = m_equip.itemTransform(khy::EquipSlot::RightHand, world);
                     }
                     return score(racketM);
@@ -840,7 +851,7 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
         if (leftGrip >= 0) goal = m_equip.armGoal(0, racketItem, leftGrip, racketM);
         khy::BodyAvoid avoid;
         avoid.otherArm = leftGrip < 0; // both hands on the racket: the forearms may cross
-        const khy::BodyAvoidResult reached = khy::solveHumanArm(rig, pose, m_rig.humanArm(0), goal, shape, avoid, &m_avoid[0], khy::ArmLimits{}, world);
+        const khy::BodyAvoidResult reached = khy::solveHumanArm(rig, pose, m_rig.humanArm(0), goal, shape, avoid, &m_avoid[0], playerArmLimits(), world);
         penetration[0] = reached.penetration;
         if (swing.tossing && swing.t <= -1.0f) tossBody = glm::vec3(glm::inverse(bodyToWorld) * (m_xf * glm::vec4(reached.arm.hand, 1.0f)));
     }

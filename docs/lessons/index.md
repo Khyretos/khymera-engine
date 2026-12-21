@@ -123,7 +123,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (84)
+### animation (85)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -144,6 +144,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The mannequin's jump clips hold the arms out: they are turned down in the air](animation/a-jump-clip-holds-its-arms-out-so-they-come-down.md) | fix | G108, 241 | G108: a Player control character jumped with its arms straight out (a T-pose in the air). Measured: UAL 1's Jump_Start ends and Jump_Loop holds each hand 0.48 m out from the shoulder, level with it. The starter and Destruction players play the same clips; Chaos Buddies already lowered them in its own PlayerBody. |
 | [A jump lands on bent knees; standing tall keeps the landing's dip instead of undoing it](animation/a-jump-lands-on-bent-knees-stand-tall-keeps-the-dip.md) | fix | 241 | Kees 2026-11-30: 'the jumping is still bad'. The jump proof (KHY_PROOF_START=jumpproof tools/anim_weight/stairs_proof.sh) measured the hips at 0.97 to 1.00 of standing in the half second after a standing jump landed: stiff legs. During a held jump's wind-up the clip's crouch lifted a foot 7 cm and the motion verifier saw both feet up on the ground. |
 | [A kerb is not a flight of stairs: one riser is walked over, the hips ease down](animation/a-kerb-is-not-a-flight-of-stairs.md) | fix | 218 | On a single low step (a 5 cm kerb between grass and pavement in the destruction games) the hips dropped at once and the legs reached out into impossible poses. |
+| [A new arm limit is checked in every game that reaches high](animation/a-new-arm-limit-is-checked-in-every-game-that-reaches-high.md) | fix | 199b | Tennis serves on Windows 149e44c85 met the ball above the racket head: the kick serve 18.4 cm and the flat serve 27.6 cm off the face's middle, against 5.7 and 12.9 cm on 61bc88178. The drives were fine. |
 | [A rider leans forward to far grips, and a bike's hands go to the handlebar ends](animation/a-rider-leans-to-reach-far-grips.md) | fix | 158 | On a sports bike the rider's hands stopped short of the handlebars, even with the hand points set on the grips. |
 | [Stairs: a foot never goes up a riser in one frame, even with its sole still down](animation/a-riser-is-climbed-eased-never-in-one-frame.md) | fix | 122h | Going up the walk demo's stairs the character shook: once a step a knee turned 50-63 degrees in one frame (22 pose pops on the stairs, 10 of the route's 30). |
 | [A run onto a short rise and a sprint down go to the clip legs, not the stair gait](animation/a-short-rise-and-a-sprint-down-go-to-the-clip-legs.md) | fix | 122 | b12 on the PC (walk_demo): running onto a two-step platform the knees went down and slid for 0.8 s; sprinting down from a standing start the legs folded under near the bottom. The 27 Nov build was clean. |
