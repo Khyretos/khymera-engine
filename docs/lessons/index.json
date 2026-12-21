@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 37
+   "count": 38
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -72,7 +72,7 @@
   },
   "network": {
    "about": "online play, rollback, replays",
-   "count": 13
+   "count": 14
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 780,
+ "count": 782,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1497,6 +1497,9 @@
   "G811": [
    "network/a-limb-hit-is-claimed-on-the-skin-and-judged-at-its-tick"
   ],
+  "G813": [
+   "network/fitted-shapes-ship-with-the-game-and-are-compared-by-one-number"
+  ],
   "G820": [
    "platforms/hair-is-drawn-on-the-gl-tier-from-cpu-ribbons"
   ],
@@ -1688,6 +1691,9 @@
   ],
   "G1013": [
    "network/a-limb-hit-is-claimed-on-the-skin-and-judged-at-its-tick"
+  ],
+  "G1014": [
+   "destruction/a-breakable-taken-out-takes-no-damage"
   ],
   "G1019": [
    "destruction/a-clearly-overloaded-joint-breaks-before-the-solve-settles"
@@ -7629,6 +7635,36 @@
    ],
    "path": "destruction/a-barrel-is-what-its-site-uses.md",
    "words": 18
+  },
+  {
+   "id": "destruction/a-breakable-taken-out-takes-no-damage",
+   "title": "A breakable taken out of the world takes no damage, so an undo puts it back as it went",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-21",
+   "tasks": [
+    "G1014"
+   ],
+   "tags": [
+    "breakables",
+    "editor",
+    "undo",
+    "move-into-scene",
+    "physics"
+   ],
+   "what": "On 40992f280, KD in a running editor: Move Script Content into Scene, then Undo, left 1,030 bodies where the level had 1,015. Move takes the script's breakable out of the world while the scene's copy stands in for it. Out, it still took blasts and the breakables' own breaking (weight, settling, hanging), so the undo brought it back in pieces.",
+   "why": "G1014, a regression found by BUILD's G984 round 3 run (lines file G984-r3-40992f280-lines.txt).",
+   "how": "RigidBreakables gets setParked/parked. A parked object is skipped wherever a follower is: hits, blasts, the weight solver, settling, hanging, landing crush, pulverize. Strike and shatter leave it alone too. ScriptBreakables::setEdits parks a breakable when it takes it out of the world, and unparks it when it puts it back.",
+   "purpose": "An undo of Move into Scene, or of a delete, gives back the level as it was, body for body.",
+   "source": "EDITOR, G1014 on 40992f280",
+   "proof": [
+    "engine/src/RigidBreakables.cpp",
+    "engine/src/ScriptBreakables.cpp",
+    "tests/test_breakable_buckets.cpp"
+   ],
+   "path": "destruction/a-breakable-taken-out-takes-no-damage.md",
+   "words": 156
   },
   {
    "id": "destruction/a-clearly-overloaded-joint-breaks-before-the-solve-settles",
@@ -18432,6 +18468,33 @@
    "proof": [],
    "path": "network/a-test-tone-is-paced-like-a-microphone.md",
    "words": 65
+  },
+  {
+   "id": "network/fitted-shapes-ship-with-the-game-and-are-compared-by-one-number",
+   "title": "Fitted shapes ship with the game and host and joiner compare one number for them",
+   "area": "network",
+   "kind": "technique",
+   "status": "queued",
+   "date": "2026-12-21",
+   "tasks": [
+    "G813"
+   ],
+   "tags": [
+    "kontact",
+    "shapes",
+    "shape fit",
+    "join",
+    "packaging",
+    "determinism",
+    "protocol"
+   ],
+   "what": "Shapes fitted at start (shapes.fit) can come out a hair apart on two machines, so online a crate rests or a wheel meets a kerb a little differently on each screen, and nothing said so.",
+   "why": "Comparing bytes of float shapes fails on harmless noise; comparing nothing hides a real mismatch (an older build, shapes cooked apart). A number over the shapes counted in 0.1 mm and 1/10000 turns, by key, is the same for the same shapes and changes when a part moves 1 mm.",
+   "how": "tools/packaging/ship_shapes.py copies the packing PC's fits into <game>/shapes/shape-fits.bin; the engine reads it before the first fit (FitCache::readShipped) so no machine fits them; shapefit::shapesNumber (FNV-1a, by key, q and -q the same) goes in HelloMsg/WelcomeMsg::shapes (protocol 14). Different numbers are logged on both sides (NetClient::shapesDiffer, NetServer::shapesDiffered); KHY_NET_SAME_SHAPES=1 turns the joiner away.",
+   "purpose": "Any online game whose collision comes from shapes made on the player's machine: ship them, and compare a counted number at join the way breakables compare their seed.",
+   "source": "HARD tasks thread, G813, 2026-12-21",
+   "path": "network/fitted-shapes-ship-with-the-game-and-are-compared-by-one-number.md",
+   "words": 63
   },
   {
    "id": "network/friends-body-is-your-player-driven-by-the-wire",

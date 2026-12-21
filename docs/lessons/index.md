@@ -274,12 +274,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (37)
+### destruction (38)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Destruction should feel detailed, not be detailed](destruction/feels-detailed-not-is-detailed.md) | direction | rule, 144 | Use cheap tricks such as particle effects where they give the same feeling, instead of thousands of real pieces. Give destruction one parameter that trades performance against look. |
 | [A road barrel is plastic and a site drum is steel, not wood](destruction/a-barrel-is-what-its-site-uses.md) | fix | 224 | Synty Construction's orange traffic barrel, blue water barrel and grey drum were all taken for wood. |
+| [A breakable taken out of the world takes no damage, so an undo puts it back as it went](destruction/a-breakable-taken-out-takes-no-damage.md) | fix | G1014 | On 40992f280, KD in a running editor: Move Script Content into Scene, then Undo, left 1,030 bodies where the level had 1,015. Move takes the script's breakable out of the world while the scene's copy stands in for it. Out, it still took blasts and the breakables' own breaking (weight, settling, hanging), so the undo brought it back in pieces. |
 | [A clearly overloaded joint breaks before the weight solve settles](destruction/a-clearly-overloaded-joint-breaks-before-the-solve-settles.md) | fix | G1019 | KD house with its front columns blown stayed up: joints broke under weight only after the weight solve converged, and a house that is coming down is nearly a mechanism, so the solve took ~0.5 s per break. The worst joint read 30-50x its limit from the first iterations of each solve. |
 | [A low-poly panel needs more corners where it dents, cut alike on both sides of every seam](destruction/a-low-poly-panel-needs-more-corners-where-it-dents.md) | fix | 200, G438 | Kees 2026-11-15 (racing): crashes do not dent like metal and the wheels do not flex like tyres. The engine already pressed G438's dents into the drawn body, but a Synty door is four corners: moving the vertices near a hit showed nothing. |
 | [An added nail or screw sits on the face the two parts share](destruction/a-point-joint-sits-on-the-shared-face.md) | fix | G822 | Windows G377 run on 9f0c6592f: a joint added in the editor sat on the wall face nearest the camera (screw at z -4.85), though the board it ties (part 7) is on the far face at z -5.2. |
@@ -878,7 +879,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [For a translator library, test the translation](libraries/test-the-translation.md) | method | 102 | SPIRV-Cross took 21 months and 7000 changed lines. |
 | [Write the tests on the old version before updating a library](libraries/write-tests-on-the-old-version-first.md) | method | 102 | Box2D listed about fifteen changes that compile but behave differently. |
 
-### network (13)
+### network (14)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -891,6 +892,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [The hot potato never stays with a player who is already out](network/hot-potato-no-dead-holder.md) | fix | 218, 218j | Online, a player who had just gone out could still be given the bomb. |
 | [Co-op bodies are solid to each other, and a joiner steps aside before anyone sees it](network/nobody-stands-in-anybody.md) | fix | 181b | In the 181 PC run the host's and the friend's bodies overlapped for a moment where the joiner came in. Jolt's virtual characters don't collide with each other unless asked, so two players could also walk straight through each other. |
 | [A limb hit is claimed on the skin and judged by the host at the tick it was drawn](network/a-limb-hit-is-claimed-on-the-skin-and-judged-at-its-tick.md) | technique | G811, G1013 | Kontact limbs (bone pieces, the real skin per bone) had to work online: the client sees its blow land on a pose a little in the past, so the host cannot test it on the pose it has now. |
+| [Fitted shapes ship with the game and host and joiner compare one number for them](network/fitted-shapes-ship-with-the-game-and-are-compared-by-one-number.md) | technique | G813 | Shapes fitted at start (shapes.fit) can come out a hair apart on two machines, so online a crate rests or a wheel meets a kerb a little differently on each screen, and nothing said so. |
 | [A friend online is your own player, driven by the network](network/friends-body-is-your-player-driven-by-the-wire.md) | technique | 181 | The dungeon demo had local split-screen co-op (179) but no online play; a friend on another PC could not join, and nothing said whose lamps, door, crates or sword hits were real. |
 | [Replays of online games: record the wire, not the world](network/replays-tape-the-wire.md) | technique | F54 | Online replays record the network messages, not the world state. |
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
