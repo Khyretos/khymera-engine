@@ -964,6 +964,10 @@ void GameShellModule::init(Application& app) {
         m_search = dev::env("KHY_MENU_SEARCH");
         m_openAt = 1.5f;
         m_openPage = Page::Controls;
+    } else if (envIs("controls")) {
+        // KHY_MAIN_MENU=controls: the controls page (screenshots); KHY_MENU_PICK_KEY=<scancode> clicks that key on its picture.
+        m_openAt = 1.5f;
+        m_openPage = Page::Controls;
     } else if (envIs("touch")) {
         // KHY_MAIN_MENU=touch: the touch layout editor (screenshots).
         m_openAt = 1.5f;
@@ -2678,6 +2682,10 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
                 buildPage();
                 startHudEdit();
                 m_openHudEdit = false;
+            }
+            if (const char* k = dev::env("KHY_MENU_PICK_KEY"); k && *k && m_page == Page::Controls) {
+                buildPage();
+                pickKeyboardInput(1, static_cast<int>(khy::toDouble(k, 0.0)));
             }
         }
     }
