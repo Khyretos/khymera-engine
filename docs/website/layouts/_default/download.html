@@ -5,7 +5,9 @@
   <div class="wrap">
     <h1 class="reveal"><span class="gradient-text">Download</span></h1>
     <div class="section-lead reveal">
-      {{ if $d.version }}<p>Version {{ $d.version }}{{ with $d.date }} · {{ . }}{{ end }}</p>{{ else }}{{ with $d.upcoming }}<p>Coming soon: <strong>{{ .version }}</strong>. {{ .text }}</p>
+      {{ if $d.version }}<p>Version {{ $d.version }}{{ with $d.date }} · {{ . }}{{ end }}</p>{{ with $d.about }}<p>{{ .text }}</p>
+      <ul class="points">{{ range .points }}<li>{{ . }}</li>{{ end }}</ul>
+      {{ with .areas }}<p><a href="{{ . | relURL }}">What is in it, area by area</a></p>{{ end }}{{ end }}{{ else }}{{ with $d.upcoming }}<p>Coming soon: <strong>{{ .version }}</strong>. {{ .text }}</p>
       <ul class="points">{{ range .points }}<li>{{ . }}</li>{{ end }}</ul>
       {{ with .areas }}<p><a href="{{ . | relURL }}">What is in it, area by area</a></p>{{ end }}{{ else }}<p>The first Khymera Engine downloads are coming soon. Today you can play the demos in your browser.</p>{{ end }}
       {{ with $d.older }}<p class="muted">On GitHub there is <a href="{{ site.Params.releases }}/tag/{{ .version }}">{{ .version }}</a> ({{ .date }}): {{ .note }}.</p>{{ end }}{{ end }}
@@ -22,7 +24,8 @@
         <h2><i class="{{ .icon }}"></i> {{ .name }}</h2>
         <p class="version">{{ if .url }}Version {{ $d.version }} · {{ $d.date }}{{ else if .playNote }}{{ .playNote }}{{ else }}No download yet{{ end }}</p>
         {{ if .url }}
-        <a class="btn btn-primary" href="{{ .url }}"><i class="ti ti-download"></i> Download for {{ .name }}</a>
+        <a class="btn btn-primary" href="{{ .url }}"><i class="ti ti-download"></i> Download for {{ .name }}{{ with .size }} ({{ . }}){{ end }}</a>
+        {{ with .more }}<ul class="points">{{ range . }}<li><a href="{{ .url }}">{{ .name }}</a>{{ with .size }} ({{ . }}){{ end }}: {{ .text }}</li>{{ end }}</ul>{{ end }}
         {{ else if .play }}
         <a class="btn btn-primary" href="{{ .play | relURL }}"><i class="ti ti-player-play"></i> {{ .playLabel }}</a>
         {{ else }}

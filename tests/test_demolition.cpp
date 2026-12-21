@@ -162,6 +162,7 @@ TEST(Demolition, ASlabUnderChainedExplosionsStaysWithinItsCaps) {
     const uint32_t id0 = breakables.makeStructure(std::move(fr), glm::vec3(0.0f, 0.0f, 0.0f), o, std::move(colours), "slab");
     ASSERT_NE(id0, 0u);
     khy::RigidBreakables& rb = breakables.rigid();
+    rb.debrisKeepSize = 0.0f; // the cap itself: with G1029's rule pieces 1 m long stay over it (this slab is 1.2 m thick; test_debris_trim.cpp)
     uint32_t rng = 11;
     auto next = [&rng](float lo, float hi) {
         rng = rng * 1664525u + 1013904223u;

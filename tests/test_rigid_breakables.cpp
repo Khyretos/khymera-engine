@@ -1715,7 +1715,11 @@ TEST(ScriptBreakables, AfterABlastTheWeightSolvesShareOneBudgetAStep) {
     run(0, worstFree, idleFree, slowFree);
     std::printf("[ blast weight ] budget %zu: slowest update %.2f ms, solves done after %d steps; no budget: %.2f ms, %d steps\n", kBudget,
                 slow, idle, slowFree, idleFree);
-    EXPECT_LE(worst, kBudget + 4 * most) << "one budget a step (at least one iteration for each object waiting)";
+    // G1019: for 1.5 s after a break a step may do stressBurst times the budget, no more.
+    khy::RigidWorld defaults(single());
+    const float burst = khy::ScriptBreakables(defaults).rigid().stressBurst;
+    EXPECT_LE(burst, 2.0f) << "the burst stays small by default";
+    EXPECT_LE(worst, size_t(float(kBudget) * burst) + 4 * most) << "one budget a step (at least one iteration for each object waiting)";
     EXPECT_GT(worstFree, worst) << "without it the solves take more a step";
     EXPECT_GT(idle, 0) << "the blast set the solvers going";
     EXPECT_LT(idle, 600) << "and they finish";
