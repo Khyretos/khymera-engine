@@ -2,8 +2,21 @@
 # Packages a built bin/ folder into a downloadable archive (docs/RELEASES.md).
 #
 #   tools/packaging/package.sh --bin build/bin --platform linux|windows|macos \
-#       --version v0.1.0-alpha --out dist [--deps build/_deps] [--strip <strip tool>] [--cooked DIR] \
-#       [--arch x86_64|arm64] [--moltenvk /path/to/libMoltenVK.dylib] [--editor-only] [--no-python]
+#       --version v0.1.0-alpha --out dist [--deps build/_deps] [--strip <strip tool> | --no-strip] [--cooked DIR] \
+#       [--arch x86_64|arm64] [--moltenvk /path/to/libMoltenVK.dylib] [--editor-only | --split] [--no-python]
+#
+# Stripping (G1025): Linux and Windows programs are stripped unless --no-strip says otherwise (the Windows 0.1.0 dry
+# run, N31 on 40992f280, was packed without --strip: 52 programs of ~150 MB, ~52 MB of each debug info, 8.46 GB in
+# all). --strip names the tool; without it the platform's own is looked for (x86_64-w64-mingw32-strip or strip). The
+# debug info is not thrown away: when objcopy is there, each program's goes to <program>.debug in
+# <out>/khymera-engine-<version>-<platform>-<arch>-symbols.{zip|tar.gz}, laid out like the package, and the program
+# keeps a link to it (.gnu_debuglink): unpack it over the package and gdb finds the names and lines again.
+# macOS packages are stripped only when --strip is given.
+#
+# --split (G1025): two downloads instead of one. The main one holds the editor, the games (the starter game and the
+# example games), the helper tools a game maker uses, runtime/, Python and the installer's payload; ...-extras holds
+# the feature demos, the benchmark and the engine developers' own tools, with their data, laid out in the same folder:
+# unpack it into the main download's folder.
 #
 # Python: every Linux and Windows download carries its own Python (tools/packaging/python_runtime.py: pinned by SHA-256,
 # from the build cache, fetched into it the first time), so export, the AI assistant and ./khy need nothing installed
@@ -42,7 +55,7 @@ die() {
 	exit 1
 }
 
-private="" bin="" platform="" version="" out="" deps="" strip_tool="" cooked="" arch="x86_64" moltenvk="" editor_only="" python=1
+private="" bin="" platform="" version="" out="" deps="" strip_tool="" no_strip="" cooked="" arch="x86_64" moltenvk="" editor_only="" split="" python=1
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--bin)
@@ -68,6 +81,14 @@ while [ $# -gt 0 ]; do
 	--strip)
 		strip_tool="$2"
 		shift 2
+		;;
+	--no-strip)
+		no_strip=1
+		shift
+		;;
+	--split)
+		split=1
+		shift
 		;;
 	--cooked)
 		cooked="$2"
@@ -113,15 +134,35 @@ case "$arch" in x86_64 | arm64) ;; *) die "arch must be x86_64 or arm64, got '$a
 
 [ "$platform" != macos ] || python="" # the macOS app carries no Python
 [ -z "$editor_only" ] || [ "$platform" != macos ] || die "--editor-only is for Linux and Windows (the macOS app opens khy_demo)"
+[ -z "$split" ] || [ -z "$editor_only" ] || die "--split and --editor-only are two ways to cut the download: pick one"
+[ -z "$split" ] || [ "$platform" != macos ] || die "--split is for Linux and Windows (the macOS download is one app)"
+[ -z "$no_strip" ] || [ -z "$strip_tool" ] || die "--strip and --no-strip say opposite things: pick one"
+# The strip tool (G1025): the platform's own when --strip names none. A Windows package is made on Linux (the MinGW
+# cross build) or in MSYS2, where plain strip is MinGW's.
+if [ -z "$strip_tool" ] && [ -z "$no_strip" ] && [ "$platform" != macos ]; then
+	candidates=(strip)
+	[ "$platform" != windows ] || candidates=(x86_64-w64-mingw32-strip strip)
+	for t in "${candidates[@]}"; do
+		if command -v "$t" >/dev/null; then
+			strip_tool="$t"
+			break
+		fi
+	done
+	[ -n "$strip_tool" ] || die "no strip tool found (${candidates[*]}): install binutils, or pass --no-strip for a local test package"
+fi
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 name="khymera-engine-$version-$platform-$arch"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 stage="$out/$name"
-rm -rf "$stage"
+# The debug info (stripping) and the extras (--split) are staged beside the package, each in a folder named like it,
+# so their archives unpack into the same folder as the main one.
+symbols_stage="$out/.symbols-$name"
+extras_stage="$out/.extras-$name"
+rm -rf "$stage" "$symbols_stage" "$extras_stage"
 mkdir -p "$stage"
 # A failed run leaves no half-built folder behind.
-trap 'rm -rf "$stage"' EXIT
+trap 'rm -rf "$stage" "$symbols_stage" "$extras_stage"' EXIT
 
 # --- Copy bin/, minus what only a developer's build tree needs. ----------
 # Unit tests (tests/), run logs, local saves, benchmark results (they name the
@@ -140,9 +181,37 @@ trap 'rm -rf "$stage"' EXIT
 	cp -P -p "$bin/$f" "$stage/$f"
 done
 
+# A program in games/ or demos/ that no target of this build makes (bin/.programs-made, G655) is a copy made by hand
+# or left by an old configure: N31 shipped games/starter_game179.exe, 138 MB that nothing starts (G1025).
+if [ -f "$bin/.programs-made" ]; then
+	for p in "$stage"/games/* "$stage"/demos/*; do
+		[ -f "$p" ] || continue
+		base="$(basename "$p")"
+		case "$base" in *.dll | *.so | *.so.* | *.dylib | *.json | *.yaml | *.txt) continue ;; esac
+		[ -z "$exe" ] || [ "${base%"$exe"}" != "$base" ] || continue # Windows: only .exe files are programs
+		[ -n "$exe" ] || [ -x "$p" ] || continue
+		kind="$(basename "$(dirname "$p")")"
+		if ! grep -qx "$kind/${base%"$exe"}" "$bin/.programs-made"; then
+			echo "package.sh: leaving out $kind/$base: no target of this build makes it (bin/.programs-made)" >&2
+			rm -f "$p"
+		fi
+	done
+fi
+rm -f "$stage/.programs-made" # the build's own list, not something a player needs
+
 # A build's runtime/ fills up while its programs run here (screenshots, saves, settings): only what the allow-list
 # names goes on (tools/packaging/runtime_layout.py).
 python3 "$repo/tools/packaging/runtime_layout.py" trim "$stage" || die "could not trim $stage/runtime"
+
+# The helper programs a game maker uses (the editor, ./khy and the agent tools call them): they stay in the editor's
+# download and in --split's main one. The engine developers' own test, benchmark and hosting tools (the dedicated
+# server among them) are in the full download (--split: the extras).
+maker_tool() {
+	case "$1" in
+	khy_assets | khy_bakedata | khy_check | khy_dep | khy_gen | khy_imgdiff | khy_impostor | khy_kit | khy_model_info | khy_registry | khy_seal | khy_texcook) return 0 ;;
+	*) return 1 ;;
+	esac
+}
 
 # --- Editor only: the example games and demos are downloads of their own. --
 # Kept: games/starter_game (every starter kit's program) and the data of the
@@ -158,15 +227,11 @@ if [ -n "$editor_only" ]; then
 		left+=("$base")
 	done
 	rm -rf "$stage/demos" "$stage/benchmark"
-	# Helper programs: the ones the editor, ./khy and a game maker use stay. The engine developers' own test,
-	# benchmark and hosting tools (the dedicated server among them) are in the full download.
+	# Helper programs: only the game maker's (maker_tool).
 	for p in "$stage"/tools/khy_*"$exe"; do
 		[ -f "$p" ] || continue
 		base="$(basename "$p")"
-		case "${base%"$exe"}" in
-		khy_assets | khy_bakedata | khy_check | khy_dep | khy_gen | khy_imgdiff | khy_impostor | khy_kit | khy_model_info | khy_registry | khy_seal | khy_texcook) ;;
-		*) rm -f "$p" ;;
-		esac
+		maker_tool "${base%"$exe"}" || rm -f "$p"
 	done
 	for base in ${left[@]+"${left[@]}"}; do
 		[ "$base" = khy_demo ] || rm -rf "$stage/runtime/games/$base" "$stage/runtime/marketplace/$base"
@@ -229,13 +294,36 @@ fi
 rm -rf "$stage/benchmark/results" # a local run's results never ship
 rm -f "$stage/tools/khy_cook$exe" # the art cooker is a tool for whoever bakes, not for players
 
-# --- Strip symbols (optional). -----------------------------------------
+# --- Strip symbols (the default on Linux and Windows, G1025), keeping the debug info apart. ---
+symbols_made=""
 if [ -n "$strip_tool" ]; then
 	command -v "$strip_tool" >/dev/null || die "strip tool '$strip_tool' not found"
+	# objcopy from the same binutils as the strip tool (x86_64-w64-mingw32-strip -> x86_64-w64-mingw32-objcopy).
+	objcopy_tool="${strip_tool%strip}objcopy"
+	if [ "$platform" = macos ] || ! command -v "$objcopy_tool" >/dev/null; then
+		[ "$platform" = macos ] || echo "package.sh: $objcopy_tool not found: the programs are stripped without a symbols download" >&2
+		objcopy_tool=""
+	fi
 	folders=("$stage"/editor "$stage"/games "$stage"/tools)
 	[ -n "$editor_only" ] || folders+=("$stage"/demos "$stage"/benchmark)
 	while IFS= read -r -d '' f; do
+		rel="${f#"$stage"/}"
+		debug=""
+		if [ -n "$objcopy_tool" ]; then
+			debug="$symbols_stage/$name/$rel.debug"
+			mkdir -p "$(dirname "$debug")"
+			"$objcopy_tool" --only-keep-debug "$f" "$debug" || die "'$objcopy_tool --only-keep-debug' failed on $f"
+		fi
+		before="$(wc -c <"$f")"
 		"$strip_tool" --strip-unneeded "$f" || die "'$strip_tool' failed on $f"
+		[ -n "$debug" ] || continue
+		# A file that had (almost) no debug info to lose gets no symbols file and no link.
+		if [ $((before - $(wc -c <"$f"))) -lt 1048576 ]; then
+			rm -f "$debug"
+			continue
+		fi
+		"$objcopy_tool" "--add-gnu-debuglink=$debug" "$f" || die "'$objcopy_tool --add-gnu-debuglink' failed on $f"
+		symbols_made=1
 	done < <(find "${folders[@]}" -maxdepth 1 -type f \( -name "*$exe" -o -name '*.dll' \) $([ -z "$exe" ] && echo "-perm -u+x") -print0)
 fi
 
@@ -305,6 +393,45 @@ if [ -n "$editor_only" ]; then
 		die "the editor download is not complete (the lines above say what is missing)"
 fi
 
+# --- Split (G1025): the demos, the benchmark and the developers' tools as a download of their own. ---
+# They move, with their data (runtime/games/<demo>, runtime/marketplace/<demo>) and the demos' projects in the
+# installer's payload (install/demos), to the extras folder, laid out as here. The DLLs stay: tools/ and the main
+# download's other folders keep theirs, and demos/ and benchmark/ take their own along.
+extras_programs=()
+if [ -n "$split" ]; then
+	extras="$extras_stage/$name"
+	mkdir -p "$extras"
+	move_out() { # $1: a path inside the package
+		[ -e "$stage/$1" ] || return 0
+		mkdir -p "$(dirname "$extras/$1")"
+		mv "$stage/$1" "$extras/$1"
+	}
+	for p in "$stage"/demos/*"$exe" "$stage"/benchmark/*"$exe"; do
+		[ -f "$p" ] || continue
+		base="$(basename "$p")"
+		base="${base%"$exe"}"
+		case "$base" in *.*) continue ;; esac # libraries beside the programs
+		[ -n "$exe" ] || [ -x "$p" ] || continue
+		extras_programs+=("$(basename "$(dirname "$p")")/$base")
+		move_out "runtime/games/$base"
+		move_out "runtime/marketplace/$base"
+	done
+	move_out demos
+	move_out benchmark
+	move_out install/demos
+	for p in "$stage"/tools/khy_*"$exe"; do
+		[ -f "$p" ] || continue
+		base="$(basename "$p")"
+		maker_tool "${base%"$exe"}" && continue
+		extras_programs+=("tools/${base%"$exe"}")
+		move_out "tools/$base"
+		move_out "runtime/games/${base%"$exe"}" # khy_physics_bench's scenes ...
+	done
+	[ ${#extras_programs[@]} -gt 0 ] || die "--split: the build has no demos, benchmark or developer tools to put in the extras"
+	# The licences go with it too: it is a download of its own.
+	cp "$stage/LICENSE.txt" "$stage/TRADEMARKS.md" "$stage/THIRD_PARTY_LICENSES.txt" "$extras/"
+fi
+
 # --- README. -------------------------------------------------------------
 {
 	echo "Khymera Engine $version ($platform, $arch): fuse your ideas"
@@ -316,18 +443,29 @@ fi
 	if [ -n "$editor_only" ]; then
 		echo "  games/      starter_game$exe, which runs the games you make from the starter kits"
 		echo "              (the example games and demos are separate downloads)"
+	elif [ -n "$split" ]; then
+		echo "  games/      the games (khy_demo$exe is the main one, the walkable showcase), and"
+		echo "              starter_game$exe, which runs the games you make from the starter kits"
+		echo "  The feature demos, the benchmark and the engine developers' tools are a download of"
+		echo "  their own: $name-extras ($([ "$platform" = windows ] && echo .zip || echo .tar.gz)). Unpack it into this folder."
 	else
 		echo "  games/      the games (khy_demo$exe is the main one, the walkable showcase)"
 		echo "  demos/      one demo per engine feature"
 		echo "  benchmark/  plays every demo by itself and writes a report (below)"
 	fi
-	echo "  tools/      helper programs (the server, asset checks)"
+	if [ -n "$split" ]; then
+		echo "  tools/      the helper programs a game maker uses (asset checks, kits, ...)"
+	else
+		echo "  tools/      helper programs (the server, asset checks)"
+	fi
 	echo "  runtime/    the files every program shares; leave it next to the others"
 	[ -z "$python" ] || echo "  python/     the Python that export and the AI assistant run on (nothing to install)"
 	echo
 	if [ -z "$editor_only" ]; then
 		echo "Demos:"
-		for d in "${demos[@]}"; do echo "  $d$exe"; done
+		for d in "${demos[@]}"; do
+			if [ -f "$stage/$d$exe" ]; then echo "  $d$exe"; else echo "  $d$exe (extras)"; fi
+		done
 		echo
 	fi
 	if [ -n "$editor_only" ]; then
@@ -379,6 +517,7 @@ fi
 	echo
 	if [ -z "$editor_only" ]; then
 		echo "BENCHMARK: how well does it run on this computer?"
+		[ -z "$split" ] || echo "  (benchmark/ comes with the extras download: unpack it into this folder first.)"
 		echo "  1. Close other programs (and plug a laptop in)."
 		if [ "$platform" = windows ]; then
 			echo "  2. Open the benchmark folder and double-click khy_benchmark.exe."
@@ -402,12 +541,51 @@ fi
 [ "$platform" = windows ] && sed -i 's/$/\r/' "$stage/README.txt" "$stage/LICENSE.txt" "$stage/THIRD_PARTY_LICENSES.txt"
 [ "$platform" = windows ] && [ -f "$stage/SOUND_CREDITS.txt" ] && sed -i 's/$/\r/' "$stage/SOUND_CREDITS.txt"
 
+# The extras' own README (--split), beside the main one's README.txt when unpacked into its folder.
+if [ -n "$split" ]; then
+	{
+		echo "Khymera Engine $version ($platform, $arch): the extras"
+		echo "Unpack this into the folder of the main download ($name): it adds"
+		echo "  demos/      one demo per engine feature"
+		echo "  benchmark/  plays every demo by itself and writes a report (README.txt says how)"
+		echo "  tools/      the engine developers' own tools (the dedicated server, benchmarks, test programs)"
+		echo
+		echo "Programs in it:"
+		for d in "${extras_programs[@]}"; do echo "  $d$exe"; done
+		echo
+		echo "Licence: MIT (LICENSE.txt). Bundled libraries: THIRD_PARTY_LICENSES.txt."
+	} >"$extras/README-extras.txt"
+	[ "$platform" != windows ] || sed -i 's/$/\r/' "$extras/README-extras.txt"
+fi
+
 # --- Archive + checksum. ------------------------------------------------
+# pack DIR ARCHIVE: DIR/$name as one archive in $out, with its .sha256 beside it.
+pack() {
+	if [ "$platform" = windows ]; then
+		rm -f "$out/$2"
+		(cd "$1" && zip -qr9 "$out/$2" "$name")
+	else
+		tar -czf "$out/$2" -C "$1" "$name"
+	fi
+	# macOS has shasum, not GNU sha256sum; both print the same line.
+	(cd "$out" && if command -v sha256sum >/dev/null; then sha256sum "$2"; else shasum -a 256 "$2"; fi >"$2.sha256")
+}
+ext=tar.gz
+[ "$platform" != windows ] || ext=zip
+[ "$platform" != windows ] || command -v zip >/dev/null || die "zip is not installed"
+if [ -n "$split" ]; then
+	pack "$extras_stage" "$name-extras.$ext"
+	echo "packaged $out/$name-extras.$ext ($(du -h "$out/$name-extras.$ext" | cut -f1)): ${extras_programs[*]}"
+fi
+if [ -n "$symbols_made" ]; then
+	pack "$symbols_stage" "$name-symbols.$ext"
+	echo "packaged $out/$name-symbols.$ext ($(du -h "$out/$name-symbols.$ext" | cut -f1)): the programs' debug info"
+fi
+rm -rf "$symbols_stage" "$extras_stage"
 cd "$out"
 if [ "$platform" = windows ]; then
 	archive="$name.zip"
 	rm -f "$archive"
-	command -v zip >/dev/null || die "zip is not installed"
 	zip -qr9 "$archive" "$name"
 	# The setup .exe (tools/packaging/windows_setup.nsi): one file to double-click.
 	if command -v makensis >/dev/null; then

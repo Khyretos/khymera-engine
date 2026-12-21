@@ -123,6 +123,39 @@ editor, `games/starter_game` (it runs every game made from the starter kits),
 helper tools a game maker uses, and the starter template. Each game and demo
 is a download of its own: `tools/packaging/export_game.py --game all`.
 
+### Size: stripped programs, a symbols download, and --split (G1025)
+
+The Windows 0.1.0 dry run (N31, on 40992f280) was 3.1 GB zipped and 8.46 GB unpacked in 9,453 files: 7.78 GB of
+it were 52 programs of about 150 MB each. Each links the whole engine on its own (~63 MB of code) and still held
+~52 MB of debug info, because `package.sh` ran without `--strip`. Now:
+
+- **Programs are stripped by default** (Linux and Windows). `--strip <tool>` still names the tool; without it
+  `package.sh` takes the platform's own (`x86_64-w64-mingw32-strip`, else `strip`). `--no-strip` keeps the debug
+  info, for a local test package. macOS packages are stripped only with `--strip`.
+- **The debug info is kept apart**: with objcopy from the same binutils, each program's goes to
+  `<program>.debug` in `khymera-engine-<version>-<platform>-<arch>-symbols.zip` (`.tar.gz` on Linux), laid out
+  like the package, and the program keeps a link to it (`.gnu_debuglink`). Unpack it over the package and gdb
+  shows names and lines in a crash report again. Never part of the public download page.
+- **A program no target makes** (not in `bin/.programs-made`, G655) is left out of games/ and demos/: N31 carried
+  `games/starter_game179.exe`, a 138 MB copy that nothing starts.
+- **`--split`** makes two downloads: the main one (the editor, the games with `starter_game`, the helper tools a
+  game maker uses, `runtime/`, Python and the installer's payload) and `...-extras` (the feature demos, the
+  benchmark and the engine developers' own tools such as the dedicated server, with their data and the demos'
+  projects). The extras unpack into the main download's folder. `--editor-only` is the smaller cut: it leaves the
+  example games out as well.
+
+Worked out from N31's file list (unpacked; the zips are smaller): stripping saves ~2.5 GB; with `--split` the main
+download is ~2.6 GB and the extras ~2.6 GB; `--editor-only` is ~0.8 GB. What stays big is the 23 game programs in
+the main download, each ~90 MB of which ~63 MB is the same engine code.
+
+**One shared engine library** (weighed, not done): `khy_engine` as one DLL (`.so` on Linux) would take ~60 MB off
+every program, ~1.4 GB of the main download. On Windows it needs an export list (a DLL exports at most 65,535
+names; the engine's own `khy::` names are about 9,000, so the hot-reload list in `tools/hot/host_exports.py` is a
+start, plus Lua, ImGui and whatever else the games call), the GCC runtime as DLLs instead of static (two static
+copies on either side of a DLL break exceptions and streams thrown across), and a check that every inline
+`static` the games and the engine share (registries, singletons) ends up as one copy. That is a build change to
+prove on every game, after 0.1.0.
+
 ## One game (export)
 
 `tools/packaging/export_game.py` packs a single game for a player, where
