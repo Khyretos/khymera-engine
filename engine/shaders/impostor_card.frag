@@ -60,8 +60,16 @@ void readFrame(ivec2 f, float frames, float radius, bool depth, float weight, in
     vec2 local = vec2(dot(p, r), dot(p, u)) / radius;
     if (abs(local.x) > 1.0 || abs(local.y) > 1.0) return;
     vec4 nd = texture(normalTexture, frameUv(f, local, frames));
-    if (depth && nd.a > 0.5 / 255.0) {
-        float surface = ((nd.a * 255.0 - 1.0) / 254.0 * 2.0 - 1.0) * radius;
+    // G894 r2 (phone orbit 23ff9c932: a stair-stepped outline floating round the crown, loose bits at the trunk): the
+    // filtered normal.a mixed the edge's "not covered" 0 (and, far off, the mips' averages) into the depth, which read
+    // as a false far surface and moved the point a long way. The depth is taken from the four base-level texels the
+    // filter would use, only the covered ones; with none covered the point is not moved.
+    vec4 gathered = depth ? textureGather(normalTexture, frameUv(f, local, frames), 3) : vec4(0.0);
+    vec4 covered = step(vec4(0.5 / 255.0), gathered);
+    float coveredCount = dot(covered, vec4(1.0));
+    if (depth && coveredCount > 0.0) {
+        float code = dot(gathered, covered) / coveredCount;
+        float surface = ((code * 255.0 - 1.0) / 254.0 * 2.0 - 1.0) * radius;
         float along = max(dot(fragTowards, d), 0.25); // the frames blended are near the view: never edge-on
         p += fragTowards * ((surface - dot(p, d)) / along);
         local = vec2(dot(p, r), dot(p, u)) / radius;
