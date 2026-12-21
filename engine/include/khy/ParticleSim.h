@@ -33,7 +33,7 @@ public:
     // portal), facing the camera or lying flat.
     enum class Kind : uint8_t { Smoke, Spark, Glow, Flake, Ring };
     static constexpr int kKindCount = 5;
-    enum class Shape : uint8_t { Square, Disc, Shard }; // a flake's outline
+    enum class Shape : uint8_t { Square, Disc, Shard, Star }; // a flake's outline (Star: five points, G887 r3)
 
     // One particle: its kind, position, velocity and life.
     struct Particle {

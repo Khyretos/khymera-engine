@@ -284,11 +284,11 @@ cartoon_poof:
 stunned:
   description: "Stars circling over a dazed head (start() it at the head)"
   layers:
-    - { kind: glow, rate: 6, speed: [0, 0], box: [0.25, 0.02, 0.25], colors: [[6, 5, 1.2], [5, 5, 5]], radius: [0.05, 0.07],
-        life: [1.2, 1.2], drag: 0, rise: 0, vortex: 2.2, attract: 0.4, trail: 0.15, trailWidth: 0.6 }
-    # G887 r2 (phone: a small yellow smear, no stars): twinkling star rays round the ring
-    - { kind: spark, rate: 30, speed: [0.5, 0.8], spread: 180, box: [0.25, 0.02, 0.25], colors: [[7, 6, 1.5]], radius: [0.007, 0.011],
-        life: [0.12, 0.2], drag: 3, rise: 0, stretch: 0.12 }
+    - { kind: glow, rate: 6, speed: [0, 0], box: [0.25, 0.02, 0.25], colors: [[2.5, 2.1, 0.6]], radius: [0.02, 0.03],
+        life: [1.2, 1.2], drag: 0, rise: 0, vortex: 2.2, attract: 0.4, trail: 0.1, trailWidth: 0.3 }
+    # G887 r3 (Windows 40992f280: a flat white-yellow puff, no star): five-pointed yellow stars circling the ring
+    - { kind: flake, rate: 4, speed: [0, 0], box: [0.25, 0.02, 0.25], colors: [[1, 0.85, 0.15], [1, 0.95, 0.4]], radius: [0.09, 0.12],
+        life: [1.2, 1.2], drag: 0, rise: 0, vortex: 2.2, attract: 0.4, spin: [-2, 2], flip: [0, 0], offset: [0, 0.12, 0], shape: star }
 ui_sparkle:
   description: "A small twinkle of light, for something to notice (an item to pick up, a button in the world)"
   layers:
@@ -311,6 +311,14 @@ lightning_strike:
         radius: [0.02, 0.035], life: [0.12, 0.2], drag: 0, rise: 0, stretch: 0.035 }
     - { kind: glow, count: 8, offset: [0, 5, 0], box: [0.08, 5, 0.08], speed: [0, 0], colors: [[10, 12, 20]], radius: [0.18, 0.3],
         life: [0.1, 0.15] }
+    # G887 r3 (Windows 40992f280: at 40 and 100 frames only a smoke blob): the bolt strikes twice more and its column glows
+    # on for a moment after, as a real strike flickers
+    - { kind: spark, count: 26, delay: 0.12, offset: [0, 5, 0], box: [0.3, 5, 0.3], speed: [18, 28], spread: 180, colors: [[14, 16, 24]],
+        radius: [0.02, 0.035], life: [0.1, 0.16], drag: 0, rise: 0, stretch: 0.035 }
+    - { kind: spark, count: 20, delay: 0.3, offset: [0, 5, 0], box: [0.3, 5, 0.3], speed: [18, 28], spread: 180, colors: [[12, 14, 22]],
+        radius: [0.02, 0.03], life: [0.08, 0.14], drag: 0, rise: 0, stretch: 0.035 }
+    - { kind: glow, count: 10, offset: [0, 5, 0], box: [0.06, 5, 0.06], speed: [0, 0], colors: [[3, 4, 8]], colorEnd: [0.2, 0.25, 0.6],
+        radius: [0.25, 0.4], life: [0.7, 1] }
     - { kind: glow, count: 1, speed: [0, 0], colors: [[20, 22, 30]], radius: [1.5, 1.5], life: [0.1, 0.1] }
     - { kind: spark, collide: true, count: 40, speed: [4, 10], spread: 70, colors: [[6, 8, 14]], radius: [0.01, 0.02], life: [0.3, 0.7],
         drag: 0.6, rise: -9.81, stretch: 0.05 }
@@ -415,19 +423,23 @@ portal:
 sparkle_trail:
   description: "Sparkles left behind something moving (a wand, a pickup flying to the HUD): start() it and move() it along"
   layers:
-    - { kind: glow, rate: 70, speed: [0, 0.3], spread: 180, colors: [[5, 4.5, 2], [3, 4, 6]], radius: [0.035, 0.06], life: [0.4, 0.8],
+    - { kind: glow, rate: 90, speed: [0, 0.3], spread: 180, colors: [[5, 4.5, 2], [3, 4, 6]], radius: [0.06, 0.1], life: [0.5, 0.9],
         drag: 1.5, rise: -0.6, sizeOverLife: [1, 0.6, 0] }
+    # G887 r3 (Windows: small): a few stars in the trail
+    - { kind: flake, rate: 8, speed: [0, 0.3], spread: 180, colors: [[1, 0.9, 0.3]], radius: [0.04, 0.06], life: [0.5, 0.8], drag: 1.5,
+        rise: -0.6, spin: [-3, 3], shape: star }
 water_drip:
   description: "Drops falling from a leak, each splashing where it lands (start() it under the leak)"
   layers:
-    - { kind: flake, rate: 3, speed: [0, 0.05], colors: [[0.7, 0.82, 0.95]], radius: [0.02, 0.028], opacity: 0.85, life: [0.6, 0.6],
+    # G887 r3 (Windows: nearly invisible): bigger, brighter drops, more of them
+    - { kind: flake, rate: 5, speed: [0, 0.05], colors: [[0.8, 0.9, 1]], radius: [0.035, 0.05], opacity: 0.95, life: [0.6, 0.6],
         drag: 0, rise: -9.81, shape: disc, onDeath: splash_small }
 splash_small:
   description: "A small splash: a few droplets and a ripple (a drip landing, a footstep in a puddle)"
   layers:
-    - { kind: flake, count: 8, up: true, speed: [0.8, 1.6], spread: 35, colors: [[0.75, 0.85, 0.95]], radius: [0.01, 0.02],
-        opacity: 0.75, life: [0.3, 0.5], drag: 0.2, rise: -9.81, shape: disc }
-    - { kind: ring, count: 1, speed: [0, 0], flat: true, colors: [[0.4, 0.5, 0.6]], radius: [0.02, 0.02], growth: 0.5, life: [0.5, 0.5], thickness: 0.15 }
+    - { kind: flake, count: 10, up: true, speed: [0.8, 1.6], spread: 35, colors: [[0.8, 0.9, 1]], radius: [0.018, 0.03],
+        opacity: 0.85, life: [0.3, 0.5], drag: 0.2, rise: -9.81, shape: disc }
+    - { kind: ring, count: 1, speed: [0, 0], flat: true, colors: [[0.6, 0.75, 0.9]], radius: [0.04, 0.04], growth: 0.9, life: [0.6, 0.6], thickness: 0.18 }
 wind_gust:
   description: "A gust of wind: faint streaks and a few leaves blown along the normal across the spot (start() it)"
   layers:
@@ -582,8 +594,9 @@ bool parseLayer(const nlohmann::json& j, ParticleLibrary::Layer& l, std::string&
     if (shape == "square") l.shape = ParticleEffects::Shape::Square;
     else if (shape == "disc") l.shape = ParticleEffects::Shape::Disc;
     else if (shape == "shard") l.shape = ParticleEffects::Shape::Shard;
+    else if (shape == "star") l.shape = ParticleEffects::Shape::Star;
     else {
-        error = "unknown shape '" + shape + "' (square, disc or shard)";
+        error = "unknown shape '" + shape + "' (square, disc, shard or star)";
         return false;
     }
     l.flat = j.value("flat", false);
@@ -773,7 +786,7 @@ nlohmann::json ParticleLibrary::toJson(const Effect& effect) {
     auto vec = [](const glm::vec3& v) { return nlohmann::json::array({ v.x, v.y, v.z }); };
     auto range = [](const Range& r) { return r.min == r.max ? nlohmann::json(r.min) : nlohmann::json::array({ r.min, r.max }); };
     static constexpr const char* kKinds[] = { "smoke", "spark", "glow", "flake", "ring" };
-    static constexpr const char* kShapes[] = { "square", "disc", "shard" };
+    static constexpr const char* kShapes[] = { "square", "disc", "shard", "star" };
     const Layer d; // the defaults: left out
     nlohmann::json layers = nlohmann::json::array();
     for (const Layer& l : effect.layers) {
@@ -809,7 +822,7 @@ nlohmann::json ParticleLibrary::toJson(const Effect& effect) {
         if (l.flutter != 0.0f) j["flutter"] = l.flutter;
         if (l.stretch != d.stretch) j["stretch"] = l.stretch;
         if (l.thickness != d.thickness) j["thickness"] = l.thickness;
-        if (l.shape != d.shape) j["shape"] = kShapes[std::clamp(int(l.shape), 0, 2)];
+        if (l.shape != d.shape) j["shape"] = kShapes[std::clamp(int(l.shape), 0, 3)];
         if (l.flat) j["flat"] = true;
         if (!l.sizeOverLife.empty()) j["sizeOverLife"] = l.sizeOverLife;
         if (!l.opacityOverLife.empty()) j["opacityOverLife"] = l.opacityOverLife;

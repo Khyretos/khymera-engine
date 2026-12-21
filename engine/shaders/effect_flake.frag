@@ -8,7 +8,7 @@ layout(location = 0) in vec3 fragColor;
 layout(location = 1) in vec4 fragParams;
 layout(location = 2) in vec2 fragUV;
 layout(location = 3) in vec3 fragWorld;
-layout(location = 4) in vec2 fragExtra; // (squash 0..1, shape: 0 square, 1 disc, 2 shard)
+layout(location = 4) in vec2 fragExtra; // (squash 0..1, shape: 0 square, 1 disc, 2 shard, 3 star)
 layout(location = 0) out vec4 outColor;
 
 #include "pbr_common.glsl"
@@ -21,10 +21,16 @@ void main() {
         d = max(abs(fragUV.x), abs(fragUV.y));
     } else if (shape < 1.5) {
         d = length(fragUV);
-    } else {
+    } else if (shape < 2.5) {
         // A shard: a lopsided diamond, its tip set by the particle's seed.
         float skew = 0.3 * (fragParams.w - 0.5);
         d = abs(fragUV.x - skew * fragUV.y) * 1.4 + abs(fragUV.y);
+    } else {
+        // A five-pointed star (G887 r3: a dazed head's stars), one point up: the distance over the outline's radius
+        // at that angle, which runs from the points (1) in to the notches (0.42).
+        float a = atan(fragUV.x, fragUV.y); // 0 straight up
+        float k = abs(fract(a * 5.0 / 6.2831853 + 0.5) - 0.5) * 2.0; // 0 at a point, 1 at a notch
+        d = length(fragUV) / mix(1.0, 0.4, sqrt(k)); // (sqrt: straight-sided sharp points, not petals)
     }
     float w = max(fwidth(d), 1e-4);
     float cover = 1.0 - smoothstep(1.0 - w, 1.0, d);

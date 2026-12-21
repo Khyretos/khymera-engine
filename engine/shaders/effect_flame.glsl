@@ -58,8 +58,13 @@ vec4 flameLight(vec2 uv, vec3 look, vec3 hot, float edge, float fade) {
     float heat = flameHeat(uv, look);
     if (heat <= 0.0) return vec4(0.0);
     float peak = max(hot.r, max(hot.g, hot.b));
-    vec3 core = mix(hot, peak * vec3(1.7, 1.25, 0.55), clamp(look.z, 0.0, 1.0)); // hotter: brighter and yellower
-    vec3 rim = hot * mix(vec3(1.0), vec3(1.0, 0.22, 0.04), clamp(edge, 0.0, 1.0));
+    // G887 r3 (Windows 40992f280: a blue magic flame read cream-white with a blue rim): the hot-body yellow core and
+    // red rim are for fire's own colours. A cool flame (blue, green, violet: not much more red than blue) keeps its hue,
+    // its core only brighter and a little whiter.
+    float warm = clamp((hot.r - hot.b) / max(peak, 1e-4) * 2.0, 0.0, 1.0);
+    vec3 hotCore = mix(hot * 1.6 + vec3(0.12 * peak), peak * vec3(1.7, 1.25, 0.55), warm);
+    vec3 core = mix(hot, hotCore, clamp(look.z, 0.0, 1.0)); // hotter: brighter (and yellower for fire)
+    vec3 rim = hot * mix(vec3(1.0), vec3(1.0, 0.22, 0.04), clamp(edge, 0.0, 1.0) * warm);
     vec3 color = mix(rim, core, smoothstep(0.35, 0.85, heat));
     // Soft all the way out: no hard outline, no dot.
     float body = smoothstep(0.0, 0.4, heat) * (0.3 + 0.7 * heat) * fade;

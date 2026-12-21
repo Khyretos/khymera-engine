@@ -15,7 +15,7 @@ namespace {
 // Same order as the panel. fallback is what parseLayer uses when the key is missing.
 const EffectField kFields[] = {
     { "kind", T::Choice, "What", "Kind", "What a particle is: smoke (soft, lit), spark (a bright streak), glow (soft light, added), flake (a small solid card), ring (an expanding band).", 0, 0, 0, 0, "smoke,spark,glow,flake,ring" },
-    { "shape", T::Choice, "What", "Shape", "A flake's outline: square, disc or shard.", 0, 0, 0, 0, "square,disc,shard" },
+    { "shape", T::Choice, "What", "Shape", "A flake's outline: square, disc, shard or star.", 0, 0, 0, 0, "square,disc,shard,star" },
     { "gpu", T::Bool, "What", "On the GPU", "The GPU moves these: cheap in the hundreds of thousands, but no curves, onDeath, ribbons or flames, and never sorted. Best for rain, snow, sparks, confetti.", 0, 0, 0, 0, nullptr },
 
     { "count", T::Number, "Emit", "Count", "A burst of this many particles, all at once. Give a count or a rate.", 0, 2000, 1, 0, nullptr },

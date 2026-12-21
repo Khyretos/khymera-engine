@@ -83,8 +83,8 @@ birth, fading to 0 over its life), `life` (s), `drag` (1/s), `rise`
 life; negative keeps `color`), `flip` (rad/s a flake turns over),
 `flutter` (m/s of sway while a flake falls), `thickness` (a ring's band,
 as a fraction of its radius), `floor` (y of the ground: sparks bounce
-off it, flakes rest on it), `shape` (a flake's outline: Square, Disc or
-Shard), `flat` (a ring lies on the ground).
+off it, flakes rest on it), `shape` (a flake's outline: Square, Disc,
+Shard or Star, five points), `flat` (a ring lies on the ground).
 
 ## Ready-made effects: khy::ParticleLibrary
 
@@ -222,7 +222,7 @@ anywhere in this box around the spot, half sizes: rain and snow),
 `colors` (or one `color`), `colorEnd`, `brightness` (+- random
 brightness, 0..1), `radius`, `growth`, `opacity`, `life`, `drag`, `rise`,
 `spin`, `flip`, `flutter`, `stretch`, `thickness`, `shape` (square, disc,
-shard), `flat`. Ranges (`speed`, `radius`, `life`, `spin`, `flip`) take
+shard, star), `flat`. Ranges (`speed`, `radius`, `life`, `spin`, `flip`) take
 one number or `[min, max]`.
 
 Since ENG-G18 a layer can also have:
