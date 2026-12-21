@@ -1,0 +1,113 @@
+[2026-12-21 05:10:21.523][engine][Application][Kreative Kompas Engine - Showcase][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-21 05:10:21.523][engine][Application][Kreative Kompas Engine - Showcase][info]: UI profile: desktop
+[2026-12-21 05:10:21.523][engine][Governor][Kreative Kompas Engine - Showcase][info]: budget: 2 worker thread(s), frame cap 0, background cap 15, render scale 1.00
+[2026-12-21 05:10:21.529][engine][VulkanDevice][Kreative Kompas Engine - Showcase][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-21 05:10:21.530][engine][VulkanDevice][Kreative Kompas Engine - Showcase][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-21 05:10:21.621][engine][SwapChain][Kreative Kompas Engine - Showcase][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-21 05:10:21.622][engine][Application][Kreative Kompas Engine - Showcase][info]: Hardware target: software-gpu (the only Vulkan device is a CPU: llvmpipe (LLVM 23.1.2, 256 bits))
+[2026-12-21 05:10:21.622][engine][Governor][Kreative Kompas Engine - Showcase][info]: budget: 2 worker thread(s), frame cap 0, background cap 15, render scale 0.75
+[2026-12-21 05:10:21.622][engine][Application][Kreative Kompas Engine - Showcase][info]: MSAA 1x (software rasteriser)
+[2026-12-21 05:10:21.716][engine][Application][Kreative Kompas Engine - Showcase][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-21 05:10:21.716][engine][Benchmark][Kreative Kompas Engine - Showcase][info]: benchmark: 2 s warm-up, then 40 s measured, uncapped (no vsync, no frame cap)
+[2026-12-21 05:10:21.717][engine][Settings][Kreative Kompas Engine - Showcase][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-21 05:10:21.717][engine][Governor][Kreative Kompas Engine - Showcase][info]: budget: 2 worker thread(s), frame cap 0, background cap 15, render scale 0.75
+[2026-12-21 05:10:21.756][engine][ClothGpu][Kreative Kompas Engine - Showcase][info]: no compute queue of its own on this GPU: cloth pairs are searched on the CPU (KKE_CLOTH_GPU=shared to try the graphics queue)
+[2026-12-21 05:10:21.756][engine][RigidBodies][Kreative Kompas Engine - Showcase][info]: Jolt rigid-body world ready (65536 max bodies)
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[ui] RmlUi initialised with real Vulkan rendering (text via glyph textures, <img>/background-image via stb_image, both real now -- see RmlVulkanRenderInterface.h)
+[2026-12-21 05:10:22.052][engine][Audio][Kreative Kompas Engine - Showcase][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-21 05:10:22.052][engine][Physics][Kreative Kompas Engine - Showcase][info]: Task system: 2 worker(s) (4 usable cores)
+[2026-12-21 05:10:22.052][engine][Physics][Kreative Kompas Engine - Showcase][info]: FEMFX constraint solver memory: 67.2 MB
+[2026-12-21 05:10:22.104][engine][Physics][Kreative Kompas Engine - Showcase][info]: FEMFX scene created (ground + 0 object(s), cap=512)
+[2026-12-21 05:10:22.129][engine][Voice][Kreative Kompas Engine - Showcase][info]: Voice chat ready: Opus 24 kbit/s, microphone: NULL Capture Device, noise suppression, echo cancellation
+[2026-12-21 05:10:22.129][engine][Governor][Kreative Kompas Engine - Showcase][info]: budget: 2 worker thread(s), frame cap 0, background cap 15, render scale 0.75
+[2026-12-21 05:10:22.537][engine][Showcase][Kreative Kompas Engine - Showcase][info]: world: 1400 x 1400 m of terrain, 158350 triangles, 6 roads, 7 zones
+[2026-12-21 05:10:22.609][engine][Showcase][Kreative Kompas Engine - Showcase][info]: course art: SM_Terrain_Mountain_01 isn't installed (needs POLYGON_Nature, POLYGON_Town), so the course stays plain
+[2026-12-21 05:10:22.615][engine][Physics][Kreative Kompas Engine - Showcase][info]: patterned box 3: 576 tets, 31 pieces (Radial (glass)), seed 3468198433
+[2026-12-21 05:10:22.617][engine][Physics][Kreative Kompas Engine - Showcase][info]: patterned box 7: 192 tets, 4 pieces (Splinters), seed 3777939224
+[2026-12-21 05:10:22.625][engine][Physics][Kreative Kompas Engine - Showcase][info]: patterned box 9: 576 tets, 13 pieces (Voronoi chunks), seed 3958183298
+[2026-12-21 05:10:23.010][engine][Models][Kreative Kompas Engine - Showcase][info]: loaded 'C:\forgejo-runner\work\4239d98fad291ad6\tmp\kke-run\pkg\assets\animations\UAL1_Standard.fbx': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-21 05:10:23.010][engine][Showcase][Kreative Kompas Engine - Showcase][info]: UAL2.fbx not in C:\forgejo-runner\work\4239d98fad291ad6\tmp\kke-run\pkg\assets\animations: vault and climb use stand-in poses
+[2026-12-21 05:10:23.037][engine][Showcase][Kreative Kompas Engine - Showcase][info]: character: 66 bones, 43 clips
+[2026-12-21 05:10:23.055][engine][Physics][Kreative Kompas Engine - Showcase][info]: patterned box 11: 1152 tets, 35 pieces (Radial (glass)), seed 1167999970
+[2026-12-21 05:10:23.057][engine][Physics][Kreative Kompas Engine - Showcase][info]: patterned box 15: 192 tets, 5 pieces (Splinters), seed 1739422117
+[2026-12-21 05:10:23.062][engine][Physics][Kreative Kompas Engine - Showcase][info]: patterned box 17: 576 tets, 13 pieces (Voronoi chunks), seed 3399433298
+[2026-12-21 05:10:23.072][engine][Physics][Kreative Kompas Engine - Showcase][info]: patterned box 19: 960 tets, 25 pieces (Voronoi chunks), seed 2012368794
+[2026-12-21 05:10:23.072][engine][Showcase][Kreative Kompas Engine - Showcase][info]: range: 10 plates, 23 things, 6 FEMFX objects
+[2026-12-21 05:10:23.073][engine][Showcase][Kreative Kompas Engine - Showcase][info]: vehicles: 3 cars at the race track, the plane at 196 40
+[2026-12-21 05:10:23.100][engine][Showcase][Kreative Kompas Engine - Showcase][info]: nature: POLYGON Nature isn't installed: trees built from shapes
+[2026-12-21 05:10:23.103][engine][Showcase][Kreative Kompas Engine - Showcase][info]: nature: 85 trees, 0 plants, 48 flowers; snow 464 x 464 cells
+[2026-12-21 05:10:23.109][engine][Governor][Kreative Kompas Engine - Showcase][info]: budget: 2 worker thread(s), frame cap 0, background cap 0, render scale 0.75
+[2026-12-21 05:10:23.109][engine][Showcase][Kreative Kompas Engine - Showcase][info]: stress test: started (36 s)
+[2026-12-21 05:10:23.122][engine][Scripts][Kreative Kompas Engine - Showcase][info]: targets.lua: press T (d-pad right on a controller) to play break-the-targets
+[2026-12-21 05:10:23.123][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: toys.lua loaded: H tower, B ball, N clear
+[2026-12-21 05:10:23.123][engine][Scripts][Kreative Kompas Engine - Showcase][info]: 2 script(s) from 'scripts'
+[2026-12-21 05:10:23.123][engine][Governor][Kreative Kompas Engine - Showcase][info]: budget: 2 worker thread(s), frame cap 0, background cap 0, render scale 0.75
+[2026-12-21 05:10:23.123][engine][Input][Kreative Kompas Engine - Showcase][info]: touch controls: stick left, look look.rate, button jump, button spawn.pick, button inv.pick, button map.go, button pickup, button inv.equip, pause
+[2026-12-21 05:10:23.551][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 0.7 fps, 0.0 ticks/s, step avg 0.00 ms max 0.00 ms, render prep 0.59 ms, 13 object(s) / 13 piece(s), 13 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:29.534][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 0.2 fps, 0.2 ticks/s, step avg 17.07 ms max 17.07 ms, render prep 0.32 ms, 13 object(s) / 13 piece(s), 13 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:30.540][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 3.0 fps, 3.0 ticks/s, step avg 25.40 ms max 26.73 ms, render prep 0.22 ms, 13 object(s) / 13 piece(s), 13 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:31.770][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 3.3 fps, 3.3 ticks/s, step avg 24.10 ms max 24.69 ms, render prep 0.19 ms, 13 object(s) / 13 piece(s), 13 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:33.041][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 3.1 fps, 3.1 ticks/s, step avg 23.12 ms max 23.48 ms, render prep 0.20 ms, 13 object(s) / 13 piece(s), 13 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:34.230][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 3.4 fps, 3.4 ticks/s, step avg 24.38 ms max 26.90 ms, render prep 0.18 ms, 13 object(s) / 13 piece(s), 13 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:35.249][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 2.9 fps, 2.9 ticks/s, step avg 23.75 ms max 26.33 ms, render prep 0.20 ms, 13 object(s) / 13 piece(s), 13 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:36.643][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 2.2 fps, 2.9 ticks/s, step avg 18.47 ms max 24.94 ms, render prep 0.14 ms, 13 object(s) / 13 piece(s), 7 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:37.700][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 2.8 fps, 4.7 ticks/s, step avg 13.12 ms max 16.54 ms, render prep 0.09 ms, 13 object(s) / 13 piece(s), 7 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:38.722][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 2.9 fps, 5.9 ticks/s, step avg 13.08 ms max 17.90 ms, render prep 0.08 ms, 13 object(s) / 13 piece(s), 7 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:40.093][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 2.9 fps, 5.8 ticks/s, step avg 12.71 ms max 14.27 ms, render prep 0.10 ms, 13 object(s) / 13 piece(s), 4 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:40.801][engine][Physics][Kreative Kompas Engine - Showcase][info]: breakable 19 armed after 45 ticks: border resting stress median 86250, p90 254502, max 345934; base threshold 100000
+[2026-12-21 05:10:40.801][engine][Physics][Kreative Kompas Engine - Showcase][info]: breakable 17 armed after 45 ticks: border resting stress median 98006, p90 236756, max 575063; base threshold 100000
+[2026-12-21 05:10:40.801][engine][Physics][Kreative Kompas Engine - Showcase][info]: breakable 15 armed after 45 ticks: border resting stress median 30075, p90 44962, max 70731; base threshold 150000
+[2026-12-21 05:10:40.801][engine][Physics][Kreative Kompas Engine - Showcase][info]: breakable 11 armed after 45 ticks: border resting stress median 178217, p90 586960, max 755866; base threshold 100000
+[2026-12-21 05:10:41.231][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 2.6 fps, 5.3 ticks/s, step avg 12.07 ms max 12.64 ms, render prep 0.09 ms, 13 object(s) / 13 piece(s), 7 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:42.340][engine][Physics][Kreative Kompas Engine - Showcase][info]: breakable 7 armed after 53 ticks: border resting stress median 31745, p90 46495, max 124958; base threshold 150000
+[2026-12-21 05:10:42.383][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 2.6 fps, 5.2 ticks/s, step avg 12.19 ms max 12.49 ms, render prep 0.09 ms, 13 object(s) / 13 piece(s), 7 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:43.629][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 3.2 fps, 6.4 ticks/s, step avg 12.73 ms max 17.03 ms, render prep 0.08 ms, 13 object(s) / 13 piece(s), 7 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:43.872][engine][Physics][Kreative Kompas Engine - Showcase][info]: breakable 3 armed after 63 ticks: border resting stress median 85995, p90 191677, max 477870; base threshold 100000
+[2026-12-21 05:10:44.735][engine][Physics][Kreative Kompas Engine - Showcase][info]: breakable 9 armed after 70 ticks: border resting stress median 95410, p90 340035, max 741842; base threshold 100000
+[2026-12-21 05:10:44.760][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 3.5 fps, 7.1 ticks/s, step avg 11.73 ms max 13.16 ms, render prep 0.08 ms, 13 object(s) / 13 piece(s), 6 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:45.933][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 3.4 fps, 6.8 ticks/s, step avg 11.85 ms max 13.81 ms, render prep 0.09 ms, 13 object(s) / 13 piece(s), 7 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:47.098][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 3.4 fps, 6.9 ticks/s, step avg 11.68 ms max 12.44 ms, render prep 0.08 ms, 13 object(s) / 13 piece(s), 7 awake piece(s), 2768 faces drawn
+[2026-12-21 05:10:47.610][engine][Physics][Kreative Kompas Engine - Showcase][info]: breakable 9 split: 6 broken borders, now 2 pieces
+[2026-12-21 05:10:48.392][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 10 hard hits so far
+[2026-12-21 05:10:48.393][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 2.3 fps, 3.9 ticks/s, step avg 13.86 ms max 17.09 ms, render prep 0.14 ms, 19 object(s) / 19 piece(s), 13 awake piece(s), 3354 faces drawn
+[2026-12-21 05:10:48.638][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 20 hard hits so far
+[2026-12-21 05:10:48.900][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 30 hard hits so far
+[2026-12-21 05:10:49.452][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 40 hard hits so far
+[2026-12-21 05:10:49.453][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 3.8 fps, 3.8 ticks/s, step avg 20.05 ms max 24.66 ms, render prep 0.27 ms, 23 object(s) / 23 piece(s), 14 awake piece(s), 3786 faces drawn
+[2026-12-21 05:10:49.795][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 50 hard hits so far
+[2026-12-21 05:10:50.134][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 60 hard hits so far
+[2026-12-21 05:10:50.470][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 70 hard hits so far
+[2026-12-21 05:10:50.471][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 2.9 fps, 2.9 ticks/s, step avg 23.13 ms max 24.48 ms, render prep 0.26 ms, 26 object(s) / 26 piece(s), 20 awake piece(s), 4176 faces drawn
+[2026-12-21 05:10:51.032][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 80 hard hits so far
+[2026-12-21 05:10:51.309][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 90 hard hits so far
+[2026-12-21 05:10:51.595][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 3.6 fps, 3.6 ticks/s, step avg 24.40 ms max 26.04 ms, render prep 0.25 ms, 31 object(s) / 31 piece(s), 25 awake piece(s), 4716 faces drawn
+[2026-12-21 05:10:51.880][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 100 hard hits so far
+[2026-12-21 05:10:52.154][engine][Physics][Kreative Kompas Engine - Showcase][info]: breakable 7 split: 4 broken borders, now 4 pieces
+[2026-12-21 05:10:52.169][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 110 hard hits so far
+[2026-12-21 05:10:52.770][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 3.4 fps, 3.4 ticks/s, step avg 30.84 ms max 32.97 ms, render prep 0.31 ms, 38 object(s) / 38 piece(s), 32 awake piece(s), 5194 faces drawn
+[2026-12-21 05:10:53.118][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 120 hard hits so far
+[2026-12-21 05:10:53.762][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 130 hard hits so far
+[2026-12-21 05:10:54.136][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 2.9 fps, 2.9 ticks/s, step avg 38.26 ms max 40.71 ms, render prep 0.36 ms, 44 object(s) / 44 piece(s), 37 awake piece(s), 5842 faces drawn
+[2026-12-21 05:10:54.523][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 140 hard hits so far
+[2026-12-21 05:10:55.242][engine][Physics][Kreative Kompas Engine - Showcase][info]: breakable 3 split: 71 broken borders, now 31 pieces
+[2026-12-21 05:10:55.260][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 150 hard hits so far
+[2026-12-21 05:10:55.261][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 2.7 fps, 2.7 ticks/s, step avg 48.01 ms max 49.64 ms, render prep 0.53 ms, 75 object(s) / 75 piece(s), 69 awake piece(s), 6516 faces drawn
+[2026-12-21 05:10:56.472][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 2.5 fps, 2.5 ticks/s, step avg 61.72 ms max 66.13 ms, render prep 0.56 ms, 80 object(s) / 80 piece(s), 73 awake piece(s), 7056 faces drawn
+[2026-12-21 05:10:57.104][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 160 hard hits so far
+[2026-12-21 05:10:57.493][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 2.9 fps, 2.9 ticks/s, step avg 64.93 ms max 69.01 ms, render prep 0.52 ms, 84 object(s) / 84 piece(s), 78 awake piece(s), 7488 faces drawn
+[2026-12-21 05:10:57.839][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 170 hard hits so far
+[2026-12-21 05:10:58.550][engine][Physics][Kreative Kompas Engine - Showcase][info]: perf: 2.8 fps, 2.8 ticks/s, step avg 70.05 ms max 73.19 ms, render prep 0.54 ms, 76 object(s) / 76 piece(s), 70 awake piece(s), 7720 faces drawn
+[2026-12-21 05:10:59.264][engine][Physics][Kreative Kompas Engine - Showcase][info]: breakable 9 split: 26 broken borders, now 12 pieces
+[2026-12-21 05:10:59.273][engine][Governor][Kreative Kompas Engine - Showcase][info]: budget: 2 worker thread(s), frame cap 0, background cap 15, render scale 0.75
+[2026-12-21 05:10:59.276][engine][Showcase][Kreative Kompas Engine - Showcase][info]: STRESS RESULT: too slow - 2.5 fps avg, 0.2 fps 1% low, worst frame 6279.6 ms
+[2026-12-21 05:10:59.276][engine][Showcase][Kreative Kompas Engine - Showcase][info]: STRESS REPORT: C:\forgejo-runner\work\4239d98fad291ad6\hostexecutor\results\bench\run_20261221_050952\reports\stress_20261221_051059_DESKTOP-387PPHP.txt and .json
+[2026-12-21 05:10:59.280][engine][Scripts][Kreative Kompas Engine - Showcase][info]: toys.lua: 180 hard hits so far
+[2026-12-21 05:10:59.656][engine][Benchmark][Kreative Kompas Engine - Showcase][info]: benchmark: 5 screenshot(s) in C:/forgejo-runner/work/4239d98fad291ad6/hostexecutor/results/bench/run_20261221_050952/reports/shots
+[2026-12-21 05:10:59.657][engine][Benchmark][Kreative Kompas Engine - Showcase][info]: benchmark: 67 frames, 3.0 fps avg, 1.4 fps 1% low, 1 hitch(es), verdict too slow; report C:\forgejo-runner\work\4239d98fad291ad6\hostexecutor\results\bench\run_20261221_050952\reports\showcase_stress.json
+[2026-12-21 05:10:59.665][engine][Voice][Kreative Kompas Engine - Showcase][info]: Voice chat: sent 0 frames, played 0, concealed 0; late 0, skipped 0, playback underruns 0
+[2026-12-21 05:10:59.674][engine][Physics][Kreative Kompas Engine - Showcase][info]: FEMFX scene destroyed
+[2026-12-21 05:10:59.674][engine][Audio][Kreative Kompas Engine - Showcase][info]: Audio: 647 impacts played, 1057 skipped (cooldown/cap), 4 breaks, 11 footsteps, voices dropped 51 stolen 104; room RT60 0.61 s wet 0.01

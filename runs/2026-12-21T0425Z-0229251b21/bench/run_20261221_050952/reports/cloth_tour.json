@@ -1,0 +1,3061 @@
+{
+ "broken_modules": [],
+ "config": {
+  "fixed_update_hz": "60",
+  "frame_cap": "none",
+  "game": "Kreative Kompas Engine - Cloth Demo",
+  "hitch_rule": "frame > 2.00 x median of the last 61 frames and > median + 8 ms",
+  "measure_s": 84.0,
+  "mood": "studio",
+  "msaa": "1",
+  "render_resolution": "960x540",
+  "render_scale": "0.75",
+  "suite_item": "cloth_tour",
+  "uncapped": true,
+  "vsync": "off",
+  "warmup_s": 2.0,
+  "worker_threads": "2"
+ },
+ "events": [
+  {
+   "t_s": -2.0,
+   "what": "cloth scene Fabrics, protection Full"
+  },
+  {
+   "t_s": -2.0,
+   "what": "window resized to 1280x720"
+  },
+  {
+   "t_s": 44.627,
+   "what": "window got focus back"
+  }
+ ],
+ "events_not_listed": 0,
+ "format": "kke-benchmark-game/1",
+ "hitches": [
+  {
+   "cause": "simulate took 327.5 ms (usually 36.5 ms), mostly ClothDemo fixedUpdate() 327.3 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 448.356,
+   "gpu_ms": 132.47,
+   "median_ms": 148.82,
+   "rss_delta_mb": 0.043,
+   "rss_mb": 260.105,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.026,
+    "gpu_wait": 0.066,
+    "idle": 0.008,
+    "present": 117.461,
+    "record": 0.691,
+    "simulate": 327.512,
+    "update": 2.591
+   },
+   "t_s": 4.845,
+   "time": "2026-12-21 05:17:43.257",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 327.334
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.582
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.246
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 364.4 ms (usually 48.7 ms), mostly ClothDemo fixedUpdate() 364.2 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 479.34,
+   "gpu_ms": 92.046,
+   "median_ms": 148.82,
+   "rss_delta_mb": 0.031,
+   "rss_mb": 260.137,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.018,
+    "gpu_wait": 0.066,
+    "idle": 0.008,
+    "present": 111.58,
+    "record": 0.681,
+    "simulate": 364.394,
+    "update": 2.595
+   },
+   "t_s": 5.293,
+   "time": "2026-12-21 05:17:43.705",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 364.17
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.587
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.239
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 268.9 ms (usually 61.3 ms), mostly ClothDemo fixedUpdate() 268.7 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 362.916,
+   "gpu_ms": 110.171,
+   "median_ms": 151.508,
+   "rss_delta_mb": 0.07,
+   "rss_mb": 260.203,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.024,
+    "gpu_wait": 0.07,
+    "idle": 0.008,
+    "present": 90.494,
+    "record": 0.778,
+    "simulate": 268.899,
+    "update": 2.643
+   },
+   "t_s": 6.149,
+   "time": "2026-12-21 05:17:44.562",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 268.737
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.635
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.28
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 278.1 ms (usually 69.3 ms), mostly ClothDemo fixedUpdate() 278.0 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 392.099,
+   "gpu_ms": 89.14,
+   "median_ms": 151.508,
+   "rss_delta_mb": -3.066,
+   "rss_mb": 260.227,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.058,
+    "idle": 0.008,
+    "present": 110.63,
+    "record": 0.65,
+    "simulate": 278.147,
+    "update": 2.589
+   },
+   "t_s": 6.922,
+   "time": "2026-12-21 05:17:45.334",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 277.985
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.581
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.239
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 332.1 ms (usually 77.0 ms), mostly ClothDemo fixedUpdate() 331.9 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 432.948,
+   "gpu_ms": 109.195,
+   "median_ms": 153.548,
+   "rss_delta_mb": 2.129,
+   "rss_mb": 262.355,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.024,
+    "gpu_wait": 0.056,
+    "idle": 0.007,
+    "present": 97.406,
+    "record": 0.738,
+    "simulate": 332.095,
+    "update": 2.622
+   },
+   "t_s": 7.314,
+   "time": "2026-12-21 05:17:45.727",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 331.923
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.601
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.264
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 268.4 ms (usually 92.0 ms), mostly ClothDemo fixedUpdate() 268.2 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 375.718,
+   "gpu_ms": 111.632,
+   "median_ms": 155.248,
+   "rss_delta_mb": 2.977,
+   "rss_mb": 264.352,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.064,
+    "idle": 0.009,
+    "present": 103.902,
+    "record": 0.758,
+    "simulate": 268.366,
+    "update": 2.603
+   },
+   "t_s": 9.394,
+   "time": "2026-12-21 05:17:47.807",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 268.183
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.594
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.287
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 239.1 ms (usually 97.7 ms), mostly ClothDemo fixedUpdate() 239.0 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 345.638,
+   "gpu_ms": 102.594,
+   "median_ms": 163.69,
+   "rss_delta_mb": -0.008,
+   "rss_mb": 267.875,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.054,
+    "idle": 0.008,
+    "present": 103.165,
+    "record": 0.657,
+    "simulate": 239.128,
+    "update": 2.608
+   },
+   "t_s": 10.234,
+   "time": "2026-12-21 05:17:48.647",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 238.972
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.6
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.239
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 288.6 ms (usually 102.1 ms), mostly ClothDemo fixedUpdate() 288.5 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 393.701,
+   "gpu_ms": 101.822,
+   "median_ms": 163.69,
+   "rss_delta_mb": 2.988,
+   "rss_mb": 267.836,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.025,
+    "gpu_wait": 0.066,
+    "idle": 0.008,
+    "present": 101.584,
+    "record": 0.776,
+    "simulate": 288.637,
+    "update": 2.604
+   },
+   "t_s": 10.968,
+   "time": "2026-12-21 05:17:49.381",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 288.477
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.596
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.277
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 255.9 ms (usually 107.8 ms), mostly ClothDemo fixedUpdate() 255.8 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 360.336,
+   "gpu_ms": 100.286,
+   "median_ms": 167.678,
+   "rss_delta_mb": 1.012,
+   "rss_mb": 268.813,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.062,
+    "idle": 0.008,
+    "present": 101.036,
+    "record": 0.665,
+    "simulate": 255.948,
+    "update": 2.601
+   },
+   "t_s": 11.785,
+   "time": "2026-12-21 05:17:50.198",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 255.787
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.593
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.242
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 254.3 ms (usually 112.1 ms), mostly ClothDemo fixedUpdate() 254.1 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 367.94,
+   "gpu_ms": 88.748,
+   "median_ms": 167.678,
+   "rss_delta_mb": -4.258,
+   "rss_mb": 264.555,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.024,
+    "gpu_wait": 0.066,
+    "idle": 0.008,
+    "present": 110.191,
+    "record": 0.702,
+    "simulate": 254.317,
+    "update": 2.633
+   },
+   "t_s": 12.146,
+   "time": "2026-12-21 05:17:50.558",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 254.142
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.624
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.25
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 272.5 ms (usually 116.2 ms), mostly ClothDemo fixedUpdate() 272.3 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 376.176,
+   "gpu_ms": 99.758,
+   "median_ms": 168.042,
+   "rss_delta_mb": 3.273,
+   "rss_mb": 267.828,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.057,
+    "idle": 0.008,
+    "present": 100.382,
+    "record": 0.658,
+    "simulate": 272.464,
+    "update": 2.59
+   },
+   "t_s": 12.513,
+   "time": "2026-12-21 05:17:50.926",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 272.294
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.577
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.236
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 227.2 ms (usually 120.5 ms), mostly ClothDemo fixedUpdate() 227.1 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 339.862,
+   "gpu_ms": 108.92,
+   "median_ms": 168.042,
+   "rss_delta_mb": -0.078,
+   "rss_mb": 267.75,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.018,
+    "gpu_wait": 0.058,
+    "idle": 0.008,
+    "present": 109.292,
+    "record": 0.662,
+    "simulate": 227.242,
+    "update": 2.583
+   },
+   "t_s": 12.89,
+   "time": "2026-12-21 05:17:51.302",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 227.074
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.575
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.24
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 243.8 ms (usually 123.4 ms), mostly ClothDemo fixedUpdate() 243.7 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 378.8,
+   "gpu_ms": 99.047,
+   "median_ms": 171.85,
+   "rss_delta_mb": -3.133,
+   "rss_mb": 264.617,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.024,
+    "gpu_wait": 0.062,
+    "idle": 0.008,
+    "present": 131.621,
+    "record": 0.656,
+    "simulate": 243.842,
+    "update": 2.589
+   },
+   "t_s": 13.23,
+   "time": "2026-12-21 05:17:51.642",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 243.667
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.577
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.241
+    }
+   ]
+  },
+  {
+   "cause": "present took 299.4 ms (usually 104.7 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 373.797,
+   "gpu_ms": 119.589,
+   "median_ms": 145.043,
+   "rss_delta_mb": -0.09,
+   "rss_mb": 268.715,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.058,
+    "idle": 0.008,
+    "present": 299.366,
+    "record": 0.662,
+    "simulate": 71.082,
+    "update": 2.604
+   },
+   "t_s": 38.618,
+   "time": "2026-12-21 05:18:17.030",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 70.865
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.595
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.242
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 304.6 ms (usually 70.9 ms), mostly ClothDemo fixedUpdate() 304.4 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 387.339,
+   "gpu_ms": 71.145,
+   "median_ms": 137.931,
+   "rss_delta_mb": -0.152,
+   "rss_mb": 272.246,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.061,
+    "idle": 0.008,
+    "present": 79.326,
+    "record": 0.705,
+    "simulate": 304.568,
+    "update": 2.655
+   },
+   "t_s": 64.762,
+   "time": "2026-12-21 05:18:43.175",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 304.413
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.647
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.243
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 233.4 ms (usually 71.6 ms), mostly ClothDemo fixedUpdate() 233.2 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 348.785,
+   "gpu_ms": 101.936,
+   "median_ms": 138.906,
+   "rss_delta_mb": -0.008,
+   "rss_mb": 272.238,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.024,
+    "gpu_wait": 0.054,
+    "idle": 0.007,
+    "present": 111.354,
+    "record": 0.852,
+    "simulate": 233.351,
+    "update": 3.142
+   },
+   "t_s": 65.15,
+   "time": "2026-12-21 05:18:43.562",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 233.175
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 3.135
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 0.301
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 188.0 ms (usually 72.1 ms), mostly ClothDemo fixedUpdate() 187.8 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 277.994,
+   "gpu_ms": 77.874,
+   "median_ms": 138.906,
+   "rss_delta_mb": -0.117,
+   "rss_mb": 272.121,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.058,
+    "idle": 0.007,
+    "present": 86.657,
+    "record": 0.652,
+    "simulate": 187.978,
+    "update": 2.624
+   },
+   "t_s": 65.498,
+   "time": "2026-12-21 05:18:43.911",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 187.807
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.616
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.232
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 248.0 ms (usually 72.4 ms), mostly ClothDemo fixedUpdate() 247.9 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 332.953,
+   "gpu_ms": 110.033,
+   "median_ms": 139.105,
+   "rss_delta_mb": 0.141,
+   "rss_mb": 272.262,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.055,
+    "idle": 0.008,
+    "present": 81.507,
+    "record": 0.673,
+    "simulate": 248.04,
+    "update": 2.653
+   },
+   "t_s": 65.776,
+   "time": "2026-12-21 05:18:44.189",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 247.864
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.644
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.239
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 299.2 ms (usually 72.9 ms), mostly ClothDemo fixedUpdate() 299.1 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 420.171,
+   "gpu_ms": 85.298,
+   "median_ms": 139.105,
+   "rss_delta_mb": -0.141,
+   "rss_mb": 272.121,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.025,
+    "gpu_wait": 0.057,
+    "idle": 0.008,
+    "present": 117.527,
+    "record": 0.701,
+    "simulate": 299.229,
+    "update": 2.625
+   },
+   "t_s": 66.109,
+   "time": "2026-12-21 05:18:44.522",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 299.055
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.616
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.241
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 256.5 ms (usually 73.6 ms), mostly ClothDemo fixedUpdate() 256.3 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 347.684,
+   "gpu_ms": 80.156,
+   "median_ms": 139.105,
+   "rss_delta_mb": 0.016,
+   "rss_mb": 272.137,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.018,
+    "gpu_wait": 0.068,
+    "idle": 0.008,
+    "present": 87.512,
+    "record": 0.711,
+    "simulate": 256.451,
+    "update": 2.916
+   },
+   "t_s": 66.53,
+   "time": "2026-12-21 05:18:44.942",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 256.276
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.907
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.245
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 221.7 ms (usually 74.1 ms), mostly ClothDemo fixedUpdate() 221.5 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 320.922,
+   "gpu_ms": 116.213,
+   "median_ms": 139.16,
+   "rss_delta_mb": 0.059,
+   "rss_mb": 272.195,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.057,
+    "idle": 0.007,
+    "present": 95.865,
+    "record": 0.693,
+    "simulate": 221.679,
+    "update": 2.605
+   },
+   "t_s": 66.877,
+   "time": "2026-12-21 05:18:45.290",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 221.502
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.596
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.242
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 190.5 ms (usually 74.6 ms), mostly ClothDemo fixedUpdate() 190.3 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 289.218,
+   "gpu_ms": 86.091,
+   "median_ms": 139.16,
+   "rss_delta_mb": 0.043,
+   "rss_mb": 272.238,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.068,
+    "idle": 0.008,
+    "present": 95.308,
+    "record": 0.704,
+    "simulate": 190.493,
+    "update": 2.62
+   },
+   "t_s": 67.198,
+   "time": "2026-12-21 05:18:45.611",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 190.32
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.61
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.244
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 237.2 ms (usually 74.9 ms), mostly ClothDemo fixedUpdate() 237.0 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 333.511,
+   "gpu_ms": 94.507,
+   "median_ms": 139.16,
+   "rss_delta_mb": 0.023,
+   "rss_mb": 272.262,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.024,
+    "gpu_wait": 0.062,
+    "idle": 0.007,
+    "present": 92.873,
+    "record": 0.707,
+    "simulate": 237.188,
+    "update": 2.65
+   },
+   "t_s": 67.487,
+   "time": "2026-12-21 05:18:45.900",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 237.0
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.642
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.247
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 269.2 ms (usually 75.4 ms), mostly ClothDemo fixedUpdate() 269.0 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 372.252,
+   "gpu_ms": 93.9,
+   "median_ms": 139.16,
+   "rss_delta_mb": -0.008,
+   "rss_mb": 272.254,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.056,
+    "idle": 0.007,
+    "present": 99.749,
+    "record": 0.679,
+    "simulate": 269.152,
+    "update": 2.592
+   },
+   "t_s": 67.821,
+   "time": "2026-12-21 05:18:46.233",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 268.978
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.583
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.242
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 234.9 ms (usually 76.3 ms), mostly ClothDemo fixedUpdate() 234.8 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 323.063,
+   "gpu_ms": 98.398,
+   "median_ms": 139.189,
+   "rss_delta_mb": 0.254,
+   "rss_mb": 272.531,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.067,
+    "idle": 0.007,
+    "present": 84.727,
+    "record": 0.699,
+    "simulate": 234.936,
+    "update": 2.611
+   },
+   "t_s": 68.469,
+   "time": "2026-12-21 05:18:46.882",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 234.772
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.603
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.24
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 281.9 ms (usually 76.7 ms), mostly ClothDemo fixedUpdate() 281.7 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 381.529,
+   "gpu_ms": 85.033,
+   "median_ms": 139.189,
+   "rss_delta_mb": -0.254,
+   "rss_mb": 272.277,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.024,
+    "gpu_wait": 0.064,
+    "idle": 0.007,
+    "present": 96.222,
+    "record": 0.688,
+    "simulate": 281.895,
+    "update": 2.628
+   },
+   "t_s": 68.792,
+   "time": "2026-12-21 05:18:47.205",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 281.717
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.62
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.236
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 247.2 ms (usually 77.3 ms), mostly ClothDemo fixedUpdate() 247.0 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 339.986,
+   "gpu_ms": 83.389,
+   "median_ms": 139.189,
+   "rss_delta_mb": 1.254,
+   "rss_mb": 273.531,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.064,
+    "idle": 0.008,
+    "present": 89.424,
+    "record": 0.697,
+    "simulate": 247.184,
+    "update": 2.594
+   },
+   "t_s": 69.174,
+   "time": "2026-12-21 05:18:47.586",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 247.011
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.586
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.238
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 217.6 ms (usually 78.3 ms), mostly ClothDemo fixedUpdate() 217.5 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 299.882,
+   "gpu_ms": 78.717,
+   "median_ms": 139.467,
+   "rss_delta_mb": 0.207,
+   "rss_mb": 272.461,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.025,
+    "gpu_wait": 0.098,
+    "idle": 0.008,
+    "present": 78.706,
+    "record": 0.779,
+    "simulate": 217.622,
+    "update": 2.644
+   },
+   "t_s": 70.057,
+   "time": "2026-12-21 05:18:48.470",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 217.459
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.636
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.271
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 226.6 ms (usually 78.7 ms), mostly ClothDemo fixedUpdate() 226.4 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 318.815,
+   "gpu_ms": 99.676,
+   "median_ms": 139.467,
+   "rss_delta_mb": 0.07,
+   "rss_mb": 272.531,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.062,
+    "idle": 0.008,
+    "present": 88.75,
+    "record": 0.787,
+    "simulate": 226.588,
+    "update": 2.603
+   },
+   "t_s": 70.357,
+   "time": "2026-12-21 05:18:48.770",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 226.385
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.595
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.277
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 239.6 ms (usually 79.2 ms), mostly ClothDemo fixedUpdate() 239.5 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 351.041,
+   "gpu_ms": 77.391,
+   "median_ms": 139.814,
+   "rss_delta_mb": -0.258,
+   "rss_mb": 272.273,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.018,
+    "gpu_wait": 0.061,
+    "idle": 0.007,
+    "present": 107.96,
+    "record": 0.729,
+    "simulate": 239.641,
+    "update": 2.626
+   },
+   "t_s": 70.676,
+   "time": "2026-12-21 05:18:49.088",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 239.46
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.618
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.243
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 263.6 ms (usually 79.8 ms), mostly ClothDemo fixedUpdate() 263.4 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 384.883,
+   "gpu_ms": 106.598,
+   "median_ms": 141.64,
+   "rss_delta_mb": 1.102,
+   "rss_mb": 273.375,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.023,
+    "gpu_wait": 0.058,
+    "idle": 0.007,
+    "present": 117.862,
+    "record": 0.752,
+    "simulate": 263.574,
+    "update": 2.608
+   },
+   "t_s": 71.271,
+   "time": "2026-12-21 05:18:49.683",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 263.414
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.598
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 0.275
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 237.5 ms (usually 80.3 ms), mostly ClothDemo fixedUpdate() 237.3 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 317.596,
+   "gpu_ms": 85.745,
+   "median_ms": 143.42,
+   "rss_delta_mb": -0.652,
+   "rss_mb": 272.723,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.063,
+    "idle": 0.008,
+    "present": 76.727,
+    "record": 0.676,
+    "simulate": 237.506,
+    "update": 2.6
+   },
+   "t_s": 71.656,
+   "time": "2026-12-21 05:18:50.068",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 237.331
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.592
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.239
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 243.9 ms (usually 80.8 ms), mostly ClothDemo fixedUpdate() 243.7 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 332.368,
+   "gpu_ms": 116.525,
+   "median_ms": 143.752,
+   "rss_delta_mb": -0.066,
+   "rss_mb": 272.656,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.062,
+    "idle": 0.008,
+    "present": 85.163,
+    "record": 0.682,
+    "simulate": 243.855,
+    "update": 2.581
+   },
+   "t_s": 71.973,
+   "time": "2026-12-21 05:18:50.385",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 243.687
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.574
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.243
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 223.6 ms (usually 81.2 ms), mostly ClothDemo fixedUpdate() 223.4 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 316.09,
+   "gpu_ms": 75.267,
+   "median_ms": 144.453,
+   "rss_delta_mb": -0.387,
+   "rss_mb": 272.27,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.017,
+    "gpu_wait": 0.055,
+    "idle": 0.008,
+    "present": 88.995,
+    "record": 0.703,
+    "simulate": 223.624,
+    "update": 2.688
+   },
+   "t_s": 72.305,
+   "time": "2026-12-21 05:18:50.718",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 223.449
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.678
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.238
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 268.9 ms (usually 81.6 ms), mostly ClothDemo fixedUpdate() 268.7 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 373.605,
+   "gpu_ms": 83.763,
+   "median_ms": 144.779,
+   "rss_delta_mb": 0.195,
+   "rss_mb": 272.465,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.023,
+    "gpu_wait": 0.064,
+    "idle": 0.008,
+    "present": 101.353,
+    "record": 0.705,
+    "simulate": 268.854,
+    "update": 2.598
+   },
+   "t_s": 72.622,
+   "time": "2026-12-21 05:18:51.034",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 268.686
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.59
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.253
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 272.5 ms (usually 83.1 ms), mostly ClothDemo fixedUpdate() 272.4 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 354.443,
+   "gpu_ms": 77.612,
+   "median_ms": 155.93,
+   "rss_delta_mb": 0.066,
+   "rss_mb": 272.406,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.024,
+    "gpu_wait": 0.063,
+    "idle": 0.008,
+    "present": 78.511,
+    "record": 0.699,
+    "simulate": 272.53,
+    "update": 2.608
+   },
+   "t_s": 73.868,
+   "time": "2026-12-21 05:18:52.280",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 272.361
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.6
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.241
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 625.5 ms (usually 84.4 ms), mostly ClothDemo fixedUpdate() 625.4 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 727.036,
+   "gpu_ms": 105.199,
+   "median_ms": 243.571,
+   "rss_delta_mb": -0.059,
+   "rss_mb": 272.207,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.032,
+    "gpu_wait": 0.054,
+    "idle": 0.008,
+    "present": 97.789,
+    "record": 0.721,
+    "simulate": 625.53,
+    "update": 2.903
+   },
+   "t_s": 74.86,
+   "time": "2026-12-21 05:18:53.273",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 625.368
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.895
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 0.242
+    }
+   ]
+  }
+ ],
+ "hitches_not_listed": 0,
+ "load_s": 0.586,
+ "modules": [
+  {
+   "avg_ms_per_frame": 97.5,
+   "init_ms": 252.948,
+   "name": "ClothDemo",
+   "worst_call": "fixedUpdate",
+   "worst_call_ms": 625.368,
+   "worst_frame_ms": 628.404
+  },
+  {
+   "avg_ms_per_frame": 0.456,
+   "init_ms": 39.097,
+   "name": "UI",
+   "worst_call": "renderUi",
+   "worst_call_ms": 0.525,
+   "worst_frame_ms": 0.727
+  },
+  {
+   "avg_ms_per_frame": 0.124,
+   "init_ms": 3.795,
+   "name": "DemoPanel",
+   "worst_call": "frameStart",
+   "worst_call_ms": 0.177,
+   "worst_frame_ms": 0.179
+  },
+  {
+   "avg_ms_per_frame": 0.028,
+   "init_ms": 120.198,
+   "name": "Input",
+   "worst_call": "frameStart",
+   "worst_call_ms": 0.063,
+   "worst_frame_ms": 0.068
+  },
+  {
+   "avg_ms_per_frame": 0.012,
+   "init_ms": 0.022,
+   "name": "OrbitCamera",
+   "worst_call": "update",
+   "worst_call_ms": 0.015,
+   "worst_frame_ms": 0.022
+  },
+  {
+   "avg_ms_per_frame": 0.008,
+   "init_ms": 0.0,
+   "name": "Stats",
+   "worst_call": "update",
+   "worst_call_ms": 0.014,
+   "worst_frame_ms": 0.02
+  },
+  {
+   "avg_ms_per_frame": 0.004,
+   "init_ms": 26.365,
+   "name": "GameShell",
+   "worst_call": "frameStart",
+   "worst_call_ms": 0.007,
+   "worst_frame_ms": 0.009
+  },
+  {
+   "avg_ms_per_frame": 0.002,
+   "init_ms": 0.002,
+   "name": "DebugControl",
+   "worst_call": "fixedUpdate",
+   "worst_call_ms": 0.005,
+   "worst_frame_ms": 0.008
+  }
+ ],
+ "per_second": {
+  "columns": [
+   "t_s",
+   "fps",
+   "frame_avg_ms",
+   "frame_max_ms",
+   "gpu_avg_ms",
+   "events_avg_ms",
+   "simulate_avg_ms",
+   "update_avg_ms",
+   "gpu_wait_avg_ms",
+   "record_avg_ms",
+   "present_avg_ms",
+   "idle_avg_ms",
+   "rss_mb",
+   "hitches"
+  ],
+  "rows": [
+   [
+    0.0,
+    6.237,
+    160.33,
+    208.477,
+    101.758,
+    0.018,
+    38.339,
+    2.598,
+    0.052,
+    0.763,
+    118.552,
+    0.007,
+    246.281,
+    0
+   ],
+   [
+    1.0,
+    6.683,
+    149.644,
+    168.042,
+    106.525,
+    0.019,
+    36.525,
+    2.593,
+    0.057,
+    0.665,
+    109.778,
+    0.007,
+    253.133,
+    0
+   ],
+   [
+    2.0,
+    6.728,
+    148.632,
+    167.678,
+    110.019,
+    0.017,
+    32.671,
+    2.638,
+    0.053,
+    0.703,
+    112.542,
+    0.008,
+    256.789,
+    0
+   ],
+   [
+    3.0,
+    6.944,
+    144.014,
+    178.205,
+    107.739,
+    0.019,
+    35.949,
+    2.627,
+    0.057,
+    0.676,
+    104.678,
+    0.007,
+    258.422,
+    0
+   ],
+   [
+    4.0,
+    3.82,
+    261.799,
+    448.356,
+    114.655,
+    0.022,
+    137.14,
+    2.648,
+    0.065,
+    0.739,
+    121.177,
+    0.008,
+    260.105,
+    1
+   ],
+   [
+    5.0,
+    2.086,
+    479.34,
+    479.34,
+    92.046,
+    0.018,
+    364.393,
+    2.595,
+    0.065,
+    0.681,
+    111.58,
+    0.008,
+    260.137,
+    1
+   ],
+   [
+    6.0,
+    2.649,
+    377.507,
+    392.099,
+    99.655,
+    0.021,
+    273.523,
+    2.616,
+    0.064,
+    0.714,
+    100.562,
+    0.008,
+    260.227,
+    2
+   ],
+   [
+    7.0,
+    2.31,
+    432.948,
+    432.948,
+    109.195,
+    0.024,
+    332.095,
+    2.622,
+    0.056,
+    0.738,
+    97.406,
+    0.007,
+    262.355,
+    1
+   ],
+   [
+    8.0,
+    3.459,
+    289.087,
+    293.811,
+    101.834,
+    0.021,
+    174.56,
+    2.74,
+    0.061,
+    0.726,
+    110.971,
+    0.008,
+    264.262,
+    0
+   ],
+   [
+    9.0,
+    2.662,
+    375.718,
+    375.718,
+    111.632,
+    0.017,
+    268.366,
+    2.602,
+    0.064,
+    0.758,
+    103.902,
+    0.009,
+    264.352,
+    1
+   ],
+   [
+    10.0,
+    2.705,
+    369.669,
+    393.701,
+    102.208,
+    0.021,
+    263.883,
+    2.606,
+    0.06,
+    0.716,
+    102.375,
+    0.008,
+    267.836,
+    2
+   ],
+   [
+    11.0,
+    2.775,
+    360.336,
+    360.336,
+    100.286,
+    0.017,
+    255.948,
+    2.601,
+    0.062,
+    0.664,
+    101.036,
+    0.007,
+    268.813,
+    1
+   ],
+   [
+    12.0,
+    2.768,
+    361.326,
+    376.176,
+    99.142,
+    0.02,
+    251.341,
+    2.602,
+    0.06,
+    0.674,
+    106.622,
+    0.008,
+    267.75,
+    3
+   ],
+   [
+    13.0,
+    3.125,
+    319.988,
+    378.8,
+    112.452,
+    0.019,
+    196.479,
+    2.59,
+    0.06,
+    0.713,
+    120.119,
+    0.008,
+    267.93,
+    1
+   ],
+   [
+    14.0,
+    3.692,
+    270.864,
+    280.005,
+    107.192,
+    0.02,
+    161.041,
+    2.623,
+    0.058,
+    0.702,
+    106.413,
+    0.007,
+    267.965,
+    0
+   ],
+   [
+    15.0,
+    4.207,
+    237.68,
+    327.236,
+    101.925,
+    0.019,
+    138.371,
+    2.64,
+    0.056,
+    0.694,
+    95.893,
+    0.007,
+    267.977,
+    0
+   ],
+   [
+    16.0,
+    2.967,
+    337.015,
+    384.522,
+    95.866,
+    0.02,
+    224.312,
+    2.599,
+    0.061,
+    0.713,
+    109.304,
+    0.007,
+    269.031,
+    0
+   ],
+   [
+    17.0,
+    3.058,
+    327.043,
+    390.323,
+    103.553,
+    0.019,
+    224.558,
+    2.617,
+    0.057,
+    0.709,
+    99.075,
+    0.008,
+    268.047,
+    0
+   ],
+   [
+    18.0,
+    2.764,
+    361.743,
+    386.692,
+    99.497,
+    0.019,
+    252.189,
+    2.828,
+    0.062,
+    0.698,
+    105.94,
+    0.007,
+    268.863,
+    0
+   ],
+   [
+    19.0,
+    3.067,
+    326.087,
+    349.166,
+    102.004,
+    0.017,
+    226.105,
+    2.626,
+    0.059,
+    0.66,
+    96.613,
+    0.008,
+    264.785,
+    0
+   ],
+   [
+    20.0,
+    3.042,
+    328.745,
+    377.189,
+    110.168,
+    0.02,
+    198.411,
+    2.608,
+    0.055,
+    0.701,
+    126.943,
+    0.007,
+    264.586,
+    0
+   ],
+   [
+    21.0,
+    3.516,
+    284.443,
+    325.934,
+    115.813,
+    0.019,
+    177.243,
+    2.62,
+    0.057,
+    0.728,
+    103.769,
+    0.007,
+    268.793,
+    0
+   ],
+   [
+    22.0,
+    2.959,
+    337.992,
+    378.896,
+    97.677,
+    0.02,
+    242.354,
+    2.634,
+    0.062,
+    0.709,
+    92.205,
+    0.008,
+    268.895,
+    0
+   ],
+   [
+    23.0,
+    2.853,
+    350.472,
+    359.901,
+    97.407,
+    0.02,
+    247.85,
+    2.669,
+    0.057,
+    0.693,
+    99.176,
+    0.007,
+    268.766,
+    0
+   ],
+   [
+    24.0,
+    2.949,
+    339.072,
+    346.255,
+    93.594,
+    0.02,
+    235.0,
+    2.624,
+    0.07,
+    0.675,
+    100.675,
+    0.008,
+    268.891,
+    0
+   ],
+   [
+    25.0,
+    1.854,
+    539.406,
+    539.406,
+    99.217,
+    0.018,
+    316.588,
+    2.58,
+    0.065,
+    0.656,
+    219.491,
+    0.008,
+    268.785,
+    0
+   ],
+   [
+    26.0,
+    6.653,
+    150.315,
+    187.529,
+    118.77,
+    0.018,
+    48.697,
+    2.61,
+    0.059,
+    0.665,
+    98.258,
+    0.008,
+    268.848,
+    0
+   ],
+   [
+    27.0,
+    6.898,
+    144.978,
+    179.356,
+    101.924,
+    0.018,
+    41.001,
+    2.684,
+    0.058,
+    0.654,
+    100.557,
+    0.007,
+    268.82,
+    0
+   ],
+   [
+    28.0,
+    7.138,
+    140.1,
+    146.353,
+    96.35,
+    0.018,
+    37.689,
+    2.918,
+    0.058,
+    0.716,
+    98.693,
+    0.008,
+    268.777,
+    0
+   ],
+   [
+    29.0,
+    6.759,
+    147.962,
+    171.937,
+    93.891,
+    0.018,
+    47.693,
+    2.649,
+    0.058,
+    0.686,
+    96.851,
+    0.007,
+    267.953,
+    0
+   ],
+   [
+    30.0,
+    6.547,
+    152.748,
+    168.966,
+    96.515,
+    0.018,
+    49.189,
+    2.645,
+    0.064,
+    0.707,
+    100.117,
+    0.008,
+    268.773,
+    0
+   ],
+   [
+    31.0,
+    5.01,
+    199.582,
+    297.142,
+    122.446,
+    0.019,
+    74.232,
+    2.633,
+    0.059,
+    0.687,
+    121.945,
+    0.008,
+    264.895,
+    0
+   ],
+   [
+    32.0,
+    6.693,
+    149.419,
+    169.989,
+    103.434,
+    0.018,
+    39.736,
+    2.699,
+    0.058,
+    0.671,
+    106.227,
+    0.009,
+    268.66,
+    0
+   ],
+   [
+    33.0,
+    7.269,
+    137.564,
+    154.607,
+    95.504,
+    0.018,
+    42.199,
+    2.655,
+    0.055,
+    0.661,
+    91.968,
+    0.008,
+    268.66,
+    0
+   ],
+   [
+    34.0,
+    7.387,
+    135.378,
+    150.66,
+    100.357,
+    0.019,
+    27.357,
+    2.811,
+    0.06,
+    0.682,
+    104.442,
+    0.007,
+    268.883,
+    0
+   ],
+   [
+    35.0,
+    7.103,
+    140.794,
+    153.165,
+    98.752,
+    0.018,
+    41.052,
+    2.693,
+    0.062,
+    0.679,
+    96.283,
+    0.008,
+    268.949,
+    0
+   ],
+   [
+    36.0,
+    6.561,
+    152.413,
+    168.478,
+    98.083,
+    0.018,
+    47.792,
+    2.626,
+    0.059,
+    0.714,
+    101.195,
+    0.008,
+    268.789,
+    0
+   ],
+   [
+    37.0,
+    6.923,
+    144.438,
+    163.208,
+    95.404,
+    0.017,
+    41.084,
+    2.598,
+    0.058,
+    0.649,
+    100.024,
+    0.007,
+    268.766,
+    0
+   ],
+   [
+    38.0,
+    5.143,
+    194.426,
+    373.797,
+    108.122,
+    0.019,
+    50.851,
+    2.718,
+    0.074,
+    0.686,
+    140.069,
+    0.008,
+    268.715,
+    1
+   ],
+   [
+    39.0,
+    6.073,
+    164.673,
+    214.491,
+    144.794,
+    0.017,
+    52.553,
+    2.635,
+    0.06,
+    0.687,
+    108.714,
+    0.008,
+    268.699,
+    0
+   ],
+   [
+    40.0,
+    7.356,
+    135.945,
+    145.192,
+    92.703,
+    0.018,
+    40.754,
+    2.633,
+    0.06,
+    0.808,
+    91.663,
+    0.008,
+    268.789,
+    0
+   ],
+   [
+    41.0,
+    7.136,
+    140.143,
+    155.991,
+    96.907,
+    0.018,
+    41.525,
+    2.612,
+    0.062,
+    0.696,
+    95.222,
+    0.008,
+    268.723,
+    0
+   ],
+   [
+    42.0,
+    6.483,
+    154.245,
+    193.0,
+    95.228,
+    0.017,
+    46.068,
+    2.607,
+    0.058,
+    0.663,
+    104.821,
+    0.011,
+    271.488,
+    0
+   ],
+   [
+    43.0,
+    5.126,
+    195.071,
+    257.455,
+    113.437,
+    0.057,
+    73.812,
+    3.295,
+    0.057,
+    0.708,
+    117.134,
+    0.008,
+    272.43,
+    0
+   ],
+   [
+    44.0,
+    6.669,
+    149.948,
+    172.304,
+    111.865,
+    0.274,
+    43.044,
+    2.818,
+    0.058,
+    0.697,
+    103.05,
+    0.008,
+    268.293,
+    0
+   ],
+   [
+    45.0,
+    7.453,
+    134.165,
+    172.003,
+    88.363,
+    0.019,
+    35.215,
+    4.01,
+    0.084,
+    0.702,
+    94.128,
+    0.008,
+    268.449,
+    0
+   ],
+   [
+    46.0,
+    7.563,
+    132.23,
+    166.563,
+    90.066,
+    0.018,
+    40.723,
+    6.763,
+    0.055,
+    0.702,
+    83.96,
+    0.008,
+    272.316,
+    0
+   ],
+   [
+    47.0,
+    7.809,
+    128.053,
+    142.898,
+    86.179,
+    0.018,
+    40.448,
+    2.617,
+    0.06,
+    0.704,
+    84.198,
+    0.007,
+    272.219,
+    0
+   ],
+   [
+    48.0,
+    7.542,
+    132.586,
+    161.429,
+    87.333,
+    0.017,
+    34.208,
+    2.603,
+    0.058,
+    0.676,
+    95.016,
+    0.008,
+    272.535,
+    0
+   ],
+   [
+    49.0,
+    7.777,
+    128.587,
+    146.836,
+    89.144,
+    0.018,
+    37.109,
+    2.609,
+    0.058,
+    0.681,
+    88.104,
+    0.008,
+    272.461,
+    0
+   ],
+   [
+    50.0,
+    7.349,
+    136.075,
+    160.786,
+    92.958,
+    0.017,
+    40.194,
+    2.662,
+    0.058,
+    0.719,
+    92.418,
+    0.008,
+    272.395,
+    0
+   ],
+   [
+    51.0,
+    6.699,
+    149.284,
+    196.71,
+    88.243,
+    0.018,
+    51.691,
+    2.604,
+    0.063,
+    0.691,
+    94.21,
+    0.008,
+    272.254,
+    0
+   ],
+   [
+    52.0,
+    7.08,
+    141.246,
+    162.146,
+    95.318,
+    0.018,
+    43.926,
+    2.641,
+    0.062,
+    0.699,
+    93.892,
+    0.008,
+    272.32,
+    0
+   ],
+   [
+    53.0,
+    7.165,
+    139.562,
+    148.686,
+    92.321,
+    0.018,
+    40.763,
+    2.598,
+    0.061,
+    0.688,
+    95.427,
+    0.008,
+    272.512,
+    0
+   ],
+   [
+    54.0,
+    7.633,
+    131.017,
+    147.385,
+    91.1,
+    0.018,
+    37.442,
+    2.597,
+    0.062,
+    0.697,
+    90.192,
+    0.008,
+    272.535,
+    0
+   ],
+   [
+    55.0,
+    7.356,
+    135.95,
+    149.804,
+    88.373,
+    0.018,
+    40.822,
+    2.624,
+    0.066,
+    0.747,
+    91.666,
+    0.008,
+    272.324,
+    0
+   ],
+   [
+    56.0,
+    7.196,
+    138.965,
+    160.691,
+    95.065,
+    0.018,
+    40.625,
+    2.606,
+    0.066,
+    0.784,
+    94.859,
+    0.008,
+    272.605,
+    0
+   ],
+   [
+    57.0,
+    6.94,
+    144.09,
+    165.197,
+    95.444,
+    0.019,
+    41.406,
+    2.621,
+    0.065,
+    0.791,
+    99.18,
+    0.008,
+    272.527,
+    0
+   ],
+   [
+    58.0,
+    7.402,
+    135.102,
+    147.275,
+    93.574,
+    0.019,
+    36.9,
+    2.672,
+    0.062,
+    0.765,
+    94.676,
+    0.008,
+    272.176,
+    0
+   ],
+   [
+    59.0,
+    7.608,
+    131.447,
+    143.42,
+    92.169,
+    0.019,
+    36.225,
+    2.621,
+    0.065,
+    0.774,
+    91.735,
+    0.008,
+    272.375,
+    0
+   ],
+   [
+    60.0,
+    6.617,
+    151.132,
+    171.465,
+    90.38,
+    0.018,
+    52.191,
+    2.617,
+    0.064,
+    0.794,
+    95.44,
+    0.009,
+    272.465,
+    0
+   ],
+   [
+    61.0,
+    7.342,
+    136.207,
+    144.779,
+    91.772,
+    0.018,
+    41.331,
+    2.614,
+    0.063,
+    0.705,
+    91.467,
+    0.008,
+    272.34,
+    0
+   ],
+   [
+    62.0,
+    8.078,
+    123.792,
+    151.321,
+    88.266,
+    0.018,
+    30.026,
+    2.613,
+    0.062,
+    0.687,
+    90.378,
+    0.008,
+    272.176,
+    0
+   ],
+   [
+    63.0,
+    6.897,
+    144.992,
+    191.543,
+    84.854,
+    0.018,
+    52.508,
+    2.61,
+    0.059,
+    0.691,
+    89.098,
+    0.007,
+    272.297,
+    0
+   ],
+   [
+    64.0,
+    6.165,
+    162.195,
+    387.339,
+    85.08,
+    0.018,
+    72.646,
+    2.65,
+    0.061,
+    0.696,
+    86.117,
+    0.008,
+    272.246,
+    1
+   ],
+   [
+    65.0,
+    3.126,
+    319.911,
+    348.785,
+    96.614,
+    0.019,
+    223.123,
+    2.806,
+    0.056,
+    0.726,
+    93.173,
+    0.007,
+    272.262,
+    3
+   ],
+   [
+    66.0,
+    2.755,
+    362.926,
+    420.171,
+    93.889,
+    0.02,
+    259.12,
+    2.715,
+    0.061,
+    0.702,
+    100.301,
+    0.007,
+    272.195,
+    3
+   ],
+   [
+    67.0,
+    3.015,
+    331.66,
+    372.252,
+    91.5,
+    0.019,
+    232.278,
+    2.621,
+    0.062,
+    0.697,
+    95.976,
+    0.007,
+    272.254,
+    3
+   ],
+   [
+    68.0,
+    3.059,
+    326.904,
+    381.529,
+    91.627,
+    0.019,
+    234.416,
+    2.616,
+    0.062,
+    0.684,
+    89.099,
+    0.007,
+    272.277,
+    2
+   ],
+   [
+    69.0,
+    3.396,
+    294.485,
+    339.986,
+    88.754,
+    0.017,
+    200.907,
+    2.594,
+    0.064,
+    0.693,
+    90.202,
+    0.008,
+    272.254,
+    1
+   ],
+   [
+    70.0,
+    3.094,
+    323.246,
+    351.041,
+    85.261,
+    0.02,
+    227.95,
+    2.625,
+    0.073,
+    0.765,
+    91.805,
+    0.008,
+    272.273,
+    3
+   ],
+   [
+    71.0,
+    3.129,
+    319.605,
+    384.883,
+    99.041,
+    0.019,
+    224.482,
+    2.6,
+    0.061,
+    0.702,
+    91.734,
+    0.008,
+    272.656,
+    3
+   ],
+   [
+    72.0,
+    3.062,
+    326.564,
+    373.605,
+    82.2,
+    0.019,
+    233.034,
+    2.633,
+    0.06,
+    0.691,
+    90.118,
+    0.008,
+    272.383,
+    2
+   ],
+   [
+    73.0,
+    3.2,
+    312.478,
+    354.443,
+    85.414,
+    0.02,
+    224.05,
+    2.612,
+    0.064,
+    0.719,
+    85.005,
+    0.008,
+    272.406,
+    1
+   ],
+   [
+    74.0,
+    2.198,
+    454.911,
+    727.036,
+    92.793,
+    0.022,
+    354.605,
+    2.734,
+    0.06,
+    0.694,
+    96.789,
+    0.008,
+    272.207,
+    1
+   ],
+   [
+    75.0,
+    4.379,
+    228.374,
+    228.374,
+    96.157,
+    0.023,
+    137.719,
+    2.628,
+    0.052,
+    0.691,
+    87.253,
+    0.008,
+    272.301,
+    0
+   ],
+   [
+    76.0,
+    3.312,
+    301.966,
+    354.024,
+    88.698,
+    0.017,
+    211.082,
+    2.601,
+    0.063,
+    0.686,
+    87.509,
+    0.008,
+    275.723,
+    0
+   ],
+   [
+    77.0,
+    2.985,
+    335.064,
+    366.468,
+    87.274,
+    0.02,
+    236.0,
+    2.61,
+    0.063,
+    0.676,
+    95.688,
+    0.007,
+    275.738,
+    0
+   ],
+   [
+    78.0,
+    2.679,
+    373.21,
+    420.418,
+    91.048,
+    0.02,
+    281.128,
+    2.613,
+    0.061,
+    0.722,
+    88.657,
+    0.008,
+    276.211,
+    0
+   ],
+   [
+    79.0,
+    3.274,
+    305.452,
+    351.197,
+    86.917,
+    0.018,
+    207.669,
+    2.622,
+    0.059,
+    0.73,
+    94.346,
+    0.008,
+    276.297,
+    0
+   ],
+   [
+    80.0,
+    3.081,
+    324.613,
+    348.502,
+    95.721,
+    0.02,
+    232.665,
+    2.617,
+    0.065,
+    0.721,
+    88.517,
+    0.008,
+    276.5,
+    0
+   ],
+   [
+    81.0,
+    2.844,
+    351.65,
+    370.058,
+    94.419,
+    0.02,
+    251.233,
+    2.595,
+    0.068,
+    0.73,
+    96.996,
+    0.008,
+    276.082,
+    0
+   ],
+   [
+    82.0,
+    2.571,
+    388.882,
+    391.894,
+    88.322,
+    0.021,
+    294.597,
+    2.586,
+    0.061,
+    0.743,
+    90.865,
+    0.007,
+    275.898,
+    0
+   ],
+   [
+    83.0,
+    3.045,
+    328.425,
+    344.108,
+    93.566,
+    0.017,
+    230.123,
+    2.614,
+    0.064,
+    0.695,
+    94.905,
+    0.007,
+    276.402,
+    0
+   ]
+  ]
+ },
+ "screenshots": [
+  {
+   "file": "shots/cloth_tour_worst-frame_727ms_at-74.9s.jpg",
+   "kind": "worst-frame",
+   "t_s": 74.9,
+   "value": 727.0
+  },
+  {
+   "file": "shots/cloth_tour_slowest-second_1fps_at-10.2s.jpg",
+   "kind": "slowest-second",
+   "t_s": 10.2,
+   "value": 1.2
+  },
+  {
+   "file": "shots/cloth_tour_fastest-second_8fps_at-63.1s.jpg",
+   "kind": "fastest-second",
+   "t_s": 63.1,
+   "value": 8.1
+  },
+  {
+   "file": "shots/cloth_tour_view-1-of-3_at-8.7s.jpg",
+   "kind": "view-1-of-3",
+   "t_s": 8.7,
+   "value": 0.0
+  },
+  {
+   "file": "shots/cloth_tour_view-2-of-3_at-42.1s.jpg",
+   "kind": "view-2-of-3",
+   "t_s": 42.1,
+   "value": 0.0
+  },
+  {
+   "file": "shots/cloth_tour_view-3-of-3_at-75.9s.jpg",
+   "kind": "view-3-of-3",
+   "t_s": 75.9,
+   "value": 0.0
+  }
+ ],
+ "stages_ms": {
+  "events": {
+   "avg": 0.023,
+   "max": 1.485,
+   "p50": 0.018,
+   "p95": 0.025,
+   "p99": 0.045
+  },
+  "gpu_wait": {
+   "avg": 0.061,
+   "max": 0.182,
+   "p50": 0.06,
+   "p95": 0.07,
+   "p99": 0.098
+  },
+  "idle": {
+   "avg": 0.008,
+   "max": 0.023,
+   "p50": 0.008,
+   "p95": 0.009,
+   "p99": 0.009
+  },
+  "present": {
+   "avg": 98.569,
+   "max": 299.366,
+   "p50": 96.428,
+   "p95": 124.454,
+   "p99": 178.904
+  },
+  "record": {
+   "avg": 0.706,
+   "max": 1.213,
+   "p50": 0.686,
+   "p95": 0.804,
+   "p99": 0.952
+  },
+  "simulate": {
+   "avg": 94.785,
+   "max": 625.53,
+   "p50": 43.593,
+   "p95": 272.114,
+   "p99": 328.289
+  },
+  "update": {
+   "avg": 2.753,
+   "max": 17.754,
+   "p50": 2.609,
+   "p95": 2.903,
+   "p99": 6.442
+  }
+ },
+ "summary": {
+  "fps_0_1pct_low": 1.375,
+  "fps_1pct_low": 1.718,
+  "fps_avg": 5.079,
+  "frame_ms": {
+   "avg": 196.906,
+   "max": 727.036,
+   "p50": 148.289,
+   "p95": 378.8,
+   "p99": 448.356
+  },
+  "frames": 391,
+  "gpu_ms": {
+   "avg": 97.059,
+   "max": 298.098,
+   "p50": 95.062,
+   "p95": 120.377,
+   "p99": 139.897
+  },
+  "hitches": {
+   "count": 37,
+   "freeze": 37,
+   "major": 0,
+   "minor": 0,
+   "per_minute": 28.835,
+   "time_lost_ms": 8110.071
+  },
+  "memory_mb": {
+   "end": 276.402,
+   "peak": 276.828,
+   "start": 221.359
+  },
+  "screenshot_frames": 29,
+  "seconds": 84.036,
+  "sim_behind_frames": 391,
+  "verdict": "too slow"
+ },
+ "system": {
+  "build_type": "Release",
+  "compiler": "gcc 13-posix",
+  "cpu": "Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz",
+  "cpu_logical_cores": "4",
+  "cpu_usable_cores": "4",
+  "display": "1920x1080 @ 60 Hz",
+  "engine_commit": "0229251b21",
+  "engine_version": "windows-native",
+  "gpu": "llvmpipe (LLVM 23.1.2, 256 bits)",
+  "gpu_driver": "llvmpipe Mesa 26.2.4 (git-9a0169f2a7) (LLVM 23.1.2)",
+  "gpu_driver_version": "109060100",
+  "gpu_memory_mb": "16312",
+  "gpu_pci_id": "10005:0000",
+  "gpu_type": "cpu (software)",
+  "hardware_target": "desktop",
+  "host": "DESKTOP-387PPHP",
+  "os": "Windows",
+  "os_version": "Windows 10.0.19044",
+  "platform_backend": "desktop",
+  "ram_mb": "16312",
+  "vulkan_api_version": "1.4.354"
+ }
+}
