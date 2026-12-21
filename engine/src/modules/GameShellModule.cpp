@@ -1833,12 +1833,18 @@ void GameShellModule::refresh() {
                 std::string type = "-";
                 if (m_input) {
                     const std::vector<size_t> slots = slotsOf(m_input->map(0), r.action, deviceClass());
-                    if (!slots.empty())
-                        // The same back/forward buttons as a choice row (DemoPanelModule::stepperRml), no count: the
-                        // list is short and the cell narrow. A click reads data-dir (onClick).
+                    if (!slots.empty()) {
+                        // The same back/forward buttons as a choice row (DemoPanelModule::stepperRml), with where it is in
+                        // the list ("1/7", Kees 2026-12-21). The name sits in a box of one width (game_shell.rml .cell.trig
+                        // .pick) so every row's arrows line up. A click reads data-dir (onClick).
+                        const Trigger trig = m_input->map(0).bindings()[slots.front()].trigger;
+                        const std::vector<Trigger>& types = pressTypes();
+                        const int at = static_cast<int>(std::find(types.begin(), types.end(), trig) - types.begin());
                         type = "<div class=\"stepper\"><div class=\"step\" data-dir=\"-1\"><div class=\"tri prev\"></div></div><div class=\"pick\">" +
-                               escapeRmlText(tr(pressTypeName(m_input->map(0).bindings()[slots.front()].trigger))) +
+                               escapeRmlText(tr(pressTypeName(trig))) + "</div><div class=\"count\">" +
+                               DemoPanelModule::positionText(at < static_cast<int>(types.size()) ? at : -1, static_cast<int>(types.size())) +
                                "</div><div class=\"step\" data-dir=\"1\"><div class=\"tri next\"></div></div></div>";
+                    }
                 }
                 if (type != r.shown3) {
                     r.shown3 = type;

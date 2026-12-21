@@ -201,11 +201,16 @@
         #mapbar .spot.unused { opacity: 0.35; }
         #mapbar .spot.hl { background-color: #ffcf5c88; }
         .item.brow .cell { width: 190dp; }
-        .item.brow .cell.trig { width: 180dp; }
-        .item.brow .cell.trig .pick { padding: 0 6dp; }
+        .item.brow .cell.trig { width: 200dp; }
+        /* One width for every press type's name, so the arrows line up from row to row (Kees 2026-12-21), with room for longer names. */
+        .item.brow .cell.trig .pick { width: 100dp; padding: 0; text-align: center; white-space: nowrap; }
+        .item.brow .cell.trig .count { width: 30dp; margin-right: 4dp; text-align: center; }
         .item .cell .unset { color: #6b7390; }
         body.bindings .colhead span { width: 190dp; }
         body.bindings .colhead span.cact { float: left; text-align: left; width: auto; }
+        body.bindings .colhead span:last-child { width: 200dp; }
+        /* A table row does not slide when focused (its bar and colour show it): the columns stay put (Kees 2026-12-21, symmetry). */
+        .item.brow:hover, .item.brow.focused { padding-left: 20dp; }
         .item .cell.on { border-color: #ffcf5c; background-color: #ffcf5c22; }
         .colhead { width: 100%; font-size: 12dp; letter-spacing: 2dp; color: #ffcf5c; margin: 10dp 0 2dp 0; text-align: right; }
         .colhead span { display: inline-block; width: 150dp; text-align: center; }
