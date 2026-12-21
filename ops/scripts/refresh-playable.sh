@@ -136,6 +136,8 @@ folder "$base/play-games/destruction_demo" "$bin/demos/destruction_demo" destruc
 if [ -d "$base/play-editor" ] && [ -f "$bin/editor/khy_editor" ]; then
     # 20 Dec: tests/ came too (khy_tests). It was left out, so play-editor ran a 15 Dec khy_tests beside the new stamp.
     $low rsync -a $keep "$bin/" "$base/play-editor/"
+    # 21 Dec: a docker build writes its own source folder there ("/src"), so ./khy bake found no source on this PC.
+    echo "$repo" > "$base/play-editor/.source-dir"
     echo "  $base/play-editor <- $bin ($(awk 'NR==1{print $1}' "$bin/build-stamp.txt"))"
 fi
 # 20 Dec stale-build guard: no program in the playable folders may be older than this build. play-editor is a plain copy of
