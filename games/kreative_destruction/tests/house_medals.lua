@@ -120,7 +120,17 @@ hook.Add("Think", "zz_house_medals", function()
     local gold = false
     for _, m in ipairs(medals) do if m:lower():find("gold") then gold = true end end
     local both = done and (done.down or 0) >= (shared.balance.jobDoneAt or 0.9) - 1e-3 and (done.recycled or 0) >= (shared.balance.jobRecycledAt or 0.75) - 1e-3
-    print(("TEST %s house_medals: gold %s, job %s, both phases %s"):format(gold and done and both and "PASS" or "FAIL", tostring(gold),
-      done and "done" or "open", tostring(both == true)))
+    -- (G770 r2, BUILD 23ff9c932: "gold false" at 91.9% down, the job done.) Since 15 Dec (Kees's tutorial scoring, job.lua
+    -- NO_TUTORIAL_MEDALS) the shed is a tutorial house: no medals, its sign says "% destroyed, % thrown away". So the
+    -- medals are asked for only with KHY_OPTION_TUTORIAL_MEDALS=1; otherwise PASS is no medal and the job done.
+    local tutorial = false
+    for _, h in ipairs(shared.houses and shared.houses.list or {}) do if h.key == "hut" and h.tutorial then tutorial = true end end
+    if tutorial then
+      print(("TEST %s house_medals: a tutorial house (no medals unless KHY_OPTION_TUTORIAL_MEDALS=1), medals %d, job %s, both phases %s"):format(
+        #medals == 0 and done and both and "PASS" or "FAIL", #medals, done and "done" or "open", tostring(both == true)))
+    else
+      print(("TEST %s house_medals: gold %s, job %s, both phases %s"):format(gold and done and both and "PASS" or "FAIL", tostring(gold),
+        done and "done" or "open", tostring(both == true)))
+    end
   end
 end)
