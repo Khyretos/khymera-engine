@@ -56,6 +56,9 @@ struct VehicleTracks {
     float gauge = 0.0f;              // m between the left and right tracks' middles
     float radius = 0.0f;             // m: the stand-in wheels' radius (the tracks' end rollers)
     float turn = 0.0f;               // degrees about Y so it faces +Z (90: +X to +Z, -90: -X to +Z); 0 = a guess
+    // The stand-in wheels feel the ground with rays (VehicleDesc::wheelRays: a kerb is stepped onto, as a track's
+    // sloped front climbs it); false: cylinders, as a tyre's (vehicle.spawn tracks.rays = false)
+    bool rays = true;
 };
 // splitVehicleModel for a tracked machine; false with `why` when it cannot be taken apart.
 bool splitTrackedModel(const ModelData& model, const VehicleTracks& tracks, VehicleModelParts& out, std::string* why = nullptr);

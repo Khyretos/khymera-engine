@@ -339,6 +339,71 @@ TEST(VehicleModel, ADiggerOnTracksGetsFourUndrawnWheelsUnderItsTracks) {
     EXPECT_FALSE(khy::splitTrackedModel(digger, tooShort, parts, &why));
 }
 
+// G697 r3 (Windows trace on 23ff9c932): KD's roller (8000 kg, its drums 0.75 m tracks' ends) rocked at a step for 18 s and
+// never reached the house: Jolt pushes a wheel's suspension along its contact's normal, and a drum's cylinder on a
+// step's edge has that normal tilted back at it. A tracked machine's stand-in wheels feel the ground with rays
+// (VehicleDesc::wheelRays): it steps onto a 20 cm step, driven as tests/roller.lua drives it (throttle 0.5 under 3 km/h).
+// (A standalone Jolt model with the same chassis: cylinders were pushed back from a 15 cm step and higher, 17 to 41
+// times in 30 s, and climbed 12 cm; rays climbed every step up to 45 cm.)
+TEST(VehicleModel, ATrackedMachineStepsOntoAStepItsDrumsWouldBePushedBackFrom) {
+    khy::ModelData roller;
+    roller.meshes = { box("Roller", { -1.5f, 0.0f, -3.0f }, { 1.5f, 3.0f, 3.0f }) };
+    khy::VehicleTracks tracks;
+    tracks.back = -3.0f, tracks.front = 2.8f, tracks.gauge = 2.8f, tracks.radius = 0.75f; // KD certificates.json "Roller"
+    khy::VehicleModelParts parts;
+    std::string why;
+    ASSERT_TRUE(khy::splitTrackedModel(roller, tracks, parts, &why)) << why;
+    khy::VehicleModelOptions o;
+    o.mass = 8000.0f, o.torque = 2500.0f, o.steer = 35.0f;
+    khy::VehicleDesc d = khy::describeVehicle(parts, o);
+    EXPECT_TRUE(d.wheelRays) << "a machine on tracks feels the ground with rays";
+    khy::VehicleModelParts car;
+    car.wheels.resize(4);
+    car.centres = { { 0.8f, 0.35f, 1.4f }, { -0.8f, 0.35f, 1.4f }, { 0.8f, 0.35f, -1.4f }, { -0.8f, 0.35f, -1.4f } };
+    car.radius = { 0.35f, 0.35f, 0.35f, 0.35f };
+    car.width = { 0.25f, 0.25f, 0.25f, 0.25f };
+    car.boundsMin = { -0.9f, 0.2f, -2.2f };
+    car.boundsMax = { 0.9f, 1.5f, 2.2f };
+    EXPECT_FALSE(khy::describeVehicle(car).wheelRays) << "a car's tyres stay cylinders";
+
+    khy::RigidWorld::Settings settings;
+    settings.threads = 0;
+    khy::RigidWorld w(settings);
+    if (!w.supports(khy::RigidWorld::Feature::Vehicles)) GTEST_SKIP() << "no vehicles in this physics engine";
+    khy::RigidWorld::BodyDesc ground;
+    ground.motion = khy::RigidWorld::Motion::Static;
+    ground.halfExtents = glm::vec3(100.0f, 0.5f, 100.0f);
+    ground.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    w.add(ground);
+    khy::RigidWorld::BodyDesc step = ground; // a 20 cm step across its way, from z = 6
+    step.halfExtents = glm::vec3(10.0f, 0.1f, 10.0f);
+    step.position = glm::vec3(0.0f, 0.1f, 16.0f);
+    w.add(step);
+    d.position = glm::vec3(0.0f, 0.05f, 0.0f);
+    const auto v = w.addVehicle(d);
+    ASSERT_NE(v, 0u);
+    const auto body = w.vehicleBody(v);
+    for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f); // settle on the springs
+    const float y0 = w.position(body).y;
+    int pushedBack = 0;
+    bool wasBack = false;
+    for (int i = 0; i < 25 * 60; ++i) {
+        const float kmh = w.velocity(body).z * 3.6f;
+        khy::VehicleInput in;
+        in.throttle = kmh < 3.0f ? 0.5f : 0.0f;
+        w.setVehicleInput(v, in);
+        w.step(1.0f / 60.0f);
+        const bool back = i > 60 && w.velocity(body).z < -0.05f;
+        if (back && !wasBack) ++pushedBack;
+        wasBack = back;
+    }
+    const glm::vec3 at = w.position(body);
+    std::printf("[ G697 ] tracked machine at a 20 cm step: z %.2f y %.2f, pushed back %d times\n", at.z, at.y, pushedBack);
+    EXPECT_GT(at.z + 2.05f, 8.0f) << "its front drums are over the step";
+    EXPECT_GT(at.y, y0 + 0.12f) << "it stands on the step";
+    EXPECT_LE(pushedBack, 1) << "never rocked back from the step's edge";
+}
+
 TEST(VehicleModel, AOneAxleTrailerIsNoBikeAndHitchesAtItsDrawbar) {
     khy::ModelData t;
     t.meshes = { box("Trailer", { -0.9f, 0.4f, -1.5f }, { 0.9f, 0.9f, 1.2f }),

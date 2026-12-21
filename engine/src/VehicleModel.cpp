@@ -513,6 +513,7 @@ VehicleDesc describeVehicle(const VehicleModelParts& parts, const VehicleModelOp
         d.centerOfMassOffset.y = -0.2f;
     }
     d.towed = towed;
+    d.wheelRays = parts.tracked; // a track's ends step onto a kerb (vehicle.spawn tracks.rays = false: cylinders)
     d.mass = pick(options.mass, bike ? 240.0f : (towed ? 350.0f : 1300.0f), 40.0f, 40000.0f);
     d.maxTorque = pick(options.torque, bike ? 150.0f : 450.0f, 10.0f, 5000.0f);
     d.maxRpm = pick(options.rpm, bike ? 10000.0f : 6500.0f, 2000.0f, 20000.0f);

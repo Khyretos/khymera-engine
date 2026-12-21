@@ -28,6 +28,10 @@ along its forward axis where the tracks start and end, between their middles, th
 turn a model built along X; leave any out to have it guessed, or `tracks = true` for all of them). Four wheels stand in
 at the tracks' ends and are not drawn; the chassis box covers only the tracks' length, so an arm reaching past them has
 none (`khy::splitTrackedModel`, khy/VehicleModel.h). It steers with its front pair, as a car does (no skid steer yet).
+Its stand-in wheels feel the ground with rays (`VehicleDesc::wheelRays`, G697): Jolt pushes a wheel's suspension along
+its contact's normal, and a big drum's cylinder on a kerb's or a step's edge has that normal tilted back at it, which
+drove KD's 8000 kg roller back from a step again and again. A ray steps onto the step's top. `tracks = {..., rays =
+false}` keeps cylinders for one machine; `KHY_TRACK_RAYS=0` keeps them for every vehicle (the A/B). Tyres stay cylinders.
 
 **Where the rider sits and holds on** are shapes in the game's `interactions.json` for the vehicle (its prefab or
 model), in the vehicle's own space: `seat` (sit), `hand_l`, `hand_r` (grab), `foot_l`, `foot_r` (use), and

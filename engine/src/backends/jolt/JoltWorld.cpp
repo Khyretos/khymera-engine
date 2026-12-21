@@ -487,7 +487,8 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     float ambient = 20.0f;
     std::unordered_map<VehicleId, Vehicle> vehicles;
     VehicleId nextVehicle = 1;
-    JPH::Ref<JPH::VehicleCollisionTester> wheelTester; // shared by every vehicle
+    JPH::Ref<JPH::VehicleCollisionTester> wheelTester; // shared by every vehicle with tyres
+    JPH::Ref<JPH::VehicleCollisionTester> wheelRayTester; // shared by every vehicle with VehicleDesc::wheelRays (tracks)
     std::mutex contactMutex;
     std::vector<Contact> contacts;
     // Deep start overlaps (takeDeepOverlaps), under contactMutex: each pair of bodies once (deepPairs, the two ids).
@@ -3263,10 +3264,18 @@ RigidWorld::VehicleId JoltWorld::addVehicle(const VehicleDesc& d) {
         // The arcade bike's lean is set each step (bikeBeforeStep), not balanced by Jolt's lean spring.
         if (d.arcade) static_cast<JPH::MotorcycleController*>(v.controller)->EnableLeanController(false);
     }
-    // Cylinders (not rays): the tyre's width meets kerbs and bumps.
-    // kQuery sees the solid world and other vehicles, not cloth.
-    if (!m->wheelTester) m->wheelTester = new JPH::VehicleCollisionTesterCastCylinder(Layers::kQuery);
-    v.constraint->SetVehicleCollisionTester(m->wheelTester);
+    // Cylinders: the tyre's width meets kerbs and bumps. Rays for a tracked machine's stand-in wheels
+    // (VehicleDesc::wheelRays): Jolt pushes the suspension along the contact's normal, so a big drum's cylinder on a
+    // kerb's edge (normal 19 degrees from up) shoved the roller back (G697); a ray steps onto the kerb's top instead.
+    // KHY_TRACK_RAYS=0: cylinders for every vehicle (the A/B). kQuery sees the solid world and other vehicles, not cloth.
+    static const bool kTrackRays = [] { const char* e = std::getenv("KHY_TRACK_RAYS"); return !(e && e[0] == '0'); }();
+    if (d.wheelRays && kTrackRays) {
+        if (!m->wheelRayTester) m->wheelRayTester = new JPH::VehicleCollisionTesterRay(Layers::kQuery);
+        v.constraint->SetVehicleCollisionTester(m->wheelRayTester);
+    } else {
+        if (!m->wheelTester) m->wheelTester = new JPH::VehicleCollisionTesterCastCylinder(Layers::kQuery);
+        v.constraint->SetVehicleCollisionTester(m->wheelTester);
+    }
     const Impl::Vehicle* vp = &v; // stable: unordered_map nodes don't move
     v.controller->SetTireMaxImpulseCallback([vp](JPH::uint wheel, float& outLongitudinal, float& outLateral, float suspensionImpulse,
                                                  float longitudinalFriction, float lateralFriction, float longitudinalSlip, float lateralSlip, float deltaTime) {

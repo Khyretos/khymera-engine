@@ -123,6 +123,13 @@ struct VehicleDesc {
     // work). It goes where a hitch joint pulls it (RigidWorld::addJoint, Lua vehicle.hitch). Two wheels make one axle,
     // not a motorcycle.
     bool towed = false;
+    // How each wheel feels the ground. false: a cylinder the tyre's width swept down its suspension (a tyre: a kerb's
+    // edge pushes it back and up, as a real one's does). true: a ray down the wheel's middle, which steps onto a kerb or
+    // a lip without being pushed back from its edge: a tracked machine's stand-in wheels at its tracks' ends (G697: a
+    // roller's 0.75 m drum as a cylinder met a 4 cm kerb with its contact 19 degrees from up, and Jolt's suspension,
+    // which pushes along that contact, drove the 8000 kg roller back each time). describeVehicle sets it for a model on
+    // tracks; KHY_TRACK_RAYS=0 turns every vehicle back to cylinders (the A/B).
+    bool wheelRays = false;
 };
 
 // What the driver does: throttle, brake, steering and handbrake.

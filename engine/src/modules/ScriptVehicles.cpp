@@ -652,8 +652,9 @@ void ScriptModule::bindVehicles() {
             lua_pop(L, 1);
         }
         VehicleModelParts parts;
-        // tracks = {back, front, gauge, radius, turn} (G445, a digger): no wheel parts; four undrawn wheels at the
+        // tracks = {back, front, gauge, radius, turn, rays} (G445, a digger): no wheel parts; four undrawn wheels at the
         // tracks' ends (khy/VehicleModel.h VehicleTracks; 0 or left out = a guess). tracks = true: all guessed.
+        // rays = false (G697): the stand-in wheels feel the ground as a tyre's cylinders, not rays (VehicleDesc::wheelRays).
         bool tracked = false;
         VehicleTracks tracks;
         if (lua_istable(L, 3)) {
@@ -666,6 +667,9 @@ void ScriptModule::bindVehicles() {
                 tracks.gauge = optNumber(L, at, "gauge", 0.0f, 0.0f, 10.0f);
                 tracks.radius = optNumber(L, at, "radius", 0.0f, 0.0f, 2.0f);
                 tracks.turn = optNumber(L, at, "turn", 0.0f, -90.0f, 90.0f);
+                lua_getfield(L, at, "rays");
+                if (lua_isboolean(L, -1)) tracks.rays = lua_toboolean(L, -1) != 0;
+                lua_pop(L, 1);
             } else if (lua_toboolean(L, at)) {
                 tracked = true;
             }
@@ -701,6 +705,7 @@ void ScriptModule::bindVehicles() {
             lua_pop(L, 1);
         }
         VehicleDesc d = describeVehicle(parts, o);
+        if (tracked && !tracks.rays) d.wheelRays = false;
         // tray = {tilt, speed, force, part} (G305, a tipper): its bed's floor and walls turn up `tilt` degrees (50) about
         // the bed's back edge at `speed` degrees a second (8) when vehicle.tip says so, the tailgate swinging open, so the
         // load slides out; the model's parts whose names have `part` in them ("tray") turn with them. Not with a ramp.
