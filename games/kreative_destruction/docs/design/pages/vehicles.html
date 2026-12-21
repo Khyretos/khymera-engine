@@ -57,6 +57,7 @@ h3{font:800 21px/1.15 Archivo,Inter,sans-serif;margin:0}
 .note{color:var(--soft);font-size:14px}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .gal figure{margin:0}
+.gal .ph{aspect-ratio:3/2;display:grid;place-items:center;text-align:center;font-size:12px;color:var(--soft);background:var(--shot);border-radius:6px;border:1px solid var(--line);padding:6px;overflow-wrap:anywhere}
 .gal img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block}
 .gal figcaption{font-size:13px;margin-top:4px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
@@ -95,7 +96,7 @@ td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
 <div class="band" style="padding-top:0"><div class="wrap">
   <h2>Every machine</h2>
   <div class="cards" id="cards"></div>
-  <p class="note" id="shotnote">Shots: the PC's model viewer draws no paint, so the machines are plain grey (the bulldozer is the one with its colours) and windows show as red placeholders. They get their real colours in the game. The truck trays are put on the cab by hand for the shot.</p>
+  <p class="note" id="shotnote">Pictures: the machines are Synty models (paid art), so their renders are kept out of the public files; private builds keep them in images/.</p>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
@@ -152,8 +153,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 V.sort((a,b)=>a.y-b.y||a.l-b.l);
 document.getElementById('ladder').innerHTML=Y.map((y,i)=>`<div class="yard"><h3>${esc(y[0])}<small>${esc(y[1])}</small></h3>${V.filter(v=>v.y===i).map(v=>`<div class="rung"><span class="fleet${v.start?' start':''}">${v.f}</span><span>${esc(v.n)}</span><span class="lvl">lvl ${v.l} <span class="notch"><i></i><i></i><i></i></span></span></div>`).join('')}</div>`).join('');
 const G=[['SM_Veh_Excavator_02_Bucket_01','Bucket','mini digger'],['SM_Veh_Excavator_02_Bucket_02','Ripper bucket','mini digger, upgrade 1'],['SK_Veh_Excavator_02_Breaker_01','Breaker','mini digger, upgrade 2'],['SK_Veh_Excavator_02_Auger_01','Auger','mini digger, upgrade 3'],['SM_Veh_Loader_01_Bucket','Loader bucket','wheel loader, upgrade 1'],['SK_Veh_Crane_01_WreckingBall_01','Wrecking ball','crane'],['SK_Veh_Crane_01_WreckingBall_02','Heavy ball','crane, upgrade 1']];
-document.getElementById('gal').innerHTML=G.map(([f,n,w])=>`<figure><img src="../images/kd-veh-${f}.jpg" alt="${esc(n)}" loading="lazy"><figcaption><b>${esc(n)}</b><br><span class="note">${esc(w)}</span></figcaption></figure>`).join('');
-document.getElementById('cards').innerHTML=V.map(v=>`<article class="card"><div class="shot"><div class="ph">3D shot from the PC to come<br>${esc(v.id)}</div><img src="../images/kd-veh-${esc(v.img||v.id)}.jpg" alt="${esc(v.n)}, untextured 3D view" loading="lazy" onerror="this.remove()"><span class="fleet tag${v.start?' start':''}">${v.f}</span></div>
+document.getElementById('gal').innerHTML=G.map(([f,n,w])=>`<figure><div class="ph">Synty model<br>${esc(f)}</div><figcaption><b>${esc(n)}</b><br><span class="note">${esc(w)}</span></figcaption></figure>`).join('');
+document.getElementById('cards').innerHTML=V.map(v=>`<article class="card"><div class="shot"><div class="ph">Synty model<br>${esc(v.id)}</div><span class="fleet tag${v.start?' start':''}">${v.f}</span></div>
  <div class="body"><h3>${esc(v.n)}</h3><div class="meta"><span>unlock level ${v.l}</span><span>${esc(v.kind)}</span><span>${esc(v.load)}</span><span>${esc(v.id)}</span></div>
  <p>${esc(v.role)}</p>
  <div class="ups">${v.ups.map((u,i)=>`<div class="up"><b>Upgrade ${i+1}</b>${esc(u)}</div>`).join('')}</div>

@@ -48,10 +48,10 @@ The squares are its three upgrade steps. The levels are a first guess, to tune a
 
 ## Every machine
 
-3D shot from the PC to come  
+Synty model (its picture is kept out of the public files):  
 SK_Veh_Pickup_01
 
-![Pickup, untextured 3D view](images/kd-veh-SK_Veh_Pickup_01.jpg)P1
+P1
 
 ### Pickup
 
@@ -65,10 +65,10 @@ Your first vehicle. Hauls loose loads in the bed (plank ramp for the barrow) and
 
 **Upgrade 3**Stronger engine: pulls a full aanhanger uphill
 
-3D shot from the PC to come  
+Synty model (its picture is kept out of the public files):  
 SK_Veh_Trailer_01
 
-![Aanhanger, untextured 3D view](images/kd-veh-SK_Veh_Trailer_01.jpg)A1
+A1
 
 ### Aanhanger
 
@@ -82,10 +82,10 @@ Your first unlock. Buy it more than once and set each one up: a debris loader (s
 
 **Upgrade 3**Second one, set up as the vehicle loader
 
-3D shot from the PC to come  
+Synty model (its picture is kept out of the public files):  
 SK_Veh_Truck_01_DumpsterTray
 
-![Container truck, untextured 3D view](images/kd-veh-Truck_01_with_DumpsterTray.jpg)C1
+C1
 
 ### Container truck
 
@@ -99,10 +99,10 @@ The big goal of town 1, shown from the start as a dark silhouette. Set container
 
 **Upgrade 3**More containers: one per material
 
-3D shot from the PC to come  
+Synty model (its picture is kept out of the public files):  
 SK_Veh_Mini_Loader_01
 
-![Mini loader, untextured 3D view](images/kd-veh-SK_Veh_Mini_Loader_01.jpg)L1
+L1
 
 ### Mini loader
 
@@ -118,10 +118,10 @@ You work the shovel yourself: scoop the rubble off the floor and tip it into a c
 
 buckettracks
 
-3D shot from the PC to come  
+Synty model (its picture is kept out of the public files):  
 SK_Veh_Excavator_02
 
-![Mini digger, untextured 3D view](images/kd-veh-SK_Veh_Excavator_02.jpg)D1
+D1
 
 ### Mini digger
 
@@ -137,10 +137,10 @@ The small tool carrier. Pulls walls down from outside, rips roof sheets and stud
 
 bucketripper bucketbreakerauger
 
-3D shot from the PC to come  
+Synty model (its picture is kept out of the public files):  
 SK_Veh_Roller_01
 
-![Roller, untextured 3D view](images/kd-veh-SK_Veh_Roller_01.jpg)R1
+R1
 
 ### Roller
 
@@ -154,10 +154,10 @@ Drive it over a wooden house and it is flat in one go (your idea). It also rolls
 
 **Upgrade 3**Wider drum
 
-3D shot from the PC to come  
+Synty model (its picture is kept out of the public files):  
 SK_Veh_Trailer_02
 
-![Plant trailer, untextured 3D view](images/kd-veh-SK_Veh_Trailer_02.jpg)A2
+A2
 
 ### Plant trailer
 
@@ -171,10 +171,10 @@ Big three-axle trailer with ramps for the heavy machines: the excavator, the bul
 
 **Upgrade 3**Steering rear axle: tighter turns
 
-3D shot from the PC to come  
+Synty model (its picture is kept out of the public files):  
 SK_Veh_Excavator_01
 
-![Excavator, untextured 3D view](images/kd-veh-SK_Veh_Excavator_01.jpg)D2
+D2
 
 ### Excavator
 
@@ -190,10 +190,10 @@ The big digger, with a closed cab and a long arm. It takes the mini digger's too
 
 bucketheavy bucketbreaker
 
-3D shot from the PC to come  
+Synty model (its picture is kept out of the public files):  
 SK_Veh_Telehandler_01
 
-![Telehandler (forklift), untextured 3D view](images/kd-veh-SK_Veh_Telehandler_01.jpg)T1
+T1
 
 ### Telehandler (forklift)
 
@@ -209,10 +209,10 @@ Long reach for upper floors: pulls a roof or floor section out whole, and sets a
 
 forks
 
-3D shot from the PC to come  
+Synty model (its picture is kept out of the public files):  
 SK_Veh_Cherry_Picker_01
 
-![Cherry picker, untextured 3D view](images/kd-veh-SK_Veh_Cherry_Picker_01.jpg)H1
+H1
 
 ### Cherry picker
 
@@ -228,10 +228,10 @@ Puts you in a cage up at the roof and gutters with your hand tools, instead of c
 
 cage
 
-3D shot from the PC to come  
+Synty model (its picture is kept out of the public files):  
 SK_Veh_Loader_01
 
-![Wheel loader, untextured 3D view](images/kd-veh-SK_Veh_Loader_01.jpg)L2
+L2
 
 ### Wheel loader
 
@@ -247,10 +247,10 @@ A big bucket that fills a container in a few loads where the mini loader needs m
 
 clawbucket
 
-3D shot from the PC to come  
+Synty model (its picture is kept out of the public files):  
 SM_Veh_Bulldozer_01
 
-![Bulldozer, untextured 3D view](images/kd-veh-SM_Veh_Bulldozer_01.jpg)B1
+B1
 
 ### Bulldozer
 
@@ -266,10 +266,10 @@ Pushes walls over and shoves rubble into heaps for the loaders.
 
 blade
 
-3D shot from the PC to come  
+Synty model (its picture is kept out of the public files):  
 SK_Veh_Truck_01_DumpTray_01
 
-![Tipper truck, untextured 3D view](images/kd-veh-Truck_01_with_DumpTray.jpg)K1
+K1
 
 ### Tipper truck
 
@@ -285,10 +285,10 @@ Loaders fill it and it tips at the yard; no container to set down.
 
 tray 1tray 2
 
-3D shot from the PC to come  
+Synty model (its picture is kept out of the public files):  
 SK_Veh_Crane_01
 
-![Crane + wrecking ball, untextured 3D view](images/kd-veh-SK_Veh_Crane_01.jpg)X1
+X1
 
 ### Crane + wrecking ball
 
@@ -304,41 +304,41 @@ The big toy: legs out, swing the ball through a house. Lifts whole roof sections
 
 ball 1ball 2hook
 
-Shots: the PC's model viewer draws no paint, so the machines are plain grey (the bulldozer is the one with its colours) and windows show as red placeholders. They get their real colours in the game. The truck trays are put on the cab by hand for the shot.
+Pictures: the machines are Synty models (paid art), so their renders are kept out of the public files; private builds keep them in images/.
 
 ## Arm tools: what an upgrade puts on the arm
 
-![Bucket](images/kd-veh-SM_Veh_Excavator_02_Bucket_01.jpg)
+Synty model `SM_Veh_Excavator_02_Bucket_01`
 
 **Bucket**  
 mini digger
 
-![Ripper bucket](images/kd-veh-SM_Veh_Excavator_02_Bucket_02.jpg)
+Synty model `SM_Veh_Excavator_02_Bucket_02`
 
 **Ripper bucket**  
 mini digger, upgrade 1
 
-![Breaker](images/kd-veh-SK_Veh_Excavator_02_Breaker_01.jpg)
+Synty model `SK_Veh_Excavator_02_Breaker_01`
 
 **Breaker**  
 mini digger, upgrade 2
 
-![Auger](images/kd-veh-SK_Veh_Excavator_02_Auger_01.jpg)
+Synty model `SK_Veh_Excavator_02_Auger_01`
 
 **Auger**  
 mini digger, upgrade 3
 
-![Loader bucket](images/kd-veh-SM_Veh_Loader_01_Bucket.jpg)
+Synty model `SM_Veh_Loader_01_Bucket`
 
 **Loader bucket**  
 wheel loader, upgrade 1
 
-![Wrecking ball](images/kd-veh-SK_Veh_Crane_01_WreckingBall_01.jpg)
+Synty model `SK_Veh_Crane_01_WreckingBall_01`
 
 **Wrecking ball**  
 crane
 
-![Heavy ball](images/kd-veh-SK_Veh_Crane_01_WreckingBall_02.jpg)
+Synty model `SK_Veh_Crane_01_WreckingBall_02`
 
 **Heavy ball**  
 crane, upgrade 1
