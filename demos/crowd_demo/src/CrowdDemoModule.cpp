@@ -1590,6 +1590,7 @@ void CrowdDemoModule::init(khy::Application& app) {
         m_shotEye = camera.position; // where this frame is seen from (updateLampShadows, next frame)
         m_shotLook = camera.target;
         m_shotFov = camera.fovDegrees;
+        m_shotUp = camera.up;
         m_shotEyeSet = true;
         return directed;
     });
@@ -3010,7 +3011,19 @@ void CrowdDemoModule::onInput(const khy::InputEvent& e) {
 void CrowdDemoModule::pickAt(const glm::vec2& at) {
     m_clickPending = false;
     if (m_scene != Scene::Town) return;
-    const khy::Camera& cam = m_app->camera();
+    // 31b round 3 (phone shadow desktop, 3d5a0283e): app.camera() stays parked while the camera director moves the view
+    // (follow, drone, the flights), so the same point on screen met the same person at 54.4 m from every view, and a
+    // deer was never hit. The ray goes from where the frame was seen, as cullInterior's eye does.
+    // KHY_OPTION_CROWD_CLICK_SHOWN_VIEW=off: from app.camera(), as before.
+    khy::Camera cam = m_app->camera();
+    const char* parked = std::getenv("KHY_OPTION_CROWD_CLICK_SHOWN_VIEW");
+    const bool shown = m_shotEyeSet && !(parked && (std::string(parked) == "off" || std::string(parked) == "0"));
+    if (shown) {
+        cam.position = m_shotEye;
+        cam.target = m_shotLook;
+        cam.fovDegrees = m_shotFov;
+        cam.up = m_shotUp;
+    }
     int w = 1, h = 1;
     m_app->window().size(w, h); // points, the mouse's space
     const glm::mat4 view = glm::lookAt(cam.position, cam.target, cam.up);
@@ -3082,8 +3095,8 @@ void CrowdDemoModule::pickAt(const glm::vec2& at) {
             }
         }
     // One line a click, to see what it met when a pick looks wrong.
-    khy::log::get(name())->info("click at {:.0f},{:.0f} of {}x{}: {} {} at {:.1f} m; ground at {} m; nearest animal on screen {} at {:.0f} pt",
-                                at.x, at.y, w, h, got.kind == Picked::Kind::Person ? "person" : got.kind == Picked::Kind::Animal ? "animal" : "nothing",
+    khy::log::get(name())->info("click at {:.0f},{:.0f} of {}x{} from {} ({:.1f} {:.1f} {:.1f}): {} {} at {:.1f} m; ground at {} m; nearest animal on screen {} at {:.0f} pt",
+                                at.x, at.y, w, h, shown ? "the shown view" : "app.camera()", cam.position.x, cam.position.y, cam.position.z, got.kind == Picked::Kind::Person ? "person" : got.kind == Picked::Kind::Animal ? "animal" : "nothing",
                                 got.kind == Picked::Kind::Person ? got.person : got.animal, got.kind == Picked::Kind::None ? 0.0f : best,
                                 ground < 1e29f ? khy::floatText(ground) : std::string("-"), nearestId, nearestPx < 1e29f ? nearestPx : -1.0f);
     if (got.kind == Picked::Kind::None) return; // a click on nothing keeps the card (Close closes it)

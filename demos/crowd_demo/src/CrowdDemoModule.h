@@ -402,6 +402,7 @@ private:
     glm::vec3 m_shotEye{ 0.0f };
     glm::vec3 m_shotLook{ 0.0f, 0.0f, -1.0f }; // and where it looked (task 217: the drone starts there)
     float m_shotFov = 60.0f;
+    glm::vec3 m_shotUp{ 0.0f, 1.0f, 0.0f }; // and its up (31b: clicks aim from the shown view)
     bool m_shotEyeSet = false;
     int m_moonChoice = 0;           // index into kMoons: full
     float m_moonLight = 0.35f;      // khy::DayNight::moonLight (G403: 1.0 made a full-moon night read as day; at 0.35 the lamps are the main light)
