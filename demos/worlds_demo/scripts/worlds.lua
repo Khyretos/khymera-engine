@@ -377,6 +377,8 @@ local function build()
     cur.say = "This demo hit an error (the log has it): " .. tostring(err)
   end
   if cur.start and player then
+    -- (row 163 r3: a start on ground the demo just flattened had no collision under it yet, spawn guard exit 3)
+    if terrain and terrain.settle and made.terrain then terrain.settle() end
     player.teleport(cur.start[1])
   end
   store.save("worlds.scene", s.name)

@@ -22,7 +22,12 @@ local LAYERS = {
 -- Tunables (named here, the scene's own; the worlds demo has no settings page for them).
 local T = {
   height = 34, town = { count = 24, streetLength = 70, pad = 9 }, -- pad: m round each house's middle flattened
-  cave = { size = Vec(40, 22, 40), caves = 0.7, caveRadius = 2.2 },
+  -- r3 (phone 5acc4d5ed: sky through the back wall, a jagged rim, a groove round the block): the box reaches from below the
+  -- lowest ground under it (floor) to above the peak (roof), sink 0 (the sunk edge was the groove), few ledges.
+  cave = { size = Vec(40, 22, 40), caves = 0.7, caveRadius = 2.2, floor = 6, roof = 4, sink = 0, overhang = 0.1 },
+  -- r3: the town is made squarer (house.generate puts its streets 84 m apart, so a short street means many of them: 24
+  -- buildings on 70 m streets were 75 x 420 m), then smaller, until a spot on the land fits it.
+  fit = { tries = 8, longer = 1.5, shrink = 0.75, minCount = 8, margin = 20 },
   trees = { density = 0.25, max = 600 }, bushes = { density = 0.5, max = 900 },
   bake = 0.5,                                                -- how far each baked house is simplified
 }
@@ -40,8 +45,9 @@ end
 
 -- The flattest open spot of a size on the land (lowest spread of heights over a grid of samples), away from the middle
 -- and (r2: the river ran dry under the flattened town) at least `half` + 12 m from every point of the river.
+-- r3: nil when no spot fits (it was (0, 0), and a town too big for the land stood off its edges).
 local function flatSpot(half, river)
-  local best, bestSpread = Vec(0, 0, 0), 1e9
+  local best, bestSpread = nil, 1e9
   local function nearRiver(x, z)
     for _, p in ipairs(river or {}) do
       if (p.x - x) ^ 2 + (p.z - z) ^ 2 < (half + 12) ^ 2 then return true end
@@ -103,17 +109,41 @@ shared.worldScenes[12] = {
           terrain.biomes { seed = ctx.seed, blend = 0.2, { layer = "rock", slope = { 33, 90 } }, { layer = "grass" } }
           -- r2 (3 houses on a rock slope, 2 in pits): the town first, so the pad is a spot as big as the town itself
           local half = T.town.streetLength * 0.5
-          if house and house.generate then
-            town = house.generate { count = T.town.count, seed = ctx.seed, streetLength = T.town.streetLength }
-            local minX, minZ, maxX, maxZ = 1e9, 1e9, -1e9, -1e9
-            for _, lot in ipairs(town.lots) do
-              minX, minZ = math.min(minX, lot.plot.min.x), math.min(minZ, lot.plot.min.z)
-              maxX, maxZ = math.max(maxX, lot.plot.max.x), math.max(maxZ, lot.plot.max.z)
+          local count, length, note = T.town.count, T.town.streetLength, ""
+          for _ = 1, (house and house.generate) and T.fit.tries or 1 do
+            if house and house.generate then
+              town = house.generate { count = count, seed = ctx.seed, streetLength = length }
+              local minX, minZ, maxX, maxZ = 1e9, 1e9, -1e9, -1e9
+              for _, lot in ipairs(town.lots) do
+                minX, minZ = math.min(minX, lot.plot.min.x), math.min(minZ, lot.plot.min.z)
+                maxX, maxZ = math.max(maxX, lot.plot.max.x), math.max(maxZ, lot.plot.max.z)
+              end
+              for _, st in ipairs(town.data.streets) do
+                for _, q in ipairs(st.points) do
+                  minX, minZ = math.min(minX, q[1] - st.width), math.min(minZ, q[2] - st.width)
+                  maxX, maxZ = math.max(maxX, q[1] + st.width), math.max(maxZ, q[2] + st.width)
+                end
+              end
+              if maxX > minX then half = math.max(maxX - minX, maxZ - minZ) * 0.5 + 6 end
+              if half <= SIZE / 2 - T.fit.margin then pad = flatSpot(half, river) or flatSpot(half, nil) end
+              if pad then break end
+              local maxLength = SIZE - 2 * T.fit.margin - 30
+              if maxZ - minZ > 1.2 * (maxX - minX) and length < maxLength then
+                length = math.min(maxLength, length * T.fit.longer) -- deeper than wide: longer streets, fewer of them
+              else
+                count = math.max(T.fit.minCount, math.floor(count * T.fit.shrink))
+              end
+              note = string.format(" (%d buildings on %.0f m streets fit)", count, length)
+            else
+              pad = flatSpot(half, river) or flatSpot(half, nil)
+              break
             end
-            if maxX > minX then half = math.max(maxX - minX, maxZ - minZ) * 0.5 + 6 end
           end
-          pad = flatSpot(half, river)
-          return string.format("rock over 33 degrees; the town's pad at (%.0f, %.0f)", pad.x, pad.z)
+          if not pad then
+            pad = Vec(0, terrain.height(0, 0) or 0, 0)
+            note = " (no spot fits: in the middle)"
+          end
+          return string.format("rock over 33 degrees; the town's pad at (%.0f, %.0f)%s", pad.x, pad.z, note)
         end)
         step(ctx, 4, "town", function()
           if not house or not house.generate then return "house.generate is not in this build (patch G485)" end
@@ -173,14 +203,26 @@ shared.worldScenes[12] = {
         end)
         step(ctx, 5, "caves", function()
           local half = T.cave.size * 0.5
+          -- r3: the lowest and highest ground under the box (a peak's slopes fell below the box's floor at its sides, and the
+          -- terrain cut over them showed the sky through the back wall).
+          local lo, hi = 1e9, -1e9
+          for x = -half.x, half.x, 2 do
+            for z = -half.z, half.z, 2 do
+              local y = terrain.height(spring.x + x, spring.z + z) or spring.y
+              lo, hi = math.min(lo, y), math.max(hi, y)
+            end
+          end
+          local size = Vec(T.cave.size.x, math.max(T.cave.size.y, hi - lo + T.cave.floor + T.cave.roof), T.cave.size.z)
           local w = ctx.voxel { name = "hill caves", seed = ctx.seed, ground = "terrain", holes = true,
-                                pos = Vec(spring.x - half.x, spring.y - T.cave.size.y + 4, spring.z - half.z), size = T.cave.size,
-                                caves = T.cave.caves, caveScale = 10, caveRadius = T.cave.caveRadius, caveDepth = 2, edge = 6, sink = 4,
+                                pos = Vec(spring.x - half.x, lo - T.cave.floor, spring.z - half.z), size = size,
+                                caves = T.cave.caves, caveScale = 10, caveRadius = T.cave.caveRadius, caveDepth = 2, edge = 6,
+                                sink = T.cave.sink, overhang = T.cave.overhang,
                                 materials = { { name = "grass", layer = "grass", steep = "rock", physics = ctx.M.Grass or ctx.M.Dirt or 0 },
                                               { name = "rock", layer = "rock", physics = ctx.M.Stone or 0 } },
                                 deformable = true }
           ctx.diggable(w)
-          return "a voxel world in the hill: the terrain gives way over it, its walls wear the terrain's layers"
+          return string.format("a voxel world in the hill, %.0f m from below its lowest ground to over the peak (built when drawn): " ..
+                               "the terrain gives way over it, its walls wear the terrain's layers", size.y)
         end)
         step(ctx, 6, "plants", function()
           if not terrain.treeKit then return "terrain.treeKit is not in this build" end
@@ -220,6 +262,7 @@ shared.worldScenes[12] = {
         ctx.view(Vec(pad.x - 120, pad.y + 80, pad.z - 120), Vec(pad.x, pad.y, pad.z))
         -- (on the ground as it ends up, after every flatten: the spawn guard's check)
         local s = standAt or (pad + Vec(6, 0, 0))
+        if math.abs(s.x) > SIZE / 2 - 4 or math.abs(s.z) > SIZE / 2 - 4 then s = pad end -- r3: never off the land
         ctx.start(Vec(s.x, (terrain.height(s.x, s.z) or pad.y) + 1, s.z))
       end,
     },

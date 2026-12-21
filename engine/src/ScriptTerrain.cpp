@@ -1554,6 +1554,15 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     field("tableMb", double(st.tableBytes) / 1048576.0);
     return 1;
     });
+    // terrain.settle() -> true when the collision was behind: the ground's collision made now from the heights as they
+    // are, not a quarter second after the last edit (row 163: a player put on a just-flattened street found no ground
+    // under it, the spawn guard's exit 3). For a script that edits the land and then places things on it at once.
+    vm.registerFunction("terrain", "settle", [this](lua_State* L) {
+        const bool behind = m_collisionDirty;
+        if (behind) rebuildCollision();
+        lua_pushboolean(L, behind);
+        return 1;
+    });
     // terrain.hole(pos, radius [, cut = true]): take the ground away (false puts it back)
     vm.registerFunction("terrain", "hole", [this, mine, radiusArg](lua_State* L) {
     Terrain& t = mine(L, "terrain.hole");

@@ -475,6 +475,14 @@ functions:
   - name: stats
     type: table|nil
     doc: The numbers, or nil
+- name: settle
+  tip: Makes the ground's collision now, after edits, so things placed next stand on it.
+  doc: "Edits (flatten, raise, paint's slopes, erode) remake the collision a quarter second after the last one, so a brush stroke stays smooth. A script that edits the land and then places a player or a body on it at once calls this first. Returns true when the collision was behind."
+  params: []
+  returns:
+  - name: behind
+    type: boolean
+    doc: The collision was remade
 - name: hole
   tip: Takes the ground away in a circle (a cave mouth); false puts it back.
   doc: Drawn and collided alike. The smallest hole is two cells across. Returns how many hole samples there are.
