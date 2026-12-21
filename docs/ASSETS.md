@@ -424,6 +424,7 @@ the game says which pack it missed. With the packs:
 | jiggle_demo | POLYGON_Prototype, POLYGON_City_Characters, POLYGON_Fantasy_Characters |
 | khy_demo | POLYGON_Town, POLYGON_Nature, Universal Animation Library 2 |
 | sandbox | POLYGON_Town |
+| kreative_destruction | POLYGON_Construction, POLYGON_Town, POLYGON_Office, POLYGON_Shops, POLYGON_Street_Racer (and single props from about 20 more POLYGON packs, listed in its assets/MANIFEST.md) |
 
 `khy_assets needs` prints this list from the engine itself, so it is
 never out of date. Games not listed use only what ships in the

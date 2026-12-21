@@ -1,10 +1,43 @@
 # Kreative Destruction
 
-An incremental demolition game (task 224): break houses, carry the pieces to the skip, get paid,
-buy better tools, get stronger. **Status (2026-11-29):** the MVP loop plays: the job site, a hut of single planks nailed
-and screwed together (or the Synty garden shed cut into its boards), seven tools from the claw hammer to C4, nails,
-the crowbar's pry, carrying, the skip's pay-out, skills, the shop and saving. What is next is in [TASKS.md](TASKS.md);
-Kees's answers to the design questions are in [docs/DECISIONS.md](docs/DECISIONS.md).
+An incremental demolition game: you are the new worker at a demolition firm. Break houses down, carry the pieces
+to the skip or the yard's bins and get paid by weight, material and size, then buy better tools, learn skills and get
+stronger. Every house is a breakable structure, so it comes down piece by piece wherever you hit it.
+
+Work notes: the design choices are in [docs/DECISIONS.md](docs/DECISIONS.md), what is next in [TASKS.md](TASKS.md).
+
+## How it plays
+
+- The first morning: the contractor has you sign your contract, and the foreman shows you the shed you start on.
+- A work order says what to do next. A job is done when 90% of the house is down and 75% of it is recycled (paid out at the skip or a yard bin, or swept up as dust); each house gives a bronze, silver or gold medal.
+- Look at a loose piece and press E to pick it up. Heavy pieces need two hands, and the grip changes with its size: under the arm, in front, over the head or on your back. Aim and Fire throw it or place it.
+- Tools go from the hammer you start with to the claw hammer, crowbar (pry boards off), impact driver (screws out), sledgehammer, site vacuum (the small bits), hand breaker, steel saw, jackhammer and C4. Buy them at the computer in your base.
+- Delivering pays money and XP. Each level gives points for strength, speed and stamina, and the notebook (K) holds the skills.
+- Later you run the yard: a wheelbarrow, the pickup and trailer, and trucks you can drive once you pass their certificate course. The town map (M) shows the houses of town 1.
+
+## Controls
+
+| Action | Keyboard and mouse | Controller |
+|---|---|---|
+| Move | W A S D | Left stick |
+| Look | Mouse | Right stick |
+| Jump | Space | A |
+| Sprint | Left Shift (hold) | Click the left stick (toggle) |
+| Crouch | C (toggle) | B (toggle) |
+| Swing the tool (sideways, for walls) | Left mouse | RT |
+| Overhead swing (for the ground), or aim what you carry | Right mouse (hold) | LT (hold) |
+| Use: pick up a piece, open the computer, talk, get in a vehicle | E | Y |
+| Next / previous tool | Q / Z | D-pad right / left |
+| Tool bar slot | 1 to 9 | |
+| Carrying: under the arm, in front, over the head, on the back | 1, 2, 3, 4 | D-pad left, right, up, down |
+| Carrying: to the left or right side | Z / X | LB / RB |
+| Carrying: turn it end first, drop it | R, G | |
+| Carrying and aiming: switch between throw and place | F | X |
+| Notebook: skills and stat points | K | View (Select) |
+| Level-up points | L | |
+| Town map | M | |
+| First or third person | V | Click the right stick |
+| Pause menu | Esc | Start |
 
 ## Run
 
