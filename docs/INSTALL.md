@@ -1,3 +1,4 @@
+| `kits/` | The starter kits New project starts from ([Projects](manual/projects.md)), one folder per kit with its `kit.json`. Change one or add your own. | Never: new kits are added, yours are kept. |
 # Installing Khymera Engine (task 158-40j)
 
 An installed Khymera Engine is one folder (still named after Kreative Kompas,
@@ -11,6 +12,7 @@ Kreative Kompas/
   bin/                   the programs: the editor, example games, demos, tools, runtime/
   games/                 your games, the starter template and the example games
   demos/                 one project per engine feature (if you chose them)
+  kits/                  the starter kits New project starts from (Blank, 3D base, 2D base, ...)
   docs/                  the manual: index.html opens it offline
   skills/                what the AI assistant knows how to do: yours to change
   config/assistant.yaml  which AI models the assistant talks to

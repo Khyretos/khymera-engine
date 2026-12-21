@@ -58,6 +58,7 @@ protected:
         put(bin / "tests" / "khy_tests", "tests");
         put(payload / "games" / "template" / "game.json", "{}");
         put(payload / "demos" / "cloth" / "game.json", "{}");
+        put(payload / "kits" / "3d_base" / "kit.json", "{\"name\":\"3D base\"}");
         put(payload / "skills" / "make-a-game" / "SKILL.md", "the engine's way");
         put(payload / "config" / "assistant.yaml", "models: []\n");
         put(payload / "docs" / "index.html", "<html>");
@@ -95,7 +96,8 @@ TEST_F(Installer, EveryPartGoesWhereTheManualSays) {
     EXPECT_FALSE(installer::isInstalled(m_to));
     ASSERT_EQ(install({}), "");
     for (const char* part : { "bin/editor/khy_editor", "bin/runtime/shaders/a.spv", "bin/runtime/manual/index.html", "bin/demos/cloth_demo",
-                              "games/template/game.json", "demos/cloth/game.json", "skills/make-a-game/SKILL.md", "config/assistant.yaml",
+                              "games/template/game.json", "demos/cloth/game.json", "kits/3d_base/kit.json",
+                              "skills/make-a-game/SKILL.md", "config/assistant.yaml",
                               "docs/index.html", "docs/INSTALL.md", "tools/agent/khy_agent.py", "khy", "AGENT-RULES.md" })
         EXPECT_TRUE(fs::exists(m_to / part)) << part;
     EXPECT_FALSE(fs::exists(m_to / "bin" / "tests"));   // a developer's tests never ship
@@ -118,6 +120,7 @@ TEST_F(Installer, WithoutTheManualAndTheDemos) {
 TEST_F(Installer, AnUpdateKeepsWhatThePersonChanged) {
     ASSERT_EQ(install({}), "");
     put(m_to / "skills" / "make-a-game" / "SKILL.md", "my own way");
+    put(m_to / "kits" / "my_kit" / "kit.json", "{\"name\":\"mine\"}");
     put(m_to / "config" / "assistant.yaml", "models: [mine]\n");
     put(m_to / "games" / "my_game" / "game.json", "{\"id\":\"mine\"}");
     put(m_to / "bin" / "stale", "an old program");
@@ -126,6 +129,8 @@ TEST_F(Installer, AnUpdateKeepsWhatThePersonChanged) {
     EXPECT_EQ(read(m_to / "skills" / "make-a-game" / "SKILL.md"), "my own way");
     EXPECT_EQ(read(m_to / "config" / "assistant.yaml"), "models: [mine]\n");
     EXPECT_TRUE(fs::exists(m_to / "games" / "my_game" / "game.json"));
+    EXPECT_TRUE(fs::exists(m_to / "kits" / "my_kit" / "kit.json"));   // a person's own kit stays (U1 round 2)
+    EXPECT_TRUE(fs::exists(m_to / "kits" / "3d_base" / "kit.json"));  // and the starter kits are there
     EXPECT_FALSE(fs::exists(m_to / "bin" / "stale"));       // the programs are replaced as a whole
     EXPECT_FALSE(fs::exists(m_to / "tools" / "stale.py"));  // and the engine's tools
 }
@@ -137,11 +142,13 @@ TEST_F(Installer, RefusesTheFolderItRunsFrom) {
 
 TEST_F(Installer, TheScreensListMarksWhatAnUpdateKeeps) {
     installer::Options o;
-    bool skills = false, bin = false;
+    bool skills = false, kits = false, bin = false;
     for (const installer::Part& p : installer::parts(o)) {
         if (p.folder == "skills/") skills = p.kept;
+        if (p.folder == "kits/") kits = p.kept;
         if (p.folder == "bin/") bin = !p.kept;
     }
     EXPECT_TRUE(skills);
+    EXPECT_TRUE(kits);
     EXPECT_TRUE(bin);
 }

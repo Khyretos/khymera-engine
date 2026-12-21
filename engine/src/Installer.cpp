@@ -24,9 +24,11 @@ struct PayloadPart {
     const char* name;
     Keep keep;
 };
-// games/, skills/ and config/ are the person's: a file already there stays. docs/ and tools/ are the engine's.
+// games/, kits/, skills/ and config/ are the person's: a file already there stays (new ones are added). docs/ and tools/
+// are the engine's. kits/ holds the starter kits ProjectList::kits reads for New project (U1 round 2: an install had none).
 constexpr PayloadPart kPayload[] = {
-    { "games", Keep::Mine }, { "demos", Keep::Mine }, { "skills", Keep::Mine }, { "config", Keep::Mine },
+    { "games", Keep::Mine }, { "demos", Keep::Mine }, { "kits", Keep::Mine }, { "skills", Keep::Mine },
+    { "config", Keep::Mine },
     { "docs", Keep::Replace }, { "tools", Keep::Replace },
 };
 
@@ -115,6 +117,7 @@ std::vector<Part> parts(const Options& o) {
         { "games/", "Your games, the starter template and the example games", true },
     };
     if (o.demos) out.push_back({ "demos/", "One project per engine feature, to learn from and copy", true });
+    out.push_back({ "kits/", "The starter kits New project starts from: yours to change and add to", true });
     out.push_back({ "docs/", o.manual ? "The manual, offline: docs/index.html, or Help > Manual in the editor" : "The manual's pages, as text", false });
     out.push_back({ "skills/", "What the AI assistant knows how to do: yours to change and add to", true });
     out.push_back({ "config/assistant.yaml", "Which AI models the assistant talks to", true });
@@ -124,7 +127,7 @@ std::vector<Part> parts(const Options& o) {
 }
 
 Run::Run(Options options) : m_options(std::move(options)) {
-    m_steps = { { "Check the folder", false }, { "Programs to bin/", false }, { "Games, demos, skills and config", false },
+    m_steps = { { "Check the folder", false }, { "Programs to bin/", false }, { "Games, demos, kits, skills and config", false },
                 { "Manual and agent tools", false } };
     if (m_options.shortcut) m_steps.push_back({ "Menu entry", false });
     m_steps.push_back({ "Done", false });
