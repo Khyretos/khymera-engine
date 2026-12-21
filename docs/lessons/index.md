@@ -876,7 +876,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [For a translator library, test the translation](libraries/test-the-translation.md) | method | 102 | SPIRV-Cross took 21 months and 7000 changed lines. |
 | [Write the tests on the old version before updating a library](libraries/write-tests-on-the-old-version-first.md) | method | 102 | Box2D listed about fifteen changes that compile but behave differently. |
 
-### network (12)
+### network (13)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -888,6 +888,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A friend's torch always gets a light, and its flame goes on after the hand](network/friends-torch-needs-a-light-to-borrow.md) | fix | 181b | In the 181 PC run the friend's torch flame did not show on the host's screen. In the cloud the host's log said "Friend carries a torch (flame on, light MISSING)" in the wfc layout, and the flame trailed beside the torch, not on it. |
 | [The hot potato never stays with a player who is already out](network/hot-potato-no-dead-holder.md) | fix | 218, 218j | Online, a player who had just gone out could still be given the bomb. |
 | [Co-op bodies are solid to each other, and a joiner steps aside before anyone sees it](network/nobody-stands-in-anybody.md) | fix | 181b | In the 181 PC run the host's and the friend's bodies overlapped for a moment where the joiner came in. Jolt's virtual characters don't collide with each other unless asked, so two players could also walk straight through each other. |
+| [A limb hit is claimed on the skin and judged by the host at the tick it was drawn](network/a-limb-hit-is-claimed-on-the-skin-and-judged-at-its-tick.md) | technique | G811, G1013 | Kontact limbs (bone pieces, the real skin per bone) had to work online: the client sees its blow land on a pose a little in the past, so the host cannot test it on the pose it has now. |
 | [A friend online is your own player, driven by the network](network/friends-body-is-your-player-driven-by-the-wire.md) | technique | 181 | The dungeon demo had local split-screen co-op (179) but no online play; a friend on another PC could not join, and nothing said whose lamps, door, crates or sword hits were real. |
 | [Replays of online games: record the wire, not the world](network/replays-tape-the-wire.md) | technique | F54 | Online replays record the network messages, not the world state. |
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |

@@ -915,6 +915,37 @@ the same map in any order). Both ride in the sessions since protocol 11: `NetCon
 default); clients get them in `NetClient::onEventBatch`. `bodyDeltaBytes()` and `eventBatchBytes()` on both sides count the bytes.
 Next: a 2-PC run in a game with bytes per second and matching hits and dents.
 
+## Limb hits (Kontact, G811)
+
+A blow on a character lands on its real skin (`khy/BonePieces.h`: one closed piece per bone, see docs/KONTACT.md "Hits").
+Online the client that swung sees it land first, on the pose it was drawing, which is a little in the past. So the client
+claims the hit and the host judges it (`khy/LimbHits.h`, `khy/net/LimbHitMsg.h`):
+
+1. The client finds the hit on the pieces it draws (`findLimbHit`) and sends a `LimbHitClaim`: the target, the piece, the
+   point in the piece's rest (bind) space, the net tick it was drawing (with sixteenths, for a client that draws between
+   snapshots) and where it saw the point. 24 bytes.
+2. The host keeps every character's bone poses of the last 32 ticks (`LimbPoseHistory`, recorded every net tick after the
+   animation), poses the target as it was at the claimed tick and judges the claim (`judgeLimbHit`). It refuses a piece the
+   target does not have, a tick it no longer keeps, a point more than 1 cm off that piece's skin, a point more than 25 cm from
+   where the client says it saw it, and, when the host knows the blow (`LimbBlow`: the fist's or blade's path), a point
+   more than 5 cm from it. Each number is in `LimbHitRules`.
+3. A hit the host takes goes to everyone as a `NetLimbHit`: target, piece, rest point, who struck. 10 bytes. Every machine
+   puts the wound mark at that rest point on that piece, so it sits on the same spot of the skin whatever pose it is drawn in.
+
+In a fight on the host itself, `CombatWorld` does the same on its own: give a fighter its skin (`Combatant::setSkin`) and
+`HitEvent::onSkin`, `piece` and `rest` say where a blow met it; `HitboxHistory::rewind` takes the skin back with the hurt
+boxes (docs/HITBOXES.md "Online play").
+
+Measured (test `LimbHits.HostAndClientAgreeOnThePieceAndThePointWithin5mm`, cloud machine, an arm of two bones that walks,
+turns and bends, claims at fractional ticks): 244 of 244 claims judged, all on the same piece; the host's pose puts the
+claimed point at most 1.61 mm from where the client saw it, and the wound mark lands at most 0.79 mm from the client's
+point. The client and the host blend between ticks the same way (`khy::blendPoseMatrix`: the turn by slerp, place and size
+straight).
+
+[theory] A game whose pose is not the same on both sides (procedural leaning, foot placement, look-at, hair that pushes the
+head) will be further apart than this; `LimbHitVerdict::seenOff` is the number to log in a 2-PC run before trusting the
+1 cm and 25 cm defaults. Next: a 2-PC run in a fight game that logs `seenOff`, and a wound-mark film.
+
 ## Animation sync (row 82)
 
 Other players' characters are posed on every machine from the same clips: what travels is what their

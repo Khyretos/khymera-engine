@@ -27,7 +27,8 @@ public:
     // count up; one older than the newest kept is ignored.
     void record(uint32_t tick, const CombatWorld& world);
     // Puts every fighter recorded at `tick` where it was then: between two
-    // recorded ticks the capsules are blended (same boxes in both), so a
+    // recorded ticks the capsules are blended (same boxes in both) and so is
+    // a skin's pose (khy::blendPoseMatrix, same bone count), so a
     // client's interpolated view can be matched. Fighters `except` (the
     // attacker: it swung from where it is) stay. Keeps the present for
     // restore(). False (nothing moved) if the tick is no longer kept or
@@ -50,6 +51,13 @@ public:
         CombatantId id = 0;
         glm::vec3 feet{0.0f}, facing{0.0f, 0.0f, -1.0f};
         std::vector<HurtBox> boxes;
+        // G1013: its skin then (Combatant::setSkin; null pieces = none), rewound with the boxes so a skin hit is judged
+        // on the arm where it was.
+        const std::vector<BonePiece>* skinPieces = nullptr;
+        // The skin's model-to-world matrix then.
+        glm::mat4 skinModel{1.0f};
+        // The skin matrices then (one per bone).
+        std::vector<glm::mat4> skinMatrices;
     };
 
 private:

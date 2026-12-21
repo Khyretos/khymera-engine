@@ -1,10 +1,53 @@
 #include "khy/Combat.h"
 
+#include "khy/LimbHits.h"
+
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <stdexcept>
 
 namespace khy {
+
+namespace {
+
+// G1013: where a strike capsule meets a target's skin. The pieces tested are those of the touched hurt box's bone (all
+// of them when that bone gave its faces to another). S is the strike's point nearest the box's bone line, C the skin
+// point nearest S: the strike reaches the skin when C is within its radius, or when S is already past C toward the
+// bone (inside the limb).
+struct SkinReach {
+    bool hit = false;
+    int piece = -1;
+    glm::vec3 point{0.0f}, rest{0.0f};
+};
+
+SkinReach reachSkin(const Combatant& t, const HurtBox& box, const Capsule& strike) {
+    SkinReach out;
+    const std::vector<BonePiece>& pieces = *t.skinPieces();
+    glm::vec3 s, b;
+    closestSegmentPoints(strike.a, strike.b, box.shape.a, box.shape.b, s, b);
+    bool any = false;
+    for (const BonePiece& p : pieces) any = any || (box.bone >= 0 && p.bone == box.bone);
+    float best = 1e30f;
+    for (size_t i = 0; i < pieces.size(); ++i) {
+        if (any && pieces[i].bone != box.bone) continue;
+        const LimbSkinPoint c = nearestOnLimb(pieces[i], t.skinModel(), t.skinMatrices(), s);
+        if (!c.found || c.distance >= best) continue;
+        best = c.distance;
+        const bool inside = glm::dot(s - c.world, b - c.world) > 0.0f;
+        out.hit = inside || c.distance <= strike.radius;
+        out.piece = static_cast<int>(i);
+        out.point = c.world;
+        out.rest = c.rest;
+    }
+    return out;
+}
+
+Capsule lerpCapsule(const Capsule& x, const Capsule& y, float w) {
+    return { glm::mix(x.a, y.a, w), glm::mix(x.b, y.b, w), x.radius + (y.radius - x.radius) * w };
+}
+
+} // namespace
 
 AttackDesc AttackDesc::light() {
     AttackDesc a;
@@ -264,6 +307,17 @@ void Combatant::setHurtBoxes(const std::vector<HurtBox>& boxes) {
     }
     m_hurtCenter = (lo + hi) * 0.5f;
     m_hurtRadius = glm::length(hi - lo) * 0.5f;
+}
+
+void Combatant::setSkin(const std::vector<BonePiece>* pieces, const glm::mat4& modelToWorld, const std::vector<glm::mat4>& skin) {
+    m_skinPieces = pieces && !pieces->empty() ? pieces : nullptr;
+    m_skinModel = modelToWorld;
+    m_skinMatrices = skin;
+}
+
+bool CombatWorld::skinHits() const {
+    static const bool kEnv = [] { const char* e = std::getenv("KHY_SKIN_HITS"); return !(e && e[0] == '0'); }();
+    return m_skinHits && kEnv;
 }
 
 void Combatant::hurtBound(glm::vec3& center, float& radius) const {
@@ -561,6 +615,8 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
     m_tests = 0;
     m_capsuleTests = 0;
     m_fightersCulled = m_boxesCulled = 0;
+    m_skinLanded = m_skinMissed = 0;
+    const bool skins = skinHits();
     for (auto& c : m_all)
         if (c) c->update(dt);
     // Task 177: who bled to death this step, as a Killed event of its own.
@@ -651,6 +707,7 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
             }
             Candidate best;
             best.when = 2.0f;
+            const bool onSkin = skins && t.hasSkin() && boxes != &upright;
             for (const HurtBox& h : *boxes) {
                 if (!(atk.zones & zoneBit(h.zone))) continue; // a low sweep passes over the head
                 if (swept) {
@@ -662,14 +719,38 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
                         }
                         const Capsule& from = v < before.size() ? before[v] : now[v];
                         const SweepHit hit = sweepCapsule(from, now[v], h.shape);
-                        m_capsuleTests += static_cast<size_t>(sweepSteps(from, now[v], h.shape.radius));
-                        if (hit.hit && hit.when < best.when) best = { tid, hit.when, 0.0f, hit.point, h };
+                        const int steps = sweepSteps(from, now[v], h.shape.radius);
+                        m_capsuleTests += static_cast<size_t>(steps);
+                        if (!hit.hit || hit.when >= best.when) continue;
+                        if (!onSkin) {
+                            best = { tid, hit.when, 0.0f, hit.point, h };
+                            continue;
+                        }
+                        // G1013: on through the rest of the sweep until the strike reaches the skin inside the box
+                        const int samples = std::max(2, 2 * steps);
+                        bool landed = false;
+                        for (int k = 0; k <= samples && !landed; ++k) {
+                            const float w = hit.when + (1.0f - hit.when) * static_cast<float>(k) / static_cast<float>(samples);
+                            if (w >= best.when) break;
+                            const SkinReach r = reachSkin(t, h, lerpCapsule(from, now[v], w));
+                            if (!r.hit) continue;
+                            landed = true;
+                            best = { tid, w, 0.0f, r.point, h, r.piece, r.rest };
+                        }
+                        ++(landed ? m_skinLanded : m_skinMissed);
                     }
                 } else {
                     ++m_capsuleTests;
                     glm::vec3 p;
-                    if (capsuleGap({ reachCenter, reachCenter, atk.radius }, h.shape, &p) <= 0.0f && best.when > 1.0f)
-                        best = { tid, 1.0f, 0.0f, reachCenter, h };
+                    if (capsuleGap({ reachCenter, reachCenter, atk.radius }, h.shape, &p) <= 0.0f && best.when > 1.0f) {
+                        if (!onSkin) {
+                            best = { tid, 1.0f, 0.0f, reachCenter, h };
+                            continue;
+                        }
+                        const SkinReach r = reachSkin(t, h, { reachCenter, reachCenter, atk.radius });
+                        ++(r.hit ? m_skinLanded : m_skinMissed);
+                        if (r.hit) best = { tid, 1.0f, 0.0f, r.point, h, r.piece, r.rest };
+                    }
                 }
             }
             if (best.when > 1.0f || best.when > wall.when) continue; // behind the wall: the blade stops first
@@ -685,6 +766,9 @@ const std::vector<HitEvent>& CombatWorld::step(float dt) {
             a.markHit(c.target);
             // The upright fallback has no part and no zone scale.
             HitEvent e = t.receive(a, atk, c.point, c.box.part >= 0 ? &c.box : nullptr);
+            e.onSkin = c.piece >= 0;
+            e.piece = c.piece;
+            e.rest = c.rest;
             if (e.outcome == HitOutcome::Parried) a.stun(t.stats().parryStun);
             const bool blocked = e.outcome == HitOutcome::Blocked || e.outcome == HitOutcome::GuardBroke;
             e.hitStop = atk.hitStop * (blocked ? 0.5f : 1.0f);

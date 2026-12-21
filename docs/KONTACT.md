@@ -313,6 +313,58 @@ shapes for hits 0.04 s, its shapes for cloth and hair 4.4 s (once, at import). L
 edge three faces share (one finger of this body) has no inside and is left out for cloth; a scale in `modelToWorld`
 is not carried.
 
+### Fight hits on the skin
+
+`CombatWorld` (khy/Combat.h) finds hits with hurt boxes: a capsule round each bone, fatter than the arm inside it, so a
+blow through the air beside a thin arm lands. Give a fighter its skin as well and the boxes only say who a strike can
+reach; a box counts where the strike reaches the skin inside it (G1013):
+
+```cpp
+// once per model:
+auto pieces = khy::cutBonePieces(model);
+// every step, after the animation, with the hurt boxes:
+combat.get(id).setHurtBoxes(boxes);                 // HurtBox::bone says which bone each rides (placeHitboxes fills it)
+combat.get(id).setSkin(&pieces, modelToWorld, skinMatrices);
+auto events = combat.step(dt);
+// events[i].onSkin: it met the skin; .piece: which bone piece; .point: on the skin; .rest: the same spot in the piece's
+// rest space (a wound mark that stays put in any pose, and what goes online: docs/NETWORKING.md "Limb hits")
+```
+
+Measured (tests `LimbHits.*`, cloud machine): a blow 7 cm in front of an arm, inside its 9 cm hurt box, lands with the
+boxes alone and misses with the skin; a blow through the arm lands on the skin (x 0.351 where the skin is, not 0.310 on
+the box). `CombatWorld::skinMissedLastStep()` counts the hits the boxes alone would have given in the air.
+`CombatWorld::setSkinHits(false)`, or `KHY_SKIN_HITS=0`, goes back to the boxes alone, for an A/B.
+
+### Where Kontact is slower
+
+Kontact is the better answer for where things touch. It is not always the cheaper one. Measured so far:
+
+| Where | The usual way | Kontact | Source |
+|---|---|---|---|
+| A step that a blow lands on one arm (2 pieces, 2,448 triangles) | 0.0017 ms (hurt box) | 0.032 ms (skin) | cloud, this test |
+| One ray strike on a body | 0.22 millionths of a second | 0.53 | "Hits" above |
+| The raid: 8 dressed players, 64 enemies | 7.3 ms a step | 7.7 ms (5% more) | "In a fight" above |
+| Shirts with full protection (`ClothProtection::Full`) | 7.6 ms (Basic) | 50 ms | "In a fight" above |
+| A very large pile of exact shapes | one wrap each | about 3 times a step | "What it costs" above |
+| Memory | a capsule | 128 KB a model (distance map) | "What it costs" above |
+| Cutting at import | none | 0.2 s pieces, 4.4 s cloth shapes | "Hits" above |
+| Online: the host's pose history | 32 ticks of boxes | 32 ticks of (bones + 1) matrices: 110 KB for a body of 53 bones | khy/LimbHits.h |
+
+And where it is weaker rather than slower:
+
+- Joints. The pieces are cut per bone and do not stretch: the bent arm puts 218 of 226 strikes on the skin, a whole body
+  with every bone turned 142 of 182 (within 2 cm: 174). A blow on an elbow or an armpit can land a few centimetres off.
+- Walking characters keep a capsule, and broken pieces keep one wrap each: exact contact loses in both.
+- A scale in `modelToWorld` that is not the same along every axis is not carried by the pieces, and the skin test then
+  poses every point of the piece (slower).
+- Online, a pose that differs between host and client (procedural parts) moves the point; see docs/NETWORKING.md
+  "Limb hits".
+
+The skin test in a fight is paid only by hurt boxes a strike already touches, a handful a second in most fights: 72
+fighters landing twice a second is about 4.6 ms of work each second, under a tenth of a millisecond a frame at 60 Hz.
+It finds the nearest skin point in the bone's own space, so nothing is posed (that made it 2.9 times faster: 0.090 ->
+0.032 ms the step a blow lands).
+
 ## Kontact for the body: a character's own arms out of its own body
 
 A prototype (Kees 2026-12-02: "his own arms can clip through himself ... they can touch, but they cannot go

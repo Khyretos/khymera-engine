@@ -14,6 +14,9 @@
 
 namespace khy {
 
+// One closed piece of a character's skin per bone (khy/BonePieces.h): Combatant::setSkin lands hits on it (G1013).
+struct BonePiece;
+
 // Melee combat as rules and data: attacks with wind-up, active and
 // recovery phases, health, stamina, poise, blocking, parries, dodges and
 // knockdowns. No rendering and no physics engine: the game places each
@@ -248,6 +251,12 @@ struct HitEvent {
     float energy = 0.0f, absorbed = 0.0f;
     bool cutThrough = false, stuck = false, bled = false;
     glm::vec3 bladeBack{0.0f};
+    // G1013 (Kontact limbs): it landed on the target's real skin (Combatant::setSkin): `piece` is the bone piece it met
+    // (-1 = no skin, the hurt box alone) and `rest` the point in that piece's rest space, the same spot on the skin in
+    // any pose (a wound mark; khy/LimbHits.h sends it online). `point` is then on the skin itself.
+    bool onSkin = false;
+    int piece = -1;
+    glm::vec3 rest{0.0f};
 };
 
 // One fighter: its health, stamina, and which phase of an attack or defence it is in.
@@ -272,6 +281,22 @@ public:
     void setHurtBoxes(const std::vector<HurtBox>& boxes);
     // Back to the upright capsule.
     void clearHurtBoxes() { m_hurt.clear(); }
+    // G1013 (Kontact limbs): the character's skin this step, as bone pieces (cut once per model by khy::cutBonePieces;
+    // the game keeps them alive) posed by `modelToWorld` and the skin matrices (one per bone). The hurt boxes still
+    // find who a strike can reach; a box it touches only counts where the strike reaches the skin inside it, and the
+    // hit lands on the skin (HitEvent::onSkin, piece, rest). A blow through the box's air beside a thin arm misses.
+    // Set every step after the animation, as the hurt boxes; null pieces = off.
+    void setSkin(const std::vector<BonePiece>* pieces, const glm::mat4& modelToWorld, const std::vector<glm::mat4>& skin);
+    // Back to hurt boxes alone.
+    void clearSkin() { m_skinPieces = nullptr; }
+    // True while a skin is set.
+    bool hasSkin() const { return m_skinPieces != nullptr; }
+    // The skin set for this step (null when none).
+    const std::vector<BonePiece>* skinPieces() const { return m_skinPieces; }
+    // The skin's model-to-world matrix this step.
+    const glm::mat4& skinModel() const { return m_skinModel; }
+    // The skin matrices this step (one per bone).
+    const std::vector<glm::mat4>& skinMatrices() const { return m_skinMatrices; }
     // A sphere round all the hurt boxes (made by setHurtBoxes; the upright
     // capsule without them): what CombatWorld tests first.
     void hurtBound(glm::vec3& center, float& radius) const;
@@ -446,6 +471,9 @@ private:
     glm::vec3 m_strike{0.0f};
     bool m_hasStrike = false;
     std::vector<HurtBox> m_hurt;
+    const std::vector<BonePiece>* m_skinPieces = nullptr;
+    glm::mat4 m_skinModel{1.0f};
+    std::vector<glm::mat4> m_skinMatrices;
     glm::vec3 m_hurtCenter{0.0f};
     float m_hurtRadius = 0.0f;
     float m_strikeScale = 1.0f;
@@ -489,6 +517,16 @@ public:
     const std::vector<HitEvent>& step(float dt);
     // Friendly fire (same team hits); off by default.
     void setFriendlyFire(bool on) { m_friendlyFire = on; }
+    // G1013: fighters with a skin (Combatant::setSkin) are hit on it. On by default; off: their hurt boxes alone, as
+    // before (KHY_SKIN_HITS=0 turns it off for every world, the A/B).
+    void setSkinHits(bool on) { m_skinHits = on; }
+    // True when skins are used.
+    bool skinHits() const;
+    // Last step: hurt boxes a strike touched whose skin it then reached (skinLandedLastStep), and touched boxes whose
+    // skin it never reached (skinMissedLastStep: hits the hurt boxes alone would have given in the air).
+    size_t skinLandedLastStep() const { return m_skinLanded; }
+    // Touched hurt boxes whose skin the strike never reached last step.
+    size_t skinMissedLastStep() const { return m_skinMissed; }
     // Everyone alive within `radius` of `p` (for bots: who's near me).
     void query(const glm::vec3& p, float radius, std::vector<CombatantId>& out) const;
     // Pair tests done last step (how well the grid is culling): one per
@@ -544,6 +582,8 @@ private:
     struct Cell { long long key; CombatantId id; };
     std::vector<Cell> m_grid; // sorted by key
     bool m_friendlyFire = false;
+    bool m_skinHits = true;
+    size_t m_skinLanded = 0, m_skinMissed = 0;
     size_t m_tests = 0, m_capsuleTests = 0, m_fightersCulled = 0, m_boxesCulled = 0;
     std::vector<Sweep> m_sweeps;
     WorldCheck m_worldCheck;
@@ -554,6 +594,8 @@ private:
         float when = 0.0f, distance = 0.0f;
         glm::vec3 point{0.0f};
         HurtBox box; // what it touched (part -1: the upright capsule)
+        int piece = -1;           // G1013: the skin piece met (-1: no skin)
+        glm::vec3 rest{0.0f};     // and the point in its rest space
     };
     std::vector<Candidate> m_candidates;
     std::vector<Capsule> m_volumeBounds; // per strike volume, its sweep's sphere (scratch)

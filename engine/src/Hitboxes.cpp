@@ -132,6 +132,7 @@ void placeHitboxes(const HitboxSet& set, const glm::mat4& instance, const std::v
         h.shape = { glm::vec3(m * glm::vec4(c.a, 1.0f)), glm::vec3(m * glm::vec4(c.b, 1.0f)), c.radius * scale };
         h.zone = c.zone;
         h.part = static_cast<int>(i);
+        h.bone = c.bone;
         h.damageScale = c.damageScale;
         h.poiseScale = c.poiseScale;
         h.stunScale = c.stunScale;

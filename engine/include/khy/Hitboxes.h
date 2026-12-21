@@ -49,6 +49,7 @@ struct HurtBox {
     Capsule shape;
     BodyZone zone = BodyZone::Body;
     int part = -1; // index into HitboxSet::capsules, -1 = none (the upright fallback)
+    int bone = -1; // the bone it rides (BoneCapsule::bone), -1 = none: G1013 tests that bone's skin piece
     // What a clean hit here does, times the attack's damage, poise
     // damage and hit stun (BoneCapsule::damageScale, poiseScale, stunScale).
     float damageScale = 1.0f, poiseScale = 1.0f, stunScale = 1.0f;

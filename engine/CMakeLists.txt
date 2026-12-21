@@ -332,6 +332,7 @@ set(ENGINE_SOURCES
     src/net/NetSession.cpp
     src/net/BodyDeltas.cpp
     src/net/EventBatch.cpp
+    src/LimbHits.cpp
     src/net/InputReplay.cpp
     src/net/AnimSync.cpp
     src/net/FloodGuard.cpp

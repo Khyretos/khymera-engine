@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**319 files cited, 2 still to trace** (the list is in
+**320 files cited, 2 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -4100,6 +4100,14 @@ the text, so the editor can change one number without rewriting the file
 
 ```text
 Learned from: Fowler, Noll, Vo, the FNV-1a hash (http://www.isthe.com/chongo/tech/comp/fnv/, public domain).
+```
+
+## `engine/src/LimbHits.cpp`
+
+```text
+Limb hits checked by the host (G811, khy/LimbHits.h).
+Learned from (textbook): Ericson 2005, "Real-Time Collision Detection" (Morgan Kaufmann), 5.1.5 closest point on a
+triangle and 5.3.6 ray against triangle (Moller-Trumbore). Ideas only, no code taken.
 ```
 
 ## `engine/src/LodChain.cpp`

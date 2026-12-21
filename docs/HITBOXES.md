@@ -136,6 +136,9 @@ else back where they were, the host resolves the swing, and `restore`
 puts them back. It keeps 32 ticks by default (half a second at 60 Hz);
 older swings are judged where everyone is now.
 
+A fighter with a skin (`Combatant::setSkin`, docs/KONTACT.md "Fight hits on the skin") is rewound with its skin: the pose of its
+bone pieces is kept and blended between ticks like the boxes, so a blow is judged on the arm where the client saw it.
+
 ## Seeing them
 
 `khy::HitboxView` draws everything through `DebugDrawModule`:

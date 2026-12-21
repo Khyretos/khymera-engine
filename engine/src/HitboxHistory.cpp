@@ -1,5 +1,7 @@
 #include "khy/HitboxHistory.h"
 
+#include "khy/LimbHits.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -15,10 +17,26 @@ Capsule blend(const Capsule& x, const Capsule& y, float t) {
     return { glm::mix(x.a, y.a, t), glm::mix(x.b, y.b, t), x.radius + (y.radius - x.radius) * t };
 }
 
+HitboxHistory::Pose poseOf(const Combatant& c) {
+    HitboxHistory::Pose p;
+    p.id = c.id();
+    p.feet = c.feet();
+    p.facing = c.facing();
+    p.boxes = c.hurtBoxes();
+    if (c.hasSkin()) {
+        p.skinPieces = c.skinPieces();
+        p.skinModel = c.skinModel();
+        p.skinMatrices = c.skinMatrices();
+    }
+    return p;
+}
+
 void put(Combatant& c, const HitboxHistory::Pose& p) {
     c.place(p.feet, p.facing);
     if (p.boxes.empty()) c.clearHurtBoxes();
     else c.setHurtBoxes(p.boxes);
+    if (p.skinPieces) c.setSkin(p.skinPieces, p.skinModel, p.skinMatrices);
+    else c.clearSkin();
 }
 } // namespace
 
@@ -32,7 +50,7 @@ void HitboxHistory::record(uint32_t tick, const CombatWorld& world) {
     f.poses.clear();
     world.forEach([&](const Combatant& c) {
         if (!c.alive()) return;
-        f.poses.push_back({ c.id(), c.feet(), c.facing(), c.hurtBoxes() });
+        f.poses.push_back(poseOf(c));
     });
     std::sort(f.poses.begin(), f.poses.end(), [](const Pose& a, const Pose& b) { return a.id < b.id; });
     if (!m_any || tick > m_newest) m_newest = tick;
@@ -68,7 +86,7 @@ bool HitboxHistory::rewind(float tick, CombatWorld& world, CombatantId except) {
         if (p.id == except) continue;
         Combatant* c = world.find(p.id);
         if (!c) continue;
-        m_saved.push_back({ c->id(), c->feet(), c->facing(), c->hurtBoxes() });
+        m_saved.push_back(poseOf(*c));
         const Pose* q = b ? findPose(b->poses, p.id) : nullptr;
         if (!q || q->boxes.size() != p.boxes.size()) {
             put(*c, p);
@@ -79,6 +97,10 @@ bool HitboxHistory::rewind(float tick, CombatWorld& world, CombatantId except) {
         mixed.facing = glm::mix(p.facing, q->facing, t);
         if (glm::dot(mixed.facing, mixed.facing) < 1e-8f) mixed.facing = q->facing;
         for (size_t i = 0; i < mixed.boxes.size(); ++i) mixed.boxes[i].shape = blend(p.boxes[i].shape, q->boxes[i].shape, t);
+        if (p.skinPieces && q->skinPieces == p.skinPieces && q->skinMatrices.size() == p.skinMatrices.size()) {
+            mixed.skinModel = blendPoseMatrix(p.skinModel, q->skinModel, t);
+            for (size_t i = 0; i < mixed.skinMatrices.size(); ++i) mixed.skinMatrices[i] = blendPoseMatrix(p.skinMatrices[i], q->skinMatrices[i], t);
+        }
         put(*c, mixed);
     }
     return true;
