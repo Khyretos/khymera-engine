@@ -2796,6 +2796,9 @@ void ScriptBreakables::setEdits(const std::set<std::string>& removed, const std:
                 if (moving) world.setTransform(b, world.position(b) + step, world.rotation(b));
                 if (gone != i.physicsOut) world.setInWorld(b, !gone);
             }
+            // Out, it takes no damage either (G1014): a blast or the weight solver broke Move into Scene's original
+            // while its copy stood in for it, and the undo put it back in pieces.
+            if (gone != i.physicsOut) m_rigid.setParked(i.id, gone);
             if (moving) m_rigid.sleep(i.id); // or its own loose pieces fall on the moved ones and break them
         }
         i.physicsOut = gone;

@@ -559,6 +559,32 @@ TEST(BreakableBuckets, TakingACopyAwayAtRestWakesNothingBesideIt) {
     EXPECT_TRUE(s.sb.rigid().asleep(ids[0])) << "the one beside it rests on";
 }
 
+// G1014 (40992f280, KD in a running editor): Move into Scene takes the script's breakable out while the scene's copy
+// stands in for it. A blast there (or the weight solver, with nothing under it out of the world) broke the original
+// while it was out, and the undo put it back in pieces: 1,030 bodies where there had been 1,015. Out, it takes no
+// damage; back, it is whole, and breaks again as before.
+TEST(BreakableBuckets, ABreakableTakenOutTakesNoDamageAndComesBackWhole) {
+    Scene s;
+    ASSERT_TRUE(s.vm.runString(kWall, "level.lua"));
+    const std::vector<uint32_t> ids = s.sb.ids();
+    ASSERT_EQ(ids.size(), 1u);
+    const std::string key = s.sb.keyOf(ids[0]);
+    const size_t whole = s.sb.rigid().bodyCount(ids[0]);
+    s.sb.setEdits({ key }, {}, {}); // taken out (deleted, or moved into the scene)
+    EXPECT_TRUE(s.sb.rigid().parked(ids[0]));
+    ASSERT_TRUE(s.vm.runString("assert(breakable.blast(Vec(0, 1.0, 0.2), 2.0, 4000000, 3) == 0)", "level.lua"))
+        << "a blast where it stood breaks nothing of it while it is out";
+    s.step(120); // nor does the weight solver or anything else in a running game
+    EXPECT_EQ(s.sb.rigid().bodyCount(ids[0]), whole);
+    s.sb.setEdits({}, {}, {}); // the undo: back
+    EXPECT_FALSE(s.sb.rigid().parked(ids[0]));
+    EXPECT_EQ(s.sb.rigid().bodyCount(ids[0]), whole) << "it comes back as it went";
+    ASSERT_TRUE(s.vm.runString("assert(breakable.blast(Vec(0, 1.0, 0.2), 2.0, 4000000, 3) > 0)", "level.lua"))
+        << "back in the world it breaks again";
+    s.step(5);
+    EXPECT_GT(s.sb.rigid().bodyCount(ids[0]), whole);
+}
+
 // The editor's cut-away (see inside a house): pieces whose middle is over the height are not drawn, the rest are; off,
 // all of them again. The physics keeps every piece.
 TEST(BreakableBuckets, TheCutAwayDrawsOnlyThePiecesUnderItsHeight) {

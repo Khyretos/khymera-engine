@@ -1017,7 +1017,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
             if (own == m_owner.end() || (!m_protected.empty() && m_protected.count(mine))) continue;
             const ObjectId ownId = own->second; // m_owner changes when a hit cuts the body (fractureBody)
             Object& o = m_objects.at(ownId);
-            if (o.age < o.options.armAfterSeconds || o.follower) continue;
+            if (o.age < o.options.armAfterSeconds || o.frozen()) continue;
             // A piece of its own leaving in a burst (burstHold: a hammer's break-out, a charge's core) rubs the rim
             // of the hole it leaves, kept going: that is not a blow. Counted as one, it broke the rim's bonds and
             // half a wall panel fell out round a 0.6 m hole (2026-11-25, crackHit).
@@ -1141,7 +1141,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     }
     // Landing: a heavy falling part stopped hard breaks up where it lands.
     for (auto& [id, o] : m_objects)
-        if (o.options.landingCrush > 0.0f && !o.follower && o.age >= o.options.armAfterSeconds) crushOnLanding(id, o);
+        if (o.options.landingCrush > 0.0f && !o.frozen() && o.age >= o.options.armAfterSeconds) crushOnLanding(id, o);
     // Bent steel: a place bent past Options::bendGive gives.
     for (auto& [id, o] : m_objects)
         if (!o.hinges.empty()) checkHinges(o);
@@ -1173,7 +1173,7 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
         auto solveFrom = [&](auto from, auto to) {
             for (auto it = from; it != to; ++it) {
                 auto& [id, o] = *it;
-                if (!o.options.structural || o.follower || o.age < o.options.armAfterSeconds) continue;
+                if (!o.options.structural || o.frozen() || o.age < o.options.armAfterSeconds) continue;
                 const size_t used = stepStress(id, o, work);
                 if (used > 0 && !turnTaken) {
                     m_stressTurn = id;
@@ -1224,7 +1224,7 @@ void RigidBreakables::gatherLoads(float dt) {
         const auto it = m_objects.find(own->second);
         if (it == m_objects.end()) continue;
         Object& o = it->second;
-        if (!o.options.structural || o.follower || o.age < o.options.armAfterSeconds) continue;
+        if (!o.options.structural || o.frozen() || o.age < o.options.armAfterSeconds) continue;
         const Piece* piece = nullptr;
         for (const Piece& p : o.bodies)
             if (p.body == l.body && p.fixed) piece = &p;
@@ -1355,7 +1355,7 @@ void RigidBreakables::settle(float dt) {
     size_t awake = 0;
     for (auto& [id, o] : m_objects) {
         const Options& op = o.options;
-        if (op.settleAfter <= 0.0f || o.follower) continue;
+        if (op.settleAfter <= 0.0f || o.frozen()) continue;
         after = std::max(after, op.settleAfter);
         below = std::max(below, op.settleSpeed);
         flying = std::max(flying, op.settleFlying);
@@ -1422,7 +1422,7 @@ void RigidBreakables::settle(float dt) {
         std::unordered_set<BodyId> ours;
         for (auto& [id, o] : m_objects) {
             for (const Piece& p : o.bodies) ours.insert(p.body);
-            if (o.options.settleAfter <= 0.0f || o.follower) continue;
+            if (o.options.settleAfter <= 0.0f || o.frozen()) continue;
             for (const Piece& p : o.bodies)
                 if (!p.fixed && m_world.isActive(p.body) && glm::length(m_world.velocity(p.body)) <= slowerThan && resting(o, p)) {
                     m_world.sleep(p.body);
@@ -1502,7 +1502,7 @@ void RigidBreakables::settle(float dt) {
         const float k = damping * std::min(m_calming, 1.0f);
         const float keep = std::exp(-k * dt);
         for (auto& [id, o] : m_objects) {
-            if (o.options.settleAfter <= 0.0f || o.options.settleCalm <= 0.0f || o.follower) continue;
+            if (o.options.settleAfter <= 0.0f || o.options.settleCalm <= 0.0f || o.frozen()) continue;
             for (const Piece& p : o.bodies) {
                 if (p.fixed || !m_world.isActive(p.body)) continue;
                 const glm::vec3 v = m_world.velocity(p.body);
@@ -1533,7 +1533,7 @@ void RigidBreakables::restPieces(float dt) {
     m_restsLastStep = 0;
     if (restAfter <= 0.0f) return;
     for (auto& [id, o] : m_objects) {
-        if (o.follower) continue;
+        if (o.frozen()) continue;
         for (Piece& p : o.bodies) {
             if (p.fixed || p.still || !m_world.isActive(p.body)) {
                 p.slow = 0.0f;
@@ -1672,7 +1672,7 @@ void RigidBreakables::wakeHanging() {
     constexpr double kRetryAfter = 4.0;
     size_t index = 0, woken = 0;
     for (auto& [id, o] : m_objects) {
-        if (o.follower) continue;
+        if (o.frozen()) continue;
         for (Piece& p : o.bodies) {
             if (p.hangWakes >= 3 && m_time - p.hangWokeAt >= kRetryAfter) p.hangWakes = 0;
             if (p.fixed || p.still || p.hangWakes >= 3) continue;
@@ -1701,7 +1701,7 @@ void RigidBreakables::wakeHanging() {
 size_t RigidBreakables::hangingNow() const {
     size_t n = 0;
     for (const auto& [id, o] : m_objects) {
-        if (o.follower) continue;
+        if (o.frozen()) continue;
         for (const Piece& p : o.bodies)
             if (!p.fixed && !p.still && !m_world.isActive(p.body) && m_world.mass(p.body) > 0.0f && !supported(o, p)) ++n;
     }
@@ -2001,7 +2001,7 @@ size_t RigidBreakables::blast(const std::vector<Blast>& blasts) {
     // The heap is thrown about again: settling (calming, sleeping) starts over, not half way through.
     m_settled = m_calming = m_down = m_sinceBreak = 0.0f;
     for (auto& [id, o] : m_objects) {
-        if (o.follower) continue; // breaks only where its host says
+        if (o.frozen()) continue; // a follower breaks only where its host says; a parked one is out of the world
         // Real fracture: each charge first cuts the pieces round it.
         if (o.options.fracture.enabled && o.options.fracture.blasts) {
             Stopwatch fw;
@@ -2252,6 +2252,7 @@ size_t RigidBreakables::strike(ObjectId id, const glm::vec3& worldPoint, const g
     if (o.bodies.empty()) return 0;
     const BodyId body = o.bodies[index].body;
     const bool movable = !o.bodies[index].fixed;
+    if (o.parked) return 0; // out of the world for now (setParked): nothing to push or break
     if (o.follower) { // pushed, not broken: the host says what breaks
         if (movable) m_world.addImpulse(body, push, worldPoint);
         return 0;
@@ -2271,7 +2272,7 @@ size_t RigidBreakables::strike(ObjectId id, const glm::vec3& worldPoint, const g
 size_t RigidBreakables::shatter(ObjectId id, const glm::vec3& dir, float push) {
     KHY_PROFILE_SCOPE("Breakables.shatter");
     auto it = m_objects.find(id);
-    if (it == m_objects.end()) return 0;
+    if (it == m_objects.end() || it->second.parked) return 0; // parked: out of the world for now, nothing breaks it
     Object& o = it->second;
     for (RigidFracture::Bond& b : o.fracture.bonds) b.health = 0.0f;
     for (RigidFracture::Chunk& c : o.fracture.chunks) c.anchor = false;
@@ -2387,7 +2388,7 @@ size_t RigidBreakables::pulverize(const glm::vec3& worldPoint, float radius, siz
     KHY_PROFILE_SCOPE("RigidBreakables.pulverize");
     size_t gone = 0;
     for (auto& [id, o] : m_objects) {
-        if (o.follower) continue;
+        if (o.frozen()) continue;
         bool changed = false;
         for (size_t b = 0; b < o.bodies.size();) {
             const Piece& p = o.bodies[b];
@@ -2637,6 +2638,16 @@ void RigidBreakables::setBreakableFollower(uint32_t id, bool follow) {
 bool RigidBreakables::follower(ObjectId id) const {
     auto it = m_objects.find(id);
     return it != m_objects.end() && it->second.follower;
+}
+
+void RigidBreakables::setParked(ObjectId id, bool parked) {
+    auto it = m_objects.find(id);
+    if (it != m_objects.end()) it->second.parked = parked;
+}
+
+bool RigidBreakables::parked(ObjectId id) const {
+    auto it = m_objects.find(id);
+    return it != m_objects.end() && it->second.parked;
 }
 
 size_t RigidBreakables::applyBrokenBorders(uint32_t id, const std::vector<std::pair<uint32_t, uint32_t>>& borders) {

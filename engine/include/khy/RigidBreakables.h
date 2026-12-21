@@ -486,6 +486,12 @@ public:
     void setBreakableFollower(uint32_t object, bool follow) override;
     // True when the piece follows its parent.
     bool follower(ObjectId object) const;
+    // A parked object is out of the world for now (an editor delete, or Move into Scene's original while the scene's
+    // copy stands in for it): nothing breaks it, it is not stressed, settled or hung, as for a follower, and it is not
+    // pushed. Without this a blast or the weight solver broke the original while it was out, and an undo put it back
+    // in pieces (G1014: 15 more bodies after Move into Scene and its undo in a running editor).
+    void setParked(ObjectId object, bool parked);
+    bool parked(ObjectId object) const; // true while setParked(object, true) holds
     // Breaks those bonds and splits every body that came apart, its parts
     // moving as they moved. Pairs that aren't bonds are skipped.
     size_t applyBrokenBorders(uint32_t object, const std::vector<std::pair<uint32_t, uint32_t>>& borders) override;
@@ -817,6 +823,8 @@ private:
         ObjectId from = 0; // made from a piece of this object (passOnBurst), 0: none
         uint64_t version = 1;
         bool follower = false;
+        bool parked = false; // setParked
+        bool frozen() const { return follower || parked; } // takes no damage here (a follower is still pushed)
         // Options::structural
         StressSolver stress;
         size_t stressBroken = 0;     // broken bonds the solver knows about
