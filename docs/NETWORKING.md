@@ -42,6 +42,7 @@ there by themselves, on a LAN or a VPN ("Finding games" below).
 | `KHY_NET_EVENT_HZ` | event batches a second, 1..120 (30) |
 | `KHY_NET_HITS` | `1`: host sends each hit on a replicated body (contacts at >= 1 m/s) in the event batches; both sides log "[lanes]" every 5 s |
 | `KHY_NET_DENT_EVERY` | `N`: with `KHY_NET_HITS`, every Nth hit also dents the body (5 cm), on the host and on every client |
+| `KHY_NET_SAME_SHAPES` | `1`: hosting turns away a joiner whose shipped collision shapes differ from this game's ("Same shapes everywhere (Kontact, G813)"); without it both sides only log it |
 | `KHY_NET_LANES` | `1`: the "[lanes]" line every 5 s whatever the lanes. It gives bodies on the delta lane, "bodies all" (deltas + bodies inside snapshots, the figure to compare `KHY_NET_DELTAS=1` against `0`), snapshots whole, events, and "all up"/"all down" (payload bytes, without ENet/UDP headers; a 1 s panel figure). A second "[lanes] ...: wire" line takes the same 5 s apart: packets/s x 25 B encryption (SecureTransport) + messages, and of those the lanes above and "other" (inputs, input and body acks, player states, game events, voice) |
 
 A host takes UDP port 27960, or the next free one up to 27975, so several
@@ -951,6 +952,36 @@ PC, `KHY_OPTION_SPAR_SKIN=1 KHY_OPTION_SPAR_BOT=1 KHY_NET=join:ADDRESS` on the o
 [theory] A game whose pose is not the same on both sides (procedural leaning, foot placement, look-at, hair that pushes the
 head) will be further apart than this; `LimbHitVerdict::seenOff` is the number to log in a 2-PC run before trusting the
 1 cm and 25 cm defaults. Next: a 2-PC run in a fight game that logs `seenOff`, and a wound-mark film.
+
+## Same shapes everywhere (Kontact, G813)
+
+Shapes that a game fits to its models at start (`shapes.fit`, khy/ShapeFit.h) can come out a hair apart on two
+machines (another compiler, another CPU), and online that means a crate rests or a wheel meets a kerb a little
+differently on each screen. So a packaged game ships the shapes of the PC that packs it, and host and joiner compare
+one number for them at join, the way breakables compare their seed.
+
+- Ship: `tools/packaging/ship_shapes.py --game <game folder> [--models <art folder>]` copies the fits from this PC's
+  fit cache (`shape-fits.bin` next to the model cache) into `<game>/shapes/shape-fits.bin` and prints
+  `shapes <number>: N fit(s)`. Play the game once on that PC first so every model it fits is in the cache.
+- Start: the engine reads that file before the first fit (`FitCache::readShipped`; log `shapes: ... shipped (shapes
+  <number>)`). Every shipped model is found, not fitted, on every machine, the phone too, and the user's own cache
+  file is left as it is.
+- Join: the Hello and the Welcome carry the number (`HelloMsg::shapes`, `WelcomeMsg::shapes`, protocol 14;
+  `NetConfig::shapes` is set from `khy::shapefit::shippedShapesNumber()`). When both sides ship shapes and the
+  numbers differ, the host logs "joins with other collision shapes" and counts it (`NetServer::shapesDiffered`),
+  the joiner logs "the host's collision shapes differ" and `NetClient::shapesDiffer()` is true. With
+  `KHY_NET_SAME_SHAPES=1` (`NetConfig::sameShapes`) the host turns such a joiner away and says why. A game without
+  shipped shapes (number 0) is never compared.
+
+The number (`khy::shapefit::shapesNumber`) is FNV-1a over every fit by key: positions and sizes counted in 0.1 mm,
+turns in 1/10000 (q and -q the same), so the order of the file and float noise do not change it, and a part moved
+1 mm does. Coverage and other figures are left out: only what collides counts. Test:
+`ShapeFit.ShippedFitsAreFoundAndTheirNumberChangesOnlyWhenAShapeMoves`,
+`NetSession.AJoinerWithOtherShapesIsToldAndTurnedAwayOnlyWhenTheServerAsks`; ship_shapes.py prints the same number
+as the engine for the same file [proven on the cloud machine].
+
+Not yet: `tools/export` does not call ship_shapes.py by itself, and shapes made at import (the cooked exact shapes) are
+not in the number; both are next steps once a 2-PC run shows a difference.
 
 ## Animation sync (row 82)
 

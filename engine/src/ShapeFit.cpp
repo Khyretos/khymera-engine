@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -755,29 +756,113 @@ std::string FitCache::keyFor(const std::string& modelFile, const Options& o) {
     return std::filesystem::path(modelFile).filename().generic_string() + opts;
 }
 
-void FitCache::read() {
-    m_read = true;
-    if (m_file.empty()) return;
-    std::ifstream f(m_file, std::ios::binary);
-    if (!f) return;
+namespace {
+// Every whole record of a fit file into `out` (a torn last record is left out). False when it is not a fit file.
+bool readFitRecords(const std::string& file, std::map<std::string, Result>& out) {
+    std::ifstream f(file, std::ios::binary);
+    if (!f) return false;
     const std::string data((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-    if (data.size() < sizeof kFitMagic || std::memcmp(data.data(), kFitMagic, sizeof kFitMagic) != 0) {
-        m_restart = true;
-        return;
-    }
+    if (data.size() < sizeof kFitMagic || std::memcmp(data.data(), kFitMagic, sizeof kFitMagic) != 0) return false;
     In in{ data.data() + sizeof kFitMagic, data.data() + data.size() };
     while (in.p < in.end) {
         std::string key;
         Result r;
         uint32_t n = 0;
-        if (!in.text(key) || !in.pod(r.coverage) || !in.pod(r.spill) || !in.pod(r.solidVolume) || !in.pod(n) || n > 64u) return;
+        if (!in.text(key) || !in.pod(r.coverage) || !in.pod(r.spill) || !in.pod(r.solidVolume) || !in.pod(n) || n > 64u) break;
         r.parts.resize(n);
+        bool whole = true;
         for (Frustum& p : r.parts)
             if (!in.pod(p.centre) || !in.pod(p.rotation) || !in.pod(p.half) || !in.pod(p.roundness) || !in.pod(p.taper) || !in.pod(p.dilation) ||
-                !in.list(p.points) || !in.list(p.planes))
-                return;
-        m_kept[key] = std::move(r);
+                !in.list(p.points) || !in.list(p.planes)) {
+                whole = false;
+                break;
+            }
+        if (!whole) break;
+        out[key] = std::move(r);
     }
+    return true;
+}
+
+// FNV-1a over bytes, 32 bits.
+struct Fnv32 {
+    uint32_t h = 2166136261u;
+    void bytes(const void* data, size_t n) {
+        const auto* b = static_cast<const unsigned char*>(data);
+        for (size_t i = 0; i < n; ++i) h = (h ^ b[i]) * 16777619u;
+    }
+    // A value counted in `step`s (floor(x / step + 0.5), as ship_shapes.py does).
+    static int32_t count(float x, double step) {
+        const double q = std::floor(static_cast<double>(x) / step + 0.5);
+        return static_cast<int32_t>(std::clamp(q, -2147483648.0, 2147483647.0));
+    }
+    // A value counted in `step`s, as a little-endian int32.
+    void counted(float x, double step) { number(count(x, step)); }
+    // A whole number as a little-endian int32.
+    void number(int32_t v) {
+        const auto u = static_cast<uint32_t>(v);
+        const unsigned char le[4] = { static_cast<unsigned char>(u), static_cast<unsigned char>(u >> 8), static_cast<unsigned char>(u >> 16),
+                                      static_cast<unsigned char>(u >> 24) };
+        bytes(le, 4);
+    }
+};
+
+std::atomic<uint32_t> g_shippedShapes{ 0 };
+} // namespace
+
+uint32_t shapesNumber(const std::map<std::string, Result>& fits) {
+    if (fits.empty()) return 0;
+    constexpr double kPlace = 1e-4, kTurn = 1e-4; // 0.1 mm; a ten-thousandth of a turn's component
+    Fnv32 h;
+    for (const auto& [key, r] : fits) { // a map: by key, whatever the file's order
+        h.bytes(key.data(), key.size());
+        h.counted(static_cast<float>(r.parts.size()), 1.0);
+        for (const Frustum& p : r.parts) {
+            for (int i = 0; i < 3; ++i) h.counted(p.centre[i], kPlace);
+            // q and -q are the same turn: counted, then signed so that the first non-zero count (w, x, y, z) is positive.
+            int32_t q[4] = { Fnv32::count(p.rotation.w, kTurn), Fnv32::count(p.rotation.x, kTurn), Fnv32::count(p.rotation.y, kTurn),
+                             Fnv32::count(p.rotation.z, kTurn) };
+            const int32_t* lead = std::find_if(q, q + 4, [](int32_t v) { return v != 0; });
+            const bool flip = lead != q + 4 && *lead < 0;
+            for (int32_t v : q) h.number(flip ? -v : v);
+            for (int i = 0; i < 3; ++i) h.counted(p.half[i], kPlace);
+            h.counted(p.roundness, kTurn);
+            h.counted(p.taper, kTurn);
+            h.counted(p.dilation, kPlace);
+            h.counted(static_cast<float>(p.points.size()), 1.0);
+            for (const glm::vec3& c : p.points)
+                for (int i = 0; i < 3; ++i) h.counted(c[i], kPlace);
+        }
+    }
+    return h.h ? h.h : 1u; // 0 means "none"
+}
+
+uint32_t shapesNumber(const std::string& fitFile) {
+    std::map<std::string, Result> fits;
+    if (fitFile.empty() || !readFitRecords(fitFile, fits)) return 0;
+    return shapesNumber(fits);
+}
+
+uint32_t shippedShapesNumber() { return g_shippedShapes.load(); }
+
+bool FitCache::readShipped(const std::string& file) {
+    std::map<std::string, Result> shipped;
+    if (file.empty() || !readFitRecords(file, shipped)) return false;
+    m_shippedNumber = shapesNumber(shipped);
+    g_shippedShapes.store(m_shippedNumber);
+    for (auto& [key, r] : shipped) m_kept[key] = std::move(r);
+    return true;
+}
+
+void FitCache::read() {
+    m_read = true;
+    if (m_file.empty()) return;
+    std::map<std::string, Result> kept;
+    if (!readFitRecords(m_file, kept)) {
+        std::error_code ec;
+        m_restart = std::filesystem::exists(m_file, ec); // another format: the next keep starts it over
+        return;
+    }
+    for (auto& [key, r] : kept) m_kept.emplace(key, std::move(r)); // a shipped fit read before stays
 }
 
 bool FitCache::find(const std::string& key, Result& out) {

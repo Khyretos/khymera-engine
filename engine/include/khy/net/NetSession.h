@@ -96,6 +96,12 @@ struct NetConfig {
     // Players go to each client as deltas against the snapshot it acked (khy/net/PlayerDeltas.h, Snapshot::playerDeltas):
     // only what changed, in fewer bits.
     bool playerDeltas = false;
+    // G813 (Kontact NET-7, docs/NETWORKING.md "Same shapes everywhere"): this game's shipped collision shapes, sent at join
+    // (khy::shapefit::shippedShapesNumber; 0 = none, nothing is compared). Host and joiner with different numbers would
+    // stand on slightly different cranes: both log it, and a joiner learns it (NetClient::shapesDiffer).
+    uint32_t shapes = 0;
+    // Server: turn away a joiner whose shapes differ (both numbers set), instead of only saying so.
+    bool sameShapes = false;
     // What one connection may send (khy/net/FloodGuard.h): more is dropped unread (NetServer::floodDropped), and a
     // connection that keeps flooding is dropped.
     FloodLimits flood;
@@ -317,6 +323,8 @@ public:
     // reports being there, at most for `seconds`. False for an unknown player.
     bool placePlayer(uint8_t id, const glm::vec3& position, double seconds = 10.0);
     size_t refusedMoves() const { return m_refusedMoves; } // by checkMove
+    // Joiners whose shipped shapes differed from this server's (NetConfig::shapes), let in or turned away.
+    size_t shapesDiffered() const { return m_shapesDiffered; }
     // Seconds since the server started: the session's shared clock (clients read it as NetClient::serverTime).
     double sessionTime() const { return m_now - m_start; }
     size_t refusedEvents() const { return m_refusedEvents; } // by authority or checkEvent
@@ -472,6 +480,7 @@ private:
     std::map<uint16_t, SpawnMsg> m_spawns;  // persistent ones, for late joiners
     std::map<uint16_t, BreakSet> m_breaks;
     size_t m_refusedMoves = 0, m_refusedEvents = 0;
+    size_t m_shapesDiffered = 0;
     uint32_t m_bodyTick = 0;           // BodyDeltas ticks: +1 each snapshot round
     EventBatcher m_batch;
     uint32_t m_batchTick = 0;
@@ -566,6 +575,11 @@ public:
     bool inputReplay() const { return m_inputReplay; }
     // The server's ticks per second (from the Welcome).
     uint16_t tickHz() const { return m_tickHz; }
+    // G813: the host's shipped shapes number (from the Welcome; 0 = none).
+    uint32_t hostShapes() const { return m_hostShapes; }
+    // True when the host and this game both ship shapes and they differ: this screen may stand on slightly other
+    // collision than the host's (an older or newer build, or one cooked apart).
+    bool shapesDiffer() const { return m_hostShapes && m_config.shapes && m_hostShapes != m_config.shapes; }
     // Consecutive ticks, oldest first (Prediction::unacknowledged); only
     // the newest kMaxInputsPerMsg go.
     void sendInputs(const std::vector<InputFrame>& frames);
@@ -663,6 +677,7 @@ private:
     size_t m_badPackets = 0;
     bool m_inputReplay = false;
     uint16_t m_tickHz = 60;
+    uint32_t m_hostShapes = 0;
 };
 
 } // namespace khy::net

@@ -730,6 +730,56 @@ TEST(NetSession, WrongVersionWrongGameAndFullServerAreTurnedAway) {
     EXPECT_NE(stranger.statusText().find("another_game"), std::string::npos) << stranger.statusText();
 }
 
+// G813 (docs/NETWORKING.md "Same shapes everywhere"): the shipped shapes number goes along in the Hello and the Welcome.
+// Other shapes are only told about by default (both sides log it, the joiner can ask); a server with sameShapes turns
+// such a joiner away; a game without shipped shapes (0) is never compared.
+TEST(NetSession, AJoinerWithOtherShapesIsToldAndTurnedAwayOnlyWhenTheServerAsks) {
+    HelloMsg h{ kProtocolVersion, "khy", "Kees", "", "", 0x1234abcdu };
+    const std::vector<uint8_t> hb = encode(MessageType::Hello, h);
+    auto hd = decode<HelloMsg>(MessageType::Hello, hb.data(), hb.size());
+    KHY_ASSERT_HAS_VALUE(hd);
+    EXPECT_EQ(hd->shapes, 0x1234abcdu);
+    WelcomeMsg w{ 1, 8, 20, 0, false, 60, 0xfeedbeefu };
+    const std::vector<uint8_t> wb = encode(MessageType::Welcome, w);
+    auto wd = decode<WelcomeMsg>(MessageType::Welcome, wb.data(), wb.size());
+    KHY_ASSERT_HAS_VALUE(wd);
+    EXPECT_EQ(wd->shapes, 0xfeedbeefu);
+
+    NetConfig host;
+    host.shapes = 0x11111111u;
+    Match m(0, host);
+    NetConfig same = host, other = host, none = host;
+    other.shapes = 0x22222222u;
+    none.shapes = 0;
+    LoopbackTransport t1(m.net), t2(m.net), t3(m.net);
+    NetClient a(t1, same), b(t2, other), c(t3, none);
+    ASSERT_TRUE(a.connect("localhost", 5000, "Same", ""));
+    ASSERT_TRUE(b.connect("localhost", 5000, "Other", ""));
+    ASSERT_TRUE(c.connect("localhost", 5000, "None", ""));
+    for (int i = 0; i < 30; ++i) { m.step(); a.update(m.now); b.update(m.now); c.update(m.now); }
+    EXPECT_EQ(a.status(), NetClient::Status::Connected);
+    EXPECT_EQ(b.status(), NetClient::Status::Connected) << "only told, not turned away: " << b.statusText();
+    EXPECT_EQ(c.status(), NetClient::Status::Connected);
+    EXPECT_FALSE(a.shapesDiffer());
+    EXPECT_TRUE(b.shapesDiffer());
+    EXPECT_FALSE(c.shapesDiffer()) << "no shipped shapes here: nothing to compare";
+    EXPECT_EQ(b.hostShapes(), 0x11111111u);
+    EXPECT_EQ(m.server.shapesDiffered(), 1u);
+
+    NetConfig strict = host;
+    strict.sameShapes = true;
+    Match s(0, strict);
+    LoopbackTransport t4(s.net), t5(s.net);
+    NetClient d(t4, other), e(t5, none);
+    ASSERT_TRUE(d.connect("localhost", 5000, "Other", ""));
+    ASSERT_TRUE(e.connect("localhost", 5000, "None", ""));
+    for (int i = 0; i < 30; ++i) { s.step(); d.update(s.now); e.update(s.now); }
+    EXPECT_EQ(d.status(), NetClient::Status::Rejected);
+    EXPECT_NE(d.statusText().find("collision shapes"), std::string::npos) << d.statusText();
+    EXPECT_NE(d.statusText().find("22222222"), std::string::npos) << d.statusText();
+    EXPECT_EQ(e.status(), NetClient::Status::Connected) << "a game without shipped shapes is let in";
+}
+
 TEST(NetSession, GarbageFromAPeerGetsItKickedNotTheServerCrashed) {
     Match m(1);
     m.run(0.5);

@@ -21,6 +21,7 @@
 #include "khy/net/WebSocketTransport.h"
 #include "khy/net/LevelSight.h"
 #include "khy/net/LocomotionReplay.h"
+#include "khy/ShapeFit.h"
 #include "khy/EditorIcons.h"
 #include "khy/EditorUi.h"
 
@@ -159,6 +160,7 @@ void NetModule::init(Application& app) {
     if (const char* h = std::getenv("KHY_NET_HITS"); h && *h) m_netHits = *h != '0';
     if (const char* e = std::getenv("KHY_NET_DENT_EVERY"); e && *e) m_dentEvery = std::max(0, std::atoi(e));
     if (const char* l = std::getenv("KHY_NET_LANES"); l && *l) m_lanesLog = *l != '0';
+    if (const char* s = std::getenv("KHY_NET_SAME_SHAPES"); s && *s) m_config.sameShapes = *s != '0'; // G813: turn away other shapes
     std::snprintf(m_nameInput, sizeof(m_nameInput), "%s", playerName.c_str());
     if (const char* d = std::getenv("KHY_DIRECTORIES"); d && *d) {
         directories.clear();
@@ -291,6 +293,7 @@ bool NetModule::host(uint16_t port, std::string* error) {
         }
 #endif
         auto tape = makeTape(secure.get()); // what the server hears goes into the replay
+        if (!m_config.shapes) m_config.shapes = shapefit::shippedShapesNumber(); // G813: read when the scripts started
         net::NetConfig config = m_config;
         config.inputReplay = inputReplay && m_rigid; // the players' movement runs in its world
         auto server = std::make_unique<net::NetServer>(*tape, config);
@@ -443,6 +446,7 @@ bool NetModule::join(const std::string& address, uint16_t port, std::string* err
     }
 #endif
     auto tape = makeTape(secure.get()); // what the client hears goes into the replay
+    if (!m_config.shapes) m_config.shapes = shapefit::shippedShapesNumber(); // G813: the host is told, and tells back its own
     auto client = std::make_unique<net::NetClient>(*tape, m_config);
     std::string err;
     std::unique_ptr<net::RelayJoin> byCode;

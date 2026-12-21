@@ -100,6 +100,14 @@ namespace {
 
 bool finite(const glm::vec3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
 
+// A shapes number as eight hex digits, for log lines and refusal reasons (G813).
+std::string hex8(uint32_t v) {
+    static const char kDigits[] = "0123456789abcdef";
+    std::string out(8, '0');
+    for (int i = 7; i >= 0; --i, v >>= 4) out[static_cast<size_t>(i)] = kDigits[v & 15u];
+    return out;
+}
+
 // Compares every byte whatever the first difference (no timing hint of
 // how much of a password was right).
 bool sameSecret(const std::string& a, const std::string& b) {
@@ -431,17 +439,24 @@ void NetServer::handleHello(Client& c, const HelloMsg& m) {
         reason = "this server runs '" + m_config.gameId + "', not '" + m.gameId + "'";
     else if (!sameSecret(m.password, m_config.password))
         reason = m.password.empty() ? "this server needs a password" : "wrong password";
+    else if (m_config.sameShapes && m.shapes && m_config.shapes && m.shapes != m_config.shapes)
+        reason = "your game's collision shapes (" + hex8(m.shapes) + ") differ from this server's (" + hex8(m_config.shapes) +
+                 "): the same build of the game is needed";
     else if (freeSlots() == 0)
         reason = "server is full (" + std::to_string(m_config.maxPlayers) + " players)";
     else if (admit)
         reason = admit(m.name, m_transport.address(c.peer));
+    if (m.shapes && m_config.shapes && m.shapes != m_config.shapes) ++m_shapesDiffered;
     if (!reason.empty()) return drop(c, reason);
+    if (m.shapes && m_config.shapes && m.shapes != m_config.shapes)
+        log::get("Network")->warn("{} joins with other collision shapes (shapes {} there, {} here): they may stand on slightly different shapes "
+                                  "(NetConfig::sameShapes turns such joiners away)", m.name, hex8(m.shapes), hex8(m_config.shapes));
     const uint8_t id = freeId();
     if (!id) return drop(c, "no player id left");
     c.id = id;
     c.name = m.name.empty() ? "Player " + std::to_string(id) : m.name;
     c.character = m.character;
-    WelcomeMsg w{ id, static_cast<uint8_t>(m_config.maxPlayers), m_config.snapshotHz, timeMs(), m_config.inputReplay, m_config.tickHz };
+    WelcomeMsg w{ id, static_cast<uint8_t>(m_config.maxPlayers), m_config.snapshotHz, timeMs(), m_config.inputReplay, m_config.tickHz, m_config.shapes };
     sendMsg(m_transport, c.peer, Channel::Reliable, MessageType::Welcome, w);
     // Who's here already (the host, then the other clients), then tell
     // them about the new one. A dedicated server has no player of its own.
@@ -1153,6 +1168,10 @@ void NetClient::receive(const NetEvent& e) {
             m_clock.observe(m->serverTimeMs / 1000.0, m_now);
             m_inputReplay = m->inputReplay;
             m_tickHz = m->tickHz;
+            m_hostShapes = m->shapes;
+            if (shapesDiffer())
+                log::get("Network")->warn("the host's collision shapes differ from this game's (shapes {} there, {} here): another build, or shapes "
+                                          "cooked apart; things may rest or collide a little differently here", hex8(m_hostShapes), hex8(m_config.shapes));
             for (auto& [slot, g] : m_guests) askGuest(slot, g); // the other players on this screen
         } else ++m_badPackets;
         break;
@@ -1328,7 +1347,7 @@ void NetClient::update(double now) {
         if (e.peer != m_server) continue;
         switch (e.type) {
         case NetEvent::Type::Connected: {
-            HelloMsg h{ kProtocolVersion, m_config.gameId, m_name, m_character, m_config.password };
+            HelloMsg h{ kProtocolVersion, m_config.gameId, m_name, m_character, m_config.password, m_config.shapes };
             sendMsg(m_transport, m_server, Channel::Reliable, MessageType::Hello, h);
             m_statusText = "saying hello";
             break;

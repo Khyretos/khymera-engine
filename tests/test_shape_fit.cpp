@@ -10,6 +10,7 @@
 #include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <map>
 
 using khy::shapefit::Collider;
 using khy::shapefit::Frustum;
@@ -289,5 +290,70 @@ TEST(ShapeFit, AFitKeptOnDiskComesBackTheSameAndAChangedModelFitsAgain) {
     bad.keep(key, fitted);
     khy::shapefit::FitCache fixed(file);
     EXPECT_TRUE(fixed.find(key, r));
+    fs::remove_all(dir);
+}
+
+// G813 (docs/NETWORKING.md "Same shapes everywhere"): a packaged game ships its fits; they are found without fitting,
+// never written into the user's cache, and their number is the same whatever the order of the records, the same for
+// float noise far under 0.1 mm, and different when a part moved 1 mm.
+TEST(ShapeFit, ShippedFitsAreFoundAndTheirNumberChangesOnlyWhenAShapeMoves) {
+    namespace fs = std::filesystem;
+    const fs::path dir = khy_test::tempRoot() / ("khy-shipfits-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    Mesh m;
+    addBox(m, { -2.0f, -0.5f, -0.5f }, { 0.0f, 0.5f, 0.5f });
+    addBox(m, { 0.0f, -0.5f, -0.5f }, { 0.4f, 2.5f, 0.5f });
+    khy::shapefit::Options o;
+    o.maxParts = 4;
+    const auto post = khy::shapefit::fit(m.p, m.i, o);
+    Mesh cube;
+    addBox(cube, { -0.5f, 0.0f, -0.5f }, { 0.5f, 1.0f, 0.5f });
+    const auto box = khy::shapefit::fit(cube.p, cube.i, o);
+    ASSERT_FALSE(post.parts.empty());
+    ASSERT_FALSE(box.parts.empty());
+
+    // Two shipped files with the same fits kept in the other order.
+    const std::string ab = (dir / "ab.bin").string(), ba = (dir / "ba.bin").string();
+    {
+        khy::shapefit::FitCache w(ab);
+        w.keep("post.obj|a", post);
+        w.keep("box.obj|b", box);
+    }
+    {
+        khy::shapefit::FitCache w(ba);
+        w.keep("box.obj|b", box);
+        w.keep("post.obj|a", post);
+    }
+    const uint32_t n = khy::shapefit::shapesNumber(ab);
+    EXPECT_NE(n, 0u);
+    EXPECT_EQ(khy::shapefit::shapesNumber(ba), n);
+    EXPECT_EQ(khy::shapefit::shapesNumber((dir / "missing.bin").string()), 0u);
+
+    std::map<std::string, khy::shapefit::Result> fits{ { "post.obj|a", post }, { "box.obj|b", box } };
+    EXPECT_EQ(khy::shapefit::shapesNumber(fits), n);
+    fits["box.obj|b"].parts[0].centre.x += 1e-6f; // float noise from another compiler
+    fits["box.obj|b"].coverage += 0.01f;          // not a shape
+    EXPECT_EQ(khy::shapefit::shapesNumber(fits), n);
+    fits["box.obj|b"].parts[0].centre.x += 0.001f; // a millimetre
+    EXPECT_NE(khy::shapefit::shapesNumber(fits), n);
+    fits = { { "post.obj|a", post }, { "box.obj|b", box } };
+    fits["box.obj|b"].parts[0].rotation = -fits["box.obj|b"].parts[0].rotation; // the same turn written the other way
+    EXPECT_EQ(khy::shapefit::shapesNumber(fits), n);
+
+    // A user's cache that reads the shipped file finds both without fitting, and its own file stays without them.
+    const std::string user = (dir / "user.bin").string();
+    {
+        khy::shapefit::FitCache cache(user);
+        ASSERT_TRUE(cache.readShipped(ab));
+        EXPECT_EQ(cache.shippedNumber(), n);
+        EXPECT_EQ(khy::shapefit::shippedShapesNumber(), n);
+        khy::shapefit::Result r;
+        ASSERT_TRUE(cache.find("box.obj|b", r));
+        EXPECT_EQ(r.parts.size(), box.parts.size());
+        EXPECT_TRUE(cache.find("post.obj|a", r));
+        EXPECT_FALSE(cache.readShipped((dir / "missing.bin").string()));
+    }
+    EXPECT_FALSE(fs::exists(user)) << "shipped fits are not copied into the user's cache";
     fs::remove_all(dir);
 }

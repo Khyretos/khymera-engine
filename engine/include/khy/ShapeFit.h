@@ -115,6 +115,13 @@ public:
     void keep(const std::string& key, const Result& result);
     // The cache file's path.
     [[nodiscard]] const std::string& file() const { return m_file; }
+    // G813 (Kontact NET-7, "same shapes everywhere"): the fits a packaged game ships, made on the PC that packs it
+    // (tools/packaging/ship_shapes.py: <game>/shapes/shape-fits.bin, this file's format). They are found like kept
+    // ones (no fitting at start, on the phone too) and never written to the cache file. Their number (shapesNumber)
+    // becomes this run's shippedShapesNumber(), which NetModule compares at join. False when there is no such file.
+    bool readShipped(const std::string& file);
+    // The number of the shipped fits read (0: none).
+    [[nodiscard]] uint32_t shippedNumber() const { return m_shippedNumber; }
 
 private:
     // Reads every whole record in the file.
@@ -123,6 +130,18 @@ private:
     bool m_read = false;
     bool m_restart = false; // the file is another format: the next keep starts it over
     std::map<std::string, Result> m_kept;
+    uint32_t m_shippedNumber = 0;
 };
+
+// A number for a fit file's shapes (G813): the same for the same parts whatever the order of its records, different
+// when a part moved a tenth of a millimetre or more (positions and sizes counted in 0.1 mm, turns in 1/10000). The
+// coverage and other figures are left out: only what collides counts. 0: no file, another format or no fits.
+// tools/packaging/ship_shapes.py prints the same number for a file.
+[[nodiscard]] uint32_t shapesNumber(const std::string& fitFile);
+// The same for fits in memory (by key).
+[[nodiscard]] uint32_t shapesNumber(const std::map<std::string, Result>& fits);
+// This run's shipped shapes: the number of the last FitCache::readShipped that found a file (0: none). NetModule sends it
+// at join and compares it with the host's (NetConfig::shapes, docs/NETWORKING.md "Same shapes everywhere").
+[[nodiscard]] uint32_t shippedShapesNumber();
 
 } // namespace khy::shapefit

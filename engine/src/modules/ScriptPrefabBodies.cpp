@@ -1153,6 +1153,14 @@ void ScriptModule::bindPrefabComponents() {
         lua_pushstring(L, prefab::roleName(p->role));
         return 1;
     });
+    // G813 (docs/NETWORKING.md "Same shapes everywhere"): a packaged game's shipped fits (tools/packaging/ship_shapes.py) are
+    // found before any fitting, and their number goes along when this game hosts or joins.
+    if (const std::string game = gameFolder(); !game.empty()) {
+        std::error_code ec;
+        const std::filesystem::path shipped = std::filesystem::path(game) / "shapes" / "shape-fits.bin";
+        if (std::filesystem::is_regular_file(shipped, ec) && fitCache().readShipped(shipped.string()))
+            log::get("Scripts")->info("shapes: {} shipped (shapes {:08x})", shipped.generic_string(), fitCache().shippedNumber());
+    }
     // shapes.fit(model [, {parts=, coverage=, grid=}]) -> {parts, coverage, spill, volume}: a few simple parts that stand in for a loaded model
     // (khy/ShapeFit.h). Each part: kind ("box", "sphere", "capsule" or "hull"), pos, rot (degrees), half, radius, roundness, taper, points (its corners).
     vm.registerFunction("shapes", "fit", [this](lua_State* L) {
