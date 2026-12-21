@@ -8368,7 +8368,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/town.lua",
-       "line": 83
+       "line": 92
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -20732,7 +20732,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/town.lua",
-       "line": 33
+       "line": 42
       },
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
@@ -20825,7 +20825,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/town.lua",
-       "line": 71
+       "line": 80
       },
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
@@ -26494,6 +26494,10 @@
       {
        "path": "docs/cookbook/recipes/levels_of_detail.lua",
        "line": 22
+      },
+      {
+       "path": "demos/walk_demo/scripts/town.lua",
+       "line": 40
       }
      ]
     },
@@ -26568,7 +26572,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/town.lua",
-       "line": 99
+       "line": 112
       }
      ]
     },
