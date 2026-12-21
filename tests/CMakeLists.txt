@@ -204,6 +204,7 @@ add_executable(khy_tests
     test_street_plan.cpp # khy/StreetPlan.h: streets of houses, every one livable, numbers (G485)
     test_house_kit.cpp # khy/HouseKit.h: row of rijtjeshuizen, twee-onder-een-kap, villa; livable, layers and joints (G433)
     test_camera_fade_ease.cpp # khy/CameraFadeEase.h: the camera fade eased per script body, a fade group as a whole (G433c)
+    test_auto_camera_range.cpp # khy/AutoCameraRange.h: the auto camera gives the game its own far plane back (G899 step 7)
     test_town_livable.cpp # task 156m: the town's rooms and pieces walked to (TownValidate validateWalk)
     test_vehicle_damage.cpp # khy/VehicleDamage.h: hits, bent wheels, drowning, repair (G438)
     test_vehicle_flex.cpp # khy/VehicleFlex.h: bodies that dent like metal, tyres that flex (task 200)

@@ -977,6 +977,8 @@ void ScriptModule::autoFrameCamera() {
     // Only while nobody else has moved it: the engine's starting camera, or the one this put there last.
     const bool untouched = sameCamera(cam, Camera{}) || (m_autoCameraSet && sameCamera(cam, m_autoCamera));
     if (!untouched) {
+        // The game took the camera: its own range comes back (G899 step 7: KD asks for 900 m and drew 2,646 m on).
+        if (m_autoCameraSet) cam.farPlane = m_autoCameraRange.handBack(cam.farPlane);
         m_autoCameraSet = false;
         return;
     }
@@ -1024,7 +1026,7 @@ void ScriptModule::autoFrameCamera() {
         const float distance = radius / std::sin(glm::radians(std::clamp(cam.fovDegrees, 20.0f, 120.0f) * 0.5f)) * 1.05f;
         next.target = centre;
         next.position = centre + glm::normalize(Camera{}.position - Camera{}.target) * distance;
-        next.farPlane = std::max(cam.farPlane, distance + radius * 2.0f);
+        next.farPlane = m_autoCameraRange.raise(cam.farPlane, distance + radius * 2.0f);
     }
     cam = next;
     m_autoCamera = next;

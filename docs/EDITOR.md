@@ -811,7 +811,8 @@ A shape's colour is in the `.mtl` file beside its mesh (`assets/shapes/cube.mtl`
 orange cube, a blue sphere, a green capsule, a yellow cylinder, a red triangle, a grey-blue plane. Edit it there.
 
 A game that never sets its camera (a new Blank project) looks through a **+ Add > Camera** when there is one, or else
-frames everything in the scene, so **Play** shows what you made. A game with no light at all (mood "none", no lamps)
+frames everything in the scene, so **Play** shows what you made. To see a big scene whole it may draw further than the
+game's own range (`camera.range`); that range comes back as soon as the game moves the camera itself. A game with no light at all (mood "none", no lamps)
 that has shapes gets a stand-in sun with shadows; it goes away as soon as the game has a light or a mood of its own. A
 game on mood "none" (the Blank kit) gets a plain white sun and an even light, so a shape's sides are shaded in Play too;
 it is not listed in the scene tree, and setting a mood replaces it (docs/MOODS.md).

@@ -23,6 +23,7 @@
 #include "khy/ScriptBehavior.h"
 #include "khy/ScriptStateMachine.h"
 #include "khy/ScriptCalls.h"
+#include "khy/AutoCameraRange.h"
 #include "khy/CameraDirector.h"
 #include "khy/ScriptFx.h"
 #include "khy/ScriptLights.h"
@@ -1386,6 +1387,7 @@ private:
     bool m_autoCameraSet = false;
     Camera m_autoCamera{};
     int m_autoCameraWait = -1; // how many things it framed
+    AutoCameraRange m_autoCameraRange; // the far plane it raised to frame a scene, given back when the game takes the camera
     bool m_editing = false;
     PlayRestore m_playRestore; // Shown of every model as Play began (G101)
     std::vector<std::string> m_layerNames;
