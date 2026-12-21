@@ -68,6 +68,8 @@ local T = (tune and tune.table) and tune.table("town1", {
   DORMANT_HOUSES = 0, -- 1: a house is built only while a player is near (G430: dormancy.*); far ones are one static model. 0: every house always built
   FAR_RATIO = 0.25,   -- G487: a sleeping house far away is its static model simplified to this share of the triangles
   FAR_SWAP = 70,      -- m from its edge: the simplified stand-in is shown (the full static model nearer; 10 m of slack both ways)
+  FAR_CARD = 1,       -- G487: 1: the far stand-in also gets an impostor card (one picture under FAR_CARD_AT of the view's height); 0: mesh only. KHY_OPTION_FAR_CARDS=0: 0
+  FAR_CARD_AT = 0.12, -- share of the view's height under which a far house is drawn as its card (0 to 0.2)
   ROOF_THICK = 0.16,  -- m: a pitched roof slope (tiles, battens, insulation, boarding as one part)
 }, "Town 1") or {}
 local function at(p, y) return O + Vec(p[1], y or 0, p[2]) end -- the layout's (x, z) in the world
@@ -557,15 +559,21 @@ end
 -- baked: a touched house is not many, and what it does matters to the job).
 -- The house as built, baked as drawn (same parts, same colours) and loaded: h.model, and for when it is far h.farModel
 -- (G487). False when it has not been drawn yet (bakeStatic needs one frame) or a model did not load.
+-- G487: how the far stand-in is baked: simplified, and with its impostor card beside it unless cards are off.
+local function farBake()
+  if (T.FAR_CARD or 0) < 1 or khy.option("far_cards") == "0" then return T.FAR_RATIO end
+  return { ratio = T.FAR_RATIO, card = true, cardAt = math.min(math.max(T.FAR_CARD_AT or 0.12, 0), 0.2) }
+end
 local function bakeHouse(h, name)
   local tris = breakable.bakeStatic({ h.id }, "hlod/" .. name)
   if not tris then return false end
   h.model = models.load("hlod/" .. name .. ".obj")
   if not h.model then return false end
   if (T.FAR_RATIO or 1) < 1 then -- G487: the same house with fewer triangles, for when it is far
-    local far = breakable.bakeStatic({ h.id }, "hlod/" .. name .. "_far", T.FAR_RATIO)
+    local far, _, card, why = breakable.bakeStatic({ h.id }, "hlod/" .. name .. "_far", farBake())
     h.farModel = far and models.load("hlod/" .. name .. "_far.obj") or nil
-    print(("town1.lua: %s static model %s triangles, far stand-in %s"):format(name, tostring(tris), tostring(far)))
+    print(("town1.lua: %s static model %s triangles, far stand-in %s, card %s"):format(name, tostring(tris), tostring(far),
+      card and "made" or (why and ("not made (" .. tostring(why) .. ")") or "off")))
   end
   return true
 end
@@ -635,7 +643,7 @@ local function makeDormant(i, name, lot, plan)
         local tris = breakable.bakeStatic({ h.id }, base)
         local model = tris and models.load(base .. ".obj")
         if not model then return end -- not drawn yet: stays built, asked again at the next sleep
-        local far = (T.FAR_RATIO or 1) < 1 and breakable.bakeStatic({ h.id }, base .. "_far", T.FAR_RATIO)
+        local far = (T.FAR_RATIO or 1) < 1 and breakable.bakeStatic({ h.id }, base .. "_far", farBake())
         h.wreckGen, h.wreck, h.model = gen, base .. ".json", model
         h.farModel = far and models.load(base .. "_far.obj") or nil
         if h.box then physics.remove(h.box) h.box = nil end
