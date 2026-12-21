@@ -2203,6 +2203,32 @@ void GameShellModule::onHover(ui::Element target) {
         }
 }
 
+void GameShellModule::pickKeyboardInput(int kind, int code) {
+    m_pickKind = kind;
+    m_pickCode = code;
+    m_dirty = true;
+    if (!m_input) return;
+    // The first action on it (in the menu's order) gets the focus, so its row shows what it is and how to rebind it.
+    const InputMap& map = m_input->map(0);
+    for (size_t i = 0; i < m_rows.size(); ++i) {
+        const Row& r = m_rows[i];
+        if (r.kind != Row::Kind::Binding || r.action.empty() || !rowVisible(r)) continue;
+        for (const Binding& b : map.bindings()) {
+            if (b.action != r.action) continue;
+            for (const InputSource* src : { &b.source, &b.sourceY }) {
+                const bool hit = kind == 1 ? src->kind == SourceKind::Key && src->code == code
+                                           : (src->kind == SourceKind::MouseButton && src->code == code) || (src->kind == SourceKind::MouseWheel && code == 100) ||
+                                                 (src->kind == SourceKind::MouseMotion && code == 101);
+                if (hit) {
+                    m_focus = i;
+                    m_rescroll = 2;
+                    return;
+                }
+            }
+        }
+    }
+}
+
 void GameShellModule::onClick(ui::Element target, float mouseX, bool down) {
     if (!down && target && InputModule::traceTouch())
         log::get(name())->info("touch trace: menu click on <{}>, page {}, capturing {}", target.id().empty() ? "?" : target.id(), static_cast<int>(m_page), m_capture.empty() ? "no" : "yes");
@@ -2225,6 +2251,11 @@ void GameShellModule::onClick(ui::Element target, float mouseX, bool down) {
                 *r.b() = k == 1;
                 if (r.onChange) r.onChange();
             }
+            return;
+        }
+        if (el.hasAttribute("data-kbkey") || el.hasAttribute("data-kbmouse")) {
+            const bool key = el.hasAttribute("data-kbkey");
+            pickKeyboardInput(key ? 1 : 2, el.attributeInt(key ? "data-kbkey" : "data-kbmouse", 0));
             return;
         }
         if (el.hasAttribute("data-devtab") && bindingsView()) {

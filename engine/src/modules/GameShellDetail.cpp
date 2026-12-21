@@ -265,7 +265,9 @@ std::string GameShellModule::keyboardMapRml(const std::string& action, bool list
                 out += "<span class=\"gap\" style=\"width: " + w + ";\"></span>";
                 continue;
             }
-            out += "<span class=\"key" + cls(keyDoes.count(c.code) > 0, keyLit.count(c.code) > 0) + "\" style=\"width: " + w + ";\">" + esc(c.text) + "</span>";
+            const bool picked = m_pickKind == 1 && m_pickCode == c.code;
+            out += "<span class=\"key" + cls(keyDoes.count(c.code) > 0, keyLit.count(c.code) > 0) + (picked ? " picked" : "") + "\" data-kbkey=\"" +
+                   std::to_string(c.code) + "\" style=\"width: " + w + ";\">" + esc(c.text) + "</span>";
         }
         out += "</div>";
     }
@@ -286,9 +288,29 @@ std::string GameShellModule::keyboardMapRml(const std::string& action, bool list
         char style[160];
         std::snprintf(style, sizeof(style), "left: %.0fdp; top: %.0fdp; width: %.0fdp; height: %.0fdp; line-height: %.0fdp;", static_cast<double>(m.x),
                       static_cast<double>(m.y), static_cast<double>(m.w), static_cast<double>(m.h), static_cast<double>(m.h));
-        out += "<div class=\"mb" + cls(mouseDoes.count(m.code) > 0, mouseLit.count(m.code) > 0) + "\" style=\"" + style + "\">" + esc(m.text) + "</div>";
+        const bool picked = m_pickKind == 2 && m_pickCode == m.code;
+        out += "<div class=\"mb" + cls(mouseDoes.count(m.code) > 0, mouseLit.count(m.code) > 0) + (picked ? " picked" : "") + "\" data-kbmouse=\"" +
+               std::to_string(m.code) + "\" style=\"" + style + "\">" + esc(m.text) + "</div>";
     }
     out += "</div></div>";
+    // The key clicked on the picture: what it does, or that it does nothing (Kees 2026-12-21).
+    if (m_pickKind != 0) {
+        std::string capText;
+        if (m_pickKind == 1) {
+            for (const std::vector<Cap>& row : rows)
+                for (const Cap& c : row)
+                    if (c.code == m_pickCode) capText = c.text;
+        } else {
+            capText = m_pickCode == 100 ? Localization::get().tr("Wheel") : m_pickCode == 101 ? Localization::get().tr("Moving the mouse") : "Mouse " + std::to_string(m_pickCode);
+        }
+        const auto& does = m_pickKind == 1 ? keyDoes : mouseDoes;
+        const auto it = does.find(m_pickCode);
+        std::string what;
+        if (it != does.end())
+            for (const std::string& a : it->second) what += (what.empty() ? "" : ", ") + a;
+        out += "<div class=\"kpick\"><span class=\"kcap\">" + esc(capText) + "</span> " +
+               (what.empty() ? "<span class=\"knone\">" + esc(Localization::get().tr("Nothing is bound to it")) + "</span>" : esc(what)) + "</div>";
+    }
     if (!list) return out;
     // The list: each used key, then the mouse, and what it does.
     const ButtonPrompts& prompts = m_input->prompts();
