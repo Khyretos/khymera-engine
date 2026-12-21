@@ -75,6 +75,12 @@ struct GameManifest {
     // Whether rubble touches rubble (game.json "physics": {"crumbsTouchCrumbs": false}; RigidWorld::setCrumbsTouchCrumbs),
     // set in the editor's Game settings > Breaking (G470). True, the engine's own: crumbs pile on crumbs.
     bool crumbsTouchCrumbs = true;
+    // G1019, how fast a damaged building gives way under its own weight (game.json "physics": {"weightBurst": 2,
+    // "weightEarlyMargin": 1.5}; RigidBreakables::stressBurst / stressEarlyMargin), set in the editor's Game settings >
+    // Physics. -1: not said, the engine's own. weightBurst 1 = no extra solver work after a break; weightEarlyMargin 0 =
+    // joints break under weight only once the weight solve has fully settled (before G1019).
+    float weightBurst = -1.0f;
+    float weightEarlyMargin = -1.0f;
     // The layers the camera's see-through cuts open (game.json "seeThroughLayers": ["Walls"]), ticked in the editor's
     // Camera page. Empty: every layer, as before.
     std::vector<std::string> seeThroughLayers;

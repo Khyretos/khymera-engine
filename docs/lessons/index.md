@@ -274,12 +274,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A press and a hold on one button clash](controls/press-and-hold-clash.md) | technique | 131 | The crane cab toggled before every rebuild: Y was both 'interact' (press) and 'start again' (hold), and the press fires the moment the hold starts. |
 | [A second local player is a second copy of the same player](controls/second-player-is-a-second-module.md) | technique | 179 | The dungeon demo had one player (the starter game's PlayerModule); a friend on a second controller could not play. |
 
-### destruction (36)
+### destruction (37)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Destruction should feel detailed, not be detailed](destruction/feels-detailed-not-is-detailed.md) | direction | rule, 144 | Use cheap tricks such as particle effects where they give the same feeling, instead of thousands of real pieces. Give destruction one parameter that trades performance against look. |
 | [A road barrel is plastic and a site drum is steel, not wood](destruction/a-barrel-is-what-its-site-uses.md) | fix | 224 | Synty Construction's orange traffic barrel, blue water barrel and grey drum were all taken for wood. |
+| [A clearly overloaded joint breaks before the weight solve settles](destruction/a-clearly-overloaded-joint-breaks-before-the-solve-settles.md) | fix | G1019 | KD house with its front columns blown stayed up: joints broke under weight only after the weight solve converged, and a house that is coming down is nearly a mechanism, so the solve took ~0.5 s per break. The worst joint read 30-50x its limit from the first iterations of each solve. |
 | [A low-poly panel needs more corners where it dents, cut alike on both sides of every seam](destruction/a-low-poly-panel-needs-more-corners-where-it-dents.md) | fix | 200, G438 | Kees 2026-11-15 (racing): crashes do not dent like metal and the wheels do not flex like tyres. The engine already pressed G438's dents into the drawn body, but a Synty door is four corners: moving the vertices near a hit showed nothing. |
 | [An added nail or screw sits on the face the two parts share](destruction/a-point-joint-sits-on-the-shared-face.md) | fix | G822 | Windows G377 run on 9f0c6592f: a joint added in the editor sat on the wall face nearest the camera (screw at z -4.85), though the board it ties (part 7) is on the far face at z -5.2. |
 | [A thrown stone is a plain rigid sphere, released from the hand at the throw's fast moment](destruction/a-thrown-stone-is-a-rigid-sphere.md) | fix | 122g | In walk_demo 'throw a stone' played an odd arm movement and no stone flew; Reset left the stones lying. |

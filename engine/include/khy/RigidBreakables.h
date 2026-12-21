@@ -745,6 +745,29 @@ public:
     // (0.01%) solve does, the house and the whole outer-wall cascade, with 17 steps over 6 ms (the bond form at 1%: 312).
     // Looser stops sooner but moves when the breaks land, and a cascade follows them; smaller is more exact and slower.
     float stressTolerance = 3e-4f;
+    // G1019 (KD, Kees 2026-12-21: "I saw some columns explode, but I didn't see the house collapse"): a joint gave under
+    // weight only once a solve had settled to stressTolerance, and every break starts a new solve, so a house that loses
+    // its ground floor came down one or two joints at a time, a few seconds apart (KD house: first weight break 4 s after
+    // the blast, about 20 steps between breaks after that). Two things let it come down in time:
+    // - An unsettled solve breaks what is clearly over: once no supported piece moves faster than stressEarlyResidual
+    //   x g, a bond carrying more than stressEarlyMargin x its limit gives at once (the same worst-first, at most
+    //   Options::maxStressBreaks, joints first). Bonds just over their limit still wait for the settled solve.
+    //   stressEarlyMargin 0 = only settled solves break (before G1019).
+    float stressEarlyMargin = 1.5f;
+    // The settling an early break needs, as a share of g (0.02: 66 times stressTolerance).
+    float stressEarlyResidual = 0.02f;
+    // - While a structure is coming down (a bond of it broke in the last stressBurstSeconds, by a blast, a hit or its
+    //   weight) the weight solves get this many times stressWorkPerStep and Options::stressIterations a step; quiet
+    //   houses cost what they did. 1 = as before G1019. KHY_WEIGHT_FAST=0 turns both off (A/B).
+    float stressBurst = 2.0f;
+    // Seconds after a structure's last break that its solve keeps the burst.
+    float stressBurstSeconds = 1.5f;
+    // The longest one burst lasts, seconds from the break that started it: a damaged house that keeps losing a joint
+    // now and then (it sags, it does not fall) goes back to stressWorkPerStep (cloud model: +74% solve time over 10 s)
+    // until it has been still for stressBurstSeconds.
+    float stressBurstLongest = 5.0f;
+    // Weight breaks so far that an unsettled solve made (stressEarlyMargin), all objects.
+    size_t earlyStressBreaks() const { return m_earlyStressBreaks; }
     // G697: steady pushes count, not only hits and the structure's own weight. A body at least this heavy (kg) resting on
     // or leaning on a fixed piece of a structural object pushes on it as long as it touches, with what Jolt holds it up
     // with (RigidWorld::contactLoads: a vehicle's wheel impulses, any other body's contact impulses), carried by the
@@ -799,6 +822,9 @@ private:
         size_t stressBroken = 0;     // broken bonds the solver knows about
         bool stressDirty = true;     // bonds broke: prepare and solve again
         bool stressPending = false;  // a solve is under way
+        double burstUntil = -1.0;    // G1019: its weight solve gets stressBurst until then (a bond broke)
+        double burstFrom = -1e9;     // G1019: when that burst started (stressBurstLongest)
+        double lastBreakAt = -1e9;   // G1019: when a bond of it last broke
         // sleep(): the broken-bond count it was put to sleep at. The weight solver leaves it as it lies until a bond
         // breaks again (a hit): a wreck frozen mid-settle would otherwise keep giving under its own weight (KD 2026-11-30:
         // 383 -> 393 pieces in the 3 s after the meteorite house was put to sleep).
@@ -934,6 +960,8 @@ private:
     std::unordered_set<BodyId> m_protected;      // protectBody: bodies nothing breaks
     ObjectId m_next = 1;
     double m_time = 0.0;
+    size_t m_earlyStressBreaks = 0; // G1019
+    double m_burstUntil = -1.0;     // G1019: the latest Object::burstUntil (the step's work gets stressBurst until then)
     size_t m_hangingWoken = 0, m_hangCursor = 0, m_hangUnlogged = 0; // supportedSleep
     double m_hangLogAt = -1.0;
     size_t m_solidified = 0;

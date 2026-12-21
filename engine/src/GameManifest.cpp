@@ -137,6 +137,10 @@ GameManifest readManifest(const std::string& gameFolderPath, bool strict) {
             manifest.terrainCollision = physics["terrainCollision"].get<bool>();
         if (physics.contains("crumbsTouchCrumbs") && physics["crumbsTouchCrumbs"].is_boolean())
             manifest.crumbsTouchCrumbs = physics["crumbsTouchCrumbs"].get<bool>();
+        if (physics.contains("weightBurst") && physics["weightBurst"].is_number())
+            manifest.weightBurst = std::clamp(physics["weightBurst"].get<float>(), 1.0f, 16.0f);
+        if (physics.contains("weightEarlyMargin") && physics["weightEarlyMargin"].is_number())
+            manifest.weightEarlyMargin = std::clamp(physics["weightEarlyMargin"].get<float>(), 0.0f, 100.0f);
     }
     if (json.contains("intro") && json["intro"].is_object()) {
         const auto& intro = json["intro"];

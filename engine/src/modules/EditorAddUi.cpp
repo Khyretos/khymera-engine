@@ -32,6 +32,7 @@
 #include "khy/RuntimeFolder.h"
 #include "khy/Gui.h"
 #include "khy/Log.h"
+#include "khy/ScriptBreakables.h"
 #include "khy/ShapeMesh.h"
 #include "khy/UiProbe.h"
 #include "khy/Uuid.h"
@@ -1708,6 +1709,43 @@ void EditorModule::collisionLayersSettings() {
                         "fast until they land) pass through each other, so a heap of them costs no pairs among themselves; they still "
                         "land on the floor and on solid pieces (players walk through rubble either way). Pieces big enough to pick up become solid where they land "
                         "and touch everything. Scripts: physics.setCrumbsTouchCrumbs(false).");
+            // G1019: how fast a damaged building gives way under its own weight.
+            if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && scripts->rigidBreakables()) {
+                RigidBreakables& rigid = scripts->rigidBreakables()->rigid();
+                float burst = rigid.stressBurst;
+                float margin = rigid.stressEarlyMargin;
+                gui::alignTextToFramePadding();
+                gui::textUnformatted("Weight after a break");
+                gui::sameLine();
+                gui::setNextItemWidth(gui::fontSize() * 5.0f);
+                const bool burstEdited = gui::dragFloat("##weightBurst", &burst, 0.02f, 1.0f, 16.0f, "x%.1f");
+                ui::explain("Weight after a break",
+                            "How much more work the weight solve gets for a few seconds after a building's joint breaks (x2, the "
+                            "engine's own; x1 = none). The weight solve finds which joints carry too much; right after a blast the "
+                            "load moves fast, and more work there brings a house without its columns down in seconds instead of "
+                            "trickling one joint at a time. Costs CPU only while something is breaking, at most 5 s per building.");
+                gui::alignTextToFramePadding();
+                gui::textUnformatted("Break before settled");
+                gui::sameLine();
+                gui::setNextItemWidth(gui::fontSize() * 5.0f);
+                const bool marginEdited = gui::dragFloat("##weightEarlyMargin", &margin, 0.02f, 0.0f, 100.0f, margin > 0.0f ? "x%.2f" : "off");
+                ui::explain("Break before settled",
+                            "A joint carrying this many times its limit breaks before the weight solve has fully settled (x1.5, the "
+                            "engine's own; the less settled the solve, the clearer the overload must be). Off: joints break under "
+                            "weight only once the solve has settled, which can take seconds while a building is already giving way. "
+                            "Higher keeps lightly damaged buildings standing longer. KHY_WEIGHT_FAST=0 turns both rows off for an A/B.");
+                if (burstEdited || marginEdited) {
+                    rigid.stressBurst = std::clamp(burst, 1.0f, 16.0f);
+                    rigid.stressEarlyMargin = std::clamp(margin, 0.0f, 100.0f);
+                    const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+                        if (!j.contains("physics") || !j["physics"].is_object()) j["physics"] = nlohmann::ordered_json::object();
+                        j["physics"]["weightBurst"] = rigid.stressBurst;
+                        j["physics"]["weightEarlyMargin"] = rigid.stressEarlyMargin;
+                    });
+                    m_status = ok ? "Weight settings saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+                    m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+                }
+            }
             ui::endSection();
         }
     }

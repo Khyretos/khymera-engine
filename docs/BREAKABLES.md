@@ -266,6 +266,45 @@ simulated second: each vehicle's wheels (what they stand on, watched or not, sus
 drive and side force), and each heavy body touching a watched piece (new, counted, or why
 not), its momentum change less gravity and less its wheels, and the share each touch gets.
 
+### Giving way fast once it is clearly overloaded (G1019)
+
+A blast that takes out a building's ground-floor columns leaves the floor
+above hanging on joints that each carry tens of times their limit. The
+weight solve is iterative; with breaks waiting for a fully settled solve,
+a house in the middle of coming down (nearly a mechanism, so the solve
+settles slowly) lost one joint every half second and the upper storey
+stood in the air for seconds (KD meteor house: 62% still standing 9 s
+after the charges). Two things change that, both on by default:
+
+- `RigidBreakables::stressEarlyMargin` (1.5): a joint may break before
+  the solve has settled when it carries more than `margin x
+  sqrt(residual / stressEarlyResidual)` times its limit, `stressEarlyResidual`
+  0.02 of g. The less settled the solve, the clearer the overload must
+  be; a lightly damaged house whose worst joint is near its limit still
+  waits for the settled answer.
+- `RigidBreakables::stressBurst` (2): for `stressBurstSeconds` (1.5 s)
+  after a joint breaks, that building's weight solve gets this many times
+  its iterations a step (and the shared `stressWorkPerStep` grows to
+  match), at most `stressBurstLongest` (5 s) per run of breaks, so a
+  building that keeps cracking can't hold the extra work forever.
+
+Game settings: game.json `"physics": {"weightBurst": 2, "weightEarlyMargin": 1.5}`,
+in the editor's Game settings > Physics rows "Weight after a break" and
+"Break before settled" (0 there = off). `KHY_WEIGHT_FAST=0` turns both
+off for an A/B (the before). `RigidBreakables::earlyStressBreaks()`
+counts the joints that broke early.
+
+Measured on the cloud CPU [proven, cloud model; PC film owed], a house
+shaped like KD's meteor house (15 x 7.5 m, two brick storeys, timber
+floors) with its front ground-floor strip blown (6 charges of 400 000):
+before, 62% of the upper storey still standing 9 s later; now all of it
+down 3.5 s after the first charge, and the weight solve took 0.7 s of
+CPU over 10 s instead of 1.0-1.5 s. The brick bench houses (4, G616
+layout) end the same (70% standing), first weight break at 51 steps
+instead of 156; weight solve 1757 ms over 10.5 s instead of 1648 (+7%).
+A house hit too lightly to fall (350 000, radius 3) stays up either way,
+its solve 34% dearer while it cracks. Tests: tests/test_weight_collapse.cpp.
+
 ### Coming to rest
 
 A heap of hull pieces does not stop by itself: after an implosion, 50

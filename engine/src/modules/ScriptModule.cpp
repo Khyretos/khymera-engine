@@ -491,6 +491,12 @@ void ScriptModule::init(Application& app) {
             m_rigidBreakables->instancedPieces = on;
             if (on) log::get("scripts")->info("breakable pieces: drawn as pieces with their own matrices (G472)");
         }
+        // G1019: how fast a damaged building gives way under its own weight, from the game's game.json "physics".
+        {
+            const GameManifest manifest = currentProjectManifest(gameFolder());
+            if (manifest.weightBurst >= 1.0f) m_rigidBreakables->rigid().stressBurst = manifest.weightBurst;
+            if (manifest.weightEarlyMargin >= 0.0f) m_rigidBreakables->rigid().stressEarlyMargin = manifest.weightEarlyMargin;
+        }
         // The game's joint types: its joints.json, when it has one, on top of the standard seven.
         m_rigidBreakables->rigid().useJointTypes(&m_jointTypes);
         if (const std::filesystem::path jf = std::filesystem::path(gameFolder()) / "joints.json"; std::filesystem::exists(jf)) {

@@ -4002,6 +4002,7 @@ constexpr ApiEntry kEntries[] = {
     { "earconName", "const char* earconName(Earcon e)", "\"Focus\", \"Activate\"... for logs and settings", "khy/ImpactSynth.h" },
     { "earconVoice", "uint32_t earconVoice(Earcon e, float gain, bool generated)", "playEarcon and playChime: the library's sound, else the generated one when `generated`.", "khy/modules/AudioModule.h" },
     { "earlyPending", "static bool earlyPending()", "The early start is still running.", "khy/InputDevices.h" },
+    { "earlyStressBreaks", "size_t earlyStressBreaks() const { return m_earlyStressBreaks; }", "Weight breaks so far that an unsettled solve made (stressEarlyMargin), all objects.", "khy/RigidBreakables.h" },
     { "Ease", "enum class khy::Ease", "Timelines (ENG-F27, docs/TIMELINE.md): Unreal's Sequencer and Unity's Timeline as data.", "khy/Timeline.h" },
     { "Ease", "enum class khy::ui::Ease", "Which end of the curve is eased: the start (In), the end (Out) or both (InOut).", "khy/ui/Element.h" },
     { "easeApart", "std::vector<glm::vec3> easeApart(std::vector<OverlapBox> boxes, float depth, float gap = 0.005f, int rounds = 12)", "Eases overlapping boxes apart (Kees 19 Dec: a gentle settle, not the burst on Play): rounds of pushes on the pairs deeper than `depth`, a box that can't move...", "khy/EditorEdits.h" },

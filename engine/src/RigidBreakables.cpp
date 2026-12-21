@@ -45,6 +45,16 @@ namespace {
 std::mutex g_breaksMutex;
 std::vector<RigidBreakables::Break> g_breaks;
 std::atomic<bool> g_collectBreaks{ false };
+
+// G1019: KHY_WEIGHT_FAST=0 turns off the early weight breaks and the collapse burst (RigidBreakables::stressEarlyMargin,
+// stressBurst), for an A/B against the settled-only solve.
+bool weightFast() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_WEIGHT_FAST");
+        return !(v && *v == '0');
+    }();
+    return on;
+}
 } // namespace
 
 void RigidBreakables::collectBreaks(bool on) {
@@ -1154,6 +1164,9 @@ void RigidBreakables::step(float dt, const std::vector<RigidWorld::Contact>& con
     {
         // Taking turns: start after the object that went first last step, so a big one can't keep the rest waiting.
         size_t work = stressWorkPerStep > 0 ? stressWorkPerStep : std::numeric_limits<size_t>::max();
+        // G1019: a structure coming down gets more of a step (stressBurst), only while one is.
+        if (work != std::numeric_limits<size_t>::max() && m_burstUntil >= m_time && weightFast())
+            work = size_t(double(work) * double(std::clamp(stressBurst, 1.0f, 16.0f)));
         auto first = m_objects.upper_bound(m_stressTurn);
         if (first == m_objects.end()) first = m_objects.begin();
         bool turnTaken = false;
@@ -1829,6 +1842,12 @@ size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
         if (o.joints.size() > 64 && o.liveJoints * 2 < o.joints.size()) compactJoints(o);
     }
     const bool cut = o.fracture.chunks.size() > o.roots;
+    if (broken != o.stressBroken) { // G1019: something of it broke (a blast, a hit, its weight): it may be coming down
+        if (m_time - o.lastBreakAt > double(stressBurstSeconds)) o.burstFrom = m_time; // a new burst, after a still spell
+        o.lastBreakAt = m_time;
+        o.burstUntil = std::min(m_time + double(std::max(stressBurstSeconds, 0.0f)), o.burstFrom + double(std::max(stressBurstLongest, 0.0f)));
+        m_burstUntil = std::max(m_burstUntil, o.burstUntil);
+    }
     if (broken != o.stressBroken || o.stressDirty) {
         KHY_PROFILE_SCOPE("RigidBreakables.stressPrepare");
         std::vector<uint8_t> fixedNow(s.nodes.size(), 0);
@@ -1889,7 +1908,10 @@ size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
     if (!o.stressPending) return 0;
     // This step's share of stressWorkPerStep; at least one iteration, so every solve gets somewhere.
     const size_t bonds = std::max<size_t>(s.bonds.size(), 1);
-    const int iterations = int(std::clamp<size_t>(work / bonds, 1, size_t(std::max(o.options.stressIterations, 1))));
+    const bool fast = weightFast();
+    const bool bursting = fast && o.burstUntil >= m_time;
+    const size_t most = size_t(std::max(o.options.stressIterations, 1)) * size_t(bursting ? std::clamp(stressBurst, 1.0f, 16.0f) : 1.0f);
+    const int iterations = int(std::clamp<size_t>(work / bonds, 1, most));
     StressSolver::Result r;
     {
         KHY_PROFILE_SCOPE("RigidBreakables.stressSolve");
@@ -1897,9 +1919,23 @@ size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
     }
     m_stressIterations += r.iterations;
     const size_t used = size_t(std::max(r.iterations, 1)) * bonds;
-    if (!r.converged) return used; // carries on next step
-    o.stressPending = false;
-    const std::vector<uint32_t> over = s.overloaded(o.options.maxStressBreaks);
+    std::vector<uint32_t> over;
+    if (r.converged) {
+        o.stressPending = false;
+        over = s.overloaded(o.options.maxStressBreaks);
+    } else {
+        // G1019: not settled yet, but nearly: what is clearly over gives now (worst first, as a settled solve's); the
+        // solve carries on next step either way.
+        // The less settled, the clearer it must be: stressEarlyMargin once the solve is within stressEarlyResidual, and
+        // that x the square root of how many times further off it is still (KD-like house, cloud: the worst joint read 30
+        // to 50 x its limit from the first steps of each solve to the settled one, which took 10 to 20 steps).
+        if (!fast || stressEarlyMargin <= 0.0f || stressEarlyResidual <= 0.0f) return used;
+        const float need = stressEarlyMargin * std::sqrt(std::max(1.0f, r.residual / stressEarlyResidual));
+        for (uint32_t k : s.overloaded(o.options.maxStressBreaks))
+            if (s.load(k).ratio > need) over.push_back(k);
+        if (over.empty()) return used;
+        o.stressPending = false; // the breaks below make it dirty: a new solve starts from these moves
+    }
     if (over.empty()) return used;
     if (o.liveJoints > 0) {
         // A bond with joints on it lets them go first; it gives only if what is left can't carry the load either.
@@ -1935,6 +1971,7 @@ size_t RigidBreakables::stepStress(ObjectId id, Object& o, size_t work) {
             if (it != o.rootBond.end() && std::find(over.begin(), over.end(), it->second) != over.end()) b.health = 0.0f;
         }
     m_stressBreaks += over.size();
+    if (!r.converged) m_earlyStressBreaks += over.size();
     // Every fixed body that came apart splits; whatever lost its anchor falls.
     KHY_PROFILE_SCOPE("RigidBreakables.stressSplit");
     std::vector<BodyId> old;
