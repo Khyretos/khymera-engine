@@ -23442,7 +23442,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 1913
+       "line": 1929
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -43448,6 +43448,10 @@
      ],
      "examples": [
       {
+       "path": "demos/destruction_demo/scripts/material_site.lua",
+       "line": 296
+      },
+      {
        "path": "games/chaos_buddies/scripts/ally.lua",
        "line": 1628
       },
@@ -43466,10 +43470,6 @@
       {
        "path": "games/kreative_destruction/scripts/fleet.lua",
        "line": 324
-      },
-      {
-       "path": "games/kreative_destruction/scripts/pickup.lua",
-       "line": 425
       }
      ]
     },
@@ -43654,7 +43654,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/crates.lua",
-       "line": 1823
+       "line": 1839
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
