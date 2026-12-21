@@ -147,6 +147,10 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     p.snapAngle = 5.0f;
     p.snapScale = 0.5f;
     p.flySpeed = 20.0f;
+    p.viewDistance = 2500.0f; // G1018's Camera settings
+    p.lookSpeed = 1.5f;
+    p.zoomStep = 0.05f;
+    p.glide = 0.3f;
     p.panelLeft = 0.15f;
     p.panelRight = 0.3f;
     p.panelBottom = 0.4f;
@@ -176,6 +180,12 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     EXPECT_FLOAT_EQ(back.snapAngle, 5.0f);
     EXPECT_FLOAT_EQ(back.snapScale, 0.5f);
     EXPECT_FLOAT_EQ(back.flySpeed, 20.0f);
+    EXPECT_FLOAT_EQ(back.viewDistance, 2500.0f);
+    EXPECT_FLOAT_EQ(back.lookSpeed, 1.5f);
+    EXPECT_FLOAT_EQ(back.zoomStep, 0.05f);
+    EXPECT_FLOAT_EQ(back.glide, 0.3f);
+    EXPECT_FLOAT_EQ(editor::Prefs().viewDistance, 1000.0f); // the standard (Kees 21 Dec)
+    EXPECT_FLOAT_EQ(editor::Prefs().glide, 0.0f);           // snappy, as before
     EXPECT_FLOAT_EQ(back.panelLeft, 0.15f);
     EXPECT_FLOAT_EQ(back.panelRight, 0.3f);
     EXPECT_FLOAT_EQ(back.panelBottom, 0.4f);
@@ -192,7 +202,7 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     EXPECT_FLOAT_EQ(back.textZoom, 1.4f);
     // Missing keys keep their defaults, wrong types are ignored, values are clamped.
     editor::Prefs partial;
-    ASSERT_TRUE(editor::Prefs::fromJson(R"({"strict": "yes", "budgetMs": 0, "activity": 99, "textFace": "NotoSans", "theme": 5, "snapAngle": 0, "flySpeed": 1e9})", partial));
+    ASSERT_TRUE(editor::Prefs::fromJson(R"({"strict": "yes", "budgetMs": 0, "activity": 99, "textFace": "NotoSans", "theme": 5, "snapAngle": 0, "flySpeed": 1e9, "viewDistance": 1e9, "lookSpeed": 0, "zoomStep": 2, "glide": -1})", partial));
     EXPECT_FALSE(partial.strict);
     EXPECT_FLOAT_EQ(partial.budgetMs, 1.0f);
     EXPECT_EQ(partial.activity, 15);
@@ -200,6 +210,10 @@ TEST(EditorShell, PrefsRoundTripAndForgiveBadFiles) {
     EXPECT_EQ(partial.theme, "khymera"); // a number is no theme
     EXPECT_FLOAT_EQ(partial.snapAngle, 0.1f);
     EXPECT_FLOAT_EQ(partial.flySpeed, 400.0f);
+    EXPECT_FLOAT_EQ(partial.viewDistance, editor::kMaxViewDistance);
+    EXPECT_FLOAT_EQ(partial.lookSpeed, editor::kMinLookSpeed);
+    EXPECT_FLOAT_EQ(partial.zoomStep, editor::kMaxZoomStep);
+    EXPECT_FLOAT_EQ(partial.glide, 0.0f);
     EXPECT_TRUE(partial.grid); // missing: the default
     // Not an object: false, a reason, and `out` untouched.
     editor::Prefs untouched;

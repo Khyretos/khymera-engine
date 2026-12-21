@@ -478,6 +478,11 @@ bool EditorModule::runCommand(const std::string& id) {
         const size_t eq = id.find('=');
         return assetStep(id.substr(6, eq == std::string::npos ? std::string::npos : eq - 6), eq == std::string::npos ? std::string() : id.substr(eq + 1));
     }
+    // "camera.view=300": the free camera's view distance, as Camera settings sets it (pictures and tests of G1018).
+    if (id.rfind("camera.view=", 0) == 0) {
+        m_prefs.viewDistance = std::clamp(khy::toFloat(id.substr(12).c_str()), editor::kMinViewDistance, editor::kMaxViewDistance);
+        return true;
+    }
     // "import=/path/to/rock.glb": import a file into the game's assets/ as the Import window does, replacing one of that name
     // (tests and pictures, EditorImportUi.cpp); "import.ask=/path" puts it in the Import window instead.
     if (id.rfind("import=", 0) == 0) {
@@ -906,6 +911,12 @@ void EditorModule::registerCommands() {
             focusWindow("###Scripts (Lua)");
         }
     });
+    add("view.cameraSettings", "View", "Camera Settings", "", tb::CameraCog,
+        "The scene view's navigation (G1018): how far it draws, how fast the free camera flies and turns, how far a wheel notch zooms, snappy or smooth.",
+        [this] {
+            m_tab = Tab::Scene; // the scene view, where its button is
+            m_openCameraSettings = true; // the scene toolbar opens it as it draws
+        });
     add("view.modulePanels", "View", "Toggle Module Panels", "", tb::Tool, "Show or hide every module's own developer panel (stats and switches).", [this] {
         bool any = false;
         for (Module* m : m_app->modules()) any = any || (m != this && !m->playerUi() && m->uiVisible());
@@ -4692,7 +4703,9 @@ void EditorModule::centre() {
     if (size.x < fs * 8.0f || size.y < fs * 4.0f) return;
     // One strip along the top of the middle, holding what the view needs: the scene toolbar, the open files,
     // the view's tools, the UI toolbar; Welcome and Settings as a tab that closes back to the view.
-    const float stripH = gui::frameHeight() + 6.0f;
+    // The scene strip's scroll bar while it doesn't fit (m_barScrolls), under its buttons: the theme's, as every panel's.
+    const bool barScrolls = m_tab == Tab::Scene && m_barScrolls;
+    const float stripH = gui::frameHeight() + 6.0f + (barScrolls ? gui::style().scrollbarSize : 0.0f);
     if (!inScenePanel) {
         gui::setNextWindowPos(pos);
         gui::setNextWindowSize(glm::vec2(size.x, stripH));
@@ -4715,10 +4728,12 @@ void EditorModule::centre() {
     const uint32_t stripFill = framed ? 0u : gui::colorU32(gui::StyleColor::WindowBg);
     gui::pushStyleColor(gui::StyleColor::WindowBg, stripFill);
     gui::pushStyleColor(gui::StyleColor::ChildBg, stripFill);
-    const int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
-                                   gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoBringToFrontOnFocus;
-    if (inScenePanel ? gui::beginChild("##EditorTabs", glm::vec2(size.x, stripH), gui::ChildFlags::AlwaysUseWindowPadding, flags & ~gui::WindowFlags::NoDocking)
-                     : gui::begin("##EditorTabs", nullptr, flags)) {
+    int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
+                gui::WindowFlags::NoFocusOnAppearing | gui::WindowFlags::NoBringToFrontOnFocus;
+    if (barScrolls) flags = (flags & ~gui::WindowFlags::NoScrollbar) | gui::WindowFlags::HorizontalScrollbar | gui::WindowFlags::NoScrollWithMouse;
+    const bool stripShown = inScenePanel ? gui::beginChild("##EditorTabs", glm::vec2(size.x, stripH), gui::ChildFlags::AlwaysUseWindowPadding, flags & ~gui::WindowFlags::NoDocking)
+                                         : gui::begin("##EditorTabs", nullptr, flags);
+    if (stripShown) {
         if (framed) {
             gui::windowDrawList().addRectFilled(pos, pos + glm::vec2(size.x, stripH), ui::colour(ui::Colour::Night), frameRound, gui::DrawFlags::RoundTop);
             // The frame's part over the toolbar; the same outline under every window draws the rest round the game.
@@ -4741,7 +4756,10 @@ void EditorModule::centre() {
         } else if (m_tab == Tab::Scene) {
             // The scene toolbar (Godot's): tools, camera, play.
             const uint64_t key = uint64_t(size.x) << 4 | uint64_t(m_freeCam) << 3 | uint64_t(m_gameInput) << 2 | uint64_t(m_app->isPaused()) << 1 | uint64_t(fs > 0.0f);
-            if (key != m_barKey) m_barKey = key, m_barLevel = 0;
+            if (key != m_barKey) m_barKey = key, m_barLevel = 0, m_barScrolls = false;
+            // The wheel over a strip that scrolls moves it sideways (Shift+wheel too, as ImGui does): a notch, three letters.
+            if (barScrolls && gui::isWindowHovered() && gui::mouseWheel() != 0.0f)
+                gui::setScrollX(std::clamp(gui::scrollX() - gui::mouseWheel() * fs * 3.0f, 0.0f, gui::scrollMaxX()));
             sceneToolbar();
             gui::sameLine();
             gui::textDisabled("|");
@@ -4757,8 +4775,11 @@ void EditorModule::centre() {
             bool shown = gameUiShown();
             if (ui::toggle(tb::Eye, "##sceneui", &shown, "Show game UI: the game's RmlUi pages (menus, HUD) over the game. Off: the game alone. The UI view edits them."))
                 setGameUiShown(shown);
-            // The last button ran past the edge: the next frame squeezes one step more.
-            if (gui::itemRectMax().x > pos.x + size.x - fs * 0.3f && m_barLevel < 5) ++m_barLevel;
+            // The last button ran past the edge: the next frame squeezes one step more, and past the last step the strip scrolls.
+            if (!m_barScrolls && gui::itemRectMax().x > pos.x + size.x - fs * 0.3f) {
+                if (m_barLevel < 5) ++m_barLevel;
+                else m_barScrolls = true;
+            }
         } else if (m_tab == Tab::Ui) {
             uiToolbar();
             gui::sameLine();

@@ -660,6 +660,12 @@ dragged onto its tab bar to sit beside it as a tab, and the Scene view can
 be dragged to another place, as in Unity and Unreal. Clicks on the game's
 picture go to the scene (picking, the handles, flying), as before.
 
+When the view is narrow the toolbar squeezes: the hint goes, then most
+words, then the view toggles fold into one **View options** menu. If it
+still does not fit, a scroll bar shows under its buttons and the
+wheel over the toolbar scrolls it left or right, so every button can be
+reached.
+
 | Toolbar | What it does |
 |---|---|
 | Outlines (the box button) | Shows or hides the orange box round the picked thing, the faint box under the mouse and the picked copy's collider lines: off, a body posed on a bike has no bike box across it. A picked physics box shows its thick cyan box either way. Kept in the editor's settings. |
@@ -711,7 +717,8 @@ tools wait. Panels floating over the view keep their own clicks.
 | Grid | The grid button: lines on the ground (y = 0) every metre, every 10 m from 50 m up, every 100 m from 500 m. The x axis is red, z blue. |
 | Work light | The light-bulb button (palette: Toggle Work Light): a lamp at the camera that goes where it goes, to see the pieces of a dark level (a dungeon by torchlight) while editing. Only while the editor is open; the game's lights stay as they are. `KHY_EDITOR_WORKLIGHT=1` starts with it on. |
 | Fly | Hold the **right mouse button** over the view: the mouse looks, **W A S D** move, **Q** down, **E** up, **Shift** four times faster, the wheel changes the speed (shown bottom left). This turns on the free camera. |
-| Free camera | The camera button: the view draws from the editor's own camera. The game's camera stays where the game put it (the Camera row in the tree edits the game's). The wheel moves in and out towards what the middle of the view looks at (a surface, else the ground), each step a share of the real distance, so zooming back in from far away is as quick as going out. The far plane grows with the distance (up to 40 km). The middle button drags the view. |
+| Free camera | The camera button: the view draws from the editor's own camera. The game's camera stays where the game put it (the Camera row in the tree edits the game's). The wheel moves in and out towards what the middle of the view looks at (a surface, else the ground), each step a share of the real distance, so zooming back in from far away is as quick as going out. The middle button drags the view. |
+| Camera settings | The camera-with-a-cog button beside the camera button (or **View > Camera Settings**): how the scene view moves, kept for you in every game (prefs.json), the same on any computer. **View distance** (1000 m as standard, 50 m to 40 km; quick picks 500, 1000, 2000, 5000 m) is how far the free camera draws; what it looks at is always drawn, and the game's own camera keeps the game's range. **Flying speed** (6 m/s; Slow 2, Fast 20, Very fast 80) is what W A S D fly at; the wheel while flying changes it too. **Turning speed** is the mouse's turn (1x). **Wheel zoom step** is the share of the way to what the view looks at one notch goes (15%; small is precise, large is quick). **Movement**: **Snappy** starts and stops at once, **Smooth** eases up to speed, glides to a stop and spreads a wheel notch over a moment (**Glide**, 0.25 s). **Back to the standard** puts all five back. Step for pictures: `camera.view=<metres>`. |
 | Frame | **F**, or the target button: the free camera flies to the selection so it fills the view. F works wherever the mouse is, unless a text box has the keyboard; with nothing picked the status bar says so. |
 
 The tool keys work while the mouse is over the view and no text box has

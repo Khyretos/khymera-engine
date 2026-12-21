@@ -302,6 +302,9 @@ void setWindowFocus(const char* name) { ImGui::SetWindowFocus(name); }
 float scrollY() { return ImGui::GetScrollY(); }
 float scrollMaxY() { return ImGui::GetScrollMaxY(); }
 void setScrollY(float y) { ImGui::SetScrollY(y); }
+float scrollX() { return ImGui::GetScrollX(); }
+float scrollMaxX() { return ImGui::GetScrollMaxX(); }
+void setScrollX(float x) { ImGui::SetScrollX(x); }
 void setScrollHereY(float r) { ImGui::SetScrollHereY(r); }
 bool isItemVisible() { return ImGui::IsItemVisible(); }
 bool beginViewportSideBar(const char* name, int dir, float size, int windowFlags) {

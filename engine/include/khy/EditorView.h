@@ -22,6 +22,12 @@ struct FlyCamera {
     float yaw = 0.0f, pitch = 0.0f; // radians
     float speed = 6.0f;             // metres a second (the wheel while flying changes it)
     float focus = 5.0f;             // how far ahead the camera's target is put
+    // G1018 (Kees 21 Dec: the editor's navigation set to taste, Prefs viewDistance, lookSpeed, zoomStep and glide):
+    float lookScale = 1.0f;         // the mouse's turn, times the standard 0.0035 radians a pixel
+    float zoomStep = 0.15f;         // one wheel notch zooms this share of the distance to the target
+    float glide = 0.0f;             // seconds to get up to speed, to stop and to finish a wheel zoom; 0: snappy, at once
+    glm::vec3 velocity{0.0f};       // metres a second, while it glides
+    float zoomLeft = 0.0f;          // metres of a smooth wheel zoom still to go (forward positive)
 
     static constexpr float kMinSpeed = 0.25f, kMaxSpeed = 400.0f;
     // The farthest the target may be ahead: a city seen from high up (it was 500 m, and zooming out
@@ -36,8 +42,19 @@ struct FlyCamera {
     void look(float dx, float dy, float radiansPerPixel = 0.0035f);
     // `input` in the camera's own axes, each -1..1: x right, y up, z forward. `boost` multiplies the speed (Shift).
     void move(const glm::vec3& input, float dt, float boost = 1.0f);
-    // Wheel notches: forward (positive) or back, a step that grows with how far away the target is.
+    // Wheel notches: forward (positive) or back, zoomStep of the distance to the target a notch. With a glide the step is
+    // added to zoomLeft and finishZoom() goes it over the next frames.
     void dolly(float notches);
+    // Goes part of zoomLeft (all of it without a glide, or once under a millimetre is left). Called every frame.
+    void finishZoom(float dt);
+    // No movement keys held: with a glide the camera slows to a stop (velocity falls off over `glide` seconds); snappy, it
+    // stands still. Called every frame nothing drives move().
+    void coast(float dt);
+    // Stops any glide and smooth zoom where the camera is (a jump: framing, a view cube face, a typed place).
+    void stop();
+    // How far the camera draws, its far plane: `viewDistance` metres, and never short of what it looks at (half again the
+    // focus, so zooming far out to see a whole city still shows it). Up to kMaxViewDistance (khy/EditorShell.h).
+    float farPlane(float viewDistance) const;
     // Drags the view sideways and up (middle mouse), in metres.
     void pan(float rightMetres, float upMetres);
     // The wheel while flying: faster (positive) or slower, by a fifth a notch.

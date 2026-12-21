@@ -37,8 +37,10 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <initializer_list>
 #include <limits>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -286,6 +288,10 @@ void EditorModule::updateFlight(float dt) {
         m_wheel = 0.0f;
         return;
     }
+    // The Camera settings (G1018): how fast the mouse turns it, how far a wheel notch zooms, how it glides.
+    m_fly.lookScale = m_prefs.lookSpeed;
+    m_fly.zoomStep = m_prefs.zoomStep;
+    m_fly.glide = m_prefs.glide;
     if (m_flying) {
         if (m_lookDelta != glm::vec2(0.0f)) m_flatView = false; // turned by hand: back to the normal lens
         m_fly.look(m_lookDelta.x, m_lookDelta.y);
@@ -305,6 +311,8 @@ void EditorModule::updateFlight(float dt) {
         m_fly.dolly(m_wheel);
     }
     if (m_padMode) padFly(dt); // a controller (task 79, EditorPadUi.cpp)
+    else if (!m_flying) m_fly.coast(dt); // the keys let go: with a glide it slows to a stop
+    m_fly.finishZoom(dt);
     if (m_panning && m_sceneUi.w > 1.0f) {
         // A pixel of dragging moves the point the camera looks at by a pixel's width there.
         const float half = glm::radians(std::clamp(m_app->gameCamera().fovDegrees, 5.0f, 170.0f)) * 0.5f;
@@ -315,8 +323,9 @@ void EditorModule::updateFlight(float dt) {
     m_wheel = 0.0f;
     Camera c = m_app->gameCamera(); // its field of view and planes
     m_fly.applyTo(c);
-    // Far out, the game's far plane (often 100-500 m) would cut the whole scene away: reach past what is looked at.
-    c.farPlane = std::max(c.farPlane, std::min(m_fly.focus * 4.0f + glm::length(m_fly.position) * 0.5f, 40000.0f));
+    // The editor's own view distance (G1018, Kees 21 Dec: set in Camera settings, 1000 m as standard), not the game's far
+    // plane (often 100-500 m, which cut the scene away, or a borrowed 2,646 m): never short of what is looked at.
+    c.farPlane = std::max(m_fly.farPlane(m_prefs.viewDistance), c.nearPlane * 2.0f);
     if (m_flatView) {
         // The view cube's flat view: a long lens from as far back as keeps what is looked at the same size, so front,
         // side and top read nearly orthographic. Pan, zoom and frame work as before (they work at the target).
@@ -1386,6 +1395,8 @@ void EditorModule::sceneToolbar() {
                    "Which camera the scene view draws from: the game's, or the editor's own free camera (the game's stays where the game put it). Hold the "
                    "right mouse button over the scene to fly: W A S D, Q down, E up, Shift faster, the wheel sets the speed. The middle button drags the view."))
         setFreeCamera(free);
+    gui::sameLine();
+    cameraSettings();
     if (m_freeCam) { // a game's see-through walls: off in this camera unless switched on here
         gui::sameLine();
         if (ui::toggle(m_prefs.seeThroughInEditor ? tb::Eye : tb::EyeOff, m_barLevel >= 2 ? "##editorSeeThrough" : "See-through##editor", &m_prefs.seeThroughInEditor, "See-through",
@@ -1421,6 +1432,98 @@ void EditorModule::sceneToolbar() {
         ui::tip("The editor has the mouse and keys now. Ctrl+G (or the Edit button) hands them to the game in this view; F5 plays it "
                 "in the whole window, and F2 brings the editor back.");
     }
+}
+
+void EditorModule::cameraSettings() {
+    // G1018 (Kees 21 Dec 13:02Z): the editor's navigation set to taste, the same on any computer: how far the view draws,
+    // how fast the camera flies and turns, how far a wheel notch zooms, and whether it stops at once or glides. Kept in
+    // the user's editor prefs, not in a game or scene.
+    char why[300];
+    std::snprintf(why, sizeof why,
+                  "How the free camera moves: view distance %.0f m, flying %.1f m/s (Shift: 4 times), turning %.1fx, a wheel notch %.0f%% of the way, %s. "
+                  "Kept for you in every game.",
+                  double(m_prefs.viewDistance), double(m_prefs.flySpeed), double(m_prefs.lookSpeed), double(m_prefs.zoomStep * 100.0f),
+                  m_prefs.glide > 0.0f ? "smooth" : "snappy");
+    if (ui::iconButton(tb::CameraCog, "##camSettings", "Camera settings", why)) gui::openPopup("##camSettingsPopup");
+    if (std::exchange(m_openCameraSettings, false)) {
+        // Opened from View > Camera Settings (or a run's step), not by a click: ImGui places a popup at the mouse, which may
+        // be nowhere (a scripted run never moves it, and the popup was drawn off screen), so it goes under its button.
+        gui::openPopup("##camSettingsPopup");
+        gui::setNextWindowPos(glm::vec2(gui::itemRectMin().x, gui::itemRectMax().y), gui::Cond::Appearing);
+    }
+    if (!gui::beginPopup("##camSettingsPopup")) return;
+    bool changed = false;
+    const float field = gui::fontSize() * 7.0f;
+    // A row of quick picks after a field: each button sets `value` to its number.
+    auto picks = [&changed](float* value, std::initializer_list<std::pair<float, const char*>> list, const char* tip) {
+        bool first = true;
+        for (const auto& [number, label] : list) {
+            if (!first) ui::sameLineIfFits(gui::calcTextSize(label, nullptr, true).x + gui::style().framePadding.x * 2.0f);
+            first = false;
+            if (gui::smallButton(label)) {
+                *value = number;
+                changed = true;
+            }
+            ui::tip(tip);
+        }
+    };
+    ui::fieldLabel("View distance (m)");
+    gui::setNextItemWidth(field);
+    changed |= gui::dragFloat("##View distance (m)", &m_prefs.viewDistance, 10.0f, editor::kMinViewDistance, editor::kMaxViewDistance, "%.0f m", gui::SliderFlags::Logarithmic);
+    ui::tip("How far the scene view draws while you edit. 1000 m is the standard; less is lighter on a slow computer, more shows a whole "
+            "map. What the camera looks at is always drawn. The game's own camera keeps the game's range.");
+    picks(&m_prefs.viewDistance, { { 500.0f, "500 m##vd" }, { editor::kStandardViewDistance, "1000 m (standard)##vd" }, { 2000.0f, "2000 m##vd" }, { 5000.0f, "5000 m##vd" } },
+          "Draw this far.");
+    ui::fieldLabel("Flying speed (m/s)");
+    gui::setNextItemWidth(field);
+    if (gui::dragFloat("##Flying speed (m/s)", &m_prefs.flySpeed, 0.1f, editor::FlyCamera::kMinSpeed, editor::FlyCamera::kMaxSpeed, "%.1f m/s",
+                       gui::SliderFlags::Logarithmic))
+        changed = true;
+    ui::tip("How fast W A S D, Q and E fly the camera while the right mouse button is held. Shift flies 4 times as fast; the wheel while "
+            "flying changes it too.");
+    picks(&m_prefs.flySpeed, { { 2.0f, "Slow##fs" }, { 6.0f, "Standard##fs" }, { 20.0f, "Fast##fs" }, { 80.0f, "Very fast##fs" } },
+          "Fly at this speed: slow for placing small things, fast to cross a map.");
+    ui::fieldLabel("Turning speed");
+    gui::setNextItemWidth(field);
+    changed |= gui::dragFloat("##Turning speed", &m_prefs.lookSpeed, 0.01f, editor::kMinLookSpeed, editor::kMaxLookSpeed, "%.2fx");
+    ui::tip("How far the camera turns for a move of the mouse while flying (1x is the standard).");
+    ui::fieldLabel("Wheel zoom step (%)");
+    float pct = m_prefs.zoomStep * 100.0f;
+    gui::setNextItemWidth(field);
+    if (gui::dragFloat("##Wheel zoom step (%)", &pct, 0.2f, editor::kMinZoomStep * 100.0f, editor::kMaxZoomStep * 100.0f, "%.0f%%")) {
+        m_prefs.zoomStep = pct / 100.0f;
+        changed = true;
+    }
+    ui::tip("How far one notch of the wheel zooms: this share of the way to what the view looks at. Small is precise, large is quick (15% is the standard).");
+    ui::fieldLabel("Movement");
+    const bool smooth = m_prefs.glide > 0.0f;
+    if (gui::radioButton("Snappy##glide", !smooth) && smooth) m_prefs.glide = 0.0f, changed = true;
+    ui::tip("The camera starts and stops the moment you press or let go, and a wheel notch zooms at once.");
+    gui::sameLine();
+    if (gui::radioButton("Smooth##glide", smooth) && !smooth) m_prefs.glide = 0.25f, changed = true;
+    ui::tip("The camera eases up to speed, glides to a stop, and a wheel notch zooms over a moment.");
+    if (m_prefs.glide > 0.0f) {
+        ui::fieldLabel("Glide (s)");
+        gui::setNextItemWidth(field);
+        changed |= gui::dragFloat("##Glide (s)", &m_prefs.glide, 0.005f, 0.02f, editor::kMaxGlide, "%.2f s");
+        ui::tip("How long the camera takes to get up to speed and to stop.");
+    }
+    gui::separator();
+    if (gui::smallButton("Back to the standard##camStandard")) {
+        const editor::Prefs standard;
+        m_prefs.viewDistance = standard.viewDistance;
+        m_prefs.flySpeed = standard.flySpeed;
+        m_prefs.lookSpeed = standard.lookSpeed;
+        m_prefs.zoomStep = standard.zoomStep;
+        m_prefs.glide = standard.glide;
+        changed = true;
+    }
+    ui::tip("1000 m view distance, 6 m/s, 1x turning, 15% a wheel notch, snappy.");
+    if (changed) {
+        m_fly.speed = m_prefs.flySpeed;
+        editor::savePrefs(m_prefs);
+    }
+    gui::endPopup();
 }
 
 // ---------------------------------------------------------------- drawing

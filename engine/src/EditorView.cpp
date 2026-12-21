@@ -1,4 +1,5 @@
 #include "khy/EditorView.h"
+#include "khy/EditorShell.h"
 
 #include "khy/Mood.h"
 
@@ -41,22 +42,64 @@ glm::vec3 FlyCamera::forward() const {
 glm::vec3 FlyCamera::right() const { return { std::cos(yaw), 0.0f, std::sin(yaw) }; }
 
 void FlyCamera::look(float dx, float dy, float radiansPerPixel) {
-    yaw += dx * radiansPerPixel;
+    const float turn = radiansPerPixel * std::clamp(lookScale, 0.05f, 10.0f);
+    yaw += dx * turn;
     yaw = std::remainder(yaw, glm::two_pi<float>());
-    pitch = std::clamp(pitch - dy * radiansPerPixel, -kMaxPitch, kMaxPitch);
+    pitch = std::clamp(pitch - dy * turn, -kMaxPitch, kMaxPitch);
 }
 
 void FlyCamera::move(const glm::vec3& input, float dt, float boost) {
     if (!(dt > 0.0f)) return;
     const glm::vec3 in = glm::clamp(input, glm::vec3(-1.0f), glm::vec3(1.0f));
     const glm::vec3 step = right() * in.x + glm::vec3(0.0f, 1.0f, 0.0f) * in.y + forward() * in.z;
-    position += step * (speed * std::max(boost, 0.0f) * std::min(dt, 0.25f)); // a long hitch doesn't throw the camera away
+    const float t = std::min(dt, 0.25f); // a long hitch doesn't throw the camera away
+    const glm::vec3 wanted = step * (speed * std::max(boost, 0.0f));
+    if (glide > 0.0f) velocity += (wanted - velocity) * (1.0f - std::exp(-t / glide)); // eases towards the keys' speed
+    else velocity = wanted;
+    position += velocity * t;
+}
+
+void FlyCamera::coast(float dt) {
+    if (!(dt > 0.0f)) return;
+    if (glide <= 0.0f || glm::dot(velocity, velocity) < 1e-6f) {
+        velocity = glm::vec3(0.0f);
+        return;
+    }
+    const float t = std::min(dt, 0.25f);
+    velocity *= std::exp(-t / glide);
+    position += velocity * t;
 }
 
 void FlyCamera::dolly(float notches) {
-    const float step = std::max(focus * 0.15f, 0.1f) * notches;
+    const float step = std::max(focus * std::clamp(zoomStep, 0.01f, 0.9f), 0.1f) * notches;
+    if (glide > 0.0f) {
+        zoomLeft += step;
+        return;
+    }
     position += forward() * step;
     focus = std::clamp(focus - step, 0.5f, kMaxFocus);
+}
+
+void FlyCamera::finishZoom(float dt) {
+    if (zoomLeft == 0.0f) return;
+    float step = zoomLeft;
+    if (glide > 0.0f && dt > 0.0f && std::abs(zoomLeft) > 0.001f) step = zoomLeft * (1.0f - std::exp(-std::min(dt, 0.25f) / glide));
+    // Never through what it looks at: the target stays at least half a metre ahead.
+    if (step > focus - 0.5f) step = std::max(focus - 0.5f, 0.0f), zoomLeft = step;
+    position += forward() * step;
+    focus = std::clamp(focus - step, 0.5f, kMaxFocus);
+    zoomLeft -= step;
+    if (std::abs(zoomLeft) < 0.001f) zoomLeft = 0.0f;
+}
+
+void FlyCamera::stop() {
+    velocity = glm::vec3(0.0f);
+    zoomLeft = 0.0f;
+}
+
+float FlyCamera::farPlane(float viewDistance) const {
+    const float wanted = std::clamp(viewDistance, kMinViewDistance, kMaxViewDistance);
+    return std::min(std::max(wanted, focus * 1.5f), kMaxViewDistance);
 }
 
 void FlyCamera::pan(float rightMetres, float upMetres) {
@@ -67,6 +110,7 @@ void FlyCamera::pan(float rightMetres, float upMetres) {
 void FlyCamera::changeSpeed(float notches) { speed = std::clamp(speed * std::pow(1.2f, notches), kMinSpeed, kMaxSpeed); }
 
 void FlyCamera::frame(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees, float aspect) {
+    stop(); // a jump: no glide or smooth zoom carries on from where it was
     const glm::vec3 centre = (lo + hi) * 0.5f;
     const float radius = std::max(glm::length(hi - lo) * 0.5f, 0.1f);
     // The narrower of the two angles decides; the box's sphere fills most of it.
@@ -78,6 +122,7 @@ void FlyCamera::frame(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees
 }
 
 void FlyCamera::frameTight(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees, float aspect, float fill) {
+    stop(); // a jump: no glide or smooth zoom carries on from where it was
     const glm::vec3 centre = (lo + hi) * 0.5f, fwd = forward();
     const float a = aspect > 0.0f ? aspect : 16.0f / 9.0f, limit = std::clamp(fill, 0.1f, 1.0f);
     const float tanV = std::tan(glm::radians(std::clamp(fovDegrees, 5.0f, 170.0f)) * 0.5f), tanH = tanV * a;
@@ -103,6 +148,7 @@ void FlyCamera::frameTight(const glm::vec3& lo, const glm::vec3& hi, float fovDe
 }
 
 void FlyCamera::lookDown(const glm::vec3& lo, const glm::vec3& hi, float fovDegrees, float aspect) {
+    stop(); // a jump: no glide or smooth zoom carries on from where it was
     yaw = 0.0f;
     pitch = -kMaxPitch;
     const glm::vec3 size = glm::max(hi - lo, glm::vec3(0.1f));
@@ -117,6 +163,7 @@ void FlyCamera::lookDown(const glm::vec3& lo, const glm::vec3& hi, float fovDegr
 }
 
 void FlyCamera::lookAlong(const glm::vec3& dir) {
+    stop(); // a jump: no glide or smooth zoom carries on from where it was
     const float len = glm::length(dir);
     if (!(len > 1e-6f)) return;
     const glm::vec3 d = dir / len;
@@ -128,6 +175,7 @@ void FlyCamera::lookAlong(const glm::vec3& dir) {
 }
 
 void FlyCamera::lookFrom(const glm::vec3& from, const glm::vec3& at) {
+    stop(); // a jump: no glide or smooth zoom carries on from where it was
     const glm::vec3 d = at - from;
     const float len = glm::length(d);
     if (!(len > 1e-5f)) return;

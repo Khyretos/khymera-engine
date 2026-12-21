@@ -23,6 +23,12 @@ namespace khy::editor {
 // query matches everything with 0.
 int fuzzyScore(std::string_view query, std::string_view text);
 
+// The Camera settings' limits (G1018): the view distance in metres (the standard one: Kees 21 Dec, "900 or 1000 to make it
+// a round number"), the mouse's turn and a wheel notch's share of the distance, and the glide in seconds.
+inline constexpr float kMinViewDistance = 50.0f, kMaxViewDistance = 40000.0f, kStandardViewDistance = 1000.0f;
+inline constexpr float kMinLookSpeed = 0.1f, kMaxLookSpeed = 5.0f;
+inline constexpr float kMinZoomStep = 0.02f, kMaxZoomStep = 0.5f;
+inline constexpr float kMaxGlide = 1.0f;
 // The editor's own settings, kept in the user's settings folder
 // (KreativeKompas/editor/prefs.json), so every game shares them.
 struct Prefs {
@@ -78,6 +84,12 @@ struct Prefs {
     float snapAngle = 15.0f; // degrees
     float snapScale = 0.1f;  // a tenth bigger or smaller per step
     float flySpeed = 6.0f;   // the free camera's metres a second
+    // G1018 (Kees 21 Dec 13:02Z: the editor's own navigation, set in the scene toolbar's Camera settings, kept per user and
+    // the same on any computer; the game's camera keeps its own range):
+    float viewDistance = kStandardViewDistance; // how far the free camera draws, metres (FlyCamera::farPlane: what it looks at is always in)
+    float lookSpeed = 1.0f;       // how fast the mouse turns the free camera, times the standard
+    float zoomStep = 0.15f;       // how far one wheel notch zooms: this share of the distance to what the view looks at
+    float glide = 0.0f;           // seconds the free camera takes to get up to speed, stop and finish a zoom (0: snappy)
     // The panels' sizes as shares of the window (task 150), so they grow and
     // shrink with it instead of keeping their pixels: the side bar's and the
     // inspector's of the width, the bottom panel's of the height. Dragging a

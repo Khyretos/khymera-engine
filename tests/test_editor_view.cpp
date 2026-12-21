@@ -97,6 +97,92 @@ TEST(EditorView, FlyCameraSpeedDollyAndPan) {
     expectNear(f.position, { 1.0f, 2.0f, -1.5f });
 }
 
+// G1018 (Kees 21 Dec: the editor's navigation set to taste): snappy stops at once, smooth eases up to speed and glides to
+// a stop; a wheel notch goes zoomStep of the way, at once or over a few frames, never through the target; the mouse
+// turns lookScale times as far; the view distance is the far plane, never short of what is looked at.
+TEST(EditorView, CameraSettingsGlideZoomStepTurnAndViewDistance) {
+    const float dt = 1.0f / 60.0f;
+    FlyCamera snappy;
+    snappy.speed = 6.0f;
+    snappy.move({ 0.0f, 0.0f, 1.0f }, dt);
+    EXPECT_NEAR(-snappy.position.z, 6.0f * dt, 1e-5f); // full speed on the first frame
+    const glm::vec3 at = snappy.position;
+    snappy.coast(dt);
+    expectNear(snappy.position, at); // let go: it stands still
+
+    FlyCamera smooth;
+    smooth.speed = 6.0f;
+    smooth.glide = 0.25f;
+    smooth.move({ 0.0f, 0.0f, 1.0f }, dt);
+    EXPECT_GT(-smooth.position.z, 0.0f);
+    EXPECT_LT(-smooth.position.z, 6.0f * dt * 0.2f); // eases in
+    for (int i = 0; i < 120; ++i) smooth.move({ 0.0f, 0.0f, 1.0f }, dt);
+    EXPECT_NEAR(glm::length(smooth.velocity), 6.0f, 0.01f); // up to speed after 2 s (8 glides)
+    const float held = -smooth.position.z;
+    for (int i = 0; i < 120; ++i) smooth.coast(dt);
+    const float coasted = -smooth.position.z - held;
+    EXPECT_NEAR(coasted, 6.0f * 0.25f, 0.1f); // glides on about speed x glide metres
+    EXPECT_LT(glm::length(smooth.velocity), 0.01f); // and stops
+
+    // The wheel: 5% of the way a notch is precise, 30% is quick.
+    FlyCamera fine, quick;
+    fine.focus = quick.focus = 100.0f;
+    fine.zoomStep = 0.05f;
+    quick.zoomStep = 0.3f;
+    fine.dolly(1.0f);
+    quick.dolly(1.0f);
+    EXPECT_NEAR(-fine.position.z, 5.0f, 1e-4f);
+    EXPECT_NEAR(-quick.position.z, 30.0f, 1e-4f);
+    // Smooth, the same notch goes the same way over a few frames.
+    FlyCamera glider;
+    glider.focus = 100.0f;
+    glider.glide = 0.1f;
+    glider.dolly(1.0f);
+    EXPECT_FLOAT_EQ(glider.position.z, 0.0f);
+    glider.finishZoom(dt);
+    EXPECT_GT(-glider.position.z, 0.0f);
+    EXPECT_LT(-glider.position.z, 15.0f);
+    for (int i = 0; i < 120; ++i) glider.finishZoom(dt);
+    EXPECT_NEAR(-glider.position.z, 15.0f, 0.01f);
+    EXPECT_NEAR(glider.focus, 85.0f, 0.01f);
+    EXPECT_FLOAT_EQ(glider.zoomLeft, 0.0f);
+    // Many quick notches never take it through what it looks at.
+    FlyCamera rush;
+    rush.focus = 10.0f;
+    rush.glide = 0.1f;
+    for (int i = 0; i < 40; ++i) rush.dolly(1.0f);
+    for (int i = 0; i < 200; ++i) rush.finishZoom(dt);
+    EXPECT_GE(rush.focus, 0.5f);
+    EXPECT_LE(-rush.position.z, 9.5f + 1e-3f);
+    // A jump (framing) drops what was still gliding.
+    FlyCamera jump;
+    jump.glide = 0.25f;
+    jump.move({ 1.0f, 0.0f, 0.0f }, dt);
+    jump.dolly(3.0f);
+    jump.frame(glm::vec3(-1.0f), glm::vec3(1.0f), 60.0f, 1.5f);
+    EXPECT_FLOAT_EQ(glm::length(jump.velocity), 0.0f);
+    EXPECT_FLOAT_EQ(jump.zoomLeft, 0.0f);
+
+    // Turning: twice the turning speed, twice the turn.
+    FlyCamera one, two;
+    two.lookScale = 2.0f;
+    one.look(100.0f, 0.0f);
+    two.look(100.0f, 0.0f);
+    EXPECT_NEAR(two.yaw, one.yaw * 2.0f, 1e-5f);
+
+    // The view distance is the far plane; looking at something farther still draws it, within the limit.
+    FlyCamera view;
+    view.focus = 10.0f;
+    EXPECT_FLOAT_EQ(view.farPlane(1000.0f), 1000.0f);
+    EXPECT_FLOAT_EQ(view.farPlane(300.0f), 300.0f);
+    EXPECT_FLOAT_EQ(view.farPlane(1.0f), 50.0f); // kMinViewDistance
+    view.focus = 3000.0f;
+    EXPECT_FLOAT_EQ(view.farPlane(1000.0f), 4500.0f);
+    view.focus = FlyCamera::kMaxFocus;
+    EXPECT_FLOAT_EQ(view.farPlane(1000.0f), FlyCamera::kMaxFocus * 1.5f);
+    EXPECT_FLOAT_EQ(view.farPlane(1e9f), 40000.0f); // kMaxViewDistance
+}
+
 TEST(EditorView, FrameFitsTheBox) {
     FlyCamera f; // looking north
     f.frame({ -1.0f, -1.0f, -11.0f }, { 1.0f, 1.0f, -9.0f }, 60.0f, 16.0f / 9.0f);

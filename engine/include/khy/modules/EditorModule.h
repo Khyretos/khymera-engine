@@ -558,6 +558,10 @@ private:
     // on a 1080p screen). Measured as drawn; back to 0 when the width or what it shows changes.
     int m_barLevel = 0;
     uint64_t m_barKey = 0;
+    // Still too long when squeezed all the way (G1018, Kees 21 Dec: "you should be able to scroll the toolbar to the left
+    // or the right"): the strip grows a scroll bar, and the wheel over it scrolls it sideways.
+    bool m_barScrolls = false;
+    bool m_openCameraSettings = false; // View > Camera Settings: the toolbar opens its popup on the next frame
     // The title bar's play controls and its right group (layout toggles, window buttons) as last drawn: the search box
     // gives way so the window's close button always shows (G935: at 150% text it was pushed off the right edge).
     float m_titlePlayW = 0.0f;
@@ -1102,6 +1106,8 @@ private:
     void stopFlying();
     void sceneOverlay();
     void sceneToolbar();
+    // The scene toolbar's Camera settings button and its popup (G1018): view distance, flying and turning speed, wheel zoom step, snappy or smooth.
+    void cameraSettings();
     bool viewMatrices(glm::mat4& view, glm::mat4& proj) const; // the camera drawn this frame, proj as the engine's (Vulkan Y)
 
     Application* m_app = nullptr;

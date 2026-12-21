@@ -764,6 +764,9 @@ void setWindowFocus(const char* name); // brings the window called name to the f
 float scrollY(); // how far the current window is scrolled down
 float scrollMaxY(); // how far it can be scrolled down
 void setScrollY(float y); // scrolls the current window to y
+float scrollX(); // how far the current window is scrolled right
+float scrollMaxX(); // how far it can be scrolled right (0: everything fits)
+void setScrollX(float x); // scrolls the current window to x
 void setScrollHereY(float centerRatio = 0.5f); // scrolls so the cursor sits at that share of the window's height (0.5: the middle)
 // True when the last item is in its window's visible area (not scrolled away or clipped off).
 bool isItemVisible();

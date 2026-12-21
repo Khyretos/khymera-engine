@@ -113,6 +113,10 @@ std::string Prefs::toJson() const {
     j["snapAngle"] = snapAngle;
     j["snapScale"] = snapScale;
     j["flySpeed"] = flySpeed;
+    j["viewDistance"] = viewDistance;
+    j["lookSpeed"] = lookSpeed;
+    j["zoomStep"] = zoomStep;
+    j["glide"] = glide;
     j["colourNotation"] = colourNotation;
     j["activity"] = activity;
     j["panelLeft"] = panelLeft;
@@ -211,6 +215,10 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     get("snapAngle", p.snapAngle);
     get("snapScale", p.snapScale);
     get("flySpeed", p.flySpeed);
+    get("viewDistance", p.viewDistance);
+    get("lookSpeed", p.lookSpeed);
+    get("zoomStep", p.zoomStep);
+    get("glide", p.glide);
     get("colourNotation", p.colourNotation);
     p.colourNotation = std::clamp(p.colourNotation, 0, 2);
     get("panelLeft", p.panelLeft);
@@ -223,6 +231,10 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     p.snapAngle = std::clamp(p.snapAngle, 0.1f, 90.0f);
     p.snapScale = std::clamp(p.snapScale, 0.001f, 10.0f);
     p.flySpeed = std::clamp(p.flySpeed, 0.25f, 400.0f);
+    p.viewDistance = std::clamp(p.viewDistance, kMinViewDistance, kMaxViewDistance);
+    p.lookSpeed = std::clamp(p.lookSpeed, kMinLookSpeed, kMaxLookSpeed);
+    p.zoomStep = std::clamp(p.zoomStep, kMinZoomStep, kMaxZoomStep);
+    p.glide = std::clamp(p.glide, 0.0f, kMaxGlide);
     p.budgetMs = std::clamp(p.budgetMs, 1.0f, 1000.0f);
     p.activity = std::clamp(p.activity, 0, 15);
     out = std::move(p);
