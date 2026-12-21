@@ -37,8 +37,9 @@ namespace khy {
 // Those bodies are ordinary Jolt bodies: they land on the level, knock
 // crates over, pile up, and a group of pieces can be broken again by the
 // next hit. Single pieces go on the debris layer (characters walk through
-// them, rays don't see them) and, past `maxDebris`, the oldest at rest is
-// removed. Needs no FEMFX, so it works in every build with Jolt.
+// them, rays don't see them) and, past `maxDebris`, the smallest at rest out of
+// view is removed (never one 1 m long: debrisKeepSize). Needs no FEMFX, so it
+// works in every build with Jolt.
 //
 //   khy::RigidBreakables breaks(world);
 //   auto id = breaks.add(khy::makeRigidFracture(cut.mesh, cut.chunkOfTet, 400.0f), position, rotation, {});
@@ -665,13 +666,30 @@ public:
     // has dropped 0.6 m 0.35 s after it was let go and hits what it lands on.
     float releaseQuietReach = 0.6f;
     size_t maxDebris = 600;           // single pieces across all objects
+    // G1029 (KD phone P41, Kees's alpha: a wreck's roof slab vanished between two frames during a sledge hit and its skylight
+    // panes stayed in the air): the caps (maxDebris, maxBodiesPerObject) took the oldest resting piece whatever its size, and a
+    // baked wreck starts near the phone's 250 with every piece as old as the bake. Now they never take a piece whose longest
+    // side is at least this many metres (it stays, over the cap if it must), and of the rest they take resting before moving,
+    // out of view (setTrimView) before in view, then small before big (by halvings of volume), then old before new. 0: any
+    // size may go. KHY_TRIM_BY_SIZE=0 = the oldest resting piece, as before (A/B).
+    float debrisKeepSize = 1.0f;
+    // G1029: where the player looks from, for the caps (out of view goes first): eye, unit view direction, cosine of the
+    // half angle that counts as in view. Set every frame by the game (ScriptModule, from the camera shown); unset, no piece is
+    // in view.
+    void setTrimView(const glm::vec3& eye, const glm::vec3& forward, float cosHalfAngle) {
+        m_trimEye = eye;
+        m_trimForward = forward;
+        m_trimCos = cosHalfAngle;
+        m_trimViewSet = true;
+    }
+    size_t keptForSize() const { return m_keptForSize; } // G1029: times a cap passed over a piece too big to take
     // G542: loose pieces move as their material's rubble says (MaterialInfo::rubble*: concrete grips, barely bounces and
     // stops tumbling). -1: KHY_RUBBLE_FEEL (on unless it is 0); 0: every piece the breakable's own friction and bounce,
     // spin loss automatic (as before G542); 1: on. Tests of other things that were measured on the old feel set 0.
     int rubbleFeel = -1;
     // Bodies one object may have at once (task 218-12, Kees 2026-11-16: "max 300-500 pieces per
-    // breakable parent"). Past it the oldest single piece at rest goes (dust), then the oldest
-    // single piece. Whole held parts are never removed. 0 = no cap.
+    // breakable parent"). Past it single pieces go (dust) in debrisKeepSize's order (G1029): resting, out of
+    // view, small, old first; never one debrisKeepSize long. Whole held parts are never removed. 0 = no cap.
     size_t maxBodiesPerObject = 500;
     // Each loose piece on its own: slower than restSpeed (m/s, and turning
     // slower than 1 rad/s) for restAfter seconds, it goes still: it stops
@@ -959,6 +977,18 @@ private:
     bool split(ObjectId id, Object& o, size_t body, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeed);
     // Keeps objects and the scene under their piece limits: the oldest single pieces (resting first) go.
     void trimDebris();
+    // G1029: how the caps rank a loose piece: a smaller key goes first; keep = never (too big).
+    struct TrimKey {
+        bool keep = false;
+        bool moving = false;
+        bool inView = false;
+        int sizeClass = 0;
+        double born = 0.0;
+        // Whether this piece goes before `o`: resting, out of view, smaller class, older.
+        bool before(const TrimKey& o) const;
+    };
+    // A loose piece's TrimKey: its size from its chunks' hulls, in view from setTrimView.
+    TrimKey trimKey(const Object& o, const Piece& p) const;
     void findDebrisHits(); // hitSpeed: fast pieces meeting characters
     RigidWorld& m_world;
     std::map<ObjectId, Object> m_objects;
@@ -969,6 +999,12 @@ private:
     ObjectId m_next = 1;
     double m_time = 0.0;
     size_t m_earlyStressBreaks = 0; // G1019
+    // G1029: the caps' view (setTrimView) and how often a piece was kept for its size.
+    bool m_trimViewSet = false;
+    glm::vec3 m_trimEye{0.0f};
+    glm::vec3 m_trimForward{0.0f, 0.0f, -1.0f};
+    float m_trimCos = 1.0f;
+    size_t m_keptForSize = 0;
     double m_burstUntil = -1.0;     // G1019: the latest Object::burstUntil (the step's work gets stressBurst until then)
     size_t m_hangingWoken = 0, m_hangCursor = 0, m_hangUnlogged = 0; // supportedSleep
     double m_hangLogAt = -1.0;

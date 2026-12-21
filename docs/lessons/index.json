@@ -24,7 +24,7 @@
   },
   "destruction": {
    "about": "breaking, fracture, rubble, tools and guns",
-   "count": 38
+   "count": 39
   },
   "effects": {
    "about": "mist, water, spray, particles, sky effects",
@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 234
+   "count": 235
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 782,
+ "count": 784,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1695,8 +1695,14 @@
   "G1014": [
    "destruction/a-breakable-taken-out-takes-no-damage"
   ],
+  "G1018": [
+   "editor/the-editor-camera-is-set-to-taste-in-the-scene-toolbar"
+  ],
   "G1019": [
    "destruction/a-clearly-overloaded-joint-breaks-before-the-solve-settles"
+  ],
+  "G1029": [
+   "destruction/a-piece-cap-never-takes-a-big-piece"
   ],
   "M2": [
    "feel/game-vision"
@@ -7740,6 +7746,46 @@
    "source": "engine/src/VehicleFlex.cpp; tests/test_vehicle_flex.cpp; engine/src/modules/ScriptVehicles.cpp",
    "path": "destruction/a-low-poly-panel-needs-more-corners-where-it-dents.md",
    "words": 19
+  },
+  {
+   "id": "destruction/a-piece-cap-never-takes-a-big-piece",
+   "title": "A piece cap never takes a big piece, and takes what is out of view first",
+   "area": "destruction",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-21",
+   "tasks": [
+    "G1029"
+   ],
+   "tags": [
+    "debris",
+    "cap",
+    "maxLivePieces",
+    "phone",
+    "wreck",
+    "breakables",
+    "KD"
+   ],
+   "what": "KD phone P41: during a sledge hit on the shed, the house wreck's roof slab vanished between two frames and its 4 skylight panes stayed in the air (2 of 2 takes; at cap 2000 it stayed). The live-piece cap (250 on a phone) took the oldest resting piece whatever its size, and a baked wreck (~500 pieces) starts over the cap with every piece as old as the bake.",
+   "why": "Kees's alpha: what you see must not pop out of the world.",
+   "how": "Caps rank pieces: resting, out of view (camera shown), smaller by halvings of volume, older; a piece with a side of debrisKeepSize (1 m) or more is never taken. Per-object trims start no new weight solve. Test DebrisTrim.* fails on the old rule (KHY_TRIM_BY_SIZE=0).",
+   "purpose": "Every game with rigid breakables on a capped device (KD and CB wrecks on the phone).",
+   "kees": "Alpha row G1029 (phone P41 film).",
+   "source": "Phone P41 film and before/after picture (bug-40992f280-roof-slab-vanishes.mp4); code reading of RigidBreakables::trimDebris; cloud standalone gtest.",
+   "settings": [
+    {
+     "name": "RigidBreakables::debrisKeepSize",
+     "default": "1.0",
+     "range": "0 (any size) - 20 m",
+     "does": "a loose piece this long or longer is never removed by maxDebris or maxBodiesPerObject"
+    }
+   ],
+   "related": [
+    "destruction/piece-cap-per-breakable",
+    "destruction/a-clearly-overloaded-joint-breaks-before-the-solve-settles"
+   ],
+   "path": "destruction/a-piece-cap-never-takes-a-big-piece.md",
+   "words": 125
   },
   {
    "id": "destruction/a-point-joint-sits-on-the-shared-face",
@@ -14816,6 +14862,38 @@
    ],
    "path": "editor/the-context-gauge-shows-its-number.md",
    "words": 81
+  },
+  {
+   "id": "editor/the-editor-camera-is-set-to-taste-in-the-scene-toolbar",
+   "title": "The editor's camera is set to taste in the scene toolbar, and the toolbar scrolls",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-21",
+   "tasks": [
+    "G1018"
+   ],
+   "tags": [
+    "editor",
+    "camera",
+    "navigation",
+    "toolbar",
+    "prefs"
+   ],
+   "what": "The free camera drew as far as the game's far plane or a guess from its focus (Kees saw 900 m, then 2,646 m), flew at a fixed feel and zoomed a fixed 15% a notch. Nothing let a user set how far the view draws or how the camera moves. A narrow scene view also cut its toolbar off at the right edge.",
+   "why": "G1018, Kees 21 Dec 13:02Z: view distance, speed, precision and snappy or smooth movement belong to the editor, set in the toolbar, with a standard of 1000 m, the same on any computer.",
+   "how": "Prefs viewDistance, lookSpeed, zoomStep and glide (prefs.json, per user). FlyCamera::farPlane, glide (move eases, coast, finishZoom) and stop() on every jump. A Camera settings button and popup beside the camera button, View > Camera Settings, step camera.view=. The strip scrolls past its last squeeze step: scroll bar, wheel moves it.",
+   "purpose": "Anyone can move through a map the way they like, fast or slow, near or far, and every toolbar button can be reached in a narrow view.",
+   "source": "EDITOR, G1018 on 40992f280",
+   "proof": [
+    "engine/src/EditorView.cpp",
+    "engine/src/modules/EditorViewport.cpp",
+    "engine/src/modules/EditorShellUi.cpp",
+    "tests/test_editor_view.cpp",
+    "tests/test_editor_shell.cpp"
+   ],
+   "path": "editor/the-editor-camera-is-set-to-taste-in-the-scene-toolbar.md",
+   "words": 193
   },
   {
    "id": "editor/the-editor-opens-at-1080p",

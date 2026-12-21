@@ -491,11 +491,13 @@ void ScriptModule::init(Application& app) {
             m_rigidBreakables->instancedPieces = on;
             if (on) log::get("scripts")->info("breakable pieces: drawn as pieces with their own matrices (G472)");
         }
-        // G1019: how fast a damaged building gives way under its own weight, from the game's game.json "physics".
+        // G1019: how fast a damaged building gives way under its own weight (and G1029: which loose pieces the live-piece caps
+        // may take), from the game's game.json "physics".
         {
             const GameManifest manifest = currentProjectManifest(gameFolder());
             if (manifest.weightBurst >= 1.0f) m_rigidBreakables->rigid().stressBurst = manifest.weightBurst;
             if (manifest.weightEarlyMargin >= 0.0f) m_rigidBreakables->rigid().stressEarlyMargin = manifest.weightEarlyMargin;
+            if (manifest.debrisKeepSize >= 0.0f) m_rigidBreakables->rigid().debrisKeepSize = manifest.debrisKeepSize; // G1029
         }
         // The game's joint types: its joints.json, when it has one, on top of the standard seven.
         m_rigidBreakables->rigid().useJointTypes(&m_jointTypes);
@@ -3377,6 +3379,15 @@ void ScriptModule::update(const UpdateContext& ctx) {
         else if (auto* sm = m_app->getModule<SettingsModule>()) es = &sm->settings();
         const size_t cap = es && es->performance.maxLivePieces > 0.0f ? size_t(es->performance.maxLivePieces) : defaultDebris;
         m_rigidBreakables->rigid().maxDebris = cap;
+        // G1029: the cap takes pieces out of view first: the camera shown (not the gameplay one the update may still hold).
+        const Camera& cam = m_app->lastShownCamera();
+        const glm::vec3 look = cam.target - cam.position;
+        if (glm::dot(look, look) > 1e-8f) {
+            // Half the screen's diagonal at a 2:1 aspect, so the corners of a wide screen count as in view.
+            const float halfTan = std::tan(glm::radians(std::clamp(cam.fovDegrees, 10.0f, 170.0f)) * 0.5f);
+            const float half = std::atan(halfTan * std::sqrt(1.0f + 4.0f));
+            m_rigidBreakables->rigid().setTrimView(cam.position, glm::normalize(look), std::cos(std::min(half, 1.55f)));
+        }
     }
     if (auto* rbm = m_app->getModule<RigidBodyModule>()) updateWalkerLimbs(rbm->world());
     // Fast broken pieces meeting a character (RigidBreakables::DebrisHit): hook "DebrisHit" (hit) with

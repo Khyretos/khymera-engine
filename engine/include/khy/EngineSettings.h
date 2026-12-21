@@ -260,7 +260,8 @@ struct EngineSettings {
         bool dynamicResolution = false;   // keep the frame rate: fewer pixels while the GPU runs long, up to renderScale again after (khy/DynamicResolution.h); takes effect on restart
         float backgroundFrameRate = 15.0f; // cap while unfocused (0 = no cap)
         // G450: the most loose single pieces (broken bits) all breakables may have at once. 0 = the engine default (RigidBreakables
-        // maxDebris, 600). Over it the oldest bit at rest goes (dust); money and house % count chunks, so play is the same. A phone starts at 250.
+        // maxDebris, 600). Over it a bit at rest goes (dust): out of view and small first, never one 1 m long (G1029, debrisKeepSize);
+        // money and house % count chunks, so play is the same. A phone starts at 250.
         float maxLivePieces = 0.0f;
     } performance;
 

@@ -164,9 +164,17 @@ the area they share), and each bond's health. `khy::RigidBreakables`
    across, it is solid: characters stand on it and step over it, rays
    and pick-ups see it (Kees 2026-11-24; tests/test_rigid_breakables.cpp
    "RubbleAtRestIsSolidToCharactersAndRays"). Gravel stays walk-through.
-   Past `maxDebris` (600; the phone's settings 250) the oldest resting one is removed. Only
-   pieces a break made count: a part that was its own body when it was built (a shed's
-   roof sheet, a box) is never counted or removed (G450).
+   Past `maxDebris` (600; the phone's settings 250) or `maxBodiesPerObject` (500) pieces
+   are removed: resting before moving, out of view before in view (`setTrimView`, the
+   camera shown), small before big (by halvings of volume), old before new. A piece whose
+   longest side is at least `debrisKeepSize` (1 m; game.json `physics.debrisKeepSize`,
+   editor Game settings > Physics "Pieces always kept") is never removed: the cap is passed
+   by those pieces only (G1029: KD phone P41, a baked wreck starts near the phone's cap with
+   every piece as old as the bake, and its roof slab vanished during a sledge hit next door,
+   leaving its skylight panes in the air; tests/test_debris_trim.cpp; `KHY_TRIM_BY_SIZE=0`
+   = the oldest resting piece, as before). A removal starts no new weight solve (only loose
+   pieces go). Only pieces a break made count: a part that was its own body when it was
+   built (a shed's roof sheet, a box) is never counted or removed (G450).
 
 Strengths per material, N s per m² of bond: glass 120, ceramic 250, wood
 400, stone 1500; metal doesn't break. Same cut, same hits: the same

@@ -55,7 +55,58 @@ bool weightFast() {
     }();
     return on;
 }
+
+// G1029: KHY_TRIM_BY_SIZE=0: the live-piece caps take the oldest resting piece whatever its size or place (before G1029).
+bool trimBySize() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_TRIM_BY_SIZE");
+        return !(v && *v == '0');
+    }();
+    return on;
+}
 } // namespace
+
+bool RigidBreakables::TrimKey::before(const TrimKey& o) const {
+    if (moving != o.moving) return !moving;
+    if (inView != o.inView) return !inView;
+    if (sizeClass != o.sizeClass) return sizeClass < o.sizeClass;
+    return born < o.born;
+}
+
+RigidBreakables::TrimKey RigidBreakables::trimKey(const Object& o, const Piece& p) const {
+    TrimKey k;
+    k.moving = m_world.isActive(p.body);
+    k.born = p.born;
+    if (!trimBySize()) return k; // as before: resting first, then oldest
+    // Its single chunk's hull in object space (the object's pieces are not scaled), turned into the world for the view.
+    glm::vec3 lo(1e30f), hi(-1e30f);
+    float volume = 0.0f;
+    for (uint32_t c : p.chunks) {
+        if (c >= o.fracture.chunks.size()) continue;
+        const RigidFracture::Chunk& ch = o.fracture.chunks[c];
+        volume += ch.volume;
+        for (const glm::vec3& v : ch.hull) {
+            lo = glm::min(lo, v);
+            hi = glm::max(hi, v);
+        }
+    }
+    const glm::vec3 size = glm::max(hi - lo, glm::vec3(0.0f));
+    k.keep = debrisKeepSize > 0.0f && std::max({ size.x, size.y, size.z }) >= debrisKeepSize;
+    // Halvings of volume from a 1 cm cube: a brick (1.2 l) and a 1.5 l chunk are one class, so age still orders them.
+    k.sizeClass = int(std::floor(std::log2(std::max(volume, 1e-6f) / 1e-6f)));
+    if (m_trimViewSet) {
+        const glm::mat4 t = m_world.transform(p.body);
+        const glm::vec3 local = p.chunks.empty() || p.chunks[0] >= o.fracture.chunks.size() ? glm::vec3(0.0f)
+                                                                                           : o.fracture.chunks[p.chunks[0]].centre;
+        const glm::vec3 at = glm::vec3(t * glm::vec4(local, 1.0f));
+        const glm::vec3 d = at - m_trimEye;
+        const float len = glm::length(d);
+        // In view: inside the cone, widened by the piece's own size at its distance; a piece the eye stands in counts too.
+        const float reach = 0.5f * glm::length(size);
+        k.inView = len <= reach || glm::dot(d, m_trimForward) >= m_trimCos * len - reach;
+    }
+    return k;
+}
 
 void RigidBreakables::collectBreaks(bool on) {
     g_collectBreaks = on;
@@ -2428,19 +2479,18 @@ void RigidBreakables::trimDebris() {
             bool removed = false;
             while (o.bodies.size() > maxBodiesPerObject) {
                 size_t best = o.bodies.size();
-                double bestBorn = 1e300;
-                bool bestResting = false;
+                TrimKey bestKey;
                 for (size_t b = 0; b < o.bodies.size(); ++b) {
                     const Piece& p = o.bodies[b];
                     if (!countsAsDebris(p)) continue;
-                    const bool resting = !m_world.isActive(p.body);
-                    if (best == o.bodies.size() || (resting && !bestResting) || (resting == bestResting && p.born < bestBorn)) {
+                    const TrimKey k = trimKey(o, p);
+                    if (k.keep) { ++m_keptForSize; continue; } // G1029: a big piece (a roof slab) never goes for a budget
+                    if (best == o.bodies.size() || k.before(bestKey)) {
                         best = b;
-                        bestBorn = p.born;
-                        bestResting = resting;
+                        bestKey = k;
                     }
                 }
-                if (best == o.bodies.size()) break; // nothing loose to take: the rest are held parts
+                if (best == o.bodies.size()) break; // nothing loose to take: the rest are held parts or too big to take
                 m_owner.erase(o.bodies[best].body);
                 m_world.removeWithoutWaking(o.bodies[best].body); // a budget, not a break: see trimDebris
                 o.bodies.erase(o.bodies.begin() + std::ptrdiff_t(best));
@@ -2450,28 +2500,29 @@ void RigidBreakables::trimDebris() {
             if (removed) {
                 reindex(o);
                 ++o.version;
-                o.stressDirty = true;
+                // G1029: no new weight solve: only loose pieces go (countsAsDebris), which carry nothing in it, as in the cap
+                // across objects below. A new solve each step a collapsing house was over its cap kept its solve from settling.
+                if (!trimBySize()) o.stressDirty = true;
             }
         }
     while (m_debris > maxDebris) {
-        // The oldest single piece at rest; the oldest of all if none rests.
+        // G1029: resting before moving, out of view before in view, small before big, old before new; never a big piece.
         ObjectId bestObject = 0;
         size_t bestBody = 0;
-        double bestBorn = 1e300;
-        bool bestResting = false;
+        TrimKey bestKey;
         for (auto& [id, o] : m_objects)
             for (size_t b = 0; b < o.bodies.size(); ++b) {
                 const Piece& p = o.bodies[b];
                 if (!countsAsDebris(p)) continue;
-                const bool resting = !m_world.isActive(p.body);
-                if ((resting && !bestResting) || (resting == bestResting && p.born < bestBorn)) {
+                const TrimKey k = trimKey(o, p);
+                if (k.keep) { ++m_keptForSize; continue; }
+                if (!bestObject || k.before(bestKey)) {
                     bestObject = id;
                     bestBody = b;
-                    bestBorn = p.born;
-                    bestResting = resting;
+                    bestKey = k;
                 }
             }
-        if (!bestObject) return;
+        if (!bestObject) return; // nothing left that may go: over the cap by big pieces only
         Object& o = m_objects.at(bestObject);
         m_owner.erase(o.bodies[bestBody].body);
         m_world.removeWithoutWaking(o.bodies[bestBody].body);

@@ -81,6 +81,10 @@ struct GameManifest {
     // joints break under weight only once the weight solve has fully settled (before G1019).
     float weightBurst = -1.0f;
     float weightEarlyMargin = -1.0f;
+    // G1029: the longest side (m) from which a loose broken piece is never removed by the live-piece caps (game.json "physics":
+    // {"debrisKeepSize": 1.0}; RigidBreakables::debrisKeepSize), set in the editor's Game settings > Physics. -1: not said, the
+    // engine's own (1 m); 0: any size may go.
+    float debrisKeepSize = -1.0f;
     // The layers the camera's see-through cuts open (game.json "seeThroughLayers": ["Walls"]), ticked in the editor's
     // Camera page. Empty: every layer, as before.
     std::vector<std::string> seeThroughLayers;

@@ -1745,6 +1745,28 @@ void EditorModule::collisionLayersSettings() {
                     m_status = ok ? "Weight settings saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
                     m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
                 }
+                // G1029: the live-piece caps never take a loose piece this long or longer (a wreck's roof slab).
+                float keep = rigid.debrisKeepSize;
+                gui::alignTextToFramePadding();
+                gui::textUnformatted("Pieces always kept");
+                gui::sameLine();
+                gui::setNextItemWidth(gui::fontSize() * 5.0f);
+                const bool keepEdited = gui::dragFloat("##debrisKeepSize", &keep, 0.02f, 0.0f, 20.0f, keep > 0.0f ? "%.2f m" : "any size goes");
+                ui::explain("Pieces always kept",
+                            "Past the player's cap on loose broken pieces (Settings > Performance, 250 on a phone) the engine removes "
+                            "some: resting before moving, out of view before in view, small before big, old before new. A loose piece "
+                            "whose longest side is at least this long (1 m, the engine's own) is never removed, so a wreck's roof slab "
+                            "can't vanish and leave what lay on it in the air; the cap is then passed by those pieces only. 0: any size "
+                            "may go. KHY_TRIM_BY_SIZE=0 = the oldest resting piece, as before.");
+                if (keepEdited) {
+                    rigid.debrisKeepSize = std::clamp(keep, 0.0f, 20.0f);
+                    const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
+                        if (!j.contains("physics") || !j["physics"].is_object()) j["physics"] = nlohmann::ordered_json::object();
+                        j["physics"]["debrisKeepSize"] = rigid.debrisKeepSize;
+                    });
+                    m_status = ok ? "Pieces always kept saved in game.json." : "game.json is not a JSON object, so the setting was not written: fix it in the Code view first.";
+                    m_statusUntil = float(gui::time()) + (ok ? 4.0f : 6.0f);
+                }
             }
             ui::endSection();
         }

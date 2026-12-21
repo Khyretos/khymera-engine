@@ -2044,8 +2044,9 @@ own, starting where its part of the old body was and moving as it moved.
 Those bodies are ordinary Jolt bodies: they land on the level, knock
 crates over, pile up, and a group of pieces can be broken again by the
 next hit. Single pieces go on the debris layer (characters walk through
-them, rays don't see them) and, past `maxDebris`, the oldest at rest is
-removed. Needs no FEMFX, so it works in every build with Jolt.
+them, rays don't see them) and, past `maxDebris`, the smallest at rest out of
+view is removed (never one 1 m long: debrisKeepSize). Needs no FEMFX, so it
+works in every build with Jolt.
 
   khy::RigidBreakables breaks(world);
   auto id = breaks.add(khy::makeRigidFracture(cut.mesh, cut.chunkOfTet, 400.0f), position, rotation, {});
