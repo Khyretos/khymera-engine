@@ -101,7 +101,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | cookbook | 9 of 40 | 0 | 0 | 31 |  |
 | crowd_demo | 18 of 40 | 0 | 0 | 22 | Input, UI, GameShell, OrbitCamera, Models, BigCrowd, Scripts, CrowdDemo, DemoPanel, LoadingBar, DebugControl, Stats, DemoControls, RigidBodies |
 | destruction_demo | 23 of 40 | 0 | 0 | 17 | Settings, Input, RigidBodies, Models, UI, Audio, Scripts, Player, DestructionDemo, DemoPanel, Stats, GameShell, Physics, PhysicsBridge, DemoControls, AssetWarning, Thumbnails |
-| duel | 18 of 40 | 0 | 0 | 22 | Settings, Input, RigidBodies, Models, DebugDraw, UI, Audio, Duel, Stats, GameShell, VirtualInput, AssetWarning, DayNight |
+| duel | 19 of 40 | 0 | 0 | 21 | Settings, Input, RigidBodies, Models, DebugDraw, UI, Audio, Duel, Stats, GameShell, VirtualInput, AssetWarning, DayNight |
 | dungeon_demo | 25 of 40 | 0 | 0 | 15 | Settings, Input, DemoControls, RigidBodies, Models, UI, GameShell, Audio, Network, Scripts, Player, Lobby, Partner, Coop, Online, DebugControl, Stats, Callout |
 | farm_demo | 11 of 40 | 0 | 0 | 29 | Models, Input, Farm, Scripts, Audio, DemoPanel, GameShell, Stats, UI, DemoControls, DayNight |
 | first_lua_game (runs inside showcase) | 31 of 40 | 0 | 0 | 9 | RigidBodies, Models, Physics, Showcase, DebugControl, Stats, Audio, GameShell, Input, Network, PhysicsBridge, Scripts, Settings, SoundVisualizer, UI, Callout, Interaction, Voice |
@@ -164,7 +164,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | Wind on plants (`wind`) | 11 of 45 | trees, grass and cloth that sway in the wind (ModelModule::setSway, setWind, sway in a Lua scatter) |
 | Lamps (`lights`) | 11 of 45 | lamps placed by the game besides the sun (Lighting::lights past the first, manyLights, the Lua light table) |
 | Bounce light (`gi`) | 4 of 45 | light probes, screen GI or reflections set up by the game (setLightProbes, setScreenGi, setReflections, the Lua probes table) |
-| Decals and dents (`decals`) | 11 of 45 | marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents) |
+| Decals and dents (`decals`) | 12 of 45 | marks left on the world: skid marks, scorch, bullet holes, dents (Decals, Dents) |
 | Vehicles (`vehicles`) | 3 of 45 | cars with tyres, engines and gears (khy::Vehicle) |
 | Combat (`combat`) | 7 of 45 | melee hits, hitboxes and projectiles (Combat, Hitboxes, Projectiles, the Lua combat table) |
 | Items in hand (`items`) | 21 of 45 | things a character holds or carries (Equipment, Inventory) |
@@ -299,7 +299,7 @@ folders that are not demos (`cookbook`, `command_kit`) are in
 | cookbook | yes | no | no | no | no | no |
 | crowd_demo | no | no | yes | no | no | no |
 | destruction_demo | yes | yes | yes | yes | yes | no |
-| duel | yes | no | yes | no | no | no |
+| duel | yes | no | yes | no | yes | no |
 | dungeon_demo | yes | yes | yes | no | yes | no |
 | farm_demo | no | no | no | no | no | no |
 | first_lua_game | yes | yes | yes | yes | yes | yes |
@@ -594,7 +594,7 @@ Most visible gap first (the order of Kees's rule: animation, clouds, destruction
 
 ### duel
 
-- Missing: Music, Weather, Cloth, Hair, Water, Particle effects, Soft bodies, Crowds, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Decals and dents, Vehicles, Voice chat, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
+- Missing: Music, Weather, Cloth, Hair, Water, Particle effects, Soft bodies, Crowds, People and faces, Terrain, Fog and ground mist, Wind on plants, Lamps, Bounce light, Vehicles, Voice chat, Rumble, Save game, Lua scripts, Split screen and lobby, Online play.
 
 ### dungeon_demo
 

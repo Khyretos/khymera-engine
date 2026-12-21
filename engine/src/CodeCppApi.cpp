@@ -14918,6 +14918,8 @@ constexpr ApiEntry kEntries[] = {
     { "stepDynamicResolution", "void stepDynamicResolution()", "once a frame: picks the next render scale from the last frames' GPU time", "khy/Application.h" },
     { "stepFeet", "void stepFeet(const Climber& c, Climber::Input& in) const", "Steps a foot onto its shown foothold when that is a real step up.", "khy/Climber.h" },
     { "stepFor", "int stepFor(const Chunk& c, const glm::vec3& camera) const", "The step a chunk wants from `camera`.", "khy/Terrain.h" },
+    { "stepGamePagesAside", "void stepGamePagesAside()", "", "khy/modules/GameShellModule.h" },
+    { "stepGamePagesBack", "void stepGamePagesBack()", "", "khy/modules/GameShellModule.h" },
     { "StepKind", "enum class khy::rulebook::StepKind", "What a step of a walk was: walking through a way, or opening one.", "khy/RuleBook.h" },
     { "stepLightProbeBake", "void stepLightProbeBake()", "Runs a few milliseconds of a light probe bake.", "khy/Application.h" },
     { "stepListIndex", "inline int stepListIndex(int count, int current, int direction)", "Where an Up or Down key lands in a list of `count` rows when `current` is selected (-1: none).", "khy/ListStep.h" },
