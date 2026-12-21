@@ -154,6 +154,28 @@ TEST(AudioModule, EachKindOfDestructionSoundHasItsOwnVolume) {
     EXPECT_FLOAT_EQ(a.eventVolume("ui.focus"), 1.0f);
 }
 
+// Row 28 round 2 (BUILD 149e44c85: the KHY_OPTION_BREAK_SOUNDS=off film still had sound): "off" silences every destruction
+// kind, also with a script's volumes at 1 and its breakSounds back on; "breaks" only the crumbles and shatters.
+TEST(AudioModule, BreakSoundsOffSilencesEveryDestructionSound) {
+    EXPECT_EQ(AudioModule::breakSoundsOption("off"), 2);
+    EXPECT_EQ(AudioModule::breakSoundsOption("0"), 2);
+    EXPECT_EQ(AudioModule::breakSoundsOption("breaks"), 1);
+    EXPECT_EQ(AudioModule::breakSoundsOption("on"), 0);
+    AudioModule a;
+    a.forceDestructionOff(2);
+    a.settings.breakSounds = true; // as audio.impacts{breakSounds = true} would
+    for (const char* e : { "impact.stone", "break.stone", "break.glass", "gun.rifle", "cb.gun.handgun", "explosion" }) EXPECT_FLOAT_EQ(a.eventVolume(e), 0.0f) << e;
+    EXPECT_FLOAT_EQ(a.eventVolume("footstep.wood"), 1.0f);
+    EXPECT_FLOAT_EQ(a.eventVolume("ui.focus"), 1.0f);
+    EXPECT_EQ(a.forcedQuiet(), 6u);
+    AudioModule b;
+    b.forceDestructionOff(1);
+    EXPECT_FALSE(b.settings.breakSounds);
+    EXPECT_FLOAT_EQ(b.eventVolume("break.wood"), 0.0f);
+    EXPECT_FLOAT_EQ(b.eventVolume("impact.stone"), 1.0f);
+    EXPECT_FLOAT_EQ(b.eventVolume("gun.rifle"), 1.0f);
+}
+
 // Row 28: a material's break sound from its name, any case; a wood panel is no window, the rest crumbles as stone.
 TEST(AudioModule, BreakSoundKindFromTheMaterialsName) {
     EXPECT_EQ(AudioModule::breakKind("safety_glass"), "glass");

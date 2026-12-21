@@ -220,6 +220,16 @@ public:
     // an "explosion" part; 1 for every other event. Library sounds get it already; a game playing its own fallback
     // sound for an event multiplies by it.
     float eventVolume(std::string_view event) const;
+    // Row 28 round 2: KHY_OPTION_BREAK_SOUNDS's value as init reads it ("off" or "0": 2, "breaks": 1, anything else: 0), and
+    // the level kept whatever a script or the editor sets later (m_forceDestructionOff; 2 also silences playImpact's made knocks).
+    static int breakSoundsOption(std::string_view value) { return (value == "off" || value == "0") ? 2 : value == "breaks" ? 1 : 0; }
+    // Keeps destruction sounds off from now on (a level of breakSoundsOption; 0 lets the settings decide again).
+    void forceDestructionOff(int level) {
+        m_forceDestructionOff = level;
+        if (level) settings.breakSounds = false;
+    }
+    // How many destruction sounds forceDestructionOff kept quiet so far.
+    uint64_t forcedQuiet() const { return m_forcedQuiet; }
     // Row 28: a breakable coming apart as handleRigidBreaks hears it (from khy::RigidBreakables::Break): where, its
     // fracture material's name (empty: the audio material's), its audio material, the kg that came loose.
     struct BreakHeard {
@@ -409,6 +419,12 @@ private:
     std::unordered_map<uint32_t, std::vector<double>> m_materialSounds; // impact sound starts per material, the last 0.1 s
     std::unordered_map<uint32_t, Tracked> m_tracked;
     uint64_t m_impactsPlayed = 0, m_impactsSkipped = 0, m_breaksPlayed = 0;
+    // Row 28 round 2 (BUILD 149e44c85: the "off" film still had the pieces' knocks): KHY_OPTION_BREAK_SOUNDS, read at init and
+    // kept whatever a script or the editor sets later. 0: nothing forced. 1 (=breaks): the crumble and shatter sounds (break.*) only,
+    // as round 1's off. 2 (=off or 0): every destruction sound: break.*, impact.* (the pieces' and bodies' knocks, recorded or
+    // made), gun and explosion events. m_forcedQuiet: the sounds it kept quiet (the end-of-run "Audio:" line).
+    int m_forceDestructionOff = 0;
+    mutable uint64_t m_forcedQuiet = 0;
     float m_tourTimer = 0.0f;
     int m_tourStep = 0;
     RoomAcoustics m_room;

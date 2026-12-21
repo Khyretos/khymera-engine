@@ -62,6 +62,10 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 AUDIO = (".wav", ".ogg", ".mp3", ".flac")
 LICENCE = re.compile(r"(licen[cs]e|eula|readme|credits|terms|agreement)[^/]*\.(pdf|txt|md|rtf|html?)$", re.I)
+# Row 28 round 2: the licence files read as text while indexing (their first LICENCE_BYTES), so a pack not named in the
+# rules' packLicences still counts as free when its own LICENSE.txt says CC0 or CC BY (round 1 knew only the names).
+TEXT_LICENCE = (".txt", ".md", ".rtf", ".html", ".htm")
+LICENCE_BYTES = 8192
 
 
 def squeeze(s):
@@ -158,7 +162,7 @@ def index_packs(source, exclude, log):
         if forbidden(entry) or any(squeeze(x) == squeeze(name) or squeeze(name).startswith(squeeze(x)) for x in exclude):
             log("skip  " + entry)
             continue
-        files, licences = [], []
+        files, licences, texts = [], [], []
         if entry.lower().endswith(".zip") and os.path.isfile(full):
             try:
                 with zipfile.ZipFile(full) as z:
@@ -168,6 +172,9 @@ def index_packs(source, exclude, log):
                             continue
                         if LICENCE.search(n):
                             licences.append(n)
+                            if n.lower().endswith(TEXT_LICENCE):
+                                with z.open(info) as f:
+                                    texts.append(f.read(LICENCE_BYTES).decode("utf-8", "ignore"))
                         if n.lower().endswith(AUDIO):
                             head = b""
                             if n.lower().endswith(".wav"):
@@ -189,6 +196,9 @@ def index_packs(source, exclude, log):
                         continue
                     if LICENCE.search(rel):
                         licences.append(rel)
+                        if fn.lower().endswith(TEXT_LICENCE):
+                            with open(p, "rb") as f:
+                                texts.append(f.read(LICENCE_BYTES).decode("utf-8", "ignore"))
                     if fn.lower().endswith(AUDIO):
                         size = os.path.getsize(p)
                         head = b""
@@ -201,7 +211,8 @@ def index_packs(source, exclude, log):
             # loose licence files beside the zips (BLEEOOP_Sound_Library_License.pdf, ...)
             continue
         if files:
-            packs[name] = {"source": entry, "kind": kind, "files": files, "licences": licences}
+            packs[name] = {"source": entry, "kind": kind, "files": files, "licences": licences,
+                           "licenceText": "\n".join(texts)[:LICENCE_BYTES]}
             log("pack  %-55s %5d sounds" % (name, len(files)))
     return packs
 
@@ -247,8 +258,10 @@ def pinned(rule, path):
 def free_licence(licence):
     """Row 28: a licence that lets anyone use, change and hand on the sounds (CC0, CC BY, public domain), not a
     non-commercial one: "SFX CC0, music CC BY-NC 4.0" is free for its sound effects."""
-    text = licence.upper()
-    return bool(re.search(r"\bCC0\b|PUBLIC DOMAIN|\bCC[ -]BY(?![ -]?NC)(?:[ -]SA)?\b", text))
+    return bool(FREE_LICENCE.search(licence.upper()))
+
+
+FREE_LICENCE = re.compile(r"\bCC0\b|PUBLIC DOMAIN|CREATIVE COMMONS ZERO|\bCC[ -]BY(?![ -]?NC)(?:[ -]SA)?\b")
 
 
 def candidates(rule, defaults, packs, music=frozenset(), free=None):
@@ -451,6 +464,10 @@ def pack_licence(doc, pack, packs):
             info = dict(entry)
             break
     found = ", ".join(os.path.basename(x) for x in packs.get(pack, {}).get("licences", []))
+    if "licence" not in info:
+        said = FREE_LICENCE.search(packs.get(pack, {}).get("licenceText", "").upper())
+        if said:  # row 28 round 2: the pack's own licence file says so
+            info["licence"] = "%s (read in %s)" % (said.group(0), found or "its licence file")
     info.setdefault("licence", found or "none inside the pack: say which store it came from before a release")
     info.setdefault("ship", "check")
     return info
@@ -525,7 +542,14 @@ def write_report(path, rules, results, music, events):
            (len(rules), len(empty), len(borrowed)), ""]
     if empty:
         out += ["## Events with no file", "", "Loosen their rule in tools/sounds/sound_rules.json, or name files by hand in sound_events.yaml.", ""]
-        out += ["- `%s`" % e for e in empty] + [""]
+        for e in empty:
+            res = results[e]
+            if res.get("unfree"):
+                out.append("- `%s`: free packs have none; others do (%s): add the pack to packLicences if its licence is free, or --free-pack NAME" %
+                           (e, "; ".join("`%s`" % u[0] for u in res["unfree"])))
+            else:
+                out.append("- `%s`" % e)
+        out.append("")
     if borrowed:
         out += ["## Events with no recording of their own", "", "They play another event's files (the rule's 'fallback'):", ""]
         out += ["- `%s` plays `%s`" % b for b in borrowed] + [""]
@@ -542,6 +566,8 @@ def write_report(path, rules, results, music, events):
             out.append("- heavy: `%s` (%.1f s)" % (c[1], c[3]["seconds"]))
         for c in res["next"]:
             out.append("- next: `%s` (%.1f s, score %.1f)" % (c[1], c[3]["seconds"], c[0]))
+        for path_, lic in res.get("unfree", []):
+            out.append("- not free, passed over: `%s` (licence: %s)" % (path_, lic))
         out.append("")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
@@ -583,8 +609,13 @@ def build_mapping(doc, packs, log=lambda _m: None):
         if heavy_chosen and any(c[1] not in heavy_paths for c in chosen):
             chosen = [c for c in chosen if c[1] not in heavy_paths]  # the loud ones play only for hard hits
         rest = [c for c in cands if c not in chosen and c[1] not in heavy_paths][:5]
+        # row 28 round 2: a free rule with nothing says what the other packs have, and under which licence, so one
+        # line in packLicences (or --free-pack) settles it, instead of a bare "0 matched"
+        unfree = []
+        if r.get("free") and not cands:
+            unfree = [(c[1], pack_licence(doc, c[2], packs)["licence"]) for c in candidates(r, defaults, packs, music)[:3]]
         results[r["event"]] = {"count": len(cands), "chosen": chosen, "heavy_chosen": heavy_chosen, "next": rest,
-                               "files": [c[1] for c in chosen]}
+                               "files": [c[1] for c in chosen], "unfree": unfree}
         if chosen:
             events[r["event"]] = {"files": [c[1] for c in chosen], "heavy": [c[1] for c in heavy_chosen]}
             used.update(c[2] for c in chosen + heavy_chosen)
@@ -616,6 +647,8 @@ def main():
     ap.add_argument("--pins", metavar="FILE", help="JSON {event: [patterns]}: files those events always take")
     ap.add_argument("--flac", action="store_true", help="convert WAV to 16-bit FLAC too")
     ap.add_argument("--trim", action="append", default=[], metavar="PATTERN", help="cut the silent tail of converted files that match")
+    ap.add_argument("--free-pack", action="append", default=[], metavar="NAME",
+                    help="row 28: count the pack whose name starts with NAME as free (CC0 / CC BY) for this run, as you know its licence")
     a = ap.parse_args()
     if a.flac:
         TO_FLAC.append(".wav")
@@ -646,6 +679,11 @@ def main():
         packs = index_packs(os.path.expanduser(a.source), rules_doc.get("excludePacks", []), log)
         with open(index_file, "w", encoding="utf-8") as f:
             json.dump(packs, f)
+    if packs and not any("licenceText" in v for v in packs.values()):
+        log("index: made before map_sounds read licence files: --reindex so packs whose own licence says CC0 / CC BY count as free")
+    if a.free_pack:  # row 28 round 2: first, so they win over the rules' own line for the pack
+        given = {n: {"licence": "CC0 or CC BY (--free-pack, this run)", "ship": "check"} for n in a.free_pack}
+        rules_doc["packLicences"] = {**given, **{k: v for k, v in rules_doc.get("packLicences", {}).items() if k not in given}}
     packs = narrow(packs, a.only, a.skip)
     if not packs:
         print("No sound packs found in " + a.source, file=sys.stderr)

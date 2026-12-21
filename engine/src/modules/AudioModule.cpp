@@ -118,7 +118,11 @@ void AudioModule::init(Application& app) {
     loadLibrary();
 #if KHY_ENABLE_JOLT
     // Row 28: the breakables' crumble and shatter sounds (handleRigidBreaks).
-    if (const char* o = std::getenv("KHY_OPTION_BREAK_SOUNDS"); o && (std::string(o) == "off" || std::string(o) == "0")) settings.breakSounds = false;
+    if (const char* o = std::getenv("KHY_OPTION_BREAK_SOUNDS"); o && *o) {
+        forceDestructionOff(breakSoundsOption(o));
+        if (m_forceDestructionOff == 2) log->info("KHY_OPTION_BREAK_SOUNDS=off: every destruction sound is off (break.*, impact.*, gun, explosion)");
+        if (m_forceDestructionOff == 1) log->info("KHY_OPTION_BREAK_SOUNDS=breaks: the crumble and shatter sounds (break.*) are off");
+    }
     RigidBreakables::collectBreaks(true); // always taken, played while breakSounds is on (a script may turn it on later)
 #endif
 
@@ -256,6 +260,10 @@ SpatialMode AudioModule::setSpatialMode(SpatialMode mode) {
 
 uint32_t AudioModule::playImpact(const glm::vec3& position, uint32_t material, float intensity, uint32_t seed, float gain, float pitch) {
     if (!m_mixer || intensity <= 0.0f || settings.impactVolume <= 0.0f) return 0;
+    if (m_forceDestructionOff >= 2) { // row 28 round 2: the made knock too, not only a recording (eventVolume)
+        ++m_forcedQuiet;
+        return 0;
+    }
     if (seed == 0) seed = m_seedCounter++;
     VoiceDesc d;
     const std::string event = "impact." + SoundLibrary::eventPart(m_materials.get(material).name);
@@ -352,8 +360,14 @@ float AudioModule::eventVolume(std::string_view event) const {
         }
         return false;
     };
+    const bool impact = event.substr(0, event.find('.')) == "impact";
+    // row 28 round 2: KHY_OPTION_BREAK_SOUNDS, whatever the volumes say now
+    if ((m_forceDestructionOff >= 1 && has("break")) || (m_forceDestructionOff >= 2 && (impact || has("gun") || has("explosion")))) {
+        ++m_forcedQuiet;
+        return 0.0f;
+    }
     float v = 1.0f;
-    if (event.substr(0, event.find('.')) == "impact") v = settings.impactVolume;
+    if (impact) v = settings.impactVolume;
     else if (has("break")) v = has("glass") ? settings.glassVolume : settings.crumbleVolume;
     else if (has("gun")) v = settings.gunfireVolume;
     else if (has("explosion")) v = settings.explosionVolume;
@@ -796,7 +810,11 @@ std::vector<AudioModule::BreakSound> AudioModule::planBreakSounds(const std::vec
 void AudioModule::handleRigidBreaks() {
 #if KHY_ENABLE_JOLT
     std::vector<RigidBreakables::Break> breaks = RigidBreakables::takeBreaks();
-    if (breaks.empty() || !settings.breakSounds || !m_mixer) return;
+    if (breaks.empty() || !m_mixer) return;
+    if (!settings.breakSounds || m_forceDestructionOff >= 1) { // row 28 round 2: a script's breakSounds = true doesn't undo the option
+        if (m_forceDestructionOff >= 1) m_forcedQuiet += breaks.size();
+        return;
+    }
     std::vector<BreakHeard> heard;
     heard.reserve(breaks.size());
     for (const RigidBreakables::Break& b : breaks) heard.push_back({ b.point, b.material, b.audioMaterial, b.mass });
@@ -1194,6 +1212,9 @@ void AudioModule::shutdown() {
         log::get(name())->info("Audio: {} impacts played, {} skipped (cooldown/cap), {} breaks, {} footsteps, voices dropped {} stolen {}; room RT60 {:.2f} s wet {:.2f}",
                                m_impactsPlayed, m_impactsSkipped, m_breaksPlayed, m_footsteps, m_mixer->droppedCount(), m_mixer->stolenCount(),
                                m_room.rt60, m_room.wet);
+    // row 28 round 2: what KHY_OPTION_BREAK_SOUNDS kept quiet (the "impacts played" above count the blows heard, sound or not)
+    if (m_forceDestructionOff)
+        log::get(name())->info("Audio: KHY_OPTION_BREAK_SOUNDS kept {} destruction sounds quiet", m_forcedQuiet);
     if (m_device) {
         if (m_deviceRunning) {
             if (const uint32_t gaps = m_device->underruns()) log::get(name())->info("Audio: the output ran dry {} time(s)", gaps);

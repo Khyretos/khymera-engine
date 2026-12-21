@@ -686,7 +686,19 @@ a frame, the heaviest first, and breaks of one kind within `breakMerge`
 (2 m) of each other in a frame are one sound, as loud as all of them: a
 wall coming down in fifty bodies is one crumble. No recording of the
 kind: a hard hit of the material instead. Off: `breakSounds` false, Lua
-`audio.impacts{breakSounds = false}`, or `KHY_OPTION_BREAK_SOUNDS=off`.
+`audio.impacts{breakSounds = false}`, or `KHY_OPTION_BREAK_SOUNDS=breaks`.
+`KHY_OPTION_BREAK_SOUNDS=off` (or `0`) silences every destruction sound
+for the run: `break.*`, `impact.*` (the pieces' knocks, recorded or made),
+gun and explosion events, whatever a script or the editor sets later. The
+log's last "Audio:" line says how many it kept quiet.
+
+`tools/sounds/map_sounds.py` gives these events (`"free": true` rules)
+only files from packs under a free licence (CC0, CC BY, public domain): a
+pack the rules' `packLicences` names, or one whose own licence file says
+so (read while indexing: `--reindex` once after an older index).
+`--free-pack NAME` counts a pack as free for one run. The report lists,
+for a free event with nothing, what the other packs have and under which
+licence.
 
 ### Destruction volumes (row 28)
 

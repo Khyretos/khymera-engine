@@ -137,6 +137,28 @@ class Picking(unittest.TestCase):
         self.assertFalse(m.free_licence("CC BY-NC 4.0"))
         self.assertFalse(m.free_licence("none inside the zip"))
 
+    def test_a_pack_whose_own_licence_file_says_cc0_is_free(self):
+        # Row 28 round 2 (BUILD 149e44c85: 0 files for every break.*, gun and explosion event): a pack not named in
+        # packLicences counts as free when its own licence text says CC0 / CC BY; a free rule with nothing names what the
+        # other packs have, and their licence.
+        doc = {"defaults": {"max": 2, "minSeconds": 0, "maxSeconds": 8}, "packLicences": {},
+               "rules": [{"event": "break.glass", "free": True, "all": [["shatter"], ["glass"]]},
+                         {"event": "gun.rifle", "free": True, "all": [["rifle"]]}]}
+        cc0 = pack(("Glass/glass_shatter_01.wav", 1.0), licences=["LICENSE.txt"])
+        cc0["licenceText"] = "These sounds are released under Creative Commons Zero (CC0 1.0)."
+        paid = pack(("Guns/rifle_shot.wav", 1.0), licences=["EULA.txt"])
+        paid["licenceText"] = "You may use these sounds in your products. You may not resell them."
+        nc = pack(("Glass/glass_shatter_nc.wav", 1.0), licences=["LICENSE.txt"])
+        nc["licenceText"] = "CC BY-NC 4.0"
+        packs = {"Some Free Pack": cc0, "Paid Guns": paid, "NC Pack": nc}
+        results, events, _u, _m = m.build_mapping(doc, packs)
+        self.assertEqual(events["break.glass"]["files"], ["Some Free Pack/Glass/glass_shatter_01.wav"])
+        self.assertNotIn("gun.rifle", events)
+        self.assertEqual(results["gun.rifle"]["unfree"][0][0], "Paid Guns/Guns/rifle_shot.wav")
+        self.assertIn("EULA.txt", results["gun.rifle"]["unfree"][0][1])
+        self.assertTrue(m.free_licence(m.pack_licence(doc, "Some Free Pack", packs)["licence"]))
+        self.assertIn("LICENSE.txt", m.pack_licence(doc, "Some Free Pack", packs)["licence"])
+
     def test_credits_name_only_the_packs_that_ask(self):
         doc = {"packLicences": {"lolurio Free Cozy Game UI SFX Pack": {"licence": "CC BY 4.0", "ship": "packed", "credit": "UI Sound Effects by lolurio"},
                                 "Essentials_Series_NOX_SOUND": {"licence": "CC0", "ship": "packed"}}}
