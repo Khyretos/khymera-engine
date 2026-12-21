@@ -1,7 +1,7 @@
 {
   "id": "engine.khy.wfc_demo",
   "title": "Khymera World Builder (Wave Function Collapse)",
-  "description": "Wave Function Collapse builds a dungeon from Synty's POLYGON Dungeon pieces and a town block from POLYGON City pieces, on a worker thread so the game never waits. Watch the grid collapse piece by piece, walk through what it made, and ask for a new seed.",
+  "description": "Wave Function Collapse builds a dungeon from modular dungeon pieces and a town block from modular city pieces, on a worker thread so the game never waits. Watch the grid collapse piece by piece, walk through what it made, and ask for a new seed.",
   "version": "0.1.0",
   "icon": "",
   "banner": "",

@@ -1,7 +1,7 @@
 # Dungeon by torchlight
 
-A cellar corridor and a cave hall built from Synty's **POLYGON Dungeon**
-pieces, in near-total darkness (task 133c). You start looking into the
+A cellar corridor and a cave hall built from modular dungeon pieces (an
+optional paid pack, see Assets below), in near-total darkness (task 133c). You start looking into the
 dark; one torch burns on the wall behind you. Turn round, take it (the
 same torch as the ones on the walls, burning just as bright in your hand
 as on the wall), carry it through the corridor, light the

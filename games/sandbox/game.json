@@ -2,7 +2,7 @@
   "dayNight": { "hour": 9, "dayLength": 900, "moon": 0.5, "moonLight": 0.7, "moonSky": 0.8, "clouds": 1, "cloudShadows": 0.4 },
   "id": "engine.khy.sandbox",
   "title": "Khymera Sandbox",
-  "description": "A toy box over your own asset packs: browse every model it finds, place and stack pieces on a grid, move/rotate/duplicate/delete, save and load layouts, ragdoll characters, turn props into breakable physics objects and throw balls at them. Needs packs in assets/synty/ or a folder you pick (never committed).",
+  "description": "A toy box over your own asset packs: browse every model it finds, place and stack pieces on a grid, move/rotate/duplicate/delete, save and load layouts, ragdoll characters, turn props into breakable physics objects and throw balls at them. Needs art packs in a folder you pick (not included).",
   "version": "0.1.0",
   "tags": ["demo", "sandbox", "editor", "synty", "physics", "ragdoll"],
   "engine_version": "0.3",

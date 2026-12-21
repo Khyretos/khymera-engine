@@ -1,7 +1,7 @@
 # Pet Companion
 
-You and your dog in a fenced garden. Pick the pet (any POLYGON Dogs breed
-in three coats, or Quaternius' pug), look after it, play with its toys and
+You and your dog in a fenced garden. Pick the pet (any breed from an optional
+paid dogs pack in three coats, or Quaternius' pug), look after it, play with its toys and
 run the agility course next to the garden together, with a mouse and
 keyboard, a controller or a finger. Feed it and keep its water bowl full,
 clean up after it, pat it and play with it, and it is happy; neglect it and

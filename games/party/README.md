@@ -3,7 +3,7 @@
 A friendslop party game: a show of short minigames for friends on one
 couch and online, in the spirit of Fall Guys, Mario Party and Squid Game.
 Everyone is a wobbly jelly bean you dress up in the start menu (or, with
-the Synty City pack, one of eleven everyday people). Each round
+an optional paid city characters pack, one of eleven everyday people). Each round
 is a random (or voted-for) minigame with its own level, mood and rules; places give
 points (10, 8, 6, 5, 4, 3, 2, 1), and after the last round the top three
 climb the podium. There are eight minigames: an obstacle course, a

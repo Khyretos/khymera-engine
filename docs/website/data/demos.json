@@ -912,7 +912,7 @@
   "folder": "biomes",
   "kind": "plus",
   "title": "Khymera Biomes",
-  "summary": "Three landscapes flown through by the camera: a meadow forest with a river, an alpine valley with a lake, and an arid desert canyon. The land is the engine's terrain, worn by erosion, cut by rivers and painted by biome rules; the trees, rocks and flowers are Synty's NatureBiomes packs (MeadowForest, AlpineMountain, AridDesert) in assets/synty/ (never committed). Keys 1-3 jump to a biome.",
+  "summary": "Three landscapes flown through by the camera: a meadow forest with a river, an alpine valley with a lake, and an arid desert canyon. The land is the engine's terrain, worn by erosion, cut by rivers and painted by biome rules; the trees, rocks and flowers come from optional paid nature art packs (not included). Keys 1-3 jump to a biome.",
   "intro": "A camera flies through three landscapes, one after another:",
   "try": [],
   "controls": null,
@@ -1023,8 +1023,8 @@
   "folder": "crowd_demo",
   "kind": "plus",
   "title": "Khymera Crowds",
-  "summary": "Thousands of POLYGON City people living in a small town (pavements, crossings with lights, benches, a busker, a hot dog stand, chats), and a plane of up to two million people the GPU moves itself, with or without collision. Both on an island with mountains, the open sea, weather and 3D clouds. A fly-over camera, a street-level walk, a drone over the crowd and a free camera; every cost on a slider; frame times against the 16.7 ms a 60 fps frame has.",
-  "intro": "Thousands of POLYGON City people living in a small town, and a plane of up to two million that the GPU moves itself, with or without collision. Built on `khy::BigCrowdModule` (docs/BIG_CROWDS.md).",
+  "summary": "Thousands of people living in a small town (pavements, crossings with lights, benches, a busker, a hot dog stand, chats), and a plane of up to two million people the GPU moves itself, with or without collision. Both on an island with mountains, the open sea, weather and 3D clouds. A fly-over camera, a street-level walk, a drone over the crowd and a free camera; every cost on a slider; frame times against the 16.7 ms a 60 fps frame has.",
+  "intro": "Thousands of people (an optional paid city characters pack) living in a small town, and a plane of up to two million that the GPU moves itself, with or without collision. Built on `khy::BigCrowdModule` (docs/BIG_CROWDS.md).",
   "try": [],
   "controls": {
    "head": [
@@ -1185,8 +1185,8 @@
   "folder": "dungeon_demo",
   "kind": "plus",
   "title": "Khymera Dungeon by Torchlight",
-  "summary": "A cellar and a cave hall built from Synty's POLYGON Dungeon pieces, in near-total darkness. Take the torch off the wall and walk through: its flame is the light, with ray-traced shadows, light bounced off the walls and a little haze round the flame. Light the wall torches and the brazier on the way, alone, with a friend on the same screen, or online with up to three friends.",
-  "intro": "A cellar corridor and a cave hall built from Synty's **POLYGON Dungeon** pieces, in near-total darkness. You start looking into the dark; one torch burns on the wall behind you. Turn round, take it (the same torch as the ones on the walls, burning just as bright in your hand as on the wall), carry it through the corridor, light the wall torches and the brazier on the way, and see what the light does:",
+  "summary": "A cellar and a cave hall built from modular dungeon pieces, in near-total darkness. Take the torch off the wall and walk through: its flame is the light, with ray-traced shadows, light bounced off the walls and a little haze round the flame. Light the wall torches and the brazier on the way, alone, with a friend on the same screen, or online with up to three friends.",
+  "intro": "A cellar corridor and a cave hall built from modular dungeon pieces (an optional paid pack, see Assets below), in near-total darkness. You start looking into the dark; one torch burns on the wall behind you. Turn round, take it (the same torch as the ones on the walls, burning just as bright in your hand as on the wall), carry it through the corridor, light the wall torches and the brazier on the way, and see what the light does:",
   "try": [],
   "controls": {
    "head": [
@@ -1236,7 +1236,7 @@
   "folder": "farm_demo",
   "kind": "plus",
   "title": "Khymera Farm",
-  "summary": "You are a dog on a farm. Sheep graze and bolt as a flock when you run at them, cows come to have a look, pigs root in their pen, horses spook and a fox keeps its distance: every animal runs on the AI core (senses, needs, utility decisions, navmesh). Needs POLYGON Farm, POLYGON Dogs and Quaternius' Farm Animals in assets/synty/ (never committed).",
+  "summary": "You are a dog on a farm. Sheep graze and bolt as a flock when you run at them, cows come to have a look, pigs root in their pen, horses spook and a fox keeps its distance: every animal runs on the AI core (senses, needs, utility decisions, navmesh). Needs optional paid farm and dog art packs and Quaternius' free Farm Animals (not included).",
   "intro": "You play a German Shepherd on a farm. Every other animal lives its own life on the engine's AI core (docs/AI.md):",
   "try": [],
   "controls": {
@@ -1749,8 +1749,8 @@
   "folder": "retarget_proof",
   "kind": "plus",
   "title": "Khymera Retarget Proof",
-  "summary": "One clip each from UAL2, Mixamo and Mesh2Motion played on the Vitruvian body and the Synty mannequin, side by side, through retargetBySlots (the bones mapped by name, then by shape). Whatever packs are missing are left out and said so. Beside the rows, the animation tools: a mannequin on a 2D blend space, A-pose copies with rest matching off and on, and two tentacles reaching for its head, FABRIK against CCD.",
-  "intro": "One clip each from UAL2, Mixamo and Mesh2Motion, played on the Vitruvian body and the Synty mannequin side by side, through `khy::retargetBySlots` (both rigs mapped to the humanoid slots by name, then by shape). Made so a screen recording shows the auto-mapper working on real clips.",
+  "summary": "One clip each from UAL2, Mixamo and Mesh2Motion played on the Vitruvian body and a second mannequin, side by side, through retargetBySlots (the bones mapped by name, then by shape). Whatever packs are missing are left out and said so. Beside the rows, the animation tools: a mannequin on a 2D blend space, A-pose copies with rest matching off and on, and two tentacles reaching for its head, FABRIK against CCD.",
+  "intro": "One clip each from UAL2, Mixamo and Mesh2Motion, played on the Vitruvian body and a second mannequin side by side, through `khy::retargetBySlots` (both rigs mapped to the humanoid slots by name, then by shape). Made so a screen recording shows the auto-mapper working on real clips.",
   "try": [],
   "controls": null,
   "packs": [],
@@ -1775,7 +1775,7 @@
   "folder": "sandbox",
   "kind": "plus",
   "title": "Khymera Sandbox",
-  "summary": "A toy box over your own asset packs: browse every model it finds, place and stack pieces on a grid, move/rotate/duplicate/delete, save and load layouts, ragdoll characters, turn props into breakable physics objects and throw balls at them. Needs packs in assets/synty/ or a folder you pick (never committed).",
+  "summary": "A toy box over your own asset packs: browse every model it finds, place and stack pieces on a grid, move/rotate/duplicate/delete, save and load layouts, ragdoll characters, turn props into breakable physics objects and throw balls at them. Needs art packs in a folder you pick (not included).",
   "intro": "The sandbox is a toy box over your own asset packs. It opens in **Play mode**: a row of big pictures along the bottom of the screen. Drag a person, a box or a sheep into the world, pick up the bat and bonk the person: they ragdoll with a wooden sound. Press **Look**, then the bat, and you see the node graph that makes the bat work. Change it and the bat changes while the game keeps running. Press **Build** (or F2) and the same world becomes a level editor: an asset browser with thumbnails, a move/rotate/scale gizmo, undo/redo, lights, breakable props, and save and load as a `khy.scene` that other games can load.",
   "try": [
    "People turn to face the camera as you drag them out, and every person looks different (the Person block picks a random character from the ones on disk).",
@@ -1910,7 +1910,7 @@
   "kind": "plus",
   "title": "Khymera Sea Demo",
   "summary": "Pirate ships on an open sea: pick a ship with its own handling, fire arcing broadsides, dent and sink ships, splinter a wooden fort (FEMFX), on split screen or online with a friend.",
-  "intro": "Pirate ships on an open sea. Pick a ship from Synty's POLYGON Pirate Pack, from a rowing boat up to a three-masted man-o'-war, each with its own speed, turning and guns. Set the sails, steer with the wind, hold the aim button to see where a broadside will fall, and fire. Cannonballs fly in a real arc, splash, punch dents and splinters into hulls, snap masts and sink ships; wrecks, masts and splinters float on the same waves you see. An island fort's wooden palisade splinters for real with FEMFX in builds that have it. Up to four people share one screen (split screen), and a friend can sail along online.",
+  "intro": "Pirate ships on an open sea. Pick a ship from an optional paid pirate pack, from a rowing boat up to a three-masted man-o'-war, each with its own speed, turning and guns. Set the sails, steer with the wind, hold the aim button to see where a broadside will fall, and fire. Cannonballs fly in a real arc, splash, punch dents and splinters into hulls, snap masts and sink ships; wrecks, masts and splinters float on the same waves you see. An island fort's wooden palisade splinters for real with FEMFX in builds that have it. Up to four people share one screen (split screen), and a friend can sail along online.",
   "try": [
    "**Battle**: enemy ships approach, turn broadside-on and fire back. Sunk enemies come back unless that row is off; a sunk player gets a new ship after a few seconds.",
    "**Target practice**: enemies lie at anchor closer in, waiting to be sunk.",
@@ -2281,7 +2281,7 @@
   "folder": "wfc_demo",
   "kind": "plus",
   "title": "Khymera World Builder (Wave Function Collapse)",
-  "summary": "Wave Function Collapse builds a dungeon from Synty's POLYGON Dungeon pieces and a town block from POLYGON City pieces, on a worker thread so the game never waits. Watch the grid collapse piece by piece, walk through what it made, and ask for a new seed.",
+  "summary": "Wave Function Collapse builds a dungeon from modular dungeon pieces and a town block from modular city pieces, on a worker thread so the game never waits. Watch the grid collapse piece by piece, walk through what it made, and ask for a new seed.",
   "intro": "",
   "try": [],
   "controls": {
@@ -2328,7 +2328,7 @@
   "kind": "plus",
   "title": "Party",
   "summary": "A party game show for friends: up to four on one screen, CPU beans and friends online. Dress your jelly bean, then race, jump, guess and shove through rounds of minigames (Obstacle Dash, Flaming Jump Rope, Glass Bridge, Mash Tug of War, Red Light Green Light, Falling Tiles, Sumo Ring, Hot Potato) for points and a place on the podium. Voice chat included.",
-  "intro": "A friendslop party game: a show of short minigames for friends on one couch and online, in the spirit of Fall Guys, Mario Party and Squid Game. Everyone is a wobbly jelly bean you dress up in the start menu (or, with the Synty City pack, one of eleven everyday people). Each round is a random (or voted-for) minigame with its own level, mood and rules; places give points (10, 8, 6, 5, 4, 3, 2, 1), and after the last round the top three climb the podium. There are eight minigames: an obstacle course, a flaming jump rope, a glass bridge you really fall through, a button-mash tug of war, red light green light, falling hex floors, sumo and hot potato. Up to four people play on one screen in split screen, with CPU beans filling the show; one machine hosts and others join over the network, with voice chat anyone can turn off or mute. One game mode plays a single minigame on its own, to practise or to try it out.",
+  "intro": "A friendslop party game: a show of short minigames for friends on one couch and online, in the spirit of Fall Guys, Mario Party and Squid Game. Everyone is a wobbly jelly bean you dress up in the start menu (or, with an optional paid city characters pack, one of eleven everyday people). Each round is a random (or voted-for) minigame with its own level, mood and rules; places give points (10, 8, 6, 5, 4, 3, 2, 1), and after the last round the top three climb the podium. There are eight minigames: an obstacle course, a flaming jump rope, a glass bridge you really fall through, a button-mash tug of war, red light green light, falling hex floors, sumo and hot potato. Up to four people play on one screen in split screen, with CPU beans filling the show; one machine hosts and others join over the network, with voice chat anyone can turn off or mute. One game mode plays a single minigame on its own, to practise or to try it out.",
   "try": [
    "**The round card** (5 s): the title, one line on what to do, the controls. Everyone stands at their start.",
    "**The countdown** (3 s), then **GO**.",
@@ -2414,7 +2414,7 @@
   "kind": "plus",
   "title": "Pet Companion",
   "summary": "You and your dog in a garden. Pick the breed, feed it, water it, clean up after it and keep it happy; throw its toys, pet it, tell it to come, sit, stay or fetch, and run the agility course together, with a mouse, a controller or a finger.",
-  "intro": "You and your dog in a fenced garden. Pick the pet (any POLYGON Dogs breed in three coats, or Quaternius' pug), look after it, play with its toys and run the agility course next to the garden together, with a mouse and keyboard, a controller or a finger. Feed it and keep its water bowl full, clean up after it, pat it and play with it, and it is happy; neglect it and it gets ill, and in the end it dies (adopt a new pet from the pause menu). Leave it alone and it lives its own life: it sniffs about, eats, drinks, naps in its bed and goes to a quiet corner for its business. Walk off and it trots along; look at a toy and it goes to have a look; walk up to it and it waits for a pat; throw a toy and it fetches without being told, round the fence through the gate if it has to.",
+  "intro": "You and your dog in a fenced garden. Pick the pet (any breed from an optional paid dogs pack in three coats, or Quaternius' pug), look after it, play with its toys and run the agility course next to the garden together, with a mouse and keyboard, a controller or a finger. Feed it and keep its water bowl full, clean up after it, pat it and play with it, and it is happy; neglect it and it gets ill, and in the end it dies (adopt a new pet from the pause menu). Leave it alone and it lives its own life: it sniffs about, eats, drinks, naps in its bed and goes to a quiet corner for its business. Walk off and it trots along; look at a toy and it goes to have a look; walk up to it and it waits for a pat; throw a toy and it fetches without being told, round the fence through the gate if it has to.",
   "try": [
    "**Order**: the dog's current order, or none.",
    "**Doing**: what it is doing in words (\"chasing it\", \"eating\", \"begging: its bowl is empty\"), from `PetModule::doing()`.",
@@ -2849,7 +2849,7 @@
   "summary": "Singles and doubles with a soft rubber ball simulated by FEMFX: it squashes on the racket, skids and kicks off the court. Play the CPU, friends on one screen, or online. Topspin, flat, slice and lob, a helping hand for beginners, real tennis scoring with tiebreaks.",
   "intro": "Singles and doubles on a hard court, in a sport center of ten courts. You play the CPU, or up to four people play on one screen, split in two or four, or online with people on other PCs (and their friends on the same screen as them). The ball is a FEMFX soft body, and so are the racket's strings: the ball flattens on them and on the court and wobbles back, and the strings give a pocket and ring. Every swing is made on the spot, with no animation clips: you hold a shot button to take the racket back (the longer, the harder, if your legs have it) and let go to swing; when you let go decides whether you meet the ball dead on, early or late. Fourteen strokes, from topspin drives and slices to volleys, smashes and three serves, each with its own path, speed and timing window, picked from where the ball is. Running flat out and hitting hard tire you: tired players run slower, hit softer and time worse. The score is real tennis: deuce and advantage, tiebreaks, lets, double faults, changing ends.",
   "try": [
-   "**The menu.** Controllers press A to join, up to four players, each with a name, a colour for their top, a skin tone, and trousers and shoes colours (docs/OUTFITS.md), and with the POLYGON City Characters pack a Body (one of eleven City people); online, everyone sees the clothes each player picked. Player 1 picks one match or the sport center (with its crowd and whether CPU players take the free courts), the CPU players (0 to 3, Easy to Expert), the match length (a short set to 4 games, a set to 6, best of three short sets, or quick: to 2), the teams (across the net, or all the people at this screen on one side against the CPU) and the helping hand, and the swing timing. Two players make singles; three or four make doubles (filled up with CPU players).",
+   "**The menu.** Controllers press A to join, up to four players, each with a name, a colour for their top, a skin tone, and trousers and shoes colours (docs/OUTFITS.md), and with an optional paid city characters pack a Body (one of eleven City people); online, everyone sees the clothes each player picked. Player 1 picks one match or the sport center (with its crowd and whether CPU players take the free courts), the CPU players (0 to 3, Easy to Expert), the match length (a short set to 4 games, a set to 6, best of three short sets, or quick: to 2), the teams (across the net, or all the people at this screen on one side against the CPU) and the helping hand, and the swing timing. Two players make singles; three or four make doubles (filled up with CPU players).",
    "**The sport center** (the menu's Play row). Everyone at this screen walks the promenade between the courts (split screen for two or more, the camera behind each). A court's gate is at its end by the promenade: stand there and press Topspin to play on it. A second person at the gate is your opponent (a few seconds' countdown lets a third and fourth join for doubles); Lob plays the CPU now, Slice leaves. CPU players take any court nobody wants and hand it over at the end of a point when someone waits (the two middle courts stay free while anyone here plays). The crowd (the Crowd row) strolls, picks a court with a match on, sits on a bench or stands beside it, and cheers or groans at every point. After a match its players walk off at the gate, and every match won goes on the board top right, \"Matches won here\".",
    "**Scoring.** Real tennis (Rules.cpp): 15, 30, 40, game; deuce and advantage (or no-ad); a tiebreak to 7, two clear, at 6 games all (or 4 all, or 2 all); the serve changes every game and every two points of a tiebreak; ends change after every odd game and every 6 tiebreak points; in doubles the partners take turns serving.",
    "**The umpire.** A serve must land in the box diagonally across; out is a fault, two are a double fault; one that clips the net and lands in is a let. The return waits for the serve's bounce. In a rally the ball may be taken out of the air or after one bounce, never after two, and nobody hits it twice. Out, the fence or the roof before it bounces: the hitter loses the point. A ball that stops dead counts as bounced twice where it lies.",

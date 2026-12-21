@@ -1,6 +1,6 @@
 # Crowds
 
-Thousands of POLYGON City people living in a small town, and a plane of up
+Thousands of people (an optional paid city characters pack) living in a small town, and a plane of up
 to two million that the GPU moves itself, with or without collision. Built
 on `khy::BigCrowdModule` (docs/BIG_CROWDS.md).
 

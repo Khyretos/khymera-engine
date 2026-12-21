@@ -1,6 +1,6 @@
 # Sea demo
 
-Pirate ships on an open sea. Pick a ship from Synty's POLYGON Pirate Pack,
+Pirate ships on an open sea. Pick a ship from an optional paid pirate pack,
 from a rowing boat up to a three-masted man-o'-war, each with its own
 speed, turning and guns. Set the sails, steer with the wind, hold the aim
 button to see where a broadside will fall, and fire. Cannonballs fly in a

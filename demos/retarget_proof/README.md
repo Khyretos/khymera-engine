@@ -1,6 +1,6 @@
 # Khymera Retarget Proof
 
-One clip each from UAL2, Mixamo and Mesh2Motion, played on the Vitruvian body and the Synty mannequin side by side, through
+One clip each from UAL2, Mixamo and Mesh2Motion, played on the Vitruvian body and a second mannequin side by side, through
 `khy::retargetBySlots` (both rigs mapped to the humanoid slots by name, then by shape). Made so a screen recording shows the
 auto-mapper working on real clips (task 46d-0).
 
