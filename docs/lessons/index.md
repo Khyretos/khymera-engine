@@ -463,7 +463,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (232)
+### editor (233)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -610,6 +610,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Proof pictures fill the frame - fit the box's corners, not its sphere](editor/proof-pictures-fill-the-frame.md) | fix | 158 | The PC's editor proof pictures showed a small level in the middle (generated.png), a dark scene view (events.png), unreadable piled-up LOD labels from above, and the tooltip audit missed controls in docked panels behind a tab. |
 | [Every right-click menu has room around its rows, so no letter touches the edge](editor/right-click-menus-have-room.md) | fix | rule | Kees, 4 Dec: the right-click menu on an asset was cut off; it needs more margin so every letter shows. |
 | [A list row's click area stops before its eye and lock](editor/row-click-area-stops-before-its-toggles.md) | fix | G774 | In the Clip Viewer's bone list, the first click on a bone's eye straight after pressing Pause did nothing; the second took. |
+| [Rows that nothing asks for never show in the Inspector](editor/rows-nothing-asks-for-never-show.md) | fix | G876 | G876 step 3 on 5367be345 (shadow desktop): the shared player's 16 "Low spaces" tuning rows were never in the editor. PlayerModule::tuningProps() made them, the README said they were there, but no code called it: the Player module's Inspector showed only Name, Panel shown, Starts and Needs. |
 | [Rows under a tree node need their own guide line](editor/rows-under-a-tree-node-need-their-own-guide-line.md) | fix | G899 | Kees, Clip Viewer: a tree view of tabbed rows with no connecting lines. The theme's lines (DrawLinesToNodes) reach only child tree nodes, so clips, materials, texture and file rows under an open node stood alone. |
 | [Editor run commands that toggle a saved pref give different pictures per machine](editor/run-toggles-need-absolute-switches.md) | fix | 158 | KHY_EDITOR_RUN=scene.blueprint toggled the saved blueprint pref, so on a machine where it was already on the 158-9 pictures showed the normal view |
 | [Save As keeps its buttons still; ground kind, prefab delete, search show all](editor/save-as-stays-put-ground-kind-prefab-delete-search-all.md) | fix | G899 | Save Scene As grew a path line while typing and pushed Save under the click; a road tile had no walkable kind; an empty-looking prefab could not be removed; search showed 5 of 15 scene hits with no way to the rest. |

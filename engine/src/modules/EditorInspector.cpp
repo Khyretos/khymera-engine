@@ -1004,6 +1004,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         }
         out.push_back(readOnly("Module", "Needs", "The modules it uses, started before it.", PropKind::Text,
                                [needs] { return PropValue(needs.empty() ? std::string("nothing") : needs); }, "Set in its code (dependencies())."));
+        m->editorProps(out); // the module's own rows (G876: the player's tuning, "Low spaces" among them)
         // What it holds, for the systems people pick most (G551): Input's actions and what presses them, physics' bodies.
         if (auto* input = dynamic_cast<InputModule*>(m); input && input->players() > 0) {
             const InputMap& map = input->map(0);

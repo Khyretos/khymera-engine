@@ -346,6 +346,11 @@ bool PlayerModule::tune(const std::string& json, std::string* skipped) {
     return true;
 }
 
+void PlayerModule::editorProps(std::vector<khy::editor::Prop>& out) {
+    std::vector<khy::editor::Prop> rows = tuningProps();
+    out.insert(out.end(), std::make_move_iterator(rows.begin()), std::make_move_iterator(rows.end()));
+}
+
 std::vector<khy::editor::Prop> PlayerModule::tuningProps() {
     std::vector<khy::editor::Prop> props;
     for (const khy::SettingRef& r : tuningRefs()) {

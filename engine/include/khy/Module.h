@@ -15,6 +15,10 @@
 namespace khy {
 
 class Application;
+namespace editor {
+// One row of the editor's Inspector (khy/EditorProps.h); a module adds its own with Module::editorProps.
+struct Prop;
+}
 
 // Per-frame CPU-side timing handed to Module::update(). Use this for
 // anything that's fine drifting with frame rate: camera easing, UI
@@ -246,6 +250,10 @@ public:
     // The load screen's tips this module brings (khy/LoadingTips.h): true when it filled `out`. Asked before any
     // init(), so it reads what it needs itself (ScriptModule: the game's game.json "loading").
     virtual bool loadingTips(LoadingTips& /*out*/) const { return false; }
+    // The editor's Inspector rows for this module when it is picked in the Modules list, after its Name, Starts and
+    // Needs (G876: the shared player's tuning in sections Player, Walk, First person and Low spaces). Each row's set
+    // is how a change reaches the module; the Inspector gives it undo. Default: none.
+    virtual void editorProps(std::vector<editor::Prop>& /*out*/) {}
 
     // Every frame, right after that frame's events and before anything
     // else, paused or not (input: InputModule polls devices and evaluates

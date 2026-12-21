@@ -61,6 +61,8 @@ public:
     void renderShadow(const khy::ShadowRenderContext& ctx) override;
     void onInput(const khy::InputEvent& event) override;
     void playStarted() override;
+    // The Inspector's rows when the Player module is picked: tuningProps() (G876 step 3).
+    void editorProps(std::vector<khy::editor::Prop>& out) override;
 
     glm::vec3 spawn{0.0f, 0.1f, 6.0f};
 
@@ -236,7 +238,8 @@ public:
     // one JSON object of them, read at start() after the game's C++ hooks above, so the file wins, and again whenever
     // the file changes; Lua player.tune{...} sets them while it runs (and wins over the file).
     std::vector<khy::SettingRef> tuningRefs();
-    // The same tunables as the editor's rows (sections Player, Walk, First person), each change kept like a player.tune.
+    // The same tunables as the editor's rows (sections Player, Walk, First person, Low spaces), each change kept like a
+    // player.tune; the Inspector shows them through editorProps().
     std::vector<khy::editor::Prop> tuningProps();
     // <game or open project>/data/player_tuning.json ("" without a ScriptModule).
     std::filesystem::path tuningFile() const;

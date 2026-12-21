@@ -5,8 +5,10 @@
 
 #include "khy/AnimRig.h"
 #include "khy/Animator.h"
+#include "khy/EditorProps.h"
 #include "khy/LowGap.h"
 #include "khy/ModelAsset.h"
+#include "khy/Module.h"
 #include "khy/RigidWorld.h"
 #include "khy/SettingRefs.h"
 
@@ -347,4 +349,44 @@ TEST(LowGap, LyingFlatHasItsOwnSpeedAndTuningKeys) {
     EXPECT_EQ(khy::choosePosture(0.75f, s), khy::LowGapPosture::Crawl) << "proneRoom lowered to 0.7: 0.75 m is a crawl";
     EXPECT_EQ(khy::choosePosture(0.65f, s), khy::LowGapPosture::Prone);
     EXPECT_FALSE(khy::lowGapPasses(0.52f, s)) << "a 0.5 m flat capsule needs 0.55 m";
+}
+
+// G876 step 3 (shadow desktop on 5367be345): the player's "Low spaces" rows never showed, because nothing asked the
+// player for them. A module now gives the Inspector its own rows (Module::editorProps), reached through the base class
+// as the editor holds it; the player's are its tuning keys. A module with rows made the player's way: every lowGap
+// number one row in "Low spaces", and a row's set changes the module's own value.
+TEST(LowGap, AModulesOwnRowsReachTheInspectorThroughTheModule) {
+    struct Tuned : khy::Module {
+        khy::LowGapSettings lowGap;
+        const char* name() const override { return "Tuned"; }
+        void editorProps(std::vector<khy::editor::Prop>& out) override {
+            for (const khy::SettingRef& r : khy::lowGapSettingRefs(lowGap, "lowGap.")) {
+                khy::editor::Prop p;
+                p.section = "Low spaces";
+                p.name = r.key.substr(r.key.find('.') + 1);
+                p.kind = khy::editor::PropKind::Float;
+                float* number = r.number;
+                p.get = [number] { return khy::editor::PropValue(*number); };
+                p.set = [number](const khy::editor::PropValue& v) { *number = std::get<float>(v); };
+                out.push_back(std::move(p));
+            }
+        }
+    };
+    Tuned tuned;
+    khy::Module& asHeld = tuned;
+    std::vector<khy::editor::Prop> rows;
+    asHeld.editorProps(rows);
+    EXPECT_EQ(rows.size(), 16u) << "every lowGap number, prone ones included";
+    auto crouch = std::find_if(rows.begin(), rows.end(), [](const khy::editor::Prop& p) { return p.name == "crouchRoom"; });
+    ASSERT_NE(crouch, rows.end());
+    EXPECT_EQ(crouch->section, "Low spaces");
+    crouch->set(khy::editor::PropValue(1.05f));
+    EXPECT_FLOAT_EQ(tuned.lowGap.crouchRoom, 1.05f);
+    EXPECT_FLOAT_EQ(std::get<float>(crouch->get()), 1.05f);
+    struct Plain : khy::Module {
+        const char* name() const override { return "Plain"; }
+    } plain;
+    std::vector<khy::editor::Prop> none;
+    static_cast<khy::Module&>(plain).editorProps(none);
+    EXPECT_TRUE(none.empty()) << "a module without rows adds none";
 }

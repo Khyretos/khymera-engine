@@ -142,7 +142,9 @@ the shared player: one copy in the khy_player library that every game and demo w
 links (Kreative Destruction and Chaos Buddies too), so a fix to how the player moves reaches them
 all. A game tunes it from its main.cpp (`tuneLocomotion`, `tuneFirstPerson`, `ownAnimations`), or, with no C++ rebuild
 (G876), from `data/player_tuning.json` (one JSON object read at the start, over the main.cpp values, and again when it is
-saved), editor rows (`PlayerModule::tuningProps`) and Lua
+saved; keys are flat and dotted, a nested `{"lowGap": {...}}` is skipped), editor rows (pick Player in the Modules
+list: its Inspector shows sections Player, Walk, First person and Low spaces, `PlayerModule::tuningProps` through
+`Module::editorProps`) and Lua
 `player.tune{...}` while it runs: `{"autoPosture": false, "locomotion.runSpeed": 5, "firstPerson.forward": 0.1}`.
 `player.tuning()` gives every key and its value now (PlayerModule::tuningRefs). It declares its dependencies
 (`RigidBodyModule` and `InputModule` required, `ScriptModule` optional)

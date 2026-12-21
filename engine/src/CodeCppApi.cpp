@@ -4069,6 +4069,7 @@ constexpr ApiEntry kEntries[] = {
     { "editorPanelListed", "bool editorPanelListed(const GameManifest& manifest, const std::string& name)", "Whether `manifest` lists `name` in \"editorPanels\".", "khy/EditorPanels.h" },
     { "editorPanels", "std::vector<EditorPanel*> editorPanels()", "Every registered panel, in the order they came.", "khy/EditorPanels.h" },
     { "editorPanelsSettings", "void editorPanelsSettings(const std::string& folder)", "the game's page: which opt-in panels it shows", "khy/modules/EditorModule.h" },
+    { "editorProps", "virtual void editorProps(std::vector<editor::Prop>& /*out*/) {}", "The editor's Inspector rows for this module when it is picked in the Modules list, after its Name, Starts and Needs (G876: the shared player's tuning in sect...", "khy/Module.h" },
     { "EditorShape", "struct khy::EditorShape", "A shape the editor added to a map, and its static body (0 when deleted).", "khy/ScriptTwoD.h" },
     { "editorWindowSize", "WindowPin editorWindowSize(int screenWidth, int screenHeight)", "The size the editor opens at (KHY_EDITOR=1) when nothing pins it, whatever the game's own size (Kees 2026-11-27, G124): 1920 x 1080, less on a screen that of...", "khy/Window.h" },
     { "edits", "const ZoneEdits& edits() const { return m_edits; }", "the editor's zones and changes, as zones.json keeps them", "khy/ScriptZones.h" },
