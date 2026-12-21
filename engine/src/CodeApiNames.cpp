@@ -14,6 +14,7 @@ const std::vector<std::string>& luaApiNames() {
         "breakable.position",
         "breakable.release",
         "breakable.structure",
+        "build_apk.py",
         "button.add",
         "camera.hold",
         "camera.path",
