@@ -24,6 +24,7 @@ order: every UAL clip plays on it, and PlayerBody::setBodyModel checks it). Afte
 its bone order compared with the input's; "UBC_DRESS OK" or "UBC_DRESS FAIL <why>" ends the run.
 """
 import bpy, os, sys
+from mathutils import Matrix
 
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
@@ -111,11 +112,44 @@ def reskin(body, png):
                 print("UBC_DRESS skin %s -> %s" % (m.name, os.path.basename(png)))
 
 
+def bone_world(armature, name):
+    """Where bone `name` (any case) starts in the rest pose, in world space; None when the armature has no such bone."""
+    b = armature.data.bones.get(name) or next((x for x in armature.data.bones if x.name.lower() == name.lower()), None)
+    return armature.matrix_world @ b.head_local if b else None
+
+
+def piece_shift(piece_arm, arm, mesh):
+    """G642 round 2 (BUILD P15, 23ff9c932): the pack's hair is modelled on the man's head (head bone 1.60 m up), so on
+    the woman (1.55 m) it floated 5 cm over her forehead. A piece moves by the difference between its own file's bone
+    and the body's, for the bone that moves it most (the head). Zero when it was made on this body (Eyebrows_Female).
+    Off: KHY_OPTION_UBC_PIECE_TO_BONE=off."""
+    if os.environ.get("KHY_OPTION_UBC_PIECE_TO_BONE", "").lower() in ("off", "0") or not piece_arm:
+        return None
+    sums = {}
+    for v in mesh.data.vertices:
+        for g in v.groups:
+            sums[g.group] = sums.get(g.group, 0.0) + g.weight
+    if not sums:
+        return None
+    bone = mesh.vertex_groups[max(sums, key=sums.get)].name
+    there, here = bone_world(piece_arm, bone), bone_world(arm, bone)
+    return (here - there, bone) if there is not None and here is not None else None
+
+
 def join_rigged(path, arm):
     """A piece rigged to the head bone (hair, eyebrows): its mesh onto the body's armature, its own armature gone."""
     objs = load(path)
+    piece_arm = next((o for o in objs if o.type == "ARMATURE"), None)
     for o in objs:
         if o.type == "MESH":
+            shift = piece_shift(piece_arm, arm, o)
+            if shift:
+                # Into the mesh itself, so the exported bind pose and the vertices agree (an object offset would not
+                # survive as a skin offset).
+                local = o.matrix_world.inverted().to_3x3() @ shift[0]
+                o.data.transform(Matrix.Translation(local))
+                print("UBC_DRESS moved %s by %.3f %.3f %.3f m to the body's %s bone" % (o.name, shift[0].x, shift[0].y,
+                                                                                    shift[0].z, shift[1]))
             mat = o.matrix_world.copy()
             o.parent = arm
             o.matrix_world = mat
@@ -198,8 +232,14 @@ def find_pictures():
 
 find_pictures()
 os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
+# G642 round 2 (the T-shirt sank into the body, BUILD P15 23ff9c932): the default scale option wrote the armature node
+# at x100 with every bone and vertex under it at 1/100 (engine: mesh 0.008 m wide, pelvis 0.009 m up), so
+# khy::fitBodyProxies, which fits in mesh space, found no capsule over 12 mm and the cloth met no body. FBX_SCALE_UNITS
+# writes the file as the pack's own: armature x1, pelvis 0.932 m, the same capsules. Old: KHY_OPTION_UBC_EXPORT_SCALE=old.
+old_scale = os.environ.get("KHY_OPTION_UBC_EXPORT_SCALE", "").lower() == "old"
 bpy.ops.export_scene.fbx(filepath=OUT, use_selection=False, object_types={"ARMATURE", "MESH"}, add_leaf_bones=False,
                          bake_anim=False, path_mode="COPY", embed_textures=False, apply_unit_scale=True,
+                         apply_scale_options="FBX_SCALE_NONE" if old_scale else "FBX_SCALE_UNITS",
                          use_armature_deform_only=False, primary_bone_axis="Y", secondary_bone_axis="X")
 print("UBC_DRESS wrote %s" % OUT)
 

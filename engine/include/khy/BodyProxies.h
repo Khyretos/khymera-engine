@@ -34,6 +34,7 @@ struct BodyProxy {
     int bone = -1;
     glm::vec3 a{0.0f}, b{0.0f};
     float radius = 0.0f;
+    bool bulge = false; // one of the bone's bulge capsules (BodyProxyOptions::bulgeMargin), not its own capsule
 };
 
 // How to fit the capsules: which share of the skin they cover.
@@ -59,6 +60,15 @@ struct BodyProxyOptions {
     // Shrinks every capsule by this much (m): a body proxy a little inside
     // the skin lets a tight garment touch the skin without being pushed off.
     float inset = 0.0f;
+    // Skin further than this (m) out of a bone's capsule is a bulge (breasts, the seat): it gets capsules of its own
+    // (fitBodyProxies). 0 = none, as before G642 round 2; so does KHY_OPTION_BODY_PROXY_BULGES=off.
+    float bulgeMargin = 0.004f;
+    // A bulge's clump: the outside skin within this (m) of the point standing out most.
+    float bulgeSize = 0.08f;
+    // At most this many bulge capsules per bone.
+    int maxBulges = 4;
+    // Which share of a bulge's skin its capsule covers (a bulge's tip is what shows through, so more than `coverage`).
+    float bulgeCoverage = 0.95f;
 };
 
 // Capsules for every bone of `model`'s skinned meshes that moves enough of

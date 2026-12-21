@@ -5,6 +5,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <string>
 
 namespace khy {
 
@@ -44,11 +46,77 @@ glm::quat fromYTo(const glm::vec3& dir) {
     return glm::angleAxis(std::acos(std::clamp(c, -1.0f, 1.0f)), glm::normalize(glm::cross(y, dir)));
 }
 
+// G642 round 2 (BUILD P15, 23ff9c932: the T-shirt sank into the UBC woman's chest): a bone's one capsule covers the
+// share `coverage` of its skin, so a bulge (breasts on spine_03, the seat on the pelvis) stays outside it and cloth
+// goes through. The skin further than `bulgeMargin` out of the capsule is taken in clumps, the one standing out most
+// first: each clump (the outside skin within `bulgeSize` of its highest point) gets a capsule from the bone's own
+// capsule out to it, as thick as covers `bulgeCoverage` of the clump, and ending where that share of it is reached.
+void addBulges(const std::vector<glm::vec3>& pts, const BodyProxy& main, const BodyProxyOptions& options, std::vector<BodyProxy>& out) {
+    const glm::vec3 ab = main.b - main.a;
+    const float len2 = glm::dot(ab, ab);
+    auto onAxis = [&](const glm::vec3& q) {
+        const float t = len2 > 1e-12f ? std::clamp(glm::dot(q - main.a, ab) / len2, 0.0f, 1.0f) : 0.0f;
+        return main.a + t * ab;
+    };
+    std::vector<glm::vec3> outside;
+    std::vector<float> excess;
+    for (const glm::vec3& q : pts) {
+        const float e = glm::distance(q, onAxis(q)) - main.radius;
+        if (e > options.bulgeMargin) {
+            outside.push_back(q);
+            excess.push_back(e);
+        }
+    }
+    const int need = std::max(2, options.minVertices / 2);
+    std::vector<float> along, across;
+    for (int clump = 0; clump < options.maxBulges && int(outside.size()) >= need; ++clump) {
+        const size_t top = size_t(std::max_element(excess.begin(), excess.end()) - excess.begin());
+        const glm::vec3 peak = outside[top];
+        std::vector<glm::vec3> mine;
+        for (size_t i = outside.size(); i-- > 0;) {
+            if (glm::distance(outside[i], peak) > options.bulgeSize) continue;
+            mine.push_back(outside[i]);
+            outside[i] = outside.back();
+            outside.pop_back();
+            excess[i] = excess.back();
+            excess.pop_back();
+        }
+        if (int(mine.size()) < need) continue;
+        glm::vec3 middle(0.0f);
+        for (const glm::vec3& q : mine) middle += q;
+        middle /= float(mine.size());
+        const glm::vec3 root = onAxis(middle);
+        const float reach = glm::length(middle - root);
+        if (reach < 1e-4f) continue;
+        const glm::vec3 dir = (middle - root) / reach;
+        along.clear();
+        across.clear();
+        for (const glm::vec3& q : mine) {
+            const float t = glm::dot(q - root, dir);
+            along.push_back(t);
+            across.push_back(glm::length(q - root - t * dir));
+        }
+        const float share = std::clamp(options.bulgeCoverage, 0.0f, 1.0f);
+        const float r = std::min(percentile(across, share) - options.inset, main.radius);
+        const float end = percentile(along, share) - r;
+        if (r < std::max(0.001f, options.minRadius) || end <= 0.0f) continue;
+        BodyProxy p;
+        p.bone = main.bone;
+        p.radius = r;
+        p.bulge = true;
+        p.a = root;
+        p.b = root + dir * end;
+        out.push_back(p);
+    }
+}
+
 } // namespace
 
 std::vector<BodyProxy> fitBodyProxies(const ModelData& model, const BodyProxyOptions& options) {
     std::vector<BodyProxy> out;
     if (model.bones.empty()) return out;
+    const char* off = std::getenv("KHY_OPTION_BODY_PROXY_BULGES");
+    const bool bulges = options.bulgeMargin > 0.0f && !(off && (std::string(off) == "off" || std::string(off) == "0"));
     // Every skinned vertex, to the bone that moves most of it.
     std::vector<std::vector<glm::vec3>> byBone(model.bones.size());
     for (const ModelMesh& mesh : model.meshes) {
@@ -98,6 +166,7 @@ std::vector<BodyProxy> fitBodyProxies(const ModelData& model, const BodyProxyOpt
             p.b = centre + axis * (hi - r);
         }
         out.push_back(p);
+        if (bulges) addBulges(pts, p, options, out);
     }
     return out;
 }

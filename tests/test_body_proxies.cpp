@@ -2,6 +2,7 @@
 #include "khy/Cloth.h"
 #include "khy/Human.h"
 #include "khy/HumanPack.h"
+#include "khy/ModelAsset.h"
 #include "khy/RigidWorld.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -10,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 
 // Body proxies (khy/BodyProxies.h) on MakeHuman's CC0 body: a capsule per
@@ -86,7 +88,8 @@ TEST(BodyProxies, FitTheBodyBoneByBone) {
         EXPECT_GE(p.radius, 0.012f);
         EXPECT_LT(p.radius, 0.25f) << bake.model.bones[size_t(p.bone)].name;
         if (bake.model.bones[size_t(p.bone)].name.find("upperarm") != std::string::npos) upperArm = true;
-        // About on the skin: most of the bone's skin inside, not all of it.
+        // About on the skin: most of the bone's skin inside, not all of it (a bulge's capsule covers only its clump).
+        if (p.bulge) continue;
         const float share = inside(bake.model, p, skin);
         EXPECT_GT(share, 0.6f) << bake.model.bones[size_t(p.bone)].name;
     }
@@ -159,4 +162,64 @@ TEST(BodyProxies, HoldClothUpOnTheShoulders) {
     EXPECT_LT(deepest, 0.01f) << "cloth went into the body";
     colliders.remove(w);
     EXPECT_EQ(colliders.size(), 0u);
+}
+
+// G642 round 2 (BUILD P15, 23ff9c932: the T-shirt went into the UBC woman's chest): the skin standing out of a bone's
+// capsule (her breasts, on spine_03) gets capsules of its own, so cloth meets it. Off: KHY_OPTION_BODY_PROXY_BULGES=off.
+TEST(BodyProxies, BulgesGetTheirOwnCapsules) {
+    namespace fs = std::filesystem;
+    const fs::path file = fs::path(KHY_SOURCE_DIR) / "assets/bodies/ubc_female/Superhero_Female_FullBody.fbx";
+    if (!fs::exists(file)) GTEST_SKIP() << file;
+    const khy::ModelData m = khy::loadModel(file.string());
+    const std::vector<glm::mat4> skin = khy::computeSkinMatrices(m, restLocals(m));
+    const int chest = boneNamed(m, "spine_03");
+    ASSERT_GE(chest, 0);
+    // The share of the chest's skin within 5 mm of any of the chest's capsules.
+    auto covered = [&](const std::vector<khy::BodyProxy>& proxies, int* bulges) {
+        std::vector<std::pair<glm::vec3, glm::vec3>> ends;
+        std::vector<float> radii;
+        *bulges = 0;
+        for (const khy::BodyProxy& p : proxies) {
+            if (p.bone != chest) continue;
+            glm::vec3 a, b;
+            khy::placeBodyProxy(p, glm::mat4(1.0f), skin, a, b);
+            ends.emplace_back(a, b);
+            radii.push_back(p.radius);
+            if (p.bulge) ++*bulges;
+        }
+        size_t in = 0, all = 0;
+        for (const khy::ModelMesh& mesh : m.meshes) {
+            if (!mesh.skinned) continue;
+            for (const khy::ModelVertex& v : mesh.vertices) {
+                int best = 0;
+                for (int k = 1; k < 4; ++k)
+                    if (v.weights[k] > v.weights[best]) best = k;
+                if (int(v.joints[best]) != chest || v.weights[best] < 0.5f) continue;
+                glm::mat4 s(0.0f);
+                for (int k = 0; k < 4; ++k)
+                    if (v.weights[k] > 0.0f && v.joints[k] < skin.size()) s += v.weights[k] * skin[v.joints[k]];
+                const glm::vec3 p(s * glm::vec4(v.position, 1.0f));
+                ++all;
+                for (size_t k = 0; k < ends.size(); ++k)
+                    if (segmentDistance(p, ends[k].first, ends[k].second) <= radii[k] + 0.005f) {
+                        ++in;
+                        break;
+                    }
+            }
+        }
+        return all ? float(in) / float(all) : 0.0f;
+    };
+    khy::BodyProxyOptions old;
+    old.bulgeMargin = 0.0f;
+    int bulgesBefore = 0, bulgesAfter = 0;
+    const float before = covered(khy::fitBodyProxies(m, old), &bulgesBefore);
+    const char* off = std::getenv("KHY_OPTION_BODY_PROXY_BULGES");
+    const float after = covered(khy::fitBodyProxies(m), &bulgesAfter);
+    std::printf("chest skin covered: %.0f%% with its one capsule, %.0f%% with %d bulge capsule(s)\n", double(100.0f * before),
+                double(100.0f * after), bulgesAfter);
+    EXPECT_EQ(bulgesBefore, 0);
+    if (off && std::string(off) == "off") GTEST_SKIP() << "KHY_OPTION_BODY_PROXY_BULGES=off";
+    EXPECT_GE(bulgesAfter, 2) << "one for each breast";
+    // On the UBC woman: 45% with the one capsule, 68% with the bulges (cloud, 23ff9c932); the rest is under the capsules.
+    EXPECT_GT(after, before + 0.15f);
 }
