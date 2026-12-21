@@ -463,7 +463,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (233)
+### editor (234)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -495,6 +495,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Move into Scene and its undo log the breakable by the name the Scene tree shows](editor/a-handover-is-logged-in-the-trees-names.md) | fix | G906 | After Move into Scene and undo, the log called the breakable 51 or 52 (the scene's copy that went), while the Scene tree showed it back as Breakable 47. |
 | [A hidden group shows no move handles](editor/a-hidden-group-shows-no-handles.md) | fix | G899 | BUILD's proof on 5f6dd2289: a group with its eye off (g2_hidden) still drew its move gizmo over nothing. |
 | [A joint is added in the editor by two clicks: the spot, then the part it ties to](editor/a-joint-is-added-by-two-clicks-in-the-scene.md) | fix | G326 | After the joint markers, joints could be seen and removed in the editor but only made by a script's breakable.joint, so a house's nails could not be placed where they are tuned. |
+| [A kept lightmap draws with the bake's own layout and skips paint and play-made copies](editor/a-kept-lightmap-reuses-the-bakes-layout-and-skips-play-made-copies.md) | fix | 87 | Round 2 drew CB's baked light but froze the game about 40 s (all 519 copies unwrapped again), drew black road paint (paint hid the ground and itself in the bake), waited 30 s for 28 legendary-crate ring marks the editor's match had made, and the phone build carried no lightmaps/ and no .khy/project.json. |
 | [A lightmap still draws the copies that are there when some are gone](editor/a-lightmap-draws-the-copies-that-are-there.md) | fix | 87 | One copy missing from a baked lightmap's record (37 of 639 in the CB arena) left the whole level on live light: the unwrap depends on every copy in order, so the game gave up. The log only said to bake again, and the editor baked copies that its script later moves, so they were never where the bake had them. |
 | [A light's script is one click away, like a model's (E8)](editor/a-lights-script-is-one-click-away.md) | fix | G291 | Kees (voice notes 3-4 Dec): any item should take or show its script. Models had Add Script / Open Script; a light's right-click menu had nothing, so a lamp a script placed gave no way to its code. |
 | [A click on a menu over the scene view is not a click in the scene](editor/a-menu-click-is-not-a-scene-click.md) | fix | G781 | While a path was being drawn, picking an item in a right-click menu over the scene view also added a point to that path where the menu item was (41 m -> 81 m -> 136 m). |
