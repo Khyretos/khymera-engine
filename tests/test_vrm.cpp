@@ -104,7 +104,8 @@ TEST(Vrm, AFaceTakeFindsTheSamplesOwnShapes) {
     EXPECT_NE(to("jawDrop").find("Fcl_MTH_A"), std::string::npos) << to("jawDrop");
     EXPECT_NE(to("eyesClosedL").find("Fcl_EYE_Close_L"), std::string::npos) << to("eyesClosedL");
     EXPECT_NE(to("eyesClosedR").find("Fcl_EYE_Close_R"), std::string::npos) << to("eyesClosedR");
-    EXPECT_NE(to("lipCornerPullerL").find("Fcl_MTH_Joy"), std::string::npos) << to("lipCornerPullerL");
+    // Fun is the closed smile; Joy opens the mouth wide (G893 round 3).
+    EXPECT_NE(to("lipCornerPullerL").find("Fcl_MTH_Fun"), std::string::npos) << to("lipCornerPullerL");
     EXPECT_GE(table.rows.size(), 20u);
 }
 
