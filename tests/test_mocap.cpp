@@ -629,3 +629,58 @@ TEST(MocapFeet, FeetLockOnTheWalkThenTheWalkComesOutInPlace) {
     const float speed = (footZ(i0) - footZ(i1)) / (static_cast<float>(i1 - i0) / Walker::kRate);
     EXPECT_NEAR(speed, Walker::kSpeed, 0.01f);
 }
+
+// ---- G995: the body capture tool's clips ------------------------------------------------------------------------
+
+// tools/body/capture_body.py writes the engine's own bone names, so a capture's clip goes onto any character by name.
+// tests/data/capture_body_selftest.bvh is three frames of its --selftest (frames 0, 22 and 68 of the made-up motion):
+// in frame 1 the left arm is raised 60 degrees and its fingers make a fist, in frame 2 it is out level, elbow bent,
+// fingers open; the right arm stays raised (to 40-70 degrees). The file lists its joints depth first: a frame's numbers
+// follow that order (the tool once wrote them in its own list order, and the right arm swung where it should rise).
+TEST(Bvh, ABodyCaptureGoesOntoAUbcBodyWithItsArmsAndFingers) {
+    namespace fs = std::filesystem;
+    const fs::path source(KHY_SOURCE_DIR);
+    const ModelData mocap = loadBvh((source / "tests/data/capture_body_selftest.bvh").string());
+    ASSERT_EQ(mocap.bones.size(), 52u);
+    ASSERT_EQ(mocap.animations.size(), 1u);
+    ASSERT_EQ(mocap.animations[0].frames.size(), 3u);
+    for (const auto& b : mocap.bones) EXPECT_TRUE(isHumanBoneName(canonicalBoneName(b.name))) << b.name << " is not one of the engine's bones";
+
+    const fs::path bodyFile = source / "assets/bodies/ubc_female/Superhero_Female_FullBody.fbx";
+    ASSERT_TRUE(fs::exists(bodyFile)) << bodyFile;
+    const ModelData body = loadModel(bodyFile.string());
+    const BoneMatch match = matchBones(mocap, body);
+    // Every bone the body has that the capture has too is driven by it.
+    int bodyHuman = 0;
+    for (size_t i = 0; i < body.bones.size(); ++i) {
+        const std::string name = canonicalBoneName(body.bones[i].name);
+        if (!isHumanBoneName(name) || mocap.findBone(name) < 0) continue;
+        ++bodyHuman;
+        EXPECT_GE(match.sourceOf[i], 0) << body.bones[i].name << " found no bone in the capture";
+    }
+    EXPECT_GE(bodyHuman, 40) << "the UBC body should share the arms, legs, spine and fingers";
+    const std::vector<ModelAnimation> clips = retargetAnimations(mocap, body, match);
+    ASSERT_EQ(clips.size(), 1u);
+    ASSERT_EQ(clips[0].frames.size(), 3u);
+
+    // Where a bone of the body is in a frame of the clip (model space).
+    auto at = [&](size_t frame, const char* key) {
+        const int bone = boneOfKey(body, key);
+        EXPECT_GE(bone, 0) << key;
+        std::vector<glm::mat4> world(body.bones.size());
+        for (size_t i = 0; i < body.bones.size(); ++i) {
+            const int p = body.bones[i].parent;
+            world[i] = (p >= 0 ? world[size_t(p)] : glm::mat4(1.0f)) * clips[0].frames[frame][i];
+        }
+        return bone >= 0 ? glm::vec3(world[size_t(bone)][3]) : glm::vec3(0.0f);
+    };
+    // Heights measured against the body's own size: the clip is centimetres, the body may be in other units.
+    const float arm = glm::length(at(0, "hand_l") - at(0, "upperarm_l"));
+    ASSERT_GT(arm, 0.0f);
+    EXPECT_GT((at(1, "hand_l").y - at(1, "upperarm_l").y) / arm, 0.5f) << "frame 1: the left hand is raised";
+    EXPECT_LT(std::fabs(at(2, "hand_l").y - at(2, "upperarm_l").y) / arm, 0.25f) << "frame 2: the left arm is out level";
+    for (size_t f = 0; f < 3; ++f) EXPECT_GT((at(f, "hand_r").y - at(f, "upperarm_r").y) / arm, 0.4f) << "frame " << f << ": the right arm is raised";
+    // The fist: the left index finger's last bone comes in towards the wrist.
+    const float fist = glm::length(at(1, "index_03_l") - at(1, "hand_l")), open = glm::length(at(2, "index_03_l") - at(2, "hand_l"));
+    EXPECT_LT(fist, open * 0.85f) << "frame 1 makes a fist, frame 2 opens the hand";
+}

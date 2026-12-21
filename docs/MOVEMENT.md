@@ -566,6 +566,41 @@ under 1 mm after (tests/test_mocap.cpp, `MocapFeet`).
 
 Not done: finger solving for hand-less markers.
 
+### Recording yourself: `tools/body/capture_body.py`, `tools/capture/record.py` (G995)
+
+A mini motion capture at the desk, offline on a PC: stand in front of a webcam, show or explain a pose, and get a BVH
+clip with the body, hands and fingers. **MediaPipe Pose Landmarker** (33 points round the hips) and **Hand Landmarker**
+(21 points a hand), Apache 2.0, CPU, give each frame's points; the tool turns them into turns of the engine's own bone
+names (pelvis, spine_01..03, neck_01, head, clavicle/upperarm/lowerarm/hand, thigh/calf/foot/ball, the fingers
+_01.._03, each _l and _r), so `matchBones` pairs every bone by name and the clip goes onto any character.
+
+```sh
+pip install mediapipe opencv-python numpy
+python3 tools/body/capture_body.py --fetch                           # the two models, once (~/.cache/khymera/)
+python3 tools/capture/record.py body --seconds 8 --name wave --game games/<game>   # webcam: games/<game>/mocap/wave.bvh
+python3 tools/capture/record.py hands --name count                   # fingers close to the camera, body at rest
+python3 tools/capture/record.py all --name hello --game games/<game> # face take (anim/) and body clip from one recording
+python3 tools/body/capture_body.py wave.mp4 -o wave.bvh --check-video wave-points.mp4   # any recorded video
+python3 tools/body/capture_body.py --selftest -o /tmp/test.bvh       # a made-up motion solved back (numpy only)
+```
+
+```lua
+local first = models.retarget(hero, models.load("mocap/wave.bvh"), { inPlace = true })
+```
+
+- A bone points along its two points; its turn about that line comes from a second line: the forearm's bend for the
+  upper arm and thigh, the palm for the forearm and hand, heel to toe for the shin and foot. A straight limb turns the
+  least way from its parent, easing into its bend's turn from 10 to 30 degrees of bend.
+- The spine is read from the hips and shoulders only: its three bones share the turn between them, as the neck shares
+  the chest's and head's. A hand goes on the arm whose wrist is nearest in the picture (MediaPipe's own left/right
+  assumes a mirrored picture). The clip is in place; the hips go down as the feet come up (a crouch, a sit).
+- A frame with no body keeps the last pose; a point MediaPipe can't see (an arm behind the body) uses its guess
+  (`--min-seen 0.3` holds those bones instead). `--hands-only` reads the fingers against the palm, whatever way the
+  hand is held to the camera.
+- Checked by `--selftest` (every point of a made-up motion back within 5 mm, also with `--hands-only`) and
+  `Bvh.ABodyCaptureGoesOntoAUbcBodyWithItsArmsAndFingers` (tests/data/capture_body_selftest.bvh on the UBC body: arms
+  raised or level, a fist, sides right). The face: docs/FACIAL_ANIMATION.md "Face capture".
+
 ## Not done yet (next)
 
 - Animation layering (upper body over locomotion; *Animation layering

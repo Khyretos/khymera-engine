@@ -125,6 +125,9 @@ python3 tools/face/capture_face.py webcam --seconds 10 --preview -o games/<game>
 python3 tools/face/capture_face.py --selftest -o /tmp/test.face.csv # a made-up 3 s take: no camera, no mediapipe
 ```
 
+`tools/capture/record.py face --name hello --game games/<game>` records from the webcam (mirrored preview, a 3 s
+countdown) and runs this on the recording; `all` also writes the body clip (docs/MOVEMENT.md "Recording yourself").
+
 MediaPipe has no tongue shapes, so the 4 OpenXR tongue shapes, `tongueOut`, `cheekSuck` and `lipTightener` stay 0.
 
 To see a take on a face without opening the editor, `tools/face/film_face_take.py` plays it with `models.faceClip` on the VRoid
