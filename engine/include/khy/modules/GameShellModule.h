@@ -2,6 +2,7 @@
 // Learned from (idea only, nothing copied): Godot's Theme (https://docs.godotengine.org/en/stable/classes/class_theme.html)
 // and Unity's USS (https://docs.unity3d.com/Manual/UIE-USS.html): a game restyles an engine page with its own sheet.
 
+#include "khy/ControllerNotice.h"
 #include "khy/Branding.h"
 #include "khy/EngineSettings.h"
 #include "khy/InputEvent.h"
@@ -25,6 +26,7 @@ class InputModule;
 class LobbyModule;
 class DemoPanelModule;
 class SettingsModule;
+class UiModule;
 
 // The menus every game shares, so a player finds the same things in the
 // same places in every KHY game (Kees, 2026-09-28):
@@ -143,6 +145,11 @@ public:
     void setStyle(std::string rcss);
     // The class on the menu's <body>, for rules such as `.site .item { ... }`; "" for none.
     void setTheme(std::string theme);
+    // The "controller connected" card at the bottom right (docs/INPUT.md "Controller connected card"): its look, as RCSS
+    // read after the built-in one (ids #ctl-card, #ctl-title, #ctl-name, #ctl-id, #ctl-icon; classes .ctl-<family>,
+    // .ctl-gone, .ctl-shape), and its options and pictures. The player turns it off with controls.controllerNotice.
+    void setControllerNoticeStyle(std::string rcss);
+    ControllerNotice& controllerNotice() { return m_ctlNotice; }
     // Called when the player starts a game from the title (the mode's id).
     std::function<void(const std::string& mode)> onPlay;
     // Called by the pause menu's "Main menu" before the title shows: put
@@ -576,6 +583,15 @@ private:
     float m_captureCooldown = 0.0f;
 
     ui::Document m_doc = nullptr;
+    // The controller connected card: what it shows, its own document (above the game, under the menu), the game's look.
+    ControllerNotice m_ctlNotice;
+    ui::Document m_ctlDoc = nullptr;
+    std::string m_ctlStyle;
+    uint32_t m_ctlShownRef = 0;
+    bool m_ctlShownConnected = true;
+    // Builds the card's document (init) and shows, fills, slides and hides it (frameStart).
+    void initControllerNotice(UiModule* ui);
+    void stepControllerNotice();
     // The menu box starts under the frame-rate readout (G408): the pixels it was moved down to, and the page that was for (-1: not moved).
     int m_menuPushed = -1;
     Page m_menuPushedPage = Page::None;

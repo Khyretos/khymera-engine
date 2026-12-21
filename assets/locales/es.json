@@ -29,6 +29,8 @@
     "Always": "Siempre",
     "Gyro speed": "Velocidad del giroscopio",
     "Turn the controller to turn the view, on controllers with a gyro (motion sensor).": "Gira el mando para girar la vista, en mandos con giroscopio (sensor de movimiento).",
+    "Controller connected card": "Aviso de mando conectado",
+    "Show a card at the bottom right naming a controller when it is plugged in or taken out.": "Muestra una tarjeta abajo a la derecha con el nombre del mando cuando lo conectas o lo desconectas.",
     "Crouch": "Agacharse",
     "Press once to crouch and again to stand, or stay crouched only while the button is held.": "Pulsa una vez para agacharte y otra para levantarte, o quédate agachado solo mientras mantienes el botón.",
     "How far the view turns when you turn the controller.": "Cuánto gira la vista al girar el mando.",

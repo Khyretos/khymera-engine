@@ -930,6 +930,7 @@ void GameShellModule::init(Application& app) {
         if (!m_doc) log::get(name())->error("could not build the menu document");
         else if (!m_style.empty() && !m_doc.addStyle(m_style)) log::get(name())->warn("the game's menu style did not parse");
         if (m_doc && !m_theme.empty()) m_doc.setClass(m_theme, true);
+        initControllerNotice(ui);
     }
     if (m_doc) {
         for (const char* event : { "click", "mousedown", "mouseover" }) // mouseover: the hint follows the mouse
@@ -2625,6 +2626,7 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
     // A script's cards are opened after the menu and so lie over it: on a phone one covered Play, which then
     // couldn't be tapped.
     if (m_raiseIn > 0 && --m_raiseIn == 0 && m_doc && m_page != Page::None) m_doc.toFront();
+    stepControllerNotice();
     if (m_lobby && !m_lobbyRowsAdded) {
         // The lobby is a menu of its own: a row there reaches this one.
         m_lobbyRowsAdded = true;

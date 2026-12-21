@@ -535,7 +535,18 @@ void InputDevices::openJoystick(SDL_JoystickID id) {
         d.touch.resize(static_cast<size_t>(d.numTouchpads));
         for (int t2 = 0; t2 < d.numTouchpads; ++t2) d.touch[static_cast<size_t>(t2)].resize(static_cast<size_t>(std::max(0, SDL_GetNumGamepadTouchpadFingers(d.gamepad, t2))));
     } else {
-        d.typeName = "joystick";
+        // What kind of stick SDL thinks it is, so a wheel or a flight stick can be named and pictured as one.
+        switch (SDL_GetJoystickTypeForID(id)) {
+        case SDL_JOYSTICK_TYPE_WHEEL: d.typeName = "wheel"; break;
+        case SDL_JOYSTICK_TYPE_FLIGHT_STICK: d.typeName = "flight stick"; break;
+        case SDL_JOYSTICK_TYPE_THROTTLE: d.typeName = "throttle"; break;
+        case SDL_JOYSTICK_TYPE_ARCADE_STICK: d.typeName = "arcade stick"; break;
+        case SDL_JOYSTICK_TYPE_GUITAR: d.typeName = "guitar"; break;
+        case SDL_JOYSTICK_TYPE_DRUM_KIT: d.typeName = "drum kit"; break;
+        case SDL_JOYSTICK_TYPE_DANCE_PAD: d.typeName = "dance pad"; break;
+        case SDL_JOYSTICK_TYPE_ARCADE_PAD: d.typeName = "arcade pad"; break;
+        default: d.typeName = "joystick"; break;
+        }
     }
     d.lastActivity = nowSeconds();
     if (m_padThread) {

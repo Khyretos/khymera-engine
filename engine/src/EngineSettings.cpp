@@ -121,7 +121,7 @@ bool EngineSettings::operator==(const EngineSettings& o) const {
            graphics.windowWidth == o.graphics.windowWidth && graphics.windowHeight == o.graphics.windowHeight &&
            audio.voice == o.audio.voice && audio.ui == o.audio.ui && controls.controllerLookSpeed == o.controls.controllerLookSpeed &&
            controls.invertX == o.controls.invertX && controls.stickDeadzone == o.controls.stickDeadzone && controls.triggerPoint == o.controls.triggerPoint &&
-           controls.gyroAim == o.controls.gyroAim && controls.gyroSpeed == o.controls.gyroSpeed && controls.crouchMode == o.controls.crouchMode && graphics.display == o.graphics.display && graphics.vsync == o.graphics.vsync &&
+           controls.gyroAim == o.controls.gyroAim && controls.gyroSpeed == o.controls.gyroSpeed && controls.crouchMode == o.controls.crouchMode && controls.controllerNotice == o.controls.controllerNotice && graphics.display == o.graphics.display && graphics.vsync == o.graphics.vsync &&
            graphics.frameRateLimit == o.graphics.frameRateLimit && graphics.fieldOfView == o.graphics.fieldOfView &&
            graphics.shadows == o.graphics.shadows && graphics.shadowResolution == o.graphics.shadowResolution && graphics.msaa == o.graphics.msaa &&
            graphics.globalIllumination == o.graphics.globalIllumination && graphics.reflections == o.graphics.reflections &&
@@ -177,6 +177,7 @@ std::string settingsToJson(const EngineSettings& s) {
         {"controllerLookSpeed", s.controls.controllerLookSpeed}, {"invertX", s.controls.invertX},
         {"stickDeadzone", s.controls.stickDeadzone}, {"triggerPoint", s.controls.triggerPoint},
         {"gyroAim", s.controls.gyroAim}, {"gyroSpeed", s.controls.gyroSpeed}, {"crouchMode", s.controls.crouchMode},
+        {"controllerNotice", s.controls.controllerNotice},
         {"keyBindings", s.controls.keyBindings},
     };
     j["gameplay"] = {
@@ -360,6 +361,7 @@ EngineSettings settingsFromJson(const std::string& text, const EngineSettings& d
     readIfPresent(c, "gyroAim", s.controls.gyroAim);
     readIfPresent(c, "gyroSpeed", s.controls.gyroSpeed);
     readIfPresent(c, "crouchMode", s.controls.crouchMode);
+    readIfPresent(c, "controllerNotice", s.controls.controllerNotice);
     // Merge, don't replace: a binding added in a newer build keeps its
     // default when an older file doesn't mention it.
     std::map<std::string, std::string> bindings;

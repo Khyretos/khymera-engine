@@ -445,6 +445,8 @@ std::vector<SettingInfo> build() {
     b.slider("controls.gyroSpeed", "Gyro speed", "How far the view turns when you turn the controller.", KHY_FIELD(controls.gyroSpeed), 0.1f, 3.0f,
              0.1f, "%.1f");
     b.out.back().visible = [](const EngineSettings& s) { return s.controls.gyroAim != "off"; };
+    b.toggle("controls.controllerNotice", "Controller connected card",
+             "Show a card at the bottom right naming a controller when it is plugged in or taken out.", KHY_FIELD(controls.controllerNotice));
     b.slider("controls.vibration", "Controller vibration", "How strongly the controller shakes (0 = off).", KHY_FIELD(controls.vibration), 0.0f, 1.5f,
              0.25f, "%.2fx");
     b.group("BOTH");

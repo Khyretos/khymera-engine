@@ -1380,6 +1380,18 @@ How far the view turns when you turn the controller.
 | Needs | any computer the engine runs on |
 | Lua | `settings.set("controls.gyroSpeed", 1)` |
 
+#### Controller connected card
+
+Show a card at the bottom right naming a controller when it is plugged in or taken out.
+
+| | |
+|---|---|
+| Key | `controls.controllerNotice` |
+| Kind | on / off (`true`, `false`) |
+| Default | `true` |
+| Needs | any computer the engine runs on |
+| Lua | `settings.set("controls.controllerNotice", true)` |
+
 #### Controller vibration
 
 How strongly the controller shakes (0 = off).

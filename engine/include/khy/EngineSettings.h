@@ -222,6 +222,9 @@ struct EngineSettings {
         // Crouch (229a, Kees 2026-11-24): "toggle" (the default: one press crouches, the next stands) or
         // "hold" (crouched while the button is held). InputMap::PlayerFeel::holdToggles.
         std::string crouchMode = "toggle";
+        // The card at the bottom right that names a controller when it is plugged in or taken out
+        // (khy::ControllerNotice, GameShellModule): on by default, off hides it.
+        bool controllerNotice = true;
         // action name -> SDL key name (SDL_GetKeyName / SDL_GetKeyFromName)
         std::map<std::string, std::string> keyBindings = {
             {"move_forward", "W"}, {"move_back", "S"}, {"move_left", "A"}, {"move_right", "D"},

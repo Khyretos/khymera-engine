@@ -379,6 +379,7 @@ set(ENGINE_SOURCES
     src/DevTools.cpp
     src/InputMap.cpp
     src/ButtonPrompts.cpp
+    src/ControllerNotice.cpp
     src/DemoControls.cpp
     src/WorldButtons.cpp
     src/Interactables.cpp
@@ -703,6 +704,7 @@ set(ENGINE_SOURCES
     src/modules/InteractionModule.cpp
     src/modules/CalloutModule.cpp
     src/modules/GameShellDetail.cpp
+    src/modules/GameShellControllerNotice.cpp
     src/modules/MaterialGridModule.cpp
     src/modules/DebugControlModule.cpp
     src/backends/femfx/PhysicsModule.cpp

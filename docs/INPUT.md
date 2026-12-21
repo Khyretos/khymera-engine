@@ -86,6 +86,47 @@ you'll see "Steam Virtual Gamepad" instead (the real device is hidden by
 Steam): turn Steam Input off for the game to use the gyro and paddles
 directly.
 
+## Controller connected card
+
+When a controller is plugged in (or taken out) while a game runs, a lower third slides in at the bottom right for
+4 seconds and says what it is (`khy::ControllerNotice`, drawn by `GameShellModule`):
+
+- a **title** for its kind: PlayStation controller, Xbox controller, Nintendo Switch controller, Steam Deck, Steam
+  Controller, Controller (any other pad), Racing wheel, Flight stick, Throttle, Arcade stick, Guitar controller,
+  Drum kit, Dance pad, Joystick (anything else: button boxes, pedals);
+- the **name** the system gives it (or the name the player gave it on the input screen);
+- in smaller letters its **id**: its number among the connected controllers, its USB vendor:product, and for
+  identical twins (four of the same stick) which one it is (`#2 of 4`, see "Devices and identical twins");
+- a small **picture**: the brand's pad for PlayStation, Xbox, Switch, Steam Deck and Steam Controller (Xelu's CC0
+  prompts), a plain drawn pad, wheel or stick for everything else (no brand stands in for a pad that isn't one).
+
+A card that goes says "... disconnected" with the unplugged picture. Several at once queue. Controllers already in
+when the game starts get no card. Every kind gets a card and every kind can be bound to anything (see Bindings):
+the card never decides what may play.
+
+**Off**: Settings, Controls, "Controller connected card" (`controls.controllerNotice`, on by default).
+
+**Own look**: the engine's card is a base to build on.
+
+```cpp
+auto& shell = *app.getModule<khy::GameShellModule>();
+shell.setControllerNoticeStyle(R"(
+    #ctl-card { left: 24dp; right: auto; top: 24dp; bottom: auto; background-color: #201010ee; border-right-color: #ff6040; }
+    #ctl-card.ctl-wheel #ctl-title { color: #ffcf5c; }
+)");
+shell.controllerNotice().icons["wheel"] = "/games/my_game/ui/wheel.png"; // own picture ("" hides it)
+shell.controllerNotice().options.seconds = 6.0f;
+shell.controllerNotice().options.goneCards = false;
+```
+
+Ids to style: `#ctl-card` (classes `.ctl-<family>` and `.ctl-gone`), `#ctl-pic`, `#ctl-icon`, `#ctl-title`,
+`#ctl-name`, `#ctl-id`, and the drawn shapes `.ctl-shape`. A picture path without a leading `/` is under the button
+prompts' root. The card slides by setting `right` and `opacity` on `#ctl-card`.
+
+**Test runs**: `KHY_CONTROLLER_NOTICE=start,virtual` also gives cards for the controllers in at the start and for
+virtual test pads, so `KHY_VIRTUAL_INPUT_LATE=2:pad KHY_CONTROLLER_NOTICE=virtual` shows one being plugged in two
+seconds in. `KHY_CONTROLLER_NOTICE_SECONDS` sets how long a card stays.
+
 ## Free the mouse
 
 Every game: `F6` (the `cursor.free` action, context `cursor`, under Menus in
