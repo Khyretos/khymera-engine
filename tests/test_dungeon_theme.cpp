@@ -27,7 +27,7 @@ void useShipped() {
     (void)once;
 }
 
-gen::Result make(std::map<std::string, std::string> given) {
+gen::Result make(const std::map<std::string, std::string>& given) {
     useShipped();
     const gen::Generator* g = gen::registry().find("dungeon");
     return gen::run(*g, given);

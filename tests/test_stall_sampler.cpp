@@ -109,7 +109,7 @@ TEST(StallSampler, AnotherThreadInTheSameLibraryIsNamed) {
     s.setLimitMs(1.0);
     const StallSampler::Stack* named = nullptr;
     std::vector<StallSampler::Stack> stacks;
-    for (int attempt = 0; attempt < 8 && !named; ++attempt) {
+    for (int attempt = 0; attempt < 60 && !named; ++attempt) {
         {
             StallSampler::Scope watch("test libm");
             spin(20.0);

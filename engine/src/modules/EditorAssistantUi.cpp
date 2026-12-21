@@ -469,7 +469,7 @@ void readEvents(AssistantState& s) {
         if (!s.turnSaid && !s.dictating) {
             std::string why = "The assistant ended without an answer";
             why += code != 0 ? " (it stopped with error " + std::to_string(code) + ")." : ".";
-            const size_t at = s.rawTail.find_last_not_of("\n");
+            const size_t at = s.rawTail.find_last_not_of('\n');
             if (at != std::string::npos) why += " It said:\n" + s.rawTail.substr(0, at + 1);
             else why += " Try again, or press Test connection to check the model.";
             s.lines.push_back({ Line::Kind::Error, why, {} });
@@ -1494,7 +1494,7 @@ void EditorModule::assistantPanel() {
             stroke(share, fill);
             // A grey ring with a short orange arc reads as a busy spinner (G287/G133 check, 20 Dec): the share in its middle
             // says it is a gauge. Sized to sit inside the ring's hole; "100" gets smaller rather than spill over the ring.
-            const int percent = int(share * 100.0f + 0.5f);
+            const int percent = int(std::lround(share * 100.0f));
             char number[8];
             std::snprintf(number, sizeof number, "%d", percent);
             const float hole = (r - thick * 0.5f) * 2.0f * 0.9f, wide = gui::calcTextSize(number).x / gui::fontSize();

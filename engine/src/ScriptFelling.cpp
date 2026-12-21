@@ -77,7 +77,7 @@ void pushTree(lua_State* L, const FellingWorld::Tree& t) {
         lua_setfield(L, -2, "from");
         lua_pushnumber(L, double(p.to));
         lua_setfield(L, -2, "to");
-        lua_rawseti(L, -2, lua_Integer(i + 1));
+        lua_rawseti(L, -2, lua_Integer(i) + 1);
     }
     lua_setfield(L, -2, "pieces");
 }

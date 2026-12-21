@@ -159,7 +159,7 @@ void bindBullets(ScriptVM& vm, ScriptBreakables& sb) {
             const float arriving = glm::length(h.velocity);
             ScriptVM::pushVec3(L, arriving > 1e-6f ? h.velocity / arriving : glm::vec3(0.0f));
             lua_setfield(L, -2, "dir");
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });

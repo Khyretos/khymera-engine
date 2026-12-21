@@ -361,7 +361,7 @@ TEST(VitruvianBody, SprungBreastsBounceBothWays) {
         const int phase = f < 240 ? 0 : 1;
         const glm::vec3 at = phase == 0 ? glm::vec3(0.0f, 0.035f * std::sin(t * 6.2831853f * 2.7f), 0.0f)
                                         : side * (0.05f * std::sin(t * 6.2831853f * 1.6f));
-        khy::Pose pose = rest;
+        const khy::Pose& pose = rest;
         skin.apply(body, pose, glm::translate(glm::mat4(1.0f), at), 1.0f / 60.0f);
         if (f % 240 < 90) continue; // into the rhythm
         for (int k = 0; k < 2; ++k) {

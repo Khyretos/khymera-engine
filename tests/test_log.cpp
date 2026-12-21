@@ -15,6 +15,7 @@ TEST(Log, ManyThreadsAskForANewNameAtOnce) {
         std::atomic<bool> go{ false };
         std::atomic<int> failed{ 0 };
         std::vector<std::thread> threads;
+        threads.reserve(8);
         for (int t = 0; t < 8; ++t)
             threads.emplace_back([&] {
                 while (!go.load()) std::this_thread::yield();

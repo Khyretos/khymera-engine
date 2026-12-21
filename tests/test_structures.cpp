@@ -702,6 +702,7 @@ TEST(Structure, ACompoundByKeyIsTheSameShapeAndBuildsNoHullTwice) {
     std::vector<std::vector<glm::vec3>> boxes;
     for (int i = 0; i < 3; ++i) {
         std::vector<glm::vec3> box;
+        box.reserve(8);
         for (int k = 0; k < 8; ++k) box.push_back(glm::vec3(float(i) + float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1)) * 0.5f);
         boxes.push_back(box);
     }

@@ -269,7 +269,7 @@ void PlayerBody::verifyFrame(const khy::Locomotion& loco, khy::RigidWorld& world
     if (!twoHanded) m_socketed[0] = m_socketed[1] = false;
     if (twoHanded) {
         for (int s = 0; s < 2; ++s)
-            if (m_wanted.hand[s]) f.grips.push_back({ s, glm::vec3(toWorld * glm::vec4(*m_wanted.hand[s], 1.0f)), -1.0f, "sledgehammer handle" });
+            if (const auto& hand = m_wanted.hand[s]) f.grips.push_back({ s, glm::vec3(toWorld * glm::vec4(*hand, 1.0f)), -1.0f, "sledgehammer handle" });
         if (m_wanted.tool)
             f.held.push_back({ glm::vec3(toWorld * glm::vec4(m_wanted.tool->a, 1.0f)), glm::vec3(toWorld * glm::vec4(m_wanted.tool->b, 1.0f)), m_wanted.tool->radius });
         // Kees 2026-11-26: both hands are socketed to the sledgehammer once it is up in them; the verifier fails a
@@ -3127,7 +3127,7 @@ glm::mat4 PlayerBody::carrySurfaceBox() const {
     // KHY_CARRY_DRAWN=0: the box where the piece should be, as before G240 r3
     static const bool off = std::getenv("KHY_CARRY_DRAWN") && std::getenv("KHY_CARRY_DRAWN")[0] == '0';
     if (m_carryDrawnLocal && !off && m_models && m_instance != 0) return m_models->transform(m_instance) * *m_carryDrawnLocal;
-    return *m_carryBox;
+    return m_carryBox.value_or(glm::mat4(1.0f));
 }
 
 khy::GripSurface PlayerBody::carrySurface(bool world) const {
@@ -4145,7 +4145,7 @@ void PlayerBody::poseHeld(const khy::Locomotion& loco, khy::Pose& pose) {
     const glm::vec3 raised = glm::mix(feet + up * (1.2f + bob) + right * 0.24f + fwd * 0.32f, feet + up * (0.8f + bob * 0.5f) + right * 0.27f + fwd * 0.12f, lw);
     glm::vec3 at = glm::mix(down, raised, t);
     // Taken off the ground (task 122): up from where the hand took it, not from the side.
-    if (m_held->from && !m_held->lowering) at = glm::mix(*m_held->from, raised, t);
+    if (const auto& from = m_held->from; from && !m_held->lowering) at = glm::mix(*from, raised, t);
     // Upright, leaning a little forward; the palm faces in (toward the left), round the handle.
     const float lean = glm::radians(m_restTilt);
     const glm::vec3 y = glm::normalize(glm::mix(up + fwd * glm::mix(0.6f, 0.18f, t), up * std::cos(lean) + fwd * std::sin(lean), lw));
@@ -4164,8 +4164,8 @@ void PlayerBody::poseHeld(const khy::Locomotion& loco, khy::Pose& pose) {
         }
     }
     // Taken as it stood (task 122b): it turns from there to how it is carried.
-    if (m_held->fromFrame && !m_held->lowering) {
-        glm::mat3 a(*m_held->fromFrame), b(itemWorld);
+    if (const auto& fromFrame = m_held->fromFrame; fromFrame && !m_held->lowering) {
+        glm::mat3 a(*fromFrame), b(itemWorld);
         for (int k = 0; k < 3; ++k) {
             a[k] = glm::normalize(a[k]);
             b[k] = glm::normalize(b[k]);
@@ -4205,12 +4205,12 @@ void PlayerBody::poseHeld(const khy::Locomotion& loco, khy::Pose& pose) {
     const glm::vec3 elbow = glm::mix(feet + up * 0.95f + right * 0.5f - fwd * 0.08f, feet + up * 1.05f + right * 0.34f - fwd * 0.12f, lw);
     glm::vec3 handAt(handWorld[3]);
     glm::quat handRot = glm::normalize(glm::quat_cast(r));
-    if (m_held->handFrom && !m_held->lowering) {
+    if (const auto& handFrom = m_held->handFrom; handFrom && !m_held->lowering) {
         if (m_held->handoff < 0.0f) {
             // The first frame of the hold: how far its target is from the hand.
-            glm::mat3 f(*m_held->handFrom);
+            glm::mat3 f(*handFrom);
             for (int k = 0; k < 3; ++k) f[k] = glm::normalize(f[k]);
-            m_held->handShift = glm::vec3((*m_held->handFrom)[3]) - handAt;
+            m_held->handShift = glm::vec3((*handFrom)[3]) - handAt;
             m_held->handTurn = glm::normalize(glm::quat_cast(f) * glm::inverse(handRot));
             m_held->handoff = 0.0f;
         } else {
@@ -4387,7 +4387,7 @@ void PlayerBody::placeHeld(const khy::Pose& pose) {
     m_held->world = m_models->transform(m_instance) * m_held->equip.itemTransform(holdSlot(), world);
     if (m_held->support >= 0 && m_held->posed) { // D-43: in both hands, as posed
         checkTwoHandPose(pose);
-        m_held->world = *m_held->posed;
+        m_held->world = m_held->posed.value_or(m_held->world);
         m_held->posed.reset();
         m_heldCapsule.reset();
         m_ik.settings().avoid.held.clear();
@@ -5753,6 +5753,7 @@ bool PlayerBody::setBodyModel(khy::ModelModule::ModelId model, std::string* why)
 
 // climbHolds(): the clip (hanging, or crouched over the top) and the limbs on the holds; Locomotion is not asked.
 void PlayerBody::updateOnHolds(const glm::vec3& feet, float dt) {
+    if (!m_holdIn) return;
     const khy::HoldClimbInput& in = *m_holdIn;
     m_holdLast = in;
     m_lastFeet = feet;

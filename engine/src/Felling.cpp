@@ -6,6 +6,7 @@
 #include "khy/Felling.h"
 
 #include "khy/DataFile.h"
+#include "khy/Index.h"
 
 #include <nlohmann/json.hpp>
 
@@ -524,6 +525,7 @@ FellingCut cutTree(const ModelData& tree, const TreeFelling& felling, const Wood
     ModelMesh stumpWood, topWood;
     stumpWood.name = topWood.name = "cut";
     std::vector<glm::vec3> ring;
+    ring.reserve(circle.size());
     for (const glm::vec2& q : circle) ring.push_back(glm::vec3(mid.x + q.x, y, mid.y + q.y));
     addFace(stumpWood, ring, glm::vec3(0.0f, 1.0f, 0.0f)); // the stump's top: the notch's floor and under the hinge
     std::vector<glm::vec2> floor = circle;                 // the top's underside: what is left of the wood
@@ -583,7 +585,7 @@ BranchSplit splitBranches(const ModelData& top, const Trunk& trunk, const WoodPi
             const int b = std::clamp(int(h / band), 0, bands - 1);
             const float turn = std::atan2(off.y, off.x) + kPi; // 0 .. 2 pi
             const int sec = std::clamp(int(turn / (2.0f * kPi) * float(sectors)), 0, sectors - 1);
-            std::vector<ModelMesh>& g = groups[size_t(b * sectors + sec)];
+            std::vector<ModelMesh>& g = groups[khy::toIndex(b * sectors + sec)];
             if (g.empty())
                 for (const ModelMesh& each : top.meshes) g.push_back(emptyLike(each));
             addTriangle(g[m], mesh, t);

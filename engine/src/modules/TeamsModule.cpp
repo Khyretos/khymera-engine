@@ -125,7 +125,7 @@ void TeamsModule::bindLua() {
         lua_createtable(L, static_cast<int>(m_teams.teams().size()), 0);
         for (size_t i = 0; i < m_teams.teams().size(); ++i) {
             lua_pushstring(L, m_teams.teams()[i].id.c_str());
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         return 1;
     });
@@ -161,7 +161,7 @@ void TeamsModule::bindLua() {
             lua_setfield(L, -2, "name");
             ScriptVM::pushVec3(L, m_teams.palette()[i].rgb);
             lua_setfield(L, -2, "colour");
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         return 1;
     });
@@ -185,7 +185,7 @@ void TeamsModule::bindLua() {
         }
         std::vector<Teams::Pick> picks(m_teams.teams().size());
         for (size_t i = 0; i < picks.size() * 2; ++i) {
-            lua_rawgeti(L, 1, static_cast<lua_Integer>(i + 1));
+            lua_rawgeti(L, 1, static_cast<lua_Integer>(i) + 1);
             const int v = lua_isinteger(L, -1) ? static_cast<int>(lua_tointeger(L, -1)) : -1;
             lua_pop(L, 1);
             if (v < 0 || v >= static_cast<int>(m_teams.palette().size()))

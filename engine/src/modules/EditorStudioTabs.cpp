@@ -228,7 +228,6 @@ void EditorModule::studioItemsSection() {
     }
     if (t.dragging && !gui::isAnyItemActive()) {
         t.dragging = false;
-        const fs::path file = t.file;
         const std::string before = t.dragBefore, after = t.text;
         if (before != after) {
             m_undo.push({ "items.json: " + def->id, [this, before] { studioItemsText(before); }, [this, after] { studioItemsText(after); } });

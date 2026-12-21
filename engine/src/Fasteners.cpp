@@ -164,7 +164,7 @@ Fasteners::Id Fasteners::add(const FastenerDesc& desc) {
     f.position = desc.position;
     f.axis = axis;
     const Id id = m_next++;
-    m_list.emplace(id, std::move(f));
+    m_list.emplace(id, f);
     return id;
 }
 

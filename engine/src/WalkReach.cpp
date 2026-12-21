@@ -5,6 +5,7 @@
 
 #include "khy/LuaAux.h"
 #include "khy/ScriptVM.h"
+#include "khy/Index.h"
 
 #include <lua.h>
 
@@ -303,7 +304,7 @@ std::vector<uint8_t> picture(const Result& result, const Plan& plan, const std::
     };
     for (int r = 0; r < result.rows; ++r)
         for (int c = 0; c < result.cols; ++c) {
-            const Cell cell = result.cells[static_cast<size_t>(r * result.cols + c)];
+            const Cell cell = result.cells[khy::toIndex(r * result.cols + c)];
             uint8_t col[3] = { 60, 60, 64 };
             if (cell == Cell::TooClose) { col[0] = 128; col[1] = 128; col[2] = 132; }
             if (cell == Cell::Free) { col[0] = 200; col[1] = 60; col[2] = 50; }
@@ -435,7 +436,7 @@ void bindLua(ScriptVM& vm) {
                 lua_pushstring(L, t.blockedBy.c_str());
                 lua_setfield(L, -2, "blockedBy");
             }
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "targets");
         return 1;

@@ -107,12 +107,14 @@ std::string OrderMenus::status(const std::string& order, const std::string& menu
 
 std::vector<std::string> OrderMenus::orderNames() const {
     std::vector<std::string> out;
+    out.reserve(m_orders.size());
     for (const auto& [name, o] : m_orders) out.push_back(name);
     return out;
 }
 
 std::vector<std::string> OrderMenus::menuNames() const {
     std::vector<std::string> out;
+    out.reserve(m_menus.size());
     for (const auto& [name, m] : m_menus) out.push_back(name);
     return out;
 }

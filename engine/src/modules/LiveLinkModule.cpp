@@ -485,7 +485,7 @@ std::string LiveLinkModule::aiTool(const std::string& what, const std::string& a
         const std::string note = part.size() > 2 ? part[2] : std::string();
         ui::watchControls();
         if (!numeric) {
-            const auto names = ui::controlsOnScreen();
+            const auto& names = ui::controlsOnScreen();
             if (!names.empty() && std::find(names.begin(), names.end(), part[0]) == names.end())
                 return fail("no control named '" + part[0] + "' on screen now (live controls lists them; ui_items gives ids)");
         }

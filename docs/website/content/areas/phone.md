@@ -13,7 +13,7 @@ weight: 60
 
 <div class="gallery">
 
-{{< shot src="media/alpha/G267-23ff9c932-landscape.webp" caption="A platoon battle on a phone held sideways." >}}
+{{< shot src="media/alpha/alpha-free-phone-showcase-c155d2443.webp" caption="The showcase's parkour lane on an Android phone, with touch controls." >}}
 
 </div>
 

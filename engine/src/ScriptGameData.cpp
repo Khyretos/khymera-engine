@@ -157,7 +157,9 @@ void gameDataApply(lua_State* L, int index, const nlohmann::json& j, int depth) 
             put(j[k], [&] { lua_rawgeti(L, index, i); }, [&] { lua_rawseti(L, index, i); });
         }
     } else if (j.is_object()) {
-        for (const auto& [k, v] : j.items()) {
+        for (const auto& entry : j.items()) {
+            const std::string& k = entry.key();
+            const nlohmann::json& v = entry.value();
             if (v.is_null() || gameDataNote(k)) continue;
             put(v, [&] { lua_getfield(L, index, k.c_str()); }, [&] { lua_setfield(L, index, k.c_str()); });
         }

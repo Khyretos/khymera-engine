@@ -207,6 +207,7 @@ namespace {
 // A box's 8 corners round `mid` (half sizes h), for a compound part.
 std::vector<glm::vec3> boxPart(const glm::vec3& mid, const glm::vec3& h) {
     std::vector<glm::vec3> pts;
+    pts.reserve(8);
     for (int i = 0; i < 8; ++i)
         pts.push_back(mid + glm::vec3((i & 1) ? h.x : -h.x, (i & 2) ? h.y : -h.y, (i & 4) ? h.z : -h.z));
     return pts;

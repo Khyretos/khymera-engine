@@ -416,7 +416,7 @@ void pickedNode(PView& v) {
     ui::itemTip("Its id: what the ways name.");
     if (ui::beginProps("##processProps")) {
         for (auto it = settings.begin(); it != settings.end(); ++it) {
-            const std::string key = it.key();
+            const std::string& key = it.key();
             if (key == "graph") continue; // a Needs group's dependency graph: the Dependencies window edits it
             ui::prop(key.c_str(), "A setting of this node (docs/PROCESS.md).");
             gui::pushId(key.c_str());

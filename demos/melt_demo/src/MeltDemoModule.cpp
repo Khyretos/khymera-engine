@@ -465,6 +465,7 @@ void MeltDemoModule::defineInput() {
     auto* c = m_app->getModule<khy::DemoControlsModule>();
     if (!c) return;
     std::vector<std::string> names;
+    names.reserve(m_presets.size());
     for (const BlockPreset& p : m_presets) names.push_back(p.name);
     c->items("Block", names, [this] { return m_preset; }, [this](int i) {
         m_preset = i;
@@ -489,6 +490,7 @@ void MeltDemoModule::buildPanel() {
     auto& s = panel->section("Melt");
     s.text("{fire} pour  {item.next} next block  {scene.next} next shape  {interact} smooth surface  {reset} start again");
     std::vector<std::string> names;
+    names.reserve(m_presets.size());
     for (const BlockPreset& p : m_presets) names.push_back(p.name);
     s.choice("Block", &m_preset, names, [this] { reset(); });
     s.choice("Shape", &m_shape, { "Block", "Arch", "Table", "Cap on a stalk" }, [this] { reset(); });

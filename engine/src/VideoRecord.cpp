@@ -4,6 +4,7 @@
 #include "khy/Branding.h"
 #include "khy/Video.h"
 
+#include <cmath>
 #include <algorithm>
 #include <condition_variable>
 #include <cstring>
@@ -321,8 +322,8 @@ private:
         for (int y = 0; y < h; ++y)
             for (int x = 0; x < w; ++x) {
                 const uint8_t* p = px(x, y);
-                const float l = 0.2126f * p[0] + 0.7152f * p[1] + 0.0722f * p[2];
-                Y[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)] = static_cast<uint8_t>(16.0f + l * (219.0f / 255.0f) + 0.5f);
+                const float l = 0.2126f * float(p[0]) + 0.7152f * float(p[1]) + 0.0722f * float(p[2]);
+                Y[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)] = static_cast<uint8_t>(std::lround(16.0f + l * (219.0f / 255.0f)));
             }
         for (int y = 0; y < h / 2; ++y)
             for (int x = 0; x < w / 2; ++x) {
@@ -330,9 +331,9 @@ private:
                 for (int dy = 0; dy < 2; ++dy)
                     for (int dx = 0; dx < 2; ++dx) {
                         const uint8_t* p = px(x * 2 + dx, y * 2 + dy);
-                        r += p[0];
-                        g += p[1];
-                        b += p[2];
+                        r += float(p[0]);
+                        g += float(p[1]);
+                        b += float(p[2]);
                     }
                 r *= 0.25f;
                 g *= 0.25f;

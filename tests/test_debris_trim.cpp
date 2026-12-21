@@ -60,6 +60,7 @@ struct Field {
         step(5);
         // Ten 20 cm bits: five behind the eye (x -8), five in front of it (x +8).
         std::vector<std::pair<glm::vec3, glm::vec3>> b;
+        b.reserve(5);
         for (int i = 0; i < 5; ++i) b.push_back({ glm::vec3(-8.0f, 0.0f, float(i) - 2.0f), glm::vec3(0.2f) });
         for (int i = 0; i < 5; ++i) b.push_back({ glm::vec3(8.0f, 0.0f, float(i) - 2.0f), glm::vec3(0.2f) });
         bits = rb.add(boxes(b), glm::vec3(0.0f, 0.1f, 0.0f), glm::quat(1, 0, 0, 0), o);

@@ -6,6 +6,7 @@
 #include "khy/Kit.h"
 #include "khy/RigidWorld.h"
 #include "khy/Text.h"
+#include "khy/Index.h"
 
 #include <gtest/gtest.h>
 
@@ -127,7 +128,7 @@ struct Walker {
             for (int i = ci - r; i <= ci + r; ++i) {
                 if (i < 0 || j < 0 || i >= nx || j >= nz) continue;
                 const float dx = static_cast<float>(i - ci) * step, dz = static_cast<float>(j - cj) * step;
-                if (dx * dx + dz * dz <= within * within && seen[static_cast<size_t>(i + j * nx)]) return true;
+                if (dx * dx + dz * dz <= within * within && seen[khy::toIndex(i + j * nx)]) return true;
             }
         return false;
     }
@@ -224,7 +225,7 @@ struct RealRun {
             for (int j = cj - r; j <= cj + r && start < 0; ++j)
                 for (int i = ci - r; i <= ci + r; ++i) {
                     if (i < 0 || j < 0 || i >= w.nx || j >= w.nz) continue;
-                    if (!shut[static_cast<size_t>(i + j * w.nx)]) { start = i + j * w.nx; break; }
+                    if (!shut[khy::toIndex(i + j * w.nx)]) { start = i + j * w.nx; break; }
                 }
         if (start < 0) return {};
         std::vector<int> from(static_cast<size_t>(n), -2);

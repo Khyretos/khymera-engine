@@ -16,11 +16,11 @@ weight: 40
 
 <div class="gallery">
 
+{{< shot src="media/alpha/alpha-free-editor-c155d2443.webp" caption="The editor with a village open: the scene tree, the view with its move handles, and the Inspector." >}}
+
+{{< shot src="media/alpha/alpha-free-sandbox-build-bar-c155d2443.webp" caption="The sandbox demo's build bar, with big buttons for touch screens." >}}
+
 {{< shot src="media/alpha/G934-cbeb2c006-step5-extrude-snap.webp" caption="Modelling mode for blocking out a level: box, extrude, snap." >}}
-
-{{< shot src="media/alpha/G899-45d549a92-street-before-after-restart.webp" caption="Level content lives in scene files and is still there after a restart." >}}
-
-{{< shot src="media/alpha/G265-451b063b5-build-bar.webp" caption="The sandbox build bar, with big buttons for touch screens." >}}
 
 </div>
 

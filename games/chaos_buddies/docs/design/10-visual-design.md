@@ -14,12 +14,8 @@ Fun with friends: destroy each other's bases. A goofy base-destruction party gam
 
 ## How it looks now
 
-![Inside the red base: the walls between you and the camera fade, the middle clear](img/wall-fade.jpg)
-
 The camera fades only walls between you and it (the Walls layer, G117/G388): the middle round you fully clear, the
 rest of the wall half see-through. Props, crates and items stay solid (Kees 2026-12-07).
-
-![A match event: the legendary crate](img/banner.jpg)
 
 ## Maps
 

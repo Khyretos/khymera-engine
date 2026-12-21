@@ -154,7 +154,9 @@ BodyMeasurer::BodyMeasurer(const HumanPack& pack) {
     std::vector<float> best(pack.positions().size(), 0.0f);
     std::vector<uint8_t> arm(pack.positions().size(), 0);
     constexpr std::string_view armBones[] = { "clavicle", "shoulder", "upperarm", "lowerarm", "wrist", "metacarpal", "finger" };
-    for (const auto& [bone, w] : pack.weights()) {
+    for (const auto& entry : pack.weights()) {
+        const auto& bone = entry.first;
+        const auto& w = entry.second;
         const bool isArmBone = std::any_of(std::begin(armBones), std::end(armBones),
                                            [&](std::string_view p) { return bone.compare(0, p.size(), p) == 0; });
         for (size_t i = 0; i < w.verts.size(); ++i) {

@@ -204,7 +204,7 @@ TEST(Impostor, TheCardNameCarriesThePackSoTwoPacksCanShareAModelName) {
     // A card baked under the plain stem (before the pack was in the name) is still found, and its size says whether it is this model's.
     ASSERT_TRUE(khy::saveImpostor(khy::bakeImpostor(model), dir / "SM_Env_Rock_01"));
     const auto old = khy::findImpostor("assets/synty/C/SM_Env_Rock_01.fbx", { dir });
-    ASSERT_TRUE(old.has_value());
+    if (!old) FAIL() << "nothing there";
     EXPECT_TRUE(khy::impostorMatchesModel(*old, model));
     khy::ModelData bigger = model;
     bigger.boundsMin *= 3.0f;

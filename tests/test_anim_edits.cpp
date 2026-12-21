@@ -207,6 +207,7 @@ TEST(AnimEdits, MirroredClipTakesTheOriginalsFixesMirrored) {
     jab.duration = 1.0f;
     for (int f = 0; f <= 30; ++f) {
         std::vector<glm::mat4> frame;
+        frame.reserve(m.bones.size());
         for (const khy::ModelBone& b : m.bones) frame.push_back(b.localRest);
         frame[3] = frame[3] * glm::mat4_cast(glm::angleAxis(glm::radians(float(f)), glm::vec3(0, 0, 1))); // the right arm rises
         jab.frames.push_back(frame);

@@ -2247,7 +2247,7 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
             khy::ShownEquip shown;
             shown.item = scripts->assetOfModel(m_heldModel);
             shown.slot = h.slot;
-            shown.parent = *m_mannequin->holsterHip();
+            shown.parent = m_mannequin->holsterHip().value_or(glm::mat4(1.0f));
             shown.own = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, h.loopBelowTop, h.out));
             if (!shown.item.empty()) khy::reportShownEquip(shown);
         }

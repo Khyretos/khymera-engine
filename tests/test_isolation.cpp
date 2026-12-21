@@ -316,6 +316,7 @@ TEST(Isolation, NoRawReadersOrOpenSettingsInGamesAndDemos) {
 // checkout (engine/ui/ next to the repository), which is outside the program's own folders: 37 of 41 programs failed
 // the audit on those two files alone (the PC's audit of b61). They come from runtime/ui/ now.
 TEST(Isolation, TheEnginesOwnPagesAreReadFromTheRuntimeFolderNotTheSourceCheckout) {
+    if (!khy::dev::kEnabled) GTEST_SKIP() << "a shipping build has no developer switches";
     const char* base = runtimeBasePath();
     ASSERT_NE(base, nullptr);
     const std::vector<fs::path> allowed{ fs::path(base) };

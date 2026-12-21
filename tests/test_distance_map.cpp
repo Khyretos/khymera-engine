@@ -6,6 +6,7 @@
 #include "khy/DistanceMap.h"
 #include "khy/RigidWorld.h"
 #include "khy/Text.h"
+#include "khy/Index.h"
 
 #include <gtest/gtest.h>
 
@@ -710,7 +711,7 @@ SheetRun sheetOver(const TriMesh& model, const khy::DistanceMap& truth, float to
         ++r.inside;
         r.deepest = std::max(r.deepest, -distance);
     }
-    r.middle = p[size_t(grid * (grid / 2) + grid / 2)].y;
+    r.middle = p[khy::toIndex(grid * (grid / 2) + grid / 2)].y;
     return r;
 }
 

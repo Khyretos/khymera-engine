@@ -112,6 +112,7 @@ LogoIntro::~LogoIntro() {
     } catch (const std::exception& e) {
         log::get("Intro")->warn("could not release the logo's picture: {}", e.what());
     } catch (...) {
+        log::get("Intro")->warn("could not release the logo's picture");
     }
 }
 

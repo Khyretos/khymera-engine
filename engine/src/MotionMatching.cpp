@@ -3,6 +3,7 @@
 
 #include "khy/AnimRig.h"
 #include "khy/ModelAsset.h"
+#include "khy/Index.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -174,8 +175,8 @@ bool Database::build(const AnimationSet& set, const ModelData& model, const Data
             std::array<float, kFeatures> raw{};
             auto put = [&](int at, glm::vec3 v) {
                 raw[size_t(at)] = v.x;
-                raw[size_t(at + 1)] = v.y;
-                raw[size_t(at + 2)] = v.z;
+                raw[khy::toIndex(at + 1)] = v.y;
+                raw[khy::toIndex(at + 2)] = v.z;
             };
             const glm::vec3 travelVel = (back > 0.0f ? travelBetween(t, t + back) : -travelBetween(t + back, t)) / std::abs(back);
             for (int f = 0; f < 2; ++f) {
@@ -188,12 +189,12 @@ bool Database::build(const AnimationSet& set, const ModelData& model, const Data
                 const Sample ahead = measure(clip, tk, loop);
                 const glm::vec3 moved = travelBetween(t, tk);
                 const glm::vec2 p = fr.toLocal2(moved), d = fr.toLocal2(ahead.facing);
-                raw[size_t(kStart[3] + 2 * int(k))] = p.x;
-                raw[size_t(kStart[3] + 2 * int(k) + 1)] = p.y;
-                raw[size_t(kStart[4] + 2 * int(k))] = d.x;
-                raw[size_t(kStart[4] + 2 * int(k) + 1)] = d.y;
+                raw[khy::toIndex(kStart[3] + 2 * int(k))] = p.x;
+                raw[khy::toIndex(kStart[3] + 2 * int(k) + 1)] = p.y;
+                raw[khy::toIndex(kStart[4] + 2 * int(k))] = d.x;
+                raw[khy::toIndex(kStart[4] + 2 * int(k) + 1)] = d.y;
             }
-            m_topSpeed = std::max(m_topSpeed, glm::length(glm::vec2(raw[size_t(kStart[3] + 4)], raw[size_t(kStart[3] + 5)])) / kTrajTimes[2]);
+            m_topSpeed = std::max(m_topSpeed, glm::length(glm::vec2(raw[khy::toIndex(kStart[3] + 4)], raw[khy::toIndex(kStart[3] + 5)])) / kTrajTimes[2]);
             m_raw.insert(m_raw.end(), raw.begin(), raw.end());
             m_entries.push_back(Entry{ clip, t, loop });
             any = true;
@@ -351,13 +352,13 @@ void Matcher::search() {
     std::array<float, kFeatures> raw;
     std::copy_n(db.rawFeatures(here), kFeatures, raw.begin());
     for (size_t k = 0; k < kTrajTimes.size(); ++k) {
-        raw[size_t(groupStart(Group::TrajPos) + 2 * int(k))] = m_goal.pos[k].x;
-        raw[size_t(groupStart(Group::TrajPos) + 2 * int(k) + 1)] = m_goal.pos[k].y;
-        raw[size_t(groupStart(Group::TrajDir) + 2 * int(k))] = m_goal.dir[k].x;
-        raw[size_t(groupStart(Group::TrajDir) + 2 * int(k) + 1)] = m_goal.dir[k].y;
+        raw[khy::toIndex(groupStart(Group::TrajPos) + 2 * int(k))] = m_goal.pos[k].x;
+        raw[khy::toIndex(groupStart(Group::TrajPos) + 2 * int(k) + 1)] = m_goal.pos[k].y;
+        raw[khy::toIndex(groupStart(Group::TrajDir) + 2 * int(k))] = m_goal.dir[k].x;
+        raw[khy::toIndex(groupStart(Group::TrajDir) + 2 * int(k) + 1)] = m_goal.dir[k].y;
     }
     raw[size_t(groupStart(Group::HipVel))] = m_velocity.x;
-    raw[size_t(groupStart(Group::HipVel) + 2)] = m_velocity.y;
+    raw[khy::toIndex(groupStart(Group::HipVel) + 2)] = m_velocity.y;
     db.normalise(raw.data(), m_query.data());
     ++m_searches;
     const Match stay = db.cost(m_query.data(), here);

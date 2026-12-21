@@ -207,8 +207,9 @@ TEST(CharacterIk, EveryLiveBodyIsListedForTheEditor) {
         khy::CharacterIk a;
         EXPECT_EQ(listed(&a), 1);
         khy::CharacterIk b = a;
+        const khy::CharacterIk* const movedFrom = &b; // a moved body is still a body
         khy::CharacterIk c = std::move(b);
-        EXPECT_EQ(listed(&b), 1);
+        EXPECT_EQ(listed(movedFrom), 1);
         EXPECT_EQ(listed(&c), 1);
         a = c;
         EXPECT_EQ(khy::CharacterIk::live().size(), before + 3);

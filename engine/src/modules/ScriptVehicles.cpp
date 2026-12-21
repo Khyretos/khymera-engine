@@ -984,7 +984,7 @@ void ScriptModule::bindVehicles() {
         lua_createtable(L, static_cast<int>(all.size()), 0);
         for (size_t i = 0; i < all.size(); ++i) {
             pushKind(L, all[i]);
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         return 1;
     });
@@ -1144,7 +1144,7 @@ void ScriptModule::bindVehicles() {
                 lua_pushinteger(L, static_cast<lua_Integer>(v.wheels[i]));
                 lua_setfield(L, -2, "model");
             }
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "wheels");
         if (v.strappedTo && rb->world().hasJoint(v.strap)) {
@@ -1471,7 +1471,7 @@ void ScriptModule::bindVehicles() {
         lua_createtable(L, static_cast<int>(m_vehiclesWoke.size()), 0);
         for (size_t i = 0; i < m_vehiclesWoke.size(); ++i) {
             lua_pushinteger(L, m_vehiclesWoke[i]);
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         return 1;
     });
@@ -1484,6 +1484,7 @@ void ScriptModule::bindVehicles() {
         ScriptVehicle* v = nullptr;
         for (ScriptVehicle& s : m_scriptVehicles)
             if (s.id == id) v = &s;
+        if (!v) khy::luaError(L, "vehicle.damage: there is no vehicle %d", id);
         if (lua_istable(L, 2)) {
             lua_getfield(L, 2, "on");
             if (!lua_isnil(L, -1)) v->damage.on = lua_toboolean(L, -1) != 0;
@@ -1541,7 +1542,7 @@ void ScriptModule::bindVehicles() {
             lua_setfield(L, -2, "state");
             lua_pushnumber(L, static_cast<lua_Number>(p.harm));
             lua_setfield(L, -2, "harm");
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "parts");
         return 1;
@@ -1602,7 +1603,7 @@ void ScriptModule::bindVehicles() {
             lua_setfield(L, -2, "hurt");
             ScriptVM::pushVec3(L, m_vehicleHits[i].point);
             lua_setfield(L, -2, "pos");
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         return 1;
     });
@@ -1642,7 +1643,7 @@ void ScriptModule::bindVehicles() {
             lua_setfield(L, -2, "pos");
             lua_pushinteger(L, p.pointsOut);
             lua_setfield(L, -2, "count");
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "parts");
         return 1;

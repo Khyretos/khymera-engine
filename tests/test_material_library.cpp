@@ -6,6 +6,7 @@
 #include "khy/RigidWorld.h"
 #include "khy/ScriptBreakables.h"
 #include "khy/ScriptVM.h"
+#include "khy/Index.h"
 
 #include <cmath>
 #include <gtest/gtest.h>
@@ -356,10 +357,10 @@ size_t framedPaneFallen(const char* material, size_t* joints, size_t* pieces) {
     parts[0].size = glm::vec3(1.6f, 2.0f, 0.06f);
     parts[0].chunk = 0.2f;
     for (int s = 0; s < 2; ++s) {
-        parts[size_t(1 + s)].centre = glm::vec3((s ? 1.0f : -1.0f) * 0.88f, 1.0f, 0.0f);
-        parts[size_t(1 + s)].size = glm::vec3(0.16f, 2.0f, 0.16f);
-        parts[size_t(1 + s)].material = 1;
-        parts[size_t(1 + s)].anchor = true;
+        parts[khy::toIndex(1 + s)].centre = glm::vec3((s ? 1.0f : -1.0f) * 0.88f, 1.0f, 0.0f);
+        parts[khy::toIndex(1 + s)].size = glm::vec3(0.16f, 2.0f, 0.16f);
+        parts[khy::toIndex(1 + s)].material = 1;
+        parts[khy::toIndex(1 + s)].anchor = true;
     }
     parts[3].centre = glm::vec3(0.0f, 2.08f, 0.0f);
     parts[3].size = glm::vec3(1.92f, 0.16f, 0.16f);

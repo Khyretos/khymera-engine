@@ -14,6 +14,7 @@ namespace {
 // The keys each part holds, sorted (positions in the still part keep their own order: checked apart).
 std::vector<uint64_t> keysOf(const std::vector<uint32_t>& indices, const std::vector<uint64_t>& keys) {
     std::vector<uint64_t> out;
+    out.reserve(indices.size());
     for (uint32_t i : indices) out.push_back(keys[i]);
     std::sort(out.begin(), out.end());
     return out;
@@ -113,6 +114,7 @@ TEST(TopLevelSplit, PositionsFollowTheKeysNotTheListOrder) {
     const TopLevelSplit::Result& first = split.sort(keys);
     ASSERT_TRUE(first.stillChanged);
     std::vector<uint64_t> byPosition;
+    byPosition.reserve(first.still.size());
     for (uint32_t i : first.still) byPosition.push_back(keys[i]);
     std::vector<uint64_t> reversed(keys.rbegin(), keys.rend());
     const TopLevelSplit::Result& r = split.sort(reversed);

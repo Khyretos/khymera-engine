@@ -263,7 +263,7 @@ void ScriptSurf::bind(ScriptVM& vm) {
         lua_createtable(L, int(ev.size()), 0);
         for (size_t i = 0; i < ev.size(); ++i) {
             lua_pushstring(L, ev[i].c_str());
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         lua_setfield(L, -2, "events");
         ev.clear();
@@ -291,7 +291,7 @@ void ScriptSurf::bind(ScriptVM& vm) {
             lua_setfield(L, -2, "travelled");
             lua_pushnumber(L, list[i].breaksAt);
             lua_setfield(L, -2, "breaksAt");
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });

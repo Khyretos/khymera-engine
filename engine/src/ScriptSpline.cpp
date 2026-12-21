@@ -38,7 +38,7 @@ void splinePushVecs(lua_State* L, const std::vector<glm::vec3>& pts) {
     lua_createtable(L, int(pts.size()), 0);
     for (size_t i = 0; i < pts.size(); ++i) {
         ScriptVM::pushVec3(L, pts[i]);
-        lua_rawseti(L, -2, lua_Integer(i + 1));
+        lua_rawseti(L, -2, lua_Integer(i) + 1);
     }
 }
 
@@ -67,7 +67,7 @@ void splineSetNumber(lua_State* L, const char* key, double v) {
 
 } // namespace
 
-void bindSplineLua(ScriptVM& vm, std::function<std::filesystem::path()> pathsFile) {
+void bindSplineLua(ScriptVM& vm, const std::function<std::filesystem::path()>& pathsFile) {
     // spline.sample(points [, {closed=, spacing=}]) -> {Vec...}: a smooth curve through the points, about spacing (1 m) apart.
     vm.registerFunction("spline", "sample", [](lua_State* L) {
         const char* what = "spline.sample";
@@ -129,7 +129,7 @@ void bindSplineLua(ScriptVM& vm, std::function<std::filesystem::path()> pathsFil
         lua_createtable(L, int(s.tags.size()), 0);
         for (size_t i = 0; i < s.tags.size(); ++i) {
             lua_pushstring(L, s.tags[i].c_str());
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         lua_setfield(L, -2, "tags");
         lua_pushstring(L, s.look.preset.c_str());
@@ -142,7 +142,7 @@ void bindSplineLua(ScriptVM& vm, std::function<std::filesystem::path()> pathsFil
         lua_createtable(L, int(s.points.size()), 0);
         for (size_t i = 0; i < s.points.size(); ++i) {
             lua_pushnumber(L, lua_Number(s.points[i].width));
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         lua_setfield(L, -2, "widths");
         for (const SplineSample& one : samples) {
@@ -156,7 +156,7 @@ void bindSplineLua(ScriptVM& vm, std::function<std::filesystem::path()> pathsFil
         lua_createtable(L, int(samples.size()), 0);
         for (size_t i = 0; i < samples.size(); ++i) {
             lua_pushnumber(L, lua_Number(samples[i].distance));
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         lua_setfield(L, -2, "distances");
         return 1;

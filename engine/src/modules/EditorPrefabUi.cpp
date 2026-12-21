@@ -453,7 +453,7 @@ bool EditorModule::makePrefabFrom(uint32_t instance, std::string* message, uint3
     const PlacedOverride stands = ov != placed.models.end() ? ov->second : PlacedOverride{};
     const auto gr = placed.groups.find(key);
     const std::string group = gr != placed.groups.end() ? gr->second : std::string();
-    const std::string plain = asset;
+    const std::string& plain = asset;
     const std::string copyOf = "prefab:" + p.name;
     const bool picked = m_hasSelection && m_selected.kind == Kind::Model && m_selected.id == instance;
     // The model under `key` swapped for `what` (the prefab's copy, or the plain model again), in the same place, group and name.

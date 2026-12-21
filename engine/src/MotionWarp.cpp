@@ -222,8 +222,8 @@ bool bakeContactPath(WarpTrack& track, const AnimationSet& set, const ModelData&
             const float y = limb[l][toIndex(i)].y;
             const float vf = glm::dot(limb[l][toIndex(b)] - limb[l][toIndex(a)], fwd) * rate / static_cast<float>(b - a);
             if (std::abs(vy) > still || vf > reach) continue;
-            if (l < 2) hold[l][toIndex(i)] = y > edgeY - tol && y < edgeY + 2.5f * tol; // a hand pressing on the top lifts its wrist as the arm straightens
-            else hold[l][toIndex(i)] = std::abs(y - floorY) < tol || std::abs(y - topY) < tol;
+            if (l < 2) hold[l][toIndex(i)] = y > edgeY - tol && y < edgeY + 2.5f * tol ? 1 : 0; // a hand pressing on the top lifts its wrist as the arm straightens
+            else hold[l][toIndex(i)] = std::abs(y - floorY) < tol || std::abs(y - topY) < tol ? 1 : 0;
         }
         // A blip isn't a hold: at least 3 frames.
         for (int i = 0; i < n;) {

@@ -224,7 +224,7 @@ TEST(Dormancy, TheLuaApiCallsWakeAndSleepAndCountsBuildings) {
     d.update(0.1f, vm, { &far, 1 }); // b wakes from the touch
     d.update(1.5f, vm, { &far, 1 }); // a sleeps (nothing changed)
     d.update(1.5f, vm, { &far, 1 }); // b sleeps (it was touched, so changed; it has no sleep function)
-    EXPECT_NE(str("log").find("S"), std::string::npos);
+    EXPECT_NE(str("log").find('S'), std::string::npos);
     d.release("");
 }
 

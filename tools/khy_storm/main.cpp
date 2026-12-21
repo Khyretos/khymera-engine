@@ -178,6 +178,7 @@ int serve(const Options& o, std::vector<std::string>& errors) {
     std::vector<std::thread> threads;
     std::atomic<int> failed{ 0 };
     std::mutex startMutex;
+    threads.reserve(size_t(servers));
     for (int i = 0; i < servers; ++i) {
         threads.emplace_back([&, i] {
             server::ServerConfig c;
@@ -295,8 +296,10 @@ int bots(const Options& o, std::vector<std::string>& errors) {
     const auto start = Clock::now();
     std::vector<BotTally> tallies(static_cast<size_t>(threadCount));
     std::vector<std::unique_ptr<std::mutex>> locks;
+    locks.reserve(size_t(threadCount));
     for (int i = 0; i < threadCount; ++i) locks.push_back(std::make_unique<std::mutex>());
     std::vector<std::thread> threads;
+    threads.reserve(size_t(threadCount));
     for (int ti = 0; ti < threadCount; ++ti) {
         threads.emplace_back([&, ti] {
             std::vector<Bot> mine;

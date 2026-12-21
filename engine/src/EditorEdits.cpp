@@ -728,7 +728,7 @@ std::string pivotSpot(const glm::vec3& lo, const glm::vec3& hi) {
     const int x = where(0), y = where(1), z = where(2);
     if (x == 0 || y == 0 || z == 0) return "outside";
     const int sides = (x == 3 ? 1 : 0) + (z == 3 ? 1 : 0);
-    const std::string across = sides == 2 ? "corner" : sides == 1 ? "edge" : x == 2 && z == 2 ? "middle" : "inside";
+    std::string across = sides == 2 ? "corner" : sides == 1 ? "edge" : x == 2 && z == 2 ? "middle" : "inside";
     if (y == 3) return (std::abs(lo.y) <= std::abs(hi.y) ? "bottom " : "top ") + across;
     return across;
 }

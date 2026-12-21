@@ -146,7 +146,7 @@ std::vector<Version> readIndex(const fs::path& dir) {
 
 // Stores `text` as an object (once) and returns its hash; "" when it cannot be stored.
 std::string store(const fs::path& dir, const std::string& text) {
-    const std::string hash = hashOf(text);
+    std::string hash = hashOf(text);
     const fs::path obj = objectFile(dir, hash);
     std::error_code ec;
     if (!fs::exists(obj, ec) && !writeAtomic(obj, text)) return {};

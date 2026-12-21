@@ -149,8 +149,8 @@ float boxVolume(const shapefit::Frustum& f) { return 8.0f * f.half.x * f.half.y 
 // The simplest part for these corners: their box when none of its corners is further than boxSlack outside their wrap (the box is
 // the wrap), else the wrap.
 shapefit::Frustum simplest(const std::vector<glm::vec3>& pts, const Options& o) {
-    const shapefit::Frustum box = boxAround(pts);
-    const shapefit::Frustum wrap = shapefit::hullPart(wrapCorners(pts, std::clamp(o.hullCorners, 8, 64)));
+    shapefit::Frustum box = boxAround(pts);
+    shapefit::Frustum wrap = shapefit::hullPart(wrapCorners(pts, std::clamp(o.hullCorners, 8, 64)));
     if (wrap.points.empty()) return box; // flat or too few: the thin box
     const glm::mat3 rot = glm::mat3_cast(box.rotation);
     for (int k = 0; k < 8; ++k) {
@@ -227,6 +227,7 @@ std::vector<std::vector<uint32_t>> islandsOf(const std::vector<glm::vec3>& point
 std::vector<glm::vec3> boxCorners(const shapefit::Frustum& f) {
     const glm::mat3 rot = glm::mat3_cast(f.rotation);
     std::vector<glm::vec3> out;
+    out.reserve(8);
     for (int k = 0; k < 8; ++k)
         out.push_back(f.centre + rot * (f.half * glm::vec3((k & 1) ? 1.0f : -1.0f, (k & 2) ? 1.0f : -1.0f, (k & 4) ? 1.0f : -1.0f)));
     return out;

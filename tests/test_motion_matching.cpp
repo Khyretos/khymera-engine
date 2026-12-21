@@ -4,6 +4,7 @@
 #include "khy/FootFloor.h"
 #include "khy/ModelAsset.h"
 #include "khy/MotionMatching.h"
+#include "khy/Index.h"
 
 #include <gtest/gtest.h>
 
@@ -124,10 +125,10 @@ TEST(MotionMatching, TheSearchFindsTheClipThatMovesAsAsked) {
     std::copy_n(r.db.rawFeatures(r.db.frameOf(r.clip("Walk"), 0.4f)), mm::kFeatures, raw.begin());
     const mm::Trajectory run = mm::predict(glm::vec2(0, 4), glm::vec2(0, 4), glm::vec2(0, 1));
     for (int k = 0; k < 3; ++k) {
-        raw[size_t(mm::groupStart(mm::Group::TrajPos) + 2 * k)] = run.pos[size_t(k)].x;
-        raw[size_t(mm::groupStart(mm::Group::TrajPos) + 2 * k + 1)] = run.pos[size_t(k)].y;
+        raw[khy::toIndex(mm::groupStart(mm::Group::TrajPos) + 2 * k)] = run.pos[size_t(k)].x;
+        raw[khy::toIndex(mm::groupStart(mm::Group::TrajPos) + 2 * k + 1)] = run.pos[size_t(k)].y;
     }
-    raw[size_t(mm::groupStart(mm::Group::HipVel) + 2)] = 4.0f;
+    raw[khy::toIndex(mm::groupStart(mm::Group::HipVel) + 2)] = 4.0f;
     r.db.normalise(raw.data(), q.data());
     std::vector<mm::Match> best;
     best.reserve(3);

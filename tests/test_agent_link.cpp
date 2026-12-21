@@ -262,16 +262,16 @@ TEST(Projects, AnyGameFolderOpensEvenOutsideTheEngine) {
     TempRepo repo;
     // In the engine's games/: the same project the list has.
     auto p = projects::projectAt(repo.root / "games" / "lua_game", repo.root / "bin");
-    ASSERT_TRUE(p.has_value());
+    if (!p) FAIL() << "nothing there";
     EXPECT_EQ(p->target, "my_game");
     // A file inside a game opens the game it is in.
     p = projects::projectAt(repo.root / "games" / "lua_game" / "scripts" / "main.lua", repo.root / "bin");
-    ASSERT_TRUE(p.has_value());
+    if (!p) FAIL() << "nothing there";
     EXPECT_EQ(p->name, "lua_game");
     // A game.json anywhere, naming no program: it runs in the starter game, with its own scripts/.
     write(repo.root / "elsewhere" / "my_own" / "game.json", R"({"id":"o","title":"My own"})");
     p = projects::projectAt(repo.root / "elsewhere" / "my_own", repo.root / "bin");
-    ASSERT_TRUE(p.has_value());
+    if (!p) FAIL() << "nothing there";
     EXPECT_EQ(p->title, "My own");
     EXPECT_EQ(p->target, "starter_game");
     EXPECT_EQ(p->scripts, fs::weakly_canonical(repo.root / "elsewhere" / "my_own") / "scripts");
@@ -394,6 +394,7 @@ TEST(Projects, LauncherFoldersScanAndNewProject) {
     // The engine's games/: C++ games and Lua games, not the template; a library is one too.
     const auto games = projects::scan(repo.root / "games", repo.root / "bin");
     std::vector<std::string> names;
+    names.reserve(games.size());
     for (const auto& p : games) names.push_back(p.name);
     EXPECT_EQ(std::count(names.begin(), names.end(), "template"), 0);
     EXPECT_EQ(std::count(names.begin(), names.end(), "my_game"), 1);
@@ -644,23 +645,23 @@ TEST(Projects, AGameThatCameWithTheEngineCanBeCopiedToYourOwn) {
     write(runtime / "main.lua", "print('hi')\n");
     write(runtime / "shared.lua", "print('from another game')\n");
     std::optional<projects::Project> from = projects::projectAt(repo.root / "games" / "my_game", bin);
-    ASSERT_TRUE(from);
+    if (!from) FAIL() << "nothing there";
     const fs::path mine = repo.root / "mine";
     std::string error;
     std::optional<fs::path> copy = projects::makeOwnCopy(*from, runtime, mine, &error);
-    ASSERT_TRUE(copy) << error;
+    if (!copy) FAIL() << error;
     EXPECT_EQ(*copy, mine / "my_game_copy");
     EXPECT_TRUE(fs::exists(*copy / "scripts" / "shared.lua")) << "every script the game runs";
     EXPECT_TRUE(fs::exists(*copy / "models" / "Knight.fbx"));
     EXPECT_FALSE(fs::exists(*copy / "CMakeLists.txt")) << "the engine's C++ side stays behind";
     EXPECT_FALSE(projects::shippedProject(*copy, bin));
     std::optional<projects::Project> mineProject = projects::projectAt(*copy, bin);
-    ASSERT_TRUE(mineProject);
+    if (!mineProject) FAIL() << "nothing there";
     EXPECT_EQ(mineProject->title, "my_game (my copy)");
     std::optional<projects::Project> luaGame = projects::projectAt(repo.root / "games" / "lua_game", bin);
-    ASSERT_TRUE(luaGame);
+    if (!luaGame) FAIL() << "nothing there";
     std::optional<fs::path> luaCopy = projects::makeOwnCopy(*luaGame, {}, mine, &error);
-    ASSERT_TRUE(luaCopy) << error;
+    if (!luaCopy) FAIL() << error;
     std::ifstream manifest(*luaCopy / "game.json");
     const std::string text((std::istreambuf_iterator<char>(manifest)), std::istreambuf_iterator<char>());
     EXPECT_NE(text.find("\"id\": \"l.lua_game_copy\""), std::string::npos) << "its own id: " << text;
@@ -668,7 +669,7 @@ TEST(Projects, AGameThatCameWithTheEngineCanBeCopiedToYourOwn) {
     EXPECT_EQ(mineProject->target, "my_game") << "runs in the game's own program";
     EXPECT_EQ(mineProject->scripts, *copy / "scripts");
     std::optional<fs::path> again = projects::makeOwnCopy(*from, runtime, mine, &error);
-    ASSERT_TRUE(again) << error;
+    if (!again) FAIL() << error;
     EXPECT_EQ(*again, mine / "my_game_copy_2") << "a second copy never overwrites the first";
 }
 
@@ -682,10 +683,10 @@ TEST(Projects, ACopiedCompiledGameRunsAndSavesItsOwnScripts) {
     fs::copy(repo.root / "games" / "my_game", copy, fs::copy_options::recursive);
     write(copy / "scripts" / "main.lua", "print('mine')\n");
     std::optional<projects::Project> p = projects::projectAt(copy, bin);
-    ASSERT_TRUE(p);
+    if (!p) FAIL() << "nothing there";
     EXPECT_EQ(projects::scriptsToRun(*p), copy / "scripts");
     std::optional<projects::Project> original = projects::projectAt(repo.root / "games" / "my_game", bin);
-    ASSERT_TRUE(original);
+    if (!original) FAIL() << "nothing there";
     EXPECT_EQ(projects::scriptsToRun(*original), repo.root / "games" / "my_game" / "scripts");
 }
 
@@ -695,7 +696,7 @@ TEST(Projects, ADownloadOpensYourOwnCopyOfItsGames) {
     TempRepo repo;
     const fs::path bin = repo.root / "bin";
     std::optional<projects::Project> from = projects::projectAt(repo.root / "games" / "lua_game", bin);
-    ASSERT_TRUE(from);
+    if (!from) FAIL() << "nothing there";
     const fs::path mine = repo.root / "mine";
     bool made = true;
     std::string error;
@@ -706,17 +707,17 @@ TEST(Projects, ADownloadOpensYourOwnCopyOfItsGames) {
     fs::remove_all(repo.root / "engine");
     write(repo.root / ".khy-install", "");
     std::optional<fs::path> first = projects::userCopyToOpen(*from, bin, mine, &made, &error);
-    ASSERT_TRUE(first && !first->empty()) << error;
+    if (!(first && !first->empty())) FAIL() << error;
     EXPECT_TRUE(made);
     EXPECT_EQ(first->parent_path(), mine);
     EXPECT_TRUE(fs::exists(*first / "game.json"));
     std::optional<fs::path> again = projects::userCopyToOpen(*from, bin, mine, &made, &error);
-    ASSERT_TRUE(again);
+    if (!again) FAIL() << "nothing there";
     EXPECT_EQ(*again, *first) << "the same copy every time";
     EXPECT_FALSE(made);
     // A game of your own opens where it is.
     std::optional<projects::Project> own = projects::projectAt(*first, bin);
-    ASSERT_TRUE(own);
+    if (!own) FAIL() << "nothing there";
     EXPECT_FALSE(projects::userCopyToOpen(*own, bin, mine, &made, &error));
 }
 

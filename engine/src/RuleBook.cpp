@@ -5,6 +5,7 @@
 #include "khy/RuleBook.h"
 
 #include "khy/Random.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <array>
@@ -838,7 +839,7 @@ std::vector<GridFix> gridFixes(const Grid& grid, const Book& book, size_t most) 
             for (int y = 0; y < grid.height() && !done && tried < 8; ++y)
                 for (int x = 0; x < grid.width() && !done && tried < 8; ++x) {
                     const glm::ivec2 c{ x, y };
-                    const size_t id = static_cast<size_t>(y * grid.width() + x);
+                    const size_t id = khy::toIndex(y * grid.width() + x);
                     if (id >= cellPlace.size() || cellPlace[id] < 0 || !plain(c)) continue;
                     if (std::find(lock.region.begin(), lock.region.end(), cellPlace[id]) == lock.region.end()) continue;
                     ++tried;

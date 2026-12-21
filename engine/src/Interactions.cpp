@@ -880,7 +880,7 @@ nlohmann::ordered_json shapeJson(const Shape& s) {
         if (s.impactForm == ImpactForm::Line) ij["length"] = std::round(s.impactLength * 10000.0f) / 10000.0f;
         if (s.impactMaterial != "steel") ij["material"] = s.impactMaterial;
         if (s.impactSpeed != 5.0f) ij["speed"] = std::round(s.impactSpeed * 100.0f) / 100.0f;
-        sj["impact"] = std::move(ij);
+        sj["impact"] = ij;
     }
     if (!s.uuid.empty()) sj["id"] = s.uuid;
     return sj;

@@ -1,5 +1,6 @@
 // The breaking waves' own surface (G370): see khy/SurfBreakers.h.
 #include "khy/SurfBreakers.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
@@ -75,7 +76,7 @@ SurfBreakerStats buildSurfBreakers(const SurfWaves& waves, double t, const glm::
             const float throwOut = 2.0f * b.lipCurl * h * lip, drop = 0.75f * h * lip;
             for (int r = 0; r < rowsC; ++r) {
                 const float s = float(r + 1) / float(rowsC);
-                section[size_t(rowsP + r)] = crestTop + glm::vec2(throwOut * (1.0f - (1.0f - s) * (1.0f - s)), -drop * s * s);
+                section[khy::toIndex(rowsP + r)] = crestTop + glm::vec2(throwOut * (1.0f - (1.0f - s) * (1.0f - s)), -drop * s * s);
             }
             // Foam: whitewater where it has broken (most just behind the peel, thinning as the bore rolls on), spray
             // white at the lip's edge.

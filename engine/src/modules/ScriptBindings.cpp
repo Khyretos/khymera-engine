@@ -245,7 +245,7 @@ std::filesystem::path videoRecordPath(const std::string& asked, const std::strin
     if (rel.extension() != ".webm") return no("video.record: the file must end in .webm");
     std::error_code ec;
     const fs::path root = fs::weakly_canonical(fs::absolute(fs::path(rootText), ec), ec);
-    const fs::path file = fs::weakly_canonical(root / rel, ec); // (a link inside that leads out is followed, then refused)
+    fs::path file = fs::weakly_canonical(root / rel, ec); // (a link inside that leads out is followed, then refused)
     const fs::path back = file.lexically_relative(root);
     if (ec || back.empty() || back.is_absolute() || *back.begin() == "..")
         return no("video.record: '" + asked + "' leads outside " + (inUser ? "the recordings folder" : "the game's folder"));
@@ -1191,7 +1191,7 @@ void ScriptModule::bindModels() {
         lua_createtable(L, int(all.size()), 0);
         for (size_t i = 0; i < all.size(); ++i) {
             lua_pushinteger(L, lua_Integer(all[i]));
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });
@@ -1463,7 +1463,7 @@ void ScriptModule::bindModels() {
             lua_setfield(L, -2, "uv");
             lua_pushinteger(L, lua_Integer(o.triangles.size()));
             lua_setfield(L, -2, "tris");
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });
@@ -1583,11 +1583,11 @@ void ScriptModule::bindModels() {
                 lua_createtable(L, int(p.shape.points.size()), 0);
                 for (size_t k = 0; k < p.shape.points.size(); ++k) {
                     ScriptVM::pushVec3(L, p.shape.points[k]);
-                    lua_rawseti(L, -2, lua_Integer(k + 1));
+                    lua_rawseti(L, -2, lua_Integer(k) + 1);
                 }
                 lua_setfield(L, -2, "points");
             }
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         lua_setfield(L, -2, "parts");
         lua_pushinteger(L, lua_Integer(r.pieces));
@@ -4861,7 +4861,7 @@ ModelModule::ModelId ScriptModule::loadAsset(const std::string& name, std::strin
                         "(an animation file, like a Mixamo clip). Pick a model, or give the animation to a character.";
     };
     // Both sides: its own copy, under its own key (the one-sided model stays as it is for everyone else).
-    const auto loadFile = [&](const std::string& path, ModelLoadOptions opts) -> ModelModule::ModelId {
+    const auto loadFile = [&](const std::string& path, const ModelLoadOptions& opts) -> ModelModule::ModelId {
         if (!twoSided) return models->load(path, opts);
         const std::string key = path + "#twoSided";
         if (const ModelModule::ModelId had = models->find(key)) return had;

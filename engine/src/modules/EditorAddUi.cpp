@@ -145,7 +145,7 @@ const prefab::Prefab& savedOf(const prefab::Prefab& now) { return g_saved.try_em
 std::string EditorModule::makeAddPrefab(const std::string& what, std::string* why) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const std::string folder = scripts ? scripts->projectFolder() : std::string();
-    if (folder.empty()) {
+    if (!scripts || folder.empty()) {
         if (why) *why = "open a project first (File > Open Project): the new thing is kept in its folder";
         return {};
     }
@@ -200,7 +200,7 @@ std::string EditorModule::makeAddPrefab(const std::string& what, std::string* wh
         return {};
     }
     // Its UUID beside the file too (task 234), so the asset registry and the file say the same id.
-    if (!assetids::write(lib.fileOf(name), *Uuid::parse(p.id))) log::get(this->name())->warn("could not write the id file beside {}: Project Health can make it (Fix ids)", name);
+    if (!assetids::write(lib.fileOf(name), Uuid::parse(p.id).value_or(Uuid{}))) log::get(this->name())->warn("could not write the id file beside {}: Project Health can make it (Fix ids)", name);
     lib.refresh();
     ++m_projectFilesSerial;
     log::get(this->name())->info("+ Add: made {} ({}) and its mesh {}", lib.fileOf(name).string(), p.shape.kind, p.model);
@@ -684,7 +684,7 @@ void EditorModule::componentsInspector(const Item& item) {
                         next.collider.center = (md->boundsMin + md->boundsMax) * 0.5f;
                         char msg[160];
                         std::snprintf(msg, sizeof msg, "Fitted %d part%s: %d%% of the model is inside them, %d%% of them sticks out. Ctrl+Z undoes it.",
-                                      int(fr.parts.size()), fr.parts.size() == 1 ? "" : "s", int(fr.coverage * 100.0f + 0.5f), int(fr.spill * 100.0f + 0.5f));
+                                      int(fr.parts.size()), fr.parts.size() == 1 ? "" : "s", int(std::lround(fr.coverage * 100.0f)), int(std::lround(fr.spill * 100.0f)));
                         m_status = msg;
                         if (prefab::toJson(next) == prefab::toJson(*p)) m_status = "Fitted again: the same parts as before, nothing changed.";
                         mark(true, "fit parts");

@@ -5,6 +5,7 @@
 #include "khy/Platform.h"
 #include "khy/Video.h"
 
+#include <cmath>
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -168,7 +169,7 @@ Details describe(const fs::path& file) {
         if (in.hasSound) d.sound = std::string("opus, 48000 Hz, ") + (in.soundChannels == 1 ? "mono" : "stereo");
         Frame first;
         if (p->next(first)) d.pixelFormat = p->info().bitDepth > 8 ? "YUV, " + std::to_string(p->info().bitDepth) + "-bit" : "YUV, 8-bit";
-        if (!ec && in.seconds > 0.0) d.bitrateKbps = int(double(bytes) * 8.0 / in.seconds / 1000.0 + 0.5);
+        if (!ec && in.seconds > 0.0) d.bitrateKbps = int(std::lround(double(bytes) * 8.0 / in.seconds / 1000.0));
         return d;
     }
     const std::string program = ffmpegProgram();
@@ -235,7 +236,7 @@ Details describe(const fs::path& file) {
             }
         }
     }
-    if (d.bitrateKbps == 0 && !ec && d.seconds > 0.0) d.bitrateKbps = int(double(bytes) * 8.0 / d.seconds / 1000.0 + 0.5);
+    if (d.bitrateKbps == 0 && !ec && d.seconds > 0.0) d.bitrateKbps = int(std::lround(double(bytes) * 8.0 / d.seconds / 1000.0));
     const std::string c = d.videoCodec;
     if (c.empty())
         d.why = program.empty() ? "the engine reads only AV1 WebM, and FFmpeg (which reads every video) was not found to look inside this one"

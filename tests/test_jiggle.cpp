@@ -465,6 +465,7 @@ TEST(Jiggle, JellyLiesOnARingsRealFaces) {
 TEST(Jiggle, JellyHasWeightOnWhatItLiesOn) {
     // A table top 1.6 x 0.1 x 1.6 m, its upper face 0.3 m above the floor.
     std::vector<glm::vec3> points;
+    points.reserve(8);
     for (int i = 0; i < 8; ++i) points.push_back({(i & 1) ? 0.8f : -0.8f, (i & 2) ? 0.3f : 0.2f, (i & 4) ? 0.8f : -0.8f});
     const std::vector<uint32_t> indices = {0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5};
     const khy::DistanceMap top = khy::DistanceMap::bake(points, indices, 32, 0.08f);

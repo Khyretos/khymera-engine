@@ -132,10 +132,10 @@ void MachineDoc::setName(const std::string& name) {
     json next = m_spec;
     if (name.empty()) next.erase("name");
     else next["name"] = name;
-    if (commit(std::move(next)).empty()) m_name = name;
+    if (commit(next).empty()) m_name = name;
 }
 
-std::string MachineDoc::commit(json next) {
+std::string MachineDoc::commit(const json& next) {
     json flat;
     std::string error;
     if (!canonical(next, flat, error)) return error;
@@ -182,7 +182,7 @@ std::string MachineDoc::addState(const std::string& parent, const std::string& n
         if (parallel) s["parallel"] = true;
         (*p)["states"].push_back(std::move(s));
     }
-    return commit(std::move(next));
+    return commit(next);
 }
 
 std::string MachineDoc::removeState(const std::string& name) {
@@ -217,7 +217,7 @@ std::string MachineDoc::removeState(const std::string& name) {
         if (kept.empty()) next.erase("transitions");
         else next["transitions"] = std::move(kept);
     }
-    return commit(std::move(next));
+    return commit(next);
 }
 
 std::string MachineDoc::renameState(const std::string& from, const std::string& to) {
@@ -240,7 +240,7 @@ std::string MachineDoc::renameState(const std::string& from, const std::string& 
         for (json& t : next["transitions"])
             for (const char* key : { "from", "to", "push" })
                 if (t.contains(key) && t[key] == from) t[key] = to;
-    return commit(std::move(next));
+    return commit(next);
 }
 
 std::string MachineDoc::setAnim(const std::string& state, const std::string& anim, float fade, float speed, bool loop) {
@@ -254,7 +254,7 @@ std::string MachineDoc::setAnim(const std::string& state, const std::string& ani
         if (speed != 1.0f) (*s)["speed"] = speed;
         if (!loop) (*s)["loop"] = false;
     }
-    return commit(std::move(next));
+    return commit(next);
 }
 
 std::string MachineDoc::setInitial(const std::string& parent, const std::string& child) {
@@ -266,7 +266,7 @@ std::string MachineDoc::setInitial(const std::string& parent, const std::string&
         if (!p) return "there is no state '" + parent + "'";
         (*p)["initial"] = child;
     }
-    return commit(std::move(next));
+    return commit(next);
 }
 
 std::string MachineDoc::setParallel(const std::string& state, bool parallel) {
@@ -279,7 +279,7 @@ std::string MachineDoc::setParallel(const std::string& state, bool parallel) {
     } else {
         s->erase("parallel");
     }
-    return commit(std::move(next));
+    return commit(next);
 }
 
 std::string MachineDoc::addTransition(const std::string& from, const std::string& event, const std::string& to, float after) {
@@ -290,7 +290,7 @@ std::string MachineDoc::addTransition(const std::string& from, const std::string
     if (event.empty()) t["after"] = after;
     json next = m_spec;
     next["transitions"].push_back(std::move(t));
-    return commit(std::move(next));
+    return commit(next);
 }
 
 size_t MachineDoc::transitionCount() const { return m_spec.contains("transitions") ? m_spec["transitions"].size() : 0; }
@@ -305,7 +305,7 @@ std::string MachineDoc::setTransitionEvent(size_t index, const std::string& even
     } else {
         t["event"] = event;
     }
-    return commit(std::move(next));
+    return commit(next);
 }
 
 namespace {
@@ -368,7 +368,7 @@ std::string MachineDoc::setTransitionGuard(size_t index, const ArrowGuard& g) {
     if (!g.when.empty()) t["when"] = g.when;
     if (g.after > 0.0f) t["after"] = g.after;
     if (g.internal) t["internal"] = true;
-    return commit(std::move(next));
+    return commit(next);
 }
 
 std::string MachineDoc::link(const std::string& from, const std::string& to, size_t* index) {
@@ -407,7 +407,7 @@ std::string MachineDoc::setLayer(const std::string& state, const fsm::AnimLayerS
             (*s)["layer"] = std::move(l);
         }
     }
-    return commit(std::move(next));
+    return commit(next);
 }
 
 fsm::AnimLayerSpec MachineDoc::layer(const std::string& state) const {
@@ -424,7 +424,7 @@ std::string MachineDoc::setBehaviour(const std::string& state, const std::string
     if (!s) return "there is no state '" + state + "'";
     if (behaviour.empty()) s->erase("behaviour");
     else (*s)["behaviour"] = behaviour;
-    return commit(std::move(next));
+    return commit(next);
 }
 
 std::string MachineDoc::setTag(const std::string& state, const std::string& key, const std::string& value) {
@@ -439,7 +439,7 @@ std::string MachineDoc::setTag(const std::string& state, const std::string& key,
     } else {
         (*s)["tags"][key] = value;
     }
-    return commit(std::move(next));
+    return commit(next);
 }
 
 std::string MachineDoc::removeTransition(size_t index) {
@@ -447,7 +447,7 @@ std::string MachineDoc::removeTransition(size_t index) {
     json next = m_spec;
     next["transitions"].erase(next["transitions"].begin() + std::ptrdiff_t(index));
     if (next["transitions"].empty()) next.erase("transitions");
-    return commit(std::move(next));
+    return commit(next);
 }
 
 } // namespace khy::editor

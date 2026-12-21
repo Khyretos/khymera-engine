@@ -117,7 +117,7 @@ TEST(EditorUi, IconOverridesRecolourMonochromeAndTints) {
     EXPECT_FALSE(ui::colourFromName("Chartreuse", &which));
 
     const ui::IconTheme was = ui::iconTheme();
-    const ui::IconOverrides before = ui::iconOverrides();
+    const ui::IconOverrides before{ ui::iconOverrides().mono, ui::iconOverrides().tints };
     ui::IconOverrides o;
     o.mono = ui::rgba(200, 180, 255);
     o.tints.emplace_back(ui::Colour::Cyan, ui::rgba(1, 2, 3));

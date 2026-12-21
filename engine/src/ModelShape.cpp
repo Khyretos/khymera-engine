@@ -583,14 +583,17 @@ std::vector<ModelIsland> modelIslands(const ModelData& d) {
         glm::mat3 spread{ glm::vec3(vec[0]), glm::vec3(vec[1]), glm::vec3(vec[2]) };
         for (int c = 0; c < 3; ++c) spread[c] = glm::normalize(spread[c]);
         if (glm::dot(glm::cross(spread[0], spread[1]), spread[2]) < 0.0f) spread[2] = -spread[2];
-        glm::vec3 c1, h1, c2, h2;
+        glm::vec3 c1(0.0f), h1(0.0f), c2(0.0f), h2(0.0f);
         const float v1 = fit(spread, c1, h1);
         const float v2 = fit(glm::mat3(1.0f), c2, h2);
         glm::mat3 axes = v2 <= v1 * 1.02f ? glm::mat3(1.0f) : spread; // a square-on piece keeps the model's axes
         glm::vec3 centre = v2 <= v1 * 1.02f ? c2 : c1, half = v2 <= v1 * 1.02f ? h2 : h1;
         // Longest first, right-handed.
         int order[3] = { 0, 1, 2 };
-        std::sort(order, order + 3, [&](int a, int b) { return half[a] > half[b]; });
+        const auto longer = [&](int a, int b) { if (half[order[a]] < half[order[b]]) std::swap(order[a], order[b]); };
+        longer(0, 1);
+        longer(1, 2);
+        longer(0, 1);
         glm::mat3 sorted(axes[order[0]], axes[order[1]], axes[order[2]]);
         if (glm::dot(glm::cross(sorted[0], sorted[1]), sorted[2]) < 0.0f) sorted[2] = -sorted[2];
         o.axes = sorted;

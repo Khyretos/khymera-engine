@@ -87,7 +87,7 @@ fs::path saveTarget(const fs::path& project, const std::string& asked, std::stri
     if (project.empty()) return refuse("No project is open: open or make one first, the file is saved into it.");
     if (asked.empty()) return refuse("No file name to save to.");
     const fs::path a(asked);
-    const fs::path full = normal(a.is_absolute() ? a : project / a);
+    fs::path full = normal(a.is_absolute() ? a : project / a);
     if (!inside(full, { project }) || normal(full) == normal(project))
         return refuse("\"" + asked + "\" is outside the project " + normal(project).string() +
                       ". The editor only writes into the open project: give a path inside it (for example dependencies/" + a.filename().string() + ").");

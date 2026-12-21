@@ -2971,6 +2971,7 @@ void JoltWorld::Impl::restStillParts(float dt) {
             // middle and largest of each, over the "fast" let-gos of this second
             auto mid = [&](float FastTouch::*f) {
                 std::vector<float> v;
+                v.reserve(fastTouches.size());
                 for (const FastTouch& t : fastTouches) v.push_back(t.*f);
                 std::sort(v.begin(), v.end());
                 return std::pair<float, float>(v[v.size() / 2], v.back());

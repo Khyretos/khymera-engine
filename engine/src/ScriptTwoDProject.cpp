@@ -305,6 +305,7 @@ bool ScriptTwoD::makeProjectDungeon(ProjectDungeon& d, std::string* error) {
         std::iota(byDepth.begin(), byDepth.end(), size_t(0));
         std::stable_sort(byDepth.begin(), byDepth.end(), [&](size_t a, size_t b) { return L.nodes[a].depth < L.nodes[b].depth; });
         std::vector<int> widths;
+        widths.reserve(byDepth.size());
         for (const size_t i : byDepth) widths.push_back(L.nodes[i].size.x);
         return buildSideDungeon(d, widths, error);
     }

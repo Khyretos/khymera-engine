@@ -201,6 +201,6 @@ std::vector<glm::vec3> catmullRomThrough(const std::vector<glm::vec3>& points, b
 
 // spline.sample, spline.length, spline.paths and spline.path for scripts (ScriptSpline.cpp, docs/api/lua/spline.yaml).
 // `pathsFile` names the open scene's paths file (scenePathsFile), read again on each call.
-void bindSplineLua(ScriptVM& vm, std::function<std::filesystem::path()> pathsFile);
+void bindSplineLua(ScriptVM& vm, const std::function<std::filesystem::path()>& pathsFile);
 
 } // namespace khy

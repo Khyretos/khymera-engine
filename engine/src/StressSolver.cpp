@@ -1,5 +1,6 @@
 // Credit: see khy/StressSolver.h.
 #include "khy/StressSolver.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <array>
@@ -57,7 +58,7 @@ void addBondBlock(const double L[9], double a, const glm::vec3& rs, const glm::v
 bool invert6(std::array<double, 36>& m) {
     double a[6][12];
     for (int i = 0; i < 6; ++i)
-        for (int j = 0; j < 12; ++j) a[i][j] = j < 6 ? m[size_t(i * 6 + j)] : (j - 6 == i ? 1.0 : 0.0);
+        for (int j = 0; j < 12; ++j) a[i][j] = j < 6 ? m[khy::toIndex(i * 6 + j)] : (j - 6 == i ? 1.0 : 0.0);
     for (int c = 0; c < 6; ++c) {
         int piv = c;
         for (int r = c + 1; r < 6; ++r)
@@ -74,7 +75,7 @@ bool invert6(std::array<double, 36>& m) {
         }
     }
     for (int i = 0; i < 6; ++i)
-        for (int j = 0; j < 6; ++j) m[size_t(i * 6 + j)] = a[i][j + 6];
+        for (int j = 0; j < 6; ++j) m[khy::toIndex(i * 6 + j)] = a[i][j + 6];
     return true;
 }
 
@@ -479,7 +480,7 @@ StressSolver::Result StressSolver::solveNodes(int maxIterations, float tolerance
             double o[6];
             for (int a = 0; a < 6; ++a) {
                 double s = 0.0;
-                for (int c = 0; c < 6; ++c) s += m[size_t(a * 6 + c)] * v[c];
+                for (int c = 0; c < 6; ++c) s += m[khy::toIndex(a * 6 + c)] * v[c];
                 o[a] = s;
             }
             z[2 * i] = glm::vec3(float(o[0]), float(o[1]), float(o[2]));

@@ -511,6 +511,7 @@ void riseFrom(bool faceDownWanted, float slab = 0.0f, bool pushOff = false) {
     if (slab > 0.0f) r.setFloorQuery([slab](const glm::vec3& p) { return p.z > 1.45f && p.z < 3.0f ? slab : 0.0f; });
     r.plantFeet(glm::vec3(0.1f, 0.05f, 0.0f), glm::vec3(-0.1f, 0.05f, 0.0f));
     std::vector<glm::mat4> clip;
+    clip.reserve(d.bodies.size());
     for (const auto& b : d.bodies) clip.push_back(b.transform);
     // Face up: knocked back (the attacker in front, +z); face down: knocked forward (the attacker behind).
     r.hit(d.findBody("torso"), glm::vec3(0, 0, faceDownWanted ? 6.0f : -6.0f), 0.0f, false, glm::vec3(0, 0, faceDownWanted ? -1.5f : 1.5f));
@@ -674,6 +675,7 @@ ReactResult reactTo(const ReactCase& c) {
     r.setRoot(glm::vec3(0.0f), glm::vec3(0, 0, 1));
     r.plantFeet(glm::vec3(0.1f, 0.05f, 0.0f), glm::vec3(-0.1f, 0.05f, 0.0f));
     std::vector<glm::mat4> clip;
+    clip.reserve(d.bodies.size());
     for (const auto& b : d.bodies) clip.push_back(b.transform);
     const int struck = d.findBody(c.body), pelvis = d.findBody("pelvis"), torso = d.findBody("torso"), head = d.findBody("head");
     const glm::vec3 along = glm::length(c.push) > 1e-4f ? glm::normalize(glm::vec3(c.push.x, 0.0f, c.push.z)) : glm::vec3(0, 0, -1);

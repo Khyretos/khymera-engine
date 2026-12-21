@@ -777,7 +777,7 @@ bool EditorModule::groupAllLocked(const std::vector<uint32_t>& members) const {
     auto* scripts = m_app->getModule<ScriptModule>();
     return models && !members.empty() && std::all_of(members.begin(), members.end(), [&](uint32_t id) {
         const std::string key = scripts ? scripts->placedKey(id) : std::string();
-        return key.empty() ? models->locked(id) : scripts->placedLocked(key);
+        return !scripts || key.empty() ? models->locked(id) : scripts->placedLocked(key);
     });
 }
 
@@ -1048,7 +1048,7 @@ std::vector<EditorModule::Item> EditorModule::groupMembers(const std::string& gr
 void EditorModule::setLightGroup(uint32_t slot, const std::string& group) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const std::string key = scripts ? scripts->lightKey(int(slot)) : std::string();
-    if (key.empty()) return; // the sun, a mood's or the game's C++ light: no key to save its group under
+    if (!scripts || key.empty()) return; // the sun, a mood's or the game's C++ light: no key to save its group under
     const std::string before = scripts->lightGroup(int(slot));
     auto apply = [this, key](const std::string& g) {
         if (auto* s = m_app->getModule<ScriptModule>()) s->setPlacedGroup(key, g);

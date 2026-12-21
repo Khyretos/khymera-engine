@@ -24,6 +24,7 @@ const std::vector<int> kParents = { -1, 0, 1, 2, 1 };
 // Bone i at (i, 0, 0), not turned.
 std::vector<glm::mat4> line() {
     std::vector<glm::mat4> w;
+    w.reserve(5);
     for (int i = 0; i < 5; ++i) w.push_back(glm::translate(glm::mat4(1.0f), glm::vec3(static_cast<float>(i), 0.0f, 0.0f)));
     return w;
 }

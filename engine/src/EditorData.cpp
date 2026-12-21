@@ -179,7 +179,7 @@ std::vector<Prop> DataEditor::props(const std::string& under) const {
     const std::shared_ptr<State> st = m_state;
     const std::string kept = "Saved in data/" + st->name + ".json at once; the running game takes it in (data.load).";
 
-    auto write = [st](const std::string& pointer, nlohmann::json value) {
+    auto write = [st](const std::string& pointer, const nlohmann::json& value) {
         try {
             st->doc[nlohmann::json::json_pointer(pointer)] = value;
             st->fill(); // (a change to an entry others are like shows in theirs too)

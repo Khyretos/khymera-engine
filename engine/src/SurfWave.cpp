@@ -179,7 +179,7 @@ bool SurfSpot::saveJson(const std::string& path, std::string* why) const {
     return bool(f);
 }
 
-SurfWaves::SurfWaves(SurfSpot spot) { setSpot(spot); }
+SurfWaves::SurfWaves(const SurfSpot& spot) { setSpot(spot); }
 
 void SurfWaves::setSpot(const SurfSpot& spot) {
     m_spot = spot;

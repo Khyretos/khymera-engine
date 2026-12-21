@@ -826,6 +826,7 @@ void RigidBreakables::bendHinges(Object& o, size_t firstNew, const glm::vec3& pu
     };
     for (const Object::Hinge& h : o.hinges) join(indexOf(h.a), indexOf(h.b));
     std::vector<std::pair<size_t, size_t>> order;
+    order.reserve(pairs.size());
     for (const auto& [ij, p] : pairs) order.push_back(ij);
     std::sort(order.begin(), order.end(), [&](const auto& x, const auto& y) { return pairs[x].area > pairs[y].area; });
     const Options& op = o.options;

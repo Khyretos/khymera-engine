@@ -123,7 +123,7 @@ TEST(StreetPlan, HouseLayoutInLuaGivesTheLotsWithTheirVerdict) {
     std::ofstream(dir / "levels" / "t.layout.json") << kLayout;
     khy::ScriptVM vm;
     const std::string folder = dir.string();
-    khy::housekit::bindLua(vm, [folder] { return folder; }, {});
+    khy::housekit::bindLua(vm, [folder] { return std::string(folder); }, {});
     ASSERT_TRUE(vm.runString(R"(
       local t = house.layout { file = "t" }
       n = #t.lots
@@ -245,7 +245,7 @@ TEST(StreetPlan, HouseGenerateInLuaSavesALayoutFileThatHouseLayoutReads) {
     std::filesystem::create_directories(dir);
     khy::ScriptVM vm;
     const std::string folder = dir.string();
-    khy::housekit::bindLua(vm, [folder] { return folder; }, {});
+    khy::housekit::bindLua(vm, [folder] { return std::string(folder); }, {});
     ASSERT_TRUE(vm.runString(R"(
       local t = house.generate { count = 12, seed = 5, mix = { row = 1, semi = 1, villa = 0 }, save = "gen" }
       n = #t.lots

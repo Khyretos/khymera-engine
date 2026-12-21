@@ -186,7 +186,7 @@ Project readProject(const fs::path& d, const std::string& kind, const fs::path& 
 #ifdef _WIN32
         const std::string file = target + ".exe";
 #else
-        const std::string file = target;
+        const std::string& file = target;
 #endif
         for (const fs::path& candidate : { programs / (kind == "demo" ? "demos" : "games"), programs / "games", programs / "demos", programs })
             if (fs::is_regular_file(candidate / file, ec)) return candidate / file;
@@ -285,9 +285,10 @@ int exportChoice(std::vector<Project>& list, const fs::path& open, const fs::pat
         if (!fs::is_directory(wanted, ec)) continue;
         const std::optional<Project> p = projectAt(wanted, programs); // also a folder or file inside a project
         if (!p || p->library || p->target.empty()) continue;           // not a game that can be exported
+        const Project& project = *p;
         for (size_t i = 0; i < list.size(); ++i)
-            if (fs::equivalent(list[i].dir, p->dir, ec)) return int(i);
-        list.insert(list.begin(), *p);
+            if (fs::equivalent(list[i].dir, project.dir, ec)) return int(i);
+        list.insert(list.begin(), project);
         return 0;
     }
     return -1;

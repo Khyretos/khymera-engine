@@ -3017,7 +3017,8 @@ void ClothSystem::skinBetween(const JPH::BodyLockInterface& locks) {
     if (m_sub <= 1) return;
     const int k = m_collisionStep;
     if (k >= m_sub) return;
-    for (auto& [id, c] : m_cloths) {
+    for (auto& entry : m_cloths) {
+        auto& c = entry.second;
         if (!c.skinned || !c.jointsMoved || c.jointsNow.empty() || c.jointsWere.size() != c.jointsNow.size()) continue;
         JPH::Body* body = locks.TryGetBody(c.body);
         if (!body || !body->IsActive()) continue;

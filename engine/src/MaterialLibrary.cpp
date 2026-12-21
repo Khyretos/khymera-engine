@@ -604,9 +604,10 @@ bool MaterialLibrary::add(const nlohmann::json& materials, std::string* error) {
 void MaterialLibrary::applyLook(MaterialInfo& m) const {
     const auto it = m_looks.find(m.id);
     if (it == m_looks.end()) return;
-    if (it->second.texture) m.texture = *it->second.texture;
-    if (it->second.textureSize) m.textureSize = *it->second.textureSize;
-    if (it->second.textureTint) m.textureTint = *it->second.textureTint;
+    const MaterialLook& look = it->second;
+    if (look.texture) m.texture = *look.texture;
+    if (look.textureSize) m.textureSize = *look.textureSize;
+    if (look.textureTint) m.textureTint = *look.textureTint;
 }
 
 void MaterialLibrary::setLook(const std::string& id, const MaterialLook& look) {

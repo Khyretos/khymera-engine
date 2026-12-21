@@ -66,7 +66,7 @@ TEST(HouseStatic, HousePlanBakeWritesTheObjAndRefusesBadNames) {
     std::filesystem::create_directories(dir);
     ScriptVM vm;
     const std::string folder = dir.string();
-    housekit::bindLua(vm, [folder] { return folder; }, {});
+    housekit::bindLua(vm, [folder] { return std::string(folder); }, {});
     ASSERT_TRUE(vm.runString(R"(
       local h = house.plan { type = "row", units = 3, seed = 4, bake = { file = "dormant/lot1", ratio = 0.5, pos = Vec(10, 0, 20), yaw = 90 } }
       file = h.static.file

@@ -59,7 +59,7 @@ TEST(Uuid, MakesParsesAndFormats) {
     EXPECT_EQ(text[14], '4') << "version 4: " << text;
     EXPECT_TRUE(text[19] == '8' || text[19] == '9' || text[19] == 'a' || text[19] == 'b') << "RFC 4122 variant: " << text;
     ASSERT_TRUE(Uuid::parse(text));
-    EXPECT_EQ(*Uuid::parse(text), a);
+    EXPECT_EQ(Uuid::parse(text), a);
     std::string upper = text;
     for (char& c : upper) c = char(std::toupper(static_cast<unsigned char>(c)));
     EXPECT_EQ(Uuid::parse(upper), a) << "either case reads";
@@ -241,7 +241,7 @@ TEST(AssetIds, IdOfMakesOneForANewFileOnly) {
     reg.scan(p.dir);
     put(p.dir / "assets/b.png");
     const auto b = reg.idOf("assets/b.png");
-    ASSERT_TRUE(b);
+    if (!b) FAIL() << "nothing there";
     EXPECT_EQ(reg.idOf("assets/b.png"), b) << "the same one again";
     EXPECT_EQ(reg.find(*b)->path, "assets/b.png");
     EXPECT_FALSE(reg.idOf("assets/missing.png"));
@@ -254,7 +254,7 @@ TEST(ProjectRegistry, TheProjectKeepsItsOwnId) {
     EXPECT_TRUE(project::idOf(p.dir, false).isNil());
     EXPECT_FALSE(fs::exists(project::khyDir(p.dir)));
     const auto info = project::ensureInfo(p.dir);
-    ASSERT_TRUE(info);
+    if (!info) FAIL() << "nothing there";
     EXPECT_FALSE(info->id.isNil());
     EXPECT_EQ(info->engine, "Khymera Engine");
     EXPECT_TRUE(fs::exists(p.dir / ".khy/project.json"));
@@ -458,6 +458,7 @@ TEST(ProjectHistory, AMovedThingIsListedAndPutBackAsItWasWhileTheRestStays) {
 
 // ---- the analyzer's isolation rules (R7): a project reads only its own folder.
 #include "khy/ProjectHealth.h"
+#include "khy/DevTools.h"
 
 namespace {
 int count(const project::HealthReport& r, const std::string& code) {
@@ -540,6 +541,7 @@ struct ProjectDirEnv {
 // runtime/scripts copy. Ctrl+S said "Saved to scripts/editor_placed.json" but the file and .khy/ landed in runtime/.
 // What the editor saves and the project registry belong in the open project's folder.
 TEST(ScriptIds, ACompiledGameSavesIntoItsProjectNotTheRuntimeCopy) {
+    if (!khy::dev::kEnabled) GTEST_SKIP() << "a shipping build has no developer switches";
     TempProject runtime("runtime_copy");
     TempProject project("open_project");
     put(runtime.dir / "scripts/game.lua", "");

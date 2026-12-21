@@ -1308,6 +1308,7 @@ void Application::playIntro() {
         try {
             waitDeviceIdle(device().device());
         } catch (...) {
+            log::get("Intro")->warn("the graphics device did not come to rest either");
         }
         throw;
     }

@@ -333,6 +333,7 @@ void ScriptModule::updatePrefabs(float dt) {
         {
             remakeTypedShapes(shapesBefore);
             std::vector<std::string> names;
+            names.reserve(m_prefabBehaviours.size());
             for (const auto& [name, behaviour] : m_prefabBehaviours) names.push_back(name);
             for (const std::string& name : names) dropPrefabBehaviourIfScriptGone(name);
             loadPrefabScriptIfRestored();

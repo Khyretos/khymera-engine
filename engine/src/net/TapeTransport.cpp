@@ -127,7 +127,7 @@ bool TapeTransport::host(uint16_t port, size_t maxPeers, std::string* error) {
     const bool isHost = takeChar(fields, 'h');
     const std::optional<unsigned> hostPort = isHost ? takeNumber<unsigned>(fields) : std::nullopt;
     const std::optional<int> hostOk = hostPort ? takeNumber<int>(fields) : std::nullopt;
-    if (hostOk) {
+    if (hostPort && hostOk) {
         recordedPort = *hostPort;
         ok = *hostOk;
     }

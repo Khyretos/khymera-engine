@@ -1211,7 +1211,7 @@ std::string timesText() {
     std::lock_guard<std::mutex> lock(p.mutex);
     std::string text;
     for (size_t i = 0; i < std::size(names); ++i)
-        text += (i ? ", " : "") + std::string(names[i]) + " " + std::to_string(static_cast<long long>(p.partMs[i] + 0.5)) + " ms";
+        text += (i ? ", " : "") + std::string(names[i]) + " " + std::to_string(std::llround(p.partMs[i])) + " ms";
     return text;
 }
 

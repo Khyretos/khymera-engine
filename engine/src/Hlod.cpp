@@ -69,7 +69,7 @@ void bakeAtlas(ModelData& model, int cellPx, HlodImage& image) {
                     for (int sy = y0; sy < std::min(y1, h); ++sy)
                         for (int sx = x0; sx < std::min(x1, w); ++sx) {
                             const stbi_uc* p = src + (size_t(sy) * size_t(w) + size_t(sx)) * 4;
-                            sum += glm::vec3(srgbToLin(p[0] / 255.0f), srgbToLin(p[1] / 255.0f), srgbToLin(p[2] / 255.0f));
+                            sum += glm::vec3(srgbToLin(float(p[0]) / 255.0f), srgbToLin(float(p[1]) / 255.0f), srgbToLin(float(p[2]) / 255.0f));
                             ++count;
                         }
                     if (count) lin = sum / float(count);
@@ -233,7 +233,7 @@ glm::vec3 texelAt(const FlatPicture& p, glm::vec2 uv) {
     uv -= glm::floor(uv);
     const int x = std::min(p.w - 1, int(uv.x * float(p.w))), y = std::min(p.h - 1, int(uv.y * float(p.h)));
     const uint8_t* px = &p.rgba[(size_t(y) * size_t(p.w) + size_t(x)) * 4];
-    return { srgbToLin(px[0] / 255.0f), srgbToLin(px[1] / 255.0f), srgbToLin(px[2] / 255.0f) };
+    return { srgbToLin(float(px[0]) / 255.0f), srgbToLin(float(px[1]) / 255.0f), srgbToLin(float(px[2]) / 255.0f) };
 }
 
 // HlodOptions::flatColours: every texture becomes plain colours (per triangle with texelColours), and the triangles of the
@@ -289,13 +289,14 @@ void flattenColours(ModelData& merged, const HlodOptions& options) {
                 c *= (options.texelColours && !spans) ? texelAt(*pic, (uv[0] + uv[1] + uv[2]) / 3.0f) : pic->average;
             }
             tris.push_back({ mi, t, c, src });
-            const Key k = keyFor(c, mat ? mat->alphaTest : 0.0f);
+            const Key k = keyFor(c, mat && mat->alphaTest ? 1.0f : 0.0f);
             keyOf.push_back(k);
             ++count[k];
         }
     }
     // At most maxColours parts: the most used colours are kept, each other one goes to the nearest kept (same cut-out first).
     std::vector<std::pair<size_t, Key>> byUse;
+    byUse.reserve(count.size());
     for (const auto& [k, n] : count) byUse.push_back({ n, k });
     std::stable_sort(byUse.begin(), byUse.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
     const size_t keep = size_t(std::max(1, options.maxColours));

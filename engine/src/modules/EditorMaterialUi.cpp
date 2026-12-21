@@ -720,7 +720,7 @@ void EditorModule::materialModelProps(uint32_t model, int index, std::vector<Pro
         };
     };
     const ModelMaterial* file = models->fileMaterial(mid, index);
-    auto add = [&out, file](Prop p, std::function<PropValue(const ModelMaterial&)> fileValue) {
+    auto add = [&out, file](Prop p, const std::function<PropValue(const ModelMaterial&)>& fileValue) {
         if (file && fileValue) p.reset = fileValue(*file); // the reset arrow: the file's value
         out.push_back(std::move(p));
     };

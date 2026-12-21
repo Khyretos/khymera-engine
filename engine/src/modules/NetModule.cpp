@@ -1657,7 +1657,8 @@ void NetModule::directoryUi() {
         }
         gui::popId();
         if (clicked) {
-            const server::DirectoryEntry chosen = e; // joining may ask the directory again and replace the list
+            server::DirectoryEntry chosen;
+            chosen = e; // joining may ask the directory again and replace the list
             joinListed(chosen);
             break;
         }

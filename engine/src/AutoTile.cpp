@@ -1,4 +1,5 @@
 #include "khy/AutoTile.h"
+#include "khy/Index.h"
 
 #include <nlohmann/json.hpp>
 
@@ -20,7 +21,7 @@ bool fits(int32_t want, uint16_t tile) {
 bool matches(const Tilemap& map, int x, int y, const Rule& rule) {
     for (int row = 0; row < 3; ++row)
         for (int col = 0; col < 3; ++col)
-            if (!fits(rule.pattern[size_t(row * 3 + col)], map.at(x + col - 1, y + 1 - row))) return false;
+            if (!fits(rule.pattern[khy::toIndex(row * 3 + col)], map.at(x + col - 1, y + 1 - row))) return false;
     return true;
 }
 

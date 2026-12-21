@@ -27,7 +27,7 @@
 int main(int argc, char** argv) {
     try {
         if (argc > 1 && std::strcmp(argv[1], "--bench") == 0) {
-            const std::vector<std::string> lines = khy_theory::runTheoryBench([](const std::string& line) { std::cout << line << std::endl; });
+            const std::vector<std::string> lines = khy_theory::runTheoryBench([](const std::string& line) { std::cout << line << '\n' << std::flush; });
             std::ofstream file("kontact-bench.txt"); // R7 allowed: --bench, a command-line run, writes its numbers where it runs
             for (const std::string& line : lines) file << line << '\n';
             return 0;
@@ -42,10 +42,10 @@ int main(int argc, char** argv) {
                 capture.maxEvents = 20000000;
                 if (!khy::Profiler::get().startCapture(capture)) trace = nullptr;
             }
-            const std::vector<std::string> lines = khy_theory::runRaidBench([](const std::string& line) { std::cout << line << std::endl; });
+            const std::vector<std::string> lines = khy_theory::runRaidBench([](const std::string& line) { std::cout << line << '\n' << std::flush; });
             if (trace && *trace) {
                 khy::Profiler::get().stopCapture();
-                std::cout << khy::Profiler::get().lastCaptureSummary() << std::endl;
+                std::cout << khy::Profiler::get().lastCaptureSummary() << '\n' << std::flush;
             }
             std::ofstream file("kontact-raid.txt"); // R7 allowed: --raid, a command-line run, writes its numbers where it runs
             for (const std::string& line : lines) file << line << '\n';

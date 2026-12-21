@@ -196,7 +196,7 @@ std::vector<std::string> linksLeavingTheProject(const fs::path& dir) {
 HealthReport analyze(const fs::path& projectDirIn, const HealthOptions& opt) {
     HealthReport report;
     std::error_code ec;
-    const fs::path dir = projectDirIn;
+    const fs::path& dir = projectDirIn;
     report.project = fs::weakly_canonical(dir, ec).filename().string();
     report.time = nowIso();
     Sink sink{ report, opt.maxPerCode };
@@ -291,7 +291,6 @@ HealthReport analyze(const fs::path& projectDirIn, const HealthOptions& opt) {
             std::string why;
             if (!o.load(dir / rel, &why)) sink.add(Severity::Error, "H020", rel, why);
         } else if (endsWith(name, ".json")) {
-            std::string why;
             json j = json::parse(text, nullptr, false);
             if (j.is_discarded()) sink.add(Severity::Error, "H020", rel, "not valid JSON");
         } else if (endsWith(name, ".yml") || endsWith(name, ".yaml")) {

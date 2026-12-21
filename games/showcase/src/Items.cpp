@@ -409,7 +409,7 @@ void ShowcaseModule::drawEquipped(khy::Pose& pose, const glm::mat4& toWorld) {
             if (hand && carrying) continue;
             const khy::InventoryItem* in = m_inv.equipped(slot);
             const auto look = in ? m_looks.find(in->id) : m_looks.end();
-            if (look == m_looks.end()) continue;
+            if (!in || look == m_looks.end()) continue;
             glm::mat4 m = toWorld * m_equipment.itemTransform(slot, bones);
             // Where it is for the editor's gizmo on it (Animation Studio > Holding): the frame its items.json values are in.
             {

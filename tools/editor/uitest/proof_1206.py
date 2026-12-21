@@ -780,7 +780,7 @@ The game's plan, kept in the project so the editor shows it and the assistant re
 
 Each team's base shows how broken it is as a big badge at the top, with the percent under it.
 
-![HUD mock-up: the two base badges and the wrecking ball](pics/hud-mockup.png)
+![The game as blocks](pics/blocks.png)
 
 ## The lobby
 
@@ -797,7 +797,7 @@ def g454_design_docs(ed, out, game):
     c = Check(ed, out, "G454")
     pics = pathlib.Path(game) / "docs" / "pics"
     pics.mkdir(parents=True, exist_ok=True)
-    (pics / "hud-mockup.png").write_bytes((ROOT / "games" / "chaos_buddies" / "docs" / "hud-mockup.png").read_bytes())
+    (pics / "blocks.png").write_bytes((ROOT / "docs" / "images" / "node-editor.png").read_bytes())
     (pics / "lobby.png").write_bytes((ROOT / "docs" / "images" / "lobby-climb-race.png").read_bytes())
     (pathlib.Path(game) / "docs" / "design.md").write_text(G454_PAGE)
     c.keep_trying()

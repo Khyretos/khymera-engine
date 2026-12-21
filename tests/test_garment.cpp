@@ -527,6 +527,7 @@ TEST(Garment, AUalSkeletonFacingBackIsPosedAndMeasured) {
     }
     // Bind pose = rest pose.
     std::vector<glm::mat4> rest;
+    rest.reserve(model.bones.size());
     for (const khy::ModelBone& b : model.bones) rest.push_back(b.localRest);
     std::vector<glm::mat4> world(rest.size());
     for (size_t i = 0; i < rest.size(); ++i) world[i] = model.bones[i].parent >= 0 ? world[size_t(model.bones[i].parent)] * rest[i] : rest[i];

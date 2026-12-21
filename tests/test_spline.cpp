@@ -607,6 +607,7 @@ TEST(Spline, TheRacingTrackCurveIsExactlyAsItWas) {
     const std::vector<glm::vec2> ring = { { 0, 0 }, { 100, 0 }, { 120, 60 }, { 40, 90 }, { -20, 50 } };
     const std::vector<glm::vec2> ringBefore = oldSmoothLoop(ring, 0.5f);
     std::vector<glm::vec3> flat;
+    flat.reserve(ring.size());
     for (const glm::vec2& p : ring) flat.emplace_back(p.x, p.y, 0.0f);
     const std::vector<glm::vec3> ringNow = catmullRomThrough(flat, true, 0.5f);
     ASSERT_EQ(ringNow.size(), ringBefore.size());
@@ -631,7 +632,7 @@ TEST(Spline, ScriptsSampleCurvesAndReadTheEditorsPaths) {
     std::ofstream(scenePathsFile(game, "town")) << splinesToJson(paths);
     ScriptVM vm;
     const std::filesystem::path file = scenePathsFile(game, "town");
-    bindSplineLua(vm, [file] { return file; });
+    bindSplineLua(vm, [file] { return std::filesystem::path(file); });
     ASSERT_TRUE(vm.runString(R"(
       local line = spline.sample({ Vec(0, 0, 0), Vec(10, 0, 0) }, { spacing = 1 })
       count = #line

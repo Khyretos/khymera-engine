@@ -112,6 +112,7 @@ TEST(CarryFit, TheMapWayAgreesWithTheHullWayOnACrate) {
     // A 0.5 m crate: small enough for a map (cells of 9 mm at 64).
     const glm::vec3 half(0.25f);
     std::vector<glm::vec3> points;
+    points.reserve(8);
     for (int i = 0; i < 8; ++i) points.push_back({(i & 1) ? half.x : -half.x, (i & 2) ? half.y : -half.y, (i & 4) ? half.z : -half.z});
     const std::vector<uint32_t> indices{0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5};
     const khy::DistanceMap map = khy::DistanceMap::bake(points, indices, 64);

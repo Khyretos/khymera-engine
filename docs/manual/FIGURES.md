@@ -25,9 +25,6 @@ Pictures come from the Recent work tab of the task board (cloud and PC renders);
 - media/systems/motion-matching.mp4 | Motion matching for 17 seconds: the clip picks itself, and the feet slide tens of centimetres a second instead of hundreds (task 46d-d).
 - media/systems/matching-tab.jpg | The clip viewer's Matching tab: cost bars and the closest frames on the left, the view from above on the right.
 
-## ../LOD.md
-- media/systems/hlod-atlas-bake.jpg | An HLOD bake with one texture atlas: 247,296 triangles become 37,090 (task 72f).
-
 ## ../MATERIAL_GRAPH.md
 - media/systems/material-graph-in-game.jpg | A material made from nodes, on a surface in the running game (task 220b).
 - media/systems/material-look-panel.jpg | The material graph's Show look panel.

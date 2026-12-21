@@ -1,4 +1,5 @@
 #include "khy/VoxelLod.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
@@ -26,7 +27,7 @@ struct Builder {
 
     const Sample& at(const glm::ivec3& p) const {
         const glm::ivec3 l = p - in.first;
-        return in.samples[size_t((l.z * in.side + l.y) * in.side + l.x)];
+        return in.samples[khy::toIndex((l.z * in.side + l.y) * in.side + l.x)];
     }
     // The slope at a point from its neighbours `h` points away (h <= the block's step: in the margin).
     glm::vec3 slope(const glm::ivec3& p, int h) const {

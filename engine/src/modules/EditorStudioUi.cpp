@@ -648,6 +648,7 @@ int EditorModule::studioUseClips(const ModelData& source, const std::string& pat
     }
     r.count = int(clips.size());
     std::vector<std::string> names;
+    names.reserve(clips.size());
     for (const ModelAnimation& c : clips) names.push_back(c.name);
     // The copy's own clip list (what the Studio samples) and the stage model's (what the Clip Viewer plays) grow alike.
     const int base = int(s.rig->animations.size());
@@ -1382,8 +1383,10 @@ void EditorModule::studioSitClip(const std::string& clip) {
 void EditorModule::studioPut(const std::string& keyIn, const interact::Entry& beforeIn, const interact::Entry& afterIn, const std::string& what) {
     // Copies first: a caller's `before` (or key) is often the table's own entry, which applying `after` overwrites (round 5
     // PC run: undo after Suggest parts put the new parts back, not the old).
-    const std::string key = keyIn;
-    const interact::Entry before = beforeIn, after = afterIn;
+    const std::string key(keyIn.data(), keyIn.size());
+    interact::Entry before, after;
+    before = beforeIn;
+    after = afterIn;
     auto apply = [this, key](const interact::Entry& e) {
         if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) {
             scripts->interactions().put(key, e);

@@ -613,7 +613,7 @@ std::filesystem::path moveToTrash(const std::filesystem::path& project, const st
     if (ec || rel.empty() || *rel.begin() == ".." || rel.is_absolute()) return fail(file.string() + " is not inside the game's folder");
     if (rel == ".") return fail("the game's own folder is not deleted from here");
     if (*rel.begin() == ".khy") return fail("the editor's own files (.khy) are not deleted from here");
-    const fs::path to = project / ".khy" / "trash" / stamp / rel;
+    fs::path to = project / ".khy" / "trash" / stamp / rel;
     if (!khy::isolation::makeFolders(to.parent_path(), ec) && ec) return fail("can't make " + to.parent_path().string() + ": " + ec.message());
     if (!khy::isolation::rename(file, to, ec)) return fail("can't move " + rel.generic_string() + " to the bin: " + ec.message());
     return to;

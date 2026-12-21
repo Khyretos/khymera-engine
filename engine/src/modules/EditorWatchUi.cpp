@@ -193,7 +193,7 @@ std::string meshLabelNew(const editor::watch::Mesh& m) {
     if (!m.name.empty()) return m.name + " (" + owner + ")";
     if (m.spheres) return "Balls " + std::to_string(m.slot) + " (" + owner + ")";
     if (m.liquid) return "Liquid " + std::to_string(m.slot) + " (" + owner + ")";
-    const char* how = m.mesh->seen().how;
+    const char* how = m.mesh ? m.mesh->seen().how : nullptr;
     return "Mesh " + std::to_string(m.slot) + " (" + owner + (how && *how ? std::string(", ") + how : std::string()) + ")";
 }
 

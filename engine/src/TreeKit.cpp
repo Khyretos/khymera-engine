@@ -106,6 +106,7 @@ std::vector<int> spread(const std::vector<int>& v, int most) {
     if (int(v.size()) <= most || most <= 0) return v;
     std::vector<int> out;
     const float stride = float(v.size()) / float(most);
+    out.reserve(size_t(most));
     for (int k = 0; k < most; ++k) out.push_back(v[size_t(float(k) * stride)]);
     return out;
 }
@@ -346,7 +347,7 @@ ModelData lowPolyTree(TreeSpecies species, uint32_t seed, const LowPolyTreeOptio
     std::vector<char> stem(nodes.size(), 0);
     for (const int i : cut.keep) {
         const int p = nodes[size_t(i)].parent;
-        stem[size_t(i)] = p < 0 ? 1 : char(stem[size_t(p)] && thickest[size_t(p)] == i);
+        stem[size_t(i)] = p < 0 || (stem[size_t(p)] && thickest[size_t(p)] == i) ? 1 : 0;
     }
     for (const int i : cut.keep) {
         const int p = nodes[size_t(i)].parent;

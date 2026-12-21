@@ -64,7 +64,7 @@ namespace {
 std::string scriptName(const std::string& source, const std::string& scriptsDir) {
     if (source.empty() || source == "editor") return source;
     std::error_code ec;
-    const std::string rel = std::filesystem::relative(source, scriptsDir, ec).generic_string();
+    std::string rel = std::filesystem::relative(source, scriptsDir, ec).generic_string();
     if (ec || rel.empty() || rel.rfind("..", 0) == 0) return std::filesystem::path(source).filename().generic_string();
     return rel;
 }

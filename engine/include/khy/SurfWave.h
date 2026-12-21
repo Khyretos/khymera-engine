@@ -100,7 +100,7 @@ struct SurfFace {
 class SurfWaves {
 public:
     // The waves of a surf spot.
-    explicit SurfWaves(SurfSpot spot = SurfSpot::standard());
+    explicit SurfWaves(const SurfSpot& spot = SurfSpot::standard());
     // The spot in use.
     const SurfSpot& spot() const { return m_spot; }
     // Swaps the spot (the editor's live edits).

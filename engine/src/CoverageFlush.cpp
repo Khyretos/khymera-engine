@@ -4,18 +4,18 @@
 #include <unistd.h>
 
 // Provided by clang's profile runtime; a weak reference is null when the program was not built for coverage.
-extern "C" int __llvm_profile_write_file(void) __attribute__((weak));
+extern "C" int writeCoverageProfile(void) __asm__("__llvm_profile_write_file") __attribute__((weak));
 
 namespace khy {
 namespace {
 extern "C" [[noreturn]] void flushAndExit(int sig) {
-    __llvm_profile_write_file();
+    writeCoverageProfile();
     _exit(128 + sig);
 }
 } // namespace
 
 void installCoverageFlush() {
-    if (!__llvm_profile_write_file) return;
+    if (!writeCoverageProfile) return;
     std::signal(SIGTERM, flushAndExit);
     std::signal(SIGINT, flushAndExit);
 }

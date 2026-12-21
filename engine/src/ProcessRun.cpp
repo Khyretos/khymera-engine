@@ -34,6 +34,7 @@ std::vector<ProcessEvent> ProcessRun::takeEvents() { return std::exchange(m_even
 
 std::vector<std::string> ProcessRun::tokens() const {
     std::vector<std::string> out;
+    out.reserve(m_tokens.size());
     for (const Token& t : m_tokens) out.push_back(m_process.nodes[static_cast<size_t>(t.node)].id);
     for (const auto& [node, edges] : m_arrived)
         for (size_t k = 0; k < edges.size(); ++k) out.push_back(m_process.nodes[static_cast<size_t>(node)].id);

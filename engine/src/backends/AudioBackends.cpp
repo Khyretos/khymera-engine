@@ -5,6 +5,7 @@
 #include "khy/DevTools.h"
 #include "khy/Log.h"
 
+#include <cmath>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -150,7 +151,7 @@ std::unique_ptr<AudioOutput> startAudioOutput(std::unique_ptr<AudioOutput> devic
     if (!s->done.wait_for(lock, wait, [&] { return s->finished; })) {
         s->abandoned = true;
         s->live.store(false, std::memory_order_release);
-        if (why) *why = "the sound device did not answer in " + std::to_string(int(timeoutSeconds + 0.5)) + " s";
+        if (why) *why = "the sound device did not answer in " + std::to_string(std::lround(timeoutSeconds)) + " s";
         return nullptr;
     }
     if (!s->ok) {

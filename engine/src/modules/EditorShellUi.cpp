@@ -43,6 +43,7 @@
 #include "khy/modules/ScriptModule.h"
 
 #include "khy/Gui.h"
+#include "khy/Index.h"
 
 #ifndef KHY_VERSION_NAME // engine/CMakeLists.txt sets both
 #define KHY_VERSION_NAME "dev"
@@ -4432,7 +4433,7 @@ void EditorModule::filesView() {
                 gui::edges::TreeRow guide;
                 guide.depth = depth;
                 guide.last = last;
-                for (int d = 0; d + 1 < depth; ++d) guide.through.push_back(more[size_t(d + 1)]);
+                for (int d = 0; d + 1 < depth; ++d) guide.through.push_back(more[khy::toIndex(d + 1)]);
                 const float gap = std::max(2.0f, std::round(fs * 0.15f));
                 const float arrowLeft = x + (fs * kArrowW - fs * 0.8f) * 0.5f;
                 const float iconLeft = std::round(x + fs * kIconL + std::max(0.0f, (fs * kIconW - glyphW) * 0.5f));
@@ -4712,20 +4713,12 @@ void EditorModule::centre() {
     }
     gui::pushStyleVar(gui::StyleVar::WindowPadding, glm::vec2(fs * 0.3f, 3.0f));
     gui::pushStyleVar(gui::StyleVar::WindowRounding, 0.0f);
-    // The scene view is one framed screen (Kees 2026-11-27): the toolbar and the game inside one edge, rounded at the
-    // top only (square at the bottom, so no corner cuts the game), and no line of its own between them.
-    const bool framed = false; // the scene view's panel has its own tab and edge now
-    const float frameRound = gui::style().windowRounding;
-    // You are in the middle view when no panel is: its edge is the panels' orange one then.
-    const bool inView = framed && !ui::panelFocused();
-    const uint32_t frameLine = inView ? ui::colour(ui::Colour::Orange) : gui::colorU32(gui::StyleColor::Border);
-    const float frameWidth = ui::panelEdgeWidth(inView), frameInset = ui::panelEdgeWidth(true); // the same room either way: the game doesn't resize
-    if (framed) gui::pushStyleVar(gui::StyleVar::WindowBorderSize, 0.0f);
+    const float frameInset = ui::panelEdgeWidth(true); // the same room with or without the focus edge: the game doesn't resize
     // The strip wears the panels' own grey (Kees 19 Dec 16:09 NL: "instead of making it black, just give it the regular
     // panel color ... now it's black on black"). Inside the Scene view panel it is a child, which fills with ChildBg,
     // not WindowBg (a see-through ChildBg let the black gap colour under the panel show): both get the panel colour.
     // tools/ci/check_panel_style.py keeps it so.
-    const uint32_t stripFill = framed ? 0u : gui::colorU32(gui::StyleColor::WindowBg);
+    const uint32_t stripFill = gui::colorU32(gui::StyleColor::WindowBg);
     gui::pushStyleColor(gui::StyleColor::WindowBg, stripFill);
     gui::pushStyleColor(gui::StyleColor::ChildBg, stripFill);
     int flags = gui::WindowFlags::NoDecoration | gui::WindowFlags::NoDocking | gui::WindowFlags::NoSavedSettings | gui::WindowFlags::NoMove |
@@ -4734,13 +4727,6 @@ void EditorModule::centre() {
     const bool stripShown = inScenePanel ? gui::beginChild("##EditorTabs", glm::vec2(size.x, stripH), gui::ChildFlags::AlwaysUseWindowPadding, flags & ~gui::WindowFlags::NoDocking)
                                          : gui::begin("##EditorTabs", nullptr, flags);
     if (stripShown) {
-        if (framed) {
-            gui::windowDrawList().addRectFilled(pos, pos + glm::vec2(size.x, stripH), ui::colour(ui::Colour::Night), frameRound, gui::DrawFlags::RoundTop);
-            // The frame's part over the toolbar; the same outline under every window draws the rest round the game.
-            const glm::vec2 lo = pos + glm::vec2(frameWidth * 0.5f), hi = pos + size - glm::vec2(frameWidth * 0.5f);
-            gui::windowDrawList().addRect(lo, hi, frameLine, frameRound, frameWidth, gui::DrawFlags::RoundTop);
-            gui::backgroundDrawList().addRect(lo, hi, frameLine, frameRound, frameWidth, gui::DrawFlags::RoundTop);
-        }
         if (m_tab == Tab::Welcome || m_tab == Tab::Settings || m_tab == Tab::Projects || m_tab == Tab::Manual) {
             if (gui::beginTabBar("##pageTab")) {
                 const bool welcome = m_tab == Tab::Welcome, projects = m_tab == Tab::Projects, manualTab = m_tab == Tab::Manual;
@@ -4793,12 +4779,12 @@ void EditorModule::centre() {
     if (inScenePanel) {
         gui::endChild();
         gui::popStyleColor(2);
-        gui::popStyleVar(framed ? 3 : 2);
+        gui::popStyleVar(2);
         gui::end(); // the Scene view panel
     } else {
         gui::end();
         gui::popStyleColor(2);
-        gui::popStyleVar(framed ? 3 : 2);
+        gui::popStyleVar(2);
     }
     // The game draws in the space left under the strip: its own view, at
     // that size, instead of under the panels (Settings: "Game in its own view").

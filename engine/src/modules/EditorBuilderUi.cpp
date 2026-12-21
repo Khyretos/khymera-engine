@@ -1197,7 +1197,7 @@ void EditorModule::assetsView() {
                     const glm::vec2 nameAt(at.x, end.y + gui::style().itemSpacing.y * 0.5f);
                     std::string shown = a.name;
                     if (gui::calcTextSize(shown.c_str()).x > tile) {
-                        if (const size_t u1 = shown.find('_'); u1 != std::string::npos && u1 <= 3)
+                        if (const size_t u1 = shown.find('_'); u1 <= 3)
                             if (const size_t u2 = shown.find('_', u1 + 1); u2 != std::string::npos && u2 + 1 < shown.size()) shown.erase(0, u2 + 1);
                         size_t cut = 0;
                         while (cut + 1 < shown.size() && gui::calcTextSize((".." + shown.substr(cut)).c_str()).x > tile) ++cut;

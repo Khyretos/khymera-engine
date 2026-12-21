@@ -205,6 +205,7 @@ void EditorModule::pieceInspector() {
                        "Shows its hidden pieces, brings its deleted ones back and puts its moved ones where they were made, bonded again. "
                        "One undo step.")) {
             std::vector<std::pair<std::string, glm::vec3>> moves;
+            moves.reserve(movedKeys.size());
             for (const std::string& k : movedKeys) moves.emplace_back(k, scripts->breakableShift(k));
             auto apply = [this, hiddenKeys, removedKeys, moves](bool back) {
                 auto* s = m_app->getModule<ScriptModule>();

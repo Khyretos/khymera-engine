@@ -50,7 +50,7 @@ void pushJson(lua_State* L, const json& j) {
         lua_createtable(L, static_cast<int>(j.size()), 0);
         for (size_t i = 0; i < j.size(); ++i) {
             pushJson(L, j[i]);
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         break;
     case json::value_t::object:
@@ -117,6 +117,7 @@ void ScriptProcess::release(const std::string& source) {
 
 std::vector<int> ScriptProcess::ids() const {
     std::vector<int> out;
+    out.reserve(m_processes.size());
     for (const auto& [id, e] : m_processes) out.push_back(id);
     return out;
 }
@@ -309,7 +310,7 @@ void ScriptProcess::bind(ScriptVM& vm, ScriptZones& zones) {
         lua_createtable(L, static_cast<int>(t.size()), 0);
         for (size_t i = 0; i < t.size(); ++i) {
             lua_pushstring(L, t[i].c_str());
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         return 1;
     });
@@ -392,7 +393,7 @@ void ScriptProcess::bind(ScriptVM& vm, ScriptZones& zones) {
             lua_setfield(L, -2, "focus");
             lua_pushboolean(L, v.rows[i].changes);
             lua_setfield(L, -2, "changes");
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "rows");
         return 1;

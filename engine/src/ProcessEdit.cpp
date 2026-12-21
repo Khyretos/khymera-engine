@@ -132,7 +132,7 @@ std::string unused(const Process& p, const std::string& stem) {
 
 std::string describeNode(const ProcessNode& n, bool kids) {
     const json& s = n.settings;
-    const std::string name = kindName(n.kind);
+    std::string name = kindName(n.kind);
     auto with = [&](const std::string& what) { return what.empty() ? name : name + " " + what; };
     switch (n.kind) {
     case ProcessKind::Start: return kids ? "Start" : "start";

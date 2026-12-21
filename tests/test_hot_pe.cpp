@@ -47,7 +47,7 @@ std::vector<uint8_t> smallPe(std::string_view secondImport = kHotHostStandIn) {
     put32(b, section + 12, 0x1000);
     put32(b, section + 16, 0x400);
     put32(b, section + 20, 0x200);
-    auto file = [](uint32_t rva) { return size_t(rva - 0x1000 + 0x200); };
+    auto file = [](uint32_t rva) { return size_t(rva) - 0x1000 + 0x200; };
     put32(b, file(0x1000) + 12, 0x1100);
     put32(b, file(0x1000) + 20 + 12, 0x1180);
     putString(b, file(0x1100), "KERNEL32.dll");

@@ -187,7 +187,7 @@ void ThumbnailModule::dropTurn() {
 
 std::string ThumbnailModule::pictureFile(const std::string& path, const std::string& pack, const std::function<ModelLoadOptions()>& options) {
     if (const auto it = m_files.find(path); it != m_files.end()) return it->second;
-    const std::string file = thumbnailCacheFile(settings.diskCache ? settings.cacheRoot : std::string(), pack, path);
+    std::string file = thumbnailCacheFile(settings.diskCache ? settings.cacheRoot : std::string(), pack, path);
     std::error_code ec;
     if (!file.empty() && std::filesystem::is_regular_file(file, ec) && std::filesystem::file_size(file, ec) > 0) {
         m_files.emplace(path, file);

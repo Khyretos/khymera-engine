@@ -542,13 +542,13 @@ TEST(Interactions, CarryAndWornAreKeptWithTheThingOnlyWhereSet) {
     ASSERT_TRUE(interact::fromJson(R"({ "claw_hammer": { "carry": { "low": true, "rest_tilt": 110, "hand": "left", "kg": 0.8 },
                                         "worn": { "slot": "hip_left", "spring": 20, "out": 0.1 } } })", all, &why)) << why;
     const interact::Entry& e = all["claw_hammer"];
-    ASSERT_TRUE(e.carry.low && e.carry.restTilt && e.carry.leftHand && e.carry.kg);
+    if (!(e.carry.low && e.carry.restTilt && e.carry.leftHand && e.carry.kg)) FAIL() << "nothing there";
     EXPECT_TRUE(*e.carry.low);
     EXPECT_NEAR(*e.carry.restTilt, 110.0f, 1e-5f);
     EXPECT_TRUE(*e.carry.leftHand);
     EXPECT_FALSE(e.carry.twoHands.has_value()); // not set: the game's own
     EXPECT_FALSE(e.carry.support.has_value());
-    ASSERT_TRUE(e.worn.slot && e.worn.spring && e.worn.out);
+    if (!(e.worn.slot && e.worn.spring && e.worn.out)) FAIL() << "nothing there";
     EXPECT_EQ(*e.worn.slot, "hip_left");
     EXPECT_FALSE(e.worn.swing.has_value());
     EXPECT_FALSE(e.empty());

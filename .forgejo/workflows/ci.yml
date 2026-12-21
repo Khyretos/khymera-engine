@@ -302,6 +302,7 @@ jobs:
       # checks; "VS Code shows zero hints" needs this one at 0 too.
       - name: clang-tidy 23 (what VS Code shows; 0 findings allowed)
         run: |
+          apt-get update && apt-get install -y --no-install-recommends python3-venv # not in the khy-ci image
           python3 -m venv /tmp/tidy23
           /tmp/tidy23/bin/pip install clang-tidy==23.1.5
           run-clang-tidy-18 -p build-clang -j "$KHY_JOBS" -quiet \

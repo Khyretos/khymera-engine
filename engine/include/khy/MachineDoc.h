@@ -108,7 +108,7 @@ public:
 
 private:
     // Takes `next` if it checks out (undo keeps the old one): "" or the error.
-    std::string commit(nlohmann::json next);
+    std::string commit(const nlohmann::json& next);
     nlohmann::json m_spec;
     std::string m_name;
     std::vector<nlohmann::json> m_undo, m_redo;

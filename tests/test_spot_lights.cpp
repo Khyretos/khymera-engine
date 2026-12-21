@@ -286,7 +286,7 @@ TEST(SpotLights, TheEditorKeepsAScriptLightsShadowsAndAnOldFileKeepsTheScriptsCh
     khy::EditorOverrides read;
     ASSERT_TRUE(read.load(file, &why)) << why;
     const khy::LightOverride& r = read.lights["street.lua light#1"];
-    ASSERT_TRUE(r.shadows.has_value());
+    if (!r.shadows) FAIL() << "nothing there";
     EXPECT_TRUE(*r.shadows);
     EXPECT_NEAR(r.shadowRange, 12.5f, 1e-3f);
     khy::Light back;

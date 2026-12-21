@@ -628,7 +628,7 @@ void EditorModule::twodPanel() {
                 gui::beginGroup();
                 for (int row = 0; row < 3; ++row) {
                     for (int col = 0; col < 3; ++col) {
-                        int32_t& v = r.pattern[size_t(row * 3 + col)];
+                        int32_t& v = r.pattern[khy::toIndex(row * 3 + col)];
                         char label[24];
                         std::snprintf(label, sizeof(label), "%s##c%d", v == autotile::kAny ? "*" : v == autotile::kEmpty ? "." : v == autotile::kNotEmpty ? "#" : std::to_string(v).c_str(), row * 3 + col);
                         if (col) gui::sameLine();
@@ -850,6 +850,7 @@ void EditorModule::twodPanel() {
                             for (const glm::vec2& p : m_twodPoly) c += p;
                             c /= float(m_twodPoly.size());
                             std::vector<glm::vec2> rel;
+                            rel.reserve(m_twodPoly.size());
                             for (const glm::vec2& p : m_twodPoly) rel.push_back(p - c);
                             twodShapeAdd("polygon", c, glm::vec2(1.0f), 0.5f, rel);
                         }

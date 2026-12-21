@@ -205,7 +205,7 @@ void InGameCodeModule::show(bool on) {
         m_statusChanged = true;
     } else {
         if (m_doc) m_doc.hide();
-        if (auto* v = m_app->getModule<VirtualInputModule>()) v->showKeyboard(false);
+        if (auto* v = m_app ? m_app->getModule<VirtualInputModule>() : nullptr) v->showKeyboard(false);
     }
 }
 
@@ -410,7 +410,7 @@ void InGameCodeModule::pressPad(PadButton button) {
     case PadButton::South:
         if (m_listFocus) {
             if (m_selected < m_files.size()) open(m_files[m_selected]);
-        } else if (auto* v = m_app->getModule<VirtualInputModule>()) {
+        } else if (auto* v = m_app ? m_app->getModule<VirtualInputModule>() : nullptr) {
             v->showKeyboard(!v->keyboardShown());
         } else {
             m_status = "No on-screen keyboard in this game: plug in a keyboard";
@@ -419,7 +419,7 @@ void InGameCodeModule::pressPad(PadButton button) {
         break;
     case PadButton::East:
         if (!m_listFocus && !m_open.empty()) {
-            if (auto* v = m_app->getModule<VirtualInputModule>(); v && v->keyboardShown()) v->showKeyboard(false);
+            if (auto* v = m_app ? m_app->getModule<VirtualInputModule>() : nullptr; v && v->keyboardShown()) v->showKeyboard(false);
             else m_listFocus = true;
         } else show(false);
         m_statusChanged = true;

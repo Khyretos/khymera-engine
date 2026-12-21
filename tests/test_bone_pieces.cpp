@@ -230,6 +230,7 @@ TEST(BonePieces, AWholeBody) {
     khy::RigidWorld world(quiet());
     khy::BonePieceColliders colliders;
     std::vector<glm::mat4> locals;
+    locals.reserve(model.bones.size());
     for (const khy::ModelBone& b : model.bones) locals.push_back(b.localRest);
     std::vector<glm::mat4> skin = khy::computeSkinMatrices(model, locals);
     const auto t1 = Clock::now();

@@ -5,6 +5,7 @@
 #include "khy/Kit.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/Wfc.h"
+#include "khy/Index.h"
 
 #include <nlohmann/json.hpp>
 #include <stb_image_write.h>
@@ -438,7 +439,7 @@ struct Dresser {
         int free = 0;
         for (const glm::ivec2& c : cells) {
             if (taken.count({ c.x, c.y }) || !plainFloor(c.x, c.y)) continue;
-            mask[static_cast<size_t>((c.x - n.cell.x) + (c.y - n.cell.y) * w)] = 1;
+            mask[khy::toIndex((c.x - n.cell.x) + (c.y - n.cell.y) * w)] = 1;
             ++free;
         }
         if (free == 0) return;
@@ -475,7 +476,7 @@ struct Dresser {
         std::vector<Prop> props; // raster order
         for (int y = 0; y < h; ++y)
             for (int x = 0; x < w; ++x) {
-                const int t = result[static_cast<size_t>(x + y * w)];
+                const int t = result[khy::toIndex(x + y * w)];
                 if (t != 1 && t != 2) continue;
                 const glm::ivec2 cell{ n.cell.x + x, n.cell.y + y };
                 for (size_t ei = 0; ei < theme.entries.size(); ++ei) {

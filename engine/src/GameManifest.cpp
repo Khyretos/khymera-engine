@@ -1,5 +1,6 @@
 #include "khy/GameManifest.h"
 #include "khy/DataFile.h"
+#include "khy/Log.h"
 
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -223,14 +224,16 @@ GameManifest currentProjectManifest(const std::string& fallbackFolder) {
     }
     try {
         return readManifest(folder, false);
-    } catch (const std::exception&) {
+    } catch (const std::exception& e) {
+        log::get("Game")->debug("no game.json of its own in {}: {}", folder, e.what());
     }
     // A packaged build (the Android APK) carries game.json only as marketplace/<game>/game.json, not in the game's own folder: the
     // hardware target's game defaults (game.json "settings") and the module list were never read there.
     try {
         const std::filesystem::path name = std::filesystem::path(folder).filename();
         if (!name.empty() && name != "." && name != "..") return readManifest((std::filesystem::path("marketplace") / name).string(), false);
-    } catch (const std::exception&) {
+    } catch (const std::exception& e) {
+        log::get("Game")->debug("no packaged game.json for {}: {}", folder, e.what());
     }
     return none;
 }

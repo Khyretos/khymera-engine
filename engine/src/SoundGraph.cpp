@@ -207,7 +207,7 @@ struct Renderer {
             }
         } else if (type == "scale" || type == "gain" || type == "distort" || type == "output") {
             const Sig in = input(node, "in");
-            const Sig mul = param(node, type == "scale" ? "mul" : type == "gain" ? "gain" : "gain", 1.0f), add = param(node, "add", 0.0f);
+            const Sig mul = param(node, type == "scale" ? "mul" : "gain", 1.0f), add = param(node, "add", 0.0f);
             const float drive = node.value("drive", 4.0f);
             for (size_t i = 0; i < n; ++i) {
                 const float x = in.at(i);

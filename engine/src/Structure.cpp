@@ -773,7 +773,7 @@ bool keptBonds(uint64_t key, std::vector<RigidFracture::Bond>& into) {
     return true;
 }
 
-void keepBonds(uint64_t key, std::vector<RigidFracture::Bond> bonds) {
+void keepBonds(uint64_t key, const std::vector<RigidFracture::Bond>& bonds) {
     if (!keepingParts()) return;
     {
         std::lock_guard lock(g_keptLock);

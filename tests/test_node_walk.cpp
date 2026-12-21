@@ -128,7 +128,6 @@ NodeGraph walkGraph(const NodeLibrary& lib) {
     g.name = "Walk";
     std::string why;
     EXPECT_TRUE(g.addVariable({ "man", "instance", "", true }, &why)) << why;
-    const NodeLibrary full = lib;
     // When the game starts: the floor, the model, remember the copy.
     const int start = add(g, lib, "When the game starts");
     const int floor = add(g, lib, "Make a box");

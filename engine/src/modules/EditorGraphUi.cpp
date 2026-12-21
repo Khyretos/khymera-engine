@@ -1950,7 +1950,7 @@ void EditorModule::graphBlockPinsUi(GraphViewState& g) {
         const std::vector<PinDef> pins = input ? block->inputs : block->outputs;
         if (pins.empty()) gui::textDisabled("none");
         for (size_t i = 0; i < pins.size(); ++i) {
-            const PinDef pd = pins[i];
+            const PinDef& pd = pins[i];
             gui::pushId(side * 1000 + int(i));
             std::string typed;
             if (editField(g, "pin" + std::to_string(side) + "_" + std::to_string(i), pd.label, typed, fs * 7.0f) && !typed.empty()) {

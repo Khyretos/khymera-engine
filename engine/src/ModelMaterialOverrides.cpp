@@ -82,6 +82,7 @@ int ModelMaterialOverrides::apply(const std::string& model, std::vector<ModelMat
 
 std::vector<std::string> ModelMaterialOverrides::models() const {
     std::vector<std::string> out;
+    out.reserve(m_all.size());
     for (const auto& [model, _] : m_all) out.push_back(model);
     return out;
 }

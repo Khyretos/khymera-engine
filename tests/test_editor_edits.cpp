@@ -431,7 +431,7 @@ TEST(EditorEdits, IconsAndColoursOfOnesOwnAreSavedAndFoundByName) {
     for (const char* n : { "folder", "tree", "camera", "cube", "star-filled", "sword", "droplet" }) EXPECT_TRUE(khy::ui::iconByName(n)) << n;
     EXPECT_FALSE(khy::ui::iconByName("no-such-icon"));
     const auto cam = khy::ui::iconByName("camera");
-    ASSERT_TRUE(cam);
+    if (!cam) FAIL() << "nothing there";
     EXPECT_STREQ(khy::ui::iconName(*cam), "camera");
     EXPECT_EQ(cam->code, khy::ui::icons::tb::Camera.code);
 }

@@ -101,7 +101,7 @@ void flatShape(khy::DynamicMeshRenderer& r, float y, float radius, int sides, co
 constexpr const char* kUbcFile = "Superhero_Female_FullBody.fbx";
 std::string findBodyFile(const char* executableDir) {
     const char* e = std::getenv("KHY_JIGGLE_BODY");
-    const std::string want = e && *e ? std::string(e) : std::string("ubc");
+    std::string want = e && *e ? std::string(e) : std::string("ubc");
     if (want != "ubc" && want != "vitruvian") return want;
     const std::string dir = khy::findAssetFolder("assets/bodies", { "KHY_BODIES_DIR" }, executableDir ? executableDir : "");
     if (dir.empty()) return {};

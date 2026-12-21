@@ -260,6 +260,7 @@ TEST(BoneAutoMap, RetargetBySlotsMovesTheSameBonesWhateverTheyAreCalled) {
     clip.duration = 1.0f / 30.0f;
     for (int f = 0; f < 2; ++f) {
         std::vector<glm::mat4> frame;
+        frame.reserve(source.model.bones.size());
         for (const khy::ModelBone& b : source.model.bones) frame.push_back(b.localRest);
         if (f == 1) frame[size_t(srcArm)] = frame[size_t(srcArm)] * glm::rotate(glm::mat4(1.0f), glm::radians(40.0f), glm::vec3(0, 0, 1));
         clip.frames.push_back(frame);
@@ -327,6 +328,7 @@ TEST(BoneAutoMap, RetargetBySlotsWorksWithACustomProfile) {
     clip.sampleRate = 30.0f;
     clip.duration = 1.0f / 30.0f;
     std::vector<glm::mat4> frame;
+    frame.reserve(source.model.bones.size());
     for (const khy::ModelBone& b : source.model.bones) frame.push_back(b.localRest);
     clip.frames = { frame, frame };
     source.model.animations.push_back(clip);

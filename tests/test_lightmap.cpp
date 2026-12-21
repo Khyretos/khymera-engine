@@ -157,7 +157,7 @@ TEST(Lightmap, GroundUnderABlockIsDarkerThanOpenGround) {
     const khy::LightmapImage image = khy::bakeLightmap(s.meshes, layout, s.lights);
     const auto under = uvAt(s.meshes, layout, 0, { 0.1f, 0.0f, 0.1f });
     const auto open = uvAt(s.meshes, layout, 0, { 4.1f, 0.0f, 4.1f });
-    ASSERT_TRUE(under && open);
+    if (!(under && open)) FAIL() << "nothing there";
     const float u = brightness(lightAt(image, *under)), o = brightness(lightAt(image, *open));
     std::printf("lightmap: ground under the block %.3f, open ground %.3f (sun %.2f + sky %.2f)\n", double(u), double(o),
                 double(brightness(s.lights.sunColor)), double(brightness(s.lights.skyColor)));
@@ -179,12 +179,12 @@ TEST(Lightmap, ALampLightsOnlyWithinItsRangeAndNotThroughTheBlock) {
     const auto near = uvAt(s.meshes, layout, 0, { -3.1f, 0.0f, 0.1f });
     const auto behind = uvAt(s.meshes, layout, 0, { 1.6f, 0.0f, 0.1f }); // 4.6 m off, the block between at lamp height
     const auto far = uvAt(s.meshes, layout, 0, { -3.1f, 0.0f, 4.6f });  // 4.8 m off, open
-    ASSERT_TRUE(near && behind && far);
+    if (!(near && behind && far)) FAIL() << "nothing there";
     EXPECT_GT(brightness(lightAt(image, *near)), 1.0f);
     EXPECT_GT(brightness(lightAt(image, *near)), brightness(lightAt(image, *far)));
     EXPECT_EQ(brightness(lightAt(image, *behind)), 0.0f) << "the block stands between";
     const auto beyond = uvAt(s.meshes, layout, 0, { -3.1f, 0.0f, -4.9f }); // 5.13 m off
-    ASSERT_TRUE(beyond);
+    if (!beyond) FAIL() << "nothing there";
     EXPECT_EQ(brightness(lightAt(image, *beyond)), 0.0f) << "past the lamp's range";
 }
 
@@ -200,7 +200,7 @@ TEST(Lightmap, ASpotLampLightsOnlyInsideItsCone) {
     const khy::LightmapImage image = khy::bakeLightmap(s.meshes, layout, s.lights);
     const auto inside = uvAt(s.meshes, layout, 0, { -3.1f, 0.0f, 0.9f });  // about 18 degrees off the axis
     const auto outside = uvAt(s.meshes, layout, 0, { -3.1f, 0.0f, 2.6f }); // about 41 degrees off
-    ASSERT_TRUE(inside && outside);
+    if (!(inside && outside)) FAIL() << "nothing there";
     EXPECT_GT(brightness(lightAt(image, *inside)), 0.5f);
     EXPECT_EQ(brightness(lightAt(image, *outside)), 0.0f) << "past the outer cone";
     // The same lamp all round lights that spot.
@@ -316,7 +316,7 @@ TEST(Lightmap, TheMaskSaysHowMuchOfTheSunAndTheSkyEachSpotSees) {
     ASSERT_EQ(mask.width, layout.width);
     const auto under = uvAt(s.meshes, layout, 0, { 0.1f, 0.0f, 0.1f });
     const auto open = uvAt(s.meshes, layout, 0, { 4.1f, 0.0f, 4.1f });
-    ASSERT_TRUE(under && open);
+    if (!(under && open)) FAIL() << "nothing there";
     const glm::vec3 u = lightAt(mask, *under), o = lightAt(mask, *open);
     std::printf("lightmask: under the block sun %.2f sky %.2f, open ground sun %.2f sky %.2f\n", double(u.r), double(u.g), double(o.r), double(o.g));
     EXPECT_EQ(u.r, 0.0f) << "the block hides the sun";
@@ -346,7 +346,7 @@ TEST(Lightmap, MoreSunRaysSoftenTheShadowsEdge) {
         if (mask.covered[i] && mask.texels[i].r > 0.0f && mask.texels[i].r < 1.0f) ++partial;
     EXPECT_GT(partial, 0u);
     const auto middle = uvAt(s.meshes, layout, 0, { 0.1f, 0.0f, 0.1f });
-    ASSERT_TRUE(middle);
+    if (!middle) FAIL() << "nothing there";
     EXPECT_EQ(lightAt(mask, *middle).r, 0.0f) << "the middle of the shadow stays dark";
 }
 

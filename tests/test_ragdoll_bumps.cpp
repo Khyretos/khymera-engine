@@ -41,7 +41,7 @@ TEST(RagdollBumps, ABodyFlungIntoAStandingOnePassesTheBlowOn) {
     const khy::BumpRules rules;
     // A chest flying at 4 m/s along +x, its side 2 cm from the other body's capsule (at x = 1, 0.28 round).
     const auto bump = khy::findBump(chest(glm::vec3(0.7f, 1.2f, 0.0f), glm::vec3(4.0f, 0.0f, 0.0f)), standing(glm::vec3(1.0f, 0.0f, 0.0f)), 1.0f / 60.0f, rules);
-    ASSERT_TRUE(bump.has_value());
+    if (!bump) FAIL() << "nothing there";
     EXPECT_NEAR(bump->closing, 4.0f, 1e-3f);
     EXPECT_NEAR(bump->push.x, 4.0f * rules.share, 1e-3f) << "half of it, the way the part moved";
     EXPECT_NEAR(bump->push.y, 0.0f, 1e-4f);
@@ -56,7 +56,7 @@ TEST(RagdollBumps, ABodyFlungIntoAStandingOnePassesTheBlowOn) {
     EXPECT_FALSE(khy::findBump(chest(glm::vec3(0.7f, 1.2f, 0.0f), glm::vec3(4.0f, 0.0f, 0.0f)), standing(glm::vec3(1.0f, 0.0f, 0.0f)), 0.0f, rules));
     // A huge fling is capped.
     const auto hard = khy::findBump(chest(glm::vec3(0.7f, 1.2f, 0.0f), glm::vec3(30.0f, 0.0f, 0.0f)), standing(glm::vec3(1.0f, 0.0f, 0.0f)), 1.0f / 60.0f, rules);
-    ASSERT_TRUE(hard.has_value());
+    if (!hard) FAIL() << "nothing there";
     EXPECT_NEAR(glm::length(hard->push), rules.most, 1e-3f);
 }
 
@@ -68,7 +68,7 @@ TEST(RagdollBumps, TwoRagdollsOnlyBumpWhenOneClosesOnTheOther) {
     other.before = other.parts;
     other.halfExtents = { glm::vec3(0.15f, 0.25f, 0.1f), glm::vec3(0.08f, 0.3f, 0.08f) };
     const auto bump = khy::findBump(chest(glm::vec3(0.75f, 1.2f, 0.0f), glm::vec3(3.0f, 0.0f, 0.0f)), other, 1.0f / 60.0f, rules);
-    ASSERT_TRUE(bump.has_value());
+    if (!bump) FAIL() << "nothing there";
     EXPECT_EQ(bump->struckPart, 0) << "its chest, the part it ran into";
     // Both moving the same way at the same speed (carried together): no blow between them.
     for (size_t i = 0; i < other.parts.size(); ++i) other.before[i] = at(glm::vec3(other.parts[i][3]) - glm::vec3(3.0f, 0.0f, 0.0f) / 60.0f);
@@ -80,7 +80,7 @@ TEST(RagdollBumps, TwoRagdollsOnlyBumpWhenOneClosesOnTheOther) {
     two.halfExtents.push_back(glm::vec3(0.08f, 0.3f, 0.08f));
     other.before = other.parts;
     const auto faster = khy::findBump(two, other, 1.0f / 60.0f, rules);
-    ASSERT_TRUE(faster.has_value());
+    if (!faster) FAIL() << "nothing there";
     EXPECT_EQ(faster->moverPart, 1);
     EXPECT_EQ(faster->struckPart, 1);
     EXPECT_NEAR(faster->closing, 5.0f, 1e-3f);

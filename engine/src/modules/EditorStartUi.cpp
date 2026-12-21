@@ -563,7 +563,6 @@ bool details(Application* app, StartState& s, const projects::Project& p) {
             gui::inputTextMultiline("##about", s.about, sizeof s.about, glm::vec2(-1.0f, fs * 3.5f));
             ui::prop("Icon", "A square picture (.png or .jpg, 256 x 256 looks best). It shows on the card, the window and the exported game.");
             if (ui::button(tb::Photo, "Pick a picture...", "Copies the picture into the game's folder as its icon.") && app) {
-                const fs::path dir = p.dir;
                 app->window().openFileDialog({ { "Pictures", "png;jpg;jpeg" } }, false, [&s](const std::vector<std::string>& files) {
                     std::lock_guard<std::mutex> hold(s.picked);
                     s.pickedIcon = files.empty() ? std::string() : files.front();

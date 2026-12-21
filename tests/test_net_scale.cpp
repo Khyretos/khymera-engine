@@ -213,7 +213,7 @@ TEST(NetScale, PlayerDeltasCarryOnlyWhatChangedAndArriveExactThroughLoss) {
         std::vector<SnapshotMsg::Player> players;
         for (uint8_t id = 1; id <= 40; ++id) {
             // Half run about, half stand still (a lobby, a crowd watching).
-            NetPlayerState s = id % 2 ? running(t, id * 3.0f, -id * 2.0f, 4.0f + id % 5) : standing(id * 3.0f, 10.0f);
+            NetPlayerState s = id % 2 ? running(t, float(id) * 3.0f, -float(id) * 2.0f, 4.0f + float(id % 5)) : standing(float(id) * 3.0f, 10.0f);
             players.push_back({ id, s });
         }
         const std::vector<uint8_t> bytes = w.write(tick, players, {});
@@ -236,7 +236,7 @@ TEST(NetScale, PlayerDeltasCarryOnlyWhatChangedAndArriveExactThroughLoss) {
                 EXPECT_TRUE(present.empty());
                 const double ta = at / 30.0;
                 for (const SnapshotMsg::Player& p : got) {
-                    const NetPlayerState want = p.id % 2 ? running(ta, p.id * 3.0f, -p.id * 2.0f, 4.0f + p.id % 5) : standing(p.id * 3.0f, 10.0f);
+                    const NetPlayerState want = p.id % 2 ? running(ta, float(p.id) * 3.0f, -float(p.id) * 2.0f, 4.0f + float(p.id % 5)) : standing(float(p.id) * 3.0f, 10.0f);
                     EXPECT_LE(glm::length(p.state.position - want.position), 0.001f) << int(p.id);
                     EXPECT_LE(glm::length(p.state.velocity - want.velocity), 0.01f) << int(p.id);
                     const float dyaw = std::fabs(std::remainder(p.state.yaw - want.yaw, 360.0f));
@@ -338,10 +338,10 @@ TEST(NetScale, PresentPlayersKeepWhatTheClientHeldAndUnlistedOnesAreHidden) {
 TEST(NetScale, DamagedOrUnknownPlayerDeltasAreRefusedAndChangeNothing) {
     PlayerDeltaWriter w;
     std::vector<SnapshotMsg::Player> players;
-    for (uint8_t id = 0; id < 30; ++id) players.push_back({ id, running(1.0, id * 4.0f, 0.0f, 5.0f) });
+    for (uint8_t id = 0; id < 30; ++id) players.push_back({ id, running(1.0, float(id) * 4.0f, 0.0f, 5.0f) });
     const std::vector<uint8_t> one = w.write(1, players, {});
     w.ack(1);
-    for (auto& p : players) p.state = running(1.2, p.id * 4.0f, 0.0f, 5.0f);
+    for (auto& p : players) p.state = running(1.2, float(p.id) * 4.0f, 0.0f, 5.0f);
     const std::vector<uint8_t> two = w.write(2, players, {});
     PlayerDeltaReader fresh;
     std::vector<SnapshotMsg::Player> got;

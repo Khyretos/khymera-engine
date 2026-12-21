@@ -383,7 +383,7 @@ void bindBreakableBake(ScriptVM& vm, ScriptBreakables& sb) {
         lua_createtable(L, int(ids.size()), 0);
         for (size_t k = 0; k < ids.size(); ++k) {
             lua_pushinteger(L, lua_Integer(ids[k]));
-            lua_rawseti(L, -2, lua_Integer(k + 1));
+            lua_rawseti(L, -2, lua_Integer(k) + 1);
         }
         lua_pushnumber(L, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
         return 2;

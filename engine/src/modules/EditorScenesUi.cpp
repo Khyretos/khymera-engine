@@ -108,7 +108,7 @@ const std::vector<GameManifest::LevelEntry>& manifestLevels(const std::string& g
         try {
             if (!game.empty()) cached = loadGameManifest(game).levels;
         } catch (const std::exception&) {
-            // no or a broken game.json: no list (the Problems panel names the file's fault)
+            cached = {}; // no or a broken game.json: no list (the Problems panel names the file's fault)
         }
         cachedFor = game;
         readAt = now;
@@ -493,7 +493,7 @@ std::string EditorModule::projectSceneOf(const std::string& path) const {
     const std::string file = std::filesystem::path(path).filename().string();
     constexpr std::string_view kEnd = ".scene.json";
     if (file.size() <= kEnd.size() || !file.ends_with(kEnd)) return {};
-    const std::string name = file.substr(0, file.size() - kEnd.size());
+    std::string name = file.substr(0, file.size() - kEnd.size());
     std::error_code ec;
     if (!std::filesystem::equivalent(scripts->sceneFileOf(name), path, ec)) return {}; // a scene file elsewhere (a prefab's, a test's)
     return name;
@@ -644,7 +644,7 @@ std::string EditorModule::sceneBoxPrefab(float friction, float bounce, std::stri
         if (why) *why = err;
         return {};
     }
-    if (!assetids::write(lib.fileOf(kName), *Uuid::parse(p.id))) log::get(name())->warn("could not write the id file beside {}", kName);
+    if (!assetids::write(lib.fileOf(kName), Uuid::parse(p.id).value_or(Uuid{}))) log::get(name())->warn("could not write the id file beside {}", kName);
     lib.refresh();
     ++m_projectFilesSerial;
     return "prefab:" + kName;
@@ -700,7 +700,7 @@ std::string EditorModule::sceneLightPrefab(const Light& light, std::string* why)
         if (why) *why = err;
         return {};
     }
-    if (!assetids::write(lib.fileOf(kName), *Uuid::parse(p.id))) log::get(name())->warn("could not write the id file beside {}", kName);
+    if (!assetids::write(lib.fileOf(kName), Uuid::parse(p.id).value_or(Uuid{}))) log::get(name())->warn("could not write the id file beside {}", kName);
     lib.refresh();
     ++m_projectFilesSerial;
     return "prefab:" + kName;

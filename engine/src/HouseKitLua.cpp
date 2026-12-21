@@ -219,10 +219,10 @@ void pushTown(lua_State* L, const streetplan::Town& town, const streetplan::Summ
         if (!h.report.ok())
             for (size_t k = 0; k < h.report.lines.size(); ++k) {
                 lua_pushstring(L, h.report.lines[k].c_str());
-                lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
+                lua_rawseti(L, -2, static_cast<lua_Integer>(k) + 1);
             }
         lua_setfield(L, -2, "problems");
-        lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+        lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
     }
     lua_setfield(L, -2, "lots");
     setInt(L, "houses", sum.houses);
@@ -350,7 +350,7 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
         lua_createtable(L, static_cast<int>(h.frontDoors.size()), 0);
         for (size_t i = 0; i < h.frontDoors.size(); ++i) {
             pushFlat(L, h.frontDoors[i]);
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "frontDoors");
 
@@ -366,10 +366,10 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             lua_createtable(L, static_cast<int>(r.rects.size()), 0);
             for (size_t k = 0; k < r.rects.size(); ++k) {
                 pushRect(L, r.rects[k]);
-                lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
+                lua_rawseti(L, -2, static_cast<lua_Integer>(k) + 1);
             }
             lua_setfield(L, -2, "rects");
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "rooms");
 
@@ -396,10 +396,10 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
                 setNumber(L, "width", double(o.width));
                 setNumber(L, "sill", double(o.sill));
                 setNumber(L, "top", double(o.top));
-                lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
+                lua_rawseti(L, -2, static_cast<lua_Integer>(k) + 1);
             }
             lua_setfield(L, -2, "openings");
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "walls");
 
@@ -416,7 +416,7 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             lua_setfield(L, -2, "bottom");
             pushFlat(L, s.top, static_cast<float>(s.fromStorey + 1) * h.params.storeyHeight);
             lua_setfield(L, -2, "top");
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "stairs");
 
@@ -429,14 +429,14 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             setInt(L, "unit", a.unit + 1);
             pushRect(L, a.rect);
             lua_setfield(L, -2, "rect");
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "plotAreas");
 
         lua_createtable(L, static_cast<int>(h.editNotes.size()), 0);
         for (size_t i = 0; i < h.editNotes.size(); ++i) {
             lua_pushstring(L, h.editNotes[i].c_str());
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "editNotes");
         setInt(L, "edits", static_cast<int>(h.params.edits.size()));
@@ -457,7 +457,7 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             setNumber(L, "beside", double(b.beside));
             lua_pushboolean(L, b.fits ? 1 : 0);
             lua_setfield(L, -2, "fits");
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "bays");
 
@@ -475,7 +475,7 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             lua_setfield(L, -2, "box");
             pushFlat(L, f.front);
             lua_setfield(L, -2, "front");
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "fixtures");
 
@@ -499,7 +499,7 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             setNumber(L, "z", double(q.rot.z));
             setNumber(L, "w", double(q.rot.w));
             lua_setfield(L, -2, "quat");
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "pieces");
 
@@ -517,7 +517,7 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             lua_createtable(L, static_cast<int>(types.size()), 0);
             for (size_t k = 0; k < types.size(); ++k) {
                 lua_pushstring(L, types[k].c_str());
-                lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
+                lua_rawseti(L, -2, static_cast<lua_Integer>(k) + 1);
             }
             lua_setfield(L, -2, pair.c_str());
         }
@@ -531,7 +531,7 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
         lua_createtable(L, static_cast<int>(h.report.lines.size()), 0);
         for (size_t i = 0; i < h.report.lines.size(); ++i) {
             lua_pushstring(L, h.report.lines[i].c_str());
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "lines");
         lua_setfield(L, -2, "report");
@@ -550,16 +550,16 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             lua_createtable(L, static_cast<int>(r.path.size()), 0);
             for (size_t k = 0; k < r.path.size(); ++k) {
                 pushFlat(L, r.path[k], y);
-                lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
+                lua_rawseti(L, -2, static_cast<lua_Integer>(k) + 1);
             }
             lua_setfield(L, -2, "path");
             lua_createtable(L, static_cast<int>(r.stops.size()), 0);
             for (size_t k = 0; k < r.stops.size(); ++k) {
                 lua_pushstring(L, r.stops[k].c_str());
-                lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
+                lua_rawseti(L, -2, static_cast<lua_Integer>(k) + 1);
             }
             lua_setfield(L, -2, "stops");
-            lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
+            lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
         }
         lua_setfield(L, -2, "routes");
         if (bake) {

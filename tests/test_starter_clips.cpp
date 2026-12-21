@@ -22,6 +22,7 @@ khy::ModelData load(const fs::path& file) {
 
 std::vector<std::string> names(const khy::ModelData& m) {
     std::vector<std::string> out;
+    out.reserve(m.animations.size());
     for (const khy::ModelAnimation& a : m.animations) out.push_back(a.name.substr(a.name.find('|') + 1));
     std::sort(out.begin(), out.end());
     return out;

@@ -222,8 +222,7 @@ float duckHead(const ModelData& rig, Pose& pose, float maxHeadY, float weight, f
     std::vector<glm::mat4> w;
     float lo = 0.0f, hi = std::clamp(maxBend, 0.0f, 85.0f);
     bend(hi, trial, w);
-    if (w[static_cast<size_t>(b.head)][3].y > target) lo = hi; // the most it bends: as low as it goes
-    else
+    if (w[static_cast<size_t>(b.head)][3].y <= target) // over it even at the most it bends: as low as it goes
         for (int it = 0; it < 14; ++it) {
             const float mid = 0.5f * (lo + hi);
             bend(mid, trial, w);

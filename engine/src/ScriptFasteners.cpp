@@ -67,7 +67,7 @@ void bindFasteners(ScriptVM& vm, Fasteners& fasteners) {
         lua_createtable(L, int(ids.size()), 0);
         for (size_t i = 0; i < ids.size(); ++i) {
             lua_pushinteger(L, lua_Integer(ids[i]));
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });

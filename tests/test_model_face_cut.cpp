@@ -28,8 +28,8 @@ ModelData twoQuads() {
         const uint32_t b = static_cast<uint32_t>(m.vertices.size());
         for (int i = 0; i < 4; ++i) {
             ModelVertex v;
-            v.position = glm::vec3(x + (i & 1), (i >> 1), 0.0f);
-            v.uv = glm::vec2(u + 0.01f * (i & 1), 0.5f + 0.01f * (float(i >> 1)));
+            v.position = glm::vec3(x + float(i & 1), float(i >> 1), 0.0f);
+            v.uv = glm::vec2(u + 0.01f * float(i & 1), 0.5f + 0.01f * (float(i >> 1)));
             m.vertices.push_back(v);
         }
         m.indices.insert(m.indices.end(), { b, b + 1, b + 2, b + 1, b + 3, b + 2 });

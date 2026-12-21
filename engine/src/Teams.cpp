@@ -97,7 +97,8 @@ std::vector<Teams::Pick> Teams::resolve(const std::vector<std::optional<Pick>>& 
     out.reserve(m_teams.size());
     for (size_t i = 0; i < m_teams.size(); ++i) {
         Pick p{ m_teams[i].main, m_teams[i].trim };
-        if (i < picks.size() && picks[i]) p = { std::clamp((*picks[i])[0], 0, n - 1), std::clamp((*picks[i])[1], 0, n - 1) };
+        const std::optional<Pick> pick = i < picks.size() ? picks[i] : std::nullopt;
+        if (pick) p = { std::clamp((*pick)[0], 0, n - 1), std::clamp((*pick)[1], 0, n - 1) };
         out.push_back(p);
     }
     for (size_t i = 1; i < out.size(); ++i) {

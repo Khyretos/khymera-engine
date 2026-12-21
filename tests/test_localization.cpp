@@ -401,7 +401,7 @@ TEST(Localization, EveryLanguageHasTheHudWordsAndTheSpeedTakesAValue) {
         l.setLanguage(lang.code);
         for (const char* key : keys) EXPECT_TRUE(l.has(key)) << lang.code << " lacks " << key;
         EXPECT_NE(l.tr("hud.speed", { { "value", "1.5" } }).find("1.5"), std::string::npos) << lang.code;
-        EXPECT_EQ(l.tr("hud.speed", { { "value", "1.5" } }).find("{"), std::string::npos) << lang.code;
+        EXPECT_EQ(l.tr("hud.speed", { { "value", "1.5" } }).find('{'), std::string::npos) << lang.code;
     }
     l.setLanguage("he");
     EXPECT_NE(l.tr("hud.standing"), "Standing"); // translated, not the English word

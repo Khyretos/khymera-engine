@@ -725,13 +725,6 @@ The tool keys work while the mouse is over the view and no text box has
 the keyboard; with any modifier held they go to the menus instead. While
 you fly, W A S D Q E move the camera and the player doesn't hear them.
 
-**Coming for the alpha: navigation settings on the scene toolbar (G1018).** The bar beside the scene tab becomes a
-toolbar that scrolls left and right when it does not fit, with the editor's own navigation settings, the same on every
-PC and kept in the editor's settings (not in the game or the scene): how far the view draws (1000 m by default), how
-fast the camera flies, how big a wheel step is (fine or fast), and whether the camera snaps or glides. Until then the
-fly speed starts at 6 m/s, the wheel changes it while you fly and the editor keeps it for the next start; the free
-camera's far plane grows with its distance (up to 40 km).
-
 What the handles move, and where it goes:
 
 | Selection | Handles | Kept by Save |

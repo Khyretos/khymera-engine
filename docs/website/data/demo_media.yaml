@@ -14,9 +14,6 @@ duel:
 character-creator:
   banner: media/demos/character-creator.webp
   synty: false
-party:
-  banner: media/demos/party.webp
-  synty: false
 rollback-fight:
   banner: media/demos/rollback-fight.webp
   synty: false

@@ -305,6 +305,7 @@ void GameData::dropLikes(nlohmann::json& doc) {
 
 std::vector<std::string> GameData::loaded() const {
     std::vector<std::string> out;
+    out.reserve(m_seen.size());
     for (const auto& [name, when] : m_seen) out.push_back(name);
     return out;
 }

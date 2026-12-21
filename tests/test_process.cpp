@@ -194,7 +194,6 @@ TEST(Process, ADiagramTooBigToSearchFailsInsteadOfPassing) {
 
 TEST(Process, ANeedsGroupIsCheckedAsADependencyGraph) {
     Process good;
-    std::string error;
     const json needs = json::parse(R"({"nodes": [ {"id": "start", "kind": "start"}, {"id": "key", "kind": "key"}, {"id": "door", "kind": "lock"}, {"id": "end", "kind": "goal"} ],
       "edges": [ {"from": "start", "to": "key", "kind": "needs"}, {"from": "key", "to": "door", "kind": "unlocks"}, {"from": "door", "to": "end", "kind": "needs"} ]})");
     auto withNeeds = [&](json graph) {

@@ -1,5 +1,6 @@
 #include "khy/DistanceMap.h"
 #include "khy/SolidGrid.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
@@ -213,7 +214,7 @@ DistanceMap DistanceMap::bake(const std::vector<glm::vec3>& points, const std::v
                         }
                         break;
                     }
-                    map.m_d[size_t((z * n + y) * n + x)] = inside ? -d : d;
+                    map.m_d[khy::toIndex((z * n + y) * n + x)] = inside ? -d : d;
                 }
         return map;
     }
@@ -233,7 +234,7 @@ DistanceMap DistanceMap::bake(const std::vector<glm::vec3>& points, const std::v
                 int inside = 0;
                 for (const glm::vec3& r : rays) inside += tree.crossings(p, r) & 1;
                 if (inside < 2 && !overlap.empty() && overlap.at(p) == SolidGrid::Inside) inside = 2;
-                map.m_d[size_t((z * n + y) * n + x)] = inside >= 2 ? -d : d;
+                map.m_d[khy::toIndex((z * n + y) * n + x)] = inside >= 2 ? -d : d;
             }
     return map;
 }
@@ -245,7 +246,7 @@ bool DistanceMap::sample(const glm::vec3& p, float& distance) const {
     if (!(fx >= 0 && fy >= 0 && fz >= 0 && fx < top && fy < top && fz < top)) return false;
     const int x = int(fx), y = int(fy), z = int(fz);
     const float tx = fx - float(x), ty = fy - float(y), tz = fz - float(z);
-    const float* b = &m_d[size_t((z * m_n + y) * m_n + x)];
+    const float* b = &m_d[khy::toIndex((z * m_n + y) * m_n + x)];
     const float* c = b + size_t(m_n) * size_t(m_n);
     const float x00 = b[0] + (b[1] - b[0]) * tx, x10 = b[m_n] + (b[m_n + 1] - b[m_n]) * tx;
     const float x01 = c[0] + (c[1] - c[0]) * tx, x11 = c[m_n] + (c[m_n + 1] - c[m_n]) * tx;
@@ -261,7 +262,7 @@ bool DistanceMap::sample(const glm::vec3& p, float& distance, glm::vec3& out) co
     if (!(fx >= 0 && fy >= 0 && fz >= 0 && fx < top && fy < top && fz < top)) return false;
     const int x = int(fx), y = int(fy), z = int(fz);
     const float tx = fx - float(x), ty = fy - float(y), tz = fz - float(z);
-    const float* b = &m_d[size_t((z * m_n + y) * m_n + x)];
+    const float* b = &m_d[khy::toIndex((z * m_n + y) * m_n + x)];
     const float* c = b + size_t(m_n) * size_t(m_n);
     const float c000 = b[0], c100 = b[1], c010 = b[m_n], c110 = b[m_n + 1];
     const float c001 = c[0], c101 = c[1], c011 = c[m_n], c111 = c[m_n + 1];

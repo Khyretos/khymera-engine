@@ -563,6 +563,7 @@ void EditorModule::objectAnimBody() {
                     int mat = int(std::find(mats.begin(), mats.end(), edit.impactMaterial) - mats.begin());
                     gui::setNextItemWidth(fs * 6.0f);
                     std::vector<const char*> matNames;
+                    matNames.reserve(mats.size());
                     for (const std::string& m : mats) matNames.push_back(m.c_str());
                     if (gui::combo("##impactmaterial", &mat, matNames.data(), int(matNames.size())) && mat >= 0 && size_t(mat) < mats.size()) {
                         edit.impactMaterial = mats[size_t(mat)];

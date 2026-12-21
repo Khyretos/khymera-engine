@@ -822,7 +822,7 @@ std::string takeShortcut(std::string& text) {
     if (t.empty() || t.back() != ')') return {};
     const size_t open = t.rfind(" (");
     if (open == std::string::npos) return {};
-    const std::string key = t.substr(open + 2, t.size() - open - 3);
+    std::string key = t.substr(open + 2, t.size() - open - 3);
     const bool function = key.size() >= 2 && key.size() <= 3 && key[0] == 'F' && std::isdigit(static_cast<unsigned char>(key[1]));
     bool named = false;
     for (const char* k : { "Space", "Enter", "Esc", "Home", "End", "Delete", "Del", "Tab" }) named = named || key == k;
@@ -836,16 +836,16 @@ std::string takeShortcut(std::string& text) {
 // "New conversation. ..." give a name and the rest; a long sentence stays whole.
 void splitTip(std::string& name, std::string& text) {
     constexpr size_t kName = 38;
-    if (const size_t line = text.find('\n'); line != std::string::npos && line <= kName) { // "Name\nwhat it does"
+    if (const size_t line = text.find('\n'); line <= kName) { // "Name\nwhat it does"
         name = text.substr(0, line);
         text.erase(0, text.find_first_not_of('\n', line));
         return;
     }
     const size_t colon = text.find(": "), stop = text.find(". ");
-    if (colon != std::string::npos && colon <= kName && (stop == std::string::npos || colon < stop)) {
+    if (colon <= kName && (stop == std::string::npos || colon < stop)) {
         name = text.substr(0, colon);
         text.erase(0, colon + 2);
-    } else if (stop != std::string::npos && stop <= kName) {
+    } else if (stop <= kName) {
         name = text.substr(0, stop);
         text.erase(0, stop + 2);
     } else if (text.size() <= kName && stop == std::string::npos) {

@@ -1130,6 +1130,7 @@ std::vector<ScriptVM::CallTime> ScriptVM::engineCallTimes() const {
         t.calls += f.calls;
     }
     std::vector<CallTime> out;
+    out.reserve(byName.size());
     for (auto& [name, t] : byName) out.push_back(std::move(t));
     std::sort(out.begin(), out.end(), [](const CallTime& a, const CallTime& b) { return a.seconds > b.seconds; });
     return out;

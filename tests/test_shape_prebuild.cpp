@@ -75,6 +75,7 @@ TEST(ShapePrebuild, SeveralShapesBuildAtOnceAndOnlyTheMainThreadPaysForAdding) {
     s.threads = 0;
     khy::RigidWorld w(s);
     std::vector<khy::RigidWorld::BodyDesc> descs;
+    descs.reserve(4);
     for (int i = 0; i < 4; ++i) descs.push_back(bumpy(("test/sheet" + std::to_string(i)).c_str(), 160));
     std::vector<std::shared_ptr<const void>> shapes(descs.size());
     const auto t0 = std::chrono::steady_clock::now();

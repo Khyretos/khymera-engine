@@ -72,7 +72,7 @@ struct Packet {
     bool key = false;
 };
 
-uint8_t clamp8(float v) { return static_cast<uint8_t>(std::clamp(v, 0.0f, 255.0f) + 0.5f); }
+uint8_t clamp8(float v) { return static_cast<uint8_t>(std::lround(std::clamp(v, 0.0f, 255.0f))); }
 
 // The YUV picture as RGBA, by the colour matrix and range the video says (BT.709 when it says nothing).
 template <typename T>

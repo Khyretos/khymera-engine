@@ -149,7 +149,7 @@ TEST(SurfWave, ABeachOfSurfersFitsTheWaveBudget) {
             const double t = 12.0 + f / 60.0;
             const auto t0 = std::chrono::steady_clock::now();
             for (int board = 0; board < 16; ++board)
-                for (int s = 0; s < 8; ++s) keep += double(w.face({ -10.0f + float(board) * 4.0f + (s & 1) * 0.8f, -5.0f + (float(s >> 1)) * 0.5f }, t).height);
+                for (int s = 0; s < 8; ++s) keep += double(w.face({ -10.0f + float(board) * 4.0f + float(s & 1) * 0.8f, -5.0f + (float(s >> 1)) * 0.5f }, t).height);
             for (int spot = 0; spot < 151; ++spot) keep += double(w.height({ float(spot % 30) * 3.0f - 40.0f, float(spot / 30) * 6.0f - 15.0f }, t));
             const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
             worstFrame = std::max(worstFrame, ms);

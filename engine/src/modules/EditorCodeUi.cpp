@@ -144,7 +144,7 @@ bool jsonGroup(std::string& text, const jf::Node& node, int depth) {
         if (const std::string what = jf::note(node, "what"); !what.empty()) {
             // its first sentence, the rest under the (i): a long note would push the fields out of sight
             const size_t stop = what.find(". ");
-            if (stop == std::string::npos || stop > 160) {
+            if (stop > 160) {
                 ui::hint(what.substr(0, std::min<size_t>(what.size(), 160)).c_str());
             } else {
                 ui::hint(what.substr(0, stop + 1).c_str());

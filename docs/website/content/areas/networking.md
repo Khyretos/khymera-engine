@@ -12,12 +12,6 @@ weight: 50
 - Measured: 1,000 players at once, on four servers of 250 each, on one 12-core machine.
 - Deterministic sessions and replays that can prove a run.
 
-<div class="gallery">
-
-{{< shot src="media/alpha/G640r3-40992f280-sheet.webp" caption="Local multiplayer: split screen on OpenGL and Vulkan, and two windows." >}}
-
-</div>
-
 **Try it:** the showcase with `KHY_NET=host` on one PC and `KHY_NET=join` on another, or the party, tennis and racing games online. Read more on [Play together](/features/networking/) and in the manual's [networking guide](/docs/NETWORKING.html).
 
 **Still rough**

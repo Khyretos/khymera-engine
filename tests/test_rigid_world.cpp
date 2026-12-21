@@ -640,6 +640,7 @@ TEST(RigidWorld, StaticTrianglesOfACompoundBodyAreItsPartsTriangles) {
     wall.position = glm::vec3(10.0f, 0.0f, 0.0f);
     auto box = [](float x) {
         std::vector<glm::vec3> pts;
+        pts.reserve(8);
         for (int i = 0; i < 8; ++i) pts.push_back({ x + ((i & 1) ? 0.5f : -0.5f), ((i & 2) ? 0.5f : -0.5f), ((i & 4) ? 0.5f : -0.5f) });
         return pts;
     };

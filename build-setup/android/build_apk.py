@@ -137,6 +137,8 @@ def looks_like_paid_art(rel, private=False):
         return False  # Quaternius' CC0 animation libraries, in the repository (art_guard.sh lets the same two through)
     if low.startswith("assets/animals/quaternius/") and low.endswith(".fbx") and low.count("/") == 3:
         return False  # Quaternius' CC0 farm animals (farm_demo copies them into bin/; art_guard.sh lets them through too)
+    if low.startswith("assets/bodies/ubc_female/") and low.endswith(".fbx") and low.count("/") == 3:
+        return False  # the jiggle demo's woman, Quaternius' CC0 Universal Base Characters (art_guard.sh lets her through too)
     if low.startswith("assets/kits/") and low.endswith(".kit.json") and low.count("/") == 2:
         return False  # a kit tag file (names, roles, tags, sizes: never a mesh), as tools/packaging/art_guard.sh lets through
     in_manual = low.startswith("manual/") or "/manual/" in low

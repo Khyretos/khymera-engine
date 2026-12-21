@@ -212,6 +212,7 @@ TEST(TuneScript, AWholeTableBecomesSettingsAndFollowsTheEditor) {
     EXPECT_EQ(said[1], "3"); // the saved value, written into the table
     // Numbers and flags only (the name and the function are not settings), sorted, each with its path.
     std::vector<std::string> keys;
+    keys.reserve(tune.list.size());
     for (const Tunable& t : tune.list) keys.push_back(t.key);
     EXPECT_EQ(keys, (std::vector<std::string>{ "balance.gravity", "balance.kit.magnet.kg", "balance.steps.1", "balance.steps.2", "balance.tools.claw.power",
                                                "balance.tools.claw.reach", "balance.tools.claw.steel" }));

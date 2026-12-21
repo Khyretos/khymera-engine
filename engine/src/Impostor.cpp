@@ -290,7 +290,7 @@ std::vector<float> impostorSwitches(const std::vector<float>& levels, float engi
 }
 
 std::string impostorName(const std::filesystem::path& modelFile) {
-    const std::string stem = modelFile.stem().string();
+    std::string stem = modelFile.stem().string();
     std::vector<std::string> parts;
     for (const std::filesystem::path& p : modelFile.parent_path())
         if (!p.empty() && p != "/" && p != "\\") parts.push_back(p.string());

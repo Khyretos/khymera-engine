@@ -451,7 +451,7 @@ TEST(HouseKit, LuaPlan) {
     ASSERT_TRUE(saveParams(saved, (dir / "houses" / "big.house.json").string()));
     khy::ScriptVM vm;
     const std::string folder = dir.string();
-    bindLua(vm, [folder] { return folder; }, {});
+    bindLua(vm, [folder] { return std::string(folder); }, {});
     ASSERT_TRUE(vm.runString(R"(
       local h = house.plan { type = "row", units = 3, seed = 4 }
       rowOk = tostring(h.report.ok)

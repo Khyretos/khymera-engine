@@ -796,7 +796,7 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
                 if (search && m_lieTurn != 0.0f && startScore < bestScore - kLieBetterBy) {
                     const float most = kLieSteps[3];
                     bestTurn = std::abs(m_lieTurn) <= most ? 0.0f : m_lieTurn - std::copysign(most, m_lieTurn);
-                    if (bestTurn != 0.0f) bestScore = tryLie(bestTurn);
+                    if (bestTurn != 0.0f) tryLie(bestTurn);
                 }
                 // Leave the arm as the kept lie solved it (the arm's own,
                 // untouched, when that is lie 0 and nothing beat it).

@@ -18,6 +18,7 @@
 #include "khy/Log.h"
 #include "khy/modules/DebugDrawModule.h"
 #include "khy/modules/EditorModule.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cmath>
@@ -76,12 +77,12 @@ template <typename F>
 void walkRuns(const walkreach::Result& r, walkreach::Cell kind, F&& each) {
     for (int j = 0; j < r.rows; ++j)
         for (int i = 0; i < r.cols;) {
-            if (r.cells[size_t(i + j * r.cols)] != kind) {
+            if (r.cells[khy::toIndex(i + j * r.cols)] != kind) {
                 ++i;
                 continue;
             }
             const int from = i;
-            while (i < r.cols && r.cells[size_t(i + j * r.cols)] == kind) ++i;
+            while (i < r.cols && r.cells[khy::toIndex(i + j * r.cols)] == kind) ++i;
             each(j, from, i);
         }
 }

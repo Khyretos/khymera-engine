@@ -10,7 +10,9 @@
 #include "khy/Gui.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/ScriptModule.h"
+#include "khy/Index.h"
 
+#include <cmath>
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -72,7 +74,7 @@ bool EditorModule::parseHexColour(const std::string& hex, glm::vec3& out) {
 
 std::string EditorModule::hexColour(const glm::vec3& c) {
     char buf[8];
-    auto byte = [](float v) { return unsigned(std::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f); };
+    auto byte = [](float v) { return unsigned(std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f)); };
     std::snprintf(buf, sizeof buf, "#%02x%02x%02x", byte(c.r), byte(c.g), byte(c.b));
     return buf;
 }
@@ -111,7 +113,7 @@ bool EditorModule::iconPicker(const char* id, std::string& icon, std::string& co
     // The grid: always 6 x 4 (an empty cell keeps its place, so the paging below does not jump).
     const uint32_t tint = colour.empty() ? kindTint : gui::toU32(glm::vec4(c[0], c[1], c[2], 1.0f));
     for (int k = 0; k < kPerPage; ++k) {
-        const size_t at = size_t(st.page * kPerPage + k);
+        const size_t at = khy::toIndex(st.page * kPerPage + k);
         if (k % kColumns != 0) gui::sameLine();
         if (at >= list.size()) {
             gui::dummy(glm::vec2(cell));

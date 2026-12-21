@@ -146,7 +146,7 @@ TEST(EventBatch, DentsGiveTheSameMapInAnyOrder) {
         {1, {0.5f, 0.1f, 0.0f}, 0.15f}, {1, {0.5f, 0.15f, 0.05f}, 0.12f}, {1, {0.45f, 0.0f, 0.1f}, 0.2f},
         {1, {0.0f, 0.5f, 0.0f}, 0.1f},  {1, {0.1f, 0.5f, 0.1f}, 0.25f},   {1, {-0.5f, -0.5f, -0.5f}, 0.3f},
     };
-    auto pressed = [&](std::vector<size_t> order) {
+    auto pressed = [&](const std::vector<size_t>& order) {
         khy::DistanceMap m = khy::DistanceMap::bake(p, i, 32);
         for (size_t k : order) m.dent(dents[k].centre, dents[k].radius);
         return m;

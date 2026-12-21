@@ -807,7 +807,7 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
         lua_pushnumber(L, static_cast<lua_Number>(on ? b->powered.tilt() : 0.0f));
         lua_setfield(L, -2, "tilt");
         // Where the pelvis is now (world), while physical: how high and far a thrown body flies (CB 2026-11-26).
-        if (IRagdollPhysics* physicsHere = m_physics ? m_physics() : nullptr; on && b->powered.pelvisIndex() >= 0) {
+        if (IRagdollPhysics* physicsHere = m_physics ? m_physics() : nullptr; physicsHere && on && b->powered.pelvisIndex() >= 0) {
             std::vector<glm::mat4> parts;
             if (physicsHere->ragdollBodyTransforms(b->handle, parts) && static_cast<size_t>(b->powered.pelvisIndex()) < parts.size()) {
                 ScriptVM::pushVec3(L, glm::vec3(parts[static_cast<size_t>(b->powered.pelvisIndex())][3]));

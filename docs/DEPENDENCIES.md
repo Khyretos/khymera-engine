@@ -284,6 +284,7 @@ you build with them.
 | bundletool | `google/bundletool` (github.com releases) | Apache-2.0 | `build-setup/android/build_apk.py --aab/--store` turns the game into a Google Play App Bundle with it, and `build-setup/android/install_aab.py` installs one on a phone; in `build-setup/docker/android.Dockerfile`; nothing of it ships |
 | PyYAML | `python3-yaml` | MIT | `build-setup/android/build_apk.py --benchmark` reads the benchmark suite (tools/benchmarks/suite.yaml) with it; nothing of it ships |
 | clang 18, clang-tidy 18 | `clang-18`, `clang-tidy-18` | Apache-2.0 with LLVM exception | In the Forgejo CI image (`build-setup/docker/ci.Dockerfile`) only: the nightly `static-analysis` job builds with clang -Werror and runs clang-tidy and the strict warnings with them ([QUALITY.md](QUALITY.md)); nothing of them ships |
+| Python venv | `python3-venv` | PSF-2.0 | The nightly `static-analysis` job installs it to put clang-tidy 23 in a folder of its own (`.forgejo/workflows/ci.yml`); nothing of it ships |
 | glslang, SPIRV-Tools | `glslang-tools`, `spirv-tools` | BSD-3-Clause / Apache-2.0 | Compile shaders to SPIR-V |
 | Wine | `wine64` | LGPL-2.1 | Runs Windows tests in the Windows build container |
 | Node.js 22 | `nodejs.org` | MIT | In the Forgejo CI image (`build-setup/docker/ci.Dockerfile`) only, because Forgejo's actions (checkout, upload-artifact) run on it; nothing of it ships |

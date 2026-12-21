@@ -286,7 +286,7 @@ std::string scriptOf(ui::Document doc) { return doc.attribute("data-khy-script",
 // A page the engine's C++ makes (ui::Page::loadText: the lobby, the loading screen): the C++ file that holds its markup,
 // where it was built or, moved, this install's copy of the engine source. Empty without the source (G600).
 std::string engineSourceOf(ui::Document doc) {
-    const std::string cpp = doc.attribute("data-khy-cpp", "");
+    std::string cpp = doc.attribute("data-khy-cpp", "");
     if (cpp.empty()) return {};
     std::error_code ec;
     if (std::filesystem::is_regular_file(cpp, ec)) return cpp;
@@ -1157,7 +1157,7 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                             else std::snprintf(t, sizeof t, "%g%s", double(std::round(v * 100.0f) / 100.0f), unit.c_str());
                             return std::string(t);
                         };
-                        if (gui::dragFloat("##v", &number, speed, std::string_view(p) == "opacity" ? 0.0f : 0.0f, std::string_view(p) == "opacity" ? 1.0f : 0.0f, fmt.c_str())) {
+                        if (gui::dragFloat("##v", &number, speed, 0.0f, std::string_view(p) == "opacity" ? 1.0f : 0.0f, fmt.c_str())) {
                             s.fields[p] = text(number);
                             setStyle(e, p, s.fields[p], false); // live; one undo step when it is let go
                         }

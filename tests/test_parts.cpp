@@ -367,7 +367,7 @@ TEST(EngineKinds, TheCameraMoodPortalAndMaterialAreReadAndWrittenByTheirDescript
     khy::Mood mood;
     EXPECT_EQ(valueText(moodValue(mood, "sunHeight")), valueText(moodKind().fields[size_t(moodKind().find("sunHeight"))].def)); // unset: the default
     everyFieldRoundTrips(moodKind(), mood, moodValue, setMoodValue);
-    ASSERT_TRUE(mood.sunElevationDegrees.has_value()); // set by a write: the mood keeps it
+    if (!mood.sunElevationDegrees) FAIL() << "nothing there"; // set by a write: the mood keeps it
     EXPECT_TRUE(setMoodValue(mood, "sunColor", glm::vec3(6.0f, 2.0f, -1.0f))); // the sun's colour may pass 1, up to 4
     EXPECT_EQ(*mood.sunColor, glm::vec3(4.0f, 2.0f, 0.0f));
     EXPECT_TRUE(setMoodValue(mood, "fogColor", glm::vec3(2.0f))); // the fog's colour stays a colour
@@ -510,7 +510,7 @@ TEST(EngineKinds, TheScenesToneAndAmbientAreDescribedAndChangeTheLighting) {
     EXPECT_EQ(curve.section, "Exposure and tone");
     EXPECT_EQ(curve.name, "Tone curve");
     EXPECT_EQ(curve.choices, (std::vector<std::string>{ "AgX", "ACES", "Reinhard", "None" })) << "ToneMapper's order";
-    ASSERT_TRUE(curve.reset.has_value());
+    if (!curve.reset) FAIL() << "nothing there";
     EXPECT_EQ(std::get<int>(*curve.reset), 0);
     const khy::editor::Prop exposure = khy::editor::fieldProp(k.fields[size_t(k.find("exposure"))], "x", [] { return khy::editor::PropValue(1.0f); },
                                                               [](const khy::editor::PropValue&) {}, "");
@@ -539,17 +539,17 @@ TEST(EngineKinds, AMaterialsLookIsDescribedAndAChangeSetsOnlyThatField) {
 
     khy::MaterialLook size;
     EXPECT_TRUE(materialLookChange("textureSize", 50.0, size));
-    ASSERT_TRUE(size.textureSize.has_value());
+    if (!size.textureSize) FAIL() << "nothing there";
     EXPECT_FLOAT_EQ(*size.textureSize, 20.0f) << "kept to 0.05..20";
     EXPECT_FALSE(size.texture.has_value()) << "a change sets only its own field";
     EXPECT_FALSE(size.textureTint.has_value());
     khy::MaterialLook red;
     EXPECT_TRUE(materialLookChange("textureTint", glm::vec3(std::pow(0.5f, 2.2f), 0.0f, 0.0f), red));
-    ASSERT_TRUE(red.textureTint.has_value());
+    if (!red.textureTint) FAIL() << "nothing there";
     EXPECT_NEAR(red.textureTint->x, 0.5f, 1e-4f) << "stored back as sRGB";
     khy::MaterialLook plain;
     EXPECT_TRUE(materialLookChange("texture", std::string(), plain));
-    ASSERT_TRUE(plain.texture.has_value());
+    if (!plain.texture) FAIL() << "nothing there";
     EXPECT_EQ(*plain.texture, "") << "empty: plain colour";
     EXPECT_FALSE(materialLookChange("roughness", 0.5, plain));
 

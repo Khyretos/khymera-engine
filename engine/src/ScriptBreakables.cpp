@@ -756,7 +756,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_createtable(L, int(names.size()), 0);
         for (size_t i = 0; i < names.size(); ++i) {
             lua_pushlstring(L, names[i].data(), names[i].size());
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });
@@ -994,7 +994,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_createtable(L, int(bodies.size()), 0);
         for (size_t i = 0; i < bodies.size(); ++i) {
             lua_pushinteger(L, lua_Integer(bodies[i]));
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });
@@ -1453,7 +1453,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
             lua_setfield(L, -2, "radius");
             lua_pushinteger(L, lua_Integer(f[i].object));
             lua_setfield(L, -2, "breakable");
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });

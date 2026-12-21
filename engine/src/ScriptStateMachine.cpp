@@ -511,7 +511,8 @@ void ScriptStateMachine::reloadFiles() {
         }
         m_defs[name] = def;
         int moved = 0;
-        for (auto& [id, m] : m_machines) {
+        for (auto& entry : m_machines) {
+            auto& m = entry.second;
             if (m->def != old || m->busy) continue;
             // the same state when the new machine has it, else its start
             const std::vector<StateId> leaves = m->sm->activeLeaves();

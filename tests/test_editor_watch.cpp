@@ -8,6 +8,7 @@
 #include "khy/ParticleLibrary.h"
 #include "khy/ParticleSim.h"
 #include "khy/ScriptVM.h"
+#include "khy/DevTools.h"
 
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
@@ -29,6 +30,7 @@ size_t librariesOwnedBy(const std::string& owner) {
 } // namespace
 
 TEST(EditorWatch, ALibraryListsItselfWithTheModuleThatMadeIt) {
+    if (!khy::dev::kEnabled) GTEST_SKIP() << "a shipping build has no editor lists";
     ParticleSim sim(256);
     const size_t before = editor::watch::libraries().size();
     {
@@ -55,6 +57,7 @@ TEST(EditorWatch, ALibraryListsItselfWithTheModuleThatMadeIt) {
 }
 
 TEST(EditorWatch, EmittersSayWhatTheyAreAndWhenTheyAreDone) {
+    if (!khy::dev::kEnabled) GTEST_SKIP() << "a shipping build has no editor lists";
     ParticleSim sim(4000);
     ParticleLibrary lib(sim);
     ASSERT_TRUE(lib.has("campfire"));
@@ -90,6 +93,7 @@ TEST(EditorWatch, EmittersSayWhatTheyAreAndWhenTheyAreDone) {
 }
 
 TEST(EditorWatch, TheFadingListKeepsOnlyTheLatest) {
+    if (!khy::dev::kEnabled) GTEST_SKIP() << "a shipping build has no editor lists";
     ParticleSim sim(20000);
     ParticleLibrary lib(sim);
     for (size_t i = 0; i < ParticleLibrary::kFinishedKept + 10; ++i) lib.stop(lib.start("campfire", {}));

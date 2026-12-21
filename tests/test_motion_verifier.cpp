@@ -73,7 +73,7 @@ TEST(MotionVerifier, EachCheckFindsWhatItIsFor) {
     }
     {
         // A knee bent the wrong way: the shin turned 40 degrees forward of straight.
-        khy::Pose p = rest;
+        const khy::Pose& p = rest;
         const int calf = bone("calf_r");
         ASSERT_GE(calf, 0);
         const glm::vec3 side = glm::normalize(glm::cross(glm::vec3(0, 1, 0), khy::modelForward(ual())));
@@ -194,7 +194,7 @@ TEST(MotionVerifier, EachCheckFindsWhatItIsFor) {
     {
         // Standing, the trunk bent far forward over the feet: the centre of mass off them (or the
         // spine past its range, whichever the pose gets to first).
-        khy::Pose lean = rest;
+        const khy::Pose& lean = rest;
         const int spine = bone("spine_01");
         const glm::vec3 side = glm::normalize(glm::cross(glm::vec3(0, 1, 0), khy::modelForward(ual())));
         const glm::mat3 parent(khy::poseToModel(ual(), rest)[size_t(ual().bones[size_t(spine)].parent)]);
@@ -240,7 +240,7 @@ TEST(MotionVerifier, AShinThroughTheOtherLegIsCrossedLegs) {
             const glm::vec3 a(khy::poseToModel(ual(), q)[size_t(footR)][3]), a0(m[size_t(footR)][3]);
             if (glm::dot(a - a0, left) > 0.0f) return q;
         }
-        return rest;
+        return khy::Pose(rest);
     };
     {
         khy::MotionVerifier v(ual(), &ual());

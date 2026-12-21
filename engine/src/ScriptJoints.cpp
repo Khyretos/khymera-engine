@@ -191,7 +191,7 @@ void bindJoints(ScriptVM& vm, RigidBreakables& rigid) {
         lua_createtable(L, int(unknown.size()), 0);
         for (size_t i = 0; i < unknown.size(); ++i) {
             lua_pushstring(L, unknown[i].c_str());
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 3;
     });
@@ -210,7 +210,7 @@ void bindJoints(ScriptVM& vm, RigidBreakables& rigid) {
         lua_createtable(L, int(list.size()), 0);
         for (size_t i = 0; i < list.size(); ++i) {
             pushJoint(L, list[i]);
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });
@@ -227,7 +227,7 @@ void bindJoints(ScriptVM& vm, RigidBreakables& rigid) {
         lua_createtable(L, int(types.size()), 0);
         for (size_t i = 0; i < types.size(); ++i) {
             pushType(L, types[i]);
-            lua_rawseti(L, -2, lua_Integer(i + 1));
+            lua_rawseti(L, -2, lua_Integer(i) + 1);
         }
         return 1;
     });

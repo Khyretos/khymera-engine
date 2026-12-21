@@ -1,6 +1,7 @@
 // Car bodies that dent like metal and tyres that flex (khy/VehicleFlex.h, task 200 step 1): the body cut finer only
 // where a dent lands and never opened at a seam, the dent's metal shape and its limit, and the tyre's squash.
 #include "khy/VehicleFlex.h"
+#include "khy/Index.h"
 
 #include <gtest/gtest.h>
 
@@ -201,7 +202,7 @@ TEST(VehicleFlex, ASquashedTyreIsFlatOnTheRoadBulgesAtItsSidesAndKeepsItsRim) {
     EXPECT_NEAR(lowest, -0.31f, 1e-5f) << "nothing of it below the road, the patch on it";
     // The tread's bottom corner sits on the road; the sidewall's, halfway up it, bulges out.
     EXPECT_NEAR(squashed[0][size_t(2 * around)].y, -0.31f, 1e-5f);
-    const size_t sidewall = size_t(5 * around); // ring(0.29, -0.1), its bottom corner
+    const size_t sidewall = khy::toIndex(5 * around); // ring(0.29, -0.1), its bottom corner
     EXPECT_LT(squashed[0][sidewall].x, -0.105f) << "bulged out along the axle";
     // Which way is down along the axle doesn't matter (camber): the same squash.
     ASSERT_TRUE(khy::flexTyre(wheel, shape, flex, glm::vec3(0.3f, -1, 0), 0.02f, sideways));

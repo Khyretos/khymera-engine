@@ -17,6 +17,7 @@
 #include "khy/Log.h"
 #include "khy/ParticleLibrary.h"
 #include "khy/modules/ScriptModule.h"
+#include "khy/Index.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -460,7 +461,7 @@ void EditorModule::effectsPanel() {
             gui::sameLine();
             if (ui::button(tb::ArrowDown, "Down", "Moves the layer later in the list.") && v.layer + 1 < int(layers.size()))
                 if (change(v, [&](json& e) {
-                        std::swap(e["layers"][size_t(v.layer)], e["layers"][size_t(v.layer + 1)]);
+                        std::swap(e["layers"][size_t(v.layer)], e["layers"][khy::toIndex(v.layer + 1)]);
                         return std::string();
                     }))
                     ++v.layer;

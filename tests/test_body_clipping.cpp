@@ -76,6 +76,7 @@ std::vector<glm::mat4> pose(const ModelData& m, const std::vector<glm::mat4>& lo
 
 std::vector<glm::mat4> restLocals(const ModelData& m) {
     std::vector<glm::mat4> l;
+    l.reserve(m.bones.size());
     for (const ModelBone& b : m.bones) l.push_back(b.localRest);
     return l;
 }

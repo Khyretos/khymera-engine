@@ -508,6 +508,7 @@ void endCombo() { ImGui::EndCombo(); }
 bool combo(const char* l, int* c, const char* const items[], int n, int h) {
     if (uiprobe::active()) {
         std::vector<std::string> options;
+        options.reserve(size_t(n));
         for (int i = 0; i < n; ++i) options.emplace_back(items[i] ? items[i] : "");
         uiprobe::nextCombo(l, c && *c >= 0 && *c < n && items[*c] ? items[*c] : "", std::move(options));
     }
