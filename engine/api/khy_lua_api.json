@@ -8968,7 +8968,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/job.lua",
-       "line": 322
+       "line": 331
       },
       {
        "path": "games/kreative_destruction/scripts/meteor_house.lua",
@@ -54397,7 +54397,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:367"
+      "engine/src/modules/VirtualInputModule.cpp:402"
      ],
      "stability": "stable",
      "errors": [
@@ -54428,7 +54428,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:353"
+      "engine/src/modules/VirtualInputModule.cpp:388"
      ],
      "stability": "stable"
     },
@@ -54449,7 +54449,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:363"
+      "engine/src/modules/VirtualInputModule.cpp:398"
      ],
      "stability": "stable",
      "examples": [
@@ -54482,7 +54482,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:377"
+      "engine/src/modules/VirtualInputModule.cpp:412"
      ],
      "stability": "stable",
      "errors": [
@@ -54506,7 +54506,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:358"
+      "engine/src/modules/VirtualInputModule.cpp:393"
      ],
      "stability": "stable"
     },
@@ -54527,7 +54527,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:383"
+      "engine/src/modules/VirtualInputModule.cpp:418"
      ],
      "stability": "stable"
     }
@@ -55665,7 +55665,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:387"
+      "engine/src/modules/VirtualInputModule.cpp:422"
      ],
      "stability": "stable",
      "examples": [
@@ -55692,7 +55692,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/VirtualInputModule.cpp:392"
+      "engine/src/modules/VirtualInputModule.cpp:427"
      ],
      "stability": "stable"
     }

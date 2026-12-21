@@ -123,7 +123,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Doors are held and pushed; locked doors budge and say why](feel/doors-you-open-on-purpose.md) | technique | 210 | Opening a door is a deliberate act - the hand reaches the handle, the stick pushes or pulls - and a locked door tells you it is locked by not moving. |
 | [Hold a button for a tool wheel; a tap of the same button keeps its old job](feel/hold-for-a-tool-wheel.md) | technique | 220 | Tools were picked from a menu in a corner the player could not always reach, or by stepping through them one by one. |
 
-### animation (88)
+### animation (89)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -159,6 +159,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A teleport lets the IK go of the old spot, and lands the feet on the ground](animation/a-teleport-lets-go-of-the-old-spot.md) | fix | 166b | After a script's player.teleport the character sat on the ground with its legs stretched out: the foot IK still held the feet locked where it had stood, metres away. A teleport to a fixed height over a hill also put the feet inside the ground. |
 | [A turn about on the stairs plans the new way at once](animation/a-turn-about-on-stairs-plans-the-new-way-at-once.md) | fix | 241 | The stairs proof's quick turns: feet 14-20 cm inside the risers walking up after a run down, and splits walking down after a walk up (both feet planted two treads behind, hips 45 cm low). 553 squat and 112 sunk frames. |
 | [A value a module writes over every frame hides the game's tuning of it](animation/a-value-written-over-every-frame-hides-its-tuning.md) | fix | G876 | PlayerModule::updatePosture put 1.4 m/s (0.42 crawling) into Locomotion::Settings::crouchSpeed every frame, and the low-gap ladder, the roof mass (80 kg), the posture ease and the head top were constants in the function. |
+| [A webcam take becomes a BVH clip with the engine's bone names, body, hands and fingers](animation/a-webcam-take-becomes-a-bvh-clip-with-the-engines-bone-names.md) | fix | G995 | Kees wanted to record small captures at his desk, face and body with fingers, to show a pose. Only the face had a tool. tools/body/capture_body.py turns MediaPipe pose and hand points into a BVH clip named with the engine's own bones. tools/capture/record.py records from the webcam (mirrored preview, countdown) and runs the face and body tools. |
 | [Balance rules: hips over the standing foot, never both feet ahead, held arms steady](animation/balance-rules-feet-hips-held-arms.md) | fix | 218 | Stepping off a kerb into a run, one leg kicked straight out ahead and both feet were ahead of the hips; the hips dipped over a kerb; an arm holding a lantern or hammer swung with the walk. |
 | [A car's driver sits on the left front cushion, not on top of the seats](animation/car-driver-sits-on-the-cushion.md) | fix | 158 | In a Synty car the rider sat half out of the roof, in the middle of the car. |
 | [A carried thing never passes through the body that carries it](animation/carried-things-stay-out-of-the-body.md) | fix | 122c | Lifting the lantern, it passed through the character's own chest. |

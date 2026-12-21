@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 88
+   "count": 89
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 776,
+ "count": 777,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1679,6 +1679,9 @@
   "G985": [
    "editor/a-snapped-ring-turn-counts-from-zero-at-the-click"
   ],
+  "G995": [
+   "animation/a-webcam-take-becomes-a-bvh-clip-with-the-engines-bone-names"
+  ],
   "M2": [
    "feel/game-vision"
   ],
@@ -2961,6 +2964,38 @@
    "proof": [],
    "path": "animation/a-value-written-over-every-frame-hides-its-tuning.md",
    "words": 43
+  },
+  {
+   "id": "animation/a-webcam-take-becomes-a-bvh-clip-with-the-engines-bone-names",
+   "title": "A webcam take becomes a BVH clip with the engine's bone names, body, hands and fingers",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-21",
+   "tasks": [
+    "G995"
+   ],
+   "tags": [
+    "mocap",
+    "bvh",
+    "mediapipe",
+    "capture",
+    "retarget",
+    "tools"
+   ],
+   "what": "Kees wanted to record small captures at his desk, face and body with fingers, to show a pose. Only the face had a tool. tools/body/capture_body.py turns MediaPipe pose and hand points into a BVH clip named with the engine's own bones. tools/capture/record.py records from the webcam (mirrored preview, countdown) and runs the face and body tools.",
+   "why": "G995 (Kees 21 Dec 08:44Z: mini motion capture with the camera, face and also body and fingers, then simple tests).",
+   "how": "Each bone points along its two points and turns about that line by a second line (the bend, the palm, heel to toe); a straight limb turns the least way. The spine and neck share the turn between hips, shoulders and head. Hands go to the nearest wrist in the picture. The frame numbers are written in the file's depth-first joint order.",
+   "purpose": "A pose shown to the webcam plays on any character in the engine (models.retarget), with no suit and nothing paid.",
+   "source": "EDITOR, G995 on b1ff88cf5",
+   "proof": [
+    "tools/body/capture_body.py",
+    "tools/capture/record.py",
+    "tests/test_mocap.cpp",
+    "tests/data/capture_body_selftest.bvh"
+   ],
+   "path": "animation/a-webcam-take-becomes-a-bvh-clip-with-the-engines-bone-names.md",
+   "words": 158
   },
   {
    "id": "animation/balance-rules-feet-hips-held-arms",
