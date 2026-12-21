@@ -1318,6 +1318,17 @@ void PlayerModule::registerLua() {
                 const khy::RigidWorld& world = m_rigid->world();
                 float height = std::min(body.height, world.characterHeight(m_player));
                 if (m_ceiling < height) height = std::min(height, khy::postureCapsule(khy::choosePosture(m_ceiling, lowGap), m_ceiling, lowGap));
+                // Round 3 (BUILD 149e44c85: still 2 bad steps at z -74.60 and -74.71, standing, before the body's own rays
+                // reach the crawl's mouth 0.9 m ahead; the guard looks 8 m ahead): a body that takes its posture by itself
+                // goes under anything its lowest posture fits under, so the guard looks at that capsule's height.
+                static const bool proneOn = [] {
+                    const char* v = std::getenv("KHY_OPTION_PRONE");
+                    return !(v && std::string(v) == "off");
+                }();
+                if (autoPostureNow()) {
+                    const khy::LowGapPosture lowest = lowGap.prone && proneOn ? khy::LowGapPosture::Prone : khy::LowGapPosture::Crawl;
+                    height = std::min(height, khy::postureCapsule(lowest, m_ceiling, lowGap));
+                }
                 const float radius = std::min(body.radius, world.characterRadius(m_player));
                 shape.half = glm::vec3(radius, 0.5f * height, radius);
             }
