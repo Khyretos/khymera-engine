@@ -25,8 +25,6 @@ players, and online play where every machine flies the ball from the same
 hit. Start here for a sports game, any game with a ball, or any game
 where a soft body has to go exactly where the rules say.
 
-![The TV view of a CPU match: two players, the net, the fence, the next court](../../docs/website/static/media/tennis.webp)
-
 Or pick **Sport center** in the menu: walk about all ten courts, step up
 to a free court's gate to play (someone else at the gate is your
 opponent, or play the CPU), watch the CPU players' matches with a crowd

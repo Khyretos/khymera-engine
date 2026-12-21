@@ -8,8 +8,6 @@ description: "Ray-traced shadows and reflections, plus anti-aliasing, bloom, dep
 - **A cleaner picture:** better anti-aliasing, bloom, depth of field and decals.
 - **Tens of thousands of raindrops, snowflakes and sparks** on the GPU.
 
-![Goblin horde with effects](/media/goblin-horde.webp)
-
 - **[theory]** The best mode depends on the machine; no frame rates are quoted here.
 
 **Credits:** Vulkan ray queries, tinybvh for software rays (Jacco Bikker).

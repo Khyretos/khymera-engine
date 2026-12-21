@@ -93,7 +93,6 @@ Run with `tools/editor/lessons_shots.py` (uses the editor UI harness in tools/ed
 - **Expected:** pictures of models to drag into the scene (docs/EDITOR.md "Import, and the asset browser's pictures").
 - **Actual:** the left bar says "No game folder ... Open a game with scripts (File > Projects)"; the Asset tab says
   "No model picked". Fine once a game is open, but a first-time user reads it as broken.
-- **Proof:** [../manual/lessons-media/lesson0-05-left-assets.jpg](../manual/lessons-media/lesson0-05-left-assets.jpg).
 
 ## G11. Windows opened by the first click are not named for a person [proven]
 

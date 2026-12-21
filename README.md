@@ -31,7 +31,7 @@ code is listed in [KHY_FORK.md](third_party/FEMFX/KHY_FORK.md).
 
 <p align="center">
   <img src="docs/website/static/media/clips/destruction-sledge.webp" alt="A stone wall cracked open where a sledgehammer hit it" width="49%">
-  <img src="docs/website/static/media/clips/kd-claw.webp" alt="A character pulling a wooden shed apart with a claw hammer" width="49%">
+  <img src="docs/website/static/media/demos/break-the-city.webp" alt="Break the City: a house falling into pieces next to the player" width="49%">
 </p>
 
 **Modular by design.** A game picks the modules it needs; physics, rendering, sound, networking and UI sit behind
@@ -58,11 +58,11 @@ with AVX2 (most PCs since 2013); older ones build it themselves with the `low-en
 | **Platforms** | Linux and Windows; Steam Deck and handhelds; web, Android, macOS and iOS in progress ([docs/PLATFORMS.md](docs/PLATFORMS.md)) |
 
 <p align="center">
-  <img src="docs/website/static/media/racing-drift.webp" alt="Racing: a muscle car drifting past stacked containers" width="32%">
-  <img src="docs/website/static/media/clips/crowd-town.webp" alt="Crowds: a town seen from above with thousands of people" width="32%">
-  <img src="docs/website/static/media/flying-stunts.webp" alt="Flying: a stunt plane leaving smoke over an island" width="32%">
+  <img src="docs/website/static/media/demos/climb-race.webp" alt="Climb Race: a climber on a mountain wall full of holds" width="32%">
+  <img src="docs/website/static/media/demos/character-creator.webp" alt="Character Creator: a person next to the sliders that shape them" width="32%">
+  <img src="docs/website/static/media/demos/duel.webp" alt="Duel: two fighters in a boxing ring" width="32%">
 </p>
-<p align="center"><sub>From the games and demos in this repository; some use art packs that are bought separately.</sub></p>
+<p align="center"><sub>From the games and demos in this repository, with the art that comes with it.</sub></p>
 
 ## The editor
 

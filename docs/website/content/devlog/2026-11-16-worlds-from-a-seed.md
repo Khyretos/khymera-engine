@@ -3,7 +3,6 @@ title: "15-16 November: worlds from a seed"
 date: 2026-11-16
 description: "Dungeons, towns and voxel worlds from one number, and dungeon co-op online."
 ---
-![Town block](/media/town-block.webp)
 
 - **Wave Function Collapse** grows dungeons, town blocks and rooms from kit pieces with rules.
 - **Checks** reject a house without a roof or a door.

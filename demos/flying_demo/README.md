@@ -21,8 +21,6 @@ vehicle moved, chained for a multiplier), and for **arcade combat**
 (guns with a little aim help, damage sent over the network, planes that
 dent, burn and break up).
 
-![Flying: a Stunts round with the Synty stunt plane, smoke on](../../docs/website/static/media/flying-stunts.webp)
-
 ## Run it
 
 The executable is `flying_demo` ([CMakeLists.txt](CMakeLists.txt)). It is

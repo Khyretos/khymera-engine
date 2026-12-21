@@ -13,8 +13,6 @@ description: "Walls that break where they are hit, a jackhammer street at 60 fps
 - **Faster physics:** cloth, water and debris work spread over the processor and the GPU.
 - **Ground mist** that reacts to whoever walks through it, and a town that lights itself at night.
 
-![Walking through reacting ground mist](/media/devlog/ground-mist-walk.jpg)
-
 - **[proven]** The jackhammer street held 60 fps on the development PC; older hardware will do less.
 - **[proven]** 2,693 automated tests passed on 13 November.
 - **[theory]** The cloth was better but not finished: some clipping and bubbling remained.

@@ -22,8 +22,6 @@ ragdolls and a procedural hit flinch. Start here for a hack and slash
 game, a co-op wave survival game, or any game with dozens of enemies on
 screen at once.
 
-![A hero in the ruined fort surrounded by goblins at sunset](../../docs/website/static/media/goblin-horde.webp)
-
 ## Run it
 
 ```bash

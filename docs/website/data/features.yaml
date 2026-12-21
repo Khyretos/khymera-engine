@@ -124,9 +124,7 @@
     - Tools you hold with both hands, swings with weight
     - Bases and buildings that break into physics pieces
     - "In progress: not released yet"
-  media:
-    - { src: media/clips/kd-claw.webp, video: media/clips/kd-claw.mp4, synty: true, caption: "Kreative Destruction: the claw hammer on the wooden hut" }
-    - { src: media/clips/cb-c4.webp, video: media/clips/cb-c4.mp4, synty: true, caption: "Chaos Buddies: a C4 charge on a base wall" }
+  media: []
   demo: kreative_destruction, chaos_buddies
   docs: demos/kreative_destruction/
   links:
@@ -201,9 +199,7 @@
     - PBR (Cook-Torrance), soft shadows, hundreds of clustered lights (a whole town at night)
     - GPU compute particles, instanced models, frustum culling
     - FBX and OBJ import, skinning, asset packs loaded as they are
-  media:
-    - { src: media/town-block.webp, synty: true, caption: "A town block built from an asset pack" }
-    - { src: media/forest-trail.webp, synty: true, caption: "A forest trail scene" }
+  media: []
   demo: khy_demo, sandbox
   docs: SCENES/
   how:
@@ -225,9 +221,7 @@
     - AI crowds on a navigation mesh, with shared poses
     - A separate big-crowd system for the distance
     - "Occlusion culling on the GPU, tested side by side"
-  media:
-    - { src: media/clips/crowd-town.webp, video: media/clips/crowd-town.mp4, synty: true, caption: "A generated town with its people, flown over" }
-    - { src: media/clips/occlusion.webp, video: media/clips/occlusion.mp4, synty: true, caption: "GPU occlusion culling off and on, same view" }
+  media: []
   demo: crowd_demo
   docs: BIG_CROWDS/
   links:
@@ -249,7 +243,6 @@
     - Modular characters, simplified for crowds
     - Two players on one screen in the duel
   media:
-    - { src: media/goblin-horde.webp, synty: true, caption: "Goblin Horde: four go at the king, the rest wait their turn" }
     - { src: media/duel.webp, caption: "Duel: a one-on-one fist fight against a bot on the AI core" }
   demo: goblin_horde
   docs: COMBAT/
@@ -275,11 +268,7 @@
     - CPU drivers that pick lanes, overtake, pit when hurt, drift and launch on green
     - A start menu, up to four players in split screen, and online races
     - Your own car models and paint jobs, when you add a pack
-  media:
-    - { src: media/racing-oval.webp, synty: true, caption: "Kompas Speedway: sixteen cars, two abreast into turn one" }
-    - { src: media/racing-drift.webp, synty: true, caption: "Harbour Run: a slide out of the docks corner for 198 points" }
-    - { src: media/racing-drag.webp, synty: true, caption: "The Quarter Mile: eight lanes, launch on green, change gear yourself" }
-    - { src: media/racing-lobby.webp, synty: true, caption: "The start menu: pick a car, a body kit and a paint job" }
+  media: []
   demo: racing
   docs: demos/racing/
   how:
@@ -304,10 +293,7 @@
     - A helping hand for beginners that walks you to the ball
     - "A sport center of ten courts in one scene: walk up to a court's gate to play, CPU matches on the free courts, a crowd of up to 100 that sits, stands and cheers, and a board of matches won"
     - "Online with friends at each screen: every machine flies the ball from the same hit, the host umpires"
-  media:
-    - { src: media/tennis.webp, synty: true, caption: "The TV view of a CPU match on court 1 of the sport center" }
-    - { src: media/tennis-menu.webp, synty: true, caption: "The start menu: controllers press A to join, player 1 sets the match" }
-    - { src: media/tennis-center.webp, synty: true, caption: "The sport center: ten CPU matches and a crowd of 100 walking from court to court" }
+  media: []
   demo: tennis
   docs: demos/tennis/
   how:
@@ -332,10 +318,7 @@
     - Dogfights with guns, collisions, explosions and dented planes
     - Three kinds of map - green islands, a desert canyon raced down its gorge, a mega city of towers
     - Planes with a moving propeller and control surfaces
-  media:
-    - { src: media/flying-stunts.webp, synty: true, caption: "Stunts: a roll for 200, smoke on, the standings on the right" }
-    - { src: media/flying-lobby.webp, synty: true, caption: "The start menu: a keyboard, a gamepad and two flight sticks joined" }
-    - { src: media/flying-pause.webp, synty: true, caption: "Pause: move to another controller, never one someone else holds" }
+  media: []
   demo: flying_demo
   docs: demos/flying_demo/
   how:
@@ -358,11 +341,7 @@
     - Up to four players in split screen, CPU beans from Easy to Expert
     - One machine hosts, others join over the network, with voice chat
     - A minigame is one C++ file with a small interface; the party does the rest
-  media:
-    - { src: media/party-tug.webp, synty: true, caption: "Mash Tug of War: two teams, one rope, a mud pit" }
-    - { src: media/party-rope.webp, synty: true, caption: "Flaming Jump Rope over the lava" }
-    - { src: media/party-potato.webp, synty: true, caption: "Hot Potato: pass the bomb before it goes bang" }
-    - { src: media/party-sumo.webp, synty: true, caption: "Bean Sumo: the edge crumbles, the last bean on wins" }
+  media: []
   demo: party
   docs: demos/party/
   how:
@@ -439,9 +418,7 @@
     - Flocks, herds, followers and squads on the same steering
     - Teach an animal by example (a small neural network, runs locally)
     - The same blocks in Lua, the node graph and the sandbox palette
-  media:
-    - { src: media/farm-sheep.webp, synty: true, caption: "The farm: sheep run from the dog, then calm down" }
-    - { src: media/sandbox-animals.webp, synty: true, caption: "Drag a sheep, cow, pig or horse into the sandbox and it lives its own life" }
+  media: []
   demo: farm_demo, sandbox
   docs: AI/
   how:
@@ -487,10 +464,7 @@
     - Line, wedge, column and circle formations; take cover, focus fire
     - A radial order wheel on every input device
     - The same order.* functions in Lua and the node graph
-  media:
-    - { src: media/pet-fetch.webp, synty: true, caption: "Pet Companion: the pug fetches its ball" }
-    - { src: media/platoon-wedge.webp, synty: true, caption: "Platoon: six soldiers moving in a wedge" }
-    - { src: media/platoon-focus.webp, synty: true, caption: "Focus fire drops the first enemy" }
+  media: []
   demo: pet_companion, platoon
   docs: COMMANDS/
   how:
@@ -513,7 +487,6 @@
     - Soft-tissue bones on animated characters
   media:
     - { src: media/jelly.webp, caption: "Translucent jelly with balls bouncing off it" }
-    - { src: media/jiggle-body.webp, synty: true, caption: "Soft-tissue bones on a jogging character" }
   demo: jiggle_demo
   docs: JIGGLE/
   how:
@@ -671,8 +644,7 @@
     - An asset catalog for the model packs you own (never shipped with the engine)
     - Grid placement, move, rotate, duplicate, delete
     - Level save and load, a marketplace index of games
-  media:
-    - { src: media/sandbox.webp, synty: true, caption: "The sandbox's asset browser with thumbnails" }
+  media: []
   demo: sandbox
   docs: SCENES/
   how:

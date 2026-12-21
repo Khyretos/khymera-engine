@@ -10,8 +10,6 @@ description: "Shadows over long distances, many lights, reflections of the sky a
 - **Particle effects** drawn in bulk.
 - **No graphics card?** The engine notices and picks a software preset by itself.
 
-![Lit scene in the showcase](/media/town-block.webp)
-
 - **[proven]** Each feature came with tests written before the code, and a list of known gaps kept up to date.
 
 **Credits:** the engine's rendering notes cite every paper and article used.

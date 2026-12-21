@@ -30,8 +30,6 @@ cartoon squash-and-stretch.
 
 ![Translucent jelly with balls bouncing off it](../../docs/website/static/media/jelly.webp)
 
-![Soft-tissue bones on a jogging character](../../docs/website/static/media/jiggle-body.webp)
-
 ## Run it
 
 The executable is `jiggle_demo` (`khy_add_game(jiggle_demo ...)` in

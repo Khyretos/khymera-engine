@@ -34,10 +34,6 @@ It is the starting point for level editors, "build then play" games,
 physics toy boxes, and any game that wants players (or designers) to
 wire up behaviour without writing code.
 
-![Sandbox in Play mode](../../docs/website/static/media/sandbox.webp)
-
-![Sandbox animals](../../docs/website/static/media/sandbox-animals.webp)
-
 ![The bat's recipe in the node graph editor](../../docs/images/node-editor.png)
 
 ## Run it

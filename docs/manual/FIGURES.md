@@ -33,7 +33,6 @@ Pictures come from the Recent work tab of the task board (cloud and PC renders);
 - media/systems/material-look-panel.jpg | The material graph's Show look panel.
 
 ## ../BIG_CROWDS.md
-- media/systems/crowd-town.jpg | The crowd town with occlusion on; the frame time is printed top left (task PF7).
 
 ## ../PROCESS.md
 - media/systems/process-good.jpg | A game process that can be finished from start to end: every step reachable (task 209f).
@@ -82,7 +81,6 @@ Pictures come from the Recent work tab of the task board (cloud and PC renders);
 - media/systems/path-trace.jpg | The path-traced reference view: a samples bar and the Trace settings.
 
 ## ../LOCALIZATION.md
-- media/systems/menu-hebrew-english.jpg | The same main menu in Hebrew (right to left) and English (task 102d).
 
 ## ../ASSISTANT.md
 - media/howto/assistant.jpg | The assistant answers in the right side bar: it opened the Timeline panel and looked the question up in the manual.

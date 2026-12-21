@@ -23,8 +23,6 @@ purpose (one module, about 570 lines): the AI core does the thinking, and
 the game only places animals, feeds it the player's position and copies the
 result onto models.
 
-![Sheep on the farm](../../docs/website/static/media/farm-sheep.webp)
-
 ## Run it
 
 ```sh

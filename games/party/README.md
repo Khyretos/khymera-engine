@@ -23,8 +23,6 @@ mix of local players, remote players and CPUs). Climb Race is the other
 party game to read next to it: this one copies its start menu, split
 screen and online pattern.
 
-![Party: Mash Tug of War, two teams over the mud pit](../../docs/website/static/media/party-tug.webp)
-
 ## Run it
 
 The executable is `party` ([CMakeLists.txt](CMakeLists.txt)). It is built

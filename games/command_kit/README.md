@@ -29,8 +29,6 @@ strategy game, a management game where you point at things and pick an
 action, or any game that must work equally well with a mouse, a
 controller and a finger.
 
-![Pet Companion, built on the command kit: the status panel, the picture buttons and the dog fetching](../../docs/website/static/media/pet-fetch.webp)
-
 ## Use it
 
 The kit is built only when the command demos are, in the root
