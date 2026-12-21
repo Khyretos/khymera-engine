@@ -325,6 +325,8 @@ private:
     // whole panel (PF6c). Its clip box follows the panel's scrolled view.
     ui::Document m_live = nullptr;
     ui::Element m_liveClip = nullptr;   // the box the live lines are clipped to
+    bool m_liveOnTop = true;    // KHY_OPTION_PANEL_LIVE_ON_TOP=off: false, a click leaves the panel over the live text
+    bool m_liveToFront = false; // a click in the panel brought it to the front: the live document goes back over it
     glm::vec4 m_liveClipShown{ -1.0f }; // where that box was last put
     size_t m_ghostsWritten = 0; // hidden copies rewritten (each one a panel layout), for the KHY_ALLOC_STATS line
     // Places a row's live text over its row in the live document, or hides it.

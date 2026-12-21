@@ -3017,6 +3017,21 @@ void CrowdDemoModule::pickAt(const glm::vec2& at) {
     const khy::Ray ray = khy::screenToRay(at, { static_cast<float>(w), static_cast<float>(h) }, view, proj);
     float best = 1e30f;
     Picked got;
+    // 31b round 2 (phone shadow desktop, 5367be345: a click on a deer opened the card of someone at the plaza, out of
+    // sight): the hills hide what is behind them, so nothing past where the ray meets the ground is picked, and an
+    // animal is also picked by where it is on screen, not only by its box. KHY_OPTION_CROWD_CLICK_GROUND=off: as before.
+    const char* old = std::getenv("KHY_OPTION_CROWD_CLICK_GROUND");
+    const bool sight = !(old && (std::string(old) == "off" || std::string(old) == "0"));
+    float ground = 1e30f;
+    if (sight && m_island)
+        for (float t = 0.5f; t < 800.0f; t += 0.5f) {
+            const glm::vec3 q = ray.origin + ray.direction * t;
+            if (q.y < groundAt(q.x, q.z)) {
+                ground = t;
+                break;
+            }
+        }
+    const float reach = ground + 1.0f; // feet on the ground still count
     // People: a box round each one drawn (indoors and out of sight: not there to click).
     if (m_lifeOn && m_life.size() > 0) {
         const size_t people = std::min({ m_town.size(), m_agents.size(), m_life.size() });
@@ -3024,24 +3039,52 @@ void CrowdDemoModule::pickAt(const glm::vec2& at) {
             if (m_town.hidden(i)) continue;
             const glm::vec3 p(m_agents[i].posYaw);
             const float d = khy::rayAabb(ray, p - glm::vec3(0.35f, 0.0f, 0.35f), p + glm::vec3(0.35f, 1.85f, 0.35f));
-            if (d >= 0.0f && d < best) {
+            if (d >= 0.0f && d < best && d < reach) {
                 best = d;
                 got = { Picked::Kind::Person, i, 0 };
             }
         }
     }
-    // Animals: a box their height (a young one smaller), as wide as tall for the long ones.
+    // Animals: a box their height (a young one smaller), as wide as tall for the long ones; or, with the ground on,
+    // within a few points on screen of the middle of that box (the nearest wins, people included).
+    const glm::mat4 toClip = proj * view;
+    float nearestPx = 1e30f;
+    uint32_t nearestId = 0;
     if (m_edgePlaced)
         for (const Wildlife::Animal& a : m_wild.animals()) {
             if (a.hidden || static_cast<size_t>(a.kind) >= m_wildManifest.species.size()) continue;
             const float tall = m_wildManifest.species[static_cast<size_t>(a.kind)].height * a.scale();
             const float r = std::max(0.3f, 0.6f * tall);
-            const float d = khy::rayAabb(ray, a.drawn - glm::vec3(r, 0.0f, r), a.drawn + glm::vec3(r, tall, r));
-            if (d >= 0.0f && d < best) {
+            float d = khy::rayAabb(ray, a.drawn - glm::vec3(r, 0.0f, r), a.drawn + glm::vec3(r, tall, r));
+            if (sight) {
+                const glm::vec3 mid = a.drawn + glm::vec3(0.0f, 0.5f * tall, 0.0f);
+                const glm::vec4 c = toClip * glm::vec4(mid, 1.0f);
+                const glm::vec4 top = toClip * glm::vec4(mid + glm::vec3(0.0f, 0.5f * tall, 0.0f), 1.0f);
+                if (c.w > 0.1f && top.w > 0.1f) {
+                    auto onScreen = [&](const glm::vec4& v) {
+                        return glm::vec2((v.x / v.w * 0.5f + 0.5f) * static_cast<float>(w), (v.y / v.w * 0.5f + 0.5f) * static_cast<float>(h));
+                    };
+                    const glm::vec2 at2 = onScreen(c);
+                    const float px = glm::length(at2 - at);
+                    const float size = glm::length(onScreen(top) - at2);
+                    const float away = glm::length(mid - ray.origin);
+                    if (px < nearestPx) {
+                        nearestPx = px;
+                        nearestId = a.id;
+                    }
+                    if (d < 0.0f && px <= std::max(24.0f, 1.3f * size) && away < reach) d = away;
+                }
+            }
+            if (d >= 0.0f && d < best && d < reach + r) {
                 best = d;
                 got = { Picked::Kind::Animal, 0, a.id };
             }
         }
+    // One line a click, to see what it met when a pick looks wrong.
+    khy::log::get(name())->info("click at {:.0f},{:.0f} of {}x{}: {} {} at {:.1f} m; ground at {} m; nearest animal on screen {} at {:.0f} pt",
+                                at.x, at.y, w, h, got.kind == Picked::Kind::Person ? "person" : got.kind == Picked::Kind::Animal ? "animal" : "nothing",
+                                got.kind == Picked::Kind::Person ? got.person : got.animal, got.kind == Picked::Kind::None ? 0.0f : best,
+                                ground < 1e29f ? khy::floatText(ground) : std::string("-"), nearestId, nearestPx < 1e29f ? nearestPx : -1.0f);
     if (got.kind == Picked::Kind::None) return; // a click on nothing keeps the card (Close closes it)
     m_picked = got;
     refreshCard();

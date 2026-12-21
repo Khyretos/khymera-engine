@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <string>
 #include <cstdio>
 #include <typeindex>
@@ -286,6 +287,9 @@ void DemoPanelModule::init(Application& app) {
     if (m_live) {
         m_liveClip = m_live.find("clip");
         m_live.show(); // after the panel: drawn over it
+        // KHY_OPTION_PANEL_LIVE_ON_TOP=off: a click in the panel leaves the panel over the live text (as before 31b).
+        const char* off = std::getenv("KHY_OPTION_PANEL_LIVE_ON_TOP");
+        m_liveOnTop = !(off && (std::string(off) == "off" || std::string(off) == "0"));
     }
     m_dirty = true;
 }
@@ -711,6 +715,10 @@ void DemoPanelModule::setSliderFromMouse(size_t index, float mouseX) {
 
 void DemoPanelModule::onClick(ui::Element target, float mouseX, bool down) {
     if (!target) return;
+    // 31b (phone shadow desktop, 5367be345): a click in the panel focuses its document, and RmlUi pulls a focused
+    // document of z-index auto to the front, over the live text's document: the rows' own copies are ghosts, so every
+    // text line went almost invisible and stayed so. The live document comes back over it on the next frame.
+    m_liveToFront = m_liveOnTop;
     // The title folds and unfolds the panel; folded, its hint line ("tap
     // here for settings" on a phone) opens it too.
     bool onHint = false;
@@ -865,6 +873,8 @@ float DemoPanelModule::screenShareOf(ui::Element panel, int viewWidth, Side side
 
 void DemoPanelModule::draw() {
     if (!m_doc) return;
+    if (m_liveToFront && m_live) m_live.toFront();
+    m_liveToFront = false;
     // KHY_HIDE_UI (clean screenshots) hides it like any module's panels.
     const bool show = m_visible && !m_editorOpen && uiVisible() && m_hasContent;
     if (show != m_docShown) {
