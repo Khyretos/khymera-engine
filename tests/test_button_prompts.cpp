@@ -54,6 +54,10 @@ TEST(ButtonPrompts, PadMakesPickTheirOwnGlyphs) {
     // The Deck and the Steam Controller look like plain pads to SDL.
     EXPECT_EQ(khy::promptStyleForPad(SDL_GAMEPAD_TYPE_STANDARD, 0x28de, 0x1205), PromptStyle::SteamDeck);
     EXPECT_EQ(khy::promptStyleForPad(SDL_GAMEPAD_TYPE_STANDARD, 0x28de, 0x1102), PromptStyle::SteamController);
+    // G1001 r2: the 2026 Steam Controller, wired and through its Puck dongles
+    for (const uint16_t product : { 0x1302, 0x1303, 0x1304, 0x1305 }) {
+        EXPECT_EQ(khy::promptStyleForPad(SDL_GAMEPAD_TYPE_STANDARD, 0x28de, product), PromptStyle::SteamController) << product;
+    }
     // Unknown pads get Xbox glyphs: the layout nearly every PC pad copies.
     EXPECT_EQ(khy::promptStyleForPad(SDL_GAMEPAD_TYPE_STANDARD, 0x1234, 0x5678), PromptStyle::Xbox);
 }

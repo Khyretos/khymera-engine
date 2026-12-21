@@ -77,9 +77,15 @@ bool promptStyleFromString(const std::string& s, PromptStyle& out) {
 bool isPadStyle(PromptStyle s) { return s != PromptStyle::Keyboard && s != PromptStyle::Touch; }
 
 PromptStyle promptStyleForPad(int sdlGamepadType, uint16_t vendor, uint16_t product) {
-    if (vendor == 0x28de) { // Valve
-        if (product == 0x1205) return PromptStyle::SteamDeck;
-        if (product == 0x1102 || product == 0x1142) return PromptStyle::SteamController;
+    if (vendor == 0x28de) { // Valve (ids as SDL's controller_list.h names them)
+        if (product == 0x1205) return PromptStyle::SteamDeck; // Neptune, the Deck's own controls
+        switch (product) {
+        case 0x1101: case 0x1102: case 0x1105: case 0x1106: case 0x1142: // the first Steam Controller: wired, Bluetooth, its dongle
+        case 0x1201: case 0x1202:                                        // HEADCRAB, wired and Bluetooth
+        case 0x1302: case 0x1303: case 0x1304: case 0x1305:              // the 2026 Steam Controller (Triton): wired, BLE, its Puck
+            return PromptStyle::SteamController;                         //  dongles (G1001 r2: 28DE:1304 through the Puck was "Controller")
+        default: break;
+        }
     }
     switch (padFamilyOf(sdlGamepadType)) {
     case PadFamily::PlayStation: return PromptStyle::PlayStation;

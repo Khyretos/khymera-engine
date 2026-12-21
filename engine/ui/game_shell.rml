@@ -146,7 +146,9 @@
         #detail .key.picked, #detail .mb.picked, #mapbar .key.picked, #mapbar .mb.picked { border: 2dp #ffffff; }
         #detail .spot, #mapbar .spot { cursor: pointer; }
         #detail .spot.picked, #mapbar .spot.picked { border: 2dp #ffffff; }
-        #detail .kpick, #mapbar .kpick { font-size: 13dp; color: #d6dcef; margin: -6dp 0 12dp 0; }
+        /* (G1001 r2) in the heading line, on a dark pill of its own so a game's yellow or light bar never hides it */
+        #detail .kpick, #mapbar .kpick { display: inline-block; margin-left: 14dp; padding: 1dp 8dp; border-radius: 4dp; background-color: #05070ef0;
+                                         font-size: 13dp; letter-spacing: 0dp; color: #ffffff; text-transform: none; }
         #detail .kcap, #mapbar .kcap { color: #10162a; background-color: #d6dcef; border-radius: 3dp; padding: 0 5dp; margin-right: 4dp; }
         #detail .knone, #mapbar .knone { color: #8a93ad; }
         #detail .phone { position: relative; width: 480dp; height: 216dp; margin: 6dp 0 14dp 0; border: 6dp #05070e; border-radius: 22dp;

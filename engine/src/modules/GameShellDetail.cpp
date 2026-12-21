@@ -227,9 +227,12 @@ std::string GameShellModule::controllerMapRml(const std::string& action, bool li
             for (const std::string& a : does[k + 1])
                 if (std::find(all.begin(), all.end(), a) == all.end()) all.push_back(a);
         std::string what;
-        for (const std::string& a : all) what += (what.empty() ? "" : ", ") + a;
-        out += "<div class=\"kpick\">" + glyph(spots[k]) + " " +
-               (what.empty() ? "<span class=\"knone\">" + esc(Localization::get().tr("Nothing is bound to it")) + "</span>" : esc(what)) + "</div>";
+        for (const std::string& a : all) what += (what.empty() ? "" : ", ") + Localization::get().tr(a); // (G1001 r2: in the player's language, as the table)
+        // (G1001 r2, BUILD 40992f280: under the picture the line sat on the table's top edge; it goes in the heading line now)
+        const size_t headEnd = out.find("</div>");
+        if (headEnd != std::string::npos)
+            out.insert(headEnd, "<span class=\"kpick\">" + glyph(spots[k]) + " " +
+                                    (what.empty() ? "<span class=\"knone\">" + esc(Localization::get().tr("Nothing is bound to it")) + "</span>" : esc(what)) + "</span>");
     }
     if (!list) return out;
     // The list: each used spot and what it does, left half then right half.
@@ -345,15 +348,18 @@ std::string GameShellModule::keyboardMapRml(const std::string& action, bool list
                 for (const Cap& c : row)
                     if (c.code == m_pickCode) capText = c.text;
         } else {
-            capText = m_pickCode == 100 ? Localization::get().tr("Wheel") : m_pickCode == 101 ? Localization::get().tr("Moving the mouse") : "Mouse " + std::to_string(m_pickCode);
+            capText = m_pickCode == 100 ? Localization::get().tr("Wheel") : m_pickCode == 101 ? Localization::get().tr("Moving the mouse") : Localization::get().tr("Mouse") + " " + std::to_string(m_pickCode);
         }
         const auto& does = m_pickKind == 1 ? keyDoes : mouseDoes;
         const auto it = does.find(m_pickCode);
         std::string what;
         if (it != does.end())
-            for (const std::string& a : it->second) what += (what.empty() ? "" : ", ") + a;
-        out += "<div class=\"kpick\"><span class=\"kcap\">" + esc(capText) + "</span> " +
-               (what.empty() ? "<span class=\"knone\">" + esc(Localization::get().tr("Nothing is bound to it")) + "</span>" : esc(what)) + "</div>";
+            for (const std::string& a : it->second) what += (what.empty() ? "" : ", ") + Localization::get().tr(a); // (G1001 r2: as the table)
+        // (G1001 r2, BUILD 40992f280: under the picture the line covered the bottom key row; it goes in the heading line now)
+        const size_t headEnd = out.find("</div>");
+        if (headEnd != std::string::npos)
+            out.insert(headEnd, "<span class=\"kpick\"><span class=\"kcap\">" + esc(capText) + "</span> " +
+                                    (what.empty() ? "<span class=\"knone\">" + esc(Localization::get().tr("Nothing is bound to it")) + "</span>" : esc(what)) + "</span>");
     }
     if (!list) return out;
     // The list: each used key, then the mouse, and what it does.
