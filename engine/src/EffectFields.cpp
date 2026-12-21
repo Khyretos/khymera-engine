@@ -24,6 +24,7 @@ const EffectField kFields[] = {
     { "delay", T::Number, "Emit", "Delay", "Seconds after the effect starts before this layer begins.", 0, 30, 0.05f, 0, nullptr },
     { "jitter", T::Number, "Emit", "Jitter", "Born up to this far from the spot (metres).", 0, 10, 0.01f, 0, nullptr },
     { "box", T::Vec3, "Emit", "Box", "Or born anywhere in this box around the spot (half sizes, metres): rain, snow.", 0, 100, 0.1f, 0, nullptr },
+    { "offset", T::Vec3, "Emit", "Offset", "Born this far from the spot (metres, world axes; y is up): a lightning column over the ground.", -100, 100, 0.1f, 0, nullptr },
 
     { "speed", T::Range, "Motion", "Speed", "Start speed, m/s: a minimum and a maximum.", 0, 100, 0.05f, 1, nullptr },
     { "spread", T::Number, "Motion", "Spread", "Degrees around the surface normal the particles fly (180: every way).", 0, 180, 1, 30, nullptr },

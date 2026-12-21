@@ -202,6 +202,7 @@ lantern:
       spread: 15                     # degrees around the normal (180: every way)
       up: true                       # around world up instead of the normal
       jitter: 0.03                   # born up to this far from the spot (m)
+      offset: [0, 5, 0]              # born this far from the spot (m, world axes; y is up): a column over the ground
       colors: [[6, 2.8, 0.8]]        # one picked at random: light for glow/spark/ring, sRGB for smoke/flake
       colorEnd: [1.5, 0.2, 0.03]     # what it turns to over its life
       radius: [0.05, 0.08]           # m
