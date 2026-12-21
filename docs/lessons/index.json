@@ -8,7 +8,7 @@
   },
   "animation": {
    "about": "bodies, weight, IK, hands and feet, clips",
-   "count": 89
+   "count": 90
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 778,
+ "count": 779,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1683,7 +1683,8 @@
    "editor/a-snapped-ring-turn-counts-from-zero-at-the-click"
   ],
   "G995": [
-   "animation/a-webcam-take-becomes-a-bvh-clip-with-the-engines-bone-names"
+   "animation/a-webcam-take-becomes-a-bvh-clip-with-the-engines-bone-names",
+   "animation/hidden-legs-stand-and-the-hips-level-in-a-seated-capture"
   ],
   "G1013": [
    "network/a-limb-hit-is-claimed-on-the-skin-and-judged-at-its-tick"
@@ -3694,6 +3695,37 @@
    ],
    "path": "animation/held-weapons-sit-in-the-palm-and-stay-out-of-the-floor.md",
    "words": 807
+  },
+  {
+   "id": "animation/hidden-legs-stand-and-the-hips-level-in-a-seated-capture",
+   "title": "Hidden legs stand and the hips level in a seated capture; a take goes on her at once",
+   "area": "animation",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-21",
+   "tasks": [
+    "G995"
+   ],
+   "tags": [
+    "mocap",
+    "bvh",
+    "mediapipe",
+    "capture",
+    "retarget",
+    "tools"
+   ],
+   "what": "BUILD's runs of Kees's takes on 40992f280: sitting at the desk, the guessed knees bent the character's knee up, and the guessed hips slanted hips and legs. Hands mode held the arms out. A clip went on a character only by hand. A camera that failed its first picture stopped record.py, and 1920x1080 came out as 1280x720.",
+   "why": "G995 rounds 2 and 3 (BUILD on 40992f280 with Kees's saved takes).",
+   "how": "A knee or ankle seen under 0.5 eases that leg back to standing. With a leg hidden, the hips only turn the way the shoulders face. Hands mode solves the arms. film_body_take.py puts a clip on the UBC woman beside its video, fits both hands in its hands view, and copies an installed build before it runs. record.py --bin runs it, retries the first picture for 3 s and asks for MJPG.",
+   "purpose": "A take at the desk plays on a character the way it was shown, legs still and hips level, with no setup by hand.",
+   "source": "EDITOR, G995 round 3 on 40992f280",
+   "proof": [
+    "tools/body/capture_body.py",
+    "tools/body/film_body_take.py",
+    "tools/capture/record.py"
+   ],
+   "path": "animation/hidden-legs-stand-and-the-hips-level-in-a-seated-capture.md",
+   "words": 174
   },
   {
    "id": "animation/hit-reactions-have-a-time",
