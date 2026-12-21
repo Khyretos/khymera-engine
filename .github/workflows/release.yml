@@ -84,7 +84,10 @@ jobs:
         run: ./build/bin/tests/khy_tests --gtest_brief=1
 
       - name: Package
-        run: tools/packaging/package.sh --bin build/bin --platform linux --version "$VERSION" --out dist --deps build/_deps --strip strip
+        # Two downloads (--split), as on the website; the symbols stay out: they are ours, for crash reports.
+        run: |
+          tools/packaging/package.sh --bin build/bin --platform linux --version "$VERSION" --out dist --deps build/_deps --strip strip --split
+          rm -f dist/*-symbols.*
 
       # The packaged demos, unpacked somewhere else and started from an
       # unrelated folder: proves the package is complete and that games
@@ -93,6 +96,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/unpacked"
           tar -xzf "dist/khymera-engine-$VERSION-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/unpacked"
+          tar -xzf "dist/khymera-engine-$VERSION-linux-x86_64-extras.tar.gz" -C "$RUNNER_TEMP/unpacked"
           pkg="$RUNNER_TEMP/unpacked/khymera-engine-$VERSION-linux-x86_64"
           Xvfb :99 -screen 0 1280x720x24 &
           sleep 2
@@ -163,7 +167,10 @@ jobs:
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Package
-        run: tools/packaging/package.sh --bin build/bin --platform windows --version "$VERSION" --out dist --deps build/_deps --strip x86_64-w64-mingw32-strip
+        # Two downloads (--split), as on the website; the symbols stay out: they are ours, for crash reports.
+        run: |
+          tools/packaging/package.sh --bin build/bin --platform windows --version "$VERSION" --out dist --deps build/_deps --strip x86_64-w64-mingw32-strip --split
+          rm -f dist/*-symbols.*
 
       - uses: actions/upload-artifact@v6
         with:
@@ -212,6 +219,7 @@ jobs:
         run: |
           $zip = Get-ChildItem khymera-engine-*-windows-x86_64.zip
           Expand-Archive $zip.FullName -DestinationPath unpacked
+          Expand-Archive (Get-ChildItem khymera-engine-*-windows-x86_64-extras.zip).FullName -DestinationPath unpacked -Force
           $dir = (Get-ChildItem unpacked | Select-Object -First 1).FullName
           foreach ($f in 'games\khy_demo.exe', 'editor\khy_editor.exe', 'runtime\shaders', 'runtime\assets', 'README.txt', 'LICENSE.txt', 'THIRD_PARTY_LICENSES.txt') {
             if (-not (Test-Path (Join-Path $dir $f))) { throw "$f is missing from $($zip.Name)" }
@@ -327,5 +335,5 @@ jobs:
             flags+=(--draft --target "$SHA")
           fi
           gh release create "$VERSION" dist/* --repo "$REPO" --title "Khymera Engine $VERSION" \
-            --notes "Downloadable builds of the engine's demos for Windows and Linux (x86_64, AVX2, Vulkan 1.3). Unpack the archive and start games/khy_demo (editor/khy_editor opens the editor; on Linux ./khy lists everything), or benchmark/khy_benchmark to measure how well every demo runs on your PC. See README.txt inside the archive and docs/RELEASES.md. Android (arm64, Android 9+, Vulkan): install the .apk on the phone (docs/ANDROID.md)." \
+            --notes "The engine, its editor, games and demos for Windows and Linux (x86_64, AVX2, Vulkan 1.3). Unpack the main archive and start games/khy_demo (editor/khy_editor opens the editor; on Linux ./khy lists everything), or unpack the -extras archive over it for the feature demos and benchmark/khy_benchmark, which measures how well every demo runs on your PC. See README.txt inside the archive and docs/RELEASES.md. Android (arm64, Android 9+, Vulkan): install the .apk on the phone (docs/ANDROID.md)." \
             "${flags[@]}"
