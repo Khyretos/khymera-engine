@@ -30,7 +30,7 @@ layout(location = 11) flat out ivec4 fragFrames01; // frames 0 and 1 (i, j)
 layout(location = 12) flat out ivec2 fragFrame2;
 
 layout(push_constant) uniform PushConstants {
-    mat4 card;     // [0] = centre (model space) and radius; [1].x = frames per side
+    mat4 card;     // [0] = centre (model space) and radius; [1].x = frames per side, [1].w = the pull (G485 r3)
     vec4 material; // x metallic, y roughness
     vec4 tint;     // rgb: the model's colour (sRGB)
     vec4 keep;     // unused here: per instance (inKeep)
@@ -96,6 +96,16 @@ void main() {
     float grow = blend ? 1.15 : 1.0;
     vec3 offset = (right * c.x + up * c.y) * radius * grow;
     vec4 worldPos = model * vec4(centre + offset, 1.0);
+    // G485 r3 (phone, far town rows looked sunk): a card through the model's middle has the ground in front of the model
+    // (its own yard, the street) between it and the camera along the rays to its lower half. It is drawn pull x radius
+    // nearer the camera, shrunk by the same ratio, so it covers the same pixels in front of all of the model.
+    vec3 toEye = lighting.cameraPos.xyz - centreWorld;
+    float eyeDistance = length(toEye);
+    float pullBy = min(pc.card[1].w * radius * length(axes[0]), 0.9 * eyeDistance);
+    if (pullBy > 0.0 && eyeDistance > 1e-4) {
+        float keepSize = (eyeDistance - pullBy) / eyeDistance;
+        worldPos.xyz = lighting.cameraPos.xyz + (worldPos.xyz - lighting.cameraPos.xyz) * keepSize; // the same rays, nearer
+    }
     // The triangle of frames around the view on the grid, and their weights (barycentric).
     vec2 g = frameGrid(towards, frames);
     ivec2 last = ivec2(int(frames) - 1);

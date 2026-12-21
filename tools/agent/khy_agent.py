@@ -376,24 +376,36 @@ def op_bake(a):
     tool = bin_dir() / "tools" / "khy_impostor"
     if not tool.exists():
         raise Fail(f"{tool} is not built: ./khy build khy_impostor")
-    folder = ROOT / p["dir"]
-    models = [folder / "assets", folder / "models"]
-    models = [str(m) for m in models if m.is_dir()]
-    if not models:
-        raise Fail(f"{p['dir']} has no assets/ or models/ folder to bake")
-    cmd = [str(tool), "--lods", "--out", str(folder / "impostors")]
-    # A pack model's pictures as the game finds them, also for a project's own copy of a few pack files (b68: the
-    # crowd demo's copies had no Textures folders and baked white).
-    for packs in (ROOT / "assets" / "synty",):
-        if packs.is_dir():
-            cmd += ["--catalog", str(packs)]
-    if not a.all:
-        cmd.append("--missing")
+    # G485 r3 (phone, play-editor): a program run from a play folder reads its game from that folder's own copy
+    # (runtime/games/<name>), and models a script makes there (walk_demo's town) are only there; that copy is baked
+    # too, into its own impostors/, after the source folder.
+    folders = [ROOT / p["dir"]]
+    copy = bin_dir() / "runtime" / "games" / pathlib.Path(p["dir"]).name
+    if copy.is_dir() and copy.resolve() != folders[0].resolve():
+        folders.append(copy)
     t0 = time.monotonic()
-    code, out = sh(cmd + models, timeout=a.timeout)
-    last = out.strip().splitlines()[-1] if out.strip() else ""
-    return {"ok": code == 0, "project": p["name"], "impostors": f"{p['dir']}/impostors", "summary": last,
-            "seconds": round(time.monotonic() - t0, 1), "output": tail(out, 20)}
+    code, outs, summaries, places = 0, [], [], []
+    for folder in folders:
+        models = [str(m) for m in (folder / "assets", folder / "models") if m.is_dir()]
+        if not models:
+            continue
+        cmd = [str(tool), "--lods", "--out", str(folder / "impostors")]
+        # A pack model's pictures as the game finds them, also for a project's own copy of a few pack files (b68: the
+        # crowd demo's copies had no Textures folders and baked white).
+        for packs in (ROOT / "assets" / "synty",):
+            if packs.is_dir():
+                cmd += ["--catalog", str(packs)]
+        if not a.all:
+            cmd.append("--missing")
+        c, out = sh(cmd + models, timeout=a.timeout)
+        code = code or c
+        outs.append(out)
+        summaries.append(out.strip().splitlines()[-1] if out.strip() else "")
+        places.append(str(folder / "impostors"))
+    if not places:
+        raise Fail(f"{p['dir']} has no assets/ or models/ folder to bake")
+    return {"ok": code == 0, "project": p["name"], "impostors": " and ".join(places), "summary": " | ".join(summaries),
+            "seconds": round(time.monotonic() - t0, 1), "output": tail("\n".join(outs), 20)}
 
 
 def op_build(a):

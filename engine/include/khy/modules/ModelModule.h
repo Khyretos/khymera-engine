@@ -1168,6 +1168,9 @@ private:
     bool m_impostors = true;
     float m_impostorSize = 0.02f;
     bool m_impostorBlend = true; // G894 three-view blend (setImpostorBlend)
+    // G485 r3: how far (x the card's radius) a card is drawn towards the camera, scaled to keep its size on screen, so
+    // the model's own ground in front of its middle never hides the card's lower half (KHY_IMPOSTOR_PULL, 0 = old).
+    float m_impostorPull = 1.0f;
     float m_impostorBudgetMb = 0.0f;              // G894 setImpostorBudgetMb
     double m_impostorBytes = 0.0;                 // the atlases counted against it
     std::unordered_map<std::string, double> m_impostorAtlases; // colour picture path -> its bytes (two models may share one)
