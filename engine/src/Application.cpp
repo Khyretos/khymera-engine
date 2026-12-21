@@ -2415,6 +2415,21 @@ void Application::drawGlFrame(float time) {
     m_frameViews.eye[0] = c.position;
     m_frameViews.cutout[0] = -1; // one view: the nearest player's cutout
     m_frameViews.cascades[0] = cascades;
+    // G640 r2 (Windows HD 4600, GL, 23ff9c932: two players' HUDs in their halves over ONE full-width world view): the GL
+    // frame drew only the main camera, never views(). Split screen now draws each main-window view into its part of the
+    // picture, as Vulkan does (its own camera, aspect, sky and lighting block; viewIndex/viewCount set). The shadow
+    // cascades stay the main camera's (one shadow atlas a frame on this tier) [a gap: far shadows round player 2 are coarser].
+    struct GlView {
+        Camera camera;
+        ViewRect rect;
+        int cutout = -1;
+    };
+    std::array<GlView, kMaxViews> glViews{};
+    uint32_t glViewCount = 0;
+    if (!m_eyeViews)
+        for (const View& v : m_views)
+            if (v.window == 0 && glViewCount < kMaxViews) glViews[glViewCount++] = { v.camera, v.rect, v.cutout };
+    if (glViewCount < 2) glViewCount = 0; // one view (or none): the main camera over the whole picture, as before
 
     // The UIs' frame (ImGui's panels, RmlUi's layout), as on Vulkan.
     m_debugUi->beginFrame(uiSafeRect(), static_cast<float>(width), static_cast<float>(height));
@@ -2469,8 +2484,51 @@ void Application::drawGlFrame(float time) {
     renderCtx.proj = proj;
     renderCtx.cameraPos = c.position;
     renderCtx.aspectRatio = aspect;
-    for (Module* m : m_initOrder) safeInvoke(m, "render", [&] { m->render(renderCtx); });
-    for (Module* m : m_initOrder) safeInvoke(m, "renderTranslucent", [&] { m->renderTranslucent(renderCtx); });
+    if (glViewCount == 0) {
+        for (Module* m : m_initOrder) safeInvoke(m, "render", [&] { m->render(renderCtx); });
+        for (Module* m : m_initOrder) safeInvoke(m, "renderTranslucent", [&] { m->renderTranslucent(renderCtx); });
+    } else {
+        const PixelSize extent{ sceneW, sceneH };
+        m_frameViews.count = glViewCount;
+        for (uint32_t i = 0; i < glViewCount; ++i) {
+            const GlView& gv = glViews[i];
+            const Camera& vc = gv.camera;
+            const PixelRect px = viewPixels(gv.rect, extent);
+            if (px.width == 0 || px.height == 0) continue;
+            const float vAspect = viewAspect(gv.rect, extent);
+            const glm::mat4 vView = glm::lookAt(vc.position, vc.target, vc.up);
+            const glm::mat4 vProj = engineProjection(vc.fovDegrees, vAspect, vc.nearPlane, vc.farPlane);
+            m_frameViews.viewProj[i] = vProj * vView;
+            m_frameViews.proj[i] = vProj;
+            m_frameViews.eye[i] = vc.position;
+            m_frameViews.cutout[i] = gv.cutout;
+            m_frameViews.cascades[i] = cascades;
+            // This view's camera in the lighting block (fog, specular, the sky): GL runs the uploads and the draws in order.
+            m_glFrame->updateLighting(m_lighting, vc.position, lightViewProj, vProj * vView, scaleOffsets.data(), time,
+                                      drawnSkyLife(m_lighting.life, m_skyQuality));
+            list.setViewport(static_cast<float>(px.x), static_cast<float>(px.y), static_cast<float>(px.width), static_cast<float>(px.height));
+            list.setScissor(px.x, px.y, px.width, px.height);
+            m_glFrame->drawSky(list, vView, vProj);
+            RenderContext v = renderCtx;
+            v.view = vView;
+            v.proj = vProj;
+            v.cameraPos = vc.position;
+            v.aspectRatio = vAspect;
+            v.viewIndex = i;
+            v.viewCount = glViewCount;
+            for (Module* m : m_initOrder) safeInvoke(m, "render", [&] { m->render(v); });
+            for (Module* m : m_initOrder) safeInvoke(m, "renderTranslucent", [&] { m->renderTranslucent(v); });
+        }
+        // Back to the whole picture and the main camera's block for what draws over it.
+        list.setViewport(0, 0, static_cast<float>(sceneW), static_cast<float>(sceneH));
+        list.setScissor(0, 0, sceneW, sceneH);
+        m_glFrame->updateLighting(m_lighting, c.position, lightViewProj, proj * view, scaleOffsets.data(), time, drawnSkyLife(m_lighting.life, m_skyQuality));
+        static bool said = false;
+        if (!said) {
+            said = true;
+            log::get("Engine")->info("split screen on the GL tier: {} views drawn, each its own camera (G640 r2)", glViewCount);
+        }
+    }
 
     RenderContext displayCtx = renderCtx;
     displayCtx.list = &m_glFrame->toneMap(makePostParams(m_lighting.toneMapper, m_lighting.exposure, m_lighting.grade), m_colorRows);

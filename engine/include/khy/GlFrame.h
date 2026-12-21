@@ -118,6 +118,8 @@ public:
     // Starts the scene at `width` x `height` and draws the sky.
     // clearScene: the HDR scene value behind everything where no sky is drawn (sceneClearColor of the game's colour).
     rhi::CommandList& beginScene(uint32_t width, uint32_t height, const glm::mat4& view, const glm::mat4& proj, const glm::vec3& clearScene);
+    // The sky for one camera into the viewport and scissor set on `list` (G640 r2: split screen, a view each).
+    void drawSky(rhi::CommandList& list, const glm::mat4& view, const glm::mat4& proj);
     // The tone map into the 8-bit picture (sRGB-encoded, `width()` x
     // `height()`), left bound: what draws over the 3D view before the UI
     // (Lua's 2D layer) draws on the returned list, as on Vulkan's targets.

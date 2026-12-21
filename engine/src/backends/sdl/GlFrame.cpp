@@ -327,6 +327,11 @@ rhi::CommandList& GlFrame::beginScene(uint32_t width, uint32_t height, const glm
     rhi::CommandList& list = m_device->commandList();
     list.setViewport(0, 0, static_cast<float>(width), static_cast<float>(height));
     list.setScissor(0, 0, width, height);
+    drawSky(list, view, proj);
+    return list;
+}
+
+void GlFrame::drawSky(rhi::CommandList& list, const glm::mat4& view, const glm::mat4& proj) {
     if (m_env && m_env->kind != Sky::Kind::None) {
         m_sky->bind(list);
         const rhi::BindGroup groups[2] = { m_lightingGroup, m_skyGroup };
@@ -339,7 +344,6 @@ rhi::CommandList& GlFrame::beginScene(uint32_t width, uint32_t height, const glm
         list.pushConstants(*m_sky, rhi::kFragment, 0, sizeof push, &push);
         list.draw(3, 1, 0, 0);
     }
-    return list;
 }
 
 rhi::CommandList& GlFrame::toneMap(const PostParams& post, const std::array<glm::vec4, 3>& colorRows) {

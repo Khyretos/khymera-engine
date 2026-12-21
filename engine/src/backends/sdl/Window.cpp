@@ -587,6 +587,21 @@ int Window::openExtra(const std::string& title, int width, int height, int displ
     if (index >= 0 && static_cast<size_t>(index) < list.size()) {
         const SDL_DisplayID id = list[static_cast<size_t>(index)].id;
         SDL_SetWindowPosition(w, static_cast<int>(SDL_WINDOWPOS_CENTERED_DISPLAY(id)), static_cast<int>(SDL_WINDOWPOS_CENTERED_DISPLAY(id)));
+        // On this window's own screen (one screen): beside it, not on top of it (G640 r2: both opened on one spot).
+        SDL_Rect area{};
+        int mx = 0, my = 0, mw = 0, mh = 0;
+        if (index == displayIndex() && SDL_GetDisplayUsableBounds(id, &area) && SDL_GetWindowPosition(m_window, &mx, &my)
+            && SDL_GetWindowSize(m_window, &mw, &mh)) {
+            const int ww = std::max(1, width), wh = std::max(1, height);
+            const int step = 48 * static_cast<int>(m_extras.size()); // later ones step down a little
+            int x = mx + mw + 8 + step;                                     // to its right
+            if (x + ww > area.x + area.w) x = mx - ww - 8 - step;           // else to its left
+            if (x < area.x) x = area.x + area.w - ww - step;                // else the screen's right edge
+            int y = my + step;
+            x = std::clamp(x, area.x, std::max(area.x, area.x + area.w - ww));
+            y = std::clamp(y, area.y, std::max(area.y, area.y + area.h - wh));
+            SDL_SetWindowPosition(w, x, y);
+        }
     }
     Extra e;
     e.id = m_nextExtraId++;
