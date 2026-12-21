@@ -308,6 +308,18 @@ stays. Lua's own allocator, Vulkan memory (VMA) and C `malloc` calls in
 libraries are not C++ `new`, so they are not in these numbers; the GPU memory
 counter covers VMA.
 
+### Lua: vectors handed to scripts (row 114)
+
+Every `Vec` the engine hands a script (a position, a velocity) is a small Lua table. `KHY_LUA_VECTOR_STATS=1`
+(development builds) logs every 120 updates how many it handed over a frame, and the Lua heap:
+"lua vectors: N a frame over the last 120 updates (...), Lua heap K KB". `KHY_LUA_VECTOR_STATS=where` adds the five
+Lua lines that asked for the most since the start. Counting costs one relaxed atomic add a vector (the per-line count
+only with `=where`). In 7 Dec's measure KD used about 104 a frame (0.045 ms at most); tables only start to matter at
+about 1000 a frame in steady play.
+
+`KHY_LUA_SLOW_MS=2` (development builds) logs every update whose scripts took longer than 2 ms, with the scripts the
+time went to, so a one-frame Lua spike in a capture (`Scripts.update`) can be traced to its script.
+
 ## Jolt's zones (`KHY_JOLT_PROFILE`)
 
 A normal build times the physics as one zone (`Jolt.update`). To see inside it, phase by phase, configure a

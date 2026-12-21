@@ -189,12 +189,10 @@ std::vector<SettingInfo> build() {
     b.group("PICTURE");
     b.slider("performance.renderScale", "Render scale",
              "Draws the 3D view with fewer pixels and the upscaler fills it back in: the biggest single speed-up.",
-             KHY_FIELD(performance.renderScale), 0.4f, 1.0f, 0.05f, "%.2fx")
-        .vulkanOnly = true;
+             KHY_FIELD(performance.renderScale), 0.4f, 1.0f, 0.05f, "%.2fx"); // PF9: the GL tier draws at it too
     b.slider("performance.pixelBudgetMpx", "Picture size limit",
              "The most pixels the 3D view gets, in millions, whatever the screen (0.93 is 720p; 0 = no limit). A phone starts at 720p.",
-             KHY_FIELD(performance.pixelBudgetMpx), 0.0f, 4.0f, 0.05f, "%.2f Mpx")
-        .vulkanOnly = true;
+             KHY_FIELD(performance.pixelBudgetMpx), 0.0f, 4.0f, 0.05f, "%.2f Mpx"); // PF9: and keeps to it
     b.slider("performance.maxLivePieces", "Loose broken pieces",
              "The most loose broken bits at once; past it the oldest bit lying still turns to dust. Progress is the same. 0 = 600. Phone: 250.",
              KHY_FIELD(performance.maxLivePieces), 0.0f, 2000.0f, 50.0f, "%.0f");

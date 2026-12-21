@@ -847,6 +847,27 @@ and Unity's MaterialPropertyBlock,
 <https://docs.unity3d.com/ScriptReference/MaterialPropertyBlock.html>, change
 one object without a new material).
 
+## Joints between parts: one library (G326, khy/JointLibrary.h)
+
+A `breakable.structure`'s parts can also be tied by joints from one list, as data: point joints (nail, screw,
+bracket, rebar) hold with newtons each, surface joints (plaster, glue, mortar) with pascals over the face two parts
+share. Each type also names the motion that undoes it (pull, twist, pry or cut) and the tool for it.
+
+- `breakable.joint_types()` lists the types; `breakable.joint_type{...}` adds or changes one, and
+  `breakable.load_joint_types(path)` reads a game's `joints.json`.
+- `breakable.joint(id, {type, a, b, pos, count})` ties two parts (a and b are part numbers from 1): the joint's
+  strength is added to their bond. When the bond is overloaded the joints let go first (the `JointLetGo` hook, reason
+  "overload"); `breakable.unjoint(joint, motion)` lets one go only with its type's undo motion.
+- `breakable.join_touching(id, parts, {map, spacing, gap, origin})` does it for a whole structure: wherever two parts
+  touch, the map gives the joints for their two materials (`map["wood|stone"]`, else `map["*"]`), point joints in a
+  row along the touch every `spacing[type]` m, surface joints one over the face. The same parts and map always make
+  the same joints. KD's houses use it (`KHY_OPTION_KD_JOIN=lua` keeps KD's old Lua version, for an A/B).
+- `breakable.joints(id [, part])` and `breakable.joint_get(joint)` say what still holds.
+- In the editor: Inspector > Joints, pick a type and a count, press **Add a joint**, then click the spot on the first
+  part and the part it ties to. Bake wreck keeps added joints.
+
+Rigid structures only. Tests: tests/test_join_touching.cpp.
+
 ## Tree felling: a notch, a hinge and the same model (task 180, khy/Felling.h)
 
 A tree falls the way a woodcutter fells it: chops cut a notch on one side,

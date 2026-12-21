@@ -242,7 +242,7 @@ Since ENG-G18 a layer can also have:
 | `turbulence: 1.2` | m/s of swirling air carrying it (ENG-F11), with `turbulenceSize: 3` the size of its eddies in m (2 if not given) |
 | `flame: 2` | glows only (task 203): each one is a tongue of flame this many times as tall as it is wide (1 to 8; 0 or left out: a round glow), see Flames below. CPU layers only |
 | `model: SM_FX_Shard_01` | flakes only: each one drawn as this model from the game's packs (a shard, a leaf, a coin, one of a pack's FX meshes), tumbling and settling as a flake does; see Models and pictures from packs below. CPU layers only |
-| `texture: FX_Smoke_01.png` | smoke or flakes: each one drawn as this picture from the packs on a card facing the camera (with `model`: the model's own texture swapped for it). CPU layers only |
+| `texture: POLYGON_Particle_FX/Textures/PolygonParticles_Sparkle.png` | smoke or flakes: each one drawn as this picture (a pack's path under the packs folder, or a path in the game's folder) on a card facing the camera (with `model`: the model's own texture swapped for it). CPU layers only |
 | `gpu: true` | the GPU moves this layer's particles (part 4, below): hundreds of thousands cost what a few hundred did; not with `onDeath`, the curves or `ribbon`. With `collide`, `attract` or `turbulence` the GPU steps them each frame (ENG-F11) |
 
 `dust_devil` and `firework_rocket` use them, and the impact effects
@@ -389,6 +389,15 @@ at once (`KHY_FX_MESH_MAX`); past it the rest are not drawn that frame, so keep 
 tens, and use plain flakes for snow or confetti in the thousands. A picture's clear parts are cut at half
 opacity (no soft edges), so a pack's soft smoke sheets read harder than the engine's own puffs: pictures
 suit shards, leaves, coins and spark stars best. Cards face the first view's camera.
+
+### Soft edges against walls and the ground (G832)
+
+A smoke puff thins out by its distance to the surface behind it, over 0.8 of its radius, so smoke that meets a wall
+or the street has no hard straight edge (engine/shaders/effect_smoke.frag). Plain glows of 0.3 m or more at birth
+(a blast's flash) do the same (effect_glow.frag), as flame tongues already did. Both use the same scene copy as the
+flames above, so the same limits hold: never on the GL tier, and phones refuse the copy (G460) unless
+`KHY_BEHIND_PAUSE=1`. The log says once whether the first smoke and the first big glow fade ("on", "off" or
+"refused"). For a before/after on one build: `KHY_SOFT_SMOKE=0` and `KHY_SOFT_GLOW=0`.
 
 ## Cost
 

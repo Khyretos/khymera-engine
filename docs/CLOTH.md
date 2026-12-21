@@ -604,6 +604,10 @@ d.protection = khy::ClothProtection::Full;
 world.addCloth(d);
 ```
 
+`measureBody()` and `dressingPose()` read MakeHuman bodies and Quaternius UBC/UAL bodies alike (G712): bones are
+matched by their common name (`upperarm01.L` and `upperarm_l` are the same arm), and the measures are taken in the
+body's own frame, since UBC/UAL bodies face -Z where MakeHuman faces +Z.
+
 - **Cutting.** `buildGarment()` fills each panel with nearly equilateral
   triangles (a lattice inside, Delaunay at the edges) and gives the two
   edges of every seam the same number of vertices, so they sew vertex to

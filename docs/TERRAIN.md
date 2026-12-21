@@ -171,6 +171,10 @@ print(terrain.scattered())                 -- how many things in all
   sea's speed they would run about 2 m/s across the current). `water.set(id,
   {flow = .., waveSpeed = ..})` changes both while the game runs. The player's
   "River flow speed" setting (`graphics.waterFlow`, 0 still to 2 twice) scales both.
+- A lake in a light wind (G945): its waves are each at least 4.5 of the lake grid's cells long and cross at wide
+  angles, so the grid can draw them all (one wave left alone reads as even light and dark bands across the lake from
+  a low view, on a phone and a PC alike). Lakes also get small ripples drifting two ways, faded out from 25 to 70 m:
+  `water.lake{ripples = 0.6}` (0 none .. 4), as rivers have (`ripples`, 1 by default).
 - It returns the group's number and how many it placed. A game has at
   most 50,000 scattered things (`ScriptTerrain::maxScattered`). Each is
   an ordinary model instance, drawn instanced and culled outside the
@@ -437,3 +441,18 @@ terrain.scatter{model = oak, density = 0.6, spacing = 5, clump = 30, clumpPull =
 
 Trees that grow together (C++ `khy::growForest`) share the points, so
 neighbours shape each other's crowns.
+
+### The tree and bush kit: low-poly, ready made (G875, G940)
+
+For the low-poly style and a phone's budget there is also a kit (khy/TreeKit.h): `terrain.treeKit{species, seed}`
+gives one of 56 trees, 8 species x 7 seeds (oak, tall oak, birch, spruce, pine, willow, bushy, gnarled), 800 to 1500
+triangles each (`maxTriangles`, 1400 by default). A spruce is stacked jagged cones round its stem and a willow hangs
+long fringes from its leaf blobs; the others carry faceted leaf blobs on pruned branches. `leaves` and `bark` tint a
+species to match another pack. `terrain.bushKit{style, seed, size}` gives a bush: round, hedge, flowering or wild.
+The same arguments always give the same model; place them with `terrain.scatter{model = ...}`.
+
+```lua
+local birch = terrain.treeKit{species = "birch", seed = 3}
+terrain.scatter{model = birch, density = 0.4, spacing = 6}
+local hedge = terrain.bushKit{style = "hedge", seed = 2}
+```

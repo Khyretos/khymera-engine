@@ -629,6 +629,9 @@ TEST(SettingsCatalog, WhatThisMachineCantRunIsLockedWithAReason) {
     khy::MachineCaps gl = all;
     gl.vulkan = false;
     EXPECT_EQ(khy::settingLockedBy(*khy::findSetting("graphics.vsync"), gl), "Vulkan only");
+    // PF9: the GL renderer draws the scene at the render scale and the picture-size limit, so the GL tier may set them.
+    EXPECT_EQ(khy::settingLockedBy(*khy::findSetting("performance.renderScale"), gl), "");
+    EXPECT_EQ(khy::settingLockedBy(*khy::findSetting("performance.pixelBudgetMpx"), gl), "");
 }
 
 // G149: docs/SETTINGS_REFERENCE.md is the catalog written out (settingsReferenceMarkdown); it may never drift from it.

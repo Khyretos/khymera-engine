@@ -625,6 +625,9 @@ the held item isn't a point-shadow caster (`ModelModule::setPointShadowCaster`),
 so the hand that carries the torch doesn't blot out its light. Ray query
 only: in software mode the lamp keeps its shadow map. The dungeon demo's
 torch is the case it was made for (demos/dungeon_demo).
+Since G861 the lamp's shadow has a soft edge: the rays go to points spread over the lamp's radius (0.08 m), two a
+pixel outside the half-shadow and eight more only inside it, so the edge fades instead of a solid black cut-out.
+`KHY_POINT_SHADOW_SOFT=<metres>` sets that radius; `0` gives the old single hard ray, for a before/after.
 
 **Software ray tracing (ENG-F86, 2026-11-01).** The same shadow rays
 on a GPU without ray query, or by choice: `shadowRays` also takes

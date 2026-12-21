@@ -317,6 +317,24 @@ leans past `tip` degrees (25 by default: loose rubble slides out of a bed from a
 when the vehicle is removed. The game decides when to load (once the bed is full, once driving starts); KD's own
 bed checks (`shared.pickup.load`, `shared.trailer.load`) list the pieces to pass.
 
+## Ramps, tipper trays, towing and straps
+
+These are options of `vehicle.spawn` and calls on the vehicle; the Lua API's vehicle table has every field.
+
+- **A ramp** (G490, G672): spawn with `ramp = {length, width, thick, time, color}` and `vehicle.ramp(id, true)` slides
+  a board out from under the deck and down to the ground while the tailgate folds onto it, so a barrow or a car can go
+  up into the bed; `vehicle.ramp(id, false)` stows it. It works on any vehicle with a deck or a bed (a trailer's deck,
+  a pickup's or a truck's bed floor), not only on trailers. A vehicle with its ramp out stands on its brakes until it
+  is driven; driving off takes the ramp up.
+- **A tipper tray** (G305): spawn with `bed` and `tray = {tilt, speed, part}`; `vehicle.tip(id, true)` turns the bed
+  up about its back edge and the load slides out behind, `vehicle.tip(id, false)` lowers it. Not together with a ramp.
+- **Towing**: `vehicle.hitch(towing, trailer)` joins them at their hitch points (the "hitch" shape in
+  `interactions.json`, else a guess); `vehicle.unhitch` lets go.
+- **Straps** (G443): `vehicle.strap(loader, trailer)` fixes a vehicle onto another where it stands (a mini loader
+  driven up the ramp rides along when the trailer is towed); `vehicle.strap(loader)` takes the straps off.
+
+`vehicle.state(id)` reports `ramp` (0 stowed .. 1 down), `tray` (degrees up), `towedBy` and `strappedTo`.
+
 ## Paint (G448)
 
 `vehicle.paint(id, {main, secondary, tertiary, decal})` paints the body model's paint slots (materials named Paint,
