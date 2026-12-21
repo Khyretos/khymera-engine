@@ -215,7 +215,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [On stairs the body's momentum calls the step, and the landing is chosen once at lift-off](animation/on-stairs-the-step-is-due-when-the-body-would-fall-past-the-foot.md) | method | 122 | Kees 2026-11-29: the stair gait held the feet planted and dragged them after the body. The body's weight shift and momentum should lead and call each step; the swing leg lifts first, then finds its tread within reach and plants; at least one leg can always hold the body straight. |
 | [Verify procedural motion frame by frame: which body part broke which rule](animation/verify-procedural-motion-frame-by-frame.md) | method | 218 | Bad poses (a sledge hand off the handle, an arm through the body, both feet ahead) were found by eye, one video at a time, and nothing said which setting caused them. |
 
-### camera (15)
+### camera (16)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -230,6 +230,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A camera far above sets its own draw distance](camera/overview-sets-its-draw-distance.md) | fix | 162d | The world builder's dungeon was black from above on the PC through three rounds: the camera draws 100 m by default and the overview camera was further than that from most of the dungeon. |
 | [Props put on the see-through layer vanished](camera/props-on-a-see-through-layer-vanished.md) | fix | 416 | Chaos Buddies spawned its props and crates with models.spawn{layers = Walls} so the camera would fade them; they were then not drawn at all, anywhere in view. |
 | [Split screen views cut out walls for the nearest player, not their own](camera/split-screen-cutout-is-the-views-own-player.md) | fix | G614 | In split screen each view's lighting block took the camera cutout of whichever player stood nearest that view's camera, so a friend near your camera got the see-through hole in your view and your own walls stayed solid. |
+| [The auto camera gives the game its own draw range back when the game takes the camera](camera/the-auto-camera-gives-the-games-range-back.md) | fix | G899 | After KD's town was moved into a scene file, the plain game drew 2,646 m instead of the 900 m it asks for (balance.json viewRange, look.lua camera.range), so a mountain stood behind the street. autoFrameCamera raised the far plane to frame the whole scene at the start and never put it back once the game's own camera took over. |
 | [The follow camera's height rides a gimbal: steps are one smooth rise](camera/the-camera-height-rides-a-gimbal.md) | fix | 243 | Kees 2026-11-30: gimbal the camera, smooth out the camera following the character on stairs. The capsule climbs a flight in bursts (a step-up is 5-8 cm in one frame), and the camera followed the height as fast as the walk, so the view bobbed once a step. |
 | [A camera tour holds on the thing it came to show, long enough for its still](camera/tours-hold-on-what-they-show.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): shop-clerks.png (KHY_CROWD_VIEW=shops, frame 600) showed no clerk. |
 | [A scripted walk goes from doorway to doorway, a body's width off every wall, looking level](camera/walk-cameras-route-round-walls.md) | fix | 156k | PC run 2026-11-15 21:20 (156j): the inside walk's camera passed through a wall's edge in the lobby and, riding the lift, looked up through the floor slabs (task156k-ev-walk-05.png: a ceiling filling the frame). |
@@ -772,7 +773,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rank against the budget, not against each other](performance/rank-against-the-budget.md) | method | PF1 | Systems ranked by share of the frame point at the wrong work. |
 | [When every mode slows by the same amount, look at the work they share](performance/when-every-mode-slows-look-at-shared-work.md) | method | 133g | A CPU cost looked like shadows, but 'shadows off' slowed by the same 0.37 ms. |
 
-### physics (25)
+### physics (26)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -790,6 +791,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Every 2D thing takes its id from one counter, so remove never hits the wrong kind](physics/one-id-space-for-2d.md) | fix | G19, 234 | The 2D kit: twod.remove(arrowBody) took away the hero's sprite. Bodies (World2D) counted their own ids from 1, like sprites, so the arrow's body and the hero's sprite had the same number; and remove never removed a body at all. |
 | [Signal an event under its lock when the waiter destroys it](physics/signal-an-event-under-its-lock.md) | fix | rule | The physics demo died in a browser soon after Play, about one start in three, with 'unaligned memory access' on a worker. FEMFX destroys a sync event as soon as its waiter sees it triggered, and notify_all ran after the unlock, on a freed condition variable. |
 | [The touch view tints the faces that touch; it draws no marks over them](physics/the-faces-that-touch-are-tinted.md) | fix | rule | Kees, 5 Dec: the Kontact pictures show very big squares that take the view; just highlight the face itself with a little different colour. |
+| [Setting a body's surface again wakes it only when something changed](physics/the-same-surface-again-wakes-nothing.md) | fix | G984 | KD showed 520 of 1015 bodies awake for minutes on some starts and after Move into Scene in a running editor. Jolt sleeps a body that stays in place (a heap too, tested), so they were woken again and again. RigidWorld::setSurface woke its body on every call, and updatePrefabBodies sets a copy's layers again each update when they read back otherwise. |
 | [A bounding box is only as good as its fit](physics/a-box-is-only-as-good-as-its-fit.md) | technique | PF2c | Too-big boxes made the broad phase say 'maybe' too often. |
 | [A bullet goes through a sheet by its limit speed; one-sided art needs a thickness](physics/a-bullet-through-a-sheet-needs-its-limit-speed.md) | technique | 188 | Bullets stopped in every one-sided wall and got through sheet steel by an energy budget that did not fit thin plates. |
 | [A net catches the ball like a pocket and drops it](physics/a-net-catches-like-a-pocket.md) | technique | 199 | The net was a box: the ball bounced off it like a wall. |

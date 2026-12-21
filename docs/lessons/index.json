@@ -12,7 +12,7 @@
   },
   "camera": {
    "about": "framing, follow cameras, close-ups",
-   "count": 15
+   "count": 16
   },
   "cloth": {
    "about": "cloth, capes, sheets, sewing, hair",
@@ -60,7 +60,7 @@
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
-   "count": 25
+   "count": 26
   },
   "platforms": {
    "about": "web, phone, macOS, Windows, VR, OpenGL",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 773,
+ "count": 775,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1534,6 +1534,7 @@
   ],
   "G899": [
    "assets/baked-scenes-dropped-the-editors-fields",
+   "camera/the-auto-camera-gives-the-games-range-back",
    "editor/a-flat-piece-lands-over-the-surface-and-names-stay",
    "editor/a-group-and-every-row-move-hide-and-delete-as-one",
    "editor/a-group-line-counts-every-kind-and-the-camera-aims-at-a-spot",
@@ -1671,7 +1672,8 @@
   ],
   "G984": [
    "editor/a-moved-box-is-not-taken-out-with-its-original",
-   "editor/an-edit-in-a-paused-editor-puts-woken-bodies-back-to-rest"
+   "editor/an-edit-in-a-paused-editor-puts-woken-bodies-back-to-rest",
+   "physics/the-same-surface-again-wakes-nothing"
   ],
   "G985": [
    "editor/a-snapped-ring-turn-counts-from-zero-at-the-click"
@@ -6493,6 +6495,35 @@
    "purpose": "Each player always sees themselves through their own walls, however the players stand.",
    "path": "camera/split-screen-cutout-is-the-views-own-player.md",
    "words": 19
+  },
+  {
+   "id": "camera/the-auto-camera-gives-the-games-range-back",
+   "title": "The auto camera gives the game its own draw range back when the game takes the camera",
+   "area": "camera",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-21",
+   "tasks": [
+    "G899"
+   ],
+   "tags": [
+    "camera",
+    "scenes",
+    "editor",
+    "draw-range"
+   ],
+   "what": "After KD's town was moved into a scene file, the plain game drew 2,646 m instead of the 900 m it asks for (balance.json viewRange, look.lua camera.range), so a mountain stood behind the street. autoFrameCamera raised the far plane to frame the whole scene at the start and never put it back once the game's own camera took over.",
+   "why": "G899 step 7, BUILD on 451b063b5: street right, speed the same, draw range 900 m before and 2,646 m with the scene.",
+   "how": "khy::AutoCameraRange keeps the game's range from before the raise and the one the auto camera set. When the game moves the camera, the far plane goes back to the game's range unless the game set another one itself since. ScriptModule keeps one as m_autoCameraRange.",
+   "purpose": "A scene file looks and draws the same as the script-built level: the auto camera only borrows the range while it frames the scene.",
+   "source": "EDITOR, G899 step 7 on b1ff88cf5",
+   "proof": [
+    "engine/include/khy/AutoCameraRange.h",
+    "engine/src/modules/ScriptPrefabBodies.cpp",
+    "tests/test_auto_camera_range.cpp"
+   ],
+   "path": "camera/the-auto-camera-gives-the-games-range-back.md",
+   "words": 126
   },
   {
    "id": "camera/the-camera-height-rides-a-gimbal",
@@ -20745,6 +20776,34 @@
    "purpose": "A debug view is for seeing the thing it marks; marks bigger than the contact hide it.",
    "path": "physics/the-faces-that-touch-are-tinted.md",
    "words": 64
+  },
+  {
+   "id": "physics/the-same-surface-again-wakes-nothing",
+   "title": "Setting a body's surface again wakes it only when something changed",
+   "area": "physics",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-21",
+   "tasks": [
+    "G984"
+   ],
+   "tags": [
+    "physics",
+    "sleep",
+    "editor",
+    "prefabs"
+   ],
+   "what": "KD showed 520 of 1015 bodies awake for minutes on some starts and after Move into Scene in a running editor. Jolt sleeps a body that stays in place (a heap too, tested), so they were woken again and again. RigidWorld::setSurface woke its body on every call, and updatePrefabBodies sets a copy's layers again each update when they read back otherwise.",
+   "why": "G984 round 3 (BUILD on 451b063b5, the phone thread on 5acc4d5ed).",
+   "how": "JoltWorld::setSurface compares with the body's surface first and wakes it only on a change (layers do not count for a body in a group of its own, which keeps it). Every 10 s the log names bodies awake 10 s without moving, with the call that woke them most (setTransform, setVelocity, setMotion, setSurface, addImpulse).",
+   "purpose": "A level at rest stays asleep, and when something keeps bodies awake the log says which call does it.",
+   "source": "EDITOR, G984 round 3 on 3d5a0283e",
+   "proof": [
+    "engine/src/backends/jolt/JoltWorld.cpp",
+    "tests/test_rigid_world.cpp"
+   ],
+   "path": "physics/the-same-surface-again-wakes-nothing.md",
+   "words": 86
   },
   {
    "id": "physics/walk-tests-must-cross-the-pile",

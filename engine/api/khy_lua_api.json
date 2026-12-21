@@ -2,10 +2,10 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1343,
+  "functions": 1344,
   "documented": 1332,
   "draft": 0,
-  "missing": 11
+  "missing": 12
  },
  "tables": [
   {
@@ -188,7 +188,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 785
+       "line": 787
       },
       {
        "path": "games/chaos_buddies/scripts/zz_paint.lua",
@@ -1163,7 +1163,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4693"
+      "engine/src/modules/ScriptBindings.cpp:4702"
      ],
      "stability": "stable",
      "example": "ai.actor(1000001, playerPos, \"farmer\", playerVel)",
@@ -1242,7 +1242,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4709"
+      "engine/src/modules/ScriptBindings.cpp:4718"
      ],
      "stability": "stable",
      "example": "ai.anims(sheep, {idle = \"Idle\", walk = \"Walk\", run = \"Run\"})",
@@ -3141,7 +3141,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3167"
+      "engine/src/modules/ScriptBindings.cpp:3176"
      ],
      "stability": "stable",
      "example": "audio.play(audio.beep(2600, 0.05), {pos = c4, volume = 0.5, range = 25})",
@@ -3192,7 +3192,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3349"
+      "engine/src/modules/ScriptBindings.cpp:3358"
      ],
      "stability": "stable",
      "errors": [
@@ -3216,7 +3216,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3398"
+      "engine/src/modules/ScriptBindings.cpp:3407"
      ],
      "stability": "stable"
     },
@@ -3243,7 +3243,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3187"
+      "engine/src/modules/ScriptBindings.cpp:3196"
      ],
      "stability": "stable",
      "example": "audio.play(audio.clicks({0, 0.07}), {pos = c4, volume = 0.6, range = 15})",
@@ -3310,7 +3310,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3384"
+      "engine/src/modules/ScriptBindings.cpp:3393"
      ],
      "stability": "stable",
      "example": "audio.duck(\"voice\", \"music\", {volume = 0.3})",
@@ -3423,7 +3423,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3289"
+      "engine/src/modules/ScriptBindings.cpp:3298"
      ],
      "stability": "stable",
      "errors": [
@@ -3613,7 +3613,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3309"
+      "engine/src/modules/ScriptBindings.cpp:3318"
      ],
      "stability": "stable",
      "errors": [
@@ -3676,7 +3676,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3324"
+      "engine/src/modules/ScriptBindings.cpp:3333"
      ],
      "stability": "stable",
      "example": "audio.music(\"music/theme.ogg\", {fade = 3})",
@@ -3784,7 +3784,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3274"
+      "engine/src/modules/ScriptBindings.cpp:3283"
      ],
      "stability": "stable",
      "example": "audio.play(bonk, {pos = Vec(0, 1, 0), volume = 0.8, pitch = 0.9 + math.random() * 0.2})",
@@ -3839,7 +3839,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3319"
+      "engine/src/modules/ScriptBindings.cpp:3328"
      ],
      "stability": "stable",
      "errors": [
@@ -3880,7 +3880,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3127"
+      "engine/src/modules/ScriptBindings.cpp:3136"
      ],
      "stability": "stable",
      "example": "audio.preload(\"event:music.cb_tense\")\n",
@@ -3905,7 +3905,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3429"
+      "engine/src/modules/ScriptBindings.cpp:3438"
      ],
      "stability": "stable",
      "errors": [
@@ -3939,7 +3939,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3439"
+      "engine/src/modules/ScriptBindings.cpp:3448"
      ],
      "stability": "stable"
     },
@@ -4033,7 +4033,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3403"
+      "engine/src/modules/ScriptBindings.cpp:3412"
      ],
      "stability": "stable",
      "example": "audio.reverbZone{pos = Vec(0, 2, -20), size = Vec(30, 10, 40), preset = \"hall\"}",
@@ -4074,7 +4074,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3357"
+      "engine/src/modules/ScriptBindings.cpp:3366"
      ],
      "stability": "stable",
      "example": "audio.snapshot({music = 0.3, effects = 0.2}, 1)",
@@ -4111,7 +4111,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3144"
+      "engine/src/modules/ScriptBindings.cpp:3153"
      ],
      "stability": "stable",
      "example": "local bonk = audio.sound(\"sounds/bonk.wav\")\nlocal thump = audio.sound(\"event:cb.punch.heavy\")\n",
@@ -4161,7 +4161,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3301"
+      "engine/src/modules/ScriptBindings.cpp:3310"
      ],
      "stability": "stable",
      "errors": [
@@ -4219,7 +4219,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3314"
+      "engine/src/modules/ScriptBindings.cpp:3323"
      ],
      "stability": "stable",
      "errors": [
@@ -9833,7 +9833,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1616
+       "line": 1619
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
@@ -9981,7 +9981,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 780
+       "line": 782
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
@@ -14743,7 +14743,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3807"
+      "engine/src/modules/ScriptBindings.cpp:3816"
      ],
      "stability": "stable",
      "example": "local npc = crowd.add(Vec(2, 0, 3), {model = citizen, walk = \"Walk\", idle = \"Idle\", speed = 1.2})",
@@ -14792,7 +14792,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3912"
+      "engine/src/modules/ScriptBindings.cpp:3921"
      ],
      "stability": "stable",
      "examples": [
@@ -14823,7 +14823,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3916"
+      "engine/src/modules/ScriptBindings.cpp:3925"
      ],
      "stability": "stable"
     },
@@ -14855,7 +14855,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3883"
+      "engine/src/modules/ScriptBindings.cpp:3892"
      ],
      "stability": "stable",
      "example": "crowd.go(npc, Vec(20, 0, -4))",
@@ -14893,7 +14893,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3888"
+      "engine/src/modules/ScriptBindings.cpp:3897"
      ],
      "stability": "stable"
     },
@@ -14914,7 +14914,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3920"
+      "engine/src/modules/ScriptBindings.cpp:3929"
      ],
      "stability": "stable"
     },
@@ -14941,7 +14941,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3904"
+      "engine/src/modules/ScriptBindings.cpp:3913"
      ],
      "stability": "stable",
      "examples": [
@@ -14968,7 +14968,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3874"
+      "engine/src/modules/ScriptBindings.cpp:3883"
      ],
      "stability": "stable",
      "errors": [
@@ -15003,7 +15003,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3896"
+      "engine/src/modules/ScriptBindings.cpp:3905"
      ],
      "stability": "stable"
     },
@@ -15024,7 +15024,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3900"
+      "engine/src/modules/ScriptBindings.cpp:3909"
      ],
      "stability": "stable"
     },
@@ -15051,7 +15051,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3908"
+      "engine/src/modules/ScriptBindings.cpp:3917"
      ],
      "stability": "stable"
     }
@@ -21699,7 +21699,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1534
+       "line": 1537
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -21890,7 +21890,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 526
+       "line": 528
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -21933,7 +21933,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 646
+       "line": 648
       }
      ]
     },
@@ -24574,7 +24574,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4376"
+      "engine/src/modules/ScriptBindings.cpp:4385"
      ],
      "stability": "stable",
      "example": "local hidden = mist.at(player.position()) > 0.5",
@@ -24603,7 +24603,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4385"
+      "engine/src/modules/ScriptBindings.cpp:4394"
      ],
      "stability": "stable",
      "example": "mist.focus(player.position())"
@@ -24625,7 +24625,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4337"
+      "engine/src/modules/ScriptBindings.cpp:4346"
      ],
      "stability": "stable",
      "example": "mist.ground(true)",
@@ -24677,7 +24677,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4357"
+      "engine/src/modules/ScriptBindings.cpp:4366"
      ],
      "stability": "stable",
      "example": "mist.gust(player.position() + Vec(0, 1, 0), player.facing(), 8, 4)",
@@ -24736,7 +24736,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4394"
+      "engine/src/modules/ScriptBindings.cpp:4403"
      ],
      "stability": "stable",
      "example": "print(mist.info().ms)",
@@ -24758,7 +24758,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4343"
+      "engine/src/modules/ScriptBindings.cpp:4352"
      ],
      "stability": "stable",
      "example": "mist.off()",
@@ -24803,7 +24803,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4349"
+      "engine/src/modules/ScriptBindings.cpp:4358"
      ],
      "stability": "stable",
      "example": "mist.push(player.position() + Vec(0, 0.9, 0), 0.6, velocity)",
@@ -25008,7 +25008,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4302"
+      "engine/src/modules/ScriptBindings.cpp:4311"
      ],
      "stability": "stable",
      "example": "mist.set{thickness = 1.4, coverage = 0.75}",
@@ -25072,7 +25072,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4365"
+      "engine/src/modules/ScriptBindings.cpp:4374"
      ],
      "stability": "stable",
      "example": "mist.wind(3, 0)",
@@ -26043,7 +26043,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1237
+       "line": 1239
       },
       {
        "path": "games/kreative_destruction/scripts/certificates.lua",
@@ -28678,7 +28678,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3457"
+      "engine/src/modules/ScriptBindings.cpp:3466"
      ],
      "stability": "stable",
      "example": "local ok, info = nav.build{radius = 0.4, links = {{from = Vec(0, 0, 5), to = Vec(0, 2, 7), kind = \"jump\"}}}\nprint(ok, info.polygons, info.ms)\n",
@@ -28732,7 +28732,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3579"
+      "engine/src/modules/ScriptBindings.cpp:3588"
      ],
      "stability": "stable",
      "example": "nav.cost(\"mud\", 3)",
@@ -28820,7 +28820,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3707"
+      "engine/src/modules/ScriptBindings.cpp:3716"
      ],
      "stability": "stable",
      "example": "nav.debris{size = 0.6, step = 0.35, count = 96}\nlocal inMesh, waiting = nav.debris()\n",
@@ -28866,7 +28866,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3640"
+      "engine/src/modules/ScriptBindings.cpp:3649"
      ],
      "stability": "stable",
      "examples": [
@@ -28909,7 +28909,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3628"
+      "engine/src/modules/ScriptBindings.cpp:3637"
      ],
      "stability": "stable",
      "examples": [
@@ -29003,7 +29003,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3664"
+      "engine/src/modules/ScriptBindings.cpp:3673"
      ],
      "stability": "stable",
      "example": "local cart = nav.obstacle{pos = Vec(3, 0, 2), size = Vec(2, 1.5, 1), yaw = 30}",
@@ -29064,7 +29064,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3597"
+      "engine/src/modules/ScriptBindings.cpp:3606"
      ],
      "stability": "stable",
      "example": "local points = nav.path(models.position(guard), Vec(10, 0, 4))",
@@ -29126,7 +29126,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3645"
+      "engine/src/modules/ScriptBindings.cpp:3654"
      ],
      "stability": "stable",
      "example": "crowd.go(sheep, nav.random(Vec(0, 0, 0), 20) or Vec(0, 0, 0))",
@@ -29154,7 +29154,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3592"
+      "engine/src/modules/ScriptBindings.cpp:3601"
      ],
      "stability": "stable",
      "examples": [
@@ -29189,7 +29189,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3693"
+      "engine/src/modules/ScriptBindings.cpp:3702"
      ],
      "stability": "stable",
      "errors": [
@@ -29271,7 +29271,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3744"
+      "engine/src/modules/ScriptBindings.cpp:3753"
      ],
      "stability": "stable",
      "example": "if nav.stuck(npc.id, npc.pos, npc.path ~= nil) then npc.path = nav.path(npc.pos, npc.goal) end\n",
@@ -29326,7 +29326,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3620"
+      "engine/src/modules/ScriptBindings.cpp:3629"
      ],
      "stability": "stable"
     }
@@ -29396,7 +29396,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2819",
+      "engine/src/modules/ScriptBindings.cpp:2828",
       "engine/src/server/ServerScripts.cpp:449"
      ],
      "stability": "stable",
@@ -29430,7 +29430,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2907",
+      "engine/src/modules/ScriptBindings.cpp:2916",
       "engine/src/server/ServerScripts.cpp:506"
      ],
      "stability": "stable"
@@ -29479,7 +29479,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2818",
+      "engine/src/modules/ScriptBindings.cpp:2827",
       "engine/src/server/ServerScripts.cpp:448"
      ],
      "stability": "stable"
@@ -29501,7 +29501,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2820",
+      "engine/src/modules/ScriptBindings.cpp:2829",
       "engine/src/server/ServerScripts.cpp:450"
      ],
      "stability": "stable",
@@ -29533,7 +29533,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2878",
+      "engine/src/modules/ScriptBindings.cpp:2887",
       "engine/src/server/ServerScripts.cpp:452"
      ],
      "stability": "stable"
@@ -29555,7 +29555,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2814",
+      "engine/src/modules/ScriptBindings.cpp:2823",
       "engine/src/server/ServerScripts.cpp:446"
      ],
      "stability": "stable",
@@ -29604,7 +29604,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2932",
+      "engine/src/modules/ScriptBindings.cpp:2941",
       "engine/src/server/ServerScripts.cpp:470"
      ],
      "stability": "stable",
@@ -29662,7 +29662,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2903",
+      "engine/src/modules/ScriptBindings.cpp:2912",
       "engine/src/server/ServerScripts.cpp:502"
      ],
      "stability": "stable",
@@ -29745,7 +29745,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2824"
+      "engine/src/modules/ScriptBindings.cpp:2833"
      ],
      "stability": "experimental",
      "example": "net.setState{pos = s.position, velocity = s.velocity, yaw = s.heading, state = 2, speed = s.speed}\n",
@@ -29779,7 +29779,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2911",
+      "engine/src/modules/ScriptBindings.cpp:2920",
       "engine/src/server/ServerScripts.cpp:510"
      ],
      "stability": "stable",
@@ -29810,7 +29810,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2925",
+      "engine/src/modules/ScriptBindings.cpp:2934",
       "engine/src/server/ServerScripts.cpp:524"
      ],
      "stability": "stable",
@@ -29835,7 +29835,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2846"
+      "engine/src/modules/ScriptBindings.cpp:2855"
      ],
      "stability": "experimental",
      "example": "for _, p in ipairs(net.states()) do drawSurfer(p.id, p.pos, p.yaw, p.state) end\n",
@@ -29894,7 +29894,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2810",
+      "engine/src/modules/ScriptBindings.cpp:2819",
       "engine/src/server/ServerScripts.cpp:447"
      ],
      "stability": "stable",
@@ -35249,7 +35249,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 757
+       "line": 759
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -37761,7 +37761,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 743
+       "line": 745
       },
       {
        "path": "games/chaos_buddies/scripts/rings.lua",
@@ -38046,7 +38046,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1402
+       "line": 1405
       },
       {
        "path": "games/chaos_buddies/scripts/minimap.lua",
@@ -38119,7 +38119,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1384
+       "line": 1387
       }
      ]
     }
@@ -38209,7 +38209,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4457"
+      "engine/src/modules/ScriptBindings.cpp:4466"
      ],
      "stability": "stable",
      "example": "portal.add{pos = Vec(0, 1.5, -4), normal = Vec(0, 0, 1), width = 1.2, height = 1.4,\n           room = {min = Vec(-4, 0, -4), max = Vec(4, 3, 4)}}\n",
@@ -38248,7 +38248,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4501"
+      "engine/src/modules/ScriptBindings.cpp:4510"
      ],
      "stability": "stable",
      "examples": [
@@ -38275,7 +38275,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4492"
+      "engine/src/modules/ScriptBindings.cpp:4501"
      ],
      "stability": "stable",
      "errors": [
@@ -38780,7 +38780,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4171"
+      "engine/src/modules/ScriptBindings.cpp:4180"
      ],
      "stability": "stable",
      "example": "probes.bake{spacing = 1.5, live = true}",
@@ -38822,7 +38822,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4418"
+      "engine/src/modules/ScriptBindings.cpp:4427"
      ],
      "stability": "stable",
      "examples": [
@@ -38856,7 +38856,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4413"
+      "engine/src/modules/ScriptBindings.cpp:4422"
      ],
      "stability": "stable"
     },
@@ -38877,7 +38877,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4240"
+      "engine/src/modules/ScriptBindings.cpp:4249"
      ],
      "stability": "stable",
      "examples": [
@@ -38966,7 +38966,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4213"
+      "engine/src/modules/ScriptBindings.cpp:4222"
      ],
      "stability": "stable"
     },
@@ -38998,7 +38998,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4438"
+      "engine/src/modules/ScriptBindings.cpp:4447"
      ],
      "stability": "stable"
     },
@@ -39019,7 +39019,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4234"
+      "engine/src/modules/ScriptBindings.cpp:4243"
      ],
      "stability": "stable"
     },
@@ -39051,7 +39051,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4423"
+      "engine/src/modules/ScriptBindings.cpp:4432"
      ],
      "stability": "stable"
     },
@@ -39079,7 +39079,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4276"
+      "engine/src/modules/ScriptBindings.cpp:4285"
      ],
      "stability": "stable",
      "examples": [
@@ -39113,7 +39113,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4284"
+      "engine/src/modules/ScriptBindings.cpp:4293"
      ],
      "stability": "stable",
      "examples": [
@@ -40379,7 +40379,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4017"
+      "engine/src/modules/ScriptBindings.cpp:4026"
      ],
      "stability": "stable",
      "examples": [
@@ -40425,7 +40425,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4002"
+      "engine/src/modules/ScriptBindings.cpp:4011"
      ],
      "stability": "stable",
      "errors": [
@@ -40489,7 +40489,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4535"
+      "engine/src/modules/ScriptBindings.cpp:4544"
      ],
      "stability": "stable",
      "example": "replay.claim(\"time\", string.format(\"%.3f\", lap))",
@@ -40517,7 +40517,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4551"
+      "engine/src/modules/ScriptBindings.cpp:4560"
      ],
      "stability": "stable",
      "examples": [
@@ -40544,7 +40544,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4525"
+      "engine/src/modules/ScriptBindings.cpp:4534"
      ],
      "stability": "stable"
     },
@@ -40565,7 +40565,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4521"
+      "engine/src/modules/ScriptBindings.cpp:4530"
      ],
      "stability": "stable",
      "examples": [
@@ -40592,7 +40592,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4564"
+      "engine/src/modules/ScriptBindings.cpp:4573"
      ],
      "stability": "stable",
      "examples": [
@@ -40630,7 +40630,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4508"
+      "engine/src/modules/ScriptBindings.cpp:4517"
      ],
      "stability": "stable",
      "errors": [
@@ -41743,7 +41743,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2679"
+      "engine/src/modules/ScriptBindings.cpp:2688"
      ],
      "stability": "stable"
     },
@@ -41764,7 +41764,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2730"
+      "engine/src/modules/ScriptBindings.cpp:2739"
      ],
      "stability": "stable"
     },
@@ -41818,7 +41818,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2586"
+      "engine/src/modules/ScriptBindings.cpp:2595"
      ],
      "stability": "stable",
      "examples": [
@@ -41863,7 +41863,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2607"
+      "engine/src/modules/ScriptBindings.cpp:2616"
      ],
      "stability": "stable",
      "example": "local id, missing = scene.load(\"town_block\", Vec(0, 0, 0))\nlocal pos, yaw = scene.spawnPoint(id)\n",
@@ -41912,7 +41912,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2638"
+      "engine/src/modules/ScriptBindings.cpp:2647"
      ],
      "stability": "stable",
      "errors": [
@@ -41943,7 +41943,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2693"
+      "engine/src/modules/ScriptBindings.cpp:2702"
      ],
      "stability": "stable",
      "examples": [
@@ -41981,7 +41981,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2736"
+      "engine/src/modules/ScriptBindings.cpp:2745"
      ],
      "stability": "stable",
      "examples": [
@@ -42019,7 +42019,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2717"
+      "engine/src/modules/ScriptBindings.cpp:2726"
      ],
      "stability": "stable",
      "example": "hook.Add(\"SceneChanged\", \"hud\", function(name, spawn, yaw)\n  print(\"now in \" .. name)\nend)\n-- at the exit door:\nscene.switch(\"level_2\")\n"
@@ -42041,7 +42041,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2706"
+      "engine/src/modules/ScriptBindings.cpp:2715"
      ],
      "stability": "stable",
      "examples": [
@@ -42678,7 +42678,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4065"
+      "engine/src/modules/ScriptBindings.cpp:4074"
      ],
      "stability": "stable",
      "example": "local r = shading.rate{mode = \"adaptive\", strength = 0.5, stats = true}\nif r.available and r.shaded then print(\"shading work left:\", r.shaded) end\n",
@@ -42760,7 +42760,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4030"
+      "engine/src/modules/ScriptBindings.cpp:4039"
      ],
      "stability": "stable",
      "example": "shading.toon({ bands = 3, softness = 0.2, models = false })",
@@ -49017,7 +49017,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 238
+       "line": 240
       },
       {
        "path": "games/kreative_destruction/scripts/00_tuning.lua",
@@ -49063,7 +49063,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1528
+       "line": 1531
       },
       {
        "path": "games/chaos_buddies/scripts/item_hints.lua",
@@ -51680,7 +51680,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2534"
+      "engine/src/modules/ScriptBindings.cpp:2543"
      ],
      "stability": "stable",
      "example": "ui.animate(hud, \"banner\", \"opacity\", \"0\", 1.5, \"sine-in\")",
@@ -51733,7 +51733,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2346"
+      "engine/src/modules/ScriptBindings.cpp:2355"
      ],
      "stability": "stable",
      "example": "ui.class(menu, \"start\", \"selected\", true)",
@@ -51785,7 +51785,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2478"
+      "engine/src/modules/ScriptBindings.cpp:2487"
      ],
      "stability": "stable",
      "errors": [
@@ -51794,7 +51794,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1648
+       "line": 1651
       },
       {
        "path": "games/chaos_buddies/scripts/map_preview.lua",
@@ -51841,7 +51841,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 741
+       "line": 743
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -51881,7 +51881,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2510"
+      "engine/src/modules/ScriptBindings.cpp:2519"
      ],
      "stability": "stable",
      "errors": [
@@ -51907,7 +51907,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2279"
+      "engine/src/modules/ScriptBindings.cpp:2288"
      ],
      "stability": "stable",
      "example": "ui.editHud()"
@@ -51934,7 +51934,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2336"
+      "engine/src/modules/ScriptBindings.cpp:2345"
      ],
      "stability": "stable",
      "example": "ui.focus(card, \"name\")",
@@ -51982,7 +51982,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2301"
+      "engine/src/modules/ScriptBindings.cpp:2310"
      ],
      "stability": "stable",
      "example": "ui.font(\"ui/fonts/Caveat-Regular.ttf\")",
@@ -52013,7 +52013,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2446"
+      "engine/src/modules/ScriptBindings.cpp:2455"
      ],
      "stability": "stable",
      "example": "ui.property(hud, \"panel\", \"top\", string.format(\"%.1f%%\", ui.fpsBox() * 100 + 1))",
@@ -52054,7 +52054,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2453"
+      "engine/src/modules/ScriptBindings.cpp:2462"
      ],
      "stability": "stable",
      "example": "ui.fpsCorner(\"tl\", 10)",
@@ -52080,7 +52080,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2474"
+      "engine/src/modules/ScriptBindings.cpp:2483"
      ],
      "stability": "stable",
      "example": "ui.onClick(card, \"card\", function() ui.front(card) end)",
@@ -52130,7 +52130,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2271"
+      "engine/src/modules/ScriptBindings.cpp:2280"
      ],
      "stability": "stable",
      "example": "ui.hudEditable(true)"
@@ -52152,7 +52152,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2284"
+      "engine/src/modules/ScriptBindings.cpp:2293"
      ],
      "stability": "stable",
      "example": "for _, p in ipairs(ui.hudParts()) do print(p.id, p.label) end\n"
@@ -52221,7 +52221,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2426"
+      "engine/src/modules/ScriptBindings.cpp:2435"
      ],
      "stability": "stable",
      "examples": [
@@ -52278,7 +52278,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2493"
+      "engine/src/modules/ScriptBindings.cpp:2502"
      ],
      "stability": "stable",
      "example": "ui.onClick(menu, \"start\", function() ui.close(menu) end)",
@@ -52305,7 +52305,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1317
+       "line": 1319
       },
       {
        "path": "games/chaos_buddies/scripts/items.lua",
@@ -52340,7 +52340,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2517"
+      "engine/src/modules/ScriptBindings.cpp:2526"
      ],
      "stability": "stable",
      "example": "ui.onDrop(bag, \"slot3\", function(item, slot) ui.rml(bag, slot, item) end)",
@@ -52471,7 +52471,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2351"
+      "engine/src/modules/ScriptBindings.cpp:2360"
      ],
      "stability": "stable",
      "example": "ui.property(hud, \"health\", \"width\", math.floor(hp) .. \"%\")",
@@ -52539,7 +52539,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2359"
+      "engine/src/modules/ScriptBindings.cpp:2368"
      ],
      "stability": "stable",
      "example": "ui.ring(hud, \"charge\", held / 1.2, {mark = {0.7, 0.85}, markFill = \"#5ce05c\"})",
@@ -52576,7 +52576,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2341"
+      "engine/src/modules/ScriptBindings.cpp:2350"
      ],
      "stability": "stable",
      "example": "ui.rml(hud, \"hint\", input.promptText(\"{jump} jump\"))",
@@ -52646,7 +52646,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2407"
+      "engine/src/modules/ScriptBindings.cpp:2416"
      ],
      "stability": "stable",
      "example": "local hud = ui.load(\"hud.rml\")\nui.scale(hud, 0.75)\n",
@@ -52678,7 +52678,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2438"
+      "engine/src/modules/ScriptBindings.cpp:2447"
      ],
      "stability": "stable",
      "errors": [
@@ -52712,6 +52712,28 @@
      ]
     },
     {
+     "id": "lua:ui.splitLine",
+     "name": "splitLine",
+     "qualified": "ui.splitLine",
+     "signature": "ui.splitLine()",
+     "tip": "",
+     "doc": "",
+     "params": [],
+     "returns": [],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptBindings.cpp:2256"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "games/chaos_buddies/scripts/hud.lua",
+       "line": 1376
+      }
+     ],
+     "review": "missing"
+    },
+    {
      "id": "lua:ui.text",
      "name": "text",
      "qualified": "ui.text",
@@ -52738,7 +52760,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2321"
+      "engine/src/modules/ScriptBindings.cpp:2330"
      ],
      "stability": "stable",
      "example": "ui.text(hud, \"score\", score)",
@@ -52797,7 +52819,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2257"
+      "engine/src/modules/ScriptBindings.cpp:2266"
      ],
      "stability": "stable",
      "example": "ui.topEdge(5)",
@@ -52828,7 +52850,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2433"
+      "engine/src/modules/ScriptBindings.cpp:2442"
      ],
      "stability": "stable",
      "example": "if not ui.valid(hud) then hud = ui.open(markup) end",
@@ -52877,7 +52899,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:2327"
+      "engine/src/modules/ScriptBindings.cpp:2336"
      ],
      "stability": "stable",
      "example": "local name = ui.value(card, \"name\")",
@@ -53259,7 +53281,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/hud.lua",
-       "line": 1230
+       "line": 1232
       },
       {
        "path": "games/chaos_buddies/scripts/vehicles.lua",
@@ -54183,7 +54205,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3957"
+      "engine/src/modules/ScriptBindings.cpp:3966"
      ],
      "stability": "stable"
     },
@@ -54203,7 +54225,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3994"
+      "engine/src/modules/ScriptBindings.cpp:4003"
      ],
      "stability": "stable"
     },
@@ -54223,7 +54245,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:3983"
+      "engine/src/modules/ScriptBindings.cpp:3992"
      ],
      "stability": "stable"
     }
@@ -57171,7 +57193,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4598"
+      "engine/src/modules/ScriptBindings.cpp:4607"
      ],
      "stability": "stable",
      "example": "for _, id in ipairs(window.list()) do window.close(id) end",
@@ -57203,7 +57225,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4155"
+      "engine/src/modules/ScriptBindings.cpp:4164"
      ],
      "stability": "stable",
      "errors": [
@@ -57233,7 +57255,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4132"
+      "engine/src/modules/ScriptBindings.cpp:4141"
      ],
      "stability": "stable",
      "example": "for i, d in ipairs(window.displays()) do\n  print(i, d.name, d.width .. \"x\" .. d.height, d.refresh .. \" Hz\", d.primary and \"(primary)\" or \"\")\nend\n",
@@ -57268,7 +57290,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4568"
+      "engine/src/modules/ScriptBindings.cpp:4577"
      ],
      "stability": "stable",
      "examples": [
@@ -57295,7 +57317,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4605"
+      "engine/src/modules/ScriptBindings.cpp:4614"
      ],
      "stability": "stable",
      "example": "print(#window.list() .. \" extra windows\")"
@@ -57344,7 +57366,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4577"
+      "engine/src/modules/ScriptBindings.cpp:4586"
      ],
      "stability": "stable",
      "example": "local id, why = window.open(\"Map\", 800, 600)",
@@ -57391,7 +57413,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4623"
+      "engine/src/modules/ScriptBindings.cpp:4632"
      ],
      "stability": "stable",
      "example": "local x, y, w, h = window.place(players.window(2))"
@@ -57425,7 +57447,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptBindings.cpp:4615"
+      "engine/src/modules/ScriptBindings.cpp:4624"
      ],
      "stability": "stable",
      "example": "local w, h = window.size()",
