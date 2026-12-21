@@ -48,7 +48,7 @@
   },
   "editor": {
    "about": "the editor, its panels, themes and layout",
-   "count": 228
+   "count": 229
   },
   "ui": {
    "about": "game menus, settings screens, HUD and text",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 761,
+ "count": 762,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1651,6 +1651,9 @@
   ],
   "G984": [
    "editor/a-moved-box-is-not-taken-out-with-its-original"
+  ],
+  "G985": [
+   "editor/a-snapped-ring-turn-counts-from-zero-at-the-click"
   ],
   "M2": [
    "feel/game-vision"
@@ -10062,6 +10065,35 @@
    "purpose": "Every key a menu shows runs its command, and no bottom panel can hide in the middle.",
    "path": "editor/a-shortcut-the-menu-shows-is-bound.md",
    "words": 46
+  },
+  {
+   "id": "editor/a-snapped-ring-turn-counts-from-zero-at-the-click",
+   "title": "A snapped ring turn counts from exactly zero at the click",
+   "area": "editor",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-21",
+   "tasks": [
+    "G985"
+   ],
+   "tags": [
+    "editor",
+    "gizmo",
+    "rotate",
+    "snap",
+    "imguizmo"
+   ],
+   "what": "A 90 degree turn on the screen ring with 15 degree snapping (Flat top view) showed 89.97 and saved yaw 89.9657, not 90. How far off it was depended on where the ring was clicked.",
+   "why": "Phone thread, G901-a on 20392d736 (20 Dec): the lean was gone, but a snapped turn must land on the step exactly.",
+   "how": "At the click, ImGuizmo's HandleRotation set the angle origin with ComputeAngleOnPlan. That is the acosf of the click's direction against itself, and a dot product a few float steps under 1 gives up to about 0.035 degrees, not 0. The snap counts the total from that origin. The vendored copy now sets the origin to 0 at the click (marked Khymera, KHY_VENDORED.md, third change). Test EditorUi.AScreenRingTurnSnappedTo15DegreesLandsOn90Exactly drags the screen ring headless from 19 places. Before the fix, 4 of them gave 89.9802, 90.0280, 89.9721 and 89.9802; now all are within 0.00002 degrees of 90.",
+   "purpose": "A snap promises a round number: it has to give exactly that number, not one that only looks round.",
+   "source": "EDITOR, proof-run finding 20 Dec",
+   "proof": [
+    "third_party/imguizmo/ImGuizmo.cpp",
+    "engine/src/backends/imgui/test_editor_ui.cpp"
+   ],
+   "path": "editor/a-snapped-ring-turn-counts-from-zero-at-the-click.md",
+   "words": 87
   },
   {
    "id": "editor/a-struct-given-a-new-field-needs-it-in-every-brace-init",

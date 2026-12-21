@@ -11773,7 +11773,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 305
+       "line": 310
       },
       {
        "path": "games/kreative_destruction/scripts/site_life.lua",
@@ -11822,7 +11822,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 317
+       "line": 322
       }
      ]
     },
@@ -12016,7 +12016,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 302
+       "line": 307
       }
      ],
      "review": "missing"
@@ -12079,7 +12079,7 @@
      "examples": [
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 324
+       "line": 329
       }
      ]
     },
@@ -12147,7 +12147,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 323
+       "line": 328
       }
      ]
     },
@@ -12347,7 +12347,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 328
+       "line": 333
       }
      ]
     }
@@ -42314,7 +42314,7 @@
       },
       {
        "path": "games/kreative_destruction/scripts/look.lua",
-       "line": 309
+       "line": 314
       }
      ]
     },

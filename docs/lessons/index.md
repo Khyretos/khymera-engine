@@ -459,7 +459,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (228)
+### editor (229)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -514,6 +514,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A scratch scene leaves the game as it was: own placements kept, start unchanged](editor/a-scratch-scene-leaves-the-game-as-it-was.md) | fix | G899 | Save Scene As from the game's own world moved every placed thing out of editor_placed.json into the new scene, wrote game.json startScene, and the game then started in the editor's last scene. There was no way back to the script-built world. Now its placements stay in editor_placed.json, set aside while a scene is open, and only Start the Game Here changes the start. |
 | [A screen-ring turn in a straight-down view turns about up exactly](editor/a-screen-turn-in-a-straight-view-turns-about-the-world-axis.md) | fix | G901 | A 90 degree step on the white Screen ring in the Flat top view saved pitch -1.0, yaw 89.98, roll 1.0 on a sidewalk and a lamp: the piece leaned about 1.4 degrees, too little to see but saved. |
 | [Row 62: F1 in the Code view did nothing, and Docs opened hidden behind the code](editor/a-shortcut-the-menu-shows-is-bound.md) | fix | 62, G348 | Windows PC on e9955afe5: Help > Docs on This said F1, but F1 showed nothing; the menu item opened a Docs tab whose page stayed behind the Code page. The same old-layout fault as G348 also left the Assets view's Asset panel over the middle. |
+| [A snapped ring turn counts from exactly zero at the click](editor/a-snapped-ring-turn-counts-from-zero-at-the-click.md) | fix | G985 | A 90 degree turn on the screen ring with 15 degree snapping (Flat top view) showed 89.97 and saved yaw 89.9657, not 90. How far off it was depended on where the ring was clicked. |
 | [A struct given a new field needs it named in every brace-init, or GCC warns](editor/a-struct-given-a-new-field-needs-it-in-every-brace-init.md) | fix | G926 | G926 added WriteJob::text (a picture's .box sidecar) but two older WriteJob{file, rgba} brace-inits in ThumbnailModule.cpp left it out, so GCC's -Wmissing-field-initializers warned on BUILD's gate. Both now pass {} for text. |
 | [A structure's joints show in the scene and are picked there](editor/a-structures-joints-show-in-the-scene.md) | fix | G326 | Kees 6 Dec (via the coordinator): the nails and plaster holding a house could not be seen or picked in the editor, only made in Lua. |
 | [A thing in the scene tree goes by its name, its file in the tip](editor/a-thing-in-the-scene-tree-goes-by-its-name.md) | fix | G351 | The panel audit (EP-4): the player showed in the Scene tree as UAL1_Standard.fbx, its model file, because only a name given in the tree or by models.name was used. |
