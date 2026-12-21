@@ -272,15 +272,20 @@ look.level, look.target = 0, 0
 local function lampSeconds() return tonumber(khy.option("lamp_fade")) or tonumber((B.lampFade or {}).seconds) or 0 end
 -- KHY_OPTION_LAMPS=off: the posts stay dark at night (a test run that looks at the moonlight alone, G611).
 local lampsOff = khy.option("lamps") == "off"
-local function setLights(on, atOnce)
+-- G974: `later` leaves the lights themselves to this script's own Think. A light belongs to the script that placed it
+-- (light.set refuses another's: "17 is not a light this script placed"), and shared.look.setHour runs as its caller (the
+-- console, a test): it set lights look.lua placed, or placed lights look.lua could never set again.
+local lightsDue = false
+local function setLights(on, atOnce, later)
   look.on = on
   look.target = (on and not lampsOff) and 1 or 0
   local fade = lampSeconds()
   if atOnce or fade <= 0 then look.level = look.target end
-  showLights(look.level)
+  if later then lightsDue = true else showLights(look.level) end
 end
 local nearClock = 0
 hook.Add("Think", "look.lampfade", function(dt)
+  if lightsDue then lightsDue = false; showLights(look.level) end
   if #look.groups > 0 and look.level > 0 then -- which merged posts are near the camera, 4 times a second
     nearClock = nearClock + (dt or 0)
     if nearClock >= 0.25 then nearClock = 0; showLights(look.level) end
@@ -322,7 +327,7 @@ if clock and clock.start and L.clock then
   look.setHour = function(h)
     clock.set(h)
     clock.resume()
-    setLights(not clock.isDay(), true) -- the clock was moved, not run: the lamps follow at once
+    setLights(not clock.isDay(), true, true) -- the clock was moved, not run: the lamps follow (next frame, as look.lua)
   end
 end
 print(("look.lua: %d light posts, clock %s"):format(#look.posts, clock and clock.time and clock.time() or "off"))
