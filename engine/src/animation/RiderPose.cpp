@@ -7,8 +7,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <iterator>
 #include <map>
+#include <utility>
 
 namespace khy {
 namespace {
@@ -491,6 +493,8 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
             bool turnHand = false;
             glm::quat handWant(1.0f, 0.0f, 0.0f, 0.0f);
             glm::vec3 along(0.0f), into(0.0f);
+            bool nearTie = false;                      // both ways along the handle are about as far round
+            std::function<void(const glm::vec3&)> aim; // sets along, handWant and wrist for one way along
             if (closes[side] && points.handTurned[side]) {
                 glm::mat3 frame = glm::mat3(inBody) * points.handFrame[side];
                 for (int k = 0; k < 3; ++k) frame[k] = glm::normalize(frame[k]);
@@ -505,33 +509,61 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
                 // round, past the wrist's range, and the hand stopped beside the handle (soucouyant 49e3e11e1, left hand
                 // at a 0.6 m grip: palm 90 degrees off; another compiler's rounding picked the other way and passed).
                 along = glm::dot(frame[1], y1) < 0.0f ? -frame[1] : frame[1];
-                const glm::vec3 a = glm::normalize(y1 - into * glm::dot(y1, into)), b = glm::normalize(along - into * glm::dot(along, into));
-                const glm::quat second = glm::angleAxis(std::atan2(glm::dot(glm::cross(a, b), into), glm::dot(a, b)), into);
-                const glm::quat turn = glm::normalize(second * first);
+                nearTie = std::abs(glm::dot(frame[1], y1)) < 0.5f;
                 glm::mat3 hand(world[size_t(hr.hand)]);
                 for (int k = 0; k < 3; ++k) hand[k] = glm::normalize(hand[k]);
-                handWant = glm::normalize(turn * glm::quat_cast(hand));
+                const glm::quat handNow = glm::quat_cast(hand);
                 const glm::vec3 wristToPalm = glm::vec3(palm[3] - world[size_t(hr.hand)][3]);
-                wrist = grip - into * radius - turn * wristToPalm;
+                aim = [=, &along, &handWant, &wrist](const glm::vec3& way) {
+                    along = way;
+                    const glm::vec3 a = glm::normalize(y1 - into * glm::dot(y1, into)), b = glm::normalize(way - into * glm::dot(way, into));
+                    const glm::quat second = glm::angleAxis(std::atan2(glm::dot(glm::cross(a, b), into), glm::dot(a, b)), into);
+                    const glm::quat turn = glm::normalize(second * first);
+                    handWant = glm::normalize(turn * handNow);
+                    wrist = grip - into * radius - turn * wristToPalm;
+                };
+                aim(along);
                 turnHand = true;
             }
             if (turnHand) {
                 // A person's arm (khy::solveHumanArm): the elbow a hinge, the shoulder, forearm and wrist within their
                 // ranges, the hand turned onto the handle as far as the wrist allows (Kees: within joint limits).
-                ArmGoal goal;
-                goal.hand = wrist;
-                goal.handRotation = handWant;
-                if (points.hasElbow[side]) goal.elbowToward = pole;
-                if (m_body.valid()) {
-                    // Round the body (Kees: clipping is a bug): the elbow swings out rather than the upper arm going
-                    // into the chest; the hand stays on its handle (it may give 2 cm at most).
-                    BodyAvoid avoid;
-                    avoid.maxShift = 0.02f;
-                    avoid.headTilt = 0.0f;
-                    solveHumanArm(m_model, pose, m_humanArm[side], goal, m_body, avoid, nullptr, ArmLimits{}, world);
-                } else {
-                    solveHumanArm(m_model, pose, m_humanArm[side], goal, ArmLimits{}, world);
-                }
+                // How far the hand ends from the turn and place asked for (radians + decimetres).
+                const auto reach = [&](auto& toPose, auto& toWorld) {
+                    ArmGoal goal;
+                    goal.hand = wrist;
+                    goal.handRotation = handWant;
+                    if (points.hasElbow[side]) goal.elbowToward = pole;
+                    if (m_body.valid()) {
+                        // Round the body (Kees: clipping is a bug): the elbow swings out rather than the upper arm going
+                        // into the chest; the hand stays on its handle (it may give 2 cm at most).
+                        BodyAvoid avoid;
+                        avoid.maxShift = 0.02f;
+                        avoid.headTilt = 0.0f;
+                        solveHumanArm(m_model, toPose, m_humanArm[side], goal, m_body, avoid, nullptr, ArmLimits{}, toWorld);
+                    } else {
+                        solveHumanArm(m_model, toPose, m_humanArm[side], goal, ArmLimits{}, toWorld);
+                    }
+                    glm::mat3 got(toWorld[size_t(hr.hand)]);
+                    for (int k = 0; k < 3; ++k) got[k] = glm::normalize(got[k]);
+                    const float same = std::min(1.0f, std::abs(glm::dot(glm::normalize(glm::quat_cast(got)), handWant)));
+                    return 2.0f * std::acos(same) + 10.0f * glm::length(glm::vec3(toWorld[size_t(hr.hand)][3]) - wrist);
+                };
+                if (nearTie) {
+                    // The palm lies nearly across the handle: both ways along are about as far round, but the wrist may
+                    // reach only one, and rounding picked it. Both are tried and the one the hand reaches is taken.
+                    auto otherPose = pose;
+                    auto otherWorld = world;
+                    const glm::vec3 way = along;
+                    const float miss = reach(pose, world);
+                    aim(-way);
+                    if (reach(otherPose, otherWorld) < miss) {
+                        pose = std::move(otherPose);
+                        world = std::move(otherWorld);
+                    } else
+                        aim(way);
+                } else
+                    reach(pose, world);
             } else
                 solveTwoBone(m_model, pose, m_arm[side], wrist, pole, 1.0f, world);
             const TwoBoneChain& arm = m_arm[side];
