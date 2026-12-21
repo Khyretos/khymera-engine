@@ -37,6 +37,18 @@ do
   local r, g, b = (khy.option("farleaves") or ""):match("^%s*([%d.]+)%s*,%s*([%d.]+)%s*,%s*([%d.]+)")
   if r then FARLEAVES = Vec(tonumber(r), tonumber(g), tonumber(b)) end
 end
+-- G464 round 3 (phone 5367be345: the far kit trees near-black blocks with little haze; the pack's far trees hazy olive in
+-- the meadow, mid-green in the alpine valley): every far colour is lit by FARLIGHT (default 2) and then mixed FARHAZE
+-- (0..1, default 0.25) of the way to the biome's haze colour (rule.haze), as a pack crown's open leaves let the haze
+-- behind it through and a solid kit crown does not. FARLIGHT=1 FARHAZE=0 give round 2's colours.
+local FARLIGHT = knob("farlight", 2)
+local FARHAZE = math.max(0, math.min(1, knob("farhaze", 0.25)))
+local function farColour(c, haze)
+  if not c then return nil end
+  local lit = c * FARLIGHT
+  local h = haze or lit
+  return Vec(math.min(1, lit.x + (h.x - lit.x) * FARHAZE), math.min(1, lit.y + (h.y - lit.y) * FARHAZE), math.min(1, lit.z + (h.z - lit.z) * FARHAZE))
+end
 hook.Add("Init", "biomes.range", function()
   DRAW_RANGE = knob("range", DRAW_RANGE)
   if camera and camera.range then camera.range(DRAW_RANGE) end
@@ -131,7 +143,7 @@ local function scatterAll(pack, names, rule)
     for i, id in ipairs(loaded) do
       local species = rule.far[(i - 1) % #rule.far + 1]
       local kit = terrain.treeKit{ species = species, seed = (rule.seed or 1) * 10 + i, maxTriangles = FARTRIS,
-                                   leaves = FARLEAVES or rule.leaves, bark = rule.bark }
+                                   leaves = FARLEAVES or farColour(rule.leaves, rule.haze), bark = farColour(rule.bark, rule.haze) }
       local plo, phi = models.bounds(id)
       local klo, khi = models.bounds(kit)
       local tallK = (phi.y - plo.y) / math.max(0.5, khi.y - klo.y)
@@ -143,7 +155,7 @@ local function scatterAll(pack, names, rule)
       r.model = kit
       r.scale = type(sc) == "table" and { sc[1] * k, sc[2] * k } or sc * k
       r.density = (rule.density or 1) / #loaded * (THIN[rule.kind] or 1)
-      r.kind, r.far, r.near, r.leaves, r.bark = nil, nil, nil, nil, nil
+      r.kind, r.far, r.near, r.leaves, r.bark, r.haze = nil, nil, nil, nil, nil, nil
       r.clear = plus(rule.clear, near)
       r.seed = (rule.seed or 1) * 100 + i -- the pack tree's own seed: the same places
       if r.density > 0 then
@@ -320,10 +332,12 @@ local function meadow()
   local near = nearFlight(shots, FARNEAR)
   scatterAll(MEADOW, { "SM_Env_Tree_Birch_01", "SM_Env_Tree_Birch_02", "SM_Env_Tree_Birch_03", "SM_Env_Tree_Meadow_01", "SM_Env_Tree_Meadow_02" },
              { layer = "grass", density = 1.2, maxSlope = 22, scale = { 0.8, 1.3 }, sway = 0.25, solid = 0.3, seed = 1, clear = glade,
-               near = near, far = { "birch", "birch", "birch", "oak", "tall oak" }, leaves = Vec(0.11, 0.13, 0.05), bark = Vec(0.20, 0.16, 0.11) })
+               near = near, far = { "birch", "birch", "birch", "oak", "tall oak" }, leaves = Vec(0.11, 0.13, 0.05), bark = Vec(0.20, 0.16, 0.11),
+               haze = Vec(0.46, 0.42, 0.28) })
   scatterAll(MEADOW, { "SM_Env_Tree_Fruit_01", "SM_Env_Tree_Fruit_02", "SM_Env_Tree_Fruit_03" },
              { layer = "flowers", density = 0.4, maxSlope = 15, sway = 0.25, solid = 0.3, seed = 2, clear = glade,
-               near = near, far = { "bushy", "oak", "bushy" }, leaves = Vec(0.12, 0.14, 0.05), bark = Vec(0.20, 0.16, 0.11) })
+               near = near, far = { "bushy", "oak", "bushy" }, leaves = Vec(0.12, 0.14, 0.05), bark = Vec(0.20, 0.16, 0.11),
+               haze = Vec(0.46, 0.42, 0.28) })
   scatterAll(MEADOW, { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03" },
              { layer = "grass", density = 2, sway = 0.3, seed = 3, clear = withSpot(nil, spot) })
   scatterAll(MEADOW, { "SM_Env_Wildflowers_01", "SM_Env_Wildflowers_02", "SM_Env_Wildflowers_03", "SM_Env_Sunflower_01" },
@@ -380,7 +394,7 @@ local function alpine()
   scatterAll(ALPINE, { "SM_Env_Pine_01", "SM_Env_Pine_02", "SM_Env_Pine_03", "SM_Env_Pine_04", "SM_Env_Pine_05" },
              { layer = "meadow", density = 2.5, maxSlope = 30, maxHeight = treeLine, scale = { 0.7, 1.4 }, sway = 0.2, solid = 0.35, seed = 1,
                clear = withSpot(corridor(shots, 26, 7), spot), near = nearFlight(shots, FARNEAR), far = { "spruce", "pine" },
-               leaves = Vec(0.06, 0.10, 0.06), bark = Vec(0.18, 0.13, 0.09) })
+               leaves = Vec(0.06, 0.10, 0.06), bark = Vec(0.18, 0.13, 0.09), haze = Vec(0.48, 0.50, 0.52) })
   scatterAll(ALPINE, { "SM_Env_Pine_NoLeaves_01", "SM_Env_Pine_Stump_01" }, { layer = "scree", density = 0.3, maxHeight = treeLine + 6, seed = 2 })
   scatterAll(ALPINE, { "SM_Env_Rock_01", "SM_Env_Rock_03", "SM_Env_Rock_05", "SM_Env_Rock_07", "SM_Env_Rock_Rough_01" },
              { layer = "rock", density = 3, align = true, scale = { 0.8, 2.0 }, seed = 3 })
