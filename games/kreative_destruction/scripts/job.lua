@@ -221,11 +221,38 @@ local function meteorComing()
 end
 local START_SETTLE = tonumber(khy.option("start_settle") or "") or (B.houses and B.houses.startSettle) or 3
 local settling = {} -- by house key: { vol = the held share down last time, since = khy.time() it has stayed there }
+-- G990 r2 (phone 5acc4d5ed, BAKED=off: the house's sign 0% at f500, 47% from f1000 with nothing done): the strike's wreck
+-- is held asleep for its hold, so it reads still and the start was taken, then it woke and its roof came down. Where a
+-- meteor came, a house's start now follows its own further fall (the most down it reads) until the player first comes
+-- within START_NEAR m of it (KHY_OPTION_START_NEAR, balance houses.startNear, default 15): what falls by itself before
+-- anyone is there is the meteor's, not the player's.
+local START_NEAR = tonumber(khy.option("start_near") or "") or (B.houses and B.houses.startNear) or 15
+local reached = {} -- by house key: the player has been within START_NEAR m
 -- phases() of house `id` counted from the job's start (its first measure, or the meteor's settled wreck): down, recycled;
 -- nil while the house waits for the meteor (nothing counts before it has fallen)
-local function fromStart(key, name, id)
+local function fromStart(key, name, id, at)
   if meteorComing() then return nil end
   local s = startDown[key]
+  local follows = s and at and not reached[key] and shared.meteorHouse and khy.option("meteor") ~= "off"
+  if follows then
+    local me = player and player.position and player.position()
+    if me and (Vec(me.x, 0, me.z) - Vec(at.x, 0, at.z)):length() <= START_NEAR then
+      reached[key] = true
+    else
+      local _, _, vol = phases(id)
+      if vol > s.vol + 0.005 then
+        if vol - s.vol >= 0.05 then
+          print(("job.lua: %s fell further by itself before anyone came (%d%% -> %d%% down): the job starts from there (G990)")
+            :format(name, math.floor(s.vol * 100 + 0.5), math.floor(vol * 100 + 0.5)))
+        end
+        s.vol = vol
+        if vol > 0.01 then
+          local _
+          _, s.up, _, s.standing = uprightsDown(id)
+        end
+      end
+    end
+  end
   if not s then
     local _, _, vol = phases(id)
     local wait = settling[key]
@@ -336,7 +363,7 @@ local function measureHouses()
     -- piece of a town house outside the site's box counted as gone. Now phase 1 counts only what no longer stands and
     -- phase 2 only what was processed: a pane lying where it fell is neither.)
     if st and st.sleeping then h.gone, h.recycled = 0, 0 else -- asleep means untouched (town1.lua: a touched house never sleeps): nothing of it is down
-      local gone, rec = fromStart(h.key, h.name, h.id)
+      local gone, rec = fromStart(h.key, h.name, h.id, h.at)
       -- G990: a sign that jumps 10 points or more in one measure says so, with what breakable.standing reads
       if gone and gone - (h.gone or 0) >= 0.1 then
         local st0, tot0 = breakable.standing(h.id)
@@ -392,7 +419,7 @@ hook.Add("Think", "job", function(dt)
   clock = 0
   measureHouses()
   if job.done then return end
-  local down, rec = fromStart("hut", "The shed", hut.id) -- (G795) from where the shed stood when the job started
+  local down, rec = fromStart("hut", "The shed", hut.id, shared.hut and (shared.hut.centre or shared.hut.pos)) -- (G795) from where the shed stood when the job started
   job.down, job.recycled = down or 0, rec or 0
   job.gone = job.down
   if job.down >= doneAt and job.recycled >= recycledAt then finish() end
