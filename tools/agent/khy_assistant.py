@@ -615,15 +615,26 @@ def game_program(project):
 
 
 def engine_code(p, project=None):
-    """True for a C++ or shader file the assistant may change with a yes: the engine's (engine/) and the open game's own
-    program (games/<host>/). Never other games, build files, the assistant's own tools, builds or the play folder."""
+    """True for a file of the engine the assistant may change with a yes: C++ and shaders of the engine (engine/) and of the
+    open game's own program (games/<host>/); and, in the engine's source folder (not an install, whose docs an update
+    replaces), the engine's tests (tests/, C++) and its manual pages (docs/ and engine/ .md). G134 step 2 (the person's
+    battle_test chat, 3 Dec): asked to finish an engine change, it said "I can't change the docs from here" and "I can't add
+    tests from here" and left both undone. Never generated files (engine/api/, docs/api/), other games, build files, the
+    assistant's own tools, builds or the play folder."""
     try:
         rel = p.relative_to(ROOT).as_posix()
     except ValueError:
         return False
     host = game_program(project) if project else None
-    mine = rel.startswith("engine/") and not rel.startswith("engine/api/") or bool(host) and rel.startswith(f"games/{host}/")
-    return mine and p.suffix in CODE_FILES
+    if rel.startswith(("engine/api/", "docs/api/")):
+        return False
+    if bool(host) and rel.startswith(f"games/{host}/") or rel.startswith("engine/"):
+        if p.suffix in CODE_FILES:
+            return True
+    source = (ROOT / "engine" / "src").is_dir()
+    if source and rel.startswith("tests/") and p.suffix in CODE_FILES:
+        return True
+    return source and rel.startswith(("docs/", "engine/")) and p.suffix == ".md"
 
 
 class Guard:
@@ -677,8 +688,8 @@ class Guard:
         if p and not (p == self.project or self.project in p.parents):
             if engine_code(p, self.project):
                 return p
-            raise Fail(f"{name}: only files in the open project's folder, or C++ and shaders of the engine and this game's program, "
-                       f"can be changed (asked: {rel})")
+            raise Fail(f"{name}: only files in the open project's folder, or C++ and shaders of the engine and this game's program "
+                       f"(and in the engine's source folder its tests and manual pages), can be changed (asked: {rel})")
         if not p:
             raise Fail(f"{name}: only files in the open project's folder can be changed (asked: nothing)")
         inner = p.relative_to(self.project).parts
@@ -989,8 +1000,19 @@ def run_build(command, args, timeout=None):
         raise Fail(f"build: stopped after {timeout // 60} minutes")
     out = r.stdout + r.stderr
     probs = khy_agent.compiler_problems(out)
+    # G134 step 2 (battle_test chat, 3 Dec): "built, no errors" twice, then "I can't find a new battle_test program from that build"
+    # and a read of agent/_/build.log, which only the plain build wrote. The whole output goes there too, and the end of it comes
+    # back even when it built: a build command says where it put the programs.
+    log = None
+    try:
+        log = khy_agent.work_dir() / "build.log"
+        log.write_text(out, encoding="utf-8", errors="replace")
+    except OSError:
+        log = None
+    lines = out.splitlines()
     return {"ok": r.returncode == 0, "errors": [x for x in probs if x["level"] == "error"],
-            "warnings": [x for x in probs if x["level"] == "warning"], "tail": "" if r.returncode == 0 else "\n".join(out.splitlines()[-40:])}
+            "warnings": [x for x in probs if x["level"] == "warning"], "tail": "\n".join(lines[-40:] if r.returncode else lines[-12:]),
+            **({"log": os.path.relpath(log, ROOT)} if log else {})}
 
 
 def run_engine_tool(name, args, project, live_port, guard=None, build_command=None):

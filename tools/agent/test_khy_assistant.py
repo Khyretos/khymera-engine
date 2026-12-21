@@ -221,6 +221,17 @@ class Assistant(unittest.TestCase):
         self.assertTrue(khy_assistant.engine_code(khy_assistant.ROOT / "games/chaos_buddies/src/Rules.cpp", project))  # the host's program
         self.assertFalse(khy_assistant.engine_code(khy_assistant.ROOT / "games/template/src/Rules.cpp", project))  # another game's
         self.assertFalse(khy_assistant.engine_code(khy_assistant.ROOT / "engine/CMakeLists.txt", project))
+        # G134 step 2: in the engine's source folder, its tests and manual pages too (never the generated API pages).
+        R = khy_assistant.ROOT
+        self.assertTrue((R / "engine" / "src").is_dir())
+        self.assertTrue(khy_assistant.engine_code(R / "tests/test_locomotion.cpp", project))
+        self.assertTrue(khy_assistant.engine_code(R / "docs/SCRIPTING.md", project))
+        self.assertTrue(khy_assistant.engine_code(R / "engine/src/animation/procedural/README.md", project))
+        self.assertFalse(khy_assistant.engine_code(R / "docs/api/lua/player.yaml", project))
+        self.assertFalse(khy_assistant.engine_code(R / "docs/api/index.md", project))
+        self.assertFalse(khy_assistant.engine_code(R / "engine/api/khy_lua_api.json", project))
+        self.assertFalse(khy_assistant.engine_code(R / "tests/CMakeLists.txt", project))
+        self.assertFalse(khy_assistant.engine_code(R / "tools/agent/README.md", project))
         with self.assertRaises(khy_assistant.Fail):  # never its own guard
             khy_assistant.run_engine_tool("edit", {"path": "tools/agent/khy_assistant.py", "old": "x", "new": "y"}, str(self.project), 0, guard)
 
@@ -1009,6 +1020,20 @@ class CutReadsAndPromises(unittest.TestCase):
             self.assertIn("Wrote", events[-2]["text"])
             read_seen = [m for msgs in PromiseModel.seen for m in msgs if m.get("role") == "tool" and m.get("name") == "read"]
             self.assertIn("next_start", read_seen[0]["content"])  # the cut read said where the rest is
+
+
+class BuildCommand(unittest.TestCase):
+    """G134 step 2: a build command's whole output goes to agent/_/build.log, and its end comes back even when it built."""
+
+    def test_the_log_is_written_and_the_end_comes_back(self):
+        r = khy_assistant.run_build("echo compiling; echo programs are in /somewhere/bin", {})
+        self.assertTrue(r["ok"])
+        self.assertIn("programs are in /somewhere/bin", r["tail"])
+        log = khy_assistant.ROOT / r["log"]
+        self.assertIn("compiling", log.read_text(encoding="utf-8"))
+        bad = khy_assistant.run_build("echo nope; exit 3", {})
+        self.assertFalse(bad["ok"])
+        self.assertIn("nope", bad["tail"])
 
 
 class Limits(unittest.TestCase):

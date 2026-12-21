@@ -127,6 +127,19 @@ class Files(unittest.TestCase):
     def tearDown(self):
         self.dir.cleanup()
 
+    def test_wrong_calls_say_what_is_right(self):
+        # G134 step 2 (the person's battle_test chat): each of these stopped the assistant with a bare "no such" answer.
+        with self.assertRaises(khy_agent.Fail) as e:
+            khy_agent.call("get", file="games/x/game.json", key="title", view="x")
+        self.assertIn("unknown argument(s) view; it takes file, key", str(e.exception))
+        with self.assertRaises(khy_agent.Fail) as e:
+            khy_agent.call("files", name="build/bin_no_such_folder")
+        self.assertIn("no such folder in the engine folder (the built programs are in", str(e.exception))
+        self.assertNotIn("no project", str(e.exception))
+        with self.assertRaises(khy_agent.Fail) as e:
+            khy_agent.call("find", text="x", path="cmake_no_such_path")
+        self.assertIn("leave it out to search the whole engine folder", str(e.exception))
+
     def test_an_open_project_outside_the_engine_folder_is_allowed(self):
         with tempfile.TemporaryDirectory() as tmp:
             game = pathlib.Path(tmp) / "Game"

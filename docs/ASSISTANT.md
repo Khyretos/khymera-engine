@@ -146,7 +146,7 @@ so a model can't talk its way past them.
 | It can | It can't |
 |---|---|
 | read the manual, the lessons, the engine's code and every project | read files outside the engine folder |
-| change files inside the **open project's folder** | change the engine, another project, its own config (`assistant.yaml`) or its `.khy/` folder |
+| change files inside the **open project's folder**; with your yes for each file, the engine's and the game's program's C++ and shaders, and in the engine's source folder its tests (`tests/`) and manual pages (`docs/`, `.md` in `engine/`) | change generated files (`engine/api/`, `docs/api/`), another project, build files, its own config (`assistant.yaml`) or its `.khy/` folder |
 | run and picture the game, run Lua in the running game (the game's sandboxed Lua: no files, no programs) | run a shell or any program other than the engine's own tools and the MCP servers you list |
 | open panels and pick things in the open editor | close the editor or switch to another project |
 | replace a whole file, delete a key or make a new game **once you say yes** | do those without asking (unless `confirm: never`) |

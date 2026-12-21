@@ -735,6 +735,10 @@ def op_files(a):
     if not a.name:
         raise Fail("give a project (./khy projects) or a folder of the repository, e.g. docs or engine/include/khy")
     folder = inside_repo(a.name)
+    if "/" in a.name.strip("/") and not folder.is_dir():
+        # G134 step 2 (battle_test chat: "no project 'build/bin'"): a path is a folder, not a project name; the built programs are
+        # wherever this engine's build put them.
+        raise Fail(f"{a.name}: no such folder in the engine folder (the built programs are in {rel(bin_dir())})")
     d = folder if folder.is_dir() and a.name not in {p["name"] for p in all_projects()} else ROOT / find_project(a.name)["dir"]
     if not d.is_dir():
         raise Fail(f"{rel(d)} is not a folder")
@@ -755,7 +759,8 @@ def op_find(a):
         raise Fail("give the text to look for, e.g. find KHY_ENABLE_JOLT engine/CMakeLists.txt")
     root = inside_repo(a.path) if a.path else ROOT
     if not root.exists():
-        raise Fail(f"{a.path}: no such file or folder")
+        # (G134 step 2: "find: cmake", "find: khy": the path only narrows where it looks)
+        raise Fail(f"{a.path}: no such file or folder (the path only narrows the search: leave it out to search the whole engine folder)")
     try:
         rx = re.compile(a.text if a.regex else re.escape(a.text), 0 if a.case else re.IGNORECASE)
     except re.error as e:
@@ -1690,7 +1695,9 @@ def call(op, /, **kwargs):
             value = shlex.split(value)  # "KHY_A=1 KHY_B=2" from a model or a person, not one letter at a time
         setattr(ns, dest, value)
     if kwargs:
-        raise Fail(f"{op}: unknown argument(s) {', '.join(kwargs)}")
+        # G134 step 2 (battle_test chat: "live: unknown argument(s) view"): what it does take, so the next call is right.
+        takes = ", ".join(names[0].lstrip("-").replace("-", "_") for names, _ in args)
+        raise Fail(f"{op}: unknown argument(s) {', '.join(kwargs)}; it takes {takes}")
     return fn(ns)
 
 
