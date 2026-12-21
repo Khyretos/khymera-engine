@@ -29,6 +29,7 @@
 #include "khy/EditorView.h"
 #include "khy/LightPortals.h"
 #include "khy/LightProbes.h"
+#include "khy/LightmapPlaces.h"
 #include "khy/Mood.h"
 #include "khy/ScreenGi.h"
 #include "khy/ScriptClock.h"
@@ -635,10 +636,16 @@ void EditorModule::giPanel() {
         // Only copies with an id that is the same every run (a script's or the editor's): the level keeps them by it, so the
         // game draws the same copies with the picture again (task 87; a copy C++ made has no such id).
         const std::vector<ModelModule::InstanceId> suits = models ? models->stillInstances() : std::vector<ModelModule::InstanceId>{};
-        const std::vector<ModelModule::InstanceId> still = lmScripts ? lmScripts->stableCopies(suits) : std::vector<ModelModule::InstanceId>{};
+        std::vector<ModelModule::InstanceId> still = lmScripts ? lmScripts->stableCopies(suits) : std::vector<ModelModule::InstanceId>{};
+        const size_t named = still.size();
+        // Nor what its script moves, shows and hides, or hangs on something (a carried prop, a door): baked light is wrong
+        // once it moves, and a copy that is somewhere else in the game takes the whole atlas with it (row 87 round 2).
+        if (lmScripts)
+            std::erase_if(still, [&](ModelModule::InstanceId id) { return lmScripts->modelDriven(id) || !lmScripts->placedParent(lmScripts->placedKey(id)).empty(); });
         gui::textDisabled("%d model copies a lightmap suits (no skin, no leaves or glass)", int(still.size()));
         if (suits.size() > still.size())
-            ui::tip(("Left out: " + std::to_string(suits.size() - still.size()) + " copies the game's C++ made, which the level can't name.").c_str());
+            ui::tip(("Left out: " + std::to_string(suits.size() - named) + " copies the game's C++ made, which the level can't name, and " +
+                     std::to_string(named - still.size()) + " that their script moves or hangs on something.").c_str());
         const std::filesystem::path lmFile = std::filesystem::path(lmScripts ? lmScripts->projectFolder() : std::string()) / "lightmaps" /
                                              (std::string(lightmapName) + ".png"); // in the game's folder (R7)
         gui::beginDisabled(still.empty() || lightmapName[0] == 0);
@@ -668,10 +675,19 @@ void EditorModule::giPanel() {
                     record.texelsPerMeter = request.layout.texelsPerMeter;
                     record.maxSize = request.layout.maxSize;
                     record.padding = request.layout.padding;
-                    for (const ModelModule::InstanceId id : still) record.copies.push_back(lmScripts->entityId(id));
+                    std::vector<LightmapCopyPlace> places; // what each was and where it stood: a missing one is laid out from it
+                    const std::filesystem::path game = std::filesystem::path(lmScripts->projectFolder()).lexically_normal();
+                    for (const ModelModule::InstanceId id : still) {
+                        record.copies.push_back(lmScripts->entityId(id));
+                        // A model in the game's folder by its path from there (the game may be copied elsewhere); a pack's as it is.
+                        std::string model = models->modelPath(models->instanceModel(id));
+                        const std::filesystem::path rel = std::filesystem::path(model).lexically_normal().lexically_relative(game);
+                        if (!game.empty() && !rel.empty() && *rel.begin() != "..") model = rel.generic_string();
+                        places.push_back({ lmScripts->placedKey(id), model, models->transform(id) });
+                    }
                     const std::filesystem::path recordFile = lightmapRecordFile(file);
                     khy::isolation::ofstream out(recordFile, std::ios::binary | std::ios::trunc);
-                    out << lightmapRecordJson(record);
+                    out << lightmapRecordJson(record, places);
                     out.close();
                     if (out) {
                         kept = ", kept for " + (record.scene.empty() ? std::string("the game's own world") : "the scene " + record.scene) + " (lightmaps/" +

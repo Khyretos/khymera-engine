@@ -1,6 +1,7 @@
 // The lightmap baker for still levels (khy/Lightmap.h, task 87 step 1).
 #include "TestEnv.h"
 #include "khy/Lightmap.h"
+#include "khy/LightmapPlaces.h"
 #include "khy/SpotLight.h"
 #include "khy/Mesh.h"
 #include "khy/ModelAsset.h"
@@ -508,4 +509,64 @@ TEST(Lightmap, ABakeIsKeptWithItsSceneAndReadBack) {
     EXPECT_FALSE(khy::parseLightmapRecord("{\"picture\": \"x.png\", \"copies\": []}", out, &why)) << "nothing to draw";
     EXPECT_FALSE(khy::parseLightmapRecord("not json", out, &why));
     std::filesystem::remove_all(dir);
+}
+
+// Row 87 round 2: the record also keeps what each copy was and where it stood, so a copy that is missing in the game
+// can be laid out from it, and the copies that are there land in the atlas exactly where the bake put them.
+TEST(Lightmap, AMissingCopyIsLaidOutFromItsPlaceAndTheOthersKeepTheirSpots) {
+    khy::LightmapRecord r;
+    r.picture = "level.png";
+    r.copies = { "3f2b8c1e-0000-4000-8000-000000000001", "3f2b8c1e-0000-4000-8000-000000000002", "3f2b8c1e-0000-4000-8000-000000000003" };
+    auto modelOf = [](const khy::LightmapMesh& from) {
+        khy::ModelData m;
+        khy::ModelMesh part;
+        for (size_t v = 0; v < from.positions.size(); ++v) {
+            khy::ModelVertex vertex;
+            vertex.position = from.positions[v];
+            vertex.normal = from.normals[v];
+            part.vertices.push_back(vertex);
+        }
+        part.indices = from.indices;
+        m.meshes.push_back(std::move(part));
+        return m;
+    };
+    const khy::ModelData floor = modelOf(ground(4)), crate = modelOf(box({ -0.5f, 0.0f, -0.5f }, { 0.5f, 1.0f, 0.5f }));
+    const std::vector<const khy::ModelData*> what = { &floor, &crate, &crate };
+    const std::vector<glm::mat4> where = { glm::mat4(1.0f), glm::translate(glm::mat4(1.0f), { 2.0f, 0.0f, 1.0f }),
+                                           glm::rotate(glm::translate(glm::mat4(1.0f), { -2.0f, 0.0f, -1.0f }), 0.7f, glm::vec3(0, 1, 0)) };
+    std::vector<khy::LightmapCopyPlace> places;
+    for (size_t k = 0; k < 3; ++k) places.push_back({ "level.lua#" + std::to_string(k + 1), k ? "models/crate.obj" : "models/floor.obj", where[k] });
+    const std::string text = khy::lightmapRecordJson(r, places);
+    khy::LightmapRecord back;
+    ASSERT_TRUE(khy::parseLightmapRecord(text, back)) << "a record with places is still a record";
+    EXPECT_EQ(back.copies, r.copies);
+    const std::vector<khy::LightmapCopyPlace> read = khy::lightmapRecordPlaces(text);
+    ASSERT_EQ(read.size(), 3u);
+    EXPECT_EQ(read[2].key, "level.lua#3");
+    EXPECT_EQ(read[1].model, "models/crate.obj");
+    for (int c = 0; c < 4; ++c)
+        for (int e = 0; e < 4; ++e) EXPECT_FLOAT_EQ(read[2].place[c][e], where[2][c][e]);
+    EXPECT_TRUE(khy::lightmapRecordPlaces(khy::lightmapRecordJson(r)).empty()) << "a record from before has none";
+    khy::LightmapRecord two = r;
+    two.copies.pop_back();
+    EXPECT_TRUE(khy::lightmapRecordPlaces(khy::lightmapRecordJson(two, places)).empty()) << "not one per copy: none";
+
+    // The bake's atlas, and the game's with copy 2 missing (laid out from its place): copies 1 and 3 land the same.
+    std::vector<khy::LightmapMesh> baked, game;
+    for (size_t k = 0; k < 3; ++k) {
+        baked.push_back(khy::lightmapMesh(*what[k], where[k]));
+        game.push_back(khy::lightmapMesh(*what[k], k == 1 ? read[k].place : where[k]));
+    }
+    const khy::LightmapLayout a = khy::layoutLightmap(baked, { .texelsPerMeter = 6.0f }), b = khy::layoutLightmap(game, { .texelsPerMeter = 6.0f });
+    ASSERT_TRUE(a.error.empty() && b.error.empty());
+    ASSERT_EQ(a.width, b.width);
+    for (size_t k : { size_t(0), size_t(2) }) {
+        ASSERT_EQ(a.meshes[k].uv.size(), b.meshes[k].uv.size());
+        for (size_t v = 0; v < a.meshes[k].uv.size(); ++v) EXPECT_EQ(a.meshes[k].uv[v], b.meshes[k].uv[v]) << "copy " << k << " vertex " << v;
+    }
+    // Left out instead (the old way could only drop the copy): the others move in the atlas, so the picture can't be reused.
+    const khy::LightmapLayout c = khy::layoutLightmap({ baked[0], baked[2] }, { .texelsPerMeter = 6.0f });
+    bool moved = c.width != a.width || c.meshes[1].uv.size() != a.meshes[2].uv.size();
+    for (size_t v = 0; !moved && v < c.meshes[1].uv.size(); ++v) moved = c.meshes[1].uv[v] != a.meshes[2].uv[v];
+    EXPECT_TRUE(moved) << "without it the unwrap differs: why the missing copy is laid out from its place";
 }

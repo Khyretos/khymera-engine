@@ -1,4 +1,5 @@
 #include "khy/Lightmap.h"
+#include "khy/LightmapPlaces.h"
 
 // Credit: see khy/Lightmap.h (xatlas for the unwrap; cosine-weighted hemisphere samples).
 
@@ -485,6 +486,43 @@ std::string lightmapRecordJson(const LightmapRecord& record) {
     j["padding"] = record.padding;
     j["copies"] = record.copies;
     return j.dump(2) + "\n";
+}
+
+std::string lightmapRecordJson(const LightmapRecord& record, const std::vector<LightmapCopyPlace>& places) {
+    nlohmann::json j = nlohmann::json::parse(lightmapRecordJson(record));
+    nlohmann::json list = nlohmann::json::array();
+    for (const LightmapCopyPlace& p : places) {
+        nlohmann::json m = nlohmann::json::array();
+        for (int c = 0; c < 4; ++c)
+            for (int r = 0; r < 4; ++r) m.push_back(p.place[c][r]);
+        list.push_back({ { "key", p.key }, { "model", p.model }, { "place", m } });
+    }
+    j["places"] = list;
+    return j.dump(2) + "\n";
+}
+
+std::vector<LightmapCopyPlace> lightmapRecordPlaces(const std::string& text) {
+    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    if (!j.is_object()) return {};
+    const auto copies = j.find("copies"), places = j.find("places");
+    if (copies == j.end() || places == j.end() || !copies->is_array() || !places->is_array() || copies->size() != places->size()) return {};
+    std::vector<LightmapCopyPlace> out;
+    for (const auto& p : *places) {
+        if (!p.is_object()) return {};
+        LightmapCopyPlace c;
+        const auto key = p.find("key"), model = p.find("model"), place = p.find("place");
+        if (key == p.end() || !key->is_string() || model == p.end() || !model->is_string() || place == p.end() || !place->is_array() ||
+            place->size() != 16)
+            return {};
+        c.key = key->get<std::string>();
+        c.model = model->get<std::string>();
+        for (int k = 0; k < 16; ++k) {
+            if (!(*place)[size_t(k)].is_number()) return {};
+            c.place[k / 4][k % 4] = (*place)[size_t(k)].get<float>();
+        }
+        out.push_back(std::move(c));
+    }
+    return out;
 }
 
 bool parseLightmapRecord(const std::string& text, LightmapRecord& out, std::string* error) {

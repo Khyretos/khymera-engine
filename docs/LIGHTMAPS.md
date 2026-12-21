@@ -123,20 +123,28 @@ stood, so bake a level's still things, not its props.
 
 ```json
 { "picture": "level.png", "scene": "town1", "texelsPerMeter": 4, "maxSize": 4096, "padding": 2,
-  "copies": ["3f2b8c1e-...", "..."] }
+  "copies": ["3f2b8c1e-...", "..."],
+  "places": [{ "key": "main.lua#3", "model": "models/crate.glb", "place": [1, 0, 0, 0, "...16 numbers"] }] }
 ```
 
 - `scene` is the scene that was open (`""`: the game's own world, no scene file);
 - `copies` are the baked copies' entity ids ([UUIDs](UUIDS.md)), in the bake's order. Only copies with an id that is
   the same on every run are baked: a script's copy (by its script and spawn number) or the editor's (saved with it);
-  a copy the game's C++ makes is left out.
+  a copy the game's C++ makes is left out. So is a copy its script moves, shows, hides, animates or nests after spawning it (`models.move`, `play`, `setParent` ...):
+  where it stands in the editor is not where it stands in the game. The tip under Bake counts what was left out;
+- `places` (one per copy, same order) keeps each copy's key, model file (from the game's folder when it is inside it)
+  and where it stood (`khy/LightmapPlaces.h`). A record without them (baked before) still loads when every copy
+  stands.
 
 When that scene opens (in the editor or the game, by `startScene`, File > Open Scene or `scene.switch`), the script
 module reads the folder's records for it and, once every named copy stands (scripts may spawn them over the first
 seconds; it waits up to 30 s), draws them with the picture (`ModelModule::bakeLightmaps` with `reuse`: the same
-copies, order and options give the same unwrap). No script is needed. A copy that is gone by then (deleted, or a
-script that now spawns differently) leaves the whole record unused, with a warning to bake again; a damaged record is
-an error in Problems. Leaving the scene puts its copies back on live light.
+copies, order and options give the same unwrap). No script is needed. At the first look the log says how many copies
+are not there yet. A copy that is still gone after that (deleted, or a script that now spawns differently) is laid
+out again from its model and its kept place, so every copy that is there keeps its own spot in the picture and is
+drawn with it; the log names the missing ones by key and model. The ground where a missing copy stood stays dark
+(its shadow is in the picture) until the level is baked again. A record from before `places` draws none of its
+copies then, with a warning to bake again; a damaged record is an error in Problems. Leaving the scene puts its copies back on live light.
 
 **Clear lightmap** takes the copies drawn with that name back to live light and sets its record aside as
 `<name>.lightmap.json.cleared` (rename it back to use it again). The picture and the record are files of the game's

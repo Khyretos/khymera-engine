@@ -3043,7 +3043,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptIds.cpp:363"
+      "engine/src/modules/ScriptIds.cpp:453"
      ],
      "stability": "stable",
      "example": "local a = asset.byId(saved.hatId)\nif a then models.spawn(a:as(\"model\"), {pos = Vec(0, 0, 0)}) end\n"
@@ -3071,7 +3071,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptIds.cpp:373"
+      "engine/src/modules/ScriptIds.cpp:463"
      ],
      "stability": "stable"
     },
@@ -3099,7 +3099,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptIds.cpp:380"
+      "engine/src/modules/ScriptIds.cpp:470"
      ],
      "stability": "stable"
     }
@@ -41689,7 +41689,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptIds.cpp:344"
+      "engine/src/modules/ScriptIds.cpp:434"
      ],
      "stability": "stable",
      "example": "local id = scene.idOf(crate)           -- keep this in a save file\nlocal e = scene.byId(id)               -- later, even after a restart\nif e then models.move(e:as(\"model\"), Vec(0, 2, 0)) end\n"
@@ -41771,7 +41771,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptIds.cpp:354"
+      "engine/src/modules/ScriptIds.cpp:444"
      ],
      "stability": "stable"
     },

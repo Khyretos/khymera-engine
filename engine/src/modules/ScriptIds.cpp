@@ -12,6 +12,8 @@
 #include "khy/RuntimeFolder.h"
 
 #include "khy/Application.h"
+#include "khy/Isolation.h"
+#include "khy/LightmapPlaces.h"
 #include "khy/Log.h"
 #include "khy/ProjectRegistry.h"
 #include "khy/ScriptVM.h"
@@ -22,6 +24,7 @@
 #include <lua.h>
 
 #include <filesystem>
+#include <iterator>
 #include <string>
 #include <system_error>
 #include <unordered_map>
@@ -116,6 +119,90 @@ void ScriptModule::loadSceneLightmaps() {
     for (const std::string& p : problems) log::get("Scripts")->error("lightmaps/{} (not used)", p);
 }
 
+namespace {
+// The record's places, read from its file again (lightmapRecordsIn keeps only what every record has).
+std::vector<LightmapCopyPlace> placesOf(const std::filesystem::path& folder, const std::string& picture) {
+    isolation::ifstream in(lightmapRecordFile(folder / picture), std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    return lightmapRecordPlaces(text);
+}
+
+// Row 87 round 2: some of a kept lightmap's copies are not in the scene (the editor had them, the game spawns them
+// otherwise or not at all). The atlas is laid out from every copy's mesh in bake order, so the missing ones are laid out
+// from where the record says they stood (their model loaded again), and the copies that are there are drawn with it.
+// Before, one missing copy kept all of them on live light, and the log said only the missing ones did.
+void drawLightmapWithout(ModelModule* models, const std::filesystem::path& folder, const LightmapRecord& record,
+                         const std::unordered_map<std::string, ModelModule::InstanceId>& byId, size_t missing,
+                         std::vector<ModelModule::InstanceId>& lightmapped) {
+    if (!models) return;
+    const std::vector<LightmapCopyPlace> places = placesOf(folder, record.picture);
+    std::string named; // the first few missing ones, by key and model
+    size_t listed = 0;
+    for (size_t k = 0; k < record.copies.size() && listed < 6; ++k)
+        if (!byId.count(record.copies[k]) && k < places.size()) {
+            named += (named.empty() ? "" : ", ") + places[k].key + " (" + std::filesystem::path(places[k].model).filename().string() + ")";
+            ++listed;
+        }
+    if (missing > listed && listed) named += ", ...";
+    if (places.empty()) {
+        log::get("Scripts")->warn("lightmaps/{}: {} of its {} copies are not in the scene, and the record is from before it kept where each "
+                                  "stood: none of the {} are drawn with it (live light). Bake it again in the editor's light panel",
+                                  record.picture, missing, record.copies.size(), record.copies.size());
+        return;
+    }
+    std::vector<LightmapMesh> meshes;
+    std::vector<const ModelData*> datas;
+    std::vector<ModelModule::InstanceId> ids;
+    meshes.reserve(record.copies.size());
+    for (size_t k = 0; k < record.copies.size(); ++k) {
+        const auto at = byId.find(record.copies[k]);
+        const ModelData* data = nullptr;
+        glm::mat4 place = places[k].place;
+        ModelModule::InstanceId id = 0;
+        if (at != byId.end()) {
+            id = at->second;
+            data = models->model(models->instanceModel(id));
+            place = models->transform(id);
+        } else {
+            // Kept inside the game's folder as a path from it (the editor writes it so): the game may stand elsewhere now.
+            const std::filesystem::path file = places[k].model;
+            if (const ModelModule::ModelId m = models->load((file.is_relative() ? folder.parent_path() / file : file).string())) data = models->model(m);
+        }
+        if (!data) {
+            log::get("Scripts")->warn("lightmaps/{}: copy {} ({}) can't be laid out (its model does not load): none of its {} copies are "
+                                      "drawn with it. Bake it again in the editor's light panel",
+                                      record.picture, places[k].key, places[k].model, record.copies.size());
+            return;
+        }
+        meshes.push_back(lightmapMesh(*data, place));
+        datas.push_back(data);
+        ids.push_back(id);
+    }
+    LightmapLayoutOptions options;
+    options.texelsPerMeter = record.texelsPerMeter;
+    options.maxSize = record.maxSize;
+    options.padding = record.padding;
+    const LightmapLayout layout = layoutLightmap(meshes, options); // the same meshes and options: the bake's unwrap
+    if (!layout.error.empty()) {
+        log::get("Scripts")->warn("lightmaps/{} not drawn: {}", record.picture, layout.error);
+        return;
+    }
+    const std::string mask = (folder / record.picture).string();
+    size_t drawn = 0;
+    for (size_t k = 0; k < ids.size(); ++k) {
+        if (!ids[k]) continue;
+        const std::vector<LightmappedPart> parts = lightmappedParts(*datas[k], meshes[k], layout.meshes[k]);
+        if (!parts.empty() && models->setLightmap(ids[k], parts, mask)) {
+            lightmapped.push_back(ids[k]);
+            ++drawn;
+        }
+    }
+    log::get("Scripts")->warn("lightmaps/{}: drawn on {} of its {} copies; {} are not in the scene (deleted, or a script spawns them "
+                              "otherwise now): {}. The ground where they stood stays dark until you bake it again in the editor's light panel",
+                              record.picture, drawn, record.copies.size(), missing, named);
+}
+} // namespace
+
 void ScriptModule::tickLightmaps(float dt) {
     if (!m_addedPlaced) return; // the editor's own copies are not placed yet
     if (!m_lightmapsRead || m_lightmapScene != m_placed.scene) loadSceneLightmaps();
@@ -141,13 +228,16 @@ void ScriptModule::tickLightmaps(float dt) {
             else ids.push_back(at->second);
         }
         if (missing > 0 && m_lightmapWait < kWaitForCopies) {
+            // Said once, at the first look: a log with no lightmap line for 30 s read as "not loaded" (row 87 round 2).
+            static std::unordered_set<std::string> told; // one per picture and scene, for this run
+            if (told.insert(it->scene + "|" + it->picture).second)
+                log::get("Scripts")->info("lightmaps/{}: {} of its {} copies are not in the scene yet: drawn when they are, or in {:.0f} s "
+                                          "without them", it->picture, missing, it->copies.size(), kWaitForCopies);
             ++it;
             continue;
         }
         if (missing > 0) {
-            log::get("Scripts")->warn("lightmaps/{}: {} of its {} copies are not in the scene (deleted, or a script spawns them otherwise now): "
-                                      "they keep live light; bake it again in the editor's light panel",
-                                      it->picture, missing, it->copies.size());
+            drawLightmapWithout(models, folder, *it, byId, missing, m_lightmapped);
         } else {
             ModelModule::LightmapBakeRequest request;
             request.maskFile = (folder / it->picture).string();
