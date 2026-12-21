@@ -187,8 +187,21 @@ MUST_BIND = {
 }
 
 
+# The backend's descriptor pool holds this many descriptors of one Vulkan kind per pass
+# (KHY_FFX_POOL_PER_PASS in sdk/backend/vk/ffx_vk.h; G459: AMD's 512 cost a phone 2.1 GB).
+POOL_PER_PASS = 16
+POOL_KINDS = {"sampled images": ("SRVTexture",), "storage images": ("UAVTexture",),
+              "storage buffers": ("SRVBuffer", "UAVBuffer"), "constant buffers": ("ConstantBuffer",), "samplers": ("Sampler",)}
+
+
 def check_must_bind(name, spirv):
-    bound = {r[0] for kind in reflect(spirv).values() for r in kind}
+    found = reflect(spirv)
+    for label, kinds in POOL_KINDS.items():
+        n = sum(r[2] for k in kinds for r in found[k])
+        if n > POOL_PER_PASS:
+            sys.exit(f"gen_permutations: {name}.glsl binds {n} {label}, the descriptor pool holds {POOL_PER_PASS} a pass "
+                     f"(raise KHY_FFX_POOL_PER_PASS in sdk/backend/vk/ffx_vk.h and POOL_PER_PASS here together)")
+    bound = {r[0] for kind in found.values() for r in kind}
     if "" in bound:  # the backend binds by name: a compiler that strips names gives a pass that binds nothing
         sys.exit(f"gen_permutations: {name}.glsl: the compiler left resources without a name (optimizing or stripping flags?)")
     missing = [r for r in MUST_BIND.get(name, []) if r not in bound]

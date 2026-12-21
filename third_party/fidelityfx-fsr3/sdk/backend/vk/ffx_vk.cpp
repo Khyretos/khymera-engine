@@ -1742,13 +1742,18 @@ FfxErrorCode CreateBackendContextVK(FfxInterface* backendInterface, FfxEffect ef
 
         // create a global descriptor pool to hold all descriptors we'll need
         VkDescriptorPoolCreateInfo descriptorPoolCreateInfo = {};
+        // khy: sized for what the passes bind (KHY_FFX_POOL_PASSES, KHY_FFX_POOL_PER_PASS in ffx_vk.h), not
+        // FFX_MAX_PASS_COUNT x FFX_MAX_RESOURCE_COUNT: AMD's 24.6 million descriptors cost 2.1 GB on a phone (G459).
+        // Each pipeline takes FFX_MAX_QUEUED_FRAMES x MAX_PIPELINE_USAGE_PER_FRAME sets (CreatePipelineVK).
+        const uint32_t khyPoolSets = backendContext->maxEffectContexts * KHY_FFX_POOL_PASSES * FFX_MAX_QUEUED_FRAMES * MAX_PIPELINE_USAGE_PER_FRAME;
+        const uint32_t khyPoolEach = khyPoolSets * KHY_FFX_POOL_PER_PASS;
         VkDescriptorPoolSize poolSizes[] = {
-            { VK_DESCRIPTOR_TYPE_SAMPLER, backendContext->maxEffectContexts * FFX_MAX_RESOURCE_COUNT * FFX_MAX_PASS_COUNT * FFX_MAX_QUEUED_FRAMES * MAX_PIPELINE_USAGE_PER_FRAME },
-            { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, backendContext->maxEffectContexts * FFX_MAX_RESOURCE_COUNT * FFX_MAX_PASS_COUNT * FFX_MAX_QUEUED_FRAMES * MAX_PIPELINE_USAGE_PER_FRAME },
-            { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, backendContext->maxEffectContexts * FFX_MAX_RESOURCE_COUNT * FFX_MAX_PASS_COUNT * FFX_MAX_QUEUED_FRAMES * MAX_PIPELINE_USAGE_PER_FRAME },
-            { VK_DESCRIPTOR_TYPE_SAMPLER, backendContext->maxEffectContexts * FFX_MAX_RESOURCE_COUNT * FFX_MAX_PASS_COUNT * FFX_MAX_QUEUED_FRAMES * MAX_PIPELINE_USAGE_PER_FRAME },
-            { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, backendContext->maxEffectContexts * FFX_MAX_RESOURCE_COUNT * FFX_MAX_PASS_COUNT * FFX_MAX_QUEUED_FRAMES * MAX_PIPELINE_USAGE_PER_FRAME },
-            { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, backendContext->maxEffectContexts * FFX_MAX_RESOURCE_COUNT * FFX_MAX_PASS_COUNT * FFX_MAX_QUEUED_FRAMES * MAX_PIPELINE_USAGE_PER_FRAME },
+            { VK_DESCRIPTOR_TYPE_SAMPLER, khyPoolEach },
+            { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, khyPoolEach },
+            { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, khyPoolEach },
+            { VK_DESCRIPTOR_TYPE_SAMPLER, khyPoolEach },
+            { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, khyPoolEach },
+            { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, khyPoolEach },
         };
 
         descriptorPoolCreateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
@@ -1756,7 +1761,7 @@ FfxErrorCode CreateBackendContextVK(FfxInterface* backendInterface, FfxEffect ef
         descriptorPoolCreateInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
         descriptorPoolCreateInfo.poolSizeCount = static_cast<uint32_t>(_countof(poolSizes));
         descriptorPoolCreateInfo.pPoolSizes = poolSizes;
-        descriptorPoolCreateInfo.maxSets = backendContext->maxEffectContexts * FFX_MAX_PASS_COUNT * MAX_PIPELINE_USAGE_PER_FRAME * FFX_MAX_QUEUED_FRAMES;
+        descriptorPoolCreateInfo.maxSets = khyPoolSets;
 
         if (backendContext->vkFunctionTable.vkCreateDescriptorPool(backendContext->device, &descriptorPoolCreateInfo, nullptr, &backendContext->descriptorPool) != VK_SUCCESS) {
             return FFX_ERROR_BACKEND_API_ERROR;

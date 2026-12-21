@@ -89,6 +89,14 @@ generator stops the build when a pass comes out with a nameless resource.
 - `ffx_vk.cpp`: the scratch arrays are aligned to `max_align_t`, not 4
   bytes (GCC's vector stores crashed on the misaligned structs).
 - `ffx_vk.cpp`: barriers on a depth+stencil image cover both aspects.
+- `ffx_vk.h`, `ffx_vk.cpp`: the descriptor pool is sized for what the
+  passes bind: `KHY_FFX_POOL_PASSES` (16) passes a context, each with
+  `KHY_FFX_POOL_PER_PASS` (16) descriptors of one kind, instead of 200
+  passes of 512. AMD's sizes asked for 24.6 million descriptors for one
+  upscaler context, and a phone driver held 2.1 GB of memory for them
+  (G459; desktop drivers don't show it). `tools/fsr3/gen_permutations.py`
+  stops the build when a pass binds more than 16 of one kind, and
+  `engine/src/backends/render/vulkan/Fsr3*.cpp` check the pass counts.
 - `ffx_vk.cpp`: shader blobs are used as they are (khy's are not
   compressed, so miniz is not needed).
 - `ffx_fsr3upscaler_callbacks_glsl.h`: the luma history is declared
@@ -98,7 +106,7 @@ generator stops the build when a pass comes out with a nameless resource.
   that image; the validation layer reported the unbound read).
 
 Dropped since 1.1.4, because AMD fixed them: the descriptor pool's six
-sizes; the frame generation hook in `ffx_vk.cpp` is now behind
+sizes (the types; the amounts are ours again, above); the frame generation hook in `ffx_vk.cpp` is now behind
 `FFX_FRAMEGENERATION`, which khy leaves undefined.
 
 ## One thing the engine does differently for 2.4.0

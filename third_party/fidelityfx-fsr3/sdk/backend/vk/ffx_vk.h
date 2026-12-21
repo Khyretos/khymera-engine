@@ -31,6 +31,17 @@
 #include "../../api/internal/ffx_interface.h"
 #include "../../api/include/vk/ffx_api_vk.h"
 
+// khy: the size of the backend's one descriptor pool (CreateBackendContextVK in ffx_vk.cpp).
+// AMD sized it for FFX_MAX_PASS_COUNT (200) passes of FFX_MAX_RESOURCE_COUNT (512)
+// descriptors of each kind: 24.6 million descriptors for one upscaler context, which a phone
+// driver held as 2.1 GB of memory (G459). These are the passes one effect context makes
+// pipelines for (FSR 3.1: 13 at most; engine/src/backends/render/vulkan/Fsr3*.cpp check)
+// and the descriptors of one kind one pass binds (FSR 3.1: 13 at most;
+// tools/fsr3/gen_permutations.py checks every pass).
+#define KHY_FFX_POOL_PASSES (16)
+// khy: the descriptors of one kind (sampled images, storage images, ...) one pass binds, at most.
+#define KHY_FFX_POOL_PER_PASS (16)
+
 #if defined(__cplusplus)
 extern "C" {
 #endif // #if defined(__cplusplus)

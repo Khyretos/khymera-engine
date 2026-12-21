@@ -13,6 +13,12 @@
 #include <sdk/framegeneration/fsr3/include/ffx_opticalflow.h>
 #endif
 
+#if KHY_HAS_FSR3
+// The backend's descriptor pool holds pipelines for KHY_FFX_POOL_PASSES passes a context (ffx_vk.h, G459).
+static_assert(FFX_FRAMEINTERPOLATION_PASS_COUNT <= KHY_FFX_POOL_PASSES && FFX_OPTICALFLOW_PASS_COUNT <= KHY_FFX_POOL_PASSES,
+              "frame generation has more passes than ffx_vk.h's descriptor pool is sized for");
+#endif
+
 namespace khy {
 
 #if KHY_HAS_FSR3
