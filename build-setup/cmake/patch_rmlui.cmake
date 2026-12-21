@@ -115,3 +115,24 @@ if(already EQUAL -1)
     file(WRITE "${file}" "${contents}")
     message(STATUS "Patched RmlUi: Context::RenderInViewport")
 endif()
+
+# Fix: with link-time optimisation GCC 13 warned -Walloc-size-larger-than three times: the tiled decorators make an array of
+# `int num_textures` Geometry, and a negative int would ask for more memory than there is. The count is a number of textures,
+# never negative; as an unsigned number it always fits (the low-end-pc and Release builds, 2026-12-21).
+foreach(shape Vertical Horizontal Box)
+    set(file "${RMLUI_SOURCE_DIR}/Source/Core/DecoratorTiled${shape}.cpp")
+    file(READ "${file}" contents)
+    set(before "geometry = new Geometry[num_textures];")
+    set(after  "geometry = new Geometry[static_cast<unsigned int>(num_textures)];")
+    string(FIND "${contents}" "${after}" already)
+    if(already EQUAL -1)
+        string(FIND "${contents}" "${before}" found)
+        if(found EQUAL -1)
+            message(FATAL_ERROR "patch_rmlui.cmake: the Geometry array not found in ${file}; "
+                                "RmlUi changed, re-check whether the -Walloc-size-larger-than fix is still needed")
+        endif()
+        string(REPLACE "${before}" "${after}" contents "${contents}")
+        file(WRITE "${file}" "${contents}")
+        message(STATUS "Patched RmlUi: DecoratorTiled${shape} counts its textures unsigned")
+    endif()
+endforeach()

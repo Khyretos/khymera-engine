@@ -141,7 +141,11 @@ jobs:
   cc0-build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+
+      # A public runner has 16 GB of memory and little free disk: what we don't use goes first.
+      - name: Make room on the runner
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL && df -h /
 
       - name: Install system dependencies
         run: |
@@ -162,7 +166,7 @@ jobs:
         run: python3 -W error tools/ci/check_cc0_build.py
 
       - name: Configure (cc0)
-        run: cmake --preset cc0 -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF
+        run: cmake --preset cc0 -DCMAKE_JOB_POOLS=link=1 -DCMAKE_JOB_POOL_LINK=link -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF
 
       - name: Build (cc0)
         run: cmake --build build-cc0 -j 3 --target khy_tests khy_demo
@@ -180,7 +184,11 @@ jobs:
   shipping-build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+
+      # A public runner has 16 GB of memory and little free disk: what we don't use goes first.
+      - name: Make room on the runner
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL && df -h /
 
       - name: Install system dependencies
         run: |
@@ -195,10 +203,10 @@ jobs:
             libasound2-dev libdecor-0-dev libexpat1-dev libxml2-dev
 
       - name: Configure (shipping)
-        run: cmake -B build-ship -G Ninja -DCMAKE_BUILD_TYPE=Release -DKHY_SHIPPING=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF -DKHY_ENABLE_BENCHMARKS=OFF
+        run: cmake -B build-ship -DCMAKE_JOB_POOLS=link=1 -DCMAKE_JOB_POOL_LINK=link -G Ninja -DCMAKE_BUILD_TYPE=Release -DKHY_SHIPPING=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF -DKHY_ENABLE_BENCHMARKS=OFF
 
       - name: Build (shipping)
-        run: cmake --build build-ship -j --target khy_tests starter_game sandbox khy_seal
+        run: cmake --build build-ship -j 4 --target khy_tests starter_game sandbox khy_seal
 
       - name: Run unit tests (shipping)
         run: ./build-ship/bin/tests/khy_tests
@@ -211,6 +219,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+
+      # A public runner has 16 GB of memory and little free disk: what we don't use goes first.
+      - name: Make room on the runner
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL && df -h /
 
       - name: Install system dependencies
         run: |
@@ -230,10 +242,10 @@ jobs:
       # --- Plain build: this is what a contributor/CI should catch first,
       # fast, before paying for a second coverage-instrumented build. ---
       - name: Configure (plain)
-        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DKHY_WARNINGS_AS_ERRORS=ON
+        run: cmake -B build -DCMAKE_JOB_POOLS=link=1 -DCMAKE_JOB_POOL_LINK=link -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS_DEBUG=-g0 -DCMAKE_CXX_FLAGS_DEBUG=-g0 -DKHY_WARNINGS_AS_ERRORS=ON
 
       - name: Build (plain)
-        run: cmake --build build -j
+        run: cmake --build build -j 4
 
       - name: Run unit tests (plain)
         run: ./build/bin/tests/khy_tests
@@ -318,10 +330,10 @@ jobs:
       # reusing the plain one (mixing instrumented and non-instrumented
       # objects corrupts gcov data). ---
       - name: Configure (coverage)
-        run: cmake -B build-coverage -G Ninja -DCMAKE_BUILD_TYPE=Debug -DKHY_ENABLE_COVERAGE=ON
+        run: cmake -B build-coverage -DCMAKE_JOB_POOLS=link=1 -DCMAKE_JOB_POOL_LINK=link -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS_DEBUG=-g0 -DCMAKE_CXX_FLAGS_DEBUG=-g0 -DKHY_ENABLE_COVERAGE=ON
 
       - name: Build (coverage)
-        run: cmake --build build-coverage -j
+        run: cmake --build build-coverage -j 4
 
       - name: Run unit tests (coverage)
         run: ./build-coverage/bin/tests/khy_tests
@@ -378,6 +390,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # A public runner has 16 GB of memory and little free disk: what we don't use goes first.
+      - name: Make room on the runner
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL && df -h /
+
       - name: Install system dependencies
         run: |
           sudo apt-get update -qq
@@ -392,13 +408,13 @@ jobs:
       - name: Configure (Release, FEMFX)
         run: |
           set -o pipefail
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DKHY_ENABLE_FEMFX=ON \
+          cmake -S . -B build -DCMAKE_JOB_POOLS=link=1 -DCMAKE_JOB_POOL_LINK=link -G Ninja -DCMAKE_BUILD_TYPE=Release -DKHY_ENABLE_FEMFX=ON \
             -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF 2>&1 | tee configure.log
 
       - name: Build (Release)
         run: |
           set -o pipefail
-          cmake --build build -j 2>&1 | tee build.log
+          cmake --build build -j 4 2>&1 | tee build.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log
@@ -414,6 +430,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # A public runner has 16 GB of memory and little free disk: what we don't use goes first.
+      - name: Make room on the runner
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL && df -h /
+
       # r29 (clang 21). Held at r28c until spdlog 1.17: r29's clang could
       # not compile the fmt inside spdlog 1.14.
       - name: Android NDK r29 and SDK packages
@@ -427,12 +447,12 @@ jobs:
       - name: Configure (android-arm64)
         run: |
           set -o pipefail
-          cmake --preset android-arm64 -DKHY_WARNINGS_AS_ERRORS=ON 2>&1 | tee configure.log
+          cmake --preset android-arm64 -DCMAKE_JOB_POOLS=link=1 -DCMAKE_JOB_POOL_LINK=link -DKHY_WARNINGS_AS_ERRORS=ON 2>&1 | tee configure.log
 
       - name: Build (android-arm64)
         run: |
           set -o pipefail
-          cmake --build build-android-arm64 -j 2>&1 | tee build.log
+          cmake --build build-android-arm64 -j 4 2>&1 | tee build.log
 
       - name: APK
         env:

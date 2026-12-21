@@ -21,7 +21,7 @@ jobs:
           vulkan-components: Vulkan-Headers, Vulkan-Loader, Glslang
           vulkan-use-cache: true
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DKHY_ENABLE_FEMFX=ON
+        run: cmake -S . -B build -DCMAKE_JOB_POOLS=link=1 -DCMAKE_JOB_POOL_LINK=link -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DKHY_ENABLE_FEMFX=ON
       - name: Build
         run: cmake --build build
       - name: Unit tests
@@ -38,7 +38,7 @@ jobs:
       - name: Tools
         run: brew install ninja glslang molten-vk freetype
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DKHY_ENABLE_FEMFX=OFF
+        run: cmake -S . -B build -DCMAKE_JOB_POOLS=link=1 -DCMAKE_JOB_POOL_LINK=link -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DKHY_ENABLE_FEMFX=OFF
       - name: Build
         run: cmake --build build
       - name: Unit tests

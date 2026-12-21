@@ -20,7 +20,6 @@
 namespace climb_race {
 
 namespace {
-constexpr float kWalkSpeed = 1.6f, kJogSpeed = 3.6f, kSprintSpeed = 6.2f;
 constexpr float kKneeClear = 0.07f; // a knee stays this far out of the rock (m)
 float yawOf(const glm::vec3& d) { return glm::degrees(std::atan2(d.x, -d.z)); }
 

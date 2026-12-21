@@ -323,6 +323,8 @@ if(KHY_ENABLE_LTO)
         check_ipo_supported(RESULT _khy_ipo_ok OUTPUT _khy_ipo_why LANGUAGES C CXX)
         if(_khy_ipo_ok)
             set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+            # Libraries that ask for a CMake older than 3.9 (miniz, libwebp, ogg) take part too, and don't warn that they can't.
+            set(CMAKE_POLICY_DEFAULT_CMP0069 NEW)
             message(STATUS "KHY_ENABLE_LTO: link-time optimisation is on")
         else()
             message(WARNING "KHY_ENABLE_LTO is ON but this compiler cannot do it, so it stays off: ${_khy_ipo_why}")

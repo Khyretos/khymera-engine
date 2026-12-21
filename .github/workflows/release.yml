@@ -50,6 +50,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # A public runner has 16 GB of memory and little free disk: what we don't use goes first.
+      - name: Make room on the runner
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL && df -h /
+
       - name: Install system dependencies
         run: |
           sudo apt-get update -qq
@@ -68,14 +72,14 @@ jobs:
       - name: Configure
         run: |
           set -o pipefail
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          cmake -S . -B build -DCMAKE_JOB_POOLS=link=1 -DCMAKE_JOB_POOL_LINK=link -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DKHY_ENABLE_FEMFX=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF "-DKHY_VERSION_NAME=$VERSION" \
             "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc" 2>&1 | tee configure.log
 
       - name: Build
         run: |
           set -o pipefail
-          cmake --build build -j 2>&1 | tee build.log
+          cmake --build build -j 4 2>&1 | tee build.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log
@@ -141,6 +145,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # A public runner has 16 GB of memory and little free disk: what we don't use goes first.
+      - name: Make room on the runner
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL && df -h /
+
       # Tests read data files from the source tree by the absolute path
       # they were compiled with (KHY_SOURCE_DIR); windows-test recreates it.
       - id: src
@@ -154,14 +162,14 @@ jobs:
       - name: Configure (MinGW-w64 cross)
         run: |
           set -o pipefail
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          cmake -S . -B build -DCMAKE_JOB_POOLS=link=1 -DCMAKE_JOB_POOL_LINK=link -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DKHY_ENABLE_FEMFX=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF "-DKHY_VERSION_NAME=$VERSION" \
             -DCMAKE_TOOLCHAIN_FILE=build-setup/cmake/toolchains/mingw-w64-x86_64.cmake 2>&1 | tee configure.log
 
       - name: Build
         run: |
           set -o pipefail
-          cmake --build build -j 2>&1 | tee build.log
+          cmake --build build -j 4 2>&1 | tee build.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log
@@ -258,6 +266,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # A public runner has 16 GB of memory and little free disk: what we don't use goes first.
+      - name: Make room on the runner
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL && df -h /
+
       - name: Android NDK r29 and SDK packages
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
@@ -269,12 +281,12 @@ jobs:
       - name: Configure
         run: |
           set -o pipefail
-          cmake --preset android-arm64 -DKHY_WARNINGS_AS_ERRORS=ON 2>&1 | tee configure.log
+          cmake --preset android-arm64 -DCMAKE_JOB_POOLS=link=1 -DCMAKE_JOB_POOL_LINK=link -DKHY_WARNINGS_AS_ERRORS=ON 2>&1 | tee configure.log
 
       - name: Build
         run: |
           set -o pipefail
-          cmake --build build-android-arm64 -j 2>&1 | tee build.log
+          cmake --build build-android-arm64 -j 4 2>&1 | tee build.log
 
       - name: APK
         env:
