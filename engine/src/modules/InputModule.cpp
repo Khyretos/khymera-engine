@@ -658,7 +658,7 @@ bool InputModule::claimTouch(const khy::InputEvent& e) {
     // KHY_TOUCH_TRACE=1: every finger, mouse copy and who took it, for a phone that loses a second finger (218-6).
     if ((e.type == khy::EventType::TouchDown || e.type == khy::EventType::TouchUp || e.type == khy::EventType::MouseDown || e.type == khy::EventType::MouseUp) && traceTouch())
         log::get(name())->info("touch trace: {} finger {} at {:.2f},{:.2f}{} {} (controls on {}, hold {} fingers)", e.type == khy::EventType::TouchDown ? "down" : e.type == khy::EventType::TouchUp ? "up" : e.type == khy::EventType::MouseDown ? "mouse down" : "mouse up",
-                               e.finger, e.x, e.y, e.fromTouch ? " (SDL's copy of a finger)" : "", claimed ? "taken by the touch controls" : "left to the game", touchEnabled() ? "yes" : "no", m_touch.fingerCount());
+                               e.finger, e.x, e.y, e.fromTouch ? " (SDL's copy of a finger)" : "", claimed ? "taken by the touch controls" : "not taken by the touch controls (the keyboard and the game may still use it)", touchEnabled() ? "yes" : "no", m_touch.fingerCount());
     return claimed;
 }
 

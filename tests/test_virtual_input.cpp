@@ -191,6 +191,19 @@ TEST(VirtualInput, TheTouchControlsGiveWayOnlyToADrawnKeyboard) {
     EXPECT_NEAR(M::touchControlsAboveFor(true, true, 0.35f), 0.65f, 1e-6f) << "open and drawn: fingers under the keys' top are the keyboard's";
 }
 
+// G872 round 2: the touch trace prints what the keyboard typed exactly, control characters escaped (Windows proof cbeb2c006
+// had no line for typed text at all).
+TEST(VirtualInput, TheTouchTracePrintsTypedTextExactly) {
+    using M = VirtualInputModule;
+    EXPECT_EQ(M::traceText("s"), "\"s\"");
+    EXPECT_EQ(M::traceText(" "), "\" \"");
+    EXPECT_EQ(M::traceText("a\nb\t"), "\"a\\nb\\t\"");
+    EXPECT_EQ(M::traceText("\x1b\x7f"), "\"\\x1b\\x7f\"");
+    EXPECT_EQ(M::traceText("say \"hi\" \\"), "\"say \\\"hi\\\" \\\\\"");
+    EXPECT_EQ(M::traceText("\xc3\xa9"), "\"\xc3\xa9\"") << "UTF-8 (e acute) as it is";
+    EXPECT_EQ(M::traceText(""), "\"\"");
+}
+
 // Task 230: the game's node graphs open in the in-game editor too; a controller's B goes back, X saves.
 TEST(InGameCode, ANodeGraphOpensSavesAndGoesBackOnAPad) {
     const fs::path dir = tempFolder("graph");

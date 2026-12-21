@@ -81,7 +81,11 @@ void VirtualInputModule::init(Application& app) {
     Window* window = &app.window();
     VirtualKeyboard::Sink sink;
     sink.key = [window](Key key, bool down) { window->injectKey(key, down); };
-    sink.text = [window](const std::string& text) { window->injectText(text); };
+    sink.text = [window](const std::string& text) {
+        // G872 round 2: what a tap typed, for the touch trace (only with KHY_TOUCH_TRACE=1: it may be a password).
+        if (InputModule::traceTouch()) log::get("VirtualInput")->info("touch trace: keyboard typed {}", traceText(text));
+        window->injectText(text);
+    };
     m_kb.setSink(sink);
 }
 
@@ -277,6 +281,23 @@ void VirtualInputModule::padStick(float x, float y, double dt) {
     }
 }
 
+std::string VirtualInputModule::traceText(const std::string& utf8) {
+    std::string out = "\"";
+    for (const char ch : utf8) {
+        const unsigned char c = static_cast<unsigned char>(ch);
+        if (c == '\n') out += "\\n";
+        else if (c == '\t') out += "\\t";
+        else if (c == '\b') out += "\\b";
+        else if (c == '"' || c == '\\') (out += '\\') += ch;
+        else if (c < 0x20 || c == 0x7f) {
+            char buf[8];
+            std::snprintf(buf, sizeof(buf), "\\x%02x", c);
+            out += buf;
+        } else out += ch; // UTF-8 past ASCII as it is
+    }
+    return out + "\"";
+}
+
 int VirtualInputModule::keyAtWindowPoint(float nx, float ny) const {
     if (!m_shown || !m_doc) return -1; // keys nobody can see take no taps (G872, GL tier)
     const float top = 1.0f - m_height;
@@ -315,16 +336,30 @@ void VirtualInputModule::onInput(const InputEvent& event) {
         if (event.type == EventType::PadAxisMove && event.padAxis == PadAxis::LeftY) m_stickY = event.value;
     }
     float nx = 0.0f, ny = 0.0f;
+    // G872 round 2: the touch trace's "not taken by the touch controls" line says nothing of the keyboard, which reads every
+    // finger itself: say here which key a press landed on.
+    auto traceKey = [this](const char* who, uint64_t id, int key) {
+        if (key >= 0 && InputModule::traceTouch())
+            log::get(name())->info("touch trace: {} {} on keyboard key '{}'", who, id, m_kb.labelOf(key));
+    };
     switch (event.type) {
     case EventType::MouseDown:
-        if (event.button == MouseButton::Left && !event.fromTouch && windowPoint(event.x, event.y, false, nx, ny)) m_kb.press(0, keyAtWindowPoint(nx, ny));
+        if (event.button == MouseButton::Left && !event.fromTouch && windowPoint(event.x, event.y, false, nx, ny)) {
+            const int key = keyAtWindowPoint(nx, ny);
+            traceKey("mouse", 0, key);
+            m_kb.press(0, key);
+        }
         break;
     case EventType::MouseUp:
         // The button let go anywhere (a slide off a key) must not leave the key held.
         if (event.button == MouseButton::Left && !event.fromTouch) m_kb.release(0);
         break;
     case EventType::TouchDown:
-        if (windowPoint(event.x, event.y, true, nx, ny)) m_kb.press(event.finger + 1, keyAtWindowPoint(nx, ny));
+        if (windowPoint(event.x, event.y, true, nx, ny)) {
+            const int key = keyAtWindowPoint(nx, ny);
+            traceKey("finger", event.finger, key);
+            m_kb.press(event.finger + 1, key);
+        }
         break;
     case EventType::TouchMove:
         // A finger that slides from one key to another moves on (a modifier under a finger stays where it is).

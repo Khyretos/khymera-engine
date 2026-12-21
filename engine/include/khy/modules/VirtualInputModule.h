@@ -78,6 +78,9 @@ public:
     // The same rule for the touch controls (InputModule::setTouchControlsAbove): the height (0..1 of the window) under which
     // a finger is the keyboard's, -1 for none. A keyboard nobody can see takes no fingers (G683/G872, GL tier).
     static float touchControlsAboveFor(bool shown, bool drawn, float heightShare) { return shown && drawn ? 1.0f - heightShare : -1.0f; }
+    // G872 round 2: text the keyboard typed, as the touch trace (KHY_TOUCH_TRACE=1) prints it: in quotes, a control
+    // character as its escape (\n, \t, \b, \x1b...), so a log shows exactly what a field got.
+    static std::string traceText(const std::string& utf8);
 
 private:
     int keyAtWindowPoint(float nx, float ny) const; // the key under a point (0..1 of the window), -1 for none
