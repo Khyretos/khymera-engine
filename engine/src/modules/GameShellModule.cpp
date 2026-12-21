@@ -285,6 +285,16 @@ std::vector<std::string> GameShellModule::remappable(const InputMap& map, bool d
         if (!developerPanels && a.id == "panels") continue;
         out.push_back(a.id);
     }
+    // One group per category (Kees 2026-12-21: COMBAT showed twice, once above INTERACT and once below MOVEMENT): the
+    // categories in the order they first come, each action's order inside its category kept.
+    std::vector<std::string> order;
+    for (const std::string& id : out) {
+        const std::string& c = map.action(id)->category;
+        if (std::find(order.begin(), order.end(), c) == order.end()) order.push_back(c);
+    }
+    std::stable_sort(out.begin(), out.end(), [&](const std::string& a, const std::string& b) {
+        return std::find(order.begin(), order.end(), map.action(a)->category) < std::find(order.begin(), order.end(), map.action(b)->category);
+    });
     return out;
 }
 
@@ -1635,9 +1645,9 @@ void GameShellModule::buildPage() {
         case Row::Kind::Heading:
             if (m_wide && m_page == Page::Controls && !headed && !r.label.empty()) { // the table's titles above its first group
                 const bool keys = m_controlsDevice == 0;
-                rml += "<div class=\"colhead\"><span class=\"cact\">" + escapeRmlText(tr("ACTION")) + "</span><span>" +
-                       escapeRmlText(tr(keys ? "KEY" : "BUTTON")) + "</span><span>" + escapeRmlText(tr(keys ? "SECOND KEY" : "SECOND BUTTON")) +
-                       "</span><span>" + escapeRmlText(tr("PRESS TYPE")) + "</span></div>";
+                rml += "<div class=\"colhead\"><span class=\"cact\">" + escapeRmlText(tr("ACTION")) + "</span><span class=\"hcells\"><span class=\"hc\">" +
+                       escapeRmlText(tr(keys ? "KEY" : "BUTTON")) + "</span><span class=\"hc\">" + escapeRmlText(tr(keys ? "SECOND KEY" : "SECOND BUTTON")) +
+                       "</span><span class=\"hc trig\">" + escapeRmlText(tr("PRESS TYPE")) + "</span></span></div>";
                 headed = true;
             }
             rml += "<div class=\"heading\" " + attrs + ">" + escapeRmlText(r.label) + "</div>";

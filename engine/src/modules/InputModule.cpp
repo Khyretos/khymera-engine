@@ -154,7 +154,7 @@ void InputModule::defineCharacterActions(InputMap& m) {
     def("crouch", "Crouch", "Movement");
     def("fire", "Fire", "Combat");
     def("aim", "Aim", "Combat");
-    def("interact", "Interact / push", "Combat");
+    def("interact", "Interact / push", "Interact");
     def("camera.toggle", "First / third person", "Camera");
     def("camera.zoom", "Camera distance", "Camera", ActionType::Axis1D, false);
     def("audio.ping", "Ping surroundings (hear the walls)", "Accessibility");

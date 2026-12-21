@@ -90,7 +90,7 @@ void InteractionModule::init(Application& app) {
     for (int p = 0; p < m_input->players(); ++p) {
         InputMap& m = m_input->map(p);
         if (!m.action("interact")) {
-            m.defineAction({ "interact", "Interact / push", "Combat", "game" });
+            m.defineAction({ "interact", "Interact / push", "Interact", "game" });
             m.addBinding(InputModule::bind("interact", InputModule::key(khy::Key::E)));
             m.addBinding(InputModule::bind("interact", InputModule::pad(khy::PadButton::North)));
         }

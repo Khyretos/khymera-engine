@@ -213,7 +213,7 @@
                                  border-radius: 6dp 6dp 0 0; background-color: #26315a; color: #ffffff; font-weight: bold; font-size: 12dp;
                                  letter-spacing: 2dp; text-align: left; line-height: 20dp; }
         body.bindings .colhead .cact { float: none; display: inline; width: auto; text-align: left; }
-        body.bindings .colhead .hcells { float: right; display: inline; white-space: nowrap; }
+        body.bindings .colhead .hcells { float: right; display: block; width: 636dp; white-space: nowrap; } /* 192 + 192 + 252dp: the three cells with their edges */
         body.bindings .colhead .hc { display: inline-block; width: 190dp; text-align: center; border: 1dp #00000000; border-left-color: #5a6aa0; }
         body.bindings .colhead .hc.trig { width: 250dp; }
         /* A table row does not slide when focused (its bar and colour show it): the columns stay put (Kees 2026-12-21, symmetry). */
