@@ -790,6 +790,10 @@ void DestructionDemoModule::fire() {
     const khy::GunFit& fit = m_arsenal.gun(gunItem());
     glm::vec3 muzzle = cam.position + glm::normalize(cam.target - cam.position) * 0.6f;
     if (m_holding && heldItem() == int(gunItem())) muzzle = glm::vec3(m_rightItem * glm::vec4(fit.muzzle, 1.0f));
+    // 29c step 2 round 2: a headless film on a wake thing (KHY_DESTRUCT_WAKE_VIEW) shoots from the camera, as it throws: from the
+    // player's hand, wherever he stands, the round can meet the street first on its way to a thing lying low.
+    static const bool wakeView = autofireRun() && std::getenv("KHY_DESTRUCT_WAKE_VIEW");
+    if (wakeView) muzzle = cam.position + glm::normalize(cam.target - cam.position) * 0.6f;
     glm::vec3 aim = target - muzzle;
     if (glm::length(aim) < 0.8f) aim = cam.target - cam.position; // right up against something: along the view
     aim = glm::normalize(aim);
@@ -843,7 +847,7 @@ void DestructionDemoModule::spawnThrown(int tool) {
     glm::vec3 from = handPoint(1);
     // A headless run with a fixed camera (KHY_DESTRUCT_VIEW, G257's film) throws from that camera, as its bullets fly from it:
     // from the player's hand a lob (14 m/s, ~10 m) fell 20 m short of the material site's wall.
-    if (autofireRun() && std::getenv("KHY_DESTRUCT_VIEW")) {
+    if (autofireRun() && (std::getenv("KHY_DESTRUCT_VIEW") || std::getenv("KHY_DESTRUCT_WAKE_VIEW"))) {
         const khy::Camera& cam = m_app->camera();
         from = cam.position + glm::normalize(cam.target - cam.position) * 0.6f;
     }

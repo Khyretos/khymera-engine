@@ -25,6 +25,7 @@
 #include <glm/gtc/quaternion.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -83,6 +84,15 @@ void DestructionDemoModule::placeWakeThings() {
         }
         WakeThing t;
         t.copy = id;
+        t.label = label;
+        t.lo = glm::vec3(1e30f);
+        t.hi = glm::vec3(-1e30f);
+        for (const khy::ModelMesh& mesh : data->meshes)
+            for (const khy::ModelVertex& v : mesh.vertices) {
+                const glm::vec3 p = glm::vec3(at * glm::vec4(v.position, 1.0f));
+                t.lo = glm::min(t.lo, p);
+                t.hi = glm::max(t.hi, p);
+            }
         t.zone = zone;
         t.breaks = e.hasTag("breaks");
         m_wake->setBreakDepth(zone, t.breaks ? m_wakeBreakDepth : 0.0f);
@@ -100,9 +110,11 @@ void DestructionDemoModule::placeWakeThings() {
         if (d.points.size() >= 4) t.collider = w.add(d);
         models->setVisible(id, true);
         const khy::WakeBodies::Body* b = m_wake->body(zone);
-        khy::log::get(name())->info("wake: {} stands still at {:.1f} {:.1f} {:.1f}: {} tets awake ({} on its coarser cage){}", label, double(at[3].x), double(at[3].y),
-                                    double(at[3].z), b ? b->cage.tets.tets.size() : 0, b ? b->coarseCage.tets.tets.size() : 0,
-                                    t.breaks ? ", breaks past a dent of " + std::to_string(m_wakeBreakDepth) + " m" : std::string());
+        khy::log::get(name())->info("wake: {} stands still at {:.1f} {:.1f} {:.1f}: {} tets awake ({} on its coarser cage){}; box {:.2f} {:.2f} {:.2f} .. {:.2f} {:.2f} {:.2f}",
+                                    label, double(at[3].x), double(at[3].y), double(at[3].z), b ? b->cage.tets.tets.size() : 0,
+                                    b ? b->coarseCage.tets.tets.size() : 0,
+                                    t.breaks ? ", breaks past a dent of " + std::to_string(m_wakeBreakDepth) + " m" : std::string(), double(t.lo.x),
+                                    double(t.lo.y), double(t.lo.z), double(t.hi.x), double(t.hi.y), double(t.hi.z));
         m_wakeThings.push_back(t);
     });
     if (!any && !m_wakeTold) {
@@ -209,6 +221,40 @@ void DestructionDemoModule::updateWakeThings(float dt) {
         if (t.blastIn < 0.0f && m_breakables)
             m_breakables->rigid().blast(t.lastHit - t.lastPush * 0.3f, 400.0f, 0.9f, 4.0f); // from the side it was hit on, through it
     }
+}
+
+// KHY_DESTRUCT_WAKE_VIEW=<part of a name> (headless films): the camera fixed on the first wake thing whose mesh name holds
+// it (any case), wherever it was placed or however it lies: from its thin side (a wall's face, across a beam), about
+// 30 degrees down at its box's middle, so the rifle and the grenade (thrown from the camera, as with KHY_DESTRUCT_VIEW)
+// hit it. KHY_DESTRUCT_VIEW wins over it; unset, nothing changes.
+void DestructionDemoModule::aimAtWakeThing() {
+    static const char* const want = std::getenv("KHY_DESTRUCT_WAKE_VIEW");
+    if (!want || !*want || m_scene != kStreet) return;
+    const auto lower = [](std::string s) {
+        for (char& c : s) c = char(std::tolower(static_cast<unsigned char>(c)));
+        return s;
+    };
+    static const std::string part = lower(want);
+    const auto it = std::find_if(m_wakeThings.begin(), m_wakeThings.end(),
+                                 [&](const WakeThing& t) { return lower(t.label).find(part) != std::string::npos; });
+    if (it == m_wakeThings.end()) return;
+    const glm::vec3 mid = (it->lo + it->hi) * 0.5f;
+    const glm::vec3 half = (it->hi - it->lo) * 0.5f;
+    khy::Camera& cam = m_app->camera();
+    // Its thinner side across the ground, on the side the camera is now (once: then it holds still).
+    static glm::vec3 side(0.0f);
+    static std::string sideOf;
+    if (sideOf != it->label) {
+        sideOf = it->label;
+        const bool acrossX = half.x <= half.z;
+        const float toward = acrossX ? cam.position.x - mid.x : cam.position.z - mid.z;
+        side = acrossX ? glm::vec3(toward < 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f) : glm::vec3(0.0f, 0.0f, toward < 0.0f ? -1.0f : 1.0f);
+        khy::log::get(name())->info("wake: the camera on {} (KHY_DESTRUCT_WAKE_VIEW), looking at {:.2f} {:.2f} {:.2f}", it->label, double(mid.x),
+                                    double(mid.y), double(mid.z));
+    }
+    const float back = 2.0f + std::max({ half.x, half.y, half.z });
+    cam.position = mid + side * back + glm::vec3(0.0f, 0.6f * back, 0.0f);
+    cam.target = mid;
 }
 
 } // namespace khy_destruct

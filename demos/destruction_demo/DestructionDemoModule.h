@@ -493,6 +493,8 @@ private:
         bool broken = false;
         glm::vec3 lastHit{ 0.0f }, lastPush{ 0.0f, 0.0f, -1.0f }; // where and which way it was hit last (where it breaks out)
         float blastIn = -1.0f;                                   // s until its rigid pieces are blown out (they arm first)
+        std::string label;                                       // its first mesh's name (the log, KHY_DESTRUCT_WAKE_VIEW)
+        glm::vec3 lo{ 0.0f }, hi{ 0.0f };                        // its world box where it stands
     };
     std::unique_ptr<khy::WakeBodies> m_wake;
     std::vector<WakeThing> m_wakeThings;
@@ -510,6 +512,7 @@ private:
     bool wakeHit(const glm::vec3& point, const glm::vec3& push, float depth, khy::RigidWorld::BodyId body = khy::RigidWorld::kNoBody);
     void wakeBlast(const glm::vec3& at, float reach, float depth);
     void updateWakeThings(float dt);
+    void aimAtWakeThing();
     void breakWakeThing(WakeThing& t);
     // Charges on the columns, set off from the inside out so it falls in on itself.
     std::vector<khy_destruct::Charge> m_charges;

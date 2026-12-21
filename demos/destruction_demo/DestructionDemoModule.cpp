@@ -2395,6 +2395,8 @@ void DestructionDemoModule::update(const khy::UpdateContext& ctx) {
             m_app->camera().position = glm::vec3(c[0], c[1], c[2]);
             m_app->camera().target = glm::vec3(c[3], c[4], c[5]);
         }
+    } else {
+        aimAtWakeThing(); // KHY_DESTRUCT_WAKE_VIEW=<name part>: the camera on that wake thing (WakeThings.cpp)
     }
     // KHY_DESTRUCT_AUTOFIRE=N: fire every N frames at the view's centre (headless runs).
     static const int autofire = std::getenv("KHY_DESTRUCT_AUTOFIRE") ? khy::toInt(std::getenv("KHY_DESTRUCT_AUTOFIRE")) : 0;
