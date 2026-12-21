@@ -587,8 +587,8 @@ private:
     // The game's pages the open menu stepped aside (visibility hidden; a page whose <body> has class "over-menu" stays):
     // a scene card under the start menu read through it (G998). Back when the menu closes.
     std::vector<ui::Document> m_steppedAside;
-    void stepGamePagesAside();
-    void stepGamePagesBack();
+    void stepGamePagesAside(); // hides them (each once, while a menu is open)
+    void stepGamePagesBack();  // shows the ones it hid
     bool m_bindingsChanged = false;
     float m_titleAt = -1.0f;     // seconds until the title freezes the game behind it
     float m_openAt = -1.0f;      // KHY_MAIN_MENU=pause/settings/controls
