@@ -161,6 +161,8 @@
     "Clustered lamps": "Gebundelde lampen",
     "Lamps without shadows light only the parts of the view they reach (many street lamps cost less at night). Restart.": "Lampen zonder schaduw verlichten alleen de delen van het beeld die ze bereiken (veel straatlantaarns kosten 's nachts minder). Herstart.",
     "Short, sharp shadows where things touch the ground.": "Korte, scherpe schaduwen waar dingen de grond raken.",
+    "Contact shadows at half rate": "Contactschaduwen op halve snelheid",
+    "Half of the pixels each frame, the rest kept from the last one. A little faster.": "De helft van de pixels per beeld, de rest bewaard van het vorige. Iets sneller.",
     "Ray-traced shadows": "Raytraced schaduwen",
     "Shadows traced for real: far away only (Khymera) or everywhere (classic). Software runs on any graphics card, slower.": "Echt getraceerde schaduwen: alleen in de verte (Khymera) of overal (klassiek). Software werkt op elke videokaart, trager.",
     "Far away (Khymera)": "In de verte (Khymera)",

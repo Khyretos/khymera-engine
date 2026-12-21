@@ -120,6 +120,8 @@ struct EngineSettings {
         std::string shadowRays = "off";
         // Contact shadows (khy/ContactShadows.h): short sun shadows where things touch.
         bool contactShadows = true;
+        // Contact shadows marched for half the pixels a frame (PF10, ContactShadowSettings::halfRate): a little faster.
+        bool contactHalfRate = true;
         // Cached far shadow cascade (PF8): the farthest sun-shadow cascade is drawn again every this many frames (and
         // whenever the sun turns or the camera moves far), the nearer ones every frame. 1 = every frame (off); 2..8.
         // Far shadows of moving things lag by up to that many frames. 4 by default: on the PC it took biomes' sun

@@ -161,6 +161,8 @@
     "Clustered lamps": "Lámparas agrupadas",
     "Lamps without shadows light only the parts of the view they reach (many street lamps cost less at night). Restart.": "Las lámparas sin sombras iluminan solo las partes de la vista que alcanzan (muchas farolas cuestan menos de noche). Reinicio.",
     "Short, sharp shadows where things touch the ground.": "Sombras cortas y nítidas donde las cosas tocan el suelo.",
+    "Contact shadows at half rate": "Sombras de contacto a media frecuencia",
+    "Half of the pixels each frame, the rest kept from the last one. A little faster.": "La mitad de los píxeles en cada fotograma; el resto se conserva del anterior. Un poco más rápido.",
     "Ray-traced shadows": "Sombras con trazado de rayos",
     "Shadows traced for real: far away only (Khymera) or everywhere (classic). Software runs on any graphics card, slower.": "Sombras trazadas de verdad: solo a lo lejos (Khymera) o en todas partes (clásico). Por software va en cualquier tarjeta, más lento.",
     "Far away (Khymera)": "A lo lejos (Khymera)",

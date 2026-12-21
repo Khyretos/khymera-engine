@@ -1082,6 +1082,8 @@ public:
     VirtualTextureQuality& virtualTextureQuality() { return m_virtualTextureQuality; }
     // Contact shadow numbers (length, steps, thickness, reach), changed in place.
     ContactShadowSettings& contactShadowSettings() { return m_contactShadowSettings; }
+    // Contact shadows marched for half the pixels a frame (PF10): the graphics setting "contactHalfRate"; KHY_CONTACT_HALF=0 or 1 wins over it.
+    void setContactHalfRate(bool on) { if (!m_contactHalfEnv) m_contactShadowSettings.halfRate = on; }
     // Temporal anti-aliasing numbers (history blend, clip spread), changed in place.
     TaaSettings& taaSettings() { return m_taaSettings; }
     // Whether volumetric fog is on.
@@ -1575,6 +1577,8 @@ private:
     SkyQuality m_skyQuality;
     VirtualTextureQuality m_virtualTextureQuality;
     std::optional<bool> m_contactShadowsEnv; // KHY_CONTACT_SHADOWS
+    // KHY_CONTACT_HALF was set: it wins over the setting.
+    bool m_contactHalfEnv = false;
     // PF8: the far cascade as last drawn, per view (its light matrix, the sphere it covered, the sun's direction).
     struct FarCascade {
         std::array<glm::mat4, kMaxViews> lightViewProj{};

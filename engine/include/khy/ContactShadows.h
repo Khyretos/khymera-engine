@@ -19,7 +19,9 @@ struct ContactShadowSettings {
     float maxDistance = 60.0f;  // metres from the camera; farther pixels aren't marched
     float fadeFrom = 45.0f;     // they fade out between here and maxDistance
     float reprojectSlack = 0.03f;
-    bool halfRate = false;      // PF10: march one checkerboard half of the pixels a frame, the rest keep last frame's value (KHY_CONTACT_HALF=1)
+    // PF10: march one checkerboard half of the pixels a frame, the rest keep last frame's value. On by default since
+    // 21 Dec (soucouyant KD town 1080p: 0.088 -> 0.076 ms, same picture); graphics.contactHalfRate, KHY_CONTACT_HALF=0/1.
+    bool halfRate = true;
 };
 
 // The march the shader does, on the CPU (tests): from view-space point

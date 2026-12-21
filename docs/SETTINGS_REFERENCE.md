@@ -595,6 +595,18 @@ Short, sharp shadows where things touch the ground.
 | Needs | Vulkan only |
 | Lua | `settings.set("graphics.contactShadows", true)` |
 
+#### Contact shadows at half rate
+
+Half of the pixels each frame, the rest kept from the last one. A little faster.
+
+| | |
+|---|---|
+| Key | `graphics.contactHalfRate` |
+| Kind | on / off (`true`, `false`) |
+| Default | `true` |
+| Needs | Vulkan only |
+| Lua | `settings.set("graphics.contactHalfRate", true)` |
+
 #### Far shadow updates
 
 How often the farthest shadows are drawn again. Less often is faster; far shadows of moving things lag a little.

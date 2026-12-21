@@ -68,6 +68,7 @@ void SettingsModule::apply() {
         m_app->setOcclusionCulling(g.occlusionCulling);
         m_app->setShadowRays(shadowRaysFromName(g.shadowRays, ShadowRays::Off), shadowRaysSoftwareFromName(g.shadowRays));
         m_app->setContactShadows(g.contactShadows);
+        m_app->setContactHalfRate(g.contactHalfRate);
         m_app->setShadowCacheFrames(g.shadowCacheFrames);
         m_app->setShadowLodBias(g.shadowLodBias);
         m_app->setHairShadowDetail(g.hairShadowDetail);

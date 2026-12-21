@@ -1,5 +1,6 @@
 #include "TestEnv.h"
 #include "khy/Application.h"
+#include "khy/ContactShadows.h"
 #include "khy/DevTools.h"
 #include "khy/EngineSettings.h"
 #include "khy/HardwareTarget.h"
@@ -161,6 +162,16 @@ TEST(EngineSettings, HashedAlphaIsOffByDefaultAndKept) {
     const EngineSettings back = khy::settingsFromJson(khy::settingsToJson(s));
     EXPECT_TRUE(back.graphics.hashedAlpha);
     EXPECT_FALSE(back == EngineSettings{});
+}
+
+TEST(EngineSettings, ContactHalfRateIsOnByDefaultAndKept) {
+    // PF10 (21 Dec): half the contact-shadow pixels a frame is the default (0.088 -> 0.076 ms, same picture).
+    EXPECT_TRUE(EngineSettings{}.graphics.contactHalfRate);
+    EXPECT_TRUE(khy::ContactShadowSettings{}.halfRate);
+    EngineSettings s;
+    s.graphics.contactHalfRate = false;
+    EXPECT_FALSE(khy::settingsFromJson(khy::settingsToJson(s)).graphics.contactHalfRate);
+    EXPECT_FALSE(s == EngineSettings{});
 }
 
 // PF10: fast edge smoothing (FXAA) is an option beside SMAA: off unless picked, kept, and part of "same settings".

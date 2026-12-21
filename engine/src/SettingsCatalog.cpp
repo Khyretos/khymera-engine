@@ -293,6 +293,10 @@ std::vector<SettingInfo> build() {
     b.out.back().visible = [](const EngineSettings& s) { return s.graphics.shadows; };
     b.toggle("graphics.contactShadows", "Contact shadows", "Short, sharp shadows where things touch the ground.", KHY_FIELD(graphics.contactShadows))
         .vulkanOnly = true;
+    b.toggle("graphics.contactHalfRate", "Contact shadows at half rate", "Half of the pixels each frame, the rest kept from the last one. A little faster.",
+             KHY_FIELD(graphics.contactHalfRate))
+        .vulkanOnly = true;
+    b.out.back().visible = [](const EngineSettings& s) { return s.graphics.contactShadows; };
     b.choiceInt("graphics.shadowCacheFrames", "Far shadow updates",
                 "How often the farthest shadows are drawn again. Less often is faster; far shadows of moving things lag a little.",
                 KHY_FIELD(graphics.shadowCacheFrames), { 1, 2, 4 }, { "Every frame", "Every 2nd frame", "Every 4th frame" })

@@ -12984,6 +12984,7 @@ constexpr ApiEntry kEntries[] = {
     { "setCompiled", "void setCompiled(const khy::CompiledGraph& compiled, const std::string& shownLua)", "What the last compile said, shown on the blocks, and the Lua it made.", "khy/ui/GraphEditor.h" },
     { "setCondition", "void setCondition(TyreCondition c)", "anything but Inflated lets all the air out", "khy/Tyre.h" },
     { "setConfig", "void setConfig(Config config)", "Changes the settings (the sleep distance is kept above the wake distance).", "khy/Dormancy.h" },
+    { "setContactHalfRate", "void setContactHalfRate(bool on) { if (!m_contactHalfEnv) m_contactShadowSettings.halfRate = on; }", "Contact shadows marched for half the pixels a frame (PF10): the graphics setting \"contactHalfRate\"; KHY_CONTACT_HALF=0 or 1 wins over it.", "khy/Application.h" },
     { "setContactShadows", "void setContactShadows(bool on)", "Contact shadows (ENG-F16, khy/ContactShadows.h): short sun shadows from the frame's depth where things touch; any GPU, one view.", "khy/Application.h" },
     { "setContents", "void setContents(const std::string& cell, std::vector<CellItem> items)", "Sets what a cell holds.", "khy/ScriptWorld.h" },
     { "setContext", "void setContext(const std::string& key, const std::string& value)", "Something the report should say (\"gpu\" = \"AMD Radeon\", \"language\" = \"nl\", \"scene\" = \"level 3\"): a small table, replaced by key, readable by the handler witho...", "khy/CrashReporter.h" },
