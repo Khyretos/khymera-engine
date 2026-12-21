@@ -131,6 +131,12 @@ def parse_header(path):
     def add(kind, name, first, last, sig):
         nonlocal last_doc_end, last_doc_ok
         doc = doc_for(first, last)
+        if not doc:
+            # nothing above an access label ("public:"): the comment above the statement's own line
+            own = first
+            while own < last and re.fullmatch(r"\s*((public|private|protected)\s*:)?\s*", lines[own][0]):
+                own += 1
+            doc = doc_for(own, last) if own > first else ""
         group = first == last_doc_end + 1 and last_doc_ok and not doc
         decls.append({"kind": kind, "name": name, "line": first + 1, "signature": " ".join(sig.split())[:220],
                       "doc": doc, "documented": bool(doc) or group, "scope": "::".join(s[2] for s in scopes if s[2])})

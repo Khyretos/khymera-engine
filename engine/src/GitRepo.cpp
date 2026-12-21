@@ -31,12 +31,12 @@ Run run(const fs::path& folder, const std::vector<std::string>& args) {
         return r;
     }
     char buf[8192];
-    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(60);
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(60); // determinism: ok (a time limit on the git program)
     int code = -1;
     for (;;) {
         for (size_t n; (n = p->readOutput(buf, sizeof buf)) > 0;) r.out.append(buf, n);
         if (p->finished(&code)) break;
-        if (std::chrono::steady_clock::now() > until) {
+        if (std::chrono::steady_clock::now() > until) { // determinism: ok (a time limit on the git program)
             p->stop();
             r.out += "\ngit took longer than a minute and was stopped";
             return r;

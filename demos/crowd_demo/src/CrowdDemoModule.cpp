@@ -901,7 +901,7 @@ bool CrowdDemoModule::townStep(double budgetMs) {
             b.phase = TownBuild::Phase::Kit;
             break;
         }
-        const auto p0 = std::chrono::steady_clock::now();
+        const auto p0 = std::chrono::steady_clock::now(); // determinism: ok (timing for the log only)
         spawnTownPiece(b.piece++);
         if (const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - p0).count(); ms > 33.0)
             khy::log::get(name())->info("town step 'piece {} ({})' took {:.0f} ms in one frame", b.piece - 1, m_layout.pieces[b.piece - 1].model, ms);

@@ -92,7 +92,7 @@ jobs:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     timeout-minutes: 120
     container:
-      image: git.kreative-kompas.com/khyretos/khy-vm:1
+      image: git.kreative-kompas.com/khyretos/khy-vm:2
     steps:
       - uses: actions/checkout@v4
 
@@ -168,7 +168,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     container:
-      image: git.kreative-kompas.com/khyretos/khy-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
       - uses: https://code.forgejo.org/forgejo/download-artifact@v4
         with:

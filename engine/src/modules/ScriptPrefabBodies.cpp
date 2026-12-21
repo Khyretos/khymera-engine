@@ -1174,7 +1174,7 @@ void ScriptModule::bindPrefabComponents() {
         const std::string key = shapefit::FitCache::keyFor(models->modelPath(id), o);
         shapefit::Result r;
         if (!cache.find(key, r)) {
-            const auto from = std::chrono::steady_clock::now();
+            const auto from = std::chrono::steady_clock::now(); // determinism: ok (timing for the log only)
             r = shapefit::fitModel(*data, o);
             const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count();
             if (ms >= 20.0)
@@ -1258,7 +1258,7 @@ void ScriptModule::bindPrefabComponents() {
             jobs.push_back(std::move(job));
         }
         if (!jobs.empty()) {
-            const auto from = std::chrono::steady_clock::now();
+            const auto from = std::chrono::steady_clock::now(); // determinism: ok (timing for the log only)
             const unsigned hw = std::max(1u, std::thread::hardware_concurrency());
             const size_t threads = std::min<size_t>(jobs.size(), hw > 1 ? hw - 1 : 1);
             std::atomic<size_t> next{ 0 };

@@ -49,8 +49,8 @@ RUN curl -fsSL -o /tmp/node.tar.xz https://nodejs.org/dist/${NODE_VERSION}/node-
 
 # The same SDK packages the workflows used to install per run. NDK r29
 # (clang 21). It was held at r28c while spdlog was 1.14: r29's clang could
-# not compile the fmt inside it. Image khy-ci:2 was built before this change
-# and still carries r28c; the next image tag gets r29.
+# not compile the fmt inside it. Image khy-ci:3 is the
+# first with r29.
 # SDK_PROXY_ARGS: only for a test build behind a proxy (sdkmanager's Java
 # ignores HTTPS_PROXY), e.g. --proxy=http --proxy_host=HOST --proxy_port=PORT.
 ARG SDK_PROXY_ARGS=""

@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="https://engine.kreative-kompas.com/">Website</a> ·
+  <a href="https://engine.kreative-kompas.com/download/">Download</a> ·
   <a href="https://engine.kreative-kompas.com/docs/">Manual</a> ·
   <a href="https://engine.kreative-kompas.com/devlog/">Devlog</a> ·
   <a href="https://engine.kreative-kompas.com/play/">Play the demo in your browser</a> ·
@@ -17,71 +18,47 @@
 
 # Khymera Engine
 
-**Fuse your ideas.** A modular, open-source game engine in C++20 and Vulkan, with Lua scripting that reloads
-while you play and its own editor built in. A product of Kreative Kompas.
-
-Make your first game from a character that walks, jumps, vaults and climbs, in a level written in Lua.
-
-## Why it is different
-
-**Things really break.** [Jolt](https://github.com/jrouwe/JoltPhysics) handles rigid bodies, vehicles and
-ragdolls; our fork of [AMD FEMFX](https://github.com/GPUOpen-Effects/FEMFX) (MIT) makes things bend, dent and
-crack where they are hit: wood splinters, stone crumbles, glass shatters, metal stays bent. Every change to AMD's
-code is listed in [KHY_FORK.md](third_party/FEMFX/KHY_FORK.md).
+**Fuse your ideas.** An open-source game engine where things really break. C++20 and Vulkan underneath, Lua that
+reloads while you play on top, and an editor that runs inside your running game. Free and MIT-licensed: the games you
+make with it are yours.
 
 <p align="center">
   <img src="docs/website/static/media/clips/destruction-sledge.webp" alt="A stone wall cracked open where a sledgehammer hit it" width="49%">
   <img src="docs/website/static/media/demos/break-the-city.webp" alt="Break the City: a house falling into pieces next to the player" width="49%">
 </p>
 
-**Modular by design.** A game picks the modules it needs; physics, rendering, sound, networking and UI sit behind
-the engine's own interfaces, so they can work together, be swapped or be left out
-([docs/BACKENDS.md](docs/BACKENDS.md)).
+## What works today
 
-**Runs on modest hardware.** Without a suitable graphics card it draws on the processor (Mesa lavapipe), or with
-OpenGL on older graphics chips. Measured with the physics demo drawn on the processor and held to **one CPU core** to
-stand in for a weak PC: 11 frames a second on average with 475 broken pieces, 194 MB of memory; 25.5 on four cores
-(debug build, early in development, [docs/PERFORMANCE_NOTES.md](docs/PERFORMANCE_NOTES.md)). Ready builds need a CPU
-with AVX2 (most PCs since 2013); older ones build it themselves with the `low-end-pc` preset, without FEMFX
-([docs/PLATFORMS.md](docs/PLATFORMS.md#cpus-without-avx2)).
+- **Destruction:** wood splinters, stone crumbles, glass shatters, metal stays bent, and a building that loses its
+  supports comes down.
+- **Physics:** rigid bodies and vehicles ([Jolt](https://github.com/jrouwe/JoltPhysics)), soft bodies
+  ([our FEMFX fork](third_party/FEMFX/KHY_FORK.md)), ropes, cloth, liquids, melting, ocean.
+- **Rendering:** Vulkan with physically based light, sky, weather, water and terrain; an OpenGL / WebGL2 path for
+  older machines and the web.
+- **Characters:** parkour movement, motion matching, retargeting, ragdolls, a character creator with about 300 sliders.
+- **Editor:** scene, code with Lua checks, animation studio, node graphs, materials, terrain and export in one window.
+- **Online:** host, join and LAN discovery with server-authoritative physics; 1,000 players measured on one machine.
+- **Sound, input and UI:** 3D sound with occlusion, HTML-like menus, keyboard, mouse, gamepads, flight sticks, split
+  screen for four.
 
-## What you get
+## How complete is it?
 
-| Area | Highlights |
+**0.1.0 alpha.** Everything above runs today; expect rough edges, and tell us what breaks.
+
+| | |
 |---|---|
-| **Rendering** | Vulkan: PBR, clustered lights, soft shadows, GPU particles; an OpenGL / WebGL2 path with fewer features ([docs/WEB.md](docs/WEB.md)) |
-| **Physics** | Jolt, FEMFX soft bodies and breaking, jiggle physics, liquids, melting, ocean |
-| **Characters** | Movement that reads the level, animation blending and motion matching, procedural gaits, ragdolls, a character creator |
-| **Gameplay** | Lua with hot reload and a sandbox, an AI core for animals and soldiers, orders and formations |
-| **Sound and UI** | 3D sound with occlusion, a sound visualizer for deaf players, HTML-like game menus |
-| **Players** | Keyboard, mouse, gamepads, flight sticks, split screen for four, online play |
-| **Platforms** | Linux and Windows; Steam Deck and handhelds; web, Android, macOS and iOS in progress ([docs/PLATFORMS.md](docs/PLATFORMS.md)) |
+| **Works** | Linux and Windows, the editor, more than 40 games and demos, over 5,000 automated tests |
+| **In progress** | Web, Android, macOS and iOS; an editor that does everything without scripts; our own games Kreative Destruction and Chaos Buddies |
+| **Set aside for after the alpha** | Stairs, layered clothes, sword fights, faces, servers beyond 1,000 players |
 
-<p align="center">
-  <img src="docs/website/static/media/demos/climb-race.webp" alt="Climb Race: a climber on a mountain wall full of holds" width="32%">
-  <img src="docs/website/static/media/demos/character-creator.webp" alt="Character Creator: a person next to the sliders that shape them" width="32%">
-  <img src="docs/website/static/media/demos/duel.webp" alt="Duel: two fighters in a boxing ring" width="32%">
-</p>
-<p align="center"><sub>From the games and demos in this repository, with the art that comes with it.</sub></p>
-
-## The editor
-
-**Everything built in. One window.** The editor runs on your running game: scene and inspector, a code editor with
-Lua checks, node graphs, an animation studio, state machines and timelines, materials, terrain, source control,
-export and an AI assistant you point at your own model. It is heading toward feature complete; panel by panel:
-[docs/EDITOR.md](docs/EDITOR.md).
-
-<p align="center">
-  <img src="docs/manual/media/editor/studio-play-fixes.jpg" alt="The Animation Studio in the editor: two characters with their skeletons, a clip on the timeline and a clipping check" width="70%">
-</p>
+What comes next: the [roadmap](https://engine.kreative-kompas.com/roadmap/). Known defects: [docs/BUGS.md](docs/BUGS.md).
 
 ## Quick start
 
-**Just look:** an early alpha for Windows and Linux (September 2026, still under the engine's former name) is on
-[Releases](https://github.com/Khyretos/khymera-engine/releases).
+**Download** the alpha for Windows or Linux: <https://engine.kreative-kompas.com/download/>. You need a CPU with AVX2
+(most PCs since 2013) and a Vulkan 1.3 driver.
 
-**Build the current engine** on Linux (Debian or Ubuntu shown; Arch, Windows, Android and troubleshooting in
-[docs/BUILDING.md](docs/BUILDING.md)):
+**Or build it** (Debian or Ubuntu shown; Arch, Windows, Android and older CPUs: [docs/BUILDING.md](docs/BUILDING.md)):
 
 ```bash
 sudo apt-get install -y build-essential cmake ninja-build git \
@@ -100,38 +77,14 @@ cd build/bin
 ./khy                                  # everything else, and how to start it
 ```
 
-Every library is fetched from source by CMake. Free CC0 assets only: `cmake --workflow --preset cc0`. Other presets
-(`everything`, `low-end-pc`, `steam-deck`, `web`, `android-arm64`, ...) are in `CMakePresets.json`; where everything
-is: [docs/WHERE_IS_WHAT.md](docs/WHERE_IS_WHAT.md). The code names stay short: the `khy` C++ namespace, `khy_`
-programs and the `./khy` launcher (also `./khymera`).
-
-## Make a game
-
-`tools/new_game my_game` copies the starter template; follow the
-[tutorial](docs/tutorials/getting-started.md) and the [cookbook](docs/cookbook/index.md), whose recipes are run by
-the tests. In C++, a game is a list of modules:
-
-```cpp
-#include "khy/Application.h"
-#include "khy/modules/GridModule.h"
-#include "khy/modules/OrbitCameraModule.h"
-
-int main() {
-    khy::Application app("My Game", 1280, 720);
-    app.addModule<khy::GridModule>();
-    app.addModule<khy::OrbitCameraModule>();
-    app.addModule<MyGameplayModule>();   // your own khy::Module
-    app.run();
-}
-```
-
-AI assistants can help too: [AGENTS.md](AGENTS.md) teaches them the engine.
+**Make a game:** `tools/new_game my_game` copies the starter template. Then follow the
+[tutorial](docs/tutorials/getting-started.md) and the [cookbook](docs/cookbook/index.md), whose recipes are run by the
+tests.
 
 ## Games and demos
 
-Some use paid Synty art packs, which you buy yourself and keep in `assets/synty/`; without them they run with
-stand-in shapes. Packs are never part of this repository ([assets/README.md](assets/README.md)). The mannequin is
-from Quaternius's Universal Animation Library (CC0, <https://quaternius.itch.io/universal-animation-library>).
+Everything runs with the free art in this repository. Some look better with asset packs you buy yourself; packs are
+never part of it ([assets/README.md](assets/README.md)).
 
 <details>
 <summary><b>Games</b> (<code>./khy game NAME</code>)</summary>
@@ -198,30 +151,25 @@ from Quaternius's Universal Animation Library (CC0, <https://quaternius.itch.io/
 
 </details>
 
-Each folder in [games/](games/README.md) and [demos/](demos/README.md) explains its controls. Tools:
-`./khy list` ([tools/README.md](tools/README.md)). Download packages with your art for friends:
-[docs/FRIENDS_PACKAGES.md](docs/FRIENDS_PACKAGES.md).
+## Tools and agent skills
 
-## Tests and contributing
+- **`./khy`**: one command for everything: build, test, run, export, search the manual
+  ([docs/AGENT_TOOLS.md](docs/AGENT_TOOLS.md)). `./khy list` shows every tool ([tools/README.md](tools/README.md)).
+- **MCP server** (`./khy mcp`): lets an AI assistant build, run and change your game while it runs.
+- **Agent skills** ([AGENTS.md](AGENTS.md)): [make a game](docs/skills/make-a-game/SKILL.md),
+  [Lua scripting](docs/skills/lua-scripting/SKILL.md), [explain the engine](docs/skills/explain-khy/SKILL.md),
+  [check and debug](docs/skills/check-and-debug/SKILL.md), [C++ modules](docs/skills/cpp-module/SKILL.md).
+- **Lessons** ([docs/lessons](docs/lessons/index.md)): every fix that taught us something, searchable.
 
-```bash
-cmake --build build --target khy_tests && ./build/bin/tests/khy_tests
-```
+## Contributing
 
-CI builds with warnings as errors and runs the tests and a software-rendered smoke test. Issues and pull requests are
-welcome: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md), the [Code of Conduct](docs/CODE_OF_CONDUCT.md) and
-[docs/SECURITY.md](docs/SECURITY.md). Open work is tracked as
-[GitHub issues](https://github.com/Khyretos/khymera-engine/issues); known defects in [docs/BUGS.md](docs/BUGS.md).
+Issues and pull requests are welcome: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md),
+[Code of Conduct](docs/CODE_OF_CONDUCT.md), [docs/SECURITY.md](docs/SECURITY.md). Made something with Khymera? A
+[credit](docs/CREDIT_KHYMERA.md) is appreciated, never required.
 
 > **Khymera is AI-coded.** The code is written by Claude (Anthropic) working in this repository, in small slices that
 > are built, run and checked before they count as done, directed by one person. Read it and question it like any code
 > you didn't write yourself.
-
-## Credit us, if you like
-
-Made something with it? A credit is appreciated, never required:
-**Made with Khymera Engine by Kreative Kompas** (<https://engine.kreative-kompas.com/>). The line, a badge and
-snippets: [Credit Khymera](docs/CREDIT_KHYMERA.md).
 
 ## Licence and sources
 

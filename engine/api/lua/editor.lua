@@ -111,8 +111,11 @@ function editor.open(on) end
 ---@return string why Why not (only with false)
 function editor.paint(paint, everyCopy) end
 
----
-function editor.panel() end
+--- The panel shows the game's tune settings whose names start with `settings`, the `notes` as lines of text and a button for each name in `buttons`. A button runs hook "EditorPanel" with the panel's id and the button's name. Calling it again with the same id replaces the panel (docs/EDITOR.md "Game panels").
+---@param panel table {id, title, tip, settings, notes (a string or a list), buttons (a string or a list)}; only id is needed
+---@return boolean ok The panel was added
+---@return string why Why not (only with false)
+function editor.panel(panel) end
 
 --- The part gets the gizmo and its fields show in the inspector. Select the copy first (editor.select or a click). An empty name picks no part.
 ---@param name string The part's name ("glow", "grip")
@@ -135,8 +138,10 @@ function editor.placeHere(asset) end
 ---@return boolean done False when there was nothing to redo
 function editor.redo() end
 
----
-function editor.removePanel() end
+--- The game's settings the panel showed stay as they are.
+---@param id string The panel's id
+---@return boolean removed There was such a panel
+function editor.removePanel(id) end
 
 --- An empty name takes the name off; the tree shows the file's name again.
 ---@param instance integer A model instance

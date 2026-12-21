@@ -360,7 +360,8 @@ function player.rebound(amount, seconds) end
 ---@return string why Why not
 function player.ride(vehicle, opts) end
 
----
+--- A model copy, for vehicle.riderFit and the models functions.
+---@return InstanceId|nil body The seated body
 function player.rideBody() end
 
 --- Names are the rig's own inputs (the Vehicle section's drive, stick and joint inputs), each -1..1. They stay until
@@ -390,8 +391,10 @@ function player.seeThrough(on, share, layers, outside) end
 ---@return string why Why not (no file, other bones, no animated body)
 function player.setBody(kind) end
 
----
-function player.setBodyVisible() end
+--- Physics, camera and animation go on. models.visible can't do this, because the player's body is not a model a script spawned.
+---@param on boolean true draws it, false hides it
+---@return boolean ok Always true
+function player.setBodyVisible(on) end
 
 --- Pass models.load("SK_Character_...").
 ---@param model integer A model id; nil goes back
@@ -431,7 +434,7 @@ function player.steer(dir, opts) end
 ---@return boolean on standing still now
 function player.still(on) end
 
----
+--- Stops a throw into the air without stopping the run, which player.teleport to the same spot would do.
 function player.stopRise() end
 
 --- The hands are free to carry meanwhile.
@@ -480,8 +483,10 @@ function player.swinging() end
 ---@param opts? {seated?: boolean} {seated = true}: put in a seat (a passenger moved into a vehicle each frame): the test-run spawn guard leaves it unchecked, since a seat is inside the vehicle's body
 function player.teleport(pos, facing, opts) end
 
----
-function player.traversal() end
+--- Off while the player carries something, for example. Without an argument it only reads.
+---@param on? boolean true on, false off
+---@return boolean on Whether they are on now
+function player.traversal(on) end
 
 --- G876: what a game used to set in its own C++ (PlayerModule fields, tuneLocomotion, tuneFirstPerson), by name. Top keys: smoothEdges, rubbleGlide, solidToCharacters, rubblePassMass, rubblePassHeight, rubblePassKick (the capsule's: from the next start), autoPosture (false: no crouch or crawl by itself under something low), lieHoldS, lieDoubleTapS, aimZoom, hideBodyInFirstPerson, fullShadowInFirstPerson, autoDuck (true: the back and neck still bend under a low roof with autoPosture off), roofMinMass (kg a moving body weighs at least to count as a roof, 80), crawlSpeed (m/s on hands and knees, 0.42; the crouch walk is locomotion.crouchSpeed), postureEase (1/s, 8), headTop (m from the head bone to the top of the head, 0.2), proneSpeed (G120 part 2: m/s flat on the belly, 0.3), pronePivot (m the camera's pivot comes down to lying flat, 0.4), proneCameraEase (1/s, 2.5). Groups, as a table inside or a dotted key: locomotion (every number and on/off of the walk: runSpeed, sprintSpeed, turnSpeedFactor, wallClimbMaxHeight, autoVaultHeight, longJumpMinSpeed, jumpSpeed, ...; the body's clip speeds follow runSpeed etc. only from the next start), lowGap (the low-space ladder, khy::LowGapSettings: height, margin, reach, rayHead, rayTorso, rayHips, rayKnees, standRoom, duckRoom, crouchRoom, crouchCapsule, crawlCapsule, capsuleStep, proneRoom, proneCapsule, proneRadius) and firstPerson (up, forward, lookDownForward, bobSmoothing, swayFollow, leadFollow, headScale, foldNeck). The same keys in the game's data/player_tuning.json are read at the start, over the game's C++ defaults, and again when the file is saved (player.tune's keys stay over it). The editor shows them as rows (PlayerModule::tuningProps). player.tuning() gives every value now.
 ---@param settings table {autoPosture = false, locomotion = {runSpeed = 5, sprintSpeed = 8}, firstPerson = {forward = 0.1}}

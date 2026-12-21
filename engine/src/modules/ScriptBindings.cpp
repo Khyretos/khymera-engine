@@ -1695,7 +1695,7 @@ bool femfxBreakablesByDefault(const std::string& gameFolder) {
     static std::filesystem::file_time_type seen{};
     static bool femfx = false;
     static std::chrono::steady_clock::time_point checked{};
-    const auto now = std::chrono::steady_clock::now();
+    const auto now = std::chrono::steady_clock::now(); // determinism: ok (how often game.json is looked at)
     if (folder == gameFolder && now - checked < std::chrono::seconds(1)) return femfx;
     checked = now;
     const std::filesystem::path file = std::filesystem::path(gameFolder) / "game.json";
@@ -3548,7 +3548,7 @@ void ScriptModule::bindNav() {
         std::vector<uint32_t> idx;
         const auto t0 = std::chrono::steady_clock::now();
         const size_t tris = rbm->world().staticTriangles(v, idx);
-        const auto gathered = std::chrono::steady_clock::now();
+        const auto gathered = std::chrono::steady_clock::now(); // determinism: ok (timing for the log only)
         // The old mesh's obstacles go with it.
         m_navObstacles.clear();
         m_navDebris.kept.clear(nullptr); // (nav.debris stays on: its pieces go into the new mesh at the next scan)

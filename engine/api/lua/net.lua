@@ -24,7 +24,8 @@ function net.call(name, data, fn) end
 ---@return boolean connected Online
 function net.connected() end
 
----
+--- net.time() less the interpolation delay. A hit on another player's body is claimed at this time (combat.skinJudge), because that is the pose this screen showed.
+---@return number seconds Seconds on the shared clock
 function net.drawTime() end
 
 --- Readable everywhere.

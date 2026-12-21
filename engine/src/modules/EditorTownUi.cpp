@@ -104,7 +104,7 @@ glm::vec2 lotPos(const nlohmann::ordered_json& lot) {
 float lotYaw(const nlohmann::ordered_json& lot) { return lot.value("yaw", 0.0f); }
 
 uint32_t freshSeed() {
-    const auto t = uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
+    const auto t = uint64_t(std::chrono::steady_clock::now().time_since_epoch().count()); // determinism: ok (the editor's New seed button; the town keeps the seed it got)
     const uint32_t s = uint32_t(t ^ (t >> 29)) % 100000u;
     return s ? s : 1u;
 }

@@ -14,7 +14,7 @@ Run it: `cd build/bin && ./khy game character_creator`. The page that describes 
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Input`, `Models`, `UI`, `OrbitCamera`, `CharacterCreator`, `Stats`, `DayNight`.
+- Engine modules (from its `game.json`): `Input`, `Models`, `UI`, `GameShell`, `OrbitCamera`, `CharacterCreator`, `Stats`, `DayNight`.
 - 10 files in the folder; no C++ beyond `main.cpp`, which only lists the modules.
 - C++ headers worth reading: `khy/Hair.h`, `khy/Garment.h` ([all headers](../reference/cpp-api.md)).
 - Read next: [HUMANS.md](../../HUMANS.md), [HAIR.md](../../HAIR.md), [ANIME.md](../../ANIME.md), [OUTFITS.md](../../OUTFITS.md).

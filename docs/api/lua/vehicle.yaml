@@ -294,3 +294,35 @@ functions:
   - {name: id, type: integer, doc: "The vehicle"}
   returns: []
   errors: ["there is no such vehicle"]
+- name: hit
+  tip: Hits a vehicle from a script, as a falling load or a meteor would.
+  doc: Costs health and dents the body where it lands. Needs vehicle.damage(id, {on = true}).
+  params:
+  - {name: id, type: integer, doc: "The vehicle"}
+  - {name: speed, type: number, doc: "How fast it is hit, m/s"}
+  - {name: pos, type: Vec, optional: true, doc: "Where, in the world (default its nose)"}
+  - {name: push, type: Vec, optional: true, doc: "The way it is pushed (default back along its way)"}
+  returns: [{name: hurt, type: number, doc: "Health lost, 0..1"}]
+  errors: ["there is no such vehicle"]
+- name: hits
+  tip: The hits that cost a vehicle health this frame.
+  doc: For sparks, sounds or a flash on the HUD.
+  params: []
+  returns: [{name: hits, type: table, doc: "A list of {id, speed, hurt, pos = Vec}, empty most frames"}]
+- name: repair
+  tip: Mends a damaged vehicle, wholly or in part.
+  doc: Wheels straighten twice as fast as health returns; full health clears the dents and a flooded engine.
+  params:
+  - {name: id, type: integer, doc: "The vehicle"}
+  - {name: amount, type: number, optional: true, default: "1", doc: "How much, 0..1"}
+  returns: [{name: health, type: number, doc: "Its health now, 0..1"}]
+  errors: ["there is no such vehicle"]
+- name: riderFit
+  tip: Tells whether a seated body goes through the vehicle's shell.
+  doc: Lists the parts that stick out by more than the margin, deepest first, such as the feet through the floor or the head through the roof.
+  params:
+  - {name: id, type: integer, doc: "The vehicle"}
+  - {name: rider, type: InstanceId, doc: "The seated body (player.rideBody())"}
+  - {name: margin, type: number, optional: true, default: "0.02", doc: "How deep still counts as fitting, in metres"}
+  returns: [{name: fit, type: table, doc: "{fits, worst, checked, hidden, parts = {{part, depth, bone, pos, count}, ...}}; hidden counts points through a surface but inside the body's solid, which are not seen"}]
+  errors: ["there is no such vehicle", "the vehicle has no body drawn, or the rider is no model copy"]

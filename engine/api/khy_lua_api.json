@@ -3,9 +3,9 @@
  "generator": "tools/api_index/lua_index.py",
  "counts": {
   "functions": 1349,
-  "documented": 1332,
+  "documented": 1349,
   "draft": 0,
-  "missing": 17
+  "missing": 0
  },
  "tables": [
   {
@@ -12039,11 +12039,24 @@
      "id": "lua:clock.nightSaturation",
      "name": "nightSaturation",
      "qualified": "clock.nightSaturation",
-     "signature": "clock.nightSaturation()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "clock.nightSaturation(amount?) -> amount",
+     "tip": "How much colour is left at night, 0 grey to 1 the engine's look.",
+     "doc": "Below 1 the picture's saturation eases down from dusk to deep night; 1 (the default) leaves it alone. Kept between 0 and 1.5. Without an argument it only reads.",
+     "params": [
+      {
+       "name": "amount",
+       "type": "number",
+       "optional": true,
+       "doc": "0 grey .. 1 no grading .. 1.5"
+      }
+     ],
+     "returns": [
+      {
+       "name": "amount",
+       "type": "number",
+       "doc": "The amount now"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptClock.cpp:261"
@@ -12054,8 +12067,7 @@
        "path": "games/kreative_destruction/scripts/look.lua",
        "line": 307
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:clock.pause",
@@ -13590,11 +13602,28 @@
      "id": "lua:combat.skinJudge",
      "name": "skinJudge",
      "qualified": "combat.skinJudge",
-     "signature": "combat.skinJudge()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "combat.skinJudge(instance, claim) -> verdict",
+     "tip": "The host's answer to a friend's claimed hit, on the pose their screen showed.",
+     "doc": "Poses the claimed rest point with the body's pose at the friend's tick (combat.skinRecord) and checks that it lies on the skin and near where the friend saw it.",
+     "params": [
+      {
+       "name": "instance",
+       "type": "InstanceId",
+       "doc": "The body that was hit"
+      },
+      {
+       "name": "claim",
+       "type": "table",
+       "doc": "{piece, rest = Vec, tick, seen = Vec [, onSkin = 0.01, seenOff = 0.25]}; the last two are the limits, in metres"
+      }
+     ],
+     "returns": [
+      {
+       "name": "verdict",
+       "type": "table",
+       "doc": "{ok, why (\"\" when ok), seenOff, skinOff, world = Vec}"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptCombat.cpp:1362"
@@ -13605,18 +13634,39 @@
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 717
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:combat.skinPoint",
      "name": "skinPoint",
      "qualified": "combat.skinPoint",
-     "signature": "combat.skinPoint()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "combat.skinPoint(instance, piece, rest) -> point",
+     "tip": "Where a spot on a body's skin is now, for a mark that stays on it.",
+     "doc": "Takes a rest-pose point of one of the body's pieces (combat.skinTouch gives both) and returns its place in the present pose, so a wound mark follows the arm.",
+     "params": [
+      {
+       "name": "instance",
+       "type": "InstanceId",
+       "doc": "The body"
+      },
+      {
+       "name": "piece",
+       "type": "integer",
+       "doc": "The piece, as combat.skinTouch gives it"
+      },
+      {
+       "name": "rest",
+       "type": "Vec",
+       "doc": "The point in the rest pose"
+      }
+     ],
+     "returns": [
+      {
+       "name": "point",
+       "type": "Vec|nil",
+       "doc": "The point in the world, nil when there is no such piece"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptCombat.cpp:1393"
@@ -13627,40 +13677,75 @@
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 678
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:combat.skinRecord",
      "name": "skinRecord",
      "qualified": "combat.skinRecord",
-     "signature": "combat.skinRecord()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "combat.skinRecord(instance, tick) -> newest",
+     "tip": "Keeps a body's pose for a net tick, so a friend's hit can be judged on it.",
+     "doc": "A host calls it every net tick for each body others can hit. The last 64 ticks are kept, and ticks it skipped get the same pose. combat.skinJudge reads them.",
+     "params": [
+      {
+       "name": "instance",
+       "type": "InstanceId",
+       "doc": "The body"
+      },
+      {
+       "name": "tick",
+       "type": "number",
+       "doc": "The shared clock times the tick rate (net.time() * 60); fractions are dropped"
+      }
+     ],
+     "returns": [
+      {
+       "name": "newest",
+       "type": "integer|nil",
+       "doc": "The newest tick kept, nil when the body has no skin to cut"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptCombat.cpp:1265"
      ],
      "stability": "stable",
+     "errors": [
+      "the tick is a number from 0"
+     ],
      "examples": [
       {
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 973
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:combat.skinTouch",
      "name": "skinTouch",
      "qualified": "combat.skinTouch",
-     "signature": "combat.skinTouch()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "combat.skinTouch(id, instance) -> touch",
+     "tip": "Where a fighter's active swing meets a body's skin now, or nil.",
+     "doc": "Follows the blade from its place at the last step to its place now, while the swing is active. A joined player claims the hit it sees with this and the host decides it with combat.skinJudge.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The fighter that strikes"
+      },
+      {
+       "name": "instance",
+       "type": "InstanceId",
+       "doc": "The body it may hit"
+      }
+     ],
+     "returns": [
+      {
+       "name": "touch",
+       "type": "table|nil",
+       "doc": "{piece, rest = Vec, point = Vec, distance}: the body's piece, the spot on it in the rest pose and in the world, and how far the blade is from it"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/ScriptCombat.cpp:1289"
@@ -13671,8 +13756,7 @@
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 1016
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:combat.started",
@@ -17299,17 +17383,37 @@
      "id": "lua:editor.panel",
      "name": "panel",
      "qualified": "editor.panel",
-     "signature": "editor.panel()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "editor.panel(panel) -> ok, why",
+     "tip": "Adds a panel of your game's own to the editor.",
+     "doc": "The panel shows the game's tune settings whose names start with `settings`, the `notes` as lines of text and a button for each name in `buttons`. A button runs hook \"EditorPanel\" with the panel's id and the button's name. Calling it again with the same id replaces the panel (docs/EDITOR.md \"Game panels\").\n",
+     "params": [
+      {
+       "name": "panel",
+       "type": "table",
+       "doc": "{id, title, tip, settings, notes (a string or a list), buttons (a string or a list)}; only id is needed"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "The panel was added"
+      },
+      {
+       "name": "why",
+       "type": "string",
+       "doc": "Why not (only with false)"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/EditorPanels.cpp:128"
      ],
      "stability": "stable",
-     "review": "missing"
+     "example": "editor.panel{id = \"weaponArts\", title = \"Weapon arts\", settings = \"arts\", buttons = {\"Reset\"}}\n",
+     "errors": [
+      "the argument is not a table"
+     ]
     },
     {
      "id": "lua:editor.part",
@@ -17482,17 +17586,28 @@
      "id": "lua:editor.removePanel",
      "name": "removePanel",
      "qualified": "editor.removePanel",
-     "signature": "editor.removePanel()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "editor.removePanel(id) -> removed",
+     "tip": "Takes a panel made with editor.panel out of the editor.",
+     "doc": "The game's settings the panel showed stay as they are.",
+     "params": [
+      {
+       "name": "id",
+       "type": "string",
+       "doc": "The panel's id"
+      }
+     ],
+     "returns": [
+      {
+       "name": "removed",
+       "type": "boolean",
+       "doc": "There was such a panel"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/EditorPanels.cpp:147"
      ],
-     "stability": "stable",
-     "review": "missing"
+     "stability": "stable"
     },
     {
      "id": "lua:editor.rename",
@@ -29503,11 +29618,17 @@
      "id": "lua:net.drawTime",
      "name": "drawTime",
      "qualified": "net.drawTime",
-     "signature": "net.drawTime()",
-     "tip": "",
-     "doc": "",
+     "signature": "net.drawTime() -> seconds",
+     "tip": "The moment on the shared clock that other players are drawn at.",
+     "doc": "net.time() less the interpolation delay. A hit on another player's body is claimed at this time (combat.skinJudge), because that is the pose this screen showed.",
      "params": [],
-     "returns": [],
+     "returns": [
+      {
+       "name": "seconds",
+       "type": "number",
+       "doc": "Seconds on the shared clock"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:2829"
@@ -29518,8 +29639,7 @@
        "path": "demos/dungeon_demo/scripts/sparring.lua",
        "line": 1019
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:net.group",
@@ -36783,11 +36903,17 @@
      "id": "lua:player.rideBody",
      "name": "rideBody",
      "qualified": "player.rideBody",
-     "signature": "player.rideBody()",
-     "tip": "",
-     "doc": "",
+     "signature": "player.rideBody() -> body",
+     "tip": "The seated copy of the player's body, or nil when not riding.",
+     "doc": "A model copy, for vehicle.riderFit and the models functions.",
      "params": [],
-     "returns": [],
+     "returns": [
+      {
+       "name": "body",
+       "type": "InstanceId|nil",
+       "doc": "The seated body"
+      }
+     ],
      "side": "client",
      "sources": [
       "games/template/animation/PlayerModule.cpp:817"
@@ -36802,8 +36928,7 @@
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
        "line": 167
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:player.rideInputs",
@@ -36989,11 +37114,23 @@
      "id": "lua:player.setBodyVisible",
      "name": "setBodyVisible",
      "qualified": "player.setBodyVisible",
-     "signature": "player.setBodyVisible()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "player.setBodyVisible(on) -> ok",
+     "tip": "Draws the player's own body or hides it, shadow and all.",
+     "doc": "Physics, camera and animation go on. models.visible can't do this, because the player's body is not a model a script spawned.",
+     "params": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "true draws it, false hides it"
+      }
+     ],
+     "returns": [
+      {
+       "name": "ok",
+       "type": "boolean",
+       "doc": "Always true"
+      }
+     ],
      "side": "client",
      "sources": [
       "games/template/animation/PlayerModule.cpp:3578"
@@ -37008,8 +37145,7 @@
        "path": "games/kreative_destruction/scripts/look_picker.lua",
        "line": 223
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:player.skin",
@@ -37347,8 +37483,8 @@
      "name": "stopRise",
      "qualified": "player.stopRise",
      "signature": "player.stopRise()",
-     "tip": "",
-     "doc": "",
+     "tip": "Takes the player's upward speed away and keeps the walking speed.",
+     "doc": "Stops a throw into the air without stopping the run, which player.teleport to the same spot would do.",
      "params": [],
      "returns": [],
      "side": "client",
@@ -37361,8 +37497,7 @@
        "path": "games/chaos_buddies/scripts/rubble_guard.lua",
        "line": 75
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:player.stow",
@@ -37740,11 +37875,24 @@
      "id": "lua:player.traversal",
      "name": "traversal",
      "qualified": "player.traversal",
-     "signature": "player.traversal()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "player.traversal(on?) -> on",
+     "tip": "Turns vaults, climbs and ledge grabs on or off; jumping stays.",
+     "doc": "Off while the player carries something, for example. Without an argument it only reads.",
+     "params": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "optional": true,
+       "doc": "true on, false off"
+      }
+     ],
+     "returns": [
+      {
+       "name": "on",
+       "type": "boolean",
+       "doc": "Whether they are on now"
+      }
+     ],
      "side": "client",
      "sources": [
       "games/template/animation/PlayerModule.cpp:1481"
@@ -37755,8 +37903,7 @@
        "path": "games/kreative_destruction/scripts/jump_feel.lua",
        "line": 45
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:player.tune",
@@ -52835,11 +52982,24 @@
      "id": "lua:ui.splitLine",
      "name": "splitLine",
      "qualified": "ui.splitLine",
-     "signature": "ui.splitLine()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "ui.splitLine(px?) -> was",
+     "tip": "The width of the line between split-screen views.",
+     "doc": "2 pixels by default, 0 for none, at most 16. Without an argument it only reads.",
+     "params": [
+      {
+       "name": "px",
+       "type": "number",
+       "optional": true,
+       "doc": "The new width in pixels"
+      }
+     ],
+     "returns": [
+      {
+       "name": "was",
+       "type": "number",
+       "doc": "The width before"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptBindings.cpp:2260"
@@ -52850,8 +53010,7 @@
        "path": "games/chaos_buddies/scripts/hud.lua",
        "line": 1376
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:ui.text",
@@ -53270,16 +53429,48 @@
      "id": "lua:vehicle.hit",
      "name": "hit",
      "qualified": "vehicle.hit",
-     "signature": "vehicle.hit()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "vehicle.hit(id, speed, pos?, push?) -> hurt",
+     "tip": "Hits a vehicle from a script, as a falling load or a meteor would.",
+     "doc": "Costs health and dents the body where it lands. Needs vehicle.damage(id, {on = true}).",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle"
+      },
+      {
+       "name": "speed",
+       "type": "number",
+       "doc": "How fast it is hit, m/s"
+      },
+      {
+       "name": "pos",
+       "type": "Vec",
+       "optional": true,
+       "doc": "Where, in the world (default its nose)"
+      },
+      {
+       "name": "push",
+       "type": "Vec",
+       "optional": true,
+       "doc": "The way it is pushed (default back along its way)"
+      }
+     ],
+     "returns": [
+      {
+       "name": "hurt",
+       "type": "number",
+       "doc": "Health lost, 0..1"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptVehicles.cpp:1551"
      ],
      "stability": "stable",
+     "errors": [
+      "there is no such vehicle"
+     ],
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vdamage.lua",
@@ -53289,8 +53480,7 @@
        "path": "games/kreative_destruction/scripts/town1_props.lua",
        "line": 369
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:vehicle.hitch",
@@ -53353,11 +53543,17 @@
      "id": "lua:vehicle.hits",
      "name": "hits",
      "qualified": "vehicle.hits",
-     "signature": "vehicle.hits()",
-     "tip": "",
-     "doc": "",
+     "signature": "vehicle.hits() -> hits",
+     "tip": "The hits that cost a vehicle health this frame.",
+     "doc": "For sparks, sounds or a flash on the HUD.",
      "params": [],
-     "returns": [],
+     "returns": [
+      {
+       "name": "hits",
+       "type": "table",
+       "doc": "A list of {id, speed, hurt, pos = Vec}, empty most frames"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptVehicles.cpp:1593"
@@ -53368,8 +53564,7 @@
        "path": "games/chaos_buddies/scripts/zz_vdamage.lua",
        "line": 123
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:vehicle.kind",
@@ -53720,16 +53915,38 @@
      "id": "lua:vehicle.repair",
      "name": "repair",
      "qualified": "vehicle.repair",
-     "signature": "vehicle.repair()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "vehicle.repair(id, amount?) -> health",
+     "tip": "Mends a damaged vehicle, wholly or in part.",
+     "doc": "Wheels straighten twice as fast as health returns; full health clears the dents and a flooded engine.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle"
+      },
+      {
+       "name": "amount",
+       "type": "number",
+       "optional": true,
+       "default": "1",
+       "doc": "How much, 0..1"
+      }
+     ],
+     "returns": [
+      {
+       "name": "health",
+       "type": "number",
+       "doc": "Its health now, 0..1"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptVehicles.cpp:1576"
      ],
      "stability": "stable",
+     "errors": [
+      "there is no such vehicle"
+     ],
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vdamage.lua",
@@ -53739,8 +53956,7 @@
        "path": "games/kreative_destruction/scripts/care.lua",
        "line": 44
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:vehicle.reset",
@@ -53808,16 +54024,44 @@
      "id": "lua:vehicle.riderFit",
      "name": "riderFit",
      "qualified": "vehicle.riderFit",
-     "signature": "vehicle.riderFit()",
-     "tip": "",
-     "doc": "",
-     "params": [],
-     "returns": [],
+     "signature": "vehicle.riderFit(id, rider, margin?) -> fit",
+     "tip": "Tells whether a seated body goes through the vehicle's shell.",
+     "doc": "Lists the parts that stick out by more than the margin, deepest first, such as the feet through the floor or the head through the roof.",
+     "params": [
+      {
+       "name": "id",
+       "type": "integer",
+       "doc": "The vehicle"
+      },
+      {
+       "name": "rider",
+       "type": "InstanceId",
+       "doc": "The seated body (player.rideBody())"
+      },
+      {
+       "name": "margin",
+       "type": "number",
+       "optional": true,
+       "default": "0.02",
+       "doc": "How deep still counts as fitting, in metres"
+      }
+     ],
+     "returns": [
+      {
+       "name": "fit",
+       "type": "table",
+       "doc": "{fits, worst, checked, hidden, parts = {{part, depth, bone, pos, count}, ...}}; hidden counts points through a surface but inside the body's solid, which are not seen"
+      }
+     ],
      "side": "client",
      "sources": [
       "engine/src/modules/ScriptVehicles.cpp:1613"
      ],
      "stability": "stable",
+     "errors": [
+      "there is no such vehicle",
+      "the vehicle has no body drawn, or the rider is no model copy"
+     ],
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/zz_vehfit.lua",
@@ -53827,8 +54071,7 @@
        "path": "games/kreative_destruction/tests/vehicle_scale.lua",
        "line": 172
       }
-     ],
-     "review": "missing"
+     ]
     },
     {
      "id": "lua:vehicle.spawn",
@@ -60491,6 +60734,49 @@
      "name": "i",
      "type": "integer",
      "doc": "The player's index (2 to 4)"
+    }
+   ]
+  },
+  {
+   "id": "lua-hook:BreakableHandover",
+   "name": "BreakableHandover",
+   "side": "client",
+   "tip": "A script's breakable became one of the scene, or came back; keep its new id.",
+   "doc": "The editor moves a breakable a script made into the scene when it is edited, and an undo gives it back. Replace the ids you kept with the new ones here.",
+   "args": [
+    {
+     "name": "from",
+     "type": "table",
+     "doc": "The ids that went, a list"
+    },
+    {
+     "name": "to",
+     "type": "table",
+     "doc": "The ids that took their place, a list"
+    },
+    {
+     "name": "key",
+     "type": "string",
+     "doc": "The name the scene keeps it under"
+    }
+   ]
+  },
+  {
+   "id": "lua-hook:EditorPanel",
+   "name": "EditorPanel",
+   "side": "client",
+   "tip": "A button in a panel made with editor.panel was pressed.",
+   "doc": "Runs in the game's scripts when a button of one of its own editor panels is pressed.",
+   "args": [
+    {
+     "name": "id",
+     "type": "string",
+     "doc": "The panel's id"
+    },
+    {
+     "name": "button",
+     "type": "string",
+     "doc": "The button's name"
     }
    ]
   }

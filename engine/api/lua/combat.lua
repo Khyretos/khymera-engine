@@ -190,17 +190,30 @@ function combat.reset(id) end
 ---@return number|nil speed m/s, or nil
 function combat.shot(id) end
 
----
-function combat.skinJudge() end
+--- Poses the claimed rest point with the body's pose at the friend's tick (combat.skinRecord) and checks that it lies on the skin and near where the friend saw it.
+---@param instance InstanceId The body that was hit
+---@param claim table {piece, rest = Vec, tick, seen = Vec [, onSkin = 0.01, seenOff = 0.25]}; the last two are the limits, in metres
+---@return table verdict {ok, why ("" when ok), seenOff, skinOff, world = Vec}
+function combat.skinJudge(instance, claim) end
 
----
-function combat.skinPoint() end
+--- Takes a rest-pose point of one of the body's pieces (combat.skinTouch gives both) and returns its place in the present pose, so a wound mark follows the arm.
+---@param instance InstanceId The body
+---@param piece integer The piece, as combat.skinTouch gives it
+---@param rest Vec The point in the rest pose
+---@return Vec|nil point The point in the world, nil when there is no such piece
+function combat.skinPoint(instance, piece, rest) end
 
----
-function combat.skinRecord() end
+--- A host calls it every net tick for each body others can hit. The last 64 ticks are kept, and ticks it skipped get the same pose. combat.skinJudge reads them.
+---@param instance InstanceId The body
+---@param tick number The shared clock times the tick rate (net.time() * 60); fractions are dropped
+---@return integer|nil newest The newest tick kept, nil when the body has no skin to cut
+function combat.skinRecord(instance, tick) end
 
----
-function combat.skinTouch() end
+--- Follows the blade from its place at the last step to its place now, while the swing is active. A joined player claims the hit it sees with this and the host decides it with combat.skinJudge.
+---@param id integer The fighter that strikes
+---@param instance InstanceId The body it may hit
+---@return table|nil touch {piece, rest = Vec, point = Vec, distance}: the body's piece, the spot on it in the rest pose and in the world, and how far the blade is from it
+function combat.skinTouch(id, instance) end
 
 --- clips lists the names to try in order (UAL 2's when the pack is there); mirror says to play it mirrored.
 ---@param id integer The fighter

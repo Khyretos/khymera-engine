@@ -1366,3 +1366,25 @@ functions:
     doc: cm in all
   source: games/template/animation/PlayerModule.cpp
   stability: experimental
+- name: rideBody
+  tip: The seated copy of the player's body, or nil when not riding.
+  doc: A model copy, for vehicle.riderFit and the models functions.
+  params: []
+  returns: [{name: body, type: "InstanceId|nil", doc: "The seated body"}]
+- name: setBodyVisible
+  tip: Draws the player's own body or hides it, shadow and all.
+  doc: Physics, camera and animation go on. models.visible can't do this, because the player's body is not a model a script spawned.
+  params:
+  - {name: "on", type: boolean, doc: "true draws it, false hides it"}
+  returns: [{name: ok, type: boolean, doc: "Always true"}]
+- name: stopRise
+  tip: Takes the player's upward speed away and keeps the walking speed.
+  doc: Stops a throw into the air without stopping the run, which player.teleport to the same spot would do.
+  params: []
+  returns: []
+- name: traversal
+  tip: Turns vaults, climbs and ledge grabs on or off; jumping stays.
+  doc: Off while the player carries something, for example. Without an argument it only reads.
+  params:
+  - {name: "on", type: boolean, optional: true, doc: "true on, false off"}
+  returns: [{name: "on", type: boolean, doc: "Whether they are on now"}]

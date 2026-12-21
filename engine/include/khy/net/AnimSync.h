@@ -51,6 +51,7 @@ struct AnimSyncState {
     std::vector<AnimSyncParameter> parameters;
 };
 
+// Turns what a player's animator shows into a small packet and back, over a fixed list of names both sides have.
 class AnimSync {
 public:
     // states: the keys of the states that may be sent (AnimPlayer::find; a clip's state is keyed by the clip's
@@ -58,7 +59,9 @@ public:
     // kMaxAnimNames states or kMaxAnimParameters parameters the rest are left out.
     AnimSync(std::vector<std::string> states, std::vector<std::string> parameters = {});
 
+    // The state keys that may be sent, in the order their indices count.
     const std::vector<std::string>& states() const { return m_states; }
+    // The mixer parameters that may be sent, in the order their indices count.
     const std::vector<std::string>& parameterNames() const { return m_parameters; }
     int stateIndex(const std::string& key) const; // -1 when not in the names
 

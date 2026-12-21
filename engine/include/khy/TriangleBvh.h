@@ -51,6 +51,7 @@ private:
     std::vector<Node> m_nodes;
 };
 
+// The triangle with the lowest score near `at`, `none` when there is none (declared in the class above).
 template <class Score> uint32_t TriangleBvh::nearest(const glm::vec3& at, Score&& score, uint32_t none) const {
     uint32_t best = none;
     float bestScore = 1e30f;

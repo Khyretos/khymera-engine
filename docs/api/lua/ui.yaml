@@ -294,3 +294,9 @@ functions:
   doc: A script's cards and HUD can step aside while it is.
   params: []
   returns: [{name: open, type: boolean, doc: "The game's menu is open"}]
+- name: splitLine
+  tip: The width of the line between split-screen views.
+  doc: 2 pixels by default, 0 for none, at most 16. Without an argument it only reads.
+  params:
+  - {name: px, type: number, optional: true, doc: "The new width in pixels"}
+  returns: [{name: was, type: number, doc: "The width before"}]

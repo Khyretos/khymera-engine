@@ -170,3 +170,8 @@ functions:
   - {name: solid, type: boolean, doc: "true: collides"}
   returns: []
   errors: ["only the host puts players in groups"]
+- name: drawTime
+  tip: The moment on the shared clock that other players are drawn at.
+  doc: net.time() less the interpolation delay. A hit on another player's body is claimed at this time (combat.skinJudge), because that is the pose this screen showed.
+  params: []
+  returns: [{name: seconds, type: number, doc: "Seconds on the shared clock"}]

@@ -235,7 +235,8 @@ void BigCrowdModule::glStartPlane(const Plane& plane) {
     const uint32_t count = std::min(plane.count, kMaxPlane);
     m_planeSide = std::sqrt(static_cast<float>(count) / std::max(plane.density, 0.001f));
     std::mt19937 rng(static_cast<uint32_t>(plane.seed));
-    std::uniform_real_distribution<float> unit(0.0f, 1.0f);
+    // 0 to just under 1, the same numbers on every platform (std's distributions differ per library).
+    const auto unit = [](std::mt19937& r) { return static_cast<float>(static_cast<uint32_t>(r()) >> 8u) * 0x1p-24f; };
     m_upload.assign(count, {});
     m_gl->walkers.assign(count, {});
     for (uint32_t i = 0; i < count; ++i) {

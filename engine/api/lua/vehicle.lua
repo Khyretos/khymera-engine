@@ -44,8 +44,13 @@ function vehicle.drive(id, input) end
 ---@param velocity? Vec m/s, default still
 function vehicle.follow(id, pos, forward, up, velocity) end
 
----
-function vehicle.hit() end
+--- Costs health and dents the body where it lands. Needs vehicle.damage(id, {on = true}).
+---@param id integer The vehicle
+---@param speed number How fast it is hit, m/s
+---@param pos? Vec Where, in the world (default its nose)
+---@param push? Vec The way it is pushed (default back along its way)
+---@return number hurt Health lost, 0..1
+function vehicle.hit(id, speed, pos, push) end
 
 --- A ball joint from the towing vehicle's hitch point to the trailer's, so the trailer turns and tilts behind it and its
 --- load rides along. Each point is in its vehicle's own space: its "hitch" shape in interactions.json (drag it onto the
@@ -59,7 +64,8 @@ function vehicle.hit() end
 ---@return string why Why not, when it is nil
 function vehicle.hitch(towing, trailer, opts) end
 
----
+--- For sparks, sounds or a flash on the HUD.
+---@return table hits A list of {id, speed, hurt, pos = Vec}, empty most frames
 function vehicle.hits() end
 
 --- The entry as written, with kind and label filled in (label is the kind when the file has none).
@@ -113,8 +119,11 @@ function vehicle.ramp(id, out) end
 ---@param id integer The vehicle
 function vehicle.remove(id) end
 
----
-function vehicle.repair() end
+--- Wheels straighten twice as fast as health returns; full health clears the dents and a flooded engine.
+---@param id integer The vehicle
+---@param amount? number How much, 0..1 (default 1)
+---@return number health Its health now, 0..1
+function vehicle.repair(id, amount) end
 
 --- Where it is (a little higher), or at pos with that yaw.
 ---@param id integer The vehicle
@@ -122,8 +131,12 @@ function vehicle.repair() end
 ---@param yaw? number Which way it faces, degrees
 function vehicle.reset(id, pos, yaw) end
 
----
-function vehicle.riderFit() end
+--- Lists the parts that stick out by more than the margin, deepest first, such as the feet through the floor or the head through the roof.
+---@param id integer The vehicle
+---@param rider InstanceId The seated body (player.rideBody())
+---@param margin? number How deep still counts as fitting, in metres (default 0.02)
+---@return table fit {fits, worst, checked, hidden, parts = {{part, depth, bone, pos, count}, ...}}; hidden counts points through a surface but inside the body's solid, which are not seen
+function vehicle.riderFit(id, rider, margin) end
 
 --- Instead of a model name, give a placed model's id (and nil for pos): that copy becomes the vehicle where it stands,
 --- hidden while it lives, and follows when the editor moves it. The editor's Vehicle component does this.

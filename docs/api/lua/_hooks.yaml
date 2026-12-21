@@ -566,3 +566,18 @@
   tip: A player on this screen left (players.leave).
   doc: "G517: runs after player i left the world; players[i] is nil."
   args: [{name: i, type: integer, doc: "The player's index (2 to 4)"}]
+- name: BreakableHandover
+  side: client
+  tip: A script's breakable became one of the scene, or came back; keep its new id.
+  doc: The editor moves a breakable a script made into the scene when it is edited, and an undo gives it back. Replace the ids you kept with the new ones here.
+  args:
+    - {name: from, type: table, doc: "The ids that went, a list"}
+    - {name: to, type: table, doc: "The ids that took their place, a list"}
+    - {name: key, type: string, doc: "The name the scene keeps it under"}
+- name: EditorPanel
+  side: client
+  tip: A button in a panel made with editor.panel was pressed.
+  doc: Runs in the game's scripts when a button of one of its own editor panels is pressed.
+  args:
+    - {name: id, type: string, doc: "The panel's id"}
+    - {name: button, type: string, doc: "The button's name"}

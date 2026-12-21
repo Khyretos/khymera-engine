@@ -392,3 +392,33 @@ functions:
     for _, e in ipairs(combat.step(dt)) do
       if e.outcome == "parried" then audio.event("parry", { pos = e.point }) end
     end
+- name: skinRecord
+  tip: Keeps a body's pose for a net tick, so a friend's hit can be judged on it.
+  doc: A host calls it every net tick for each body others can hit. The last 64 ticks are kept, and ticks it skipped get the same pose. combat.skinJudge reads them.
+  params:
+  - {name: instance, type: InstanceId, doc: "The body"}
+  - {name: tick, type: number, doc: "The shared clock times the tick rate (net.time() * 60); fractions are dropped"}
+  returns: [{name: newest, type: "integer|nil", doc: "The newest tick kept, nil when the body has no skin to cut"}]
+  errors: ["the tick is a number from 0"]
+- name: skinTouch
+  tip: Where a fighter's active swing meets a body's skin now, or nil.
+  doc: Follows the blade from its place at the last step to its place now, while the swing is active. A joined player claims the hit it sees with this and the host decides it with combat.skinJudge.
+  params:
+  - {name: id, type: integer, doc: "The fighter that strikes"}
+  - {name: instance, type: InstanceId, doc: "The body it may hit"}
+  returns: [{name: touch, type: "table|nil", doc: "{piece, rest = Vec, point = Vec, distance}: the body's piece, the spot on it in the rest pose and in the world, and how far the blade is from it"}]
+- name: skinJudge
+  tip: The host's answer to a friend's claimed hit, on the pose their screen showed.
+  doc: Poses the claimed rest point with the body's pose at the friend's tick (combat.skinRecord) and checks that it lies on the skin and near where the friend saw it.
+  params:
+  - {name: instance, type: InstanceId, doc: "The body that was hit"}
+  - {name: claim, type: table, doc: "{piece, rest = Vec, tick, seen = Vec [, onSkin = 0.01, seenOff = 0.25]}; the last two are the limits, in metres"}
+  returns: [{name: verdict, type: table, doc: "{ok, why (\"\" when ok), seenOff, skinOff, world = Vec}"}]
+- name: skinPoint
+  tip: Where a spot on a body's skin is now, for a mark that stays on it.
+  doc: Takes a rest-pose point of one of the body's pieces (combat.skinTouch gives both) and returns its place in the present pose, so a wound mark follows the arm.
+  params:
+  - {name: instance, type: InstanceId, doc: "The body"}
+  - {name: piece, type: integer, doc: "The piece, as combat.skinTouch gives it"}
+  - {name: rest, type: Vec, doc: "The point in the rest pose"}
+  returns: [{name: point, type: "Vec|nil", doc: "The point in the world, nil when there is no such piece"}]

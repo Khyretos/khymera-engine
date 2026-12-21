@@ -179,7 +179,7 @@ bool EnetTransport::ensureClientHost(std::string* error) {
     if (m_discoveryFirst) {
         const uint32_t span = uint32_t(m_discoveryLast - m_discoveryFirst) + 1u;
         const uint32_t heard = std::min<uint32_t>(span, kSweepPorts);
-        const uint32_t start = (std::random_device{}() ^ static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count())) % heard;
+        const uint32_t start = (std::random_device{}() ^ static_cast<uint32_t>(std::chrono::steady_clock::now().time_since_epoch().count())) % heard; // determinism: ok (which network port to try first, never game state)
         for (int pass = 0; pass < 2 && !m_enet->host; ++pass)
             for (uint32_t i = 0; i < span && !m_enet->host; ++i) {
                 const uint16_t port = clientDiscoveryPort(m_discoveryFirst, m_discoveryLast, start, i);

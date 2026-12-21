@@ -1139,7 +1139,7 @@ bool take(const std::string& key, std::vector<uint8_t>& bytes, modelcache::Baked
         p.entries.erase(it);
         return false;
     }
-    const auto waitFrom = std::chrono::steady_clock::now();
+    const auto waitFrom = std::chrono::steady_clock::now(); // determinism: ok (timing for the log only)
     p.changed.wait(lock, [e] { return e->state == Entry::State::Done || e->state == Entry::State::Failed; });
     p.waitedMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - waitFrom).count();
     const bool ok = e->state == Entry::State::Done;
@@ -1276,7 +1276,7 @@ ModelData loadModel(const std::string& path, const ModelLoadOptions& options) {
     // Read and parsed already on a worker since the program started (khy/ModelPrefetch.h)?
     const std::string prefetchKey = modelprefetch::keyFor(path, options);
     modelprefetch::note(prefetchKey);
-    const auto parseFrom = std::chrono::steady_clock::now();
+    const auto parseFrom = std::chrono::steady_clock::now(); // determinism: ok (timing for the log only)
     if (!modelprefetch::take(prefetchKey, bytes, baked)) {
         std::string readError;
         if (!cooked::readAssetFile(path, bytes, &readError)) throw std::runtime_error("loadModel: " + readError);

@@ -341,9 +341,9 @@ dropped count). `physics_theory --raid` takes `KHY_PROFILE=<file.json>` too (the
 ## Tracy: a live view (development builds)
 
 [Tracy](https://github.com/wolfpld/tracy) (BSD-3, client vendored in
-third_party/tracy, v0.15.0) is a second view of the same data while the game
+third_party/tracy, v0.15.1) is a second view of the same data while the game
 runs. Build with `-DKHY_ENABLE_TRACY=ON`, start the game, and connect Tracy's
-own viewer, version 0.15.0 (client and viewer must match), to localhost.
+own viewer, version 0.15.1 (client and viewer must match), to localhost.
 
 What it gets:
 

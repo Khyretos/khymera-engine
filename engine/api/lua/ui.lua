@@ -168,8 +168,10 @@ function ui.scale(doc, factor, opts) end
 ---@param visible? boolean Default true; false hides
 function ui.show(doc, visible) end
 
----
-function ui.splitLine() end
+--- 2 pixels by default, 0 for none, at most 16. Without an argument it only reads.
+---@param px? number The new width in pixels
+---@return number was The width before
+function ui.splitLine(px) end
 
 --- The value is turned into a string and shown as typed; < and & stay visible.
 ---@param doc Handle A document this script opened

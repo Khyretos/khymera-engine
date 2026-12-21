@@ -187,4 +187,6 @@ function Asset:as(what) end
 ---| "PlayerJoined" # A player joined on this screen (split screen, players 2 to 4).
 ---| "WindowClosed" # The player closed one of the game's extra windows (window.open, players.windows).
 ---| "PlayerLeft" # A player on this screen left (players.leave).
+---| "BreakableHandover" # A script's breakable became one of the scene, or came back; keep its new id.
+---| "EditorPanel" # A button in a panel made with editor.panel was pressed.
 

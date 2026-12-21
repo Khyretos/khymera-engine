@@ -508,9 +508,10 @@ TEST(RiderPose, AHandClosesOnATurnedGrabShape) {
                 glm::vec3 d;
                 EXPECT_LT(khy::capsuleOverlap({ p0, p1, h.fingerRadius }, handle, d), 0.004f) << "side " << s << " finger " << f << " height " << height;
             }
-            // Closed round it: the last joint near the handle, not out in the air.
+            // Closed round it: the last joint near the handle, not out in the air (the hand may give a few millimetres
+            // to keep the arm out of the body, BodyAvoid::maxShift, and the fingers with it).
             const glm::vec3 toC = c - grip;
-            EXPECT_LT(glm::length(toC - axis * glm::dot(toC, axis)), 0.02f + 0.035f) << "side " << s << " finger " << f;
+            EXPECT_LT(glm::length(toC - axis * glm::dot(toC, axis)), 0.02f + 0.04f) << "side " << s << " finger " << f;
         }
     }
     // The feet stay on the ground.

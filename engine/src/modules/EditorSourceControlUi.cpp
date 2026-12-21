@@ -502,14 +502,14 @@ void EditorModule::sourceControlOnClose() {
         std::error_code ec;
         const fs::path folder = keptFolder(s.folder);
         char when[32] = {};
-        const std::time_t t = std::time(nullptr);
+        const std::time_t t = std::time(nullptr); // determinism: ok (the date shown with a kept file)
         if (const std::tm* tm = std::localtime(&t)) std::strftime(when, sizeof when, "%Y-%m-%d %H:%M", tm);
         int n = 0;
         for (const auto& [path, text] : unsaved) {
             if (fs::relative(path, s.folder, ec).generic_string().rfind("..", 0) == 0 || ec) continue; // outside the project
             if (!isolation::makeFolders(folder, ec)) break;
             kept.erase(std::remove_if(kept.begin(), kept.end(), [&](const KeptFile& k) { return k.path == path; }), kept.end());
-            const std::string file = std::to_string(std::time(nullptr)) + "-" + std::to_string(n++) + "-" + fs::path(path).filename().string();
+            const std::string file = std::to_string(std::time(nullptr)) + "-" + std::to_string(n++) + "-" + fs::path(path).filename().string(); // determinism: ok (a kept file's name)
             isolation::ofstream out(folder / file, std::ios::binary);
             out << text;
             if (out) kept.push_back({ path, file, when });

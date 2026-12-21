@@ -6,8 +6,8 @@
 # - Runs nightly on main and by hand.
 # - Jobs run on any free worker (ubuntu-latest) inside the CI
 #   toolchain image built from build-setup/docker/ci.Dockerfile, which already has the
-#   compilers, Vulkan, Xvfb, lcov and the Android SDK with its NDK (r28c in
-#   khy-ci:2, r29 from the next image tag), so no job
+#   compilers, Vulkan, Xvfb, lcov and the Android SDK with its NDK (r29
+#   since khy-ci:3), so no job
 #   installs packages. Changing the toolchain = edit that file, push a new
 #   image tag, then bump the `image:` lines here and in release.yml.
 # - KHY_JOBS caps parallel compiles. The heavy builds set it to 3, so they
@@ -120,7 +120,7 @@ jobs:
   dependencies:
     runs-on: ubuntu-latest
     container:
-      image: git.kreative-kompas.com/khyretos/khy-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
       - uses: actions/checkout@v4
       - name: Every dependency is in docs/DEPENDENCIES.md
@@ -232,7 +232,7 @@ jobs:
   api-docs:
     runs-on: ubuntu-latest
     container:
-      image: git.kreative-kompas.com/khyretos/khy-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
       - uses: actions/checkout@v4
       - name: Every Lua function, hook and type is documented (engine/api/khy_lua_api.json)
@@ -248,7 +248,7 @@ jobs:
   std-includes:
     runs-on: ubuntu-latest
     container:
-      image: git.kreative-kompas.com/khyretos/khy-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
       - uses: actions/checkout@v4
       - name: Every standard name has its header included
@@ -276,7 +276,7 @@ jobs:
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM)
     container:
-      image: git.kreative-kompas.com/khyretos/khy-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
       - uses: actions/checkout@v4
 
@@ -317,7 +317,7 @@ jobs:
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/khy-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
       - uses: actions/checkout@v4
 
@@ -335,7 +335,7 @@ jobs:
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/khy-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
       - uses: actions/checkout@v4
 
@@ -556,7 +556,7 @@ jobs:
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/khy-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
       - uses: actions/checkout@v4
 
@@ -608,7 +608,7 @@ jobs:
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/khy-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
       - uses: actions/checkout@v4
 
@@ -638,7 +638,7 @@ jobs:
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/khy-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
       - uses: actions/checkout@v4
 
@@ -668,7 +668,7 @@ jobs:
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
-      image: git.kreative-kompas.com/khyretos/khy-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
       - uses: actions/checkout@v4
 

@@ -1282,8 +1282,8 @@ FetchContent_Declare(
     # 3.53.4 and later: its strchr/strrchr results are const-correct, which GCC 15+
     # (C23 by default, where glibc's strchr keeps the argument's const)
     # needs; 3.50.4 warned with -Wdiscarded-qualifiers there.
-    URL      https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip
-    URL_HASH SHA256=0a9c8e34352dad46006aa82836d5383bff9dc6bc9ce5a60553c05aa30e6ad1f9
+    URL      https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip
+    URL_HASH SHA256=c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782
     # GCC 16 Release warning in sqlite3ColumnSetColl (BUG-087; see the script).
     PATCH_COMMAND ${CMAKE_COMMAND} -DSQLITE_SOURCE_DIR=<SOURCE_DIR> -P ${CMAKE_CURRENT_SOURCE_DIR}/build-setup/cmake/patch_sqlite.cmake
 )

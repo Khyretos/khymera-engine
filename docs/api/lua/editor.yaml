@@ -320,3 +320,19 @@ functions:
   doc: "Unlike models.position, which is for a script's own models, this reads any model, the editor's placed ones too."
   params: [{name: inst, type: InstanceId, doc: "A model"}]
   returns: [{name: pos, type: Vec|nil, doc: "Its position, or nil when it is gone"}, {name: scale, type: Vec, doc: "Its size along its own axes (not when it is gone)"}]
+- name: panel
+  tip: Adds a panel of your game's own to the editor.
+  doc: |
+    The panel shows the game's tune settings whose names start with `settings`, the `notes` as lines of text and a button for each name in `buttons`. A button runs hook "EditorPanel" with the panel's id and the button's name. Calling it again with the same id replaces the panel (docs/EDITOR.md "Game panels").
+  params:
+  - {name: panel, type: table, doc: "{id, title, tip, settings, notes (a string or a list), buttons (a string or a list)}; only id is needed"}
+  returns: [{name: ok, type: boolean, doc: "The panel was added"}, {name: why, type: string, doc: "Why not (only with false)"}]
+  errors: ["the argument is not a table"]
+  example: |
+    editor.panel{id = "weaponArts", title = "Weapon arts", settings = "arts", buttons = {"Reset"}}
+- name: removePanel
+  tip: Takes a panel made with editor.panel out of the editor.
+  doc: The game's settings the panel showed stay as they are.
+  params:
+  - {name: id, type: string, doc: "The panel's id"}
+  returns: [{name: removed, type: boolean, doc: "There was such a panel"}]

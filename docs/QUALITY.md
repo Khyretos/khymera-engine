@@ -79,7 +79,7 @@ run-clang-tidy-18 -p build -j 8 -quiet -clang-tidy-binary clang-tidy-18 "$PWD/(e
 clang-tidy-18 -p build engine/src/Terrain.cpp                  # one file
 ```
 
-It reads `compile_commands.json`, so any configured clang build directory works. It is slow (about 20 seconds a file at -O0; the analyser checks alone took an hour over all 804 files on 4 cores), so it runs nightly in CI's `static-analysis` job (image `khy-ci:2`, which adds clang-18 and clang-tidy-18) rather than on every change.
+It reads `compile_commands.json`, so any configured clang build directory works. It is slow (about 20 seconds a file at -O0; the analyser checks alone took an hour over all 804 files on 4 cores), so it runs nightly in CI's `static-analysis` job (image `khy-ci:3`, which adds clang-18 and clang-tidy-18) rather than on every change.
 
 ### Checks that are off
 

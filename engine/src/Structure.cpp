@@ -850,7 +850,7 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
     // that loads again, a sandbox base that stands up again, the lobby's map built again: Kees 2026-12-06 n89 "Quick game
     // takes more than 10 seconds"; the 285 parts of two Chaos Buddies bases took 5 s on one thread in the cloud).
     std::vector<RigidFracture> local(parts.size());
-    const auto cutFrom = std::chrono::steady_clock::now();
+    const auto cutFrom = std::chrono::steady_clock::now(); // determinism: ok (timing for the log only)
     std::atomic<int> keptCount{ 0 };
     std::vector<std::optional<PartKey>> cutKey(parts.size()); // the parts this build cut (for the file)
     {
@@ -940,7 +940,7 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         }
     }
     first[parts.size()] = uint32_t(out.chunks.size());
-    const auto bondFrom = std::chrono::steady_clock::now();
+    const auto bondFrom = std::chrono::steady_clock::now(); // determinism: ok (timing for the log only)
     out.partTouching.assign(given.size(), 0);
     for (size_t gi = 0; gi < given.size(); ++gi) out.partTouching[gi] = given[gi].touching ? 1 : 0;
     out.partOfChunk.assign(out.chunks.size(), 0);
@@ -1070,7 +1070,7 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
         // Parts turned differently from each other take this search: named in a capture, and said in the log when it is
         // slow (twice on 13 Dec a turned prop cost 100+ ms of a frame: give such parts the same turn, or square boxes).
         size_t anyPairs = 0;
-        const auto anyFrom = std::chrono::steady_clock::now();
+        const auto anyFrom = std::chrono::steady_clock::now(); // determinism: ok (timing for the log only)
         {
         KHY_PROFILE_SCOPE("Structure.anyAngleBonds");
         for (size_t i = 0; i < parts.size(); ++i)

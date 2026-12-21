@@ -212,7 +212,7 @@ bool take(const std::string& path, std::vector<uint8_t>& bytes, std::vector<uint
         p.entries.erase(it);
         return false;
     }
-    const auto waitFrom = std::chrono::steady_clock::now();
+    const auto waitFrom = std::chrono::steady_clock::now(); // determinism: ok (timing for the log only)
     p.changed.wait(lock, [e] { return e->state == Entry::State::Done || e->state == Entry::State::Failed; });
     p.waitedMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - waitFrom).count();
     const bool ok = e->state == Entry::State::Done;

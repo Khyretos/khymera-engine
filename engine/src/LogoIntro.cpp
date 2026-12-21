@@ -210,7 +210,7 @@ void LogoIntro::makeLine(Art& art, const char* fontPath, const char* text, float
 }
 
 void LogoIntro::setLoadText(const std::string& step, const std::string& percent, const LoadingTips& tips) {
-    const auto now = std::chrono::steady_clock::now();
+    const auto now = std::chrono::steady_clock::now(); // determinism: ok (the loading screen)
     if (!m_textSince) m_textSince = now;
     m_stepWant = step;
     m_percentWant = percent;

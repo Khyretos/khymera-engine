@@ -116,11 +116,11 @@ settings.
        - /srv/khy-vm
    ```
 
-5. **The VM image** (in the repository, after `khy-ci:1` exists):
+5. **The VM image** (in the repository, after `khy-ci:3` exists):
 
    ```bash
-   docker build -f build-setup/docker/vm.Dockerfile -t git.kreative-kompas.com/khyretos/khy-vm:1 .
-   docker push git.kreative-kompas.com/khyretos/khy-vm:1
+   docker build -f build-setup/docker/vm.Dockerfile -t git.kreative-kompas.com/khyretos/khy-vm:2 .
+   docker push git.kreative-kompas.com/khyretos/khy-vm:2
    ```
 
 6. **First run**: Forgejo, *Actions*, *VM tests*, *Run workflow*. The first
@@ -133,7 +133,7 @@ Everything goes through [`tools/vm/khy_vm.py`](../tools/vm/khy_vm.py)
 
 ```bash
 docker run --rm -it --device /dev/kvm -v /srv/khy-vm:/srv/khy-vm -e KHY_VM_DIR=/srv/khy-vm \
-    -v "$PWD":/src -w /src git.kreative-kompas.com/khyretos/khy-vm:1 bash
+    -v "$PWD":/src -w /src git.kreative-kompas.com/khyretos/khy-vm:2 bash
 
 python3 tools/vm/khy_vm.py check                       # KVM and every tool there?
 python3 tools/vm/khy_vm.py windows-prepare             # make the Windows image (once)

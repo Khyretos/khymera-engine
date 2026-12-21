@@ -83,7 +83,7 @@ jobs:
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM), as in ci.yml's shipping-build
     container:
-      image: git.kreative-kompas.com/khyretos/khy-ci:2
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

@@ -1111,7 +1111,7 @@ void ScriptModule::scanFolder(bool reloadChanged) {
     for (const std::string& path : found) {
         // The first load: a load screen frame between scripts, so the logo moves on (a game's scripts take seconds).
         if (!reloadChanged && m_app) {
-            const auto frameFrom = std::chrono::steady_clock::now();
+            const auto frameFrom = std::chrono::steady_clock::now(); // determinism: ok (timing for the log only)
             m_app->reportLoading(static_cast<float>(done) / static_cast<float>(found.size()), "Scripts");
             g_startLoadFramesMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - frameFrom).count();
         }
@@ -1120,7 +1120,7 @@ void ScriptModule::scanFolder(bool reloadChanged) {
         auto it = std::find_if(m_files.begin(), m_files.end(), [&](const ScriptFile& f) { return f.path == path; });
         if (it == m_files.end()) {
             ScriptFile f{path, mtime, false};
-            const auto runFrom = std::chrono::steady_clock::now();
+            const auto runFrom = std::chrono::steady_clock::now(); // determinism: ok (timing for the log only)
             f.ok = m_vm->runFile(path);
             const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - runFrom).count();
             if (!reloadChanged) g_startRunMs += ms;

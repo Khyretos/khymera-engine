@@ -15,9 +15,9 @@ Run it: `cd build/bin && ./khy demo crowd`. The page that describes the demo: [c
 
 ## What it is made of
 
-- Engine modules (from its `game.json`): `Input`, `UI`, `GameShell`, `OrbitCamera`, `Models`, `BigCrowd`, `Scripts`, `CrowdDemo`, `DemoPanel`, `LoadingBar`, `DebugControl`, `Stats`, `DemoControls`.
+- Engine modules (from its `game.json`): `Input`, `UI`, `GameShell`, `OrbitCamera`, `Models`, `BigCrowd`, `Scripts`, `CrowdDemo`, `DemoPanel`, `LoadingBar`, `DebugControl`, `Stats`, `DemoControls`, `RigidBodies`.
 - Lua scripts: `scripts/daynight.lua`, `scripts/island.lua`.
-- 55 files in the folder; C++ of its own besides `main.cpp`.
+- 59 files in the folder; C++ of its own besides `main.cpp`.
 - Lua tables it uses (see the [Lua API reference](../../reference/lua-api.md)): `crowd`.
 - Read next: [BIG_CROWDS.md](../../BIG_CROWDS.md), [LIVING_TOWN.md](../../LIVING_TOWN.md), [WILDLIFE.md](../../WILDLIFE.md).
 

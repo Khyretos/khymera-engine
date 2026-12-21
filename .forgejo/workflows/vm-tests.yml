@@ -110,7 +110,7 @@ jobs:
     runs-on: soucouyant
     timeout-minutes: 300
     container:
-      image: git.kreative-kompas.com/khyretos/khy-vm:1
+      image: git.kreative-kompas.com/khyretos/khy-vm:2
       options: --device /dev/kvm --volume /srv/khy-vm:/srv/khy-vm
     steps:
       - uses: actions/checkout@v4
@@ -165,7 +165,7 @@ jobs:
     runs-on: soucouyant
     timeout-minutes: 240
     container:
-      image: git.kreative-kompas.com/khyretos/khy-vm:1
+      image: git.kreative-kompas.com/khyretos/khy-vm:2
       options: --device /dev/kvm --volume /srv/khy-vm:/srv/khy-vm
     steps:
       - uses: actions/checkout@v4

@@ -39,6 +39,7 @@ struct FpsSpot {
     float x = 0.0f, y = 0.0f; // the text's top left
     float scale = 1.0f;       // of the full text size
 };
+// Where the readout goes and how large, by the rules above FpsSpot.
 FpsSpot fpsOverlaySpot(float width, float height, float safeX, float safeY, float safeW, float safeH, float textW, float textH,
                        float smallest = 10.0f);
 

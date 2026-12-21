@@ -95,7 +95,9 @@ struct StormServerWindow {
     size_t floodDropped = 0;      // packets dropped unread by the per-connection limits (NetConfig::flood), since the start
     TickMeter::Summary ticks;
 };
+// The window as one line of JSON, for the report file.
 std::string stormServerJson(const std::string& label, double time, const StormServerWindow& w);
+// The window as one line of text, for the log.
 std::string stormServerText(const StormServerWindow& w);
 
 } // namespace khy::net

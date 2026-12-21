@@ -117,3 +117,9 @@ functions:
   doc: 1 to 864000 (ten real days).
   params: [{name: seconds, type: number, optional: true, doc: "Omit to read"}]
   returns: [{name: seconds, type: number, doc: "The length now"}]
+- name: nightSaturation
+  tip: How much colour is left at night, 0 grey to 1 the engine's look.
+  doc: Below 1 the picture's saturation eases down from dusk to deep night; 1 (the default) leaves it alone. Kept between 0 and 1.5. Without an argument it only reads.
+  params:
+  - {name: amount, type: number, optional: true, doc: "0 grey .. 1 no grading .. 1.5"}
+  returns: [{name: amount, type: number, doc: "The amount now"}]

@@ -48,8 +48,10 @@ function clock.moonSky(scale) end
 ---@return number share The share now
 function clock.nightExposure(share) end
 
----
-function clock.nightSaturation() end
+--- Below 1 the picture's saturation eases down from dusk to deep night; 1 (the default) leaves it alone. Kept between 0 and 1.5. Without an argument it only reads.
+---@param amount? number 0 grey .. 1 no grading .. 1.5
+---@return number amount The amount now
+function clock.nightSaturation(amount) end
 
 --- clock.resume goes on from here.
 function clock.pause() end

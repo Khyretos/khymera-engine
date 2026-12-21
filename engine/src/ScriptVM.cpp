@@ -569,7 +569,7 @@ std::vector<Diagnostic> ScriptVM::diagnostics() const {
 }
 
 void ScriptVM::switchSource(const std::string& source) {
-    const auto t = std::chrono::steady_clock::now();
+    const auto t = std::chrono::steady_clock::now(); // determinism: ok (each script's CPU time, for display)
     if (!m_current.empty()) {
         const double seconds = std::chrono::duration<double>(t - m_switchedAt).count();
         m_cpuSeconds[m_current] += seconds;
