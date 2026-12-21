@@ -6,6 +6,10 @@ stronger. Every house is a breakable structure, so it comes down piece by piece 
 
 Work notes: the design choices are in [docs/DECISIONS.md](docs/DECISIONS.md), what is next in [TASKS.md](TASKS.md).
 
+```sh
+./khy game kreative_destruction    # from the play folder (tests and switches: further down)
+```
+
 ## How it plays
 
 - The first morning: the contractor has you sign your contract, and the foreman shows you the shed you start on.
