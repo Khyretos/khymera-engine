@@ -14,6 +14,9 @@ namespace khy::crashguard {
 inline constexpr int kDefaultLimit = 3;
 // Seconds of running after which a start counts as good (a player force-closing a long session must not count as a crash).
 inline constexpr double kStableSeconds = 30.0;
+// The lock file each start writes next to the saved settings and a stable run removes (the installer never copies it: it
+// comes and goes while the program runs, U1 round 3).
+inline constexpr const char* kLockFile = "session.lock";
 
 // What a start check found: whether the last starts crashed, and whether this start uses safe settings.
 struct StartResult {

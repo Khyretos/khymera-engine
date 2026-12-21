@@ -36,6 +36,9 @@ std::filesystem::path defaultFolder();
 // KHY_INSTALL_PROGRAMS and KHY_INSTALL_PAYLOAD name others (tests, proofs).
 std::filesystem::path programsFolder();
 std::filesystem::path payloadFolder();
+// True for a file a running program writes and removes on its own (CrashGuard's session.lock, in any folder): a programs
+// folder's copy leaves it out, since the installer is such a program and removes its own after 30 s (U1 round 3).
+bool perRunFile(const std::filesystem::path& file);
 // True when this program can install: it has a payload next to it.
 bool canInstall();
 // True when `folder` already holds an install (it is updated, not installed fresh).

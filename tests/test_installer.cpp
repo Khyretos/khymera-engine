@@ -105,6 +105,23 @@ TEST_F(Installer, EveryPartGoesWhereTheManualSays) {
     EXPECT_TRUE(installer::isInstalled(m_to));
 }
 
+// U1 round 3 (Windows, 3d5a0283e): the installer's own run writes runtime/session.lock and removes it after 30 s, so a copy
+// that took longer stopped at "couldn't copy ...session.lock" with half an install. Such a file is never copied.
+TEST_F(Installer, ALockFileOfTheRunningProgramIsNeverCopied) {
+    const fs::path bin = m_root / "download" / "bin";
+    put(bin / "runtime" / "session.lock", "0\n");
+    put(bin / "editor" / "session.lock", "1\n");
+    EXPECT_TRUE(installer::perRunFile("runtime/session.lock"));
+    EXPECT_TRUE(installer::perRunFile("session.lock"));
+    EXPECT_FALSE(installer::perRunFile("runtime/settings.json"));
+    EXPECT_FALSE(installer::perRunFile("runtime/session.lock.txt"));
+    ASSERT_EQ(install({}), "");
+    EXPECT_FALSE(fs::exists(m_to / "bin" / "runtime" / "session.lock"));
+    EXPECT_FALSE(fs::exists(m_to / "bin" / "editor" / "session.lock"));
+    EXPECT_TRUE(fs::exists(m_to / "bin" / "runtime" / "shaders" / "a.spv"));
+    EXPECT_TRUE(fs::exists(m_to / "bin" / "editor" / "khy_editor"));
+}
+
 TEST_F(Installer, WithoutTheManualAndTheDemos) {
     installer::Options o;
     o.manual = false;

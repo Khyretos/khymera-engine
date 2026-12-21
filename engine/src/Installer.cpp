@@ -1,4 +1,5 @@
 #include "Installer.h"
+#include "khy/CrashGuard.h"
 
 #include "khy/Platform.h"
 #include "khy/RuntimeFolder.h"
@@ -56,7 +57,7 @@ std::vector<fs::path> filesOf(const fs::path& from, const std::vector<fs::path>&
             if (d->is_directory(ec) && !d->is_symlink(ec)) d.disable_recursion_pending();
             continue;
         }
-        if (d->is_symlink(ec) || d->is_regular_file(ec)) out.push_back(rel);
+        if ((d->is_symlink(ec) || d->is_regular_file(ec)) && !perRunFile(rel)) out.push_back(rel);
     }
     return out;
 }
@@ -69,6 +70,10 @@ std::string home() {
 #endif
 
 } // namespace
+
+bool perRunFile(const fs::path& file) {
+    return file.filename() == crashguard::kLockFile;
+}
 
 fs::path defaultFolder() {
 #ifdef _WIN32
@@ -174,6 +179,10 @@ void Run::work() {
                 if (there) fs::remove(dst, ec);
                 if (fs::is_symlink(src, ec)) fs::copy_symlink(src, dst, ec);
                 else fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+                // Gone since the list was made (a program running from that folder removed a file of its own): nothing
+                // to copy, and no reason to stop with half an install.
+                std::error_code gone;
+                if (ec && !fs::exists(fs::symlink_status(src, gone))) ec.clear();
                 if (ec) {
                     fail("couldn't copy " + src.string() + ": " + ec.message());
                     return false;

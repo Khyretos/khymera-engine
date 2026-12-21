@@ -14,7 +14,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-const char* kLock = "session.lock";
+const char* kLock = kLockFile;
 const char* kSettingsFiles[] = { "settings.json", "settings.yml", "settings.yaml" };
 
 int readLock(const fs::path& lock) {
