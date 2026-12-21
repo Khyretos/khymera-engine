@@ -211,17 +211,33 @@ end
 local startDown = {} -- by house key (the hut's job: "hut") -> { vol = its share down by volume, up = its uprights up } at the job's start
 local struck = false -- the meteor's wreck has settled (or no meteor comes)
 hook.Add("MeteorDown", "job.start", function() struck = true end)
-local function meteorComing(key)
+-- G990 (Windows 02bad8adb, KHY_OPTION_BAKED=off: the strike ran behind the cover): the shed's start was taken before the
+-- strike (log "starts the job 0% down") and its sign read 73% after it; the meteor house's at MeteorDown, while its wreck
+-- still settled for about 1000 frames (39% at the start, its sign 49% with nothing done). Every house's start now waits
+-- for the meteor and then for its own held volume to stay still START_SETTLE s (KHY_OPTION_START_SETTLE, default 3).
+local function meteorComing()
   local mh = shared.meteorHouse
-  return key == "meteorHouse" and mh and not mh.smashed and not struck and khy.option("meteor") ~= "off"
+  return mh and not mh.smashed and not struck and khy.option("meteor") ~= "off"
 end
+local START_SETTLE = tonumber(khy.option("start_settle") or "") or (B.houses and B.houses.startSettle) or 3
+local settling = {} -- by house key: { vol = the held share down last time, since = khy.time() it has stayed there }
 -- phases() of house `id` counted from the job's start (its first measure, or the meteor's settled wreck): down, recycled;
 -- nil while the house waits for the meteor (nothing counts before it has fallen)
 local function fromStart(key, name, id)
-  if meteorComing(key) then return nil end
+  if meteorComing() then return nil end
   local s = startDown[key]
   if not s then
     local _, _, vol = phases(id)
+    local wait = settling[key]
+    local now = khy.time()
+    -- (only where a meteor came: without one the first measure is the start, as before, so a test's first blows count)
+    local waits = shared.meteorHouse and khy.option("meteor") ~= "off" and START_SETTLE > 0
+    if waits and (not wait or math.abs(vol - wait.vol) > 0.005) then
+      settling[key] = { vol = vol, since = now }
+      return nil
+    elseif waits and now - wait.since < START_SETTLE then
+      return nil
+    end
     local up, standing = nil, nil
     if vol > 0.01 then
       local _
@@ -230,9 +246,10 @@ local function fromStart(key, name, id)
     -- standing: the uprights up at the start ({ part, at, h, half } each; tests hit them as a player's first blows)
     s = { vol = vol, up = up, standing = standing, best = 0 }
     startDown[key] = s
-    print(("job.lua: %s starts the job %d%% down already%s%s: %% down and medals count from there (G795)"):format(name,
-      math.floor(vol * 100 + 0.5), key == "meteorHouse" and " (the meteor's wreck)" or "",
-      up and (", %d uprights still up"):format(up) or ""))
+    local standingVol, totalVol = breakable.standing(id)
+    print(("job.lua: %s starts the job %d%% down already%s%s: %% down and medals count from there (G795; held %.3f of %.3f m3, settled %.1f s)")
+      :format(name, math.floor(vol * 100 + 0.5), key == "meteorHouse" and " (the meteor's wreck)" or "",
+      up and (", %d uprights still up"):format(up) or "", standingVol or 0, totalVol or 0, START_SETTLE))
   end
   -- (G431, BUILD dfa439c21: the shed's sign went from 35.3% down back to 23.5%: the uprights are seen by rays, and two
   -- posts behind loose planks counted again once the planks were carried off. What is down stays down on the sign and
@@ -320,6 +337,12 @@ local function measureHouses()
     -- phase 2 only what was processed: a pane lying where it fell is neither.)
     if st and st.sleeping then h.gone, h.recycled = 0, 0 else -- asleep means untouched (town1.lua: a touched house never sleeps): nothing of it is down
       local gone, rec = fromStart(h.key, h.name, h.id)
+      -- G990: a sign that jumps 10 points or more in one measure says so, with what breakable.standing reads
+      if gone and gone - (h.gone or 0) >= 0.1 then
+        local st0, tot0 = breakable.standing(h.id)
+        print(("job.lua: %s's sign %d%% -> %d%% down in one measure (held %.3f of %.3f m3)"):format(h.name,
+          math.floor((h.gone or 0) * 100 + 0.5), math.floor(gone * 100 + 0.5), st0 or 0, tot0 or 0))
+      end
       h.gone, h.recycled = gone or 0, rec or 0
     end
     local _, n = medalOf(h.gone)
