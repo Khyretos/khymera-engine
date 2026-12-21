@@ -1091,7 +1091,7 @@ float GameShellModule::fitMenuWidth(ui::Document doc, const MenuWidth& w) {
     std::snprintf(buf, sizeof(buf), "%.1fdp", static_cast<double>(rowDp));
     for (size_t i = 0; i < rows.childCount(); ++i) {
         ui::Element row = rows.child(i);
-        if (row.hasClass("item") || row.hasClass("text")) row.setProperty("width", buf);
+        if (row.hasClass("item") || row.hasClass("text") || row.hasClass("colhead")) row.setProperty("width", buf);
     }
     return rowDp;
 }
@@ -1665,9 +1665,10 @@ void GameShellModule::buildPage() {
                 // The table: the action, its two keys and its press type (onClick: data-col).
                 if (!headed) {
                     const bool keys = m_controlsDevice == 0;
-                    rml += "<div class=\"colhead\"><span class=\"cact\">" + escapeRmlText(tr("ACTION")) + "</span><span>" +
-                           escapeRmlText(tr(keys ? "KEY" : "BUTTON")) + "</span><span>" + escapeRmlText(tr(keys ? "SECOND KEY" : "SECOND BUTTON")) +
-                           "</span><span>" + escapeRmlText(tr("PRESS TYPE")) + "</span></div>";
+                    // (Kees 2026-12-21: a real table header, laid out like the rows under it so each title sits over its column)
+                    rml += "<div class=\"colhead\"><span class=\"cact\">" + escapeRmlText(tr("ACTION")) + "</span><span class=\"hcells\"><span class=\"hc\">" +
+                           escapeRmlText(tr(keys ? "KEY" : "BUTTON")) + "</span><span class=\"hc\">" + escapeRmlText(tr(keys ? "SECOND KEY" : "SECOND BUTTON")) +
+                           "</span><span class=\"hc trig\">" + escapeRmlText(tr("PRESS TYPE")) + "</span></span></div>";
                 }
                 headed = true;
                 rml += "<div class=\"item brow\" " + attrs + ">" + escapeRmlText(r.label) + "<span class=\"value\"><span class=\"cell\" data-col=\"0\" id=\"v" +
