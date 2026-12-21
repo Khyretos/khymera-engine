@@ -148,6 +148,10 @@ Esc cancels. The button that opened the capture (pad A) is ignored until
 released. While listening, the game and UI contexts are off so nothing
 else reacts.
 
+**Which key does what**: on the Controls page, click a key or a mouse button on the keyboard picture. The line under
+the picture says what it does ("E Interact / push") or "Nothing is bound to it", and the focus goes to the first
+action on it, ready to rebind. `KHY_MAIN_MENU=controls KHY_MENU_PICK_KEY=<scancode>` opens it that way for a screenshot.
+
 ## Left-handed
 
 `InputModule::mirrorKeyboard()` (the **Left-handed keys** button) moves
