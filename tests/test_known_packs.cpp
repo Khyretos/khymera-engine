@@ -5,9 +5,12 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <string>
+#include <vector>
 
 namespace fs = std::filesystem;
 
@@ -57,7 +60,7 @@ TEST(KnownPacks, FolderIsRecognisedByNameOrByItsFiles) {
     touch(root / "my racing stuff/Textures/Vehicles/PolygonStreetRacer_Veh_Tex_01_Race_Purple.png");
     touch(root / "my racing stuff/FBX/SM_Veh_Car_01.fbx");
     touch(root / "random models/SM_Thing.fbx");
-    touch(root / "POLYGON_Casino/PolygonStreetRacer_Veh_Tex_01_Race_Purple.png"); // named like a pack: taken by its name
+    touch(root / "POLYGON_Western/PolygonStreetRacer_Veh_Tex_01_Race_Purple.png"); // named like a pack: taken by its name
 
     auto id = khy::identifyPackFolder((root / "POLYGON_Street_Racer_SourceFiles_v3").string());
     EXPECT_EQ(id.name, "POLYGON_Street_Racer");
@@ -68,8 +71,8 @@ TEST(KnownPacks, FolderIsRecognisedByNameOrByItsFiles) {
     id = khy::identifyPackFolder((root / "random models").string());
     EXPECT_EQ(id.name, "random models");
     EXPECT_EQ(id.how, khy::PackIdentity::How::Unknown);
-    id = khy::identifyPackFolder((root / "POLYGON_Casino").string());
-    EXPECT_EQ(id.name, "POLYGON_Casino");
+    id = khy::identifyPackFolder((root / "POLYGON_Western").string());
+    EXPECT_EQ(id.name, "POLYGON_Western"); // a pack the games do not know (Casino became one, G996)
     EXPECT_EQ(id.how, khy::PackIdentity::How::Unknown);
 }
 
@@ -153,4 +156,61 @@ TEST(SpriteCatalog, FindsSpritesByNameInAnyLayout) {
     EXPECT_EQ(khy::SpriteCatalog::scan((root / "missing").string()).sprites.size(), 0u);
     EXPECT_TRUE(khy::isSpriteReference("sprite:coin"));
     EXPECT_FALSE(khy::isSpriteReference("ui/coin.png"));
+}
+
+// G996 (CB's G998 check): docs/ASSETS.md "What each game needs" says `khy_assets needs` prints its table from the
+// engine, so the two may never differ: every game row names exactly the packs whose usedBy has that game (notes in
+// brackets left out, names compared as samePack does), and every game the engine lists has a row.
+TEST(KnownPacks, TheAssetsPageListsWhatEachGameNeedsAsTheEngineDoes) {
+    std::ifstream in(std::string(KHY_SOURCE_DIR) + "/docs/ASSETS.md");
+    ASSERT_TRUE(in) << "docs/ASSETS.md";
+    std::map<std::string, std::vector<std::string>> page; // game -> packs
+    std::string line;
+    bool inTable = false;
+    while (std::getline(in, line)) {
+        if (line.rfind("## What each game needs", 0) == 0) inTable = true;
+        else if (inTable && line.rfind("## ", 0) == 0) break;
+        if (!inTable || line.rfind("| ", 0) != 0 || line.rfind("| Game", 0) == 0) continue;
+        const size_t bar = line.find(" | ", 2);
+        if (bar == std::string::npos) continue;
+        const std::string game = line.substr(2, bar - 2);
+        std::string packs = line.substr(bar + 3);
+        if (packs.size() >= 2 && packs.compare(packs.size() - 2, 2, " |") == 0) packs.resize(packs.size() - 2);
+        std::string plain; // without "(...)" notes, which may hold commas
+        int depth = 0;
+        for (char c : packs) {
+            if (c == '(') ++depth;
+            else if (c == ')') --depth;
+            else if (depth == 0) plain += c;
+        }
+        std::vector<std::string>& names = page[game];
+        size_t at = 0;
+        while (at <= plain.size()) {
+            size_t comma = plain.find(',', at);
+            if (comma == std::string::npos) comma = plain.size();
+            std::string name = plain.substr(at, comma - at);
+            name.erase(0, name.find_first_not_of(' '));
+            name.erase(name.find_last_not_of(' ') + 1);
+            if (!name.empty()) names.push_back(name);
+            at = comma + 1;
+        }
+    }
+    ASSERT_FALSE(page.empty()) << "the table under '## What each game needs' was not found";
+
+    std::map<std::string, std::vector<std::string>> engine;
+    for (const khy::KnownPack& p : khy::knownPacks())
+        for (const std::string& game : p.usedBy) engine[game].push_back(p.name);
+    for (const auto& [game, packs] : engine) {
+        auto row = page.find(game);
+        ASSERT_NE(row, page.end()) << "docs/ASSETS.md has no row for " << game;
+        for (const std::string& pack : packs) {
+            const bool listed = std::any_of(row->second.begin(), row->second.end(), [&](const std::string& n) { return khy::samePack(n, pack); });
+            EXPECT_TRUE(listed) << game << ": the engine prints " << pack << ", docs/ASSETS.md does not list it";
+        }
+        for (const std::string& name : row->second) {
+            const bool known = std::any_of(packs.begin(), packs.end(), [&](const std::string& p) { return khy::samePack(name, p); });
+            EXPECT_TRUE(known) << game << ": docs/ASSETS.md lists " << name << ", the engine does not print it";
+        }
+    }
+    for (const auto& [game, names] : page) EXPECT_TRUE(engine.count(game)) << "docs/ASSETS.md row " << game << " is not in khy/KnownPacks";
 }

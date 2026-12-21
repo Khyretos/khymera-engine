@@ -27,18 +27,18 @@ std::string lower(std::string s) {
 // the extracted packs (no other pack in the share has them).
 const std::vector<KnownPack> kPacks = {
     { "POLYGON_Town", "Environment", "assets/synty", { "SK_Character_Father_01.fbx", "PolygonTown_Texture_01_A.png" },
-      { "khy_demo", "flying_demo", "pet_companion", "sandbox" }, "houses, shops, streets and townspeople" },
+      { "khy_demo", "flying_demo", "pet_companion", "sandbox", "chaos_buddies", "kreative_destruction" }, "houses, shops, streets and townspeople" },
     { "POLYGON_Nature", "Environment", "assets/synty", { "River_Plane_WaterFall_01.fbx", "MountainSkybox.fbx" },
-      { "khy_demo", "racing" }, "trees, rocks, grass and water" },
+      { "khy_demo", "racing", "chaos_buddies" }, "trees, rocks, grass and water" },
     { "POLYGON_Farm", "Environment", "assets/synty", { "SK_Chr_Farmer_Male_01.fbx", "PolygonFarm_Texture_01_A.png" },
       { "farm_demo" }, "barns, fences, crops and farmers" },
     { "POLYGON_Prototype", "Environment", "assets/synty", { "SK_Character_Dummy_Male_01.fbx", "PolygonPrototype_Texture_01.png" },
-      { "platoon", "jiggle_demo" }, "grey-box walls and crates, the dummy character" },
+      { "platoon", "jiggle_demo", "chaos_buddies" }, "grey-box walls and crates, the dummy character" },
     { "POLYGON_Street_Racer", "Vehicles", "assets/synty", { "PolygonStreetRacer_Veh_Tex_01_Race_Purple.png" },
-      { "racing" }, "cars, paint jobs and track props" },
+      { "racing", "chaos_buddies", "kreative_destruction" }, "cars, paint jobs and track props" },
     { "POLYGON_StuntPlane", "Vehicles", "assets/synty", { "SM_Veh_Plane_Stunt_01.fbx" }, { "flying_demo" }, "the stunt plane" },
     { "POLYGON_Shops", "Props", "assets/synty", { "SM_Prop_Sport_Tennis_Racket_01.fbx", "PolygonShops_Texture_01_A.png" },
-      { "tennis" }, "the tennis racket and ball" },
+      { "tennis", "chaos_buddies", "kreative_destruction" }, "the tennis racket and ball; shop walls and road pictures" },
     { "POLYGON_City_Characters", "Characters", "assets/synty", { "SK_Character_FireFighter.fbx", "SK_Character_FastFoodGuy.fbx" },
       { "party", "jiggle_demo" }, "modern-day people" },
     { "POLYGON_Fantasy_Characters", "Characters", "assets/synty", { "SK_Character_Female_Druid.fbx", "SK_Character_Female_Queen.fbx" },
@@ -47,8 +47,8 @@ const std::vector<KnownPack> kPacks = {
       "the farm dog and the fox; every pet breed, its toys, bowls and the agility course" },
     { "POLYGON_Goblin_War_Camp", "Characters", "assets/synty", { "SM_Chr_Attach_Goggles_01.fbx", "SM_Wep_Bow_01.fbx" },
       { "goblin_horde" }, "goblins, their bows, staffs, clubs and hats (without it, mannequins stand in)" },
-    { "POLYGON_Dungeon_Pack", "Characters", "assets/synty", { "Character_Goblin_WarChief.fbx" }, { "goblin_horde" },
-      "dungeon heroes, goblin chiefs and shamans, big axes and hammers" },
+    { "POLYGON_Dungeon_Pack", "Characters", "assets/synty", { "Character_Goblin_WarChief.fbx" }, { "goblin_horde", "chaos_buddies" },
+      "dungeon heroes, goblin chiefs and shamans, big axes and hammers; bones, braziers, candles and rugs" },
     { "POLYGON_Fantasy_Rivals", "Characters", "assets/synty", { "SK_BR_Character_Troll_01.fbx" }, { "goblin_horde" },
       "the giants: troll, big ork, barbarian, pig butcher" },
     { "SIDEKICK_Goblin_Fighters", "Characters", "assets/synty", { "GoblinFighter_01.sk" }, {},
@@ -59,8 +59,35 @@ const std::vector<KnownPack> kPacks = {
       "goblin walk, run and attack clips for the Sidekick goblins" },
     { "Universal Animation Library 2", "Animations", "assets/synty", { "UAL2.fbx" }, { "duel", "goblin_horde", "tennis", "khy_demo" },
       "extra mannequin clips: sword swings, vaults, climbs (CC0)" },
-    { "Universal Animation Library", "Animations", "assets/synty", { "UAL1.fbx" }, { "duel" },
-      "the full mannequin library (CC0); the games already ship its Standard set (the duel adds its kick, dodges and body hits)" },
+    { "Universal Animation Library", "Animations", "assets/synty", { "UAL1.fbx" }, { "duel", "goblin_horde" },
+      "the full mannequin library (CC0); the games already ship its Standard set (the duel adds its kick, dodges and body hits, Goblin Horde its kicks and spells)" },
+    // G996 (LIST 21 Dec, from CB's G998 check): the packs Chaos Buddies, Kreative Destruction and the biomes game load,
+    // so `khy_assets needs` prints them as docs/ASSETS.md lists them. Markers are the packs' own texture names (from the
+    // games' assets/MANIFEST.md); a pack with only shared names (Grass_Texture_01.png) has none and is known by its name.
+    { "POLYGON_Construction", "Environment", "assets/synty", { "PolygonConstruction_Texture_01_A.png" },
+      { "chaos_buddies", "kreative_destruction" }, "builders, site machines (bulldozer, crane and wrecking ball), tools and site props" },
+    { "POLYGON_Office", "Environment", "assets/synty", { "PolygonOffice_Texture_01_A.png" }, { "chaos_buddies", "kreative_destruction" },
+      "office rooms: walls, doors, ceilings, desks and chairs" },
+    { "POLYGON_BattleRoyale", "Environment", "assets/synty", { "PolygonBattleRoyale_Texture_01_A.png" }, { "chaos_buddies" },
+      "crates, ammo boxes, C4, barriers and supply drops" },
+    { "POLYGON_Icons", "Props", "assets/synty", { "PolygonIcons_Texture_01_A.png" }, { "chaos_buddies" },
+      "icon models for the computer cards, rings and banners" },
+    { "POLYGON_NatureBiomes_MeadowForest", "Environment", "assets/synty", { "PolygonNatureBiomes_Meadow_Texture_01.png" },
+      { "biomes", "chaos_buddies" }, "meadow trees (birch, fruit), bushes, grass and rocks" },
+    { "POLYGON_NatureBiomes_AlpineMountain", "Environment", "assets/synty", {}, { "biomes", "chaos_buddies" },
+      "pines and the alpine valley" },
+    { "POLYGON_NatureBiomes_AridDesert", "Environment", "assets/synty", { "PolygonNatureBiomesS2_AridDesert_Texture_01.png" },
+      { "biomes" }, "the arid desert" },
+    { "POLYGON_Scifi_Space", "Environment", "assets/synty", { "PolygonSciFiSpace_Texture_03_A.png" }, { "chaos_buddies" },
+      "crates, barrels, ladders and room pieces" },
+    { "POLYGON_Dungeons_Realms", "Environment", "assets/synty", { "Dungeons_2_Texture_01_A.png" }, { "chaos_buddies" },
+      "a dwarf lever and rugs" },
+    { "POLYGON_Kids", "Props", "assets/synty", { "PolygonKids_Texture_01_A.png" }, { "chaos_buddies" }, "school desks, chairs, toys, paths and trees" },
+    { "POLYGON_Casino", "Environment", "assets/synty", { "PolygonCasino_Road_01.png" }, { "chaos_buddies" }, "ceilings, an elevator, railings and trolleys" },
+    { "POLYGON_Viking_Realm", "Environment", "assets/synty", { "PolygonVikingRealm_Texture_01_A.png" }, { "chaos_buddies" },
+      "doors, pines, cups, plates and pots" },
+    { "POLYGON_Spy_Kit", "Props", "assets/synty", { "PolygonSpy_Texture_01_A.png" }, { "chaos_buddies" }, "a drone, a briefcase, a modem and a pen" },
+    { "POLYGON_Horror_Carnival", "Environment", "assets/synty", {}, { "chaos_buddies" }, "a brick ground picture" },
     { "ANIMATION_Base_Locomotion", "Animations", "assets/synty", { "A_BodyLook_Additive_Neut.fbx" }, {}, "Synty's walk, run and jump clips" },
     { "POLYGON_Particle_FX", "Effects", "assets/synty", { "FX_CrystalShard_01.fbx" }, {}, "Synty's particle meshes and textures" },
     { "SIDEKICK_Starter", "Characters", "assets/synty", { "StarterPack.uproject" }, {}, "an Unreal project: Khymera can't read .uasset files" },
@@ -145,7 +172,7 @@ PackIdentity identifyPackFolder(const std::string& folder) {
 
     PackIdentity result{ packBaseName(name), PackIdentity::How::Unknown };
     // A folder named the way Synty names its packs is the pack its name
-    // says ("POLYGON_Casino" is Casino, not a renamed Street Racer): not
+    // says ("POLYGON_Western" is Western, not a renamed Street Racer): not
     // searched, so a game asking for two packs out of seventy doesn't read
     // the other sixty-eight.
     if (namedLikeAPack(name)) return result;
