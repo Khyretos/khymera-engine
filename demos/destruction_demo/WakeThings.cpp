@@ -15,12 +15,16 @@
 #include "DestructionDemoModule.h"
 
 #include "khy/Application.h"
+#include "khy/FracturePattern.h"
 #include "khy/Interactions.h"
 #include "khy/Log.h"
+#include "khy/MaterialLibrary.h"
+#include "khy/PropMaterials.h"
 #include "khy/ScriptBreakables.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/RigidBodyModule.h"
 #include "khy/modules/ScriptModule.h"
+#include "khy/net/ScriptSpawns.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -29,6 +33,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 #include <string>
 
 namespace khy_destruct {
@@ -171,10 +176,47 @@ void DestructionDemoModule::breakWakeThing(WakeThing& t) {
     if (models && models->instanceModel(t.copy)) models->setVisible(t.copy, false);
     const khy::WakeBodies::Body* b = m_wake->body(t.zone);
     if (!b || !m_breakables) return;
+    t.blastIn = 0.6f; // its pieces arm after 0.5 s (RigidBreakables::Options::armAfterSeconds)
+    // Round 3 (BUILD r28: the broken wall and its pieces were a flat dark red, the library brick's colour, not the Office
+    // wall's bricks): a breakable of the copy's own model where it stood, turned as it was, drawn with its own triangles
+    // and the colours of its picture (the pack atlas) at their corners, as breakable.box{ model = } (ScriptModule's
+    // modelLook); its pieces are bits of the wall. Made of what its asset is made of (khy/PropMaterials.h), else brick.
+    // KHY_OPTION_DESTRUCT_WAKE_OWN_LOOK=off, or no look to be had: a brick wall of its box, as before.
+    static const bool ownLook = [] {
+        const char* v = std::getenv("KHY_OPTION_DESTRUCT_WAKE_OWN_LOOK");
+        return !(v && std::string(v) == "off");
+    }();
+    auto* scripts = m_app->getModule<khy::ScriptModule>();
+    khy::ScriptBreakables* looks = scripts ? scripts->rigidBreakables() : nullptr;
+    std::shared_ptr<const khy::BreakableLook> look;
+    if (ownLook && looks && looks->modelLook && models && models->instanceModel(t.copy))
+        look = looks->modelLook(static_cast<long long>(models->instanceModel(t.copy)));
+    if (look) {
+        const glm::mat4 at = models->transform(t.copy);
+        glm::mat3 axes(at);
+        const glm::vec3 scale(glm::length(axes[0]), glm::length(axes[1]), glm::length(axes[2]));
+        for (int c = 0; c < 3; ++c) axes[c] = scale[c] > 1e-6f ? axes[c] / scale[c] : glm::vec3(c == 0, c == 1, c == 2);
+        khy::script_net::RigidBoxSpawn d;
+        d.size = glm::max(look->size * scale, glm::vec3(0.05f));
+        d.position = glm::vec3(at * glm::vec4(look->centre, 1.0f));
+        d.rotation = glm::normalize(glm::quat_cast(axes));
+        d.pattern = int(khy::FracturePattern::Voronoi);
+        d.chunk = std::min({ d.size.x, d.size.y, d.size.z }) > 0.5f ? 0.2f : 0.14f; // as the brick wall's below
+        d.armSeconds = 0.5f;
+        d.seed = uint32_t(std::abs(d.position.x * 7.0f + d.position.z * 13.0f)) + 1u;
+        const bool knownStuff = !look->asset.empty() && !khy::PropMaterials::shared().of(look->asset).empty();
+        if (const uint32_t id = m_breakables->make(d, "demo", /*standing=*/true, look, knownStuff ? std::string() : std::string("brick"))) {
+            m_objects.push_back(id);
+            const khy::MaterialInfo* made = m_breakables->materialOfObject(id);
+            if (made) m_wear->objectStuff[id] = made->id;
+            std::printf("[destruct] wake: %s broke (a dent of %.3f m past %.3f): itself in %s, %.2f x %.2f x %.2f m, in its place\n", b->name.c_str(),
+                        double(b->deepest), double(m_wakeBreakDepth), made ? made->id.c_str() : "?", double(d.size.x), double(d.size.y), double(d.size.z));
+            return;
+        }
+    }
     const glm::vec3 size = glm::max(b->hi - b->lo, glm::vec3(0.05f));
     const glm::vec3 base(0.5f * (b->lo.x + b->hi.x), b->lo.y, 0.5f * (b->lo.z + b->hi.z));
     addWall(base, size, "brick", std::min(size.x, size.z) > 0.5f ? 0.2f : 0.14f); // pieces as the field's brick wall's
-    t.blastIn = 0.6f; // its pieces arm after 0.5 s (RigidBreakables::Options::armAfterSeconds)
     std::printf("[destruct] wake: %s broke (a dent of %.3f m past %.3f): a brick wall of %.2f x %.2f x %.2f m in its place\n", b->name.c_str(), double(b->deepest),
                 double(m_wakeBreakDepth), double(size.x), double(size.y), double(size.z));
 }
