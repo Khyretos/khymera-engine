@@ -58,6 +58,11 @@ void DuelModule::loadCharacter() {
                                        "UAL 1's punches stand in for the hook, uppercut and knee (stand-in poses)");
     m_fullUal1 = khy::appendMissingClips(m_rigData, files.ual1Full, name());
     m_animSet = std::make_unique<khy::AnimationSet>(m_rigData);
+    // The skin for hits (G1013): once, from the fighter's own mesh.
+    m_skinPieces = khy::cutBonePieces(*d);
+    size_t skinTris = 0;
+    for (const khy::BonePiece& p : m_skinPieces) skinTris += p.indices.size() / 3;
+    khy::log::get(name())->info("skin hits: {} bone pieces, {} triangles (KHY_SKIN_HITS=0: the hurt capsules alone)", m_skinPieces.size(), skinTris);
     const glm::vec3 fwd = khy::modelForward(m_rigData);
     m_modelYaw = 180.0f - glm::degrees(std::atan2(fwd.x, fwd.z));
 }
@@ -290,6 +295,12 @@ void DuelModule::updateHitboxes(Fighter& f) {
     const glm::mat4 xf = m_models->transform(f.model);
     khy::placeHitboxes(m_hitboxes, xf, bones, m_hurtScratch);
     c.setHurtBoxes(m_hurtScratch);
+    // The skin with it (G1013): the boxes find who a blow can reach, the pieces where it meets the body.
+    if (!m_skinPieces.empty()) {
+        f.skin.resize(bones.size());
+        for (size_t b = 0; b < bones.size(); ++b) f.skin[b] = bones[b] * m_rigData.bones[b].inverseBind;
+        c.setSkin(&m_skinPieces, xf, f.skin);
+    }
 
     // The current attack's limbs: punches the fists, the knee the knees, the kick the feet.
     const std::string& attack = c.currentAttack().name;

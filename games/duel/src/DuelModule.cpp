@@ -8,7 +8,9 @@
 #include "khy/Application.h"
 #include "khy/ui/Page.h"
 #include "khy/Level.h"
+#include "khy/LimbHits.h"
 #include "khy/Log.h"
+#include "khy/EditorProps.h"
 #include "khy/SphereImpostors.h"
 #include "khy/modules/DebugDrawModule.h"
 #include "khy/modules/GameShellModule.h"
@@ -98,6 +100,7 @@ DuelModule::~DuelModule() = default;
 // Everything that lives in other modules goes while they are still there
 // (ragdolls in the physics world, the HUD in RmlUi, the meshes on the GPU).
 void DuelModule::shutdown() {
+    if (m_app) clearWoundMarks();
     for (Fighter& f : m_fighters) {
         if (f.ragdoll && m_ragdolls) m_ragdolls->destroyRagdoll(f.ragdoll);
         f.ragdoll = 0;
@@ -228,6 +231,7 @@ void DuelModule::init(khy::Application& app) {
     m_quitAfter = envFloat("KHY_DUEL_QUIT", -1.0f);
     m_seed = static_cast<uint32_t>(envFloat("KHY_DUEL_SEED", 1.0f));
     if (const char* l = std::getenv("KHY_DUEL_LEVEL"); l && *l) m_level = l;
+    m_maxMarks = std::max(0, static_cast<int>(envFloat("KHY_DUEL_MARKS", static_cast<float>(m_maxMarks))));
 
     // Controls. Player 1: WASD, J / K / L (or the mouse buttons) to strike,
     // Shift blocks, Space dodges. Player 2 on the same keyboard: the arrow
@@ -560,6 +564,8 @@ void DuelModule::startRound(bool newMatch) {
         m_round = 1;
         for (Fighter& f : m_fighters) f.wins = 0;
         for (Tally& t : m_tally) t = Tally{};
+        clearWoundMarks();
+        m_skinLanded = m_skinMissed = 0;
     }
     khy::RigidWorld& w = m_rigid->world();
     for (int i = 0; i < 2; ++i) {
@@ -695,6 +701,13 @@ void DuelModule::onHit(const khy::HitEvent& e) {
     m_shake = std::max(m_shake, e.hitStop * 0.6f);
     Fighter& target = fighter(e.target);
     Fighter& attacker = fighter(e.attacker);
+    if (e.onSkin && e.piece >= 0 && static_cast<size_t>(e.piece) < m_skinPieces.size()) {
+        const int bone = m_skinPieces[static_cast<size_t>(e.piece)].bone;
+        const std::string boneName = bone >= 0 && static_cast<size_t>(bone) < m_rigData.bones.size() ? m_rigData.bones[static_cast<size_t>(bone)].name : "?";
+        khy::log::get(name())->info("skin hit: {}'s {} on {}'s {} (piece {}, {}) at {:.3f} {:.3f} {:.3f}", attacker.name, e.attack, target.name, boneName,
+                                    e.piece, khy::toString(e.zone), e.point.x, e.point.y, e.point.z);
+        if (e.outcome != khy::HitOutcome::Parried) addWoundMark(e);
+    }
     Tally& t = m_tally[attacker.corner];
     target.lastHit = e.attack;
     if (e.outcome == khy::HitOutcome::Hit || e.outcome == khy::HitOutcome::Knockdown || e.outcome == khy::HitOutcome::Killed) {
@@ -871,6 +884,8 @@ void DuelModule::update(const khy::UpdateContext& ctx) {
     updateFighter(m_fighters[0], m_fighters[1], dt);
     updateFighter(m_fighters[1], m_fighters[0], dt);
     const std::vector<khy::HitEvent>& hits = m_combat.step(dt);
+    m_skinLanded += m_combat.skinLandedLastStep();
+    m_skinMissed += m_combat.skinMissedLastStep();
     for (const khy::HitEvent& e : hits) onHit(e);
     for (const khy::CombatWorld::Recoil& r : m_combat.recoilsLastStep()) {
         // Into the ropes: the swing bounces back, a small jolt.
@@ -884,6 +899,7 @@ void DuelModule::update(const khy::UpdateContext& ctx) {
         animateBody(m_fighters[i], m_fighters[1 - i], dt);
         updateHitboxes(m_fighters[i]); // used by the next step: swept from here to there
     }
+    placeWoundMarks(); // on this frame's pose
     if (m_debugDraw && m_hitboxView.visible()) m_hitboxView.draw(*m_debugDraw, m_combat);
     updateCamera(dt);
     updateHud();
@@ -901,6 +917,9 @@ void DuelModule::update(const khy::UpdateContext& ctx) {
                                             m_clock, m_fighters[i].name, c.health(), c.stamina(), m_fighters[i].wins, t.hits, t.blocks, t.parries,
                                             t.guardBreaks, t.knockdowns, t.recoils, m_fighters[i].brain ? "; tactic " : "",
                                             m_fighters[i].brain ? m_fighters[i].brain->tactic() : std::string());
+                if (i == 0)
+                    khy::log::get(name())->info("  skin hits: {} on the skin, {} hurt-box touches missed it (in the air beside the body), {} wound marks{}",
+                                                m_skinLanded, m_skinMissed, m_marks.size(), m_combat.skinHits() ? "" : " (KHY_SKIN_HITS=0: capsules alone)");
                 std::string thrown;
                 for (const auto& [strike, n] : t.thrown) thrown += (thrown.empty() ? "" : ", ") + strike + " " + std::to_string(n);
                 if (!thrown.empty()) khy::log::get(name())->info("  {} threw: {}", m_fighters[i].name, thrown);
@@ -941,4 +960,113 @@ void DuelModule::renderShadow(const khy::ShadowRenderContext& ctx) {
     }
 }
 
+void DuelModule::addWoundMark(const khy::HitEvent& e) {
+    if (m_maxMarks <= 0) return;
+    const Fighter& target = fighter(e.target);
+    if (target.skin.empty() || !target.model) return;
+    const khy::BonePiece& piece = m_skinPieces[static_cast<size_t>(e.piece)];
+    // The skin's way out there: back toward the blow (the push goes into the body).
+    const glm::mat4 m = m_models->transform(target.model) * target.skin[static_cast<size_t>(std::clamp(piece.bone, 0, static_cast<int>(target.skin.size()) - 1))];
+    const glm::vec3 out = glm::length(e.push) > 1e-6f ? -glm::normalize(e.push) : -target.facing;
+    WoundMark w;
+    w.corner = target.corner;
+    w.piece = e.piece;
+    w.rest = e.rest;
+    const glm::vec3 restOut = glm::vec3(glm::inverse(m) * glm::vec4(out, 0.0f));
+    w.restNormal = glm::length(restOut) > 1e-9f ? glm::normalize(restOut) : glm::vec3(0.0f, 0.0f, 1.0f);
+    // The oldest of this fighter's marks goes when it has its fill.
+    size_t mine = 0;
+    for (const WoundMark& k : m_marks) mine += k.corner == w.corner ? 1 : 0;
+    if (mine >= static_cast<size_t>(m_maxMarks))
+        for (size_t i = 0; i < m_marks.size(); ++i)
+            if (m_marks[i].corner == w.corner) {
+                if (m_marks[i].decal) m_app->removeDecal(m_marks[i].decal);
+                m_marks.erase(m_marks.begin() + static_cast<std::ptrdiff_t>(i));
+                break;
+            }
+    m_marks.push_back(w);
+}
+
+void DuelModule::placeWoundMarks() {
+    for (WoundMark& w : m_marks) {
+        const Fighter& f = m_fighters[w.corner];
+        if (w.decal) m_app->removeDecal(w.decal);
+        w.decal = 0;
+        if (f.skin.empty() || !f.model || w.piece < 0 || static_cast<size_t>(w.piece) >= m_skinPieces.size()) continue;
+        const khy::BonePiece& piece = m_skinPieces[static_cast<size_t>(w.piece)];
+        const glm::mat4 model = m_models->transform(f.model);
+        const glm::vec3 at = khy::limbPointInWorld(piece, w.rest, model, f.skin);
+        const glm::mat4 m = model * f.skin[static_cast<size_t>(std::clamp(piece.bone, 0, static_cast<int>(f.skin.size()) - 1))];
+        glm::vec3 out = glm::vec3(m * glm::vec4(w.restNormal, 0.0f));
+        out = glm::length(out) > 1e-9f ? glm::normalize(out) : glm::vec3(0.0f, 1.0f, 0.0f);
+        khy::Decal d;
+        d.texture = "splat";
+        d.position = at;
+        d.normal = out;
+        d.size = m_markSize;
+        d.depth = m_markSize * 0.5f; // the skin under it, not the other fighter's glove a hand away
+        d.color = glm::vec3(0.35f, 0.06f, 0.10f); // a bruise
+        d.opacity = 0.85f;
+        w.decal = m_app->placeDecal(d);
+    }
+}
+
+void DuelModule::clearWoundMarks() {
+    for (const WoundMark& w : m_marks)
+        if (w.decal) m_app->removeDecal(w.decal);
+    m_marks.clear();
+}
+
+void DuelModule::editorProps(std::vector<khy::editor::Prop>& out) {
+    const std::string kept = "Live only: kept until the duel ends (KHY_SKIN_HITS, KHY_DUEL_MARKS start it another way)";
+    khy::editor::Prop skin;
+    skin.section = "Skin hits";
+    skin.name = "Hits land on the skin";
+    skin.tip = "On: a blow counts where it meets the fighter's own skin (bone pieces, G1013); a blow through the air beside an arm misses. "
+               "Off: the hurt capsules alone, as before.";
+    skin.kind = khy::editor::PropKind::Bool;
+    skin.get = [this]() -> khy::editor::PropValue { return m_combat.skinHits(); };
+    skin.set = [this](const khy::editor::PropValue& v) {
+        if (const bool* b = std::get_if<bool>(&v)) m_combat.setSkinHits(*b);
+    };
+    skin.reset = khy::editor::PropValue(true);
+    skin.kept = kept;
+    out.push_back(std::move(skin));
+
+    khy::editor::Prop marks;
+    marks.section = "Skin hits";
+    marks.name = "Wound marks";
+    marks.tip = "Bruises kept on each fighter where blows met the skin; the oldest goes first. 0: none.";
+    marks.kind = khy::editor::PropKind::Int;
+    marks.min = 0.0f;
+    marks.max = 64.0f;
+    marks.speed = 0.2f;
+    marks.get = [this]() -> khy::editor::PropValue { return m_maxMarks; };
+    marks.set = [this](const khy::editor::PropValue& v) {
+        if (const int* i = std::get_if<int>(&v)) m_maxMarks = std::max(0, *i);
+        if (m_maxMarks == 0) clearWoundMarks();
+    };
+    marks.reset = khy::editor::PropValue(12);
+    marks.kept = kept;
+    out.push_back(std::move(marks));
+
+    khy::editor::Prop size;
+    size.section = "Skin hits";
+    size.name = "Mark size";
+    size.tip = "How wide a bruise is.";
+    size.kind = khy::editor::PropKind::Float;
+    size.unit = "m";
+    size.min = 0.01f;
+    size.max = 0.3f;
+    size.speed = 0.002f;
+    size.get = [this]() -> khy::editor::PropValue { return m_markSize; };
+    size.set = [this](const khy::editor::PropValue& v) {
+        if (const float* f = std::get_if<float>(&v)) m_markSize = std::clamp(*f, 0.01f, 0.3f);
+    };
+    size.reset = khy::editor::PropValue(0.06f);
+    size.kept = kept;
+    out.push_back(std::move(size));
+}
+
 } // namespace duel
+

@@ -2,6 +2,8 @@
 #pragma once
 
 #include "khy/AnimRig.h"
+#include "khy/BonePieces.h"
+#include "khy/Decals.h"
 #include "khy/Animator.h"
 #include "khy/Capabilities.h"
 #include "khy/CharacterIk.h"
@@ -73,6 +75,8 @@ public:
     void render(const khy::RenderContext& ctx) override;
     void renderShadow(const khy::ShadowRenderContext& ctx) override;
     void onInput(const khy::InputEvent& event) override;
+    // The Inspector's rows for the duel (Modules > Duel): its skin hits and wound marks (G1013), live only.
+    void editorProps(std::vector<khy::editor::Prop>& out) override;
 
     // What a fighter wants this frame: from a player's controls or a bot.
     struct Intent {
@@ -126,6 +130,8 @@ public:
         Intent intent;
         // Hitboxes: which strike volumes the current attack swings ("fists", "knees", "feet").
         std::string volumes;
+        // This frame's skin matrices (bone world times its inverse bind; G1013: the hits land on the skin through them).
+        std::vector<glm::mat4> skin;
     };
 
 private:
@@ -204,6 +210,26 @@ private:
     khy::DebugDrawModule* m_debugDraw = nullptr;
     std::vector<khy::HurtBox> m_hurtScratch;
     std::vector<khy::Capsule> m_strikeScratch;
+    // G1013 (Kontact limbs, docs/KONTACT.md "Fight hits on the skin"): the mannequin cut into one closed piece per bone,
+    // given to each fighter with its pose (Combatant::setSkin), so a punch lands where it meets the skin, not the capsule's
+    // air round it. KHY_SKIN_HITS=0 (or the Inspector) goes back to the capsules alone.
+    std::vector<khy::BonePiece> m_skinPieces;
+    // A bruise where a blow met the skin: the piece and the point in its rest space, so it stays on that spot of the arm
+    // or head whatever the pose (the same thing an online hit sends, khy/LimbHits.h). Its decal is placed again each frame.
+    struct WoundMark {
+        int corner = 0;                // whose skin
+        int piece = -1;
+        glm::vec3 rest{0.0f};          // the point, in the piece's rest space
+        glm::vec3 restNormal{0.0f, 0.0f, 1.0f}; // out of the skin there, in the piece's rest space
+        khy::DecalId decal = 0;
+    };
+    std::vector<WoundMark> m_marks;
+    int m_maxMarks = 12;         // per fighter; the oldest goes first (KHY_DUEL_MARKS, 0 = none)
+    float m_markSize = 0.06f;    // m across
+    size_t m_skinLanded = 0, m_skinMissed = 0; // this match: blows on the skin, and box touches that missed it
+    void addWoundMark(const khy::HitEvent& e);
+    void placeWoundMarks();
+    void clearWoundMarks();
     // Each strike's active window found in its clip (khy::strikeTiming), by attack name.
     std::map<std::string, khy::StrikeTiming> m_strikeTiming;
 

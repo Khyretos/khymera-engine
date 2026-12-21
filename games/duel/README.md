@@ -39,6 +39,8 @@ KHY_DUEL_BOTS=1 KHY_DUEL_QUIT=60 ./games/duel   # watch two bots for a minute, w
 | `KHY_DUEL_QUIT=<s>` | quit after that many seconds, logging a tally at 5 s and every 10 s after |
 | `KHY_DUEL_FIXED_TIMING=1` | the rules' fixed attack windows instead of the ones found in the clips (to compare) |
 | `KHY_DUEL_SEED=<n>` | the bots' dice (default 1) |
+| `KHY_DUEL_MARKS=<n>` | bruises kept on each fighter where blows met the skin (default 12, 0 = none) |
+| `KHY_SKIN_HITS=0` | hits on the hurt capsules alone, not on the fighters' own skin (to compare) |
 | `KHY_ANIMATIONS_DIR` | where to look for `UAL1_Standard.fbx` and `UAL2.fbx` |
 | `KHY_ASSETS_DIR` | also searched for `Universal Animation Library 2/Unity/UAL2.fbx` |
 
@@ -484,6 +486,18 @@ guard breaks, knockdowns) plus the bot's current tactic, then pushes an
 `SDL_EVENT_QUIT` when the time is up. With `KHY_DUEL_BOTS=1` this is a
 self-playing balance test. CI starts `duel` for 8 seconds as part of the
 headless smoke run.
+
+### Hits on the skin
+
+The hurt capsules round the bones are fatter than the mannequin's arms, so on their own a hook through the air beside
+an arm lands. The duel also cuts the mannequin into one closed piece per bone (`khy::cutBonePieces`, once at load) and
+gives each fighter its pose every frame (`Combatant::setSkin`, in Body.cpp's `updateHitboxes`). The capsules then only
+say who a blow can reach; it counts where it meets the skin (docs/KONTACT.md "Fight hits on the skin"). Each blow on the
+skin logs a `skin hit:` line with the bone, and leaves a bruise there: a decal placed again each frame at the hit's point
+in the piece's own space, so it stays on that spot of the forearm or head as the fighter moves and falls. That point is
+what an online hit sends (docs/NETWORKING.md "Limb hits"). The Inspector shows the switches under Modules > Duel >
+"Skin hits"; `KHY_SKIN_HITS=0` turns it off to compare. With `KHY_DUEL_QUIT` the tally adds how many blows met the skin
+and how many capsule touches missed it in the air.
 
 ## Design decisions
 
