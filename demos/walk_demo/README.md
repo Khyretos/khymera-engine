@@ -196,4 +196,11 @@ once into `models/town/` as a static model and placed per lot. Options:
 `TOWNSEED`, `TOWNVIEW=far|near`, `TOWNSAVE=<name>` (writes
 `levels/<name>.layout.json`, which `house.layout` and the editor read),
 `TOWNRATIO`, `TOWNSTREET`. Far houses become impostor cards after
-`./khy bake walk_demo` has made cards for the baked houses (docs/LOD.md).
+`./khy bake walk_demo` has made cards for the baked houses (docs/LOD.md), in
+`impostors/` of the folder the log's "the game's own models: ... in
+<folder>/models" line names. A card takes over only when a house fills under
+2% of the view's height times the detail bias, so the far view (about 190 m)
+draws none; `TOWNVIEW=cards` stands about 740 m off with `models.lodBias(0.25)`
+(`TOWNCARDBACK`, `TOWNLODBIAS` change them), where the log counts one card per
+house. In a play folder copied out of the source tree, `./khy bake` finds the
+source through `bin/.source-dir`, which the build writes; `KHY_REPO` still wins.

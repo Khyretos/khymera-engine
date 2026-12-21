@@ -4,14 +4,20 @@
 --
 --   TOWN=<n>             builds a town of n buildings (rows, semis and villas, 4:1:1) and holds the camera on it;
 --   TOWNSEED=<n>         the generator's seed (default 1): the same seed is the same town;
---   TOWNVIEW=far|near    far (default): the whole town from above its corner; near: at eye height in its first street;
+--   TOWNVIEW=far|near|cards  far (default): the whole town from above its corner; near: at eye height in its first
+--                        street; cards: far enough back that the houses draw as their impostor cards (see below);
+--   TOWNCARDBACK=<m>     the cards view's distance back from the town's corner (default 450, and as high again / 2);
+--   TOWNLODBIAS=<x>      models.lodBias for the run (the cards view's default 0.25; the engine's is 2);
 --   TOWNSAVE=<name>      also writes the town as levels/<name>.layout.json (house.layout and the editor read it);
 --   TOWNRATIO=<0..1>     how far each baked house is simplified (default 0.5);
 --   TOWNSTREET=<m>       the streets' length (default 140).
 --
 -- Far houses as impostor cards: the houses are baked into models/town/ in the demo's folder on the first run; then
--- `./khy bake walk_demo` makes the cards for them, and every later run shows them. The log says how many cards were drawn
--- ("town: ... impostor cards ...") every 5 s.
+-- `./khy bake walk_demo` makes the cards for them (into impostors/ in the SAME folder: the log's "the game's own models:
+-- ... in <folder>/models" line names it), and every later run loads them. The log says how many cards were drawn
+-- ("town: ... impostor cards ...") every 5 s. A card only takes over once a house fills under 2% of the view's height
+-- (docs/LOD.md) times the detail bias: a 32 m house at the default bias 2 is a card only past ~2.7 km, so the far view
+-- (120-300 m) rightly draws 0 (G485 r2). TOWNVIEW=cards stands ~500-700 m off with bias 0.25, where they are cards.
 local opt = khy.option or function() return nil end
 local count = tonumber(opt("town") or "")
 if not count or count < 1 then return end
@@ -28,7 +34,10 @@ local T = {
   streetColour = Vec(0.22, 0.22, 0.24), groundColour = Vec(0.40, 0.48, 0.32),
   near = { up = 1.7, along = 18, look = 40 }, -- the near view: eye height, m into the first street, m it looks along it
   far = { up = 90, back = 70 },               -- the far view: above and behind the town's south-west corner
+  cards = { back = tonumber(opt("towncardback") or "") or 450, bias = 0.25 }, -- the cards view (G485 r2)
 }
+local bias = tonumber(opt("townlodbias") or "") or (T.view == "cards" and T.cards.bias or nil)
+if bias then models.lodBias(bias) end
 
 local town = house.generate { count = math.floor(count), seed = T.seed, streetLength = T.streetLength, save = opt("townsave") }
 khy.log(string.format("town: %d buildings, %d homes, %d livable, %d overlaps, %d pieces, %d streets (seed %d)",
@@ -86,10 +95,14 @@ if T.view == "near" then
   local first = town.data.streets[1]
   local z = first and first.points[1][2] or 0
   eye, look = world(T.near.along, z) + Vec(0, T.near.up, 0), world(T.near.along + T.near.look, z) + Vec(0, T.near.up, 0)
+elseif T.view == "cards" then
+  eye = world(minX - T.cards.back, minZ - T.cards.back) + Vec(0, T.cards.back * 0.5, 0)
+  look = c
 else
   eye = world(minX - T.far.back, minZ - T.far.back) + Vec(0, T.far.up, 0)
   look = c
 end
+khy.log(string.format("town: %s view from %.0f m to the town's middle, detail bias %.2f", T.view, (eye - c):length(), models.lodBias()))
 local logged = -1
 hook.Add("Think", "town.frame", function()
   camera.hold(eye, look, { blend = 0 })

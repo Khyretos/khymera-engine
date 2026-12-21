@@ -99,6 +99,12 @@ repo() {
 	if [ -z "$r" ]; then
 		r="$here"
 		while [ "$r" != / ] && ! { [ -d "$r/engine/include/khy" ] && [ -d "$r/games" ] && [ -d "$r/demos" ]; }; do r="$(dirname "$r")"; done
+		# G485 r2: a play folder copied out of the tree (refresh-playable.sh) has no source above it; the build wrote the
+		# folder it was built from into .source-dir, the same one its games read their scripts and models from.
+		if [ "$r" = / ] && [ -f "$here/.source-dir" ]; then
+			r="$(head -n1 "$here/.source-dir")"
+			[ -d "$r/engine/include/khy" ] || r=/
+		fi
 		[ "$r" != / ] || die "the engine's source folder was not found above $here: set KHY_REPO to it"
 	fi
 	printf '%s\n' "$r"

@@ -131,7 +131,7 @@ trap 'rm -rf "$stage"' EXIT
 # (libspdlog.so.1.14 -> libspdlog.so.1.14.1) is what the games ask for.
 (cd "$bin" && find . \( -type f -o -type l \) \
 	! -path "./tests/*" \
-	! -name '*.log' ! -name 'imgui.ini' ! -path './runtime/save/*' \
+	! -name '*.log' ! -name 'imgui.ini' ! -name '.source-dir' ! -path './runtime/save/*' \
 	! -path './runtime/benchmark/*' ! -path './runtime/renders/*' ! -path './runtime/climb_race_ghosts/*' \
 	! -name '*.a' ! -name '*.lib' ! -name '*.exp' ! -name '*.ilk' ! -name '*.pdb' \
 	! -name '*.dll.a' ! -name 'CTestTestfile.cmake' ! -name '*_tests.cmake' \
