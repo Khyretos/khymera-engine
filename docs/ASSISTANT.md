@@ -354,6 +354,10 @@ the script's own and the headless renderer's, with a hint for the usual Lua mess
   server in your config, with whether it answered. Click a pill to leave it out of the next question.
 - **Steps**: how many requests one task may make; 0 means no limit. **Spend cap**: stop a task at this cost in dollars;
   0 means off. In the config: `maxSteps`, `maxCostUSD`.
+- **Limits** (config, or a model's own entry, which wins; G134): `resultCap` (characters of one tool answer the model
+  sees, 4000), `skillCap` (of one skill, 16000), `textLimit` (of one attached text file, 100000) and `buildMinutes` (how
+  long a `buildCommand` build may run, 60). Raise one where `tools/agent/assistant_limits.py` counts cut answers or
+  stopped builds in your sessions; a model with a large context can take a bigger `resultCap`.
 - Claude models see the pictures their `shot` and `run` tools take, stream their answers and notes, and reuse cached
   request starts. Every request's tokens are logged in `~/.cache/khy/assistant-usage.jsonl`.
 

@@ -979,9 +979,10 @@ def lua_problem(project, name, args):
     return {"ok": False, "api_problems": problems or None, "diagnostics": [{k: d.get(k) for k in ("line", "col", "message")} for d in (r.get("diagnostics") or [])[:4]] or r.get("error")}
 
 
-def run_build(command, args, timeout=3600):
+def run_build(command, args, timeout=None):
     """The config's `buildCommand` (a script that builds where this person builds, e.g. on another computer) instead of the
-    plain local build."""
+    plain local build. It is stopped after `buildMinutes` (60 by default, G134)."""
+    timeout = timeout or BUILD_MINUTES * 60
     try:
         r = subprocess.run(command, shell=True, cwd=ROOT, capture_output=True, text=True, errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -1749,6 +1750,35 @@ def step_limit(cfg, model, asked=None):
     return 24
 
 
+# G134: every limit the assistant runs into is a setting, like maxSteps: the model's own value, else the config's, else
+# the default here. assistant_limits.py counts where a session ran into one (cut answers, builds stopped).
+LIMITS = {
+    "resultCap": 4000,       # characters of one tool answer the model sees (RESULT_CAP)
+    "skillCap": 16000,       # characters of one skill the model sees (SKILL_CAP)
+    "textLimit": 100_000,    # characters of one attached text file the model is sent (TEXT_LIMIT)
+    "buildMinutes": 60,      # minutes a `buildCommand` build may run before it is stopped (BUILD_MINUTES)
+}
+BUILD_MINUTES = LIMITS["buildMinutes"]
+
+
+def limit_value(cfg, model, key):
+    """One of LIMITS for this model: the model's value, else the config's, else the default; a whole number of at least 1."""
+    for v in (model.get(key), cfg.get(key)):
+        if v is not None and str(v) != "":
+            return max(1, int(v))
+    return LIMITS[key]
+
+
+def apply_limits(cfg, model):
+    """Sets this turn's RESULT_CAP, SKILL_CAP, TEXT_LIMIT and BUILD_MINUTES from the model and the config (G134)."""
+    global RESULT_CAP, SKILL_CAP, TEXT_LIMIT, BUILD_MINUTES
+    RESULT_CAP = limit_value(cfg, model, "resultCap")
+    SKILL_CAP = limit_value(cfg, model, "skillCap")
+    TEXT_LIMIT = limit_value(cfg, model, "textLimit")
+    BUILD_MINUTES = limit_value(cfg, model, "buildMinutes")
+    return {"resultCap": RESULT_CAP, "skillCap": SKILL_CAP, "textLimit": TEXT_LIMIT, "buildMinutes": BUILD_MINUTES}
+
+
 PRICES = {"claude-opus-5-5": (4.0, 20.0, 0.20), "claude-sonnet-5-5": (2.0, 10.0, 0.10)}  # $ per million: input, output, cache read
 
 
@@ -1847,6 +1877,7 @@ def split_off(off):
 
 def turn(cfg, model, said, project, live_port, steps=None, answer=None, max_cost=None, off=(), attach=(), can_restart=False):
     steps = step_limit(cfg, model, steps)
+    apply_limits(cfg, model)
     cap = float(max_cost if max_cost is not None else cfg.get("maxCostUSD") or 0)  # 0 = no cap
     spent = 0.0
     key = secret(model)

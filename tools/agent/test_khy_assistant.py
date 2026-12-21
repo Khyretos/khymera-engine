@@ -1009,3 +1009,42 @@ class CutReadsAndPromises(unittest.TestCase):
             self.assertIn("Wrote", events[-2]["text"])
             read_seen = [m for msgs in PromiseModel.seen for m in msgs if m.get("role") == "tool" and m.get("name") == "read"]
             self.assertIn("next_start", read_seen[0]["content"])  # the cut read said where the rest is
+
+
+class Limits(unittest.TestCase):
+    """G134: the limits a session runs into are settings: the model's value, else the config's, else the default."""
+
+    def tearDown(self):
+        khy_assistant.apply_limits({}, {})  # back to the defaults for the other tests
+
+    def test_defaults_then_config_then_model(self):
+        self.assertEqual(khy_assistant.apply_limits({}, {}),
+                         {"resultCap": 4000, "skillCap": 16000, "textLimit": 100_000, "buildMinutes": 60})
+        got = khy_assistant.apply_limits({"resultCap": 20000, "buildMinutes": "90"}, {"resultCap": 12000, "skillCap": ""})
+        self.assertEqual(got, {"resultCap": 12000, "skillCap": 16000, "textLimit": 100_000, "buildMinutes": 90})
+        self.assertEqual(khy_assistant.RESULT_CAP, 12000)
+        self.assertEqual(khy_assistant.BUILD_MINUTES, 90)
+        self.assertEqual(khy_assistant.apply_limits({"textLimit": 0}, {})["textLimit"], 1)  # never 0: at least one character
+
+    def test_a_tool_answer_is_cut_at_the_set_cap(self):
+        khy_assistant.apply_limits({"resultCap": 100}, {})
+        text = khy_assistant.fit_result("grep", {"ok": True, "text": "x" * 5000}, khy_assistant.RESULT_CAP)
+        self.assertLess(len(text), 400)
+        khy_assistant.apply_limits({}, {})
+        self.assertGreater(len(khy_assistant.fit_result("grep", {"ok": True, "text": "x" * 5000}, khy_assistant.RESULT_CAP)), 3000)
+
+    def test_a_build_command_stops_after_the_set_minutes(self):
+        khy_assistant.apply_limits({}, {"buildMinutes": 2})
+        seen = {}
+
+        def fake_run(*a, **kw):
+            seen["timeout"] = kw.get("timeout")
+            raise khy_assistant.subprocess.TimeoutExpired(a[0], kw.get("timeout"))
+        real = khy_assistant.subprocess.run
+        khy_assistant.subprocess.run = fake_run
+        try:
+            with self.assertRaisesRegex(khy_assistant.Fail, r"build: stopped after 2 minutes"):
+                khy_assistant.run_build("true", {})
+        finally:
+            khy_assistant.subprocess.run = real
+        self.assertEqual(seen["timeout"], 120)

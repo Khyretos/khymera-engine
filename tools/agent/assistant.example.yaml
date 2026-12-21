@@ -91,3 +91,11 @@ mcpServers: []
 # Your own standing instructions, added to every conversation.
 rules:
   - Keep answers short.
+
+# Limits a task runs into (G134; a model's own entry wins). Raise one where tools/agent/assistant_limits.py counts
+# cut answers or stopped builds in your sessions. Shown with their defaults:
+# maxSteps: 24          # requests one task may make (0 = no limit)
+# resultCap: 4000       # characters of one tool answer the model sees
+# skillCap: 16000       # characters of one skill
+# textLimit: 100000     # characters of one attached text file
+# buildMinutes: 60      # how long a buildCommand build may run
