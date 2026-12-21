@@ -166,6 +166,7 @@ void ClimbRaceModule::updateGhosts(float dt) {
         r.netLoco = p.loco;
         r.net = p;
         m_rigid->world().moveCharacter(r.id, p.feet);
+        m_rigid->world().setCharacterVelocity(r.id, p.velocity); // kinematic: the IK reads this to know it runs (Net.cpp, row 82)
         if (!r.finished && m_phase == Phase::Racing && m_raceTime >= m_ghost->time()) {
             r.finished = true;
             r.time = m_ghost->time();

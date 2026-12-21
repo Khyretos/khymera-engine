@@ -491,6 +491,11 @@ void ClimbRaceModule::updateNet(float dt) {
         // Row 82 step 2: the walk, jump and fall at the sender's place on the shared clock (PlayerBody::showRemoteAnim).
         if (r.body) r.body->showRemoteAnim(it->state.anim, m_net->remoteDrawTime());
         w.moveCharacter(r.id, p.feet);
+        // Row 82 round 2 (BUILD, b1ff88cf5: on the host the remote runner glided 5 s with its legs flat in splits): the capsule
+        // is kinematic, so moving it left its velocity at what it was in the line-up, still. The body's IK read that and took
+        // the runner for standing: feet held where they were put, the hips kept over them, as the body slid on at a run. Its
+        // own machine's velocity tells the IK it runs.
+        w.setCharacterVelocity(r.id, p.velocity);
     }
 }
 

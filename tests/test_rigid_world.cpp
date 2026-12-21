@@ -322,6 +322,29 @@ TEST(RigidWorld, SolidCharactersNeverPassThroughEachOther) {
     (void)closest3;
 }
 
+// Row 82 round 2: a kinematic character placed by hand each frame (another machine's player) keeps the velocity it is given
+// through the steps: a body's IK reads it to know the character runs (Climb Race set none: its remote runners were taken for
+// standing, feet held as the body slid on, legs in splits).
+TEST(RigidWorld, AKinematicCharacterKeepsTheVelocityItIsGiven) {
+    khy::RigidWorld w(single());
+    ground(w);
+    khy::RigidWorld::CharacterDesc cd;
+    cd.position = glm::vec3(0.0f, 0.05f, 0.0f);
+    auto a = w.addCharacter(cd);
+    w.setCharacterKinematic(a, true);
+    for (int i = 1; i <= 30; ++i) {
+        w.moveCharacter(a, glm::vec3(0.1f * float(i), 0.05f, 0.0f)); // 6 m/s at 60 Hz
+        w.setCharacterVelocity(a, glm::vec3(6.0f, 0.0f, 0.0f));
+        w.step(1.0f / 60.0f);
+    }
+    EXPECT_NEAR(w.characterVelocity(a).x, 6.0f, 1e-4f);
+    EXPECT_NEAR(w.characterPosition(a).x, 3.0f, 1e-3f); // where it was put, not moved on by the velocity
+    // Moved alone, it keeps whatever it had (here 6 m/s; in the line-up nothing): the caller must give it one.
+    w.moveCharacter(a, glm::vec3(3.1f, 0.05f, 0.0f));
+    w.step(1.0f / 60.0f);
+    EXPECT_NEAR(w.characterVelocity(a).x, 6.0f, 1e-4f);
+}
+
 TEST(RigidWorld, RemovingASolidCharacterLetsTheOthersThrough) {
     khy::RigidWorld w(single());
     ground(w);
