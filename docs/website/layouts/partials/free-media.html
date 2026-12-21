@@ -1,0 +1,5 @@
+{{/* A media list without the pictures of paid art packs (entries with synty: true) while hugo.toml's freeArtOnly is on:
+     the public alpha shows only what anyone may use (G997). Use: {{ $media := partial "free-media.html" .media }} */}}
+{{ $media := . | default slice }}
+{{ if site.Params.freeArtOnly }}{{ $media = where $media "synty" "!=" true }}{{ end }}
+{{ return $media }}

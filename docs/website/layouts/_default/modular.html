@@ -97,13 +97,13 @@
     <p class="section-lead reveal">Parts of the engine written for it, each tested in its code.</p>
     {{ $synty := false }}
     <div class="card-grid">
-      {{ range . }}{{ if .synty }}{{ $synty = true }}{{ end }}
+      {{ range . }}{{ $hide := and site.Params.freeArtOnly .synty }}{{ if and .synty (not $hide) }}{{ $synty = true }}{{ end }}
       <article class="card ours reveal">
-        {{ if .media }}<div class="card-img"><video src="{{ .media | relURL }}" poster="{{ .poster | relURL }}" muted loop playsinline preload="none" controls></video></div>{{ end }}
+        {{ if and .media (not $hide) }}<div class="card-img"><video src="{{ .media | relURL }}" poster="{{ .poster | relURL }}" muted loop playsinline preload="none" controls></video></div>{{ end }}
         <div class="card-body">
           <h3><a href="{{ .link | relURL }}">{{ .title }}</a></h3>
           <p>{{ .text }}</p>
-          <p class="muted"><span class="status proven">[proven]</span> {{ .proof }}{{ if .synty }} <span class="synty-badge inline">Synty art</span>{{ end }}</p>
+          <p class="muted"><span class="status proven">[proven]</span> {{ .proof }}{{ if and .synty (not $hide) }} <span class="synty-badge inline">Synty art</span>{{ end }}</p>
         </div>
       </article>
       {{ end }}

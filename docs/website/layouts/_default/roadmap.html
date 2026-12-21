@@ -4,7 +4,7 @@
   <div class="wrap">
     <h1 class="reveal"><span class="gradient-text">{{ .Title }}</span></h1>
     <div class="section-lead reveal">{{ .Content }}</div>
-    <p class="legend reveal"><span class="stage shipped">works today</span> <span class="stage building">being built</span> <span class="stage planned">planned</span> <span class="stage licence">needs a licence or funding</span></p>
+    <p class="legend reveal"><span class="stage shipped">works today</span> <span class="stage building">being built</span> <span class="stage parked">after the alpha</span> <span class="stage planned">planned</span> <span class="stage licence">needs a licence or funding</span></p>
   </div>
 </section>
 <section class="section">
@@ -16,7 +16,7 @@
         <p class="muted">{{ .text }}</p>
         <ul>
           {{ range .items }}
-          <li><span class="stage {{ .status }}">{{ if eq .status "shipped" }}works today{{ else if eq .status "building" }}being built{{ else if eq .status "licence" }}needs a licence or funding{{ else }}planned{{ end }}</span>
+          <li><span class="stage {{ .status }}">{{ if eq .status "shipped" }}works today{{ else if eq .status "building" }}being built{{ else if eq .status "licence" }}needs a licence or funding{{ else if eq .status "parked" }}after the alpha{{ else }}planned{{ end }}</span>
             <strong>{{ if .link }}<a href="{{ if hasPrefix .link "http" }}{{ .link }}{{ else if hasPrefix .link "#" }}{{ .link }}{{ else }}{{ .link | relURL }}{{ end }}">{{ .name }}</a>{{ else }}{{ .name }}{{ end }}</strong>
             <span>{{ .text }}</span></li>
           {{ end }}

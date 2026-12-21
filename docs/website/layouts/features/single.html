@@ -34,7 +34,7 @@
     <h2 class="section-title reveal">See it <span class="gradient-text">work</span></h2>
     <div class="gallery">
       {{ $synty := false }}
-      {{ range $f.media }}
+      {{ range partial "free-media.html" $f.media }}
       {{ if .synty }}{{ $synty = true }}{{ end }}
       <figure class="shot reveal">
         {{ if .video }}<video src="{{ .video | relURL }}" poster="{{ .src | relURL }}" controls muted loop playsinline preload="none" aria-label="{{ .caption }}"></video>

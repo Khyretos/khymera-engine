@@ -1,0 +1,8 @@
+{{/* A picture or clip on a content page: {{< shot src="media/alpha/x.webp" video="media/alpha/x.mp4" caption="..." >}}.
+     Only free art (G997): pictures come from status/promo-alpha items flagged free. */}}
+{{ $src := .Get "src" }}{{ $caption := .Get "caption" }}
+<figure class="shot">
+  {{ with .Get "video" }}<video src="{{ . | relURL }}" poster="{{ $src | relURL }}" controls muted loop playsinline preload="none" aria-label="{{ $caption }}"></video>
+  {{ else }}<img class="zoom" src="{{ $src | relURL }}" alt="{{ $caption }}" loading="lazy" decoding="async">{{ end }}
+  <figcaption>{{ $caption }}</figcaption>
+</figure>

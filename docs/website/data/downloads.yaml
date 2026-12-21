@@ -4,6 +4,15 @@
 version: ""
 date: ""
 changelog: /devlog/
+# The release being prepared (G997): shown on the Download page until `version` is set with the files.
+upcoming:
+  version: "0.1.0 alpha"
+  text: "The first public alpha of Khymera Engine: the engine, its editor and the demos for Windows and Linux."
+  points:
+    - "Only free art comes with it: the demos use the engine's own models, free (CC0) packs, and stand-in shapes where a paid pack would go."
+    - "A demo that can use a pack you own says which one, and where to put it."
+    - "It is an alpha: expect rough edges, and tell us what breaks."
+  areas: areas/
 # An earlier public build, mentioned until the first Khymera release (remove it then).
 older:
   version: v0.1.0-alpha
@@ -20,7 +29,7 @@ platforms:
       - Windows 10 or 11, 64-bit
       - A processor with AVX2 (most PCs from 2013 to 2015 on)
       - A graphics driver with Vulkan 1.3
-    note: Unpack anywhere and start editor\khy_editor.exe. No administrator rights needed.
+    note: "Unpack it and double-click Install Khymera Engine.cmd: it installs the engine and opens the editor with the example games and demos. There is no setup .exe. It comes as a main download, an extras download and a symbols zip for crash reports; their sizes come with the files."
   - id: linux
     name: Linux
     icon: ti ti-brand-debian

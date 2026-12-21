@@ -448,6 +448,9 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .stage.shipped { background: var(--accent-brand); color: var(--on-accent); }
 .stage.planned { border-style: dashed; border-color: var(--muted); color: var(--muted); }
 .stage.licence { border-color: var(--text); color: var(--text); }
+.stage.parked { border-style: dotted; border-color: var(--muted); color: var(--text); }
+.notice-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--accent-brand); background: var(--surface); border-radius: 6px; }
+.notice-line > i { color: var(--accent-brand); }
 .road { list-style: none; padding: 0; margin: 0; border-left: 3px solid var(--accent-brand); }
 .road > li { position: relative; padding: 0 0 26px 26px; }
 .road > li::before { content: ""; position: absolute; left: -10px; top: 8px; width: 17px; height: 17px; border-radius: 50%; background: var(--accent-brand); }

@@ -24,7 +24,7 @@
         <a href="{{ printf "features/%s/" $f.id | relURL }}"><i class="ti ti-arrow-right"></i> More about it</a>
       </p>
     </div>
-    <div class="feature-media reveal">{{ partial "feature-media.html" $f }}{{ if where $f.media "synty" true }}{{ partial "synty-credit.html" . }}{{ end }}</div>
+    <div class="feature-media reveal">{{ partial "feature-media.html" $f }}{{ if where (partial "free-media.html" $f.media) "synty" true }}{{ partial "synty-credit.html" . }}{{ end }}</div>
   </div>
 </section>
 {{ end }}

@@ -247,7 +247,7 @@
   points:
     - Attacks with wind-up, strike and recovery; stamina, poise, parries
     - Opponents and crowds driven by the engine AI core, tuned in a data file
-    - Synty SIDEKICK modular characters, simplified for crowds
+    - Modular characters, simplified for crowds
     - Two players on one screen in the duel
   media:
     - { src: media/goblin-horde.webp, synty: true, caption: "Goblin Horde: four go at the king, the rest wait their turn" }
@@ -275,7 +275,7 @@
     - Tyre smoke, sparks off metal and skid marks that stay on the road
     - CPU drivers that pick lanes, overtake, pit when hurt, drift and launch on green
     - A start menu, up to four players in split screen, and online races
-    - Synty POLYGON Street Racer cars and paint jobs when the pack is there
+    - Your own car models and paint jobs, when you add a pack
   media:
     - { src: media/racing-oval.webp, synty: true, caption: "Kompas Speedway: sixteen cars, two abreast into turn one" }
     - { src: media/racing-drift.webp, synty: true, caption: "Harbour Run: a slide out of the docks corner for 198 points" }
@@ -332,7 +332,7 @@
     - CPU pilots from Rookie to Legend, smoke trails, split screen
     - Dogfights with guns, collisions, explosions and dented planes
     - Three kinds of map - green islands, a desert canyon raced down its gorge, a mega city of towers
-    - Synty POLYGON Stunt Plane with moving propeller and control surfaces
+    - Planes with a moving propeller and control surfaces
   media:
     - { src: media/flying-stunts.webp, synty: true, caption: "Stunts: a roll for 200, smoke on, the standings on the right" }
     - { src: media/flying-lobby.webp, synty: true, caption: "The start menu: a keyboard, a gamepad and two flight sticks joined" }
@@ -669,7 +669,7 @@
     thumbnails, build a level on a grid, make props breakable, throw
     things at them, and save the level.
   points:
-    - Asset catalog for Synty-style packs (never shipped with the engine)
+    - An asset catalog for the model packs you own (never shipped with the engine)
     - Grid placement, move, rotate, duplicate, delete
     - Level save and load, a marketplace index of games
   media:

@@ -5,7 +5,9 @@
   <div class="wrap">
     <h1 class="reveal"><span class="gradient-text">Download</span></h1>
     <div class="section-lead reveal">
-      {{ if $d.version }}<p>Version {{ $d.version }} · {{ $d.date }}</p>{{ else }}<p>The first Khymera Engine downloads are coming soon. Today you can play the demos in your browser.</p>
+      {{ if $d.version }}<p>Version {{ $d.version }}{{ with $d.date }} · {{ . }}{{ end }}</p>{{ else }}{{ with $d.upcoming }}<p>Coming soon: <strong>{{ .version }}</strong>. {{ .text }}</p>
+      <ul class="points">{{ range .points }}<li>{{ . }}</li>{{ end }}</ul>
+      {{ with .areas }}<p><a href="{{ . | relURL }}">What is in it, area by area</a></p>{{ end }}{{ else }}<p>The first Khymera Engine downloads are coming soon. Today you can play the demos in your browser.</p>{{ end }}
       {{ with $d.older }}<p class="muted">On GitHub there is <a href="{{ site.Params.releases }}/tag/{{ .version }}">{{ .version }}</a> ({{ .date }}): {{ .note }}.</p>{{ end }}{{ end }}
     </div>
     <div class="cta center reveal"><a class="btn btn-outline" href="{{ $d.changelog | relURL }}"><i class="ti ti-news"></i> What's new</a>

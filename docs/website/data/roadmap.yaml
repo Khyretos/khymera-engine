@@ -1,19 +1,35 @@
 # The Roadmap page (/roadmap/): from docs/PLATFORMS.md, docs/ROADMAP.md and the task list.
 # status: shipped (works today) | building (being made now) | planned | licence (needs a licence, a company or funding)
 steps:
-  - title: "Step one: ship our first games"
+  - title: "Now: the 0.1.0 alpha"
+    text: "The first public alpha. Early and rough in places, free, and everything in it runs from the download. Area by area on What is in the alpha."
+    items:
+      - { name: Rendering, status: shipped, text: "Vulkan with physically based light, sky and weather, water, terrain, upscaling, and an OpenGL ES path.", link: "areas/rendering/" }
+      - { name: Physics and destruction, status: shipped, text: "Jolt bodies and vehicles, real fracture, supports and collapse, cloth, ropes, liquids and soft bodies.", link: "areas/physics-destruction/" }
+      - { name: Characters and animation, status: shipped, text: "Parkour movement, a character creator, retargeting, procedural animation and ragdolls.", link: "areas/characters-animation/" }
+      - { name: The editor, status: shipped, text: "One window: change the game while it runs, Lua with completion, animation tools, terrain and export.", link: "areas/editor/" }
+      - { name: Networking, status: shipped, text: "Host, join, LAN discovery, server-authoritative physics; 1,000 players measured on one machine.", link: "areas/networking/" }
+      - { name: Phones and small machines, status: shipped, text: "Android export with touch controls, handheld profiles, and drawing without a graphics card.", link: "areas/phone/" }
+      - { name: Tools, status: shipped, text: "Hot-reloading Lua, a cookbook, lessons, profiling, export and a command line.", link: "areas/tools/" }
+      - { name: Linux and Windows downloads, status: building, text: "The engine, its editor and the demos, with only free art.", link: "download/" }
+  - title: "Next: our first games"
     text: "Two games are being made with the engine to find what it still lacks. Neither is released yet."
     items:
       - { name: Kreative Destruction, status: building, text: "Break houses, carry the pieces to the skip, get paid.", link: "demos/kreative-destruction/" }
       - { name: Chaos Buddies, status: building, text: "A base-destruction party game.", link: "demos/chaos-buddies/" }
-      - { name: First public downloads, status: planned, text: "The engine for Windows and Linux.", link: "download/" }
-  - title: "Today"
-    text: "What you can build and play on now."
+      - { name: The editor, feature complete, status: building, text: "Every piece of a level placed, changed and saved in the editor, not in scripts.", link: "editor/" }
+      - { name: Demos brought up to date, status: building, text: "The older demos get the newer sky, terrain and models, one pass at a time." }
+  - title: "After the alpha: started, then set aside"
+    text: "Started, and set aside until after the alpha: some after three tries that need a fresh approach, some because they are bigger topics. The work so far stays in the engine."
     items:
-      - { name: Linux and Windows, status: shipped, text: "The engine, its editor and every demo." }
-      - { name: Steam Deck and PC handhelds, status: shipped, text: "Their own settings presets." }
-      - { name: Old and low-end PCs, status: shipped, text: "A build for older processors, and drawing on the processor when there is no suitable graphics card." , link: "#potato"}
-      - { name: The editor, status: building, text: "Heading toward feature complete.", link: "editor/" }
+      - { name: Stairs, status: parked, text: "Walking down stairs without small jumps, and starting up a flight without a lunge." }
+      - { name: Clothes in layers, status: parked, text: "Trousers, and an outer layer that stays smooth over the one under it at the waist." }
+      - { name: Online animation, status: parked, text: "A remote player's arms reaching up on a jump, as they do on their own screen." }
+      - { name: Sword fights, status: parked, text: "Blade resistance, a hit stop, parries that push back, and cuts." }
+      - { name: Lake water on phones, status: parked, text: "Waves without a regular pattern on the phone." }
+      - { name: Bigger servers, status: parked, text: "A cheaper server tick for 5,000 players, drawing a full server on a phone, and refusing fake connections." }
+      - { name: Faces, status: parked, text: "Facial expressions for face capture, and an anime look for faces." }
+      - { name: Impact model, status: parked, text: "Hollow parts, the exact face that was hit, and cracks sized by the hit." }
   - title: "Next: more places to play"
     text: "Started, not finished."
     items:

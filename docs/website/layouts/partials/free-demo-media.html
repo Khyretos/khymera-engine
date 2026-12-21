@@ -1,0 +1,4 @@
+{{/* A demo's picture entry from data/demo_media.yaml, or nil while freeArtOnly hides paid art (G997). */}}
+{{ $m := index hugo.Data.demo_media . }}
+{{ if and site.Params.freeArtOnly $m }}{{ if $m.synty }}{{ $m = false }}{{ end }}{{ end }}
+{{ return $m }}

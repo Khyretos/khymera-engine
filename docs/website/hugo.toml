@@ -20,6 +20,11 @@ disableKinds = ["taxonomy", "term"]
   # What is true about the public copy today, shown next to the clone commands. Empty it once the newest code is pushed.
   githubNote = "The public copy on GitHub is from 12 November 2026, before the engine's new name; newer work is not published there yet."
   kofi = "https://ko-fi.com/khyretos"
+  # The public alpha shows only art anyone may use (G997): pictures marked synty: true in data/ are left out, and so are the
+  # Android builds with paid art cooked in (data/android.yaml). False shows them again with the Synty credit.
+  freeArtOnly = true
+  # The line about the alpha under the home page's title; empty hides it.
+  alphaNote = "0.1.0 alpha: the first public alpha of Khymera Engine. It is early, it has rough edges, and it is free."
   docs = "/docs/"
   author = "Kees Rodriguez"
   authorSite = "https://kees.kreative-kompas.com/"
@@ -33,6 +38,10 @@ disableKinds = ["taxonomy", "term"]
   noClasses = false
 
 [menus]
+  [[menus.main]]
+    name = "Alpha"
+    url = "/areas/"
+    weight = 5
   [[menus.main]]
     name = "Features"
     url = "/features/"
@@ -49,6 +58,10 @@ disableKinds = ["taxonomy", "term"]
     name = "Showcase"
     url = "/showcase/"
     weight = 20
+  [[menus.main]]
+    name = "Roadmap"
+    url = "/roadmap/"
+    weight = 30
   [[menus.main]]
     name = "Docs"
     url = "/docs/"

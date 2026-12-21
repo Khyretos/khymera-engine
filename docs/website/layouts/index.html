@@ -10,6 +10,7 @@
       {{ partial "kk-signature.html" . }}
       <p class="lead">A game engine for <span class="typed" data-words="walking, running and climbing|things that really break|jelly that wobbles|lava that melts ice|Lua that reloads as you type|playing together|a single core with no GPU"></span><span class="caret">|</span></p>
       <p class="muted">{{ site.Params.summary }}</p>
+      {{ with site.Params.alphaNote }}<p class="notice-line"><i class="ti ti-flask"></i> {{ . }} <a href="{{ "areas/" | relURL }}">What is in it</a> · <a href="{{ "roadmap/" | relURL }}">What comes next</a></p>{{ end }}
       <div class="cta">
         <a class="btn btn-primary" href="{{ "download/" | relURL }}"><i class="ti ti-download"></i> Download{{ with hugo.Data.downloads.version }} {{ . }}{{ end }}</a>
         {{ if fileExists "demo/index.html" }}<a class="btn btn-outline" href="{{ "play/" | relURL }}"><i class="ti ti-player-play"></i> Play the demo</a>{{ end }}
