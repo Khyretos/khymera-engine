@@ -2,7 +2,7 @@
 
 Made by `tools/project/gather_assets.py`.
 
-## Copied here (128)
+## Copied here (129)
 
 - `synty/POLYGON_Casino/Textures/Misc/Concrete.png` (74.4 KB)
 - `unity-store/Procedural fire/Assets/Hovl Studio/Procedural fire/Demo scene/Concrete slab.png` (18953.6 KB)
@@ -60,6 +60,7 @@ Made by `tools/project/gather_assets.py`.
 - `synty/POLYGON_Office/Textures/PolygonOffice_Texture_01_A.png` (1017.1 KB)
 - `synty/POLYGON_SciFi_City/FBX/SM_Wep_Pistol_01.fbx` (51.5 KB)
 - `synty/POLYGON_SciFi_City/MaterialList_PolygonSciFiCity.txt` (173.9 KB)
+- `synty/POLYGON_SciFi_City/Textures/PolygonScifi_01_A.png` (527.4 KB)
 - `synty/POLYGON_SciFi_City/FBX/SM_Wep_Rifle_Base_01.fbx` (86.6 KB)
 - `synty/POLYGON_SciFi_City/FBX/SM_Wep_Rifle_Plasma_01.fbx` (54.8 KB)
 - `synty/POLYGON_SciFi_City/FBX/SM_Wep_Sniper_01.fbx` (94.0 KB)
