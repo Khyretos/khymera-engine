@@ -83,10 +83,10 @@
     {
       "id": "raccoon", "count": 6, "groups": 6, "lives": "edge", "height": 0.4,
       "model": "{forest}/Raccoon/Models/Poly Art/Raccoon PA.FBX",
-      "clips": [ "{forest}/Raccoon/Anims/*.FBX", "{forest}/Raccoon/Anims/*.fbx" ],
+      "clips": [ "{forest}/Raccoon/Anims/**/*.FBX", "{forest}/Raccoon/Anims/**/*.fbx" ],
       "textures": [ "{forest}/Raccoon/Materials & Textures/Poly Art/Rac-PA-Common.psd", "{forest}/Raccoon/Materials & Textures/Poly Art/Rac_PA_Brown.png",
                     "{forest}/Raccoon/Materials & Textures/Poly Art/Rac_PA_Gray.png" ],
-      "actions": { "idle": [ "Rac_Idle01" ], "walk": [ "Rac_Walk 1", "Raccoon Walk 1" ], "trot": [ "Rac_Trot Forward" ], "run": [ "Rac_Run Forward" ],
+      "actions": { "idle": [ "Rac_Idle01" ], "walk": [ "Rac_Walk Forward", "Rac_Walk 1", "Raccoon Walk 1" ], "trot": [ "Rac_Trot Forward" ], "run": [ "Rac_Run Forward" ],
                    "eat": [ "Rac_Action_Eat" ], "drink": [ "Rac_Action_Drink" ], "sleep": [ "Rac_Sleep" ], "rest": [ "Rac_Lie 1" ], "sit": [ "Rac_Sit" ],
                    "look": [ "Rac_Stand Idle", "Rac_Idle Look Right" ], "sniff": [ "Rac_Idle Smell" ], "groom": [ "Rac_Idle Scratch" ], "attack": [ "Rac_Attack Paws" ],
                    "swim": [ "Rac_Swim Forward" ], "die": [ "Rac_Death1" ] },
@@ -95,7 +95,7 @@
     {
       "id": "cougar", "count": 2, "groups": 2, "lives": "hills", "height": 0.85,
       "model": "{forest}/Cougar/Models/Cougar.FBX",
-      "clips": [ "{forest}/Cougar/Anims/*.FBX", "{forest}/Cougar/Anims/*.fbx", "{forest}/Cougar/Anims/Sneak/*.fbx", "{forest}/Cougar/Anims/Sneak/*.FBX" ],
+      "clips": [ "{forest}/Cougar/Anims/**/*.FBX", "{forest}/Cougar/Anims/**/*.fbx" ],
       "textures": [ "{forest}/Cougar/Textures/Cougar.psd" ],
       "actions": { "idle": [ "Coug_Idle01" ], "walk": [ "Coug_Walk" ], "trot": [ "Coug_Trot" ], "run": [ "Coug_Run" ], "eat": [ "Coug_Eat" ], "drink": [ "Coug_Drink" ],
                    "sleep": [ "Coug_Sleep" ], "rest": [ "Coug_Lie01" ], "sit": [ "Coug_Sit" ], "look": [ "Coug_Idle02" ], "sniff": [ "Coug_Sneak_Idle01" ],

@@ -41,6 +41,7 @@ struct WildSpeciesDef {
     std::string lives;  // forest, lake, far, hills, edge, meadow, farm
     bool burrows = false; // goes underground in its den: asleep there, or bolting into it scared
     float height = 1.0f; // standing, metres (the body is scaled to it)
+    float length = 0.0f; // nose to tail, metres ("length"); 0: 1.8 times its height (a four-legged body). Sets the feet on slopes
     std::string model;  // the skinned model, under the packs' folder
     std::vector<std::string> clips;    // files of its clips (globs), beside the model's own
     std::vector<std::string> textures; // colour variants on the model's UVs
@@ -75,6 +76,10 @@ std::vector<std::string> wildGlob(const std::string& root, const std::string& pa
 // no mesh. A file with one take and no clip list names the take after the
 // file ("Deer Walk"). Throws std::runtime_error like khy::loadModel.
 khy::ModelData loadWildClips(const std::string& file);
+// The clip names a species' files hold, added after the names the manifest asks for, so a pack that names its clips
+// its own way ("Rac_Walk Forward", "Coug_Gallop") still walks, trots, runs and idles: a name holding the action's word,
+// going forward first, never a turn, a start, a stop or a step back. The manifest's names stay first.
+void addLooseClipNames(std::array<std::vector<std::string>, khy::kCrowdActions>& names, const std::vector<std::string>& clipNames);
 
 // ---------------------------------------------------------------- the ring round the town
 
@@ -182,6 +187,9 @@ public:
     const std::vector<Kind>& kinds() const { return m_kinds; }
     // Ground height at x, z (the island's terrain); unset: y = 0.
     void setGround(std::function<float(float, float)> height) { m_ground = std::move(height); }
+    // Where an animal's feet stand: on a slope its body stays level, so it is lowered until the higher end's feet are
+    // on the ground and none of them float (the ground under its nose and tail, half its length each way).
+    float feetY(const Animal& a, const khy::ai::Agent& agent) const;
     void setGrazing(Grazing grazing) { m_grazing = std::move(grazing); }
     float grassEaten() const { return m_eaten; } // tufts' worth, since populate
     int meadowsOpen() const;                     // meadows with grass left to eat

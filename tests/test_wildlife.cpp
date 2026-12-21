@@ -604,3 +604,70 @@ TEST(Wildlife, EveryAnimalHasAProfile) {
     EXPECT_GT(young, 0);
     EXPECT_TRUE(w.profile(w.size()).name.empty());
 }
+
+// 10b: the raccoon and the cougar stood still on the PC (B32 on 40992f280): their walk and run clips never reached
+// the bake. Every species asks for an idle, a walk and a run, and a pack's own names still find them.
+TEST(Wildlife, EverySpeciesAsksForIdleWalkAndRun) {
+    const WildManifest m = manifest();
+    ASSERT_FALSE(m.species.empty());
+    for (const WildSpeciesDef& d : m.species)
+        for (khy::CrowdAction a : { khy::CrowdAction::Idle, khy::CrowdAction::Walk, khy::CrowdAction::Run })
+            EXPECT_FALSE(d.actions[static_cast<size_t>(a)].empty()) << d.id << " asks for no " << khy::crowdActionName(a) << " clip";
+}
+
+TEST(Wildlife, APacksOwnWalkAndRunNamesAreFound) {
+    std::array<std::vector<std::string>, khy::kCrowdActions> names{};
+    names[static_cast<size_t>(khy::CrowdAction::Walk)] = { "Rac_Walk 1" }; // the manifest's (not in the files)
+    const std::vector<std::string> files = { "Rac_Idle01",        "Rac_Walk Back",   "Rac_Walk Forward", "Rac_Turn Left Walk", "Rac_Trot Forward",
+                                             "Rac_Run Start",     "Rac_Run Forward", "Rac_Run End",      "Coug_Gallop",        "Armature|Rac_Swim Forward",
+                                             "Rac_Death1",        "Rac_Idle Smell" };
+    addLooseClipNames(names, files);
+    const auto& walk = names[static_cast<size_t>(khy::CrowdAction::Walk)];
+    ASSERT_GE(walk.size(), 2u);
+    EXPECT_EQ(walk[0], "Rac_Walk 1") << "the manifest's names stay first";
+    EXPECT_EQ(walk[1], "Rac_Walk Forward");
+    EXPECT_EQ(std::count(walk.begin(), walk.end(), std::string("Rac_Walk Back")), 0);
+    EXPECT_EQ(std::count(walk.begin(), walk.end(), std::string("Rac_Turn Left Walk")), 0);
+    const auto& run = names[static_cast<size_t>(khy::CrowdAction::Run)];
+    ASSERT_FALSE(run.empty());
+    EXPECT_EQ(run[0], "Rac_Run Forward");
+    EXPECT_EQ(std::count(run.begin(), run.end(), std::string("Rac_Run Start")), 0);
+    EXPECT_EQ(std::count(run.begin(), run.end(), std::string("Rac_Run End")), 0);
+    EXPECT_EQ(std::count(run.begin(), run.end(), std::string("Coug_Gallop")), 1);
+    EXPECT_EQ(names[static_cast<size_t>(khy::CrowdAction::Trot)].front(), "Rac_Trot Forward");
+    EXPECT_EQ(names[static_cast<size_t>(khy::CrowdAction::Idle)].front(), "Rac_Idle01");
+    EXPECT_EQ(names[static_cast<size_t>(khy::CrowdAction::Swim)].front(), "Armature|Rac_Swim Forward");
+}
+
+TEST(Wildlife, AClipGlobWithTwoStarsTakesTheSubfolders) {
+    const fs::path dir = khy_test::tempRoot() / "khy_wild_glob";
+    fs::remove_all(dir);
+    fs::create_directories(dir / "Cougar/Anims/Locomotion");
+    fs::create_directories(dir / "Cougar/Anims/Sneak");
+    for (const char* f : { "Cougar/Anims/Coug_Idle01.fbx", "Cougar/Anims/Locomotion/Coug_Walk.fbx", "Cougar/Anims/Sneak/Coug_Sneak.fbx", "Cougar/Anims/notes.txt" })
+        std::ofstream(dir / f) << "x";
+    const std::vector<std::string> deep = wildGlob(dir.string(), "Cougar/Anims/**/*.fbx");
+    EXPECT_EQ(deep.size(), 3u);
+    EXPECT_EQ(wildGlob(dir.string(), "Cougar/Anims/*.fbx").size(), 1u) << "one star stays in its folder";
+    fs::remove_all(dir);
+}
+
+TEST(Wildlife, OnASlopeNoFeetFloat) {
+    WildManifest m;
+    WildSpeciesDef d;
+    d.id = "cougar";
+    d.height = 0.85f;
+    d.length = 1.6f;
+    m.species.push_back(d);
+    Wildlife w;
+    w.setKinds({ Wildlife::Kind{} }, m);
+    w.setGround([](float x, float) { return x; }); // 45 degrees, uphill to +X
+    Wildlife::Animal a;
+    khy::ai::Agent up;
+    up.position = glm::vec3(0.0f);
+    up.yaw = 90.0f; // facing +X: up the slope
+    EXPECT_NEAR(w.feetY(a, up), -0.8f, 1e-4f) << "lowered to the ground under its tail";
+    khy::ai::Agent across = up;
+    across.yaw = 0.0f; // along the slope's level line
+    EXPECT_NEAR(w.feetY(a, across), 0.0f, 1e-4f);
+}

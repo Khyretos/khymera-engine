@@ -10,7 +10,9 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -38,6 +40,22 @@ bool globMatch(const char* pat, const char* str) {
     if (*pat == '\0') return *str == '\0';
     if (*pat == '*') return globMatch(pat + 1, str) || (*str != '\0' && globMatch(pat, str + 1));
     return *str != '\0' && *pat == *str && globMatch(pat + 1, str + 1);
+}
+
+std::string lowerWild(std::string s) {
+    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+// A take name an exporter gives when nobody named it: "Take 001", "mixamo.com", "Scene", "Armature|Take 001".
+bool stockTakeName(const std::string& name) {
+    const size_t bar = name.find_last_of('|');
+    const std::string k = lowerWild(bar == std::string::npos ? name : name.substr(bar + 1));
+    if (k.empty() || k == "mixamo.com" || k == "scene" || k == "default" || k == "anim") return true;
+    if (k.rfind("take", 0) != 0) return false; // "take 001", "take_01", "take" (never "takeoff")
+    size_t i = 4;
+    if (i < k.size() && (k[i] == ' ' || k[i] == '_')) ++i;
+    return std::all_of(k.begin() + static_cast<std::ptrdiff_t>(i), k.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; });
 }
 
 glm::vec2 polar(float degrees, float distance) {
@@ -111,6 +129,7 @@ bool loadWildManifest(const std::string& file, WildManifest& out, std::string* e
         d.groups = std::max(1, e.value("groups", 1));
         d.lives = e.value("lives", std::string("forest"));
         d.height = e.value("height", 1.0f);
+        d.length = e.value("length", 0.0f);
         d.burrows = e.value("burrow", false);
         d.model = path(e.value("model", std::string()));
         if (e.contains("clips") && e["clips"].is_array())
@@ -175,9 +194,21 @@ bool loadWildManifest(const std::string& file, WildManifest& out, std::string* e
 
 std::vector<std::string> wildGlob(const std::string& root, const std::string& pattern) {
     std::vector<std::string> out;
+    std::error_code ec;
+    // "Anims/**/*.fbx": every folder under Anims too (a pack that keeps its walk and run in Locomotion/).
+    if (const size_t deep = pattern.find("/**/"); deep != std::string::npos) {
+        const fs::path base = fs::path(root) / pattern.substr(0, deep);
+        const std::string leaf = pattern.substr(deep + 4);
+        for (fs::recursive_directory_iterator it(base, ec), end; !ec && it != end; it.increment(ec)) {
+            if (!it->is_regular_file(ec)) continue;
+            const std::string name = it->path().filename().string();
+            if (globMatch(leaf.c_str(), name.c_str())) out.push_back(it->path().string());
+        }
+        std::sort(out.begin(), out.end());
+        return out;
+    }
     const fs::path full = fs::path(root) / pattern;
     const std::string leaf = full.filename().string();
-    std::error_code ec;
     if (leaf.find('*') == std::string::npos) {
         if (fs::exists(full, ec)) out.push_back(full.string());
         return out;
@@ -196,8 +227,47 @@ khy::ModelData loadWildClips(const std::string& file) {
     o.allowNoMeshes = true; // a clip file has bones and takes only
     khy::ModelData c = khy::loadModel(file, o);
     std::error_code ec;
-    if (c.animations.size() == 1 && !fs::exists(khy::clipListPath(file), ec)) c.animations.front().name = fs::path(file).stem().string();
+    const std::string stem = fs::path(file).stem().string();
+    if (c.animations.size() == 1 && !fs::exists(khy::clipListPath(file), ec)) c.animations.front().name = stem;
+    else {
+        // A take the exporter left a stock name ("Take 001", "mixamo.com", "Scene") is named for its file too.
+        int stock = 0;
+        for (khy::ModelAnimation& a : c.animations)
+            if (stockTakeName(a.name)) a.name = stock++ ? stem + " " + std::to_string(stock) : stem;
+    }
     return c;
+}
+
+void addLooseClipNames(std::array<std::vector<std::string>, khy::kCrowdActions>& names, const std::vector<std::string>& clipNames) {
+    using A = khy::CrowdAction;
+    static const std::pair<A, std::vector<const char*>> words[] = {
+        { A::Idle, { "idle" } }, { A::Walk, { "walk" } }, { A::Trot, { "trot", "jog" } },
+        { A::Run, { "run", "gallop", "sprint" } }, { A::Swim, { "swim" } },
+    };
+    static const char* const notThese[] = { "back", "left", "right", "turn", "start", "stop", "end", "death", "die", "sneak", "jump", "attack", "rm", "root" };
+    for (const auto& [action, keys] : words) {
+        std::vector<std::pair<int, std::string>> found; // rank (forward first, then shorter), name
+        for (const std::string& n : clipNames) {
+            const std::string key = lowerWild(n.substr(n.find_last_of('|') == std::string::npos ? 0 : n.find_last_of('|') + 1));
+            if (std::none_of(keys.begin(), keys.end(), [&](const char* w) { return key.find(w) != std::string::npos; })) continue;
+            bool skip = false;
+            for (const char* w : notThese) {
+                // a whole word: "end" in "Rac_End" or "end_walk", not in "Bend"
+                for (size_t at = key.find(w); at != std::string::npos && !skip; at = key.find(w, at + 1)) {
+                    const size_t after = at + std::strlen(w);
+                    skip = (at == 0 || !std::isalpha(static_cast<unsigned char>(key[at - 1]))) && (after >= key.size() || !std::isalpha(static_cast<unsigned char>(key[after])));
+                }
+                if (skip) break;
+            }
+            if (skip) continue;
+            const bool forward = key.find("forward") != std::string::npos || key.find("fwd") != std::string::npos;
+            found.emplace_back((forward ? 0 : 1000) + static_cast<int>(key.size()), n);
+        }
+        std::stable_sort(found.begin(), found.end(), [](const auto& x, const auto& y) { return x.first < y.first; });
+        std::vector<std::string>& list = names[static_cast<size_t>(action)];
+        for (const auto& f : found)
+            if (std::find(list.begin(), list.end(), f.second) == list.end()) list.push_back(f.second);
+    }
 }
 
 // ---------------------------------------------------------------- the ring
@@ -312,6 +382,15 @@ void Wildlife::setKinds(std::vector<Kind> kinds, const WildManifest& manifest) {
 }
 
 glm::vec3 Wildlife::ground(glm::vec2 p) const { return { p.x, m_ground ? m_ground(p.x, p.y) : 0.0f, p.y }; }
+
+float Wildlife::feetY(const Animal& a, const khy::ai::Agent& agent) const {
+    if (!m_ground || static_cast<size_t>(a.kind) >= m_defs.size()) return agent.position.y;
+    const WildSpeciesDef& d = m_defs[static_cast<size_t>(a.kind)];
+    const float half = 0.5f * a.scale() * (d.length > 0.0f ? d.length : 1.8f * d.height);
+    const float yaw = agent.yaw * kPi / 180.0f;
+    const glm::vec2 at(agent.position.x, agent.position.z), along(std::sin(yaw) * half, std::cos(yaw) * half);
+    return std::min({ agent.position.y, m_ground(at.x + along.x, at.y + along.y), m_ground(at.x - along.x, at.y - along.y) });
+}
 
 void Wildlife::clear() {
     m_animals.clear();
@@ -569,6 +648,7 @@ void Wildlife::animate(Animal& a, const khy::ai::Agent& agent, float dt) {
     if (f.duration > 0.0f) a.fromPhase = std::fmod(a.fromPhase, f.duration);
     a.blend = std::min(1.0f, a.blend + dt / 0.25f);
     a.drawn = agent.position;
+    a.drawn.y = feetY(a, agent);
 }
 
 void Wildlife::step(float dt, float hour, const std::vector<glm::vec3>& people) {
@@ -802,7 +882,7 @@ void Wildlife::write(std::vector<khy::CrowdAgentGpu>& out) const {
         const khy::ai::Agent* ag = m_ai.agent(a.id);
         if (!ag) continue;
         khy::CrowdAgentGpu g;
-        g.posYaw = glm::vec4(ag->position, ag->yaw * kPi / 180.0f);
+        g.posYaw = glm::vec4(ag->position.x, feetY(a, *ag), ag->position.z, ag->yaw * kPi / 180.0f);
         g.look = khy::crowdPackLook(static_cast<uint32_t>(k.body), a.layer % std::max(1u, k.layers), a.action, a.from, a.blend);
         g.phase = a.phase;
         g.fromPhase = a.fromPhase;

@@ -44,6 +44,22 @@ its clip files retargeted onto it by bone name (`khy::withClipsFrom`), the
 clip for each crowd action named in the file, scaled to its standing height,
 with its colour variants as texture layers.
 
+- **Clip files.** `"clips"` are globs under the packs' folder; `Anims/**/*.fbx`
+  takes the subfolders too (a pack that keeps walk and run in `Locomotion/`).
+  A file with one take, or a take left with a stock name (`Take 001`,
+  `mixamo.com`), is named for its file.
+- **Clip names.** The names in `"actions"` come first. After them every clip
+  whose name holds the action's word is tried (`walk`; `trot`, `jog`; `run`,
+  `gallop`, `sprint`; `idle`; `swim`), going forward first, never a turn,
+  start, stop, step back, jump or attack: `Rac_Walk Forward` walks the raccoon
+  though the file asks for `Rac_Walk 1`. A species left without idle, walk or
+  run logs `wildlife: <id> has no walk clip (...)` with every clip its files
+  hold, so the name can be fixed.
+- **Slopes.** The body stays level, so on a slope it is lowered until neither
+  end's feet float: the ground under its nose and its tail (half of
+  `"length"` each way, nose to tail in metres; left out: 1.8 times its
+  height).
+
 ## A day out there
 
 - **Its hours.** Each species has an activity: day, night, twilight or

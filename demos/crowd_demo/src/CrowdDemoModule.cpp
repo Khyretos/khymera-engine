@@ -272,6 +272,7 @@ void CrowdDemoModule::bakeAnimals() {
     std::vector<std::string> errors(n);
     std::vector<std::vector<std::string>> variants(n);
     std::vector<std::vector<std::string>> clipErrors(n);
+    std::vector<std::vector<std::string>> takeNames(n); // every clip each species' files hold (for the log)
     std::vector<size_t> clipFiles(n, 0);
     // Each species' own model (mesh and bones) for its kills that go limp (LimpKills.h), when they can.
     const bool keepLimp = m_limp.mode != LimpKills::Mode::Off && m_ragdolls;
@@ -306,6 +307,11 @@ void CrowdDemoModule::bakeAnimals() {
                 const khy::ModelData full = sources.empty() ? body : khy::withClipsFrom(body, sources);
                 khy::CrowdBakeOptions o;
                 o.clipNames = d.actions;
+                std::vector<std::string> takes;
+                takes.reserve(full.animations.size());
+                for (const khy::ModelAnimation& t : full.animations) takes.push_back(t.name);
+                addLooseClipNames(o.clipNames, takes); // after the manifest's names: a pack's own walk/run names
+                takeNames[i] = std::move(takes);
                 o.speeds = d.speeds;
                 o.height = d.height;
                 bakes[i] = khy::bakeCrowdBody(full, full, o);
@@ -333,6 +339,13 @@ void CrowdDemoModule::bakeAnimals() {
         std::string have;
         for (size_t a = 0; a < khy::kCrowdActions; ++a)
             if (k.clips[a].frames > 0) have += std::string(have.empty() ? "" : ", ") + khy::crowdActionName(static_cast<khy::CrowdAction>(a));
+        // A species that can't walk, run or idle stands still or slides: say what its files hold, so its names get fixed.
+        for (khy::CrowdAction need : { khy::CrowdAction::Idle, khy::CrowdAction::Walk, khy::CrowdAction::Run })
+            if (k.clips[static_cast<size_t>(need)].frames == 0) {
+                std::string seen;
+                for (size_t t = 0; t < takeNames[i].size() && t < 40; ++t) seen += (t ? ", " : "") + takeNames[i][t];
+                log->warn("wildlife: {} has no {} clip ({} clips in its {} files: {})", k.id, khy::crowdActionName(need), takeNames[i].size(), clipFiles[i], seen);
+            }
         const float height = bakes[i].height;
         const int id = m_crowd->addBody(std::move(bakes[i]), variants[i]);
         if (id < 0) {
