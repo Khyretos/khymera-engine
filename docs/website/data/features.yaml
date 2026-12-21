@@ -204,7 +204,6 @@
   media:
     - { src: media/town-block.webp, synty: true, caption: "A town block built from an asset pack" }
     - { src: media/forest-trail.webp, synty: true, caption: "A forest trail scene" }
-    - { src: media/synty-run.webp, synty: true, caption: "Characters from asset packs, retargeted onto the engine's animations" }
   demo: khy_demo, sandbox
   docs: SCENES/
   how:

@@ -3,7 +3,6 @@ title: "25 September: real art and things that break"
 date: 2026-09-25
 description: "Asset packs load with their skeletons, ragdolls fall through breaking glass, and a sandbox to build in."
 ---
-![Synty characters running in the sandbox](/media/synty-run.webp)
 
 - **FBX import** with skinned characters and bones, and an asset catalogue that finds packs in any folder layout.
 - **Destruction** shaped by what a thing is made of, for any prop.
