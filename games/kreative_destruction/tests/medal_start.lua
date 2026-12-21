@@ -29,6 +29,16 @@ hook.Add("Think", "zz_medal_start", function()
   -- volume stayed 40.9% down, so nothing that stood came down and the sign rightly stayed 0%. The player's first hits
   -- now go where the house still stands: a heavy tool's blow (0.6 m) at the foot and the middle of each upright that
   -- stood at the job's start (job.lua startDown), and one 2 m blast at the first of them.)
+  -- (G990 r3, LIST 21 Dec on 40992f280: what falls before the player first comes within START_NEAR (15 m) is the meteor's,
+  -- so hits from the start spot 22 m away never count. The player walks up first: 10 m from the house at f940.)
+  if f == 940 then
+    for _, x in ipairs(shared.houses and shared.houses.list or {}) do
+      if x.key == "meteorHouse" and x.at and player and player.teleport then
+        player.teleport(Vec(x.at.x + 10, x.at.y - 2.5, x.at.z), Vec(-1, 0, 0)) -- (at is the sign, 4 m over the house's foot)
+        print(("TEST f%d the player walks up to 10 m from the house"):format(f))
+      end
+    end
+  end
   if f == 1000 then
     local mh = shared.meteorHouse
     local s = shared.job and shared.job.startDown and shared.job.startDown.meteorHouse
