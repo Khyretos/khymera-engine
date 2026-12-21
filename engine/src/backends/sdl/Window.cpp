@@ -587,20 +587,43 @@ int Window::openExtra(const std::string& title, int width, int height, int displ
     if (index >= 0 && static_cast<size_t>(index) < list.size()) {
         const SDL_DisplayID id = list[static_cast<size_t>(index)].id;
         SDL_SetWindowPosition(w, static_cast<int>(SDL_WINDOWPOS_CENTERED_DISPLAY(id)), static_cast<int>(SDL_WINDOWPOS_CENTERED_DISPLAY(id)));
-        // On this window's own screen (one screen): beside it, not on top of it (G640 r2: both opened on one spot).
+        // On this window's own screen (one screen): side by side with it, both inside the screen (G640 r3: r2 put it
+        // 315 px right of the main window, over 75% of it and past the screen's edge). Too wide for both: the main
+        // window and this one each get half the screen (a KHY_WINDOW-pinned main window keeps its size and this one
+        // gets what is left beside it). A full screen main window is left alone.
         SDL_Rect area{};
         int mx = 0, my = 0, mw = 0, mh = 0;
-        if (index == displayIndex() && SDL_GetDisplayUsableBounds(id, &area) && SDL_GetWindowPosition(m_window, &mx, &my)
-            && SDL_GetWindowSize(m_window, &mw, &mh)) {
-            const int ww = std::max(1, width), wh = std::max(1, height);
-            const int step = 48 * static_cast<int>(m_extras.size()); // later ones step down a little
-            int x = mx + mw + 8 + step;                                     // to its right
-            if (x + ww > area.x + area.w) x = mx - ww - 8 - step;           // else to its left
-            if (x < area.x) x = area.x + area.w - ww - step;                // else the screen's right edge
-            int y = my + step;
-            x = std::clamp(x, area.x, std::max(area.x, area.x + area.w - ww));
-            y = std::clamp(y, area.y, std::max(area.y, area.y + area.h - wh));
-            SDL_SetWindowPosition(w, x, y);
+        if (index == displayIndex() && !isFullscreen() && SDL_GetDisplayUsableBounds(id, &area) && SDL_GetWindowPosition(m_window, &mx, &my)
+            && SDL_GetWindowSize(m_window, &mw, &mh) && mw > 0 && mh > 0) {
+            constexpr int kGap = 8, kNarrowest = 320;
+            int ww = std::max(1, width), wh = std::max(1, height);
+            if (mw + kGap + ww > area.w) {
+                if (!m_pin.pinned()) {
+                    const int half = std::max(kNarrowest, (area.w - kGap) / 2);
+                    mh = std::max(1, mh * half / mw);
+                    mw = half;
+                    SDL_SetWindowSize(m_window, mw, mh);
+                }
+                const int room = std::max(kNarrowest, area.w - mw - kGap);
+                wh = std::max(1, wh * room / ww);
+                ww = room;
+                SDL_SetWindowSize(w, ww, wh);
+            }
+            // both as one row, centred on the screen (the main window keeps its height on screen when it fits)
+            const int row = mw + kGap + ww;
+            mx = area.x + std::max(0, (area.w - row) / 2);
+            int top = 0, left = 0, bottom = 0, right = 0; // the title bar stays on the screen too
+            if (!SDL_GetWindowBordersSize(m_window, &top, &left, &bottom, &right)) top = 0;
+            my = std::clamp(my, area.y + top, std::max(area.y + top, area.y + area.h - std::max(mh, wh)));
+            const int ex = std::max(area.x, std::min(mx + mw + kGap, area.x + area.w - ww));
+            const int step = 48 * static_cast<int>(m_extras.size()); // a 3rd or 4th player's window steps down a little
+            const int ey = std::clamp(my + step, area.y + top, std::max(area.y + top, area.y + area.h - wh));
+            SDL_SetWindowPosition(m_window, mx, my);
+            SDL_SetWindowPosition(w, ex, ey);
+            log::get("Window")->info("extra window beside the main one on one screen: main {} x {} at {}, {}; extra {} x {} at {}, {} (G640 r3)",
+                                     mw, mh, mx, my, ww, wh, ex, ey);
+            width = ww;
+            height = wh;
         }
     }
     Extra e;

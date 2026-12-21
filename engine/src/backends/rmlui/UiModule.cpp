@@ -56,6 +56,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
@@ -678,14 +679,22 @@ void UiModule::init(Application& app) {
     m_state->subtitleDoc = m_state->context->LoadDocumentFromMemory(kSubtitleRml, "subtitles");
     if (m_state->subtitleDoc) m_state->subtitleDoc->Show();
 
-    // The crosshair (setCrosshair): sized in real pixels, not dp, so "2 px thick" is 2 px on any screen.
+    // The crosshair (setCrosshair): sized in real pixels, not dp, so "2 px thick" is 2 px on any screen. One a view
+    // (G640 r3: split screen showed one at the window's middle, on the seam), and the split lines between the views.
     static const char* kCrosshairRml = R"(<rml><head><style>
         body { width: 100%; height: 100%; pointer-events: none; }
         div { display: block; position: absolute; pointer-events: none; }
-        #ch { left: 50%; top: 50%; width: 0px; height: 0px; }
+        .ch { left: 50%; top: 50%; width: 0px; height: 0px; }
         .bar { background-color: #ffffffe6; }
-        #dot { background-color: #ffffffe6; }
-        </style></head><body><div id="ch"><div id="h" class="bar"></div><div id="v" class="bar"></div><div id="dot"></div></div></body></rml>)";
+        .dot { background-color: #ffffffe6; }
+        .seam { display: none; background-color: #000000b3; }
+        </style></head><body>
+        <div class="seam" id="seam0"></div><div class="seam" id="seam1"></div><div class="seam" id="seam2"></div><div class="seam" id="seam3"></div>
+        <div class="ch" id="ch0"><div id="h0" class="bar"></div><div id="v0" class="bar"></div><div id="dot0" class="dot"></div></div>
+        <div class="ch" id="ch1"><div id="h1" class="bar"></div><div id="v1" class="bar"></div><div id="dot1" class="dot"></div></div>
+        <div class="ch" id="ch2"><div id="h2" class="bar"></div><div id="v2" class="bar"></div><div id="dot2" class="dot"></div></div>
+        <div class="ch" id="ch3"><div id="h3" class="bar"></div><div id="v3" class="bar"></div><div id="dot3" class="dot"></div></div>
+        </body></rml>)";
     m_state->crosshairDoc = m_state->context->LoadDocumentFromMemory(kCrosshairRml, "crosshair");
 
     // The player's HUD layout (docs/HUD_LAYOUT.md): game.json "hud": {"editable": true, "portraitView": [0.25, 0.75]}.
@@ -1090,30 +1099,99 @@ void UiModule::setCrosshairCovered(bool covered) {
 }
 
 // The crosshair's look from the settings, when it or they change: a cross is two bars `size`
-// long and `thickness` thick, a dot a round `size` wide; both centred on the screen's middle.
+// long and `thickness` thick, a dot a round `size` wide; both centred on the screen's middle, or on each split screen
+// view's middle (G640 r3), with a split line between the views (setSplitLine).
 void UiModule::syncCrosshair() {
-    if (!m_crosshairDirty || !m_state->crosshairDoc) return;
-    m_crosshairDirty = false;
     Rml::ElementDocument* doc = m_state->crosshairDoc;
-    const bool cross = m_crosshairStyle == "cross", dot = m_crosshairStyle == "dot";
-    if (!m_crosshairOn || m_crosshairCovered || (!cross && !dot)) {
-        doc->Hide();
-        return;
+    if (!doc) return;
+    constexpr int kViews = static_cast<int>(kMaxViews);
+    // Where the views are now, in the context's pixels (the main window's views only; one view: the old middle).
+    std::array<glm::vec4, kMaxViews> rects{};
+    int count = 0;
+    if (m_app && !m_app->cameraOverridden() && !m_app->gameArea()) {
+        for (const Application::View& v : m_app->views()) {
+            if (count >= kViews) break;
+            const ViewRect r = m_app->viewInMain(v);
+            if (r.w <= 0.0f || r.h <= 0.0f) continue;
+            rects[static_cast<size_t>(count++)] = glm::vec4(r.x * m_frameSize.x - m_origin.x, r.y * m_frameSize.y - m_origin.y,
+                                                            r.w * m_frameSize.x, r.h * m_frameSize.y);
+        }
     }
+    if (count < 2) count = 0;
+    if (count != m_crosshairViews || rects != m_crosshairRects) {
+        m_crosshairViews = count;
+        m_crosshairRects = rects;
+        m_crosshairDirty = true;
+    }
+    if (!m_crosshairDirty) return;
+    m_crosshairDirty = false;
+    const bool cross = m_crosshairStyle == "cross", dot = m_crosshairStyle == "dot";
+    const bool on = m_crosshairOn && !m_crosshairCovered && (cross || dot);
     const float size = std::max(1.0f, std::round(m_crosshairSize)), thick = std::max(1.0f, std::round(m_crosshairThickness));
-    auto place = [doc](const char* id, bool shown, float w, float h, float radius) {
-        Rml::Element* e = doc->GetElementById(id);
-        if (!e) return;
-        char style[200];
-        std::snprintf(style, sizeof style, "display: %s; left: %.0fpx; top: %.0fpx; width: %.0fpx; height: %.0fpx; border-radius: %.0fpx;",
+    auto style = [doc](const std::string& id, const char* css) {
+        if (Rml::Element* e = doc->GetElementById(id)) e->SetAttribute("style", Rml::String(css));
+    };
+    auto place = [&](const std::string& id, bool shown, float w, float h, float radius) {
+        char css[200];
+        std::snprintf(css, sizeof css, "display: %s; left: %.0fpx; top: %.0fpx; width: %.0fpx; height: %.0fpx; border-radius: %.0fpx;",
                       shown ? "block" : "none", static_cast<double>(-std::floor(w / 2.0f)), static_cast<double>(-std::floor(h / 2.0f)),
                       static_cast<double>(w), static_cast<double>(h), static_cast<double>(radius));
-        e->SetAttribute("style", Rml::String(style));
+        style(id, css);
     };
-    place("h", cross, size, thick, 0.0f);
-    place("v", cross, thick, size, 0.0f);
-    place("dot", dot, size, size, size / 2.0f);
+    const int marks = std::max(1, m_crosshairViews);
+    for (int i = 0; i < kViews; ++i) {
+        const std::string n = std::to_string(i);
+        const bool shown = on && i < marks;
+        char css[120];
+        if (m_crosshairViews > 0 && i < m_crosshairViews) {
+            const glm::vec4& r = m_crosshairRects[static_cast<size_t>(i)];
+            std::snprintf(css, sizeof css, "display: %s; left: %.0fpx; top: %.0fpx;", shown ? "block" : "none",
+                          static_cast<double>(std::round(r.x + r.z / 2.0f)), static_cast<double>(std::round(r.y + r.w / 2.0f)));
+        } else {
+            std::snprintf(css, sizeof css, "display: %s; left: 50%%; top: 50%%;", shown ? "block" : "none");
+        }
+        style("ch" + n, css);
+        place("h" + n, cross, size, thick, 0.0f);
+        place("v" + n, cross, thick, size, 0.0f);
+        place("dot" + n, dot, size, size, size / 2.0f);
+    }
+    // The split lines: each view's right and bottom edge that is not the window's own edge (side by side: one line down
+    // the middle; quarters: a cross). Drawn while the screen is split, crosshair or not.
+    const float line = std::round(m_splitLinePx);
+    int seams = 0;
+    if (m_crosshairViews > 0 && line >= 1.0f) {
+        const float right = m_frameSize.x - m_origin.x, bottom = m_frameSize.y - m_origin.y;
+        for (int i = 0; i < m_crosshairViews && seams < kViews; ++i) {
+            const glm::vec4& r = m_crosshairRects[static_cast<size_t>(i)];
+            char css[160];
+            if (r.x + r.z < right - 1.0f && seams < kViews) {
+                std::snprintf(css, sizeof css, "display: block; left: %.0fpx; top: %.0fpx; width: %.0fpx; height: %.0fpx;",
+                              static_cast<double>(std::round(r.x + r.z - line / 2.0f)), static_cast<double>(std::round(r.y)),
+                              static_cast<double>(line), static_cast<double>(std::round(r.w)));
+                style("seam" + std::to_string(seams++), css);
+            }
+            if (r.y + r.w < bottom - 1.0f && seams < kViews) {
+                std::snprintf(css, sizeof css, "display: block; left: %.0fpx; top: %.0fpx; width: %.0fpx; height: %.0fpx;",
+                              static_cast<double>(std::round(r.x)), static_cast<double>(std::round(r.y + r.w - line / 2.0f)),
+                              static_cast<double>(std::round(r.z)), static_cast<double>(line));
+                style("seam" + std::to_string(seams++), css);
+            }
+        }
+    }
+    for (int i = seams; i < kViews; ++i) style("seam" + std::to_string(i), "display: none;");
+    if (m_crosshairViews > 0 && !m_crosshairSaid) {
+        m_crosshairSaid = true;
+        log::get(name())->info("split screen: {} crosshairs, one in each view's middle, {} split line(s) {} px (G640 r3)",
+                               on ? m_crosshairViews : 0, seams, static_cast<int>(line));
+    }
     doc->Show();
+}
+
+void UiModule::setSplitLine(float pixels) {
+    pixels = std::clamp(pixels, 0.0f, 16.0f);
+    if (pixels == m_splitLinePx) return;
+    m_splitLinePx = pixels;
+    m_crosshairDirty = true;
 }
 
 // The lines on screen, when they change: speaker, then the words, newest at the bottom.

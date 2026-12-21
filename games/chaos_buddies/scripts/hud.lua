@@ -82,6 +82,8 @@ local HT = tune.table("hud", { -- Inspector > Game settings > HUD (Kees 2026-12-
   -- matter if it's 4-player, 2-player, 3-player"): the base badges stay at the top middle of the window, this size.
   -- (Before 13 Dec they sat on the middle cross: KHY_OPTION_HUD_1213=0 puts back that layout, for a before picture.)
   SPLIT_TOP = 0.6,
+  -- the line between split screen views, pixels wide (0: none; G640 r3, the engine draws it: ui.splitLine)
+  SPLIT_LINE = 2,
   CROSS = 0.45,
   CROSS8 = 0.3,
   -- Split screen (Kees 12 Dec 18:55: "the UI should be the same on all, and it should just be scaled"): every view has
@@ -1371,6 +1373,7 @@ local function layoutFor(n, split)
 end
 hook.Add("Think", "cb.hud.me", function()
   refit()
+  if ui.splitLine then ui.splitLine(HT.SPLIT_LINE or 2) end
   local cbs = shared.cb
   if not (cbs and cbs.each) then return end
   local now = khy.time()

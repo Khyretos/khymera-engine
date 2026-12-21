@@ -2251,6 +2251,15 @@ void ScriptModule::bindUi() {
         lua_pushboolean(L, was);
         return 1;
     });
+    // ui.splitLine([px]) -> was: split screen's line between the views, px wide (0: none, at most 16; 2 by default,
+    // UiModule::setSplitLine). Each view shows the crosshair in its own middle. ui.splitLine() alone tells the width.
+    vm.registerFunction("ui", "splitLine", [this](lua_State* L) {
+        auto* ui = m_app->getModule<UiModule>();
+        const double was = ui ? static_cast<double>(ui->splitLine()) : 0.0;
+        if (ui && lua_isnumber(L, 1)) ui->setSplitLine(static_cast<float>(lua_tonumber(L, 1)));
+        lua_pushnumber(L, was);
+        return 1;
+    });
     // ui.topEdge([dp]) -> was: a HUD up to the screen's top edge: the UI's top dp under the screen's top instead of the
     // safe area's (the status bar's inset and the phone margin); nil or no number: back to the safe area. Returns the
     // setting before (nil when off). Sides, bottom and the touch controls keep the safe area.
