@@ -161,6 +161,10 @@ function terrain.scatter(opts) end
 ---@return integer n Things
 function terrain.scattered() end
 
+--- Edits (flatten, raise, paint's slopes, erode) remake the collision a quarter second after the last one, so a brush stroke stays smooth. A script that edits the land and then places a player or a body on it at once calls this first. Returns true when the collision was behind.
+---@return boolean behind The collision was remade
+function terrain.settle() end
+
 --- On the terrain made with terrain.create.
 ---@param x number|Vec x, or a point (its x and z)
 ---@param z? number z (when x is a number)

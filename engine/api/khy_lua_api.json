@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1342,
-  "documented": 1331,
+  "functions": 1343,
+  "documented": 1332,
   "draft": 0,
   "missing": 11
  },
@@ -292,7 +292,7 @@
      "examples": [
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
-       "line": 31
+       "line": 36
       }
      ]
     },
@@ -610,7 +610,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 436
+       "line": 438
       },
       {
        "path": "games/break_the_city/scripts/game.lua",
@@ -19370,7 +19370,7 @@
      "examples": [
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
-       "line": 207
+       "line": 249
       }
      ]
     },
@@ -20736,7 +20736,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
-       "line": 107
+       "line": 115
       }
      ]
     },
@@ -20829,7 +20829,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
-       "line": 154
+       "line": 184
       },
       {
        "path": "games/chaos_buddies/scripts/town.lua",
@@ -21780,7 +21780,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 417
+       "line": 419
       }
      ]
     },
@@ -43860,7 +43860,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 453
+       "line": 455
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
@@ -43918,7 +43918,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 452
+       "line": 454
       }
      ]
     },
@@ -44811,7 +44811,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 382
+       "line": 384
       },
       {
        "path": "games/showcase/scripts/targets.lua",
@@ -45610,7 +45610,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
-       "line": 103
+       "line": 109
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -45797,7 +45797,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1658"
+      "engine/src/ScriptTerrain.cpp:1667"
      ],
      "stability": "stable",
      "example": "local b = terrain.bushKit{style = \"flowering\", seed = 2}; terrain.scatter{model = b, density = 0.3, spacing = 3}",
@@ -45808,7 +45808,7 @@
      "examples": [
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
-       "line": 197
+       "line": 239
       }
      ]
     },
@@ -46056,7 +46056,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
-       "line": 91
+       "line": 97
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -46169,7 +46169,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
-       "line": 134
+       "line": 164
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -46253,7 +46253,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1693"
+      "engine/src/ScriptTerrain.cpp:1702"
      ],
      "stability": "stable",
      "example": "terrain.grass{layer = \"grass\", radius = 40, density = 400, height = 0.4}",
@@ -46318,7 +46318,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1756"
+      "engine/src/ScriptTerrain.cpp:1765"
      ],
      "stability": "stable"
     },
@@ -46456,7 +46456,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1558"
+      "engine/src/ScriptTerrain.cpp:1567"
      ],
      "stability": "stable",
      "errors": [
@@ -46530,7 +46530,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1570"
+      "engine/src/ScriptTerrain.cpp:1579"
      ],
      "stability": "stable",
      "errors": [
@@ -46728,7 +46728,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
-       "line": 135
+       "line": 165
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
@@ -46798,7 +46798,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1766"
+      "engine/src/ScriptTerrain.cpp:1775"
      ],
      "stability": "stable",
      "errors": [
@@ -46881,7 +46881,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
-       "line": 96
+       "line": 102
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -47071,7 +47071,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1577"
+      "engine/src/ScriptTerrain.cpp:1586"
      ],
      "stability": "stable",
      "example": "local forest, n = terrain.scatter{model = models.load(\"SM_Env_Tree_Pine_01\"), density = 3, maxSlope = 25, solid = 0.25}",
@@ -47103,7 +47103,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
-       "line": 190
+       "line": 232
       }
      ]
     },
@@ -47124,13 +47124,40 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1762"
+      "engine/src/ScriptTerrain.cpp:1771"
      ],
      "stability": "stable",
      "examples": [
       {
        "path": "games/biomes/scripts/biomes.lua",
        "line": 525
+      }
+     ]
+    },
+    {
+     "id": "lua:terrain.settle",
+     "name": "settle",
+     "qualified": "terrain.settle",
+     "signature": "terrain.settle() -> behind",
+     "tip": "Makes the ground's collision now, after edits, so things placed next stand on it.",
+     "doc": "Edits (flatten, raise, paint's slopes, erode) remake the collision a quarter second after the last one, so a brush stroke stays smooth. A script that edits the land and then places a player or a body on it at once calls this first. Returns true when the collision was behind.",
+     "params": [],
+     "returns": [
+      {
+       "name": "behind",
+       "type": "boolean",
+       "doc": "The collision was remade"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/ScriptTerrain.cpp:1560"
+     ],
+     "stability": "stable",
+     "examples": [
+      {
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 381
       }
      ]
     },
@@ -47514,7 +47541,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1592"
+      "engine/src/ScriptTerrain.cpp:1601"
      ],
      "stability": "stable",
      "example": "local oak = terrain.tree{crownTop = 9, crownRadius = 3.5, seed = 4}; terrain.scatter{model = oak, density = 0.6, spacing = 5}"
@@ -47577,14 +47604,14 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1626"
+      "engine/src/ScriptTerrain.cpp:1635"
      ],
      "stability": "stable",
      "example": "local birch = terrain.treeKit{species = \"birch\", seed = 3}; terrain.scatter{model = birch, density = 0.4, spacing = 6}",
      "examples": [
       {
        "path": "demos/worlds_demo/scripts/scene_12_one_world.lua",
-       "line": 190
+       "line": 232
       },
       {
        "path": "games/biomes/scripts/biomes.lua",
@@ -47609,7 +47636,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/ScriptTerrain.cpp:1743"
+      "engine/src/ScriptTerrain.cpp:1752"
      ],
      "stability": "stable",
      "errors": [
@@ -54558,7 +54585,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 406
+       "line": 408
       }
      ]
     },
@@ -54903,7 +54930,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 407
+       "line": 409
       }
      ]
     },
@@ -55296,7 +55323,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 401
+       "line": 403
       }
      ]
     },
@@ -55578,7 +55605,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 414
+       "line": 416
       }
      ]
     }
