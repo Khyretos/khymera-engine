@@ -478,6 +478,9 @@ private:
     size_t m_bodyDeltaBytes = 0, m_eventBatchBytes = 0, m_eventBatches = 0;
     size_t m_floodDropped = 0;            // packets dropped unread by NetConfig::flood
     InterestGrid m_playerGrid, m_bodyGrid; // NetConfig::interestRadius: where everyone is this snapshot round
+    // NetConfig::playerDeltas: each player quantized once a snapshot round (by id), for every client's writer.
+    std::vector<QuantPlayer> m_roundPlayers = std::vector<QuantPlayer>(256);
+    std::bitset<256> m_roundQuantized; // which of m_roundPlayers this round has filled
     size_t m_snapshotBytes = 0, m_snapshotBodyBytes = 0;
     bool m_running = false, m_started = false;
     double m_now = 0.0, m_start = 0.0, m_nextSnapshot = 0.0;

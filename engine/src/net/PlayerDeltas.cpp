@@ -246,11 +246,11 @@ NetPlayerState unquantizePlayer(const QuantPlayer& q) {
     return s;
 }
 
-const std::vector<QuantPlayer>* PlayerDeltaWriter::base() const {
-    if (m_acked == 0) return nullptr;
-    for (const Sent& s : m_sent)
-        if (s.tick == m_acked) return &s.players;
-    return nullptr;
+void PlayerDeltaWriter::findBase() {
+    m_baseAt = SIZE_MAX;
+    if (m_acked == 0) return;
+    for (size_t i = 0; i < m_sent.size(); ++i)
+        if (m_sent[i].tick == m_acked) m_baseAt = i;
 }
 
 bool PlayerDeltaWriter::holds(uint8_t id) const {
@@ -259,10 +259,13 @@ bool PlayerDeltaWriter::holds(uint8_t id) const {
 }
 
 int64_t PlayerDeltaWriter::bits(const SnapshotMsg::Player& player) const {
-    const QuantPlayer q = quantizePlayer(player.id, player.state);
+    return bits(quantizePlayer(player.id, player.state));
+}
+
+int64_t PlayerDeltaWriter::bits(const QuantPlayer& q) const {
     const std::vector<QuantPlayer>* b = base();
     BitCounter c;
-    putGamma(c, uint32_t(player.id) + 1u); // the gap from the id before it is at most this
+    putGamma(c, uint32_t(q.id) + 1u); // the gap from the id before it is at most this
     putPlayer(c, q, b ? findId(*b, q.id) : nullptr);
     return c.n;
 }
@@ -272,6 +275,11 @@ std::vector<uint8_t> PlayerDeltaWriter::write(uint32_t tick, const std::vector<S
     now.reserve(players.size());
     for (const SnapshotMsg::Player& p : players)
         if (p.id <= kMaxPlayers) now.push_back(quantizePlayer(p.id, p.state));
+    return writeQuantized(tick, std::move(now), present);
+}
+
+std::vector<uint8_t> PlayerDeltaWriter::writeQuantized(uint32_t tick, std::vector<QuantPlayer> now, const std::vector<uint8_t>& present) {
+    std::erase_if(now, [](const QuantPlayer& q) { return q.id > kMaxPlayers; });
     std::stable_sort(now.begin(), now.end(), [](const QuantPlayer& a, const QuantPlayer& b) { return a.id < b.id; });
     now.erase(std::unique(now.begin(), now.end(), [](const QuantPlayer& a, const QuantPlayer& b) { return a.id == b.id; }), now.end());
 
@@ -290,18 +298,28 @@ std::vector<uint8_t> PlayerDeltaWriter::write(uint32_t tick, const std::vector<S
         const QuantPlayer* q;
         bool present;
     };
+    // The baseline's player with `id`, for ids asked in rising order (both lists are sorted by id): a walk, not a search.
+    struct Walk {
+        const std::vector<QuantPlayer>& v;
+        size_t at = 0;
+        const QuantPlayer* find(uint8_t id) {
+            while (at < v.size() && v[at].id < id) ++at;
+            return at < v.size() && v[at].id == id ? &v[at] : nullptr;
+        }
+    };
     std::vector<uint8_t> kept(present);
     std::sort(kept.begin(), kept.end());
     kept.erase(std::unique(kept.begin(), kept.end()), kept.end());
     std::vector<Entry> list;
     list.reserve(now.size() + kept.size());
     size_t i = 0, j = 0;
+    Walk presentIn{ was };
     while (i < now.size() || j < kept.size()) {
         if (j == kept.size() || (i < now.size() && now[i].id <= kept[j])) {
             if (j < kept.size() && now[i].id == kept[j]) ++j; // sent counts over present
             list.push_back({ &now[i++], false });
         } else {
-            if (const QuantPlayer* b = findId(was, kept[j])) list.push_back({ b, true }); // never held: nothing to keep
+            if (const QuantPlayer* b = presentIn.find(kept[j])) list.push_back({ b, true }); // never held: nothing to keep
             ++j;
         }
     }
@@ -315,16 +333,18 @@ std::vector<uint8_t> PlayerDeltaWriter::write(uint32_t tick, const std::vector<S
         w.bits(back, kBackBits);
         w.bits(uint32_t(list.size()), kCountBits);
         int32_t prev = -1;
+        Walk sentIn{ was };
         for (const Entry& e : list) {
             putGamma(w, uint32_t(int32_t(e.q->id) - prev)); // gap + 1 >= 1
             prev = e.q->id;
             if (e.present) w.bits(kPresent, 2);
-            else putPlayer(w, *e.q, findId(was, e.q->id));
+            else putPlayer(w, *e.q, sentIn.find(e.q->id));
             held.push_back(*e.q);
         }
     }
     m_sent.push_back({ tick, std::move(held) });
     while (m_sent.size() > kKeep) m_sent.pop_front();
+    findBase();
     return out;
 }
 
@@ -332,6 +352,7 @@ void PlayerDeltaWriter::ack(uint32_t tick) {
     if (tick <= m_acked) return;
     for (const Sent& s : m_sent)
         if (s.tick == tick) m_acked = tick;
+    findBase();
 }
 
 bool PlayerDeltaReader::read(const uint8_t* data, size_t size, std::vector<SnapshotMsg::Player>& players, std::vector<uint8_t>& present,

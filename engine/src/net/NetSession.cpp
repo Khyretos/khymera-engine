@@ -712,6 +712,7 @@ void NetServer::update(double now) {
         const double interval = 1.0 / std::max<uint16_t>(1, m_config.snapshotHz);
         m_nextSnapshot = std::max(m_nextSnapshot + interval, now);
         ++m_bodyTick;
+        m_roundQuantized.reset(); // states may have moved since the last round
         // Row 81: where everyone is, once a round, so each client's neighbours cost about the neighbours.
         if (m_config.interestRadius > 0.0f) {
             if (m_playerGrid.cellSize() != std::max(1.0f, m_config.interestRadius)) {
@@ -813,13 +814,23 @@ void NetServer::sendSnapshot(Client& c) {
         if (o.id && o.peer != c.peer && o.hasState && nearby(o.id) && mayShow(c, o.id)) s.players.push_back({ o.id, o.accepted });
     // Bits: header 5+32+8+8+1, player ~133 + its extra and anim bytes, body ~130 asleep / ~175 awake.
     int64_t budget = static_cast<int64_t>(m_config.snapshotBytes) * 8 - 54;
-    // With NetConfig::playerDeltas a player costs what its delta takes (a still one: its id and 2 bits).
-    auto playerCost = [&](const SnapshotMsg::Player& p) {
-        if (m_config.playerDeltas) return c.playerDeltas.bits(p);
-        return 133 + 8 * static_cast<int64_t>(p.state.extra.size() + p.state.anim.size());
+    // With NetConfig::playerDeltas a player costs what its delta takes (a still one: its id and 2 bits). Each player is
+    // quantized once a round for all clients, and its cost counted once per client (row 81 round 2: the savers' tick cost).
+    auto quantized = [&](const SnapshotMsg::Player& p) -> const QuantPlayer& {
+        if (!m_roundQuantized.test(p.id)) {
+            m_roundPlayers[p.id] = quantizePlayer(p.id, p.state);
+            m_roundQuantized.set(p.id);
+        }
+        return m_roundPlayers[p.id];
     };
+    std::vector<int64_t> cost(s.players.size());
     int64_t allPlayers = 0;
-    for (const SnapshotMsg::Player& p : s.players) allPlayers += playerCost(p);
+    for (size_t i = 0; i < s.players.size(); ++i) {
+        const SnapshotMsg::Player& p = s.players[i];
+        cost[i] = m_config.playerDeltas ? c.playerDeltas.bits(quantized(p))
+                                        : 133 + 8 * static_cast<int64_t>(p.state.extra.size() + p.state.anim.size());
+        allPlayers += cost[i];
+    }
     if (allPlayers > budget * 6 / 10) {
         const NetPlayerState* here = stateOf(c.id);
         std::vector<std::pair<float, size_t>> order;
@@ -839,8 +850,8 @@ void NetServer::sendSnapshot(Client& c) {
         std::vector<SnapshotMsg::Player> sent;
         for (const auto& [p, i] : order) {
             const SnapshotMsg::Player& pl = s.players[i];
-            if (playerCost(pl) <= left) {
-                left -= playerCost(pl);
+            if (cost[i] <= left) {
+                left -= cost[i];
                 sent.push_back(pl);
                 c.playerPriority[pl.id] = 0.0f;
             } else {
@@ -854,7 +865,10 @@ void NetServer::sendSnapshot(Client& c) {
     }
     if (m_config.playerDeltas) {
         // Row 81: the same players and present list, as deltas against what this client acked (PlayerAck).
-        s.playerDeltas = c.playerDeltas.write(m_bodyTick, s.players, s.present);
+        std::vector<QuantPlayer> going;
+        going.reserve(s.players.size());
+        for (const SnapshotMsg::Player& p : s.players) going.push_back(quantized(p)); // quantized above, when costed
+        s.playerDeltas = c.playerDeltas.writeQuantized(m_bodyTick, std::move(going), s.present);
         s.players.clear();
         s.present.clear();
     }

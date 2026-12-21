@@ -2,7 +2,7 @@
 //
 //   ./khy_storm serve --servers 4 --players 250 --seconds 300 --report serve.jsonl
 //   ./khy_storm bots  --to game.example.org --servers 4 --count 1000 --join-rate 100 --report bots.jsonl
-//   ./khy_storm bad   --to game.example.org --servers 4 --flood 50 --junk 500 --badmsg 20 --slow 50 --report bad.jsonl
+//   ./khy_storm bad   --to game.example.org --servers 4 --flood 50 --junk 500 --badmsg 20 --slow 50 --spam 8 --report bad.jsonl
 //
 // serve: hosts game servers (DedicatedServer, the same as khy_server) on
 //        consecutive UDP ports, each on its own thread, and reports each
@@ -13,8 +13,10 @@
 //        trip, loss, refusals and drops.
 // bad:   bad traffic: connections that never finish their handshake
 //        (flood), raw junk datagrams (junk), encrypted connections that
-//        send garbage messages (badmsg), and players that read their
-//        socket only every few seconds (slow).
+//        send garbage messages (badmsg), players that read their
+//        socket only every few seconds (slow), and players that say a
+//        proper hello and then send far more valid packets than a player
+//        may (spam: the server's flood guard, NetServer::floodDropped).
 //
 // Every option also comes from KHY_STORM_<OPTION> (--join-rate =
 // KHY_STORM_JOIN_RATE); a flag wins. Reports carry no addresses.
@@ -112,6 +114,7 @@ const char* kUsage =
     "  bots:   --to HOST --count N (100) --join-rate N/s (50) --threads T (4) --hz HZ (30) --extra BYTES (0..32)\n"
     "          --area METRES (120) --seed N (1)\n"
     "  bad:    --to HOST --flood N/s --flood-hold S (8) --junk N/s --badmsg N --badmsg-rate N/s (20) --slow N --slow-every S (3)\n"
+    "          --spam N --spam-rate N/s (3000)\n"
     "  Each option can also be set as KHY_STORM_<OPTION> (--join-rate: KHY_STORM_JOIN_RATE).\n";
 
 // Report lines go to stdout (the short form) and the --report file (JSON).
@@ -455,6 +458,8 @@ int bad(const Options& o, std::vector<std::string>& errors) {
     const double badmsgRate = o.number("badmsg-rate", 20, 0.1, 10000, errors);
     const size_t slow = static_cast<size_t>(o.number("slow", 0, 0, 10000, errors));
     const double slowEvery = o.number("slow-every", 3, 0.1, 600, errors);
+    const size_t spam = static_cast<size_t>(o.number("spam", 0, 0, 10000, errors));
+    const double spamRate = o.number("spam-rate", 3000, 0.1, 100000, errors);
     const double runFor = o.number("seconds", 0, 0, 86400, errors);
     const double window = o.number("window", 5, 0.5, 3600, errors);
     const uint32_t seed = static_cast<uint32_t>(o.number("seed", 1, 0, 4e9, errors));
@@ -464,7 +469,8 @@ int bad(const Options& o, std::vector<std::string>& errors) {
     const std::string reportPath = o.text("report", "");
     Reporter report(reportPath, o.text("label", "bad"));
     if (to.empty()) errors.push_back("bad needs --to HOST (the machine the servers run on)");
-    if (flood <= 0 && junk <= 0 && badmsg == 0 && slow == 0) errors.push_back("bad needs at least one of --flood, --junk, --badmsg, --slow");
+    if (flood <= 0 && junk <= 0 && badmsg == 0 && slow == 0 && spam == 0)
+        errors.push_back("bad needs at least one of --flood, --junk, --badmsg, --slow, --spam");
     for (const std::string& u : o.unknown()) errors.push_back("bad doesn't know " + u);
     if (!report.ok(reportPath)) errors.push_back("can't write " + reportPath);
     if (!errors.empty()) return 2;
@@ -472,8 +478,10 @@ int bad(const Options& o, std::vector<std::string>& errors) {
 
     const auto start = Clock::now();
     auto portOf = [&](uint64_t n) { return static_cast<uint16_t>(port + static_cast<int>(n % servers)); };
-    // Counts since the start.
-    uint64_t floodStarted = 0, floodUp = 0, floodDropped = 0, junkSent = 0, badSent = 0, badKicked = 0, slowDropped = 0;
+    // Counts since the start. floodGone counts --flood connections that ended (the server's hello timeout), not the
+    // server's floodDropped: that one counts packets over a connection's allowance, which only --spam sends.
+    uint64_t floodStarted = 0, floodUp = 0, floodGone = 0, junkSent = 0, badSent = 0, badKicked = 0, slowDropped = 0;
+    uint64_t spamSent = 0, spamKicked = 0;
     uint32_t junkN = 0;
     double floodDue = 0.0, junkDue = 0.0;
 
@@ -484,7 +492,7 @@ int bad(const Options& o, std::vector<std::string>& errors) {
             report.line("no junk: " + err, "");
         }
     }
-    std::vector<BadPeer> floods, badPeers(badmsg), slowPeers(slow);
+    std::vector<BadPeer> floods, badPeers(badmsg), slowPeers(slow), spamPeers(spam);
     std::vector<net::NetEvent> events;
     auto openBad = [&](BadPeer& p, size_t i, double now) {
         p = BadPeer{};
@@ -506,6 +514,10 @@ int bad(const Options& o, std::vector<std::string>& errors) {
     };
     for (size_t i = 0; i < badPeers.size(); ++i) openBad(badPeers[i], i, 0.0);
     for (size_t i = 0; i < slowPeers.size(); ++i) openSlow(slowPeers[i], i, 0.0);
+    for (size_t i = 0; i < spamPeers.size(); ++i) openBad(spamPeers[i], i, 0.0);
+    // A spammer's packet: a valid PlayerAck, the smallest message a player sends many of.
+    net::PlayerAckMsg spamAck{ 1 };
+    const std::vector<uint8_t> spamPacket = net::encode(net::MessageType::PlayerAck, spamAck);
 
     double nextReport = window;
     while (!g_stop && (runFor <= 0 || seconds(start) < runFor)) {
@@ -531,7 +543,7 @@ int bad(const Options& o, std::vector<std::string>& errors) {
                         ++floodUp;
                     }
                     if (e.type == net::NetEvent::Type::Disconnected) {
-                        ++floodDropped;
+                        ++floodGone;
                         p.socket.reset();
                         break;
                     }
@@ -575,6 +587,36 @@ int bad(const Options& o, std::vector<std::string>& errors) {
                 ++badSent;
             }
         }
+        // spam: a proper hello, then valid packets at spamRate (FloodLimits allow 600 a second): the server drops what is over
+        // the allowance unread (its floodDropped) and drops the connection after a few seconds of it ("flooding").
+        for (size_t i = 0; i < spamPeers.size(); ++i) {
+            BadPeer& p = spamPeers[i];
+            events.clear();
+            p.secure->poll(events);
+            bool kicked = false;
+            for (const net::NetEvent& e : events) {
+                if (e.type == net::NetEvent::Type::Connected) {
+                    p.up = true;
+                    p.nextRead = now;
+                    net::HelloMsg hello{ net::kProtocolVersion, nc.gameId, "spam" + std::to_string(i), "", nc.password };
+                    const std::vector<uint8_t> h = net::encode(net::MessageType::Hello, hello);
+                    p.secure->send(p.peer, net::Channel::Reliable, h.data(), h.size());
+                }
+                if (e.type == net::NetEvent::Type::Disconnected) kicked = true;
+            }
+            if (kicked || (!p.up && now - p.since > 10.0)) {
+                if (kicked) ++spamKicked;
+                openBad(p, i + static_cast<size_t>(spamKicked), now);
+                continue;
+            }
+            // At most a quarter second's worth per pass, so a stalled loop doesn't burst.
+            for (int n = 0; p.up && p.nextRead <= now && n < static_cast<int>(spamRate / 4) + 1; ++n) {
+                p.nextRead += 1.0 / spamRate;
+                p.secure->send(p.peer, net::Channel::Unreliable, spamPacket.data(), spamPacket.size());
+                ++spamSent;
+            }
+            if (p.nextRead < now) p.nextRead = now;
+        }
         // slow: real players that only read their socket every slowEvery seconds.
         size_t slowIn = 0;
         for (size_t i = 0; i < slowPeers.size(); ++i) {
@@ -595,19 +637,21 @@ int bad(const Options& o, std::vector<std::string>& errors) {
 
         if (now >= nextReport) {
             nextReport += window;
-            char text[512], json[768];
+            char text[640], json[896];
             std::snprintf(text, sizeof text,
-                          "bad: flood %llu started %llu up %llu dropped by the server, %zu open; junk %llu sent; badmsg %llu sent %llu kicked; "
-                          "slow %zu/%zu in, %llu dropped",
-                          (unsigned long long)floodStarted, (unsigned long long)floodUp, (unsigned long long)floodDropped, floods.size(),
+                          "bad: flood %llu started %llu up %llu ended by the server, %zu open; junk %llu sent; badmsg %llu sent %llu kicked; "
+                          "slow %zu/%zu in, %llu dropped; spam %llu sent %llu kicked",
+                          (unsigned long long)floodStarted, (unsigned long long)floodUp, (unsigned long long)floodGone, floods.size(),
                           (unsigned long long)junkSent, (unsigned long long)badSent, (unsigned long long)badKicked, slowIn, slowPeers.size(),
-                          (unsigned long long)slowDropped);
+                          (unsigned long long)slowDropped, (unsigned long long)spamSent, (unsigned long long)spamKicked);
+            // "floodDropped" keeps its name for older report readers; it is floodGone, not the server's counter.
             std::snprintf(json, sizeof json,
                           "{\"kind\":\"bad\",\"t\":%.1f,\"floodStarted\":%llu,\"floodUp\":%llu,\"floodDropped\":%llu,\"floodOpen\":%zu,"
-                          "\"junkSent\":%llu,\"badmsgSent\":%llu,\"badmsgKicked\":%llu,\"slowIn\":%zu,\"slow\":%zu,\"slowDropped\":%llu}",
-                          now, (unsigned long long)floodStarted, (unsigned long long)floodUp, (unsigned long long)floodDropped, floods.size(),
+                          "\"junkSent\":%llu,\"badmsgSent\":%llu,\"badmsgKicked\":%llu,\"slowIn\":%zu,\"slow\":%zu,\"slowDropped\":%llu,"
+                          "\"spamSent\":%llu,\"spamKicked\":%llu}",
+                          now, (unsigned long long)floodStarted, (unsigned long long)floodUp, (unsigned long long)floodGone, floods.size(),
                           (unsigned long long)junkSent, (unsigned long long)badSent, (unsigned long long)badKicked, slowIn, slowPeers.size(),
-                          (unsigned long long)slowDropped);
+                          (unsigned long long)slowDropped, (unsigned long long)spamSent, (unsigned long long)spamKicked);
             std::string j = json;
             j.insert(1, "\"label\":\"" + report.label() + "\","); // labels are the operator's own words: keep them plain
             report.line(text, j);

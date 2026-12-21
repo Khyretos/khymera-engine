@@ -281,6 +281,35 @@ TEST(NetScale, AStillPlayerCostsItsIdAndTwoBits) {
     EXPECT_FALSE(r.read(second.data(), second.size(), got, present, tick)) << "a copy is read once";
 }
 
+// Row 81 round 2: players quantized once a round (writeQuantized, bits of a QuantPlayer) write the same bytes and costs as
+// the plain calls, and a copied writer (a server's clients live in a vector) keeps its own baseline when the first is gone.
+TEST(NetScale, QuantizedOnceWritesTheSameBytesAndACopyKeepsItsBaseline) {
+    PlayerDeltaWriter plain, once;
+    std::vector<SnapshotMsg::Player> players;
+    for (uint8_t id = 1; id <= 20; ++id) players.push_back({ id, standing(float(id), float(id) * 0.5f) });
+    for (uint32_t tick = 1; tick <= 70; ++tick) {
+        for (SnapshotMsg::Player& p : players)
+            if (p.id % 3 == tick % 3) p.state.position.x += 0.25f; // some move, some stand
+        std::vector<QuantPlayer> q;
+        for (auto it = players.rbegin(); it != players.rend(); ++it) q.push_back(quantizePlayer(it->id, it->state)); // any order
+        for (size_t i = 0; i < players.size(); ++i)
+            ASSERT_EQ(plain.bits(players[i]), once.bits(quantizePlayer(players[i].id, players[i].state))) << tick;
+        const std::vector<uint8_t> present{ uint8_t(21 + tick % 2) };
+        ASSERT_EQ(plain.write(tick, players, present), once.writeQuantized(tick, std::move(q), present)) << tick;
+        if (tick % 2 == 0) { // acks come late and not every round; past kKeep ticks the old baselines are gone
+            plain.ack(tick - 1);
+            once.ack(tick - 1);
+        }
+    }
+    auto original = std::make_unique<PlayerDeltaWriter>(plain);
+    const PlayerDeltaWriter copy = *original;
+    const int64_t before = original->bits(players[0]);
+    original.reset();
+    EXPECT_EQ(copy.bits(players[0]), before);
+    EXPECT_EQ(copy.baseline(), plain.baseline());
+    EXPECT_LT(before, 60) << "against the baseline, not whole";
+}
+
 TEST(NetScale, PresentPlayersKeepWhatTheClientHeldAndUnlistedOnesAreHidden) {
     PlayerDeltaWriter w;
     PlayerDeltaReader r;

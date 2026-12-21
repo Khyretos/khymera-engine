@@ -58,6 +58,9 @@ public:
     // The bytes for this tick (ticks start at 1 and rise each call). `players` are sent with their state now; `present` are
     // listed as still there and keep what the client held (one the baseline lacks is left out: the client had no state for it).
     std::vector<uint8_t> write(uint32_t tick, const std::vector<SnapshotMsg::Player>& players, const std::vector<uint8_t>& present);
+    // The same with the players already quantized (quantizePlayer), in any order: a server quantizes each player once a
+    // snapshot round and hands the same ones to every client's writer.
+    std::vector<uint8_t> writeQuantized(uint32_t tick, std::vector<QuantPlayer> players, const std::vector<uint8_t>& present);
     // The client confirmed it holds `tick` (older or unknown ticks change nothing).
     void ack(uint32_t tick);
     // The tick deltas are taken against now (0: none, everyone goes whole).
@@ -66,6 +69,8 @@ public:
     bool holds(uint8_t id) const;
     // Bits `player` takes in the next packet (against the baseline), its id included: what a snapshot's player budget counts.
     int64_t bits(const SnapshotMsg::Player& player) const;
+    // The same for a player already quantized.
+    int64_t bits(const QuantPlayer& player) const;
     // Ticks kept to delta against (an older ack is too late: the next packet goes whole).
     static constexpr size_t kKeep = 64;
 
@@ -76,9 +81,14 @@ private:
         std::vector<QuantPlayer> players; // sorted by id
     };
     // The players of the acked tick, or null.
-    const std::vector<QuantPlayer>* base() const;
+    const std::vector<QuantPlayer>* base() const { return m_baseAt < m_sent.size() ? &m_sent[m_baseAt].players : nullptr; }
+    // Finds the acked tick's players again after m_sent or m_acked changed.
+    void findBase();
     std::deque<Sent> m_sent; // the last kKeep ticks written, oldest first
     uint32_t m_acked = 0;    // the newest tick the client confirmed (0: none)
+    // Where base() is in m_sent (past the end: none), kept so a snapshot's many bits() calls don't search m_sent. An index,
+    // not a pointer, so a copied writer (a server's clients live in a vector) points into its own m_sent.
+    size_t m_baseAt = SIZE_MAX;
 };
 
 // The client's side: reads packets (in any order, some lost) and holds what it read.

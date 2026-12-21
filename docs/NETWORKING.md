@@ -709,7 +709,7 @@ three programs in one, run on separate machines or terminals:
 # another machine: 1000 bots, 100 joining per second, spread over the 4 ports
 ./tools/khy_storm bots --to game.example.org --servers 4 --count 1000 --join-rate 100 --threads 8 --seconds 600 --report bots.jsonl --label 1k
 # a third (optional): bad traffic at the same time
-./tools/khy_storm bad --to game.example.org --servers 4 --flood 50 --junk 500 --badmsg 20 --slow 50 --seconds 600 --report bad.jsonl
+./tools/khy_storm bad --to game.example.org --servers 4 --flood 50 --junk 500 --badmsg 20 --slow 50 --spam 8 --seconds 600 --report bad.jsonl
 ```
 
 - **serve** hosts DedicatedServers (what `khy_server` runs) on consecutive
@@ -739,7 +739,15 @@ three programs in one, run on separate machines or terminals:
   that finish the encryption handshake and then send garbage messages
   (the game's parser sees them; the server kicks each after
   `maxBadPackets`, and it comes straight back); `--slow` real players
-  that read their socket only every `--slow-every` seconds (3).
+  that read their socket only every `--slow-every` seconds (3); `--spam`
+  connections that say a proper hello and then send valid packets at
+  `--spam-rate` a second (3000, five times the 600 a player may): the
+  server drops what is over the allowance unread (its `floodDropped` in
+  the serve report) and drops each spammer after 5 s of it ("flooding"),
+  and it comes straight back. Only `--spam` moves the server's
+  `floodDropped`: a `--flood` connection never sends a packet (the bad
+  report's own `floodDropped` counts those that ended, the hello timeout)
+  and a `--badmsg` one is kicked for garbage long before its allowance.
 
 Every option can also be set as `KHY_STORM_<OPTION>` (`--join-rate` is
 `KHY_STORM_JOIN_RATE`); a flag wins. `--report` appends one JSON object
@@ -945,7 +953,7 @@ Three settings on the server (`NetConfig`) for big games. They act on the server
 | Setting | What it does |
 |---|---|
 | `interestRadius` (metres, 0 = off) | Each client is sent only the players and bodies within this distance of one of its screen's players (`khy/net/InterestGrid.h`: a grid of cells on the ground, rebuilt each snapshot round, so a query costs about the neighbours). A player already sent stays until it is `interestKeep` (1.25) times as far, so the edge doesn't flicker. A screen with no position yet is sent everyone; fog of war and groups still apply on top. A body that leaves the area stays where it was last sent. |
-| `playerDeltas` | The players go as deltas against the snapshot the client acked (`khy/net/PlayerDeltas.h`, `Snapshot::playerDeltas`, answered by `PlayerAck`; protocol 13): a still player costs its id and 2 bits, a running one its position change (8 or 14 bits an axis), velocity change, yaw change and only the other fields that changed. The snapshot's player budget counts those bits, so far more players fit one packet. |
+| `playerDeltas` | The players go as deltas against the snapshot the client acked (`khy/net/PlayerDeltas.h`, `Snapshot::playerDeltas`, answered by `PlayerAck`; protocol 13): a still player costs its id and 2 bits, a running one its position change (8 or 14 bits an axis), velocity change, yaw change and only the other fields that changed. The snapshot's player budget counts those bits, so far more players fit one packet. The server quantizes each player once a snapshot round for every client and counts each player's bits once per client (row 81 round 2: with 250 players the savers' own cost went from about 5 ms a tick to about 1.5 ms in a cloud bench; the bytes sent are the same). |
 | `flood` (`FloodLimits`) | What one connection may send: 600 packets and 128 KB a second, with up to a second of it saved up. More is dropped before it is read (`NetServer::floodDropped()` counts them), and a connection that floods for 5 s on end is dropped ("flooding"). A legal screen of 8 players stays well under it. On by default. |
 
 Tests: `tests/test_net_scale.cpp` (the grid against a loop over everyone; a flood kept to its allowance and kicked, the real
