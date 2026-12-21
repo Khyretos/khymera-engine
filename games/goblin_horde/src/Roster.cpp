@@ -288,6 +288,12 @@ int Roster::weaponIndex(const std::string& id) const {
     return -1;
 }
 
+int Roster::characterIndex(const std::string& id) const {
+    for (size_t i = 0; i < characters.size(); ++i)
+        if (characters[i].id == id) return static_cast<int>(i);
+    return -1;
+}
+
 const FoeType* Roster::type(const std::string& id) const {
     for (const FoeType& t : types)
         if (t.id == id) return &t;

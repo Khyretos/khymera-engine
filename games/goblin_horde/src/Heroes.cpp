@@ -105,6 +105,16 @@ std::vector<HordeModule::Entry> HordeModule::wantedHeroes() const {
         e.weapon = pick(4, static_cast<int>(m_roster.weapons.size()));
         e.color = kColors[pick(5, 4)];
         if (seat == seats.front() && !m_startWeapon.empty() && m_roster.weaponIndex(m_startWeapon) >= 0) e.weapon = m_roster.weaponIndex(m_startWeapon);
+        if (seat == seats.front() && !m_startCharacter.empty()) {
+            const int c = m_roster.characterIndex(m_startCharacter);
+            if (c >= 0) e.character = c;
+            static bool said = false;
+            if (!said) {
+                said = true;
+                khy::log::get(name())->info("KHY_HORDE_CHARACTER={}: player 1 is {}", m_startCharacter,
+                                            c >= 0 ? m_roster.characters[static_cast<size_t>(c)].label : std::string("unknown (kept the lobby's pick)"));
+            }
+        }
         out.push_back(e);
     }
     if (netHost() || netClient())
@@ -199,10 +209,20 @@ void HordeModule::spawnHero(Hero& h, const glm::vec3& at) {
     dressHero(h);
 }
 
-void HordeModule::removeHero(Hero& h) {
-    undressPuppet(h.look);
+// G185 fix (BUILD 149e44c85: a T-pose double followed the hero, "drawn with the shared player body" logged twice): the
+// shared body's drawn copy is its own instance (PlayerBody spawns it and leaves it when it goes), and the puppet's
+// undress leaves it alone, so a hero dressed a second time (the round's restart) kept the first one standing. It goes
+// with the body now.
+void HordeModule::dropShared(Hero& h) {
+    if (h.shared && h.shared->instance()) m_models->remove(h.shared->instance());
+    if (h.look.sharedBody) h.look.model = 0; // that was the body's instance
     h.sharedLoco.reset(); // (it holds the capsule: before the capsule goes)
     h.shared.reset();
+}
+
+void HordeModule::removeHero(Hero& h) {
+    dropShared(h);
+    undressPuppet(h.look);
     if (h.body) m_rigid->world().removeCharacter(h.body);
     h.body = 0;
     if (h.id) m_combat.remove(h.id);
@@ -219,8 +239,7 @@ void HordeModule::dressHero(Hero& h) {
         // The mannequin, in the player's colour (a skin is a shade of it).
         look = m_art->mannequin(h.color * (1.0f - 0.12f * static_cast<float>(h.skin % 4)));
     }
-    h.shared.reset();
-    h.sharedLoco.reset();
+    dropShared(h);
     if (!(mannequin && sharedBodyWanted() && (h.remote || h.body) && dressShared(h, look))) dressPuppet(h.look, look, tint, 1.0f);
     if (!h.look.model) return;
     const Rig& r = *look->rig;

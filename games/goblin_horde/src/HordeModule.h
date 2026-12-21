@@ -309,6 +309,7 @@ private:
     void animateHero(Hero& h, float dt);
     // G185: a hero on the shared player body (KHY_HORDE_BODY=shared): made in dressHero, posed in animateShared, its
     // props, hands and head put where the body's final pose has them (followShared, PlayerBody::afterIk).
+    void dropShared(Hero& h); // G185: the shared body and its drawn instance go
     bool dressShared(Hero& h, const Look* look);
     void animateShared(Hero& h, float dt);
     void followShared(Hero& h, const khy::ModelData& rig, const khy::Pose& pose, const glm::mat4& toWorld);
@@ -402,6 +403,7 @@ private:
     bool m_captured = false;
     float m_mouseSensitivity = 0.12f, m_stickSpeed = 160.0f;
     std::string m_startWeapon;
+    std::string m_startCharacter; // KHY_HORDE_CHARACTER: player 1's character id (heroes.yml), "" = the lobby's pick
 
     // Horde
     std::vector<std::unique_ptr<Foe>> m_foes;

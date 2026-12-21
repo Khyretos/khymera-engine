@@ -97,6 +97,9 @@ void HordeModule::init(khy::Application& app) {
     m_lineup = envFloat("KHY_HORDE_LINEUP", 0.0f) > 0.5f;
     if (const char* pose = std::getenv("KHY_HORDE_POSE")) m_poseClip = pose;
     if (const char* w = std::getenv("KHY_HORDE_WEAPON")) m_startWeapon = w;
+    // G185 proof (BUILD 149e44c85 drew the King, the first character): player 1's character by its heroes.yml id,
+    // e.g. KHY_HORDE_CHARACTER=mannequin, as KHY_HORDE_WEAPON picks the weapon.
+    if (const char* c = std::getenv("KHY_HORDE_CHARACTER")) m_startCharacter = c;
 
     defineActions();
     app.window().setQuitOnEscape(false); // Esc lets go of the mouse, or pauses

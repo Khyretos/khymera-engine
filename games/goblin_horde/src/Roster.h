@@ -121,6 +121,7 @@ struct Roster {
     // Does wave n bring a boss, and which (index into bosses; -1 none).
     int bossOf(int n) const;
     int weaponIndex(const std::string& id) const;
+    int characterIndex(const std::string& id) const; // -1: none with that id
     const FoeType* type(const std::string& id) const;
 };
 
