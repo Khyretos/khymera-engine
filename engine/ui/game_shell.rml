@@ -164,6 +164,9 @@
         body.bindings #menu { left: 5%; top: 28%; max-height: 60%; }
         .item.brow { padding-top: 4dp; padding-bottom: 4dp; margin: 2dp 0; font-size: 16dp; line-height: 32dp; }
         .item.brow .value { margin-top: 0dp; }
+        /* The bindings table keeps each action on one line, name left and its boxes right (Kees 2026-12-21: "2 lines is
+           too big"), also where the menu would wrap a long value under its label. */
+        #menu.wrap .item.brow .value { float: right; display: inline; white-space: nowrap; text-align: left; margin-top: 0dp; }
         body.bindings #bhead { display: block; position: absolute; left: 5%; top: 5%; width: 33%; }
         body.bindings #mapbar { display: block; position: absolute; left: 41%; top: 3%; width: 55%; }
         body.bindings #about { display: block; left: 5%; bottom: 6.5%; }
