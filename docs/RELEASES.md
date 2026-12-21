@@ -138,6 +138,9 @@ it were 52 programs of about 150 MB each. Each links the whole engine on its own
   shows names and lines in a crash report again. Never part of the public download page.
 - **A program no target makes** (not in `bin/.programs-made`, G655) is left out of games/ and demos/: N31 carried
   `games/starter_game179.exe`, a 138 MB copy that nothing starts.
+- **Pictures of paid packs' models stay private**: what `tools/packaging/private_only.txt` names (the Kreative
+  Destruction design doc's renders of Synty vehicles, `kd-veh-*.jpg` and `vehicles-page.jpg`) is left out of a
+  public package, and the art guard refuses it there; `--private` and `--cooked` builds keep it.
 - **`--split`** makes two downloads: the main one (the editor, the games with `starter_game`, the helper tools a
   game maker uses, `runtime/`, Python and the installer's payload) and `...-extras` (the feature demos, the
   benchmark and the engine developers' own tools such as the dedicated server, with their data and the demos'

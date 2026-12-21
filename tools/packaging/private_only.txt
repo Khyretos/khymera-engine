@@ -1,0 +1,6 @@
+# Files that only private builds (package.sh --private or --cooked) carry: pictures of paid packs' models. A public
+# package leaves them out (package.sh) and the art guard refuses them there (art_guard.sh). One shell pattern a line,
+# relative to the package folder. Decided 21 Dec (G1025, "ship only truly free assets"): the Kreative Destruction
+# design doc's renders of Synty vehicles stay out of the public download, repository and site.
+install/games/kreative_destruction/docs/design/images/kd-veh-*
+install/games/kreative_destruction/docs/design/images/vehicles-page.jpg

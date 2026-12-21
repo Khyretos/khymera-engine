@@ -375,6 +375,18 @@ if [ "$platform" = windows ]; then
 		>"$stage/Install Khymera Engine.cmd"
 fi
 
+# Pictures of paid packs' models (tools/packaging/private_only.txt, G1025): only private builds carry them.
+if [ -z "$cooked" ] && [ -z "$private" ]; then
+	while IFS= read -r pattern; do
+		case "$pattern" in "" | "#"*) continue ;; esac
+		for f in "$stage"/$pattern; do
+			[ -e "$f" ] || continue
+			rm -f "$f"
+			echo "package.sh: leaving out ${f#"$stage"/}: a private build's file (tools/packaging/private_only.txt)" >&2
+		done
+	done <"$repo/tools/packaging/private_only.txt"
+fi
+
 # Paid or third-party art must not be in the package (checked last, on everything
 # that goes in, install/ included) (tools/packaging/art_guard.sh
 # says what is let through: cooked files, the CC0 animation set, kit tag files).

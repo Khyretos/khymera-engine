@@ -44,7 +44,7 @@ class Layout(unittest.TestCase):
         for part in ("bin/editor/khy_editor", "bin/runtime/manual/index.html", "games/template/game.json", "demos",
                      "docs/index.html", "docs/ASSISTANT.md", "skills/make-a-game/SKILL.md", "config/assistant.yaml",
                      "tools/agent/khy_assistant.py", "tools/agent/khy_agent.py", "tools/runner/xdisplay.py", "tools/check_game",
-                     "tools/packaging/export_game.py", "tools/packaging/art_guard.sh",
+                     "tools/packaging/export_game.py", "tools/packaging/art_guard.sh", "tools/packaging/private_only.txt",
                      "AGENT-RULES.md", "README.md", "khy", "khy.cmd"):
             self.assertTrue((self.out / part).exists() or (self.out / part).is_symlink(), part)
         self.assertTrue((self.out / "bin" / "editor" / "khy_editor").is_symlink())  # the link stays a link
@@ -80,7 +80,7 @@ class Layout(unittest.TestCase):
                           ("tools/agent/khy_agent.py", ""), ("tools/agent/assistant.example.yaml", "models: []\n"),
                           ("tools/lessons/x.py", ""), ("tools/runner/x.py", ""), ("tools/check_game", ""),
                           ("tools/new_game.cmake", ""), ("tools/launcher/khy.sh", ""), ("tools/packaging/export_game.py", ""),
-                          ("tools/packaging/art_guard.sh", "")):
+                          ("tools/packaging/art_guard.sh", ""), ("tools/packaging/private_only.txt", "")):
             (src / rel).parent.mkdir(parents=True, exist_ok=True)
             (src / rel).write_text(text)
         if git:

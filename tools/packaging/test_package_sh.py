@@ -94,6 +94,24 @@ class PackageSh(unittest.TestCase):
         self.assertFalse(any(f.startswith(("install/demos/", "demos/", "benchmark/")) for f in main))
         self.assertIn("-extras", (self.unpacked / "-main" / NAME / "README.txt").read_text())
 
+    def test_pictures_of_paid_models_stay_out_of_a_public_package(self):
+        # tools/packaging/private_only.txt: KD's design doc renders of Synty vehicles (in the repository, private builds only).
+        images = "install/games/kreative_destruction/docs/design/images/"
+        self.assertIn("leaving out " + images + "kd-veh-", self.made.stderr)
+        main = self.files("-main")
+        self.assertFalse([f for f in main if f.startswith(images + "kd-veh-") or f == images + "vehicles-page.jpg"])
+        self.assertIn(images + "game-design-1.png", main)  # the rest of the design doc stays
+
+    def test_the_art_guard_refuses_them_in_a_public_package_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            images = pathlib.Path(tmp) / "install/games/kreative_destruction/docs/design/images"
+            images.mkdir(parents=True)
+            (images / "kd-veh-SK_Veh_Pickup_01.jpg").write_bytes(b"\xff\xd8\xff")
+            public = subprocess.run(["bash", str(HERE / "art_guard.sh"), tmp], capture_output=True, text=True)
+            self.assertEqual(public.returncode, 1)
+            self.assertIn("kd-veh-SK_Veh_Pickup_01.jpg", public.stdout)
+            self.assertEqual(subprocess.run(["bash", str(HERE / "art_guard.sh"), tmp, "private"], capture_output=True).returncode, 0)
+
     def test_split_and_editor_only_do_not_go_together(self):
         r = subprocess.run(["bash", str(HERE / "package.sh"), "--bin", str(self.bin), "--platform", "linux", "--version", "v",
                             "--out", str(self.out), "--split", "--editor-only"], capture_output=True, text=True)

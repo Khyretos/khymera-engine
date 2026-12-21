@@ -6,6 +6,9 @@
 #
 #   tools/packaging/art_guard.sh STAGE_DIR [private]
 #
+# Refused in a public package even when the rules below would let it through: what
+# tools/packaging/private_only.txt names (pictures of paid packs' models, G1025).
+#
 # Let through on purpose:
 #   - with the word "private" (a package made with --cooked: art builds for ourselves): a game's impostor cards,
 #     <runtime/>games/<game>/impostors/<name>.impostor.json ("kind": "khy.impostor"), .impostor.png and
@@ -77,6 +80,19 @@ leak="$(cd "$stage" && find . -type f \( \( \( -ipath '*synty*' -o -ipath '*poly
 		is_card "$f" "$f" && continue
 		echo "$f"
 	done)"
+# A public package never holds what tools/packaging/private_only.txt names (pictures of paid packs' models, G1025).
+if [ "$private" != private ]; then
+	list="$(dirname "$0")/private_only.txt"
+	[ -f "$list" ] || list=/dev/null # an install's copy of this script may come without the list
+	while IFS= read -r pattern; do
+		case "$pattern" in "" | "#"*) continue ;; esac
+		for f in "$stage"/$pattern; do
+			[ -e "$f" ] || continue
+			leak="${leak:+$leak
+}./${f#"$stage"/}"
+		done
+	done <"$list"
+fi
 [ -z "$leak" ] && exit 0
 printf '%s\n' "$leak"
 exit 1
