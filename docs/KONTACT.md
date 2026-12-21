@@ -167,6 +167,10 @@ plank bends the plank's balance like any other load.
   sooner.
 - Walking characters keep a capsule. Broken pieces keep one wrap per piece. Exact contact loses in both.
 
+Every case measured against the usual way (a blow on an arm, the raid, shirts with full protection, memory, online
+pose history), and where Kontact is weaker rather than slower (joints, odd scales, poses that differ online), is in
+"Where Kontact is slower", after "Fight hits on the skin" below.
+
 ## See what it does
 
 `RigidWorld::touchView(body, out)` tells what every surface point of an exact shape did in the touch test right now:
