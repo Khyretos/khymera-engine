@@ -36,6 +36,7 @@
 #include "khy/ScriptVM.h"
 #include "khy/ScriptWeather.h"
 #include "khy/Terrain.h"
+#include "khy/Text.h"
 #include "khy/storage/SqliteStore.h"
 
 #include <cctype>
