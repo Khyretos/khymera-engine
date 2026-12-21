@@ -69,6 +69,11 @@ Lesson graph n5 "Arena" (`tests/test_node_lesson.cpp`, `buildArena`) is a whole 
 crates and a named gate, a walker with the mannequin on it, a guard and an enemy with an enemy mind, healths on the screen, and E lifting
 the gate found by its name. `tools/lessons/check_node_lessons.py --only arena` runs it in a Blank project and takes pictures.
 
+Lesson graph n6 "Base" (`buildBase`) makes the 2D base kit's game (`kits/2d_base`) from 2D nodes only, in a Blank project: Kenney's
+pictures loaded as sprite sheets, the level painted from rows of text ("Paint a tile map", `#` = brick), the green bean as a 2D body that
+runs and jumps with the camera on it, a sword that goes with it, a red bean, four coins to pick up, a door and the words on screen; E with
+the sword on the red bean beats it. `tools/lessons/check_node_lessons.py --only base` runs it with the kit's pictures imported.
+
 ## Not covered yet
 
 Clickable screen documents beyond the button node (`ui.onClick` on your own `.rml` page) have no node yet.

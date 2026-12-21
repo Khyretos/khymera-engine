@@ -3,7 +3,7 @@
 
   python3 tools/lessons/check_node_lessons.py [--build build-lessons] [--out DIR] [--keep]
 
-1. khy_tests writes the lesson graphs (NodeLesson tests, KHY_WRITE_LESSON_DIR): walk (lesson n1), dungeon (n2), side (n3), iso (n4) and arena (n5, U4b);
+1. khy_tests writes the lesson graphs (NodeLesson tests, KHY_WRITE_LESSON_DIR): walk (lesson n1), dungeon (n2), side (n3), iso (n4), arena (n5, U4b) and base (n6, U4b: the 2D base kit's game);
 2. for each, a Blank project is made in a temp folder (kits/blank) with the graph in its graphs/ folder;
 3. tools/check_game runs it headless with an input tape (keys held for a number of game frames, so load does not change what happens) and takes pictures;
 4. it fails when a run reports an error, when a picture is missing or when the two walk pictures are the same (the model did not move).
@@ -24,7 +24,7 @@ ap.add_argument("--build", default="build-lessons")
 ap.add_argument("--bin", default=None, help="the game to run (default BUILD/bin): a build of batch 48 or newer, never the shared builds folder itself")
 ap.add_argument("--out", default=None)
 ap.add_argument("--keep", action="store_true")
-ap.add_argument("--only", default=None, help="a comma list of the graphs to run (walk, dungeon, side, iso, arena); default all")
+ap.add_argument("--only", default=None, help="a comma list of the graphs to run (walk, dungeon, side, iso, arena, base); default all")
 a = ap.parse_args()
 build = ROOT / a.build
 game_bin = a.bin or str(build / "bin")
@@ -59,7 +59,7 @@ try:
     written.mkdir()
     env = dict(os.environ, KHY_WRITE_LESSON_DIR=str(written))
     r = subprocess.run([str(build / "bin" / "tests" / "khy_tests"), "--gtest_filter=NodeLesson.*"], env=env, capture_output=True, text=True)
-    if r.returncode != 0 or not (written / "walk.graph.json").exists() or not (written / "dungeon.graph.json").exists() or not (written / "side.graph.json").exists() or not (written / "iso.graph.json").exists() or not (written / "arena.graph.json").exists():
+    if r.returncode != 0 or not (written / "walk.graph.json").exists() or not (written / "dungeon.graph.json").exists() or not (written / "side.graph.json").exists() or not (written / "iso.graph.json").exists() or not (written / "arena.graph.json").exists() or not (written / "base.graph.json").exists():
         sys.exit("the NodeLesson test failed:\n" + r.stdout[-2000:])
     # Key presses are tapes (docs/TEST_HARNESS.md "Tapes"): each event plays in the game frame written here, and the game runs 1/60 s a
     # frame, so what the hero does does not depend on how busy the machine is. USB scancodes: A 4, D 7, E 8, W 26, Space 44.
@@ -141,6 +141,9 @@ try:
         # arena (lesson n5, U4b): W from frame 30 to 150 (the walker and the mannequin on it go 6 m towards the gate), E at 170 (the gate
         # named "gate" lifts and turns green), Space at 200 (a jump); the enemy walks up to the guard and they fight (healths on screen by 560)
         ("arena", hold(*W, 30, 150) + hold(*E, 170, 172) + hold(*SPACE, 200, 202), [("early", 40), ("walked", 150), ("gate", 205), ("fight", 560)], 570, True),
+        # base (lesson n6, U4b): D from frame 30 to 150 (5 units a second: past the first coin at x 9 by frame ~102, up to the red bean at
+        # x 14), E at 160 (the sword touches the bean: "The red bean is beaten"); the camera follows the bean all the way
+        ("base", hold(*D, 30, 150) + hold(*E, 160, 162), [("early", 40), ("coin", 110), ("beaten", 180)], 190, True),
     ]
     for name, keys, shots, frames, must_move in runs:
         if a.only and name not in a.only.split(","):
@@ -158,6 +161,11 @@ try:
             print(f"iso route: {len(keys) // 2} key holds, five coins by frame {arrivals[4]}, E at frame {eframe}", flush=True)
         if name == "side":  # the ground the 2D panel makes (Side-scroller dungeon, seed 1) and Kenney's art, imported
             dungeon_with_art(project, "side-scroller")
+        if name == "base":  # only the 2D base kit's own pictures (Kenney, CC0), imported: the level is painted by the graph, no dungeon
+            art = project / "assets" / "textures"
+            art.mkdir(parents=True)
+            for png in (ROOT / "kits" / "2d_base" / "scripts" / "kenney").glob("*.png"):
+                shutil.copy(png, art / png.name)
         shutil.copy(written / f"{name}.graph.json", project / "graphs" / f"{name}.graph.json")
         pics = {label: out / f"{name}-{label}.png" for label, _ in shots}
         tape = project / "keys.tape"
