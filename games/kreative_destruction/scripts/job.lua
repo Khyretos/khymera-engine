@@ -234,13 +234,17 @@ local function fromStart(key, name, id, at)
   if meteorComing() then return nil end
   local s = startDown[key]
   local follows = s and at and not reached[key] and shared.meteorHouse and khy.option("meteor") ~= "off"
+  local alone = false -- G990 r3: nobody has come near yet, so nothing down is the player's
   if follows then
     local me = player and player.position and player.position()
     if me and (Vec(me.x, 0, me.z) - Vec(at.x, 0, at.z)):length() <= START_NEAR then
       reached[key] = true
     else
+      alone = true
+      -- (G990 r3, phone b6f744455 BAKED=off: the sign read 1% from f1500 with nothing done: a fall under the old 0.005
+      -- slack was left out of the start and counted. Every further fall is followed now.)
       local _, _, vol = phases(id)
-      if vol > s.vol + 0.005 then
+      if vol > s.vol then
         if vol - s.vol >= 0.05 then
           print(("job.lua: %s fell further by itself before anyone came (%d%% -> %d%% down): the job starts from there (G990)")
             :format(name, math.floor(s.vol * 100 + 0.5), math.floor(vol * 100 + 0.5)))
@@ -282,6 +286,11 @@ local function fromStart(key, name, id, at)
   -- posts behind loose planks counted again once the planks were carried off. What is down stays down on the sign and
   -- for the medals: the most it has read.)
   local down, rec = phases(id, s)
+  if alone then
+    -- (G990 r3: what the sign held from before stays out too; it counts from the first blow after the player came)
+    s.best = 0
+    return 0, rec
+  end
   s.best = math.max(s.best or 0, down)
   return s.best, rec
 end
