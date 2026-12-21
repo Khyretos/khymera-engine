@@ -226,7 +226,9 @@ ModelModule::InstanceId ScriptModule::prefabCopyOfBody(uint32_t body, bool* fall
 
 void ScriptModule::dropPrefabBody(LivePrefab& live) {
     if (live.body == RigidWorld::kNoBody) return;
-    if (auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr; rbm && rbm->world().exists(live.body)) rbm->world().remove(live.body);
+    // Not only when it exists(): a body taken out of the physics for an edit (setInWorld false) does not "exist" but is
+    // still kept, and counted; remove() deletes a taken-out one too (G984 round 2: kept ones were left behind).
+    if (auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr) rbm->world().remove(live.body);
     live.body = RigidWorld::kNoBody;
     live.simulating = false;
     live.heldKinematic = false;

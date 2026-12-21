@@ -327,6 +327,14 @@ functions:
   doc: The number of script-made bodies in the world now, every script's.
   params: []
   returns: [{name: n, type: integer, doc: "Bodies"}]
+- name: world
+  tip: How many bodies the whole physics world has, and how many are awake.
+  doc: |
+    Every body in the physics world (the level's, the scripts', the breakables' and the editor's, the
+    ones taken out for an edit too), and how many are awake now: the editor's Inspector shows the same
+    two numbers under Physics now. A paused game never steps, so what an edit woke stays awake until it runs.
+  params: []
+  returns: [{name: bodies, type: integer, doc: "Bodies in the world"}, {name: awake, type: integer, doc: "Awake now"}]
 - name: showHidden
   tip: Draws the invisible bodies faintly, on this machine (for building levels).
   doc: |

@@ -53,6 +53,47 @@ namespace tb = ui::icons::tb;
 
 namespace {
 constexpr const char* kAskPopup = "Save changes?##sceneAsk";
+
+// G984 round 2: Move into Scene, its undo and its redo take bodies out of the physics and put copies in their place, and
+// RigidWorld wakes what rests round a body it takes out or puts in. In a paused editor nothing steps, so what woke stayed
+// awake until the next run (KD: 522 awake against 7, on 23ff9c932). The copy stands where its original stood, so what
+// was at rest is put back to rest: every body awake after the edit that was not awake before. Running, physics settles it.
+std::unordered_set<uint32_t> awakeNow(Application* app) {
+    std::unordered_set<uint32_t> out;
+#if KHY_ENABLE_JOLT
+    if (auto* rbm = app ? app->getModule<RigidBodyModule>() : nullptr)
+        for (const RigidWorld::BodyId a : rbm->world().activeBodies()) out.insert(uint32_t(a));
+#else
+    (void)app;
+#endif
+    return out;
+}
+
+// Every body the physics keeps, the taken-out ones too (the Inspector's Physics now: Bodies).
+size_t bodiesNow(Application* app) {
+#if KHY_ENABLE_JOLT
+    if (auto* rbm = app ? app->getModule<RigidBodyModule>() : nullptr) return rbm->world().bodyCount();
+#else
+    (void)app;
+#endif
+    return 0;
+}
+
+size_t restAgain(Application* app, const std::unordered_set<uint32_t>& awakeBefore) {
+    size_t slept = 0;
+#if KHY_ENABLE_JOLT
+    if (auto* rbm = app && app->isPaused() ? app->getModule<RigidBodyModule>() : nullptr)
+        for (const RigidWorld::BodyId a : rbm->world().activeBodies())
+            if (!awakeBefore.count(uint32_t(a))) {
+                rbm->world().sleep(a);
+                ++slept;
+            }
+#else
+    (void)app;
+    (void)awakeBefore;
+#endif
+    return slept;
+}
 constexpr const char* kNamePopup = "Scene name##sceneName";
 
 // game.json "levels" (GameManifest::LevelEntry: the levels the game's scripts build from a level file, KD's site, yard and
@@ -801,6 +842,8 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
         std::string file, key;
     };
     auto wrecked = std::make_shared<std::vector<MadeWreck>>();
+    const std::unordered_set<uint32_t> awakeBefore = awakeNow(m_app);
+    const size_t bodiesBefore = bodiesNow(m_app);
 #if KHY_ENABLE_JOLT
     if (ScriptBreakables* sb = scripts->rigidBreakables())
         for (const Wreck& w : wrecks) {
@@ -866,12 +909,14 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
     scripts->setModelsBaked(*bakedKeys, true);
     scripts->setBodiesRemoved(*bodyKeys, true);
     scripts->setLightsBaked(*lightKeys, true);
+    const size_t rested = restAgain(m_app, awakeBefore);
     m_hasSelection = false;
     m_alsoPicked.clear();
     m_frameItemsValid = false;
-    auto undo = [this, made, bakedKeys, bodyKeys, lightKeys, wrecked] {
+    auto undo = [this, made, bakedKeys, bodyKeys, lightKeys, wrecked, bodiesBefore] {
         auto* s = m_app->getModule<ScriptModule>();
         if (!s) return;
+        const std::unordered_set<uint32_t> before = awakeNow(m_app);
         for (const Made& m : *made) {
             s->removeEditorModel(m.key);
             s->setPlacedName(m.key, "");
@@ -883,12 +928,17 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
         s->setModelsBaked(*bakedKeys, false);
         s->setBodiesRemoved(*bodyKeys, false);
         s->setLightsBaked(*lightKeys, false);
+        if (const size_t n = restAgain(m_app, before)) log::get(name())->info("move into scene undone: {} bodies it woke are at rest again", n);
+        // Undone, the physics holds what it held before the move (a check for proof runs: KD on 23ff9c932 ended 24 over).
+        if (const size_t now = bodiesNow(m_app); now != bodiesBefore)
+            log::get(name())->warn("move into scene undone: {} bodies, {} before the move", now, bodiesBefore);
         m_hasSelection = false;
         m_frameItemsValid = false;
     };
     auto redo = [this, made, bakedKeys, bodyKeys, lightKeys, wrecked] {
         auto* s = m_app->getModule<ScriptModule>();
         if (!s) return;
+        const std::unordered_set<uint32_t> before = awakeNow(m_app);
         for (const Made& m : *made) {
             if (!m.group.empty()) s->setPlacedGroup(m.key, m.group);
             if (!m.label.empty()) s->setPlacedName(m.key, m.label);
@@ -902,6 +952,7 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
         s->setModelsBaked(*bakedKeys, true);
         s->setBodiesRemoved(*bodyKeys, true);
         s->setLightsBaked(*lightKeys, true);
+        if (const size_t n = restAgain(m_app, before)) log::get(name())->info("move into scene again: {} bodies it woke are at rest again", n);
         m_hasSelection = false;
         m_frameItemsValid = false;
     };
@@ -916,6 +967,7 @@ size_t EditorModule::moveIntoScene(const std::vector<Item>& items, std::string* 
     for (const auto& [what, n] : left) stays += (stays.empty() ? "" : ", ") + std::to_string(n) + " " + what;
     if (!stays.empty()) msg += " Left with their maker: " + stays + ".";
     log::get(name())->info("move into scene: {}", msg);
+    if (rested) log::get(name())->info("move into scene: {} bodies it woke are at rest again (the editor is paused)", rested);
     if (note) *note = msg;
     return made->size() + wrecked->size();
 }

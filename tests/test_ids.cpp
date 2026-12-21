@@ -725,6 +725,25 @@ TEST(EditorScenes, ARoadTileLiesFlatOnItsRoadBoxAndAHouseDoesNot) {
 // stands where its script original stood, so its prefab copy's body had the original's key in removedBodies: every half
 // second the take-out put it out of the world, and the copy, finding no body, made a new one. The saved edits act on the
 // scripts' static bodies only; the copies' bodies are left alone.
+// G984 round 2: a body taken out of the physics for an edit (setInWorld false) does not exist() but is kept and counted, so
+// "remove it if it exists" left it behind for good (ScriptModule::dropPrefabBody, dropAssetBodies). remove() takes it.
+TEST(EditorScenes, ATakenOutBodyIsRemovedForGoodNotKept) {
+    khy::RigidWorld::Settings st;
+    st.threads = 0;
+    khy::RigidWorld world(st);
+    khy::RigidWorld::BodyDesc box;
+    box.motion = khy::RigidWorld::Motion::Static;
+    box.halfExtents = glm::vec3(1.0f, 0.25f, 1.0f);
+    const uint32_t body = world.add(box);
+    world.setInWorld(body, false);
+    EXPECT_FALSE(world.exists(body));
+    EXPECT_EQ(world.bodyCount(), size_t(1)) << "kept while out, and counted";
+    world.remove(body);
+    EXPECT_EQ(world.bodyCount(), size_t(0)) << "removed for good";
+    world.remove(body); // twice is nothing
+    EXPECT_EQ(world.bodyCount(), size_t(0));
+}
+
 TEST(EditorScenes, ABoxMovedIntoTheSceneIsNotTakenOutWithItsScriptOriginal) {
     khy::RigidWorld::BodyDesc box;
     box.motion = khy::RigidWorld::Motion::Static;

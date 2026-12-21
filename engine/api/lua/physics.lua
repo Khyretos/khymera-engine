@@ -246,3 +246,10 @@ function physics.velocity(body) end
 ---@return BodyId body For the other physics functions
 function physics.wedge(opts) end
 
+--- Every body in the physics world (the level's, the scripts', the breakables' and the editor's, the
+--- ones taken out for an edit too), and how many are awake now: the editor's Inspector shows the same
+--- two numbers under Physics now. A paused game never steps, so what an edit woke stays awake until it runs.
+---@return integer bodies Bodies in the world
+---@return integer awake Awake now
+function physics.world() end
+

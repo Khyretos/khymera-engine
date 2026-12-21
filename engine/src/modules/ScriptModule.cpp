@@ -2373,6 +2373,14 @@ void ScriptModule::bindAll() {
             return 1;
         });
         vm.registerFunction("physics", "count", [this](lua_State* L) { lua_pushinteger(L, lua_Integer(m_bodies.size())); return 1; });
+        // physics.world() -> bodies, awake: the whole physics world as the editor's Inspector reads it (Physics now: Bodies,
+        // Awake), every body counted, taken-out ones too (G984 round 2: a proof run prints it instead of reading the screen).
+        vm.registerFunction("physics", "world", [this](lua_State* L) {
+            auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+            lua_pushinteger(L, rbm ? lua_Integer(rbm->world().bodyCount()) : 0);
+            lua_pushinteger(L, rbm ? lua_Integer(rbm->world().activeBodyCount()) : 0);
+            return 2;
+        });
         // physics.setColor, setSize and setRadius (task 234, U4b): a body a script made changes colour, a box its size or a ball its
         // radius after it is made. An sv_ script's body tells the other players too (bodyLookChanged).
         vm.registerFunction("physics", "setColor", [this, owned](lua_State* L) {

@@ -368,7 +368,7 @@ void ScriptModule::dropAssetBodies() {
     if (rbm)
         for (const AssetBodies& a : m_assetBodies)
             for (uint32_t b : a.bodies)
-                if (rbm->world().exists(b)) rbm->world().remove(b);
+                rbm->world().remove(b); // a taken-out one too: it does not exist() but is kept (G984 round 2)
     m_assetBodies.clear();
 }
 
