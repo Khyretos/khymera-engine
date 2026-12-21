@@ -3863,6 +3863,7 @@ constexpr ApiEntry kEntries[] = {
     { "drawShadow", "void drawShadow(const ShadowRenderContext& ctx)", "Draws the avatar into the shadow map.", "khy/AnimeRenderer.h" },
     { "drawShadow", "void drawShadow(const ShadowRenderContext& ctx, const glm::mat4& model = glm::mat4(1.0f))", "Draws the mesh into the shadow map.", "khy/SphereImpostors.h" },
     { "drawShadow", "void drawShadow(const ShadowRenderContext& ctx, const glm::vec3& towardsLight)", "Draws them into a shadow map: per sun cascade only when worth it (shadowWorthDrawing), with shadowLod.", "khy/HairRenderer.h" },
+    { "drawSky", "void drawSky(rhi::CommandList& list, const glm::mat4& view, const glm::mat4& proj)", "The sky for one camera into the viewport and scissor set on `list` (G640 r2: split screen, a view each).", "khy/GlFrame.h" },
     { "DrawSlot", "struct khy::DrawSlot", "Where an object sits: its group and its place in that group's list.", "khy/DrawGroups.h" },
     { "drawsOnGlTier", "bool drawsOnGlTier() const override", "Whether the module inside draws on the GL tier (false when it did not load).", "khy/HotModule.h" },
     { "drawsOnGlTier", "bool drawsOnGlTier() const override { return true; }", "the banner is RmlUi (task 205)", "khy/modules/AssetWarningModule.h" },
