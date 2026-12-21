@@ -877,7 +877,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Rollback netcode on a real connection](network/rollback-on-a-real-connection.md) | technique | F55 | Rollback netcode tested over a real connection. |
 | [Browser players in the same game over WebSocket](network/websocket-cross-play.md) | technique | F59 | A second transport (WebSocket) for browser players, same protocol. |
 
-### testing (43)
+### testing (44)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -889,6 +889,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Row 178's mist tour filmed black: the rule book's rooms are dark until lit](testing/a-dark-level-proof-lights-it-first.md) | fix | 178 | BUILD on 322e12fe7: the AIR_SHOW room tour (LAYOUT=gen) logged every room's mist right, but all 18 lights were off and every frame was black. |
 | [A test of the model loader parses the file itself, never the model cache](testing/a-loader-test-reads-no-model-cache.md) | fix | rule | ModelAsset.NoAnimationsLoadsTheSameMeshAndSkeleton failed on the PC with n76: boundsMin one float step apart between the load with clips and the one without; the cloud passed. |
 | [Dungeon proof logged "no mood called 'dungeon'" with no clue where it looked](testing/a-missing-mood-names-where-it-looked.md) | fix | 178, G114 | BUILD on 18d740028: dungeon_demo logged "no mood called 'dungeon'" though demos/dungeon_demo/moods/dungeon.yaml exists since 13 Nov. The run's game folder (the parent of its scripts folder) had no moods/, so it was a scripts-only or stale copy, but the line didn't say which folder. |
+| [A phase number is measured over that phase](testing/a-phase-number-is-measured-over-that-phase.md) | fix | 182 | The bodies lab csv on soucouyant (149e44c85) repeated one femfx_step_ms over up to three phases in a row and read 0 for the first, so the row 182 borrow A/B looked noisy and a phase late. |
 | [Row 178: the mist A/B couldn't tell knee rooms, the air show passes each room in a second](testing/a-proof-film-stays-in-the-room-it-proves.md) | fix | 178 | BUILD g44 on b302d76a4: the MIST=0 vs on A/B showed clear haze at 2.5 s and only faint after; the AIR_SHOW tour moves room to room every second (the mist takes about a second to settle), so no frame was known to be a settled knee room. |
 | [G102's script-off case could not tick: its rules lived only inside ScriptModule](testing/a-rule-inside-a-module-gets-its-own-test.md) | fix | G102 | LIST could not tick G102: 949f08fb0 (taking the Script component off gives camera.hold back) had no test, so merge plus gate proved nothing about it. |
 | [A proof click hit the editor's copy question instead of the panel](testing/answer-the-copy-question-where-it-opens.md) | fix | G157 | BUILD's G157 proof run on e9955afe5 stopped at 'no Pivot field on the new animation': the 'Make your own copy?' box was open over the Animations panel. |

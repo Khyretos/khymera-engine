@@ -14873,6 +14873,8 @@ constexpr ApiEntry kEntries[] = {
     { "stepsRun", "uint64_t stepsRun() const { return m_stepsRun; }", "How many steps it has run.", "khy/JigglePhysics.h" },
     { "stepsTaken", "int stepsTaken() const { return m_steps; }", "steps since this reaction began", "khy/PoweredRagdoll.h" },
     { "stepStress", "size_t stepStress(ObjectId id, Object& o, size_t work)", "Updates the stress graph after breaks and cuts, solves it, and breaks the bonds overloaded.", "khy/RigidBreakables.h" },
+    { "stepTally", "StepTally stepTally() const { return m_stepTally; }", "The running step count and step time (see StepTally).", "khy/modules/PhysicsModule.h" },
+    { "StepTally", "struct khy::StepTally", "Every FEMFX step since the start, never cleared.", "khy/modules/PhysicsModule.h" },
     { "StepTiming", "struct khy::StepTiming", "The step's time per part, summed and worst, plus what was awake (see StepPart).", "khy/modules/PhysicsModule.h" },
     { "stepValue", "static float stepValue(float value, float min, float max, float step, int direction)", "Pure helpers, public for the tests. One step left (-1) or right (+1) from value, snapped to the step grid and kept in [min, max].", "khy/modules/DemoPanelModule.h" },
     { "stepWalk", "void stepWalk(float dt)", "The step keeps the clock and the times of the attack it began with: an attack chained onto it does not start the foot over (a step under way finishes).", "khy/WeaponForm.h" },

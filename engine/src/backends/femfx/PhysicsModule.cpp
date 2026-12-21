@@ -1769,6 +1769,8 @@ void PhysicsModule::fixedUpdate(const FixedUpdateContext& ctx) {
     own[PartArming] = lap.lapMs();
     m_timing.ticks++;
     m_timing.stepMsTotal += stepMs;
+    m_stepTally.steps++;
+    m_stepTally.ms += stepMs;
     m_timing.stepMsMax = std::max(m_timing.stepMsMax, stepMs);
     // FEMFX's own record of any capacity it ran out of this step (see
     // init()'s comment on scene capacities). Collected here, logged once

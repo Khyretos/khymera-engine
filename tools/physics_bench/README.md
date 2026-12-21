@@ -192,6 +192,12 @@ KHY_OPTION_LAB=bodies KHY_OPTION_CASE=all KHY_OPTION_BODIES=4 ./khy demo physics
 KHY_OPTION_LAB_BENCH=1 KHY_OPTION_LAB_CSV=perf.csv ./khy demo physics   # 1/2/4/8 people, writes the csv (from where you started it; the log's 'bench written to' says where), quits
 ```
 
+The csv has one row per people count and phase (settle, idle, hit, awake).
+`femfx_step_ms` is that phase's own FEMFX steps averaged (`femfx_steps` of
+them), `frame_ms` and `frame_max_ms` are the game clock (a fixed step shows
+16.67), and `wall_frame_ms` is real time per frame. A machine faster than
+real time shows `wall_frame_ms` under `frame_ms`.
+
 | Key | Controller | Case |
 |---|---|---|
 | 1 | d-pad to the first | Sword on the shield: the board chips where the edge lands, the blade bends and springs back |

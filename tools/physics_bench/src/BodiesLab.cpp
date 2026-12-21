@@ -279,6 +279,12 @@ void BodiesLabModule::sampleFrame(float realDt) {
 
 void BodiesLabModule::benchUpdate(float realDt) {
     if (!m_active) return;
+    if (!m_benchStarted) {
+        m_benchSteps0 = m_physics->stepTally().steps;
+        m_benchStepMs0 = m_physics->stepTally().ms;
+        m_benchWallStart = nowMs();
+        m_benchStarted = true;
+    }
     m_benchTime += realDt;
     if (m_benchTime < kBenchSeconds[m_benchPhase]) return;
     // The phase is over: one row.
@@ -290,7 +296,17 @@ void BodiesLabModule::benchUpdate(float realDt) {
     row.perf.frameMs = m_benchAcc.frameMs / frames;
     row.perf.labMs = m_benchAcc.labMs / frames;
     row.perf.gpuMs = m_benchAcc.gpuMs / frames;
-    row.perf.physicsMs = m_physics->panelStats().stepMsAvg; // FEMFX's own 1 s average
+    // The phase's own FEMFX steps: the difference of the running tally. (FEMFX's
+    // 1 s average is wall-clock; with a fixed step on a fast machine one
+    // second holds several phases, so its value lagged and repeated.)
+    const khy::PhysicsModule::StepTally tally = m_physics->stepTally();
+    const double wallNow = nowMs();
+    row.femfxSteps = tally.steps - m_benchSteps0;
+    row.perf.physicsMs = row.femfxSteps ? (tally.ms - m_benchStepMs0) / static_cast<double>(row.femfxSteps) : 0.0;
+    row.wallFrameMs = (wallNow - m_benchWallStart) / frames;
+    m_benchSteps0 = tally.steps;
+    m_benchStepMs0 = tally.ms;
+    m_benchWallStart = wallNow;
     row.perf.awakeTets = m_benchAcc.awakeTets;
     row.perf.tets = m_benchAcc.tets;
     row.frameMax = m_benchFrameMax;
@@ -299,9 +315,10 @@ void BodiesLabModule::benchUpdate(float realDt) {
     row.arrowEntry = s.arrowEntry;
     row.arrowExit = s.arrowExit;
     m_benchRows.push_back(row);
-    khy::log::get(name())->info("bench {} people {}: frame {:.2f} ms (max {:.2f}), FEMFX {:.2f} ms, lab {:.3f} ms, GPU {:.2f} ms, awake tets {} of {}",
-                                row.bodies, row.phase, row.perf.frameMs, row.frameMax, row.perf.physicsMs, row.perf.labMs, row.perf.gpuMs,
-                                row.perf.awakeTets, row.perf.tets);
+    khy::log::get(name())->info("bench {} people {}: frame {:.2f} ms (max {:.2f}, wall {:.2f}), FEMFX {:.2f} ms over {} steps, lab {:.3f} ms, "
+                                "GPU {:.2f} ms, awake tets {} of {}",
+                                row.bodies, row.phase, row.perf.frameMs, row.frameMax, row.wallFrameMs, row.perf.physicsMs, row.femfxSteps,
+                                row.perf.labMs, row.perf.gpuMs, row.perf.awakeTets, row.perf.tets);
     m_benchAcc = {};
     m_benchFrameMax = 0.0;
     m_benchFrames = 0;
@@ -325,11 +342,11 @@ void BodiesLabModule::benchUpdate(float realDt) {
     const std::filesystem::path csvPath = std::filesystem::absolute(std::filesystem::path(m_benchCsv), absError);
     const std::string csvShown = absError ? m_benchCsv : csvPath.string();
     std::ofstream csv(m_benchCsv);
-    csv << "bodies,phase,frame_ms,frame_max_ms,femfx_step_ms,lab_ms,gpu_ms,tets,awake_tets_peak,shield_chips,sword_bend_max_m,arrow_entry_ms,arrow_exit_ms\n";
+    csv << "bodies,phase,frame_ms,frame_max_ms,femfx_step_ms,lab_ms,gpu_ms,tets,awake_tets_peak,shield_chips,sword_bend_max_m,arrow_entry_ms,arrow_exit_ms,wall_frame_ms,femfx_steps\n";
     for (const BenchRow& r : m_benchRows)
         csv << r.bodies << ',' << r.phase << ',' << r.perf.frameMs << ',' << r.frameMax << ',' << r.perf.physicsMs << ',' << r.perf.labMs << ','
             << r.perf.gpuMs << ',' << r.perf.tets << ',' << r.perf.awakeTets << ',' << r.chips << ',' << r.bend << ',' << r.arrowEntry << ','
-            << r.arrowExit << '\n';
+            << r.arrowExit << ',' << r.wallFrameMs << ',' << r.femfxSteps << '\n';
     csv.flush();
     if (csv) khy::log::get(name())->info("bench written to {}", csvShown);
     else khy::log::get(name())->warn("bench not written: {} cannot be opened (the rows are the 'bench N people' lines above)", csvShown);

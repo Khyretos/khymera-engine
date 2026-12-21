@@ -3,6 +3,7 @@
 #include "khy/Module.h"
 #include "khy/SoftBodyLabScene.h"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -111,6 +112,8 @@ private:
         std::string phase;
         Perf perf;
         double frameMax;
+        double wallFrameMs;     // real time per frame, the clock on the wall
+        uint64_t femfxSteps;    // FEMFX steps in the phase
         uint32_t chips;
         float bend;
         float arrowEntry, arrowExit;
@@ -122,6 +125,15 @@ private:
     Perf m_benchAcc;
     double m_benchFrameMax = 0.0;
     int m_benchFrames = 0;
+    // FEMFX's running step count when the phase began (PhysicsModule::stepTally();
+    // the phase's own steps are the difference at its end).
+    uint64_t m_benchSteps0 = 0;
+    // FEMFX's running step time in ms when the phase began.
+    double m_benchStepMs0 = 0.0;
+    // Wall clock in ms when the phase began.
+    double m_benchWallStart = 0.0;
+    // False until the first phase has taken its start readings.
+    bool m_benchStarted = false;
     std::vector<BenchRow> m_benchRows;
     std::string m_benchCsv = "bodies-perf.csv";
 };

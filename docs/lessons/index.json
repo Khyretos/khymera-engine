@@ -76,7 +76,7 @@
   },
   "testing": {
    "about": "how to prove a fix: checks, videos, measurements",
-   "count": 43
+   "count": 44
   },
   "process": {
    "about": "how the work runs: threads, hand-offs, docs",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 760,
+ "count": 761,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -712,7 +712,8 @@
    "performance/soft-bodies-wake-only-where-hit",
    "physics/a-held-blade-follows-its-hand",
    "physics/a-kinematic-hand-is-not-infinitely-strong",
-   "testing/a-bench-file-name-is-from-where-you-started"
+   "testing/a-bench-file-name-is-from-where-you-started",
+   "testing/a-phase-number-is-measured-over-that-phase"
   ],
   "182c": [
    "camera/a-lab-films-its-subject-not-the-player",
@@ -22770,6 +22771,29 @@
    "purpose": "A wrong game folder in a proof run shows in its first warning line.",
    "path": "testing/a-missing-mood-names-where-it-looked.md",
    "words": 19
+  },
+  {
+   "id": "testing/a-phase-number-is-measured-over-that-phase",
+   "title": "A phase number is measured over that phase",
+   "area": "testing",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-21",
+   "tasks": [
+    "182"
+   ],
+   "tags": [
+    "bench",
+    "timing",
+    "fixed-step"
+   ],
+   "what": "The bodies lab csv on soucouyant (149e44c85) repeated one femfx_step_ms over up to three phases in a row and read 0 for the first, so the row 182 borrow A/B looked noisy and a phase late.",
+   "why": "Each row read FEMFX's one-second average, which is wall-clock and published from render(). With KHY_FIXED_DT the game clock moves 16.67 ms a frame, but a fast machine draws faster than real time, so one wall second holds several 2-3 s phases and the value at a phase's end belongs to an earlier stretch.",
+   "how": "PhysicsModule::stepTally() keeps every step's count and time, never cleared. The lab reads it at each phase's start and end and divides the differences. The csv adds wall_frame_ms and femfx_steps.",
+   "purpose": "A bench row says what its own phase cost, on a slow or a fast machine.",
+   "proof": [],
+   "path": "testing/a-phase-number-is-measured-over-that-phase.md",
+   "words": 66
   },
   {
    "id": "testing/a-proof-film-stays-in-the-room-it-proves",

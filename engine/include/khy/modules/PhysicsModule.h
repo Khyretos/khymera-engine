@@ -399,6 +399,17 @@ public:
     std::vector<ObjectView> objectsView() const;
     // FEMFX step time, averaged over the last second (0 until then).
     double lastStepMsAvg() const { return m_lastStepMsAvg; }
+    // Every FEMFX step since the start, never cleared. A caller reads it
+    // twice and divides the differences for its own stretch of time (the
+    // bodies lab's phases), whatever the frame rate: the one-second
+    // average above is wall-clock and spans several phases when frames
+    // run faster than real time.
+    struct StepTally {
+        uint64_t steps = 0;
+        double ms = 0.0;
+    };
+    // The running step count and step time (see StepTally).
+    StepTally stepTally() const { return m_stepTally; }
     // What the Physics panel shows, for a game's own UI (the physics bench's
     // RmlUi panel). Measured over the last second.
     struct PanelStats {
@@ -887,6 +898,8 @@ private:
         double renderPrepMsTotal = 0.0;
     };
     TimingWindow m_timing;
+    // Steps and step time since the start (see stepTally()).
+    StepTally m_stepTally;
     double m_timingWindowStart = 0.0; // seconds, steady_clock
     double m_lastStepMsAvg = 0.0;
     double m_lastStepMsMax = 0.0;
