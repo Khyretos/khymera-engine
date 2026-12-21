@@ -9,6 +9,9 @@ namespace khy {
 
 namespace {
 
+// Where the controller pictures are, as RmlUi sees them (a path from the runtime folder: the card uses it as it is).
+constexpr const char* kKenneyDevices = "/assets/prompts/kenney/devices/";
+
 bool noticeIsController(const InputDevices::Device& d) {
     return d.kind == InputDevices::Kind::Gamepad || d.kind == InputDevices::Kind::Joystick;
 }
@@ -35,32 +38,39 @@ std::string controllerFamily(const InputDevices::Device& d) {
     }
     // SDL_GamepadType: 2 XBOX360, 3 XBOXONE; anything else unnamed is a plain pad (promptStyleForPad draws it as Xbox).
     if (d.padType == 2 || d.padType == 3 || d.vendor == 0x045e) return "xbox";
+    if (d.padType == 11) return "gamecube"; // SDL_GAMEPAD_TYPE_GAMECUBE
     return "pad";
 }
 
 std::string defaultControllerIcon(const std::string& family) {
+    // G1001 r2 (Kees 2026-12-21: real pictures, not drawn circles): Kenney's Input Prompts (CC0,
+    // assets/prompts/kenney/License.txt), white on clear, 128 px. A wheel, guitar, drum kit and dance pad have none in the
+    // pack: the card draws a plain shape for them (game_shell.rml .ctl-shape), so no pad stands in for them.
     static const std::map<std::string, std::string> icons = {
-        { "playstation", "ps5/PS5_Diagram_Simple.png" },
-        { "xbox", "xbox_series/XboxSeriesX_Diagram_Simple.png" },
-        { "switch", "switch/Switch_Controllers.png" },
-        { "steamdeck", "steam_deck/SteamDeck_Dots.png" },
-        { "steamcontroller", "others/steam/Steam_System.png" },
-        // A plain pad, a wheel and the rest have no picture: the card draws a plain shape for them (game_shell.rml
-        // .ctl-shape), so no brand stands in for a controller that isn't one.
-        { "flightstick", "others/steam/Steam_Stick.png" },
-        { "throttle", "others/steam/Steam_Stick.png" },
-        { "arcadestick", "others/steam/Steam_Stick.png" },
-        { "joystick", "others/steam/Steam_Stick.png" },
-        { "gone", "others/Controller_Disconnected.png" },
+        { "playstation", "ps5.png" }, { "xbox", "xbox.png" },
+        { "switch", "switch_pro.png" }, { "gamecube", "gamecube.png" },
+        { "steamdeck", "steam_deck.png" }, { "steamcontroller", "steam_controller_2026.png" },
+        { "pad", "pad.png" }, { "flightstick", "joystick.png" }, { "throttle", "joystick.png" },
+        { "arcadestick", "joystick_arcade.png" }, { "joystick", "joystick.png" }, { "gone", "pad_disconnected.png" },
     };
     const auto it = icons.find(family);
-    return it == icons.end() ? std::string() : it->second;
+    return it == icons.end() ? std::string() : std::string(kKenneyDevices) + it->second;
+}
+
+std::string controllerIcon(const InputDevices::Device& d, const std::string& family) {
+    // The model's own picture where SDL tells the model (SDL_GamepadType; Valve's ids as in promptStyleForPad).
+    const char* own = nullptr;
+    if (family == "playstation") own = d.padType == 5 ? "ps4.png" : d.padType == 4 ? "ps3.png" : nullptr;
+    else if (family == "xbox") own = d.padType == 2 ? "xbox_360.png" : nullptr;
+    else if (family == "switch") own = d.padType >= 8 && d.padType <= 10 ? "joycon.png" : nullptr;
+    else if (family == "steamcontroller") own = d.product < 0x1300 ? "steam_controller_2015.png" : nullptr; // the 2015 one
+    return own ? std::string(kKenneyDevices) + own : defaultControllerIcon(family);
 }
 
 ControllerCard controllerCard(const InputDevices::Device& d, int number) {
     static const std::map<std::string, std::string> titles = {
         { "playstation", "PlayStation controller" }, { "xbox", "Xbox controller" }, { "switch", "Nintendo Switch controller" },
-        { "steamdeck", "Steam Deck" }, { "steamcontroller", "Steam Controller" }, { "pad", "Controller" },
+        { "steamdeck", "Steam Deck" }, { "steamcontroller", "Steam Controller" }, { "pad", "Controller" }, { "gamecube", "GameCube controller" },
         { "wheel", "Racing wheel" }, { "flightstick", "Flight stick" }, { "throttle", "Throttle" }, { "arcadestick", "Arcade stick" },
         { "guitar", "Guitar controller" }, { "drumkit", "Drum kit" }, { "dancepad", "Dance pad" }, { "joystick", "Joystick" },
     };
@@ -77,7 +87,7 @@ ControllerCard controllerCard(const InputDevices::Device& d, int number) {
     c.id = number > 0 ? "Controller " + std::to_string(number) : "";
     if (usb[0]) c.id += (c.id.empty() ? "" : " \xC2\xB7 ") + std::string(usb);
     if (d.duplicateCount > 1) c.id += std::string(c.id.empty() ? "" : " \xC2\xB7 ") + "#" + std::to_string(d.duplicateIndex + 1) + " of " + std::to_string(d.duplicateCount);
-    c.icon = defaultControllerIcon(c.family);
+    c.icon = controllerIcon(d, c.family);
     return c;
 }
 

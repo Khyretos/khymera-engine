@@ -10,6 +10,7 @@ Run `khy_assets` to see what the engine found and what each game needs.
 | `sprites/` | Your 2D packs (menu and HUD sprites, icons) | No |
 | `animations/` | `UAL1_Standard.fbx`, the mannequin (CC0) | That file only |
 | `prompts/xelu/` | Button glyphs (CC0) | Yes |
+| `prompts/kenney/` | Controller pictures (CC0, Kenney) | Yes |
 | `fonts/` | Noto fonts (OFL) | Yes |
 | `ambience/` | Looping background sounds for moods (CC0) | Yes |
 | `moods/` | Mood files: sky, sun, fog, look | Yes |

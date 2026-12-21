@@ -1164,6 +1164,13 @@ add_custom_command(
     COMMENT "Copying button prompt glyphs"
 )
 add_custom_target(khy_prompt_glyphs DEPENDS ${_khy_prompt_stamp})
+# The controller pictures on the controller connected card (G1001 r2, Kenney's Input Prompts, CC0: assets/prompts/kenney/).
+file(GLOB _khy_kenney_devices CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/prompts/kenney/devices/*.png)
+foreach(png IN LISTS _khy_kenney_devices)
+    get_filename_component(name ${png} NAME)
+    engine_copy_runtime_file(khy_engine ${png} assets/prompts/kenney/devices/${name})
+endforeach()
+engine_copy_runtime_file(khy_engine ${CMAKE_SOURCE_DIR}/assets/prompts/kenney/License.txt assets/prompts/kenney/License.txt)
 add_dependencies(khy_engine khy_prompt_glyphs)
 
 target_include_directories(khy_engine PUBLIC

@@ -47,7 +47,17 @@ TEST(ControllerNotice, NamesEveryKindOfController) {
     const khy::ControllerCard wheel = khy::controllerCard(stick(2, "wheel", "G29"), 1);
     EXPECT_EQ(wheel.title, "Racing wheel");
     EXPECT_TRUE(wheel.icon.empty()) << "no picture: the card draws a plain wheel";
-    EXPECT_TRUE(khy::controllerCard(pad(1, 1, 0x1234, 0x5678, "Cheap pad"), 1).icon.empty()) << "no Xbox picture on a pad that isn't one";
+    // G1001 r2: Kenney's CC0 pictures; an unknown pad gets the plain pad, never a brand
+    EXPECT_EQ(khy::controllerCard(pad(1, 1, 0x1234, 0x5678, "Cheap pad"), 1).icon, "/assets/prompts/kenney/devices/pad.png");
+    EXPECT_EQ(ps.icon, "/assets/prompts/kenney/devices/ps5.png");
+    EXPECT_EQ(khy::controllerCard(pad(1, 5, 0x054c, 0x09cc, "DualShock 4"), 1).icon, "/assets/prompts/kenney/devices/ps4.png");
+    EXPECT_EQ(khy::controllerCard(stick(3, "flight stick", "T.16000M"), 1).icon, "/assets/prompts/kenney/devices/joystick.png");
+    const khy::ControllerCard arcade = khy::controllerCard(stick(4, "arcade stick", "Fight stick"), 1);
+    EXPECT_EQ(arcade.title, "Arcade stick");
+    EXPECT_EQ(arcade.icon, "/assets/prompts/kenney/devices/joystick_arcade.png");
+    const khy::ControllerCard puck = khy::controllerCard(pad(4, 12, 0x28de, 0x1304, "Steam Controller"), 1);
+    EXPECT_EQ(puck.title, "Steam Controller") << "the 2026 Steam Controller through its Puck";
+    EXPECT_EQ(puck.icon, "/assets/prompts/kenney/devices/steam_controller_2026.png");
 }
 
 TEST(ControllerNotice, TellsTwinsApart) {

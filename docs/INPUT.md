@@ -97,8 +97,11 @@ When a controller is plugged in (or taken out) while a game runs, a lower third 
 - the **name** the system gives it (or the name the player gave it on the input screen);
 - in smaller letters its **id**: its number among the connected controllers, its USB vendor:product, and for
   identical twins (four of the same stick) which one it is (`#2 of 4`, see "Devices and identical twins");
-- a small **picture**: the brand's pad for PlayStation, Xbox, Switch, Steam Deck and Steam Controller (Xelu's CC0
-  prompts), a plain drawn pad, wheel or stick for everything else (no brand stands in for a pad that isn't one).
+- a small **picture**: the controller's own from Kenney's Input Prompts (CC0, `assets/prompts/kenney/`): PlayStation 5 /
+  4 / 3, Xbox Series / 360, Switch Pro or Joy-Cons, GameCube, Steam Deck, Steam Controller (2026 or 2015), a plain pad
+  for any other pad, a joystick for flight sticks, throttles and arcade sticks (files named after the device: `ps5.png`,
+  `xbox.png`, `steam_controller_2026.png`, `joystick_arcade.png`, ...); a wheel, guitar, drum kit or dance pad
+  (the pack has none) gets a plain drawn shape.
 
 A card that goes says "... disconnected" with the unplugged picture. Several at once queue. Controllers already in
 when the game starts get no card. Every kind gets a card and every kind can be bound to anything (see Bindings):

@@ -18,12 +18,12 @@ namespace khy {
 
 // What one card says.
 struct ControllerCard {
-    std::string family;     // "playstation", "xbox", "switch", "steamdeck", "steamcontroller", "pad", "wheel", "flightstick",
+    std::string family;     // "playstation", "xbox", "switch", "gamecube", "steamdeck", "steamcontroller", "pad", "wheel", "flightstick",
                             // "throttle", "arcadestick", "guitar", "drumkit", "dancepad", "joystick"
     std::string title;      // "PlayStation controller", "Racing wheel", ...
     std::string name;       // the system's name for it ("DualSense Wireless Controller")
     std::string id;         // "Controller 2 · 054C:0CE6" (its number among the connected controllers, USB vendor:product)
-    std::string icon;       // a picture under the button prompts' root ("ps5/PS5_Diagram_Simple.png"); "" = none
+    std::string icon;       // a picture (from the runtime folder, "/assets/prompts/kenney/devices/..."); "" = a drawn shape
     bool connected = true;  // false: the card says it went
     uint32_t ref = 0;       // InputDevices::Device::ref
 };
@@ -32,8 +32,12 @@ struct ControllerCard {
 std::string controllerFamily(const InputDevices::Device& d);
 // The card for device `d`, the `number`th connected controller (from 1).
 ControllerCard controllerCard(const InputDevices::Device& d, int number);
-// The default picture for a family (Xelu's CC0 prompts: assets/prompts/xelu); "" when there is none.
+// The default picture for a family (Kenney's CC0 Input Prompts: assets/prompts/kenney/devices, a path from the runtime
+// folder); "" when the pack has none (a wheel, a guitar: the card draws a plain shape).
 std::string defaultControllerIcon(const std::string& family);
+// The picture for device `d` of `family`: its model's own where SDL tells the model (PS4, Xbox 360, Joy-Cons, the 2015
+// Steam Controller), else the family's.
+std::string controllerIcon(const InputDevices::Device& d, const std::string& family);
 
 // Turns the list of connected controllers into cards, one at a time in the order they came.
 class ControllerNotice {

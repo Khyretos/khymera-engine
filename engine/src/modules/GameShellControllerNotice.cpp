@@ -28,8 +28,8 @@ const char* const kControllerNoticeRml = R"(<rml>
         #ctl-card { position: absolute; right: 24dp; bottom: 48dp; width: 340dp; max-width: 80%; padding: 10dp 14dp;
                     border-radius: 10dp; background-color: #05070ee6; border-right: 4dp #ffcf5c; color: #e8ecf4; }
         #ctl-card.ctl-gone { border-right-color: #8a93ad; }
-        #ctl-pic { float: right; width: 64dp; height: 48dp; margin-left: 12dp; }
-        #ctl-icon { width: 64dp; height: 48dp; }
+        #ctl-pic { float: right; width: 64dp; height: 56dp; margin-left: 12dp; text-align: center; }
+        #ctl-icon { width: 56dp; height: 56dp; } /* Kenney's pictures are square, white on clear */
         #ctl-title { font-size: 18dp; font-weight: bold; color: #ffffff; }
         #ctl-name { font-size: 14dp; color: #d6dcef; margin-top: 2dp; }
         #ctl-id { font-size: 11dp; color: #8a93ad; margin-top: 3dp; }
@@ -109,7 +109,7 @@ void GameShellModule::stepControllerNotice() {
         m_ctlShownRef = card->ref;
         m_ctlShownConnected = card->connected;
         if (ui::Element el = m_ctlDoc.find("ctl-card")) {
-            for (const char* f : { "playstation", "xbox", "switch", "steamdeck", "steamcontroller", "pad", "wheel", "flightstick", "throttle",
+            for (const char* f : { "playstation", "xbox", "switch", "gamecube", "steamdeck", "steamcontroller", "pad", "wheel", "flightstick", "throttle",
                                    "arcadestick", "guitar", "drumkit", "dancepad", "joystick" })
                 el.setClass(std::string("ctl-") + f, card->family == f);
             el.setClass("ctl-gone", !card->connected);
