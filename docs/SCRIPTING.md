@@ -856,9 +856,12 @@ end
 
 From a shell, one line runs it and quits when it is measured: `KHY_SCENARIO=load:20 KHY_SCENARIO_ARGS=40 ./game`
 (the scenario starts once the game has played 2 s; 30 s without it quits with an error in the log). On an Android
-phone (a developer APK, not a store build) the same switches go in the start intent:
-`adb shell am start -n <package>/com.kreativekompas.khy.GameActivity --esa env KHY_SCENARIO=load:20,KHY_SCENARIO_ARGS=40`, and the report
-lands in the app's user data folder. From C++: `khy::DevConsole::get().addScenario(name, help, fn)`.
+phone (a proof APK, `build_apk.py --cooked --version-name proof-<commit>`; never a store build) the same switches go in
+the start intent **together with `KHY_DEV_CONSOLE=1`**, since an exported app runs the console, and with it
+`KHY_SCENARIO`, only when asked (docs/EXPORT.md):
+`adb shell am start -n <package>/com.kreativekompas.khy.GameActivity --esa env KHY_DEV_CONSOLE=1,KHY_SCENARIO=load:20,KHY_SCENARIO_ARGS=40`,
+and the report lands in the app's user data folder. Without it the log says "developer console off in this proof build:
+KHY_DEV_CONSOLE=1 turns it on (KHY_SCENARIO needs it)" and nothing runs. From C++: `khy::DevConsole::get().addScenario(name, help, fn)`.
 
 ## Saving
 

@@ -50,7 +50,9 @@ private:
     int m_fps = 0;
     HitchLog m_hitches;
     // KHY_SCENARIO=<name>[:seconds] (KHY_SCENARIO_ARGS: more words): run it once the game has played 2 s and
-    // the scenario is there, quit when it is measured (30 s without it: quit with an error).
+    // the scenario is there, quit when it is measured (30 s without it: quit with an error). Only where the console
+    // runs (khy/RuntimeFolder.h devConsoleAllowed): a development build always; an exported proof APK only with
+    // KHY_DEV_CONSOLE=1 too (--esa env KHY_DEV_CONSOLE=1,KHY_SCENARIO=<name>; docs/EXPORT.md); a store or shipping build never.
     std::string m_startScenario;
     bool m_startScenarioQuit = false;
     float m_playedSeconds = 0.0f;
