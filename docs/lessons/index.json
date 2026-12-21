@@ -36,7 +36,7 @@
   },
   "sound": {
    "about": "sound events, Kees's library, licences",
-   "count": 10
+   "count": 11
   },
   "world": {
    "about": "towns, crowds, wildlife, dungeons, procedural places",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 770,
+ "count": 771,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1657,6 +1657,9 @@
   ],
   "G943": [
    "editor/one-piece-of-a-breakable-house-is-picked-and-edited-alone"
+  ],
+  "G953": [
+   "sound/a-missing-sound-line-says-what-plays-instead"
   ],
   "G960": [
    "world/a-before-run-leaves-the-saved-land-off"
@@ -22538,6 +22541,33 @@
    "proof": [],
    "path": "sound/a-capture-run-decodes-sounds-in-the-asking-frame.md",
    "words": 28
+  },
+  {
+   "id": "sound/a-missing-sound-line-says-what-plays-instead",
+   "title": "A missing sound's log line says what plays in its place",
+   "area": "sound",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-21",
+   "tasks": [
+    "G953"
+   ],
+   "tags": [
+    "audio",
+    "editor",
+    "logs"
+   ],
+   "what": "In a starter project with no sound library the Assistant's ping logged \"No sound for 'ui.activate' (no sound library): silent\" while its generated chime played. The line read generatedSounds, but playChime makes its chime whatever that says, and gun or ambience events have no generated sound even when it is on.",
+   "why": "G953 proof run (phone thread, shadow desktop): the log contradicted what was heard.",
+   "how": "fromLibrary takes generatedInstead from its caller (impacts and steps: generatedSounds, earcons: the generated flag, chime: always, plain events: never). AudioModule::missingSoundLine builds the line and says whether it is a warning (a library that lacks the event with nothing in its place).",
+   "purpose": "A tester reading the log knows whether a sound really was silent.",
+   "source": "EDITOR, G953 on 5367be345",
+   "proof": [
+    "engine/src/modules/AudioModule.cpp",
+    "tests/test_audio.cpp"
+   ],
+   "path": "sound/a-missing-sound-line-says-what-plays-instead.md",
+   "words": 72
   },
   {
    "id": "sound/a-ping-asked-for-plays-without-the-games-sounds",

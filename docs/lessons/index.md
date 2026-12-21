@@ -360,12 +360,13 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Smooth a texture before its brightness is cut into steps](lighting/posterise-after-smoothing.md) | technique | 224 | Steps laid on a grainy area whose brightness sits near a step's edge turn its grain into flecks. |
 | [Shadow rays without ray-tracing hardware](lighting/shadow-rays-without-rt-hardware.md) | technique | F86 | Software ray-traced sun shadows on a GPU with no ray query. |
 
-### sound (10)
+### sound (11)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
 | [Use Kees's recorded sounds, never generated ones](sound/real-recordings-not-generated.md) | direction | 145, 145b | Every game sound comes from Kees's own sound library through named sound events. No new generated (synthesized) sounds. Never use the Silent Hill folder: it is ripped from a commercial game. |
 | [A capture run decodes sounds in the frame that asks, not on a worker](sound/a-capture-run-decodes-sounds-in-the-asking-frame.md) | fix | 102d | With KHY_FIXED_DT and KHY_AUDIO=on, recordings were decoded on a worker thread, so a sound (and its caption) started on a different frame each run. |
+| [A missing sound's log line says what plays in its place](sound/a-missing-sound-line-says-what-plays-instead.md) | fix | G953 | In a starter project with no sound library the Assistant's ping logged "No sound for 'ui.activate' (no sound library): silent" while its generated chime played. The line read generatedSounds, but playChime makes its chime whatever that says, and gun or ambience events have no generated sound even when it is on. |
 | [The Assistant's ping plays its own chime, and the editor finds the project's sounds](sound/a-ping-asked-for-plays-without-the-games-sounds.md) | fix | G138 | "Ping when it answers or asks" was silent in the Starter Game. In the KD copy it was silent too, until KHY_SOUNDS_DIR named KD's assets/sounds. |
 | [An excluded sound pack takes its own copies with it, not every pack named alike](sound/an-excluded-pack-takes-only-its-own-copies.md) | fix | rule | While checking whether map_sounds could have removed Chaos Buddies' Megacity music: it deletes only the unpacked folders of excluded packs, and its exclusion test was too wide. |
 | [The editor's sound player has a speed field](sound/editor-sound-speed.md) | fix | 218 | Kees asked for a playback speed number in the editor's sound player (drag from 0 to 10, type more), and said Stop deleted the sound. Stop only stops the voice in the Sound window, and nothing there deletes a file; the speed field is new. |
