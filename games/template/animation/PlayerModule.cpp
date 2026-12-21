@@ -3064,12 +3064,31 @@ void PlayerModule::updatePosture(khy::Locomotion::Input& li, float dt) {
     const bool reshape = std::abs(radius - world.characterRadius(m_player)) > 1e-3f;
     if (want != m_posture || reshape || std::abs(height - world.characterHeight(m_player)) > 0.01f) {
         const bool fits = reshape ? world.setCharacterShape(m_player, height, radius) : world.setCharacterHeight(m_player, height);
-        static const bool postureLog = std::getenv("KHY_POSTURE_LOG") != nullptr;
-        if (postureLog && want != m_posture)
-            khy::log::get("Player")->info("posture {} -> {} (ceiling {:.2f} m, capsule {:.2f} m, rays head {} torso {} hips {} knees {}, crouch toggle {}): {}", m_posture, want,
-                                          ceiling, height, probe.hit[0], probe.hit[1], probe.hit[2], probe.hit[3], m_crouchToggle, fits ? "done" : "no room");
+        // KHY_POSTURE_LOG: a change refused for want of room is logged once, then once more when it is done, with the frames it
+        // waited (G120 part 2: 62 lines while the crawl roof's end was still over the back). KHY_POSTURE_LOG=every: each refused
+        // frame, as before.
+        static const char* const postureLogEnv = std::getenv("KHY_POSTURE_LOG");
+        static const bool postureLog = postureLogEnv != nullptr;
+        static const bool everyFrame = postureLog && std::string(postureLogEnv) == "every";
+        if (want != m_posture) {
+            const bool waited = m_refusedWant == want;
+            if (!fits) {
+                if (!waited) m_refusedFrames = 0;
+                m_refusedWant = want;
+                ++m_refusedFrames;
+            }
+            if (postureLog && (fits || !waited || everyFrame)) {
+                const std::string how = !fits ? std::string(everyFrame ? "no room" : "no room (waits; logged again when done)")
+                                        : waited ? "done, after " + std::to_string(m_refusedFrames) + " frames with no room"
+                                                 : std::string("done");
+                khy::log::get("Player")->info("posture {} -> {} (ceiling {:.2f} m, capsule {:.2f} m, rays head {} torso {} hips {} knees {}, crouch toggle {}): {}", m_posture,
+                                              want, ceiling, height, probe.hit[0], probe.hit[1], probe.hit[2], probe.hit[3], m_crouchToggle, how);
+            }
+            if (fits) m_refusedWant = -1;
+        }
         if (fits) m_posture = want;
     }
+    if (want == m_posture) m_refusedWant = -1; // it no longer wants the refused one
     // Task 122e: crawling at 0.42 m/s (was 0.6). With three limbs down at a time a swinging hand
     // covers its step in a quarter of the time the body does: at 0.6 m/s it swung at 3.4 m/s,
     // past a person's limits (2.5); at 0.42 it peaks near 2.3. Adults crawl at about 0.4-0.7 m/s.

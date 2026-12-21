@@ -539,6 +539,8 @@ private:
     void drawSoles();
     void updatePosture(khy::Locomotion::Input& li, float dt);
     int m_posture = 0;
+    int m_refusedWant = -1;   // a posture change refused for want of room, still wanted (-1: none); KHY_POSTURE_LOG
+    int m_refusedFrames = 0;  // frames it has been refused
     bool m_crouchToggle = false;
     bool m_crouchKeyBlocked = false; // crouchKeyBlocked
     bool m_crouchHeld = false; // the crouch binding's toggled state last frame (each change is one press)
