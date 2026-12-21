@@ -716,6 +716,11 @@ FetchContent_Declare(
 )
 khy_quiet_old_cmake(miniz) # miniz 3.0.2 still asks for CMake 3.4
 set_target_properties(miniz PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(ANDROID)
+    # Android's C library has the 64-bit file calls (fopen64, ftello64, stat64; API 24 on, we need 28) but doesn't set glibc's
+    # own mark for them, so miniz took its plain path and warned that it may not support large files.
+    target_compile_definitions(miniz PRIVATE __USE_LARGEFILE64)
+endif()
 
 # ---------------------------------------------------------------------------
 # libwebp — reading .webp pictures dropped on the editor: the import turns

@@ -67,7 +67,6 @@ private:
     std::vector<Mud> m_mud;
     float m_dirtyRate = 0.35f, m_cleanRate = 0.015f, m_dirtMost = 0.8f;
     glm::vec3 m_mudColour{0.30f, 0.21f, 0.13f};
-    float m_dirtDog = 0.0f;
 
     bool loadLevel();
     void buildNavMesh();
