@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <iterator>
 #include <set>
 #include <string>
 #include <vector>
@@ -243,4 +244,40 @@ TEST(FaceCapture, BakesATakeIntoAClipThatSavesAndLoads) {
     EXPECT_EQ(khy::writeFaceClip(loaded), csv);
     // A take is not a clip.
     EXPECT_FALSE(khy::readFaceClip(khy::writeFaceTake(take), model, "x", loaded, &error));
+}
+
+// G893 round 3 (BUILD on b6f744455 with a real face): a closed-lip smile opened the VRoid mouth wide, and blinks shut
+// the eyes only part way.
+TEST(FaceCapture, ASmileKeepsTheLipsAndABlinkShutsTheEyes) {
+    // VRoid has both: Fun is the closed smile (it lifts the lower lip), Joy opens the mouth wider than A.
+    const khy::FaceRetarget vroid = khy::guessFaceRetarget({ "Fcl_EYE_Close_L", "Fcl_EYE_Close_R", "Fcl_MTH_A", "Fcl_MTH_Joy", "Fcl_MTH_Fun" });
+    ASSERT_NE(rowFor(vroid, "lipCornerPullerL"), nullptr);
+    EXPECT_EQ(rowFor(vroid, "lipCornerPullerL")->to, "Fcl_MTH_Fun");
+    EXPECT_EQ(rowFor(vroid, "lipCornerPullerR")->to, "Fcl_MTH_Fun");
+    // A rig with only Joy still smiles with it.
+    EXPECT_EQ(rowFor(khy::guessFaceRetarget({ "Fcl_MTH_Joy" }), "lipCornerPullerL")->to, "Fcl_MTH_Joy");
+
+    // A MediaPipe take: open eyes score up to 0.2, a blink 0.86 for two frames (as the real take did).
+    std::string csv = "# khy face take 1, rate 30, source mediapipe\ntime,eyeBlinkLeft,eyeBlinkRight,mouthSmileLeft\n";
+    const float blink[] = { 0.05f, 0.1f, 0.2f, 0.05f, 0.3f, 0.7f, 0.86f, 0.86f, 0.6f, 0.25f, 0.05f, 0.05f, 0.1f, 0.05f };
+    for (size_t f = 0; f < std::size(blink); ++f) csv += std::to_string(float(f) / 30.0f) + "," + std::to_string(blink[f]) + "," + std::to_string(blink[f] * 0.9f) + ",0.4\n";
+    khy::FaceTake take;
+    std::string error;
+    ASSERT_TRUE(khy::readFaceTake(csv, take, &error)) << error;
+    const size_t eyeL = size_t(khy::faceShapeIndex("eyesClosedL")), smile = size_t(khy::faceShapeIndex("lipCornerPullerL"));
+    EXPECT_FLOAT_EQ(take.frames[2][eyeL], 0.0f);  // open: 0.2 is still open
+    EXPECT_FLOAT_EQ(take.frames[6][eyeL], 1.0f);  // 0.86: shut
+    EXPECT_NEAR(take.frames[0][smile], 0.4f, 1e-4f); // the other scores as they were
+    // Baked with the usual smoothing, the blink still shuts the eye; an open eye stays open.
+    const khy::ModelAnimation clip = khy::faceClip(take, vroid, boneModel(1), "blink");
+    const size_t closeL = size_t(std::find(clip.morphNames.begin(), clip.morphNames.end(), "Fcl_EYE_Close_L") - clip.morphNames.begin());
+    ASSERT_LT(closeL, clip.morphNames.size());
+    float peak = 0.0f;
+    for (const auto& f : clip.morphFrames) peak = std::max(peak, f[closeL]);
+    EXPECT_GT(peak, 0.95f);
+    EXPECT_LT(clip.morphFrames[1][closeL], 0.05f);
+    // A take written back (OpenXR columns) reads the same: its blinks are not spread a second time.
+    khy::FaceTake again;
+    ASSERT_TRUE(khy::readFaceTake(khy::writeFaceTake(take), again, &error)) << error;
+    EXPECT_NEAR(again.frames[5][eyeL], take.frames[5][eyeL], 1e-3f);
 }

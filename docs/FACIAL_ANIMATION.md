@@ -79,13 +79,15 @@ project files.
    - optionally `time` and `confLower`/`confUpperL`/`confUpperR`.
 
    First line: `# khy face take 1, rate 30, source mediapipe`. Frames under 0.3 confidence keep their
-   region's last good weights.
+   region's last good weights. MediaPipe scores a shut eye only 0.76-0.86 (a real face, G893), so its
+   `eyeBlinkLeft`/`eyeBlinkRight` are spread when read: 0.2 and under is open, 0.65 and over is shut.
 2. **The table** (`*.face-retarget.json`): rows `{from: OpenXR shape, to: the character's morph, scale}`.
    A morph gets the sum of its rows, clamped to 0..1.
    - `guessFaceRetarget` fills it from the character's morph names. It tries the OpenXR name, then ARKit
      (a two-to-one shape such as `browInnerUp` takes half of each side), then VRoid/VRM/viseme names.
    - `mirror` swaps left and right.
-   - `smoothing` (seconds) evens out capture jitter, forwards then back, so the clip doesn't lag.
+   - `smoothing` (seconds) evens out capture jitter, forwards then back, so the clip doesn't lag. The
+     morphs a blink drives are smoothed a quarter as long, so a quick blink still shuts the eyes.
 3. **The clip**: `faceClip(take, table, model, name)`. Its `morphFrames` are the character's weights, and
    its bones hold the rest pose. It plays like a glTF weights clip (`ModelModule::clipMorphs`).
    - Play it on a layer above the body's, so the body keeps moving.
@@ -137,7 +139,8 @@ python3 tools/face/film_face_take.py --selftest --bin <...> --out /tmp/face     
 
 A character with a face rig (any `face.*` call: expressions, blinks, lip sync) shows a face clip too: the clip's weights
 are added to the rig's. VRoid files name their shapes with the mesh and material first (`Face.M_F00_000_00_Fcl_MTH_A`); the
-guessed table reads the `Fcl_` part, as the face rig does.
+guessed table reads the `Fcl_` part, as the face rig does. A smile drives VRoid's `Fcl_MTH_Fun`, the closed-lip
+smile; `Fcl_MTH_Joy` opens the mouth wider than `Fcl_MTH_A`, so it is used only on a rig without Fun.
 
 The offline, fuller model is **Google GNM Prediction** (Apache 2.0, a few GB, GPU recommended, video only). Its
 fitter (`gnm/prediction/examples/fit_gnm_to_video.py`) fits a head to each frame. Save its per-frame expressions

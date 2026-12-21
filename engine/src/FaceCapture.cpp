@@ -118,8 +118,12 @@ const std::map<std::string, std::vector<std::pair<const char*, float>>>& otherNa
         { "lipFunnelerLT", { { "Fcl_MTH_O", 0.25f }, { "oh", 0.25f }, { "viseme_O", 0.25f } } },
         { "lipFunnelerRB", { { "Fcl_MTH_O", 0.25f }, { "oh", 0.25f }, { "viseme_O", 0.25f } } },
         { "lipFunnelerRT", { { "Fcl_MTH_O", 0.25f }, { "oh", 0.25f }, { "viseme_O", 0.25f } } },
-        { "lipCornerPullerL", { { "Fcl_MTH_Joy", 0.5f }, { "mouthSmile", 0.5f }, { "smile", 0.5f } } },
-        { "lipCornerPullerR", { { "Fcl_MTH_Joy", 0.5f }, { "mouthSmile", 0.5f }, { "smile", 0.5f } } },
+        // A smile is the mouth's corners going up, its lips where they were: VRoid's Fun (it lifts the lower lip a
+        // little). Its Joy opens the mouth wider than A does (1.64 of A's drop on the sample's lower lip, measured), so
+        // a closed-lip smile came out wide open (G893 round 3, BUILD on b6f744455 at 11.4 s). An open smile still
+        // opens: jawDrop drives A.
+        { "lipCornerPullerL", { { "Fcl_MTH_Fun", 0.5f }, { "mouthSmile", 0.5f }, { "smile", 0.5f }, { "Fcl_MTH_Joy", 0.5f } } },
+        { "lipCornerPullerR", { { "Fcl_MTH_Fun", 0.5f }, { "mouthSmile", 0.5f }, { "smile", 0.5f }, { "Fcl_MTH_Joy", 0.5f } } },
         { "lipCornerDepressorL", { { "Fcl_MTH_Sorrow", 0.5f }, { "mouthFrown", 0.5f } } },
         { "lipCornerDepressorR", { { "Fcl_MTH_Sorrow", 0.5f }, { "mouthFrown", 0.5f } } },
         { "browLowererL", { { "Fcl_BRW_Angry", 0.5f }, { "browDown", 0.5f } } },
@@ -159,6 +163,15 @@ std::vector<std::string> splitCommas(const std::string& line) {
     std::istringstream in(line);
     while (std::getline(in, cell, ',')) out.push_back(trim(cell));
     return out;
+}
+
+// MediaPipe's blink score from a real face (G893 round 3, BUILD on b6f744455): a shut eye scored 0.76-0.86, an open
+// one stays under about 0.2, so a blink drove the lids only part way and the irises showed. The score is spread
+// over 0..1 between those: under kBlinkOpen counts as open, over kBlinkShut as shut, eased between.
+constexpr float kBlinkOpen = 0.2f, kBlinkShut = 0.65f;
+float mediapipeBlinkReach(float v) {
+    const float t = std::clamp((v - kBlinkOpen) / (kBlinkShut - kBlinkOpen), 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
 }
 
 // "# khy face take 1, rate 30, source mediapipe": the rate and source after the first comma.
@@ -299,8 +312,10 @@ bool readFaceTake(const std::string& text, FaceTake& out, std::string* error) {
         if (error) *error = "no frames: a take needs a header line of column names and one line per frame";
         return false;
     }
-    // What each column is: time, an OpenXR shape, an ARKit name, a confidence, or nothing.
-    enum class Kind { None, Time, OpenXr, Arkit, Conf };
+    // What each column is: time, an OpenXR shape, an ARKit name (a MediaPipe blink score of its own), a confidence,
+    // or nothing. A take written back has OpenXR columns, so its blinks are not spread twice.
+    enum class Kind { None, Time, OpenXr, Arkit, Blink, Conf };
+    const bool mediapipe = squash(out.source) == "mediapipe";
     std::vector<Kind> kind(csv.header.size(), Kind::None);
     std::vector<int> index(csv.header.size(), -1);
     int timeColumn = -1;
@@ -320,7 +335,7 @@ bool readFaceTake(const std::string& text, FaceTake& out, std::string* error) {
             index[c] = i;
             anyShape = true;
         } else if (addArkitShape(csv.header[c], 0.0f, probe)) {
-            kind[c] = Kind::Arkit;
+            kind[c] = mediapipe && (h == "eyeblinkleft" || h == "eyeblinkright") ? Kind::Blink : Kind::Arkit;
             anyShape = true;
         }
     }
@@ -340,6 +355,7 @@ bool readFaceTake(const std::string& text, FaceTake& out, std::string* error) {
             const float v = rows[f][c];
             if (kind[c] == Kind::OpenXr) w[size_t(index[c])] = std::clamp(w[size_t(index[c])] + v, 0.0f, 1.0f);
             else if (kind[c] == Kind::Arkit) addArkitShape(csv.header[c], std::clamp(v, 0.0f, 1.0f), w);
+            else if (kind[c] == Kind::Blink) addArkitShape(csv.header[c], mediapipeBlinkReach(v), w);
             else if (kind[c] == Kind::Conf) out.confidence[f][size_t(index[c])] = std::clamp(v, 0.0f, 1.0f);
         }
     }
@@ -507,10 +523,15 @@ ModelAnimation faceClip(const FaceTake& take, const FaceRetarget& table, const M
     clip.morphNames = faceRetargetMorphs(table);
     clip.morphFrames.reserve(take.frames.size());
     for (const std::array<float, kFaceShapes>& w : take.frames) clip.morphFrames.push_back(retargetFaceFrame(w, table, clip.morphNames));
-    // Smoothing forwards then backwards: the jitter goes and nothing lags (the whole take is known).
+    // Smoothing forwards then backwards: the jitter goes and nothing lags (the whole take is known). A blink lasts a
+    // tenth of a second or so: smoothed like the rest, a blink peaking at 0.86 for 2 frames came out at 0.57-0.69
+    // (worked through by hand for G893 round 3), so the morphs the eyes' closing drives are smoothed a quarter as long.
     if (table.smoothing > 0.0f && clip.morphFrames.size() > 2) {
-        const float a = 1.0f - std::exp(-1.0f / (clip.sampleRate * table.smoothing));
         for (size_t k = 0; k < clip.morphNames.size(); ++k) {
+            bool blink = false;
+            for (const FaceRetarget::Row& r : table.rows)
+                if (r.to == clip.morphNames[k] && (r.from == "eyesClosedL" || r.from == "eyesClosedR")) blink = true;
+            const float a = 1.0f - std::exp(-1.0f / (clip.sampleRate * table.smoothing * (blink ? 0.25f : 1.0f)));
             for (size_t f = 1; f < clip.morphFrames.size(); ++f) clip.morphFrames[f][k] += (clip.morphFrames[f - 1][k] - clip.morphFrames[f][k]) * (1.0f - a);
             for (size_t f = clip.morphFrames.size() - 1; f-- > 0;) clip.morphFrames[f][k] += (clip.morphFrames[f + 1][k] - clip.morphFrames[f][k]) * (1.0f - a);
         }

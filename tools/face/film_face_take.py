@@ -13,7 +13,8 @@ film shows the video on the left and her face on the right, at the same moments.
 
 It fails when the game reports an error, when a picture is missing, or when her mouth looks the same at the take's most
 open and most closed jaw (the take did not reach her face). It writes face.mp4 (and side-by-side.mp4 with a video),
-mouth-open.png / mouth-shut.png and take.face.csv into --out. docs/FACIAL_ANIMATION.md "Face capture".
+mouth-open.png / mouth-shut.png (the shut one at a moment without a smile), eyes-shut.png / eyes-open.png and
+take.face.csv into --out. docs/FACIAL_ANIMATION.md "Face capture".
 """
 import argparse
 import os
@@ -106,10 +107,19 @@ def main():
     step = max(1, round(60 / a.fps))
     frames = list(range(START, START + int(duration * 60) + 1, step))
     usable = [i for i, t in enumerate(times) if t <= duration]
-    wide, shut = max(usable, key=lambda i: jaw[i]), min(usable, key=lambda i: jaw[i])
+    # The shut picture at a moment with the lips at rest too: a closed-lip smile has jaw 0 but (on VRoid's Joy, G893
+    # round 3) an open mouth, so the check compared an open jaw with an open smile.
+    lips = [max(a, b) for a, b in zip(cols.get("mouthSmileLeft") or cols.get("lipCornerPullerL") or [0.0] * len(times),
+                                      cols.get("mouthSmileRight") or cols.get("lipCornerPullerR") or [0.0] * len(times))]
+    calm = [i for i in usable if lips[i] < 0.3] or usable
+    wide, shut = max(usable, key=lambda i: jaw[i]), min(calm, key=lambda i: jaw[i] + lips[i])
     frame_at = lambda t: START + round(t * 60)
     shots = {f: out / f"f{f:05d}.png" for f in frames}
     extra = {"mouth-open": (frame_at(times[wide]), out / "mouth-open.png"), "mouth-shut": (frame_at(times[shut]), out / "mouth-shut.png")}
+    blink = cols.get("eyeBlinkLeft") or cols.get("eyesClosedL")
+    if blink:  # pictures of the most shut and most open eyes, to see a blink close the lids all the way
+        extra["eyes-shut"] = (frame_at(times[max(usable, key=lambda i: blink[i])]), out / "eyes-shut.png")
+        extra["eyes-open"] = (frame_at(times[min(usable, key=lambda i: blink[i])]), out / "eyes-open.png")
     spec = [f"{f}:{p}" for f, p in shots.items()] + [f"{f}:{p}" for f, p in extra.values() if f not in shots]
     cmd = [sys.executable, str(ROOT / "tools" / "check_game"), "starter_game", "--bin", a.bin, "--scripts", str(project / "scripts"),
            "--frames", str(frames[-1] + 5), "--shots", ",".join(spec), "--headless", "--seconds", "3000"]
