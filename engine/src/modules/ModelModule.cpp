@@ -1905,6 +1905,15 @@ void ModelModule::update(const UpdateContext& ctx) {
     // GPU culling's copies fade on the GPU by the same step (khy::advanceLodFade's dt / seconds, made here once).
     m_gpuFadeStep = m_lodFade > 0.0f ? std::max(ctx.dt, 0.0f) / m_lodFade : 1.0f;
     advanceClips(ctx);
+    // G677 r2 (BUILD 23ff9c932 town1_props: one 153 ms frame, 133.9 ms of it Models.update, when the first tree with a card
+    // came into range [theory: the card pipeline made then, ~110 ms, the other first sights 20 ms each]): the card pipeline
+    // is made on the first update, under the engine's start cover, not in the frame a card is first wanted.
+    // KHY_OPTION_IMPOSTOR_PREWARM=off: made with the first card (before).
+    if (!m_impostorPrewarmed) {
+        m_impostorPrewarmed = true;
+        const char* pre = dev::env("KHY_OPTION_IMPOSTOR_PREWARM");
+        if (m_impostors && m_app && !(pre && std::string_view(pre) == "off")) impostorPipelineReady(true);
+    }
     // Task 194b: a busy scene draws full detail less far (graphics.lodBusyCopies, khy::busySceneLodBias).
     m_lodBiasNow = busySceneLodBias(m_lodBias, m_instances.size(), m_lodBusyCopies);
     // Levels of detail are made the first time an instance of a model is small enough to want one, here, between
@@ -2963,6 +2972,42 @@ bool ModelModule::findImpostorAgain(ModelId model) {
     return lm.impostor != nullptr;
 }
 
+bool ModelModule::impostorPipelineReady(bool quiet) {
+    if (m_impostorPipeline) return true;
+    if (m_impostorPipelineFailed) return false;
+    {
+        // Made with the first impostor (or ahead of it, G677 r2), so a game without impostors needn't ship the shaders.
+        KHY_PROFILE_SCOPE("Models: card pipeline");
+        try {
+            Application& app = *m_app;
+            PipelineConfig config;
+            config.cullMode = rhi::CullMode::None; // a card: seen from either side
+            config.frontFace = rhi::FrontFace::CounterClockwise;
+            config.fullRateShading = true; // cut out by alpha
+            config.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(PushConstants) };
+            config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
+            config.customVertexBindings = { rhi::VertexBinding{ 0, sizeof(InstanceGpu), true } };
+            std::vector<rhi::VertexAttribute> attrs;
+            attrs.reserve(static_cast<size_t>(4));
+            for (uint32_t c = 0; c < 4; ++c) attrs.push_back({ 8 + c, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(sizeof(glm::vec4) * c) });
+            attrs.push_back({ 12, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, tint)) });
+            attrs.push_back({ 13, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, keep)) });
+            config.customVertexAttributes = std::move(attrs);
+            m_impostorPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/impostor_card.vert.spv",
+                                                            "shaders/impostor_card.frag.spv", config);
+        } catch (const std::exception& e) {
+            if (quiet) { // ahead of need: the first card tries again, and says so then
+                log::get(name())->debug("the card pipeline not made ahead: {}", e.what());
+                return false;
+            }
+            log::get(name())->warn("impostors off: {} (the game needs shaders/impostor_card.vert and .frag)", e.what());
+            m_impostorPipelineFailed = true;
+            return false;
+        }
+    }
+    return true;
+}
+
 void ModelModule::findImpostorFor(LoadedModel& lm) {
     if (!m_impostors || m_impostorPipelineFailed || lm.data.sourcePath.empty() || lm.data.splitPart || !lm.data.bones.empty()) return;
     for (const ModelMesh& m : lm.data.meshes)
@@ -2993,31 +3038,7 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
             return;
         }
     }
-    if (!m_impostorPipeline) {
-        // Made with the first impostor, so a game without impostors needn't ship the shaders.
-        try {
-            Application& app = *m_app;
-            PipelineConfig config;
-            config.cullMode = rhi::CullMode::None; // a card: seen from either side
-            config.frontFace = rhi::FrontFace::CounterClockwise;
-            config.fullRateShading = true; // cut out by alpha
-            config.pushConstantRange = { rhi::kVertex | rhi::kFragment, 0, sizeof(PushConstants) };
-            config.bindGroupLayouts = { &app.lightingLayout(), &app.shadowMapLayout(), m_surfaceLayout.get(), &app.materialTextureLayout() };
-            config.customVertexBindings = { rhi::VertexBinding{ 0, sizeof(InstanceGpu), true } };
-            std::vector<rhi::VertexAttribute> attrs;
-            attrs.reserve(static_cast<size_t>(4));
-            for (uint32_t c = 0; c < 4; ++c) attrs.push_back({ 8 + c, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(sizeof(glm::vec4) * c) });
-            attrs.push_back({ 12, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, tint)) });
-            attrs.push_back({ 13, 0, rhi::VertexFormat::Float4, static_cast<uint32_t>(offsetof(InstanceGpu, keep)) });
-            config.customVertexAttributes = std::move(attrs);
-            m_impostorPipeline = std::make_unique<Pipeline>(app.gpu(), app.scenePass(), "shaders/impostor_card.vert.spv",
-                                                            "shaders/impostor_card.frag.spv", config);
-        } catch (const std::exception& e) {
-            log::get(name())->warn("impostors off: {} (the game needs shaders/impostor_card.vert and .frag)", e.what());
-            m_impostorPipelineFailed = true;
-            return;
-        }
-    }
+    if (!impostorPipelineReady(false)) return;
     // G894: the atlas budget. Each atlas counts once: two RGBA8 pictures of (frames x frameSize)^2 with mips (4/3).
     if (const std::string atlas = files.albedo.string(); !m_impostorAtlases.count(atlas)) {
         const double side = static_cast<double>(files.frames) * static_cast<double>(files.frameSize);
@@ -3044,7 +3065,11 @@ void ModelModule::findImpostorFor(LoadedModel& lm) {
 void ModelModule::ensureLods(LoadedModel& lm) {
     if (lm.lodsBuilt) return;
     lm.lodsBuilt = true;
-    findImpostorFor(lm);
+    {
+        KHY_PROFILE_SCOPE("Models: card files"); // G677 r2: a slow first sight of a model says which part it was
+        findImpostorFor(lm);
+    }
+    KHY_PROFILE_SCOPE("Models: mesh levels");
     if (lm.impostor) {
         // Its copies leave GPU culling (refreshDrawEntry): cards are drawn on the CPU path.
         for (const auto& group : m_drawGroups.groups())

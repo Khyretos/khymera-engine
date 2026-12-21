@@ -1174,6 +1174,10 @@ private:
     std::vector<std::filesystem::path> m_impostorDirs;
     std::unique_ptr<Pipeline> m_impostorPipeline;
     bool m_impostorPipelineFailed = false;
+    // Makes the card pipeline if it isn't made yet; false when it can't be. quiet: a try ahead of need (G677 r2, the first
+    // update): a failure is only noted, and the first card tries again as before.
+    bool impostorPipelineReady(bool quiet);
+    bool m_impostorPrewarmed = false;
     // Looks for a baked impostor card of a rigid model and loads it (makes the card pipeline with the first one).
     void findImpostorFor(LoadedModel& lm);
     // One impostor card draw: the model, its first copy and count, and whether it is a single copy's card.
