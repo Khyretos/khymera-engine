@@ -55,6 +55,7 @@ struct Stage {
         write(dir / "runtime/assets/kits/Low_Poly_Medieval_Weapons.kit.json", kKitHead);
         write(dir / "runtime/assets/animations/UAL1_Standard.fbx", "Kaydara FBX Binary");
         write(dir / "runtime/assets/animations/UAL2_Starter_RM.fbx", "Kaydara FBX Binary");
+        write(dir / "runtime/assets/bodies/ubc_female/Superhero_Female_FullBody.fbx", "Kaydara FBX Binary"); // CC0 (U1 r2)
         write(dir / "games/khy_demo", "program");
     }
 };

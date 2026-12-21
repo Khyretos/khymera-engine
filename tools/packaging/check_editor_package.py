@@ -26,6 +26,9 @@ PYTHON = ("python/bin/python3", "python/python.exe")
 NAMED = re.compile(r"\bdocs/([A-Za-z0-9_\-]+(?:/[A-Za-z0-9_\-]+)*\.md)\b")
 # Stand-ins in messages that say what a page's name looks like, not pages.
 PLACEHOLDERS = {"NAME.md", "X.md"}
+# Pages of the open GAME's own docs/ folder that the editor makes or opens (G454: "Start docs/design.md" in the Docs
+# panel), not pages of the engine's manual (U1 round 2: they were asked for as runtime/manual/design.html).
+GAME_PAGES = {"design.md"}
 # A Markdown link to another page: [words](page.md) or [words](../PAGE.md#part).
 LINK = re.compile(r"\]\(\s*<?([^)\s>#]+\.md)(?:#[^)\s>]*)?>?(?:\s+\"[^\"]*\")?\s*\)")
 
@@ -42,7 +45,7 @@ def editor_pages(root=ROOT):
                 continue
             code = line.split(" // ")[0]
             for m in NAMED.finditer(code):
-                if m.group(1) not in PLACEHOLDERS:
+                if m.group(1) not in PLACEHOLDERS and m.group(1) not in GAME_PAGES:
                     found.setdefault(m.group(1), source.name)
     return found
 

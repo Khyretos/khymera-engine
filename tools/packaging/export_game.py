@@ -1045,7 +1045,9 @@ FREE_FBX = ("runtime/assets/animations/UAL1_Standard.fbx", "runtime/assets/anima
 # in an export, their name, and the licence file in the engine that THIRD_PARTY_LICENSES.txt quotes when one goes in.
 # Keep in step with tools/packaging/art_guard.sh's "Let through on purpose" list.
 FREE_PACKS = (("runtime/assets/animals/quaternius/", ".fbx", "Farm Animal Pack by Quaternius (Cow, Horse, Pig, Sheep), "
-               "https://quaternius.com/packs/farmanimal.html", "assets/animals/quaternius/LICENSE.txt"),)
+               "https://quaternius.com/packs/farmanimal.html", "assets/animals/quaternius/LICENSE.txt"),
+              ("runtime/assets/bodies/ubc_female/", ".fbx", "Universal Base Characters by Quaternius (the jiggle demo's woman), "
+               "https://quaternius.com", "assets/bodies/ubc_female/LICENSE.txt"))
 
 
 def free_pack_of(rel):

@@ -13,6 +13,8 @@
 #   - cooked files (they start with KHYCOOK2), and empty files (the names a sealed bundle leaves behind);
 #   - runtime/assets/animations/UAL1_Standard.fbx and
 #     UAL2_Starter_RM.fbx (CC0, docs/ASSETS.md), and the farm animals in runtime/assets/animals/quaternius/ (CC0);
+#   - the jiggle demo's woman, runtime/assets/bodies/ubc_female/*.fbx (Quaternius Universal Base Characters, CC0,
+#     docs/DEPENDENCIES.md; it stays in the editor download, U1 round 2);
 #   - the offline manual's pages (runtime/manual/): a page named after a pack
 #     ("synty-material-names-...html") is text, not art; a model file or
 #     texture in there is still refused by its type;
@@ -61,7 +63,8 @@ leak="$(cd "$stage" && find . -type f \( \( \( -ipath '*synty*' -o -ipath '*poly
 	-o -iname '*.fbx' -o -iname '*.unitypackage' -o -iname '*.prefab' -o -iname '*.controller' -o -iname '*.mat' \) \
 	! -path './runtime/assets/animations/UAL1_Standard.fbx' \
 	! -path './runtime/assets/animations/UAL2_Starter_RM.fbx' \
-	! -path './runtime/assets/animals/quaternius/*.fbx' -print |
+	! -path './runtime/assets/animals/quaternius/*.fbx' \
+	! -path './runtime/assets/bodies/ubc_female/*.fbx' -print |
 	while IFS= read -r f; do
 		case "$f" in
 		./runtime/manual/*.md | ./runtime/manual/*.html) continue ;;
