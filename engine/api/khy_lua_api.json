@@ -2,8 +2,8 @@
  "version": 1,
  "generator": "tools/api_index/lua_index.py",
  "counts": {
-  "functions": 1341,
-  "documented": 1330,
+  "functions": 1342,
+  "documented": 1331,
   "draft": 0,
   "missing": 11
  },
@@ -11011,7 +11011,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2495",
+      "engine/src/modules/ScriptModule.cpp:2503",
       "engine/src/server/ServerScripts.cpp:810"
      ],
      "stability": "stable",
@@ -11045,7 +11045,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2474"
+      "engine/src/modules/ScriptModule.cpp:2482"
      ],
      "stability": "stable",
      "examples": [
@@ -11078,7 +11078,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2479",
+      "engine/src/modules/ScriptModule.cpp:2487",
       "engine/src/server/ServerScripts.cpp:791"
      ],
      "stability": "stable",
@@ -11116,7 +11116,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2453"
+      "engine/src/modules/ScriptModule.cpp:2461"
      ],
      "stability": "stable"
     },
@@ -11148,7 +11148,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2442",
+      "engine/src/modules/ScriptModule.cpp:2450",
       "engine/src/server/ServerScripts.cpp:784"
      ],
      "stability": "stable",
@@ -11182,7 +11182,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2470",
+      "engine/src/modules/ScriptModule.cpp:2478",
       "engine/src/server/ServerScripts.cpp:789"
      ],
      "stability": "stable",
@@ -11210,7 +11210,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2484",
+      "engine/src/modules/ScriptModule.cpp:2492",
       "engine/src/server/ServerScripts.cpp:796"
      ],
      "stability": "stable",
@@ -11292,7 +11292,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2431",
+      "engine/src/modules/ScriptModule.cpp:2439",
       "engine/src/server/ServerScripts.cpp:775"
      ],
      "stability": "stable",
@@ -11329,7 +11329,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2480",
+      "engine/src/modules/ScriptModule.cpp:2488",
       "engine/src/server/ServerScripts.cpp:792"
      ],
      "stability": "stable",
@@ -11367,7 +11367,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2490",
+      "engine/src/modules/ScriptModule.cpp:2498",
       "engine/src/server/ServerScripts.cpp:804"
      ],
      "stability": "stable",
@@ -11405,7 +11405,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2478",
+      "engine/src/modules/ScriptModule.cpp:2486",
       "engine/src/server/ServerScripts.cpp:790"
      ],
      "stability": "stable",
@@ -31608,7 +31608,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1367"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1369"
      ],
      "stability": "stable",
      "example": "print(physics.crumbsTouchCrumbs())\n",
@@ -32015,7 +32015,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2500"
+      "engine/src/modules/ScriptModule.cpp:2508"
      ],
      "stability": "stable",
      "example": "local door = physics.box{pos = Vec(0.5, 1.05, 0), size = Vec(1, 2, 0.1)}\nlocal hinge = physics.joint{type = \"hinge\", a = door, pos = Vec(0, 1.05, 0), axis = Vec(0, 1, 0), min = 0, max = 100}\n",
@@ -32071,7 +32071,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2580"
+      "engine/src/modules/ScriptModule.cpp:2588"
      ],
      "stability": "stable",
      "errors": [
@@ -32107,7 +32107,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1294"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1296"
      ],
      "stability": "stable",
      "examples": [
@@ -32146,7 +32146,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1391"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1393"
      ],
      "stability": "stable"
     },
@@ -32178,7 +32178,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1381"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1383"
      ],
      "stability": "stable",
      "example": "local on, with = physics.layersOf(b)\nif on & physics.layer(\"Player\") ~= 0 then print(\"a player's\") end\n",
@@ -32273,7 +32273,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2569"
+      "engine/src/modules/ScriptModule.cpp:2577"
      ],
      "stability": "stable",
      "example": "physics.motor(hinge, \"position\", 90, 50)",
@@ -32314,7 +32314,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1374"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1376"
      ],
      "stability": "stable",
      "example": "print(physics.overlapAllowed() * 1000 .. \" mm\")\n",
@@ -32511,7 +32511,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2584"
+      "engine/src/modules/ScriptModule.cpp:2592"
      ],
      "stability": "stable",
      "examples": [
@@ -32590,7 +32590,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1300"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1302"
      ],
      "stability": "stable",
      "example": "player.seeThrough(true, 0.8, physics.seeThroughLayers()) -- walls the editor ticked turn see-through, nothing else\n"
@@ -32617,7 +32617,7 @@
      "returns": [],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2378",
+      "engine/src/modules/ScriptModule.cpp:2386",
       "engine/src/server/ServerScripts.cpp:681"
      ],
      "stability": "stable",
@@ -32645,7 +32645,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1359"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1361"
      ],
      "stability": "stable",
      "example": "physics.setCrumbsTouchCrumbs(false) -- a heap of crumbs costs no pairs among itself\n",
@@ -32682,7 +32682,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1307"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1309"
      ],
      "stability": "stable",
      "example": "physics.setLayer(gate, \"Door\", { \"Enemy\", \"Default\" }) -- players walk through the gate, enemies don't\n",
@@ -32710,7 +32710,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1340"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1342"
      ],
      "stability": "stable",
      "example": "physics.setOverlapAllowed(0.001) -- rubble no longer sinks into itself\n",
@@ -32812,7 +32812,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2404",
+      "engine/src/modules/ScriptModule.cpp:2412",
       "engine/src/server/ServerScripts.cpp:703"
      ],
      "stability": "stable"
@@ -32876,7 +32876,7 @@
      ],
      "side": "both",
      "sources": [
-      "engine/src/modules/ScriptModule.cpp:2388",
+      "engine/src/modules/ScriptModule.cpp:2396",
       "engine/src/server/ServerScripts.cpp:687"
      ],
      "stability": "stable"
@@ -32898,7 +32898,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1350"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1352"
      ],
      "stability": "stable",
      "example": "physics.setStepsPerFrame(4) -- fast throws of cups and bottles stay out of each other\n",
@@ -33463,6 +33463,32 @@
        "line": 247
       }
      ]
+    },
+    {
+     "id": "lua:physics.world",
+     "name": "world",
+     "qualified": "physics.world",
+     "signature": "physics.world() -> bodies, awake",
+     "tip": "How many bodies the whole physics world has, and how many are awake.",
+     "doc": "Every body in the physics world (the level's, the scripts', the breakables' and the editor's, the\nones taken out for an edit too), and how many are awake now: the editor's Inspector shows the same\ntwo numbers under Physics now. A paused game never steps, so what an edit woke stays awake until it runs.\n",
+     "params": [],
+     "returns": [
+      {
+       "name": "bodies",
+       "type": "integer",
+       "doc": "Bodies in the world"
+      },
+      {
+       "name": "awake",
+       "type": "integer",
+       "doc": "Awake now"
+      }
+     ],
+     "side": "client",
+     "sources": [
+      "engine/src/modules/ScriptModule.cpp:2378"
+     ],
+     "stability": "stable"
     }
    ]
   },
@@ -38288,7 +38314,7 @@
      "returns": [],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1271"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1273"
      ],
      "stability": "stable"
     },
@@ -38315,7 +38341,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1101"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1103"
      ],
      "stability": "stable",
      "errors": [
@@ -38350,7 +38376,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1122"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1124"
      ],
      "stability": "stable",
      "errors": [
@@ -38380,7 +38406,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1108"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1110"
      ],
      "stability": "stable",
      "errors": [
@@ -38536,7 +38562,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1138"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1140"
      ],
      "stability": "stable",
      "errors": [
@@ -42807,7 +42833,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1154"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1156"
      ],
      "stability": "stable",
      "example": "local m = models.load(\"assets/shapes/cube.obj\")\nlocal r = shapes.fit(m, { parts = 3 })\nprint(#r.parts, r.coverage)\n",
@@ -42868,7 +42894,7 @@
      ],
      "side": "client",
      "sources": [
-      "engine/src/modules/ScriptPrefabBodies.cpp:1216"
+      "engine/src/modules/ScriptPrefabBodies.cpp:1218"
      ],
      "stability": "stable",
      "example": "local a, b = models.load(\"assets/shapes/cube.obj\"), models.load(\"assets/shapes/cube2.obj\")\nshapes.prefit({ a, b }, { parts = 6 })\nlocal r = shapes.fit(a, { parts = 6 }) -- kept already\n",
