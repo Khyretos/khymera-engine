@@ -6,7 +6,7 @@ top of each file; edit the file, not this page. Libraries are in
 [DEPENDENCIES.md](DEPENDENCIES.md). We learn and write anew; where code was taken, the
 block names the licence.
 
-**320 files cited, 2 still to trace** (the list is in
+**321 files cited, 2 still to trace** (the list is in
 `tools/ci/credits_pending.json` and may only shrink; releases need it empty).
 
 ## `engine/include/khy/Accessibility.h`
@@ -436,6 +436,13 @@ and a test all use the same rule (docs/COMBAT.md "Targeting").
     next enemy in that direction.
   - approach(): the turn and the step to the chosen enemy, within the body: it turns no faster than turnRate and steps no faster than
     stepSpeed, and an enemy out of reach is only faced (no teleport, no sliding past a person's running speed).
+```
+
+## `engine/include/khy/ControllerNotice.h`
+
+```text
+The picture for device `d` of `family`: its model's own where SDL tells the model (PS4, Xbox 360, Joy-Cons, the 2015
+Steam Controller), else the family's.
 ```
 
 ## `engine/include/khy/ConvexPieces.h`
