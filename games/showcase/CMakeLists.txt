@@ -15,9 +15,10 @@ if(ENGINE_ENABLE_LUA)
     engine_copy_runtime_file(khy_demo ${CMAKE_CURRENT_SOURCE_DIR}/scripts/daynight.lua scripts/daynight.lua)
     # The firing range's middle lane on Jolt (builds without FEMFX): glass, a plank, stone walls.
     engine_copy_runtime_file(khy_demo ${CMAKE_CURRENT_SOURCE_DIR}/scripts/range_breakables.lua scripts/range_breakables.lua)
-    # Break the targets (G248: a section of the showcase now), started at its stand at the range.
+    # Break the targets (G248: a section of the showcase), started at its stand at the range. Its files stay in
+    # games/first_lua_game/scripts, the "your first game in Lua" project the manual, tools and profile suite run.
     foreach(f targets.lua targets_hud.rml)
-        engine_copy_runtime_file(khy_demo ${CMAKE_CURRENT_SOURCE_DIR}/scripts/${f} scripts/${f})
+        engine_copy_runtime_file(khy_demo ${CMAKE_SOURCE_DIR}/games/first_lua_game/scripts/${f} scripts/${f})
     endforeach()
 endif()
 # RmlUi (UiModule): script documents (ui.* in Lua) and the HUD.

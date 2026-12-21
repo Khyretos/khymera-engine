@@ -30,6 +30,7 @@
 -- Options for tests and videos (developer builds, KHY_OPTION_<NAME>):
 --   SCENE=<name>  start in that scene         DEMO=<n>   that small demo (1 = the first)
 --   SEED=<n>      the first seed              WALK=1     start walking, not in the overview
+--   RESUME=1      open on the scene and demo left last time (else it opens on 1/12, land)
 --   TOUR=<s>      by itself: every small demo of every scene in turn, <s> seconds each (default 8),
 --                 overview camera, each demo's action once halfway; logs "worlds tour: ..." lines
 --                 and "worlds tour: done" at the end (the test run and the videos)
@@ -447,8 +448,10 @@ end
 -- ------------------------------------------------------------------ the frame
 hook.Add("Init", "worlds.start", function()
   scenes = sceneList()
-  sceneIx = sceneByName(opt("scene") or store.load("worlds.scene", "land")) or 1
-  demoIx = tonumber(opt("demo") or "") or store.load("worlds.demo", 1)
+  -- It opens on the first scene (1/12, land), not on the one left last time (G998); RESUME=1 goes back there.
+  local resume = opt("resume") == "1"
+  sceneIx = sceneByName(opt("scene") or (resume and store.load("worlds.scene", "land")) or "land") or 1
+  demoIx = tonumber(opt("demo") or "") or (resume and store.load("worlds.demo", 1)) or 1
   -- The day: the clock runs slowly, so the light is the same across the demos.
   clock.start({ hour = 10.5, dayLength = 3600 })
   sky.cloudVolume(0.45)

@@ -771,8 +771,7 @@ bool PlayerBody::load(khy::ModelModule& models, const khy::Locomotion::Settings&
         return added;
     };
     if (!haveUal2) {
-        khy::assetwarn::report("ual2", "UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack): "
-                                       "climbs and vaults use stand-in poses");
+        khy::assetwarn::report("ual2", std::string("UAL2.fbx not found: climbs and vaults use stand-in poses; ") + khy::assetwarn::kGetUal2);
     } else {
         if (ual2rm.empty())
             khy::log::get("Player")->warn("UAL2_RM.fbx not found next to {}: its in-place climbs have no rise to follow", ual2);

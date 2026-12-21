@@ -304,9 +304,13 @@ void ScriptModule::startCatalogScan() {
         const bool exported = isExportedGame(); // its packs are in its runtime folder, not beside its scripts
         const char* record = dev::env("KHY_RECORD_PACKS"); // an export's art recording run (tools/packaging/export_game.py)
         root = scriptPackFolder(project, exported, baseDir(), record ? record : "");
-        if (root.empty() && !exported && !project.empty() && !(manifest.packsListed && manifest.packs.empty())) // "packs": [] asks for none: nothing is missing
-            log::get(name())->info("this project has no assets/synty of its own, so it has no packs: python3 tools/project/isolate.py NAME copies "
-                                   "the ones it uses (docs/ISOLATION.md)");
+        // "packs": [] asks for none: nothing is missing. A hint for whoever makes the game, never in a player's log (G998):
+        // developer builds, at debug level.
+        if constexpr (dev::kEnabled) {
+            if (root.empty() && !exported && !project.empty() && !(manifest.packsListed && manifest.packs.empty()))
+                log::get(name())->debug("this project has no assets/synty of its own, so it has no packs: python3 tools/project/isolate.py NAME copies "
+                                        "the ones it uses (docs/ISOLATION.md)");
+        }
     }
     if (manifest.packsListed) {
         options.onlyPacks = manifest.packs;

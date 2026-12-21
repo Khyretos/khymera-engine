@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <optional>
+#include <string>
 #include <future>
 
 namespace horde {
@@ -135,7 +136,7 @@ bool Art::init(const std::set<std::string>& clips, const std::vector<std::string
     if (fullClips) khy::appendClipsByBoneName(ual, *fullClips);
     else if (full.empty()) khy::assetwarn::report("ual1", "the whole Universal Animation Library (UAL1.fbx) not found: some moves fall back to simpler clips (stand-in poses)");
     if (ual2Clips) khy::appendClipsByBoneName(ual, *ual2Clips);
-    else if (ual2.empty()) khy::assetwarn::report("ual2", "UAL2.fbx not found: one sword swing for everything, no bows or spells (assets/animations/UAL2.fbx) (stand-in poses)");
+    else if (ual2.empty()) khy::assetwarn::report("ual2", std::string("UAL2.fbx not found: one sword swing for everything, no bows or spells (stand-in poses); ") + khy::assetwarn::kGetUal2);
     // Only the clips the fight plays: retargeting all 240 onto every
     // skeleton would cost seconds and memory for nothing.
     std::set<std::string> keep(clips);

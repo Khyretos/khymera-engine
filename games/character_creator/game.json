@@ -6,5 +6,5 @@
   "version": "0.1.0",
   "tags": ["demo", "character", "creator", "makehuman"],
   "engine_version": "0.3",
-  "modules": ["Input", "Models", "UI", "OrbitCamera", "CharacterCreator", "Stats", "DayNight"]
+  "modules": ["Input", "Models", "UI", "GameShell", "OrbitCamera", "CharacterCreator", "Stats", "DayNight"]
 }

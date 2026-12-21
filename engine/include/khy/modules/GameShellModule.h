@@ -584,6 +584,11 @@ private:
     bool m_openHudEdit = false;  // KHY_MAIN_MENU=hud: the HUD layout editor
     bool m_settingsChanged = false;
     bool m_menuWasOpen = false;  // what scripts last heard (hook "Menu")
+    // The game's pages the open menu stepped aside (visibility hidden; a page whose <body> has class "over-menu" stays):
+    // a scene card under the start menu read through it (G998). Back when the menu closes.
+    std::vector<ui::Document> m_steppedAside;
+    void stepGamePagesAside();
+    void stepGamePagesBack();
     bool m_bindingsChanged = false;
     float m_titleAt = -1.0f;     // seconds until the title freezes the game behind it
     float m_openAt = -1.0f;      // KHY_MAIN_MENU=pause/settings/controls

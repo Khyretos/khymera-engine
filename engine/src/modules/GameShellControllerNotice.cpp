@@ -46,7 +46,7 @@ const char* const kControllerNoticeRml = R"(<rml>
         .ctl-knob { left: 20dp; top: 0dp; width: 12dp; height: 12dp; border-radius: 8dp; }
     </style>
 </head>
-<body><div id="ctl-card"><div id="ctl-pic"></div><div id="ctl-title"></div><div id="ctl-name"></div><div id="ctl-id"></div></div></body>
+<body class="over-menu"><div id="ctl-card"><div id="ctl-pic"></div><div id="ctl-title"></div><div id="ctl-name"></div><div id="ctl-id"></div></div></body>
 </rml>)";
 
 double secondsNow() {

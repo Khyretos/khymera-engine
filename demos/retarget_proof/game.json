@@ -17,6 +17,7 @@
     "Input",
     "Stats",
     "UI",
+    "GameShell",
     "DemoControls",
     "AssetWarning",
     "DayNight"

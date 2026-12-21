@@ -5,6 +5,7 @@
 #include "khy/modules/DebugControlModule.h"
 #include "khy/modules/DemoControlsModule.h"
 #include "khy/modules/DemoPanelModule.h"
+#include "khy/modules/GameShellModule.h"
 #include "khy/modules/InputModule.h"
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/OrbitCameraModule.h"
@@ -26,6 +27,7 @@ int main() {
         app.addModule<khy::InputModule>("retarget_proof_input.json");
         app.addModule<khy::DemoControlsModule>();
         app.addModule<khy::UiModule>();
+        app.addModule<khy::GameShellModule>("Retarget Proof", "Clips from three packs on two bodies, and the animation tools"); // start menu (G998)
         app.addModule<khy::AssetWarningModule>(); // a red banner while an asset is missing (stand-in poses)
         app.addModule<khy::AudioModule>().setUiVisible(false);
         // Pitch -0.32, not -0.55: the steeper start showed only floor and a strip of sky 10 pixels high (G264).

@@ -172,11 +172,17 @@ void CalloutModule::layoutAll() {
             if (!pn || !ln || !dt || !dc) break;
             // The panel's markup (only when it changed: setting it relayouts).
             std::string label = co.label;
-            std::string markup = "<div class=\"nm\">" + escape(m_settings.upper ? upper(co.name) : co.name);
-            if (!co.detail.empty()) markup += "<span class=\"dt\">" + escape(co.detail) + "</span>";
-            if (co.condition >= 0.0f)
-                markup += "<span class=\"cd t" + std::to_string(conditionTier(co.condition)) + "\">" + conditionText(co.condition) + "</span>";
-            markup += "</div>";
+            // A thing with no name of its own is named by its action: then the key row says it, once (G998: the showcase
+            // stand read "START TARGET PRACTICE" above "[E] START TARGET PRACTICE").
+            const bool nameRow = !co.detail.empty() || co.condition >= 0.0f || upper(co.name) != upper(label);
+            std::string markup;
+            if (nameRow) {
+                markup = "<div class=\"nm\">" + escape(m_settings.upper ? upper(co.name) : co.name);
+                if (!co.detail.empty()) markup += "<span class=\"dt\">" + escape(co.detail) + "</span>";
+                if (co.condition >= 0.0f)
+                    markup += "<span class=\"cd t" + std::to_string(conditionTier(co.condition)) + "\">" + conditionText(co.condition) + "</span>";
+                markup += "</div>";
+            }
             if (co.condition >= 0.0f) {
                 char buf[160];
                 const glm::vec3 col = conditionTier(co.condition) == 0 ? m_settings.accent : conditionTier(co.condition) == 1 ? glm::vec3(1.0f, 0.82f, 0.25f) : glm::vec3(1.0f, 0.35f, 0.3f);
@@ -250,7 +256,7 @@ void CalloutModule::layoutAll() {
             }
             m_shown[slot] = true;
             if (slot == 0) {
-                m_plain = upper(label) + "  " + co.name;
+                m_plain = upper(label) + (upper(co.name) == upper(label) ? std::string() : "  " + co.name);
                 if (co.condition >= 0.0f) m_plain += " " + conditionText(co.condition);
             }
             ++slot;

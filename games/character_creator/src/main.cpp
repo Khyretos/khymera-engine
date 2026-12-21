@@ -6,6 +6,7 @@
 #include "khy/modules/ModelModule.h"
 #include "khy/modules/OrbitCameraModule.h"
 #include "khy/modules/StatsModule.h"
+#include "khy/modules/GameShellModule.h"
 #include "khy/modules/UiModule.h"
 
 #include <iostream>
@@ -24,6 +25,7 @@ int main() {
         app.addModule<khy::InputModule>("character_creator_input.json");
         app.addModule<khy::ModelModule>();
         app.addModule<khy::UiModule>();
+        app.addModule<khy::GameShellModule>("Character Creator", "Make a person, save it and share it as a short code"); // start menu (G998)
         auto& orbit = app.addModule<khy::OrbitCameraModule>(/*distance=*/4.0f, /*pitch=*/-0.08f, /*yaw=*/3.14159265f,
                                                             glm::vec3(0.4f, 0.9f, 0.0f));
         orbit.setDistanceLimits(0.4f, 8.0f);

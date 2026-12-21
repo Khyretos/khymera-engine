@@ -200,7 +200,7 @@ void AnimDemoModule::loadCharacters() {
     if (!ual2.empty()) {
         if (const khy::ModelData* d2 = m_models->model(m_models->load(ual2))) khy::appendClipsByBoneName(m_rig, *d2);
     } else {
-        khy::assetwarn::report("ual2", "UAL2.fbx not found: the mannequin turns to walk forward, no strafing (stand-in poses)");
+        khy::assetwarn::report("ual2", std::string("UAL2.fbx not found: the mannequin turns to walk forward, no strafing (stand-in poses); ") + khy::assetwarn::kGetUal2);
     }
     m_set = std::make_unique<khy::AnimationSet>(m_rig);
     m_anim = std::make_unique<khy::Animator>(*m_set);

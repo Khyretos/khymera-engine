@@ -86,7 +86,7 @@ The four kinds repeat in that order across the eight targets.
 
 ## How it works
 
-Read [scripts/targets.lua](../showcase/scripts/targets.lua) from top to bottom; it
+Read [scripts/targets.lua](scripts/targets.lua) from top to bottom; it
 is about 230 lines. Here is what each part does and which engine table it uses
 (the full API is in [docs/SCRIPTING.md](../../docs/SCRIPTING.md)).
 
@@ -126,7 +126,7 @@ action.
 
 ### The HUD
 
-The HUD is [scripts/targets_hud.rml](../showcase/scripts/targets_hud.rml), an RmlUi
+The HUD is [scripts/targets_hud.rml](scripts/targets_hud.rml), an RmlUi
 document (HTML-like markup with CSS-like styles). `ui.load` opens it and
 returns a handle; `ui.text(hud, id, text)` fills in the numbers,
 `ui.class(hud, id, class, on)` turns the red "low time" style (under 10
@@ -279,6 +279,6 @@ Pitfalls:
 
 | File | What is in it |
 |---|---|
-| [scripts/targets.lua](../showcase/scripts/targets.lua) | The whole game: settings, input, HUD updates, spawning, clock, scoring, saving |
-| [scripts/targets_hud.rml](../showcase/scripts/targets_hud.rml) | The HUD and results panel (RmlUi) |
+| [scripts/targets.lua](scripts/targets.lua) | The whole game: settings, input, HUD updates, spawning, clock, scoring, saving |
+| [scripts/targets_hud.rml](scripts/targets_hud.rml) | The HUD and results panel (RmlUi) |
 | [screenshot.png](screenshot.png) | The picture above |

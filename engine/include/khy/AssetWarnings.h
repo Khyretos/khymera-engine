@@ -10,6 +10,10 @@
 
 namespace khy::assetwarn {
 
+// Where a player gets the free (CC0) pack a "UAL2.fbx not found" banner asks for (G998: name the free pack to get).
+inline constexpr const char* kGetUal2 =
+    "get Quaternius's free Universal Animation Library 2 (CC0, quaternius.itch.io/universal-animation-library-2) and put UAL2.fbx in assets/animations";
+
 // Logs the warning once per `id` and keeps `message` for the on-screen banner; later calls with the same id do nothing.
 void report(const std::string& id, const std::string& message);
 // The messages so far, in the order they were reported.

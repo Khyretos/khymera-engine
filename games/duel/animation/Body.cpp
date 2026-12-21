@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <string>
 #include <unordered_map>
 
 namespace duel {
@@ -54,8 +55,8 @@ void DuelModule::loadCharacter() {
     // there. Clips the rig already has are skipped.
     m_meleeClips = khy::appendMissingClips(m_rigData, files.ual2, name());
     if (!m_meleeClips)
-        khy::assetwarn::report("ual2", "UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack in the asset folder): "
-                                       "UAL 1's punches stand in for the hook, uppercut and knee (stand-in poses)");
+        khy::assetwarn::report("ual2", std::string("UAL2.fbx not found: UAL 1's punches stand in for the hook, uppercut and knee (stand-in poses); ") +
+                                           khy::assetwarn::kGetUal2);
     m_fullUal1 = khy::appendMissingClips(m_rigData, files.ual1Full, name());
     m_animSet = std::make_unique<khy::AnimationSet>(m_rigData);
     // The skin for hits (G1013): once, from the fighter's own mesh.

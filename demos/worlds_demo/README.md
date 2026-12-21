@@ -52,7 +52,8 @@ overview), `TOUR=<seconds>` (every small demo in turn, each one's action
 once halfway; logs `worlds tour: ...` and `worlds tour: done`, then the
 window closes by itself, `khy.quit`; the benchmark suite uses `TOUR=4`),
 `ONLY=<scene>` (the tour of one scene), `STAY=1` (the window stays open
-after the tour).
+after the tour), `RESUME=1` (open on the scene and demo left last time;
+without it the demo always opens on 1/12, land).
 
 ## Controls
 

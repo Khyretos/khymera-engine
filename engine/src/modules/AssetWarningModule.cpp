@@ -34,7 +34,7 @@ std::string AssetWarningModule::markupFor(const std::string& text) {
            "body { font-family: Noto Sans; pointer-events: none; width: 100%; height: 100%; } div { display: block; }"
            "#aw { position: absolute; left: 0; right: 0; top: 0; background-color: #b3121ce6; color: #ffffff; padding: 6dp 12dp; }"
            ".aw1 { font-size: 22dp; font-weight: bold; } .aw2 { font-size: 16dp; }"
-           "</style></head><body><div id=\"aw\">" + body + "</div></body></rml>";
+           "</style></head><body class=\"over-menu\"><div id=\"aw\">" + body + "</div></body></rml>";
 }
 
 void AssetWarningModule::frameStart(const UpdateContext&) {

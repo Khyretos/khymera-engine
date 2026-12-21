@@ -918,7 +918,12 @@ void GameShellModule::init(Application& app) {
     m_app = &app;
     // A Lua project run by another game's program (the launcher's Blank, 3D base ...): its own name and line on the title,
     // not the program's ("Starter Game", "Your game starts here").
-    if (const char* project = std::getenv("KHY_PROJECT_DIR"); project && *project) {
+    // Also a Lua game pointed at with KHY_SCRIPTS_DIR alone (two_d_demo and scribble_dungeon run by starter_game, G998): the
+    // game.json beside its scripts/ folder.
+    std::string project;
+    if (const char* dir = std::getenv("KHY_PROJECT_DIR"); dir && *dir) project = dir;
+    else if (const char* scripts = std::getenv("KHY_SCRIPTS_DIR"); scripts && *scripts) project = gameFolderOfScripts(scripts);
+    if (!project.empty()) {
         const GameManifest m = currentProjectManifest(project);
         if (!m.title.empty()) {
             m_title = m.title;
@@ -2541,7 +2546,25 @@ void GameShellModule::frameEnd() {
     if (covered != m_menuWasOpen && m_app) {
         m_menuWasOpen = covered;
         if (auto* scripts = m_app->getModule<ScriptModule>()) scripts->menuChanged(m_menuWasOpen);
+        if (!covered) stepGamePagesBack();
     }
+    if (covered) stepGamePagesAside(); // every frame: a card a game shows while the menu is up steps aside too
+}
+
+void GameShellModule::stepGamePagesAside() {
+    auto* ui = m_app ? m_app->getModule<UiModule>() : nullptr;
+    if (!ui || !ui->running()) return;
+    for (const ui::Document& d : ui->documents()) {
+        if (!d || d == m_doc || d == m_ctlDoc || d.hasClass("over-menu") || !d.visible()) continue;
+        if (std::find(m_steppedAside.begin(), m_steppedAside.end(), d) != m_steppedAside.end()) continue;
+        if (d.setProperty("visibility", "hidden")) m_steppedAside.push_back(d);
+    }
+}
+
+void GameShellModule::stepGamePagesBack() {
+    for (const ui::Document& d : m_steppedAside)
+        if (d) d.root().removeProperty("visibility");
+    m_steppedAside.clear();
 }
 
 // The title lists friends hosting this game (LAN or VPN, NetModule's

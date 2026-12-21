@@ -24,6 +24,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
+#include <string>
 #include <vector>
 
 namespace tennis {
@@ -252,8 +253,8 @@ bool Rig::load(khy::ModelModule& models) {
     // UAL 2 (side steps, cheers): next to UAL 1, or the pack in the asset folder.
     m_sideSteps = khy::appendMissingClips(m_rig, files.ual2, "Tennis");
     if (!m_sideSteps)
-        khy::assetwarn::report("ual2", "UAL2.fbx not found (assets/animations, or the 'Universal Animation Library 2' pack in the asset folder): "
-                                       "players turn to run sideways instead of side-stepping (stand-in poses)");
+        khy::assetwarn::report("ual2", std::string("UAL2.fbx not found: players turn to run sideways instead of side-stepping (stand-in poses); ") +
+                                           khy::assetwarn::kGetUal2);
     m_set = std::make_unique<khy::AnimationSet>(m_rig);
     m_arm[0] = khy::findChain(m_rig, "upperarm_l", "lowerarm_l", "hand_l");
     m_arm[1] = khy::findChain(m_rig, "upperarm_r", "lowerarm_r", "hand_r");
