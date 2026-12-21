@@ -79,6 +79,8 @@ def hand_point(finger, joint):
 
 SEEN = 0.0          # visibility under this: the bone keeps its last turn (--min-seen; 0 uses every guess)
 STRAIGHT = (10.0, 30.0)  # bend in degrees: under the first a limb turns the least way, over the second by its bend
+LEGS_SEEN = 0.5     # knee or ankle visibility under this: that leg is out of the picture (a take sitting at a desk)
+LEGS_EASE = 0.15    # each frame an unseen leg turns this share of the way back to standing (nine tenths of the way in half a second)
 TOE = 0.05          # the ball of the foot to the toe tip MediaPipe marks (metres)
 # Where a limb's next bone goes when it bends, at rest: the forearm forwards, the shin backwards. A straight limb at
 # rest has no bend to read its turn from.
@@ -194,7 +196,10 @@ DEFAULT_SIZES = {
     "torso": 0.50, "shoulders": 0.36, "hips": 0.20, "upperarm": 0.28, "forearm": 0.26, "thigh": 0.43, "shin": 0.42,
     "neck": 0.20, "foot": 0.20, "ankle": 0.07, "heel": 0.05,
 }
-# A left hand at rest, palm down, fingers along +x, thumb side towards +z (metres from the wrist).
+# A left hand at rest, palm down, fingers along +x, thumb side towards +z (metres from the wrist). Round 2 tried
+# MediaPipe's own read of the UBC woman's rendered resting hand here: it fitted the render (resting thumbs within 10
+# degrees) but not a real hand on a real camera, where straight fingers then curled like claws and open thumbs hid
+# behind the palm (BUILD on Kees's take, 40992f280). Kept as round 1 had it.
 REST_HAND = np.array([
     [0.000, 0.000, 0.000],
     [0.025, -0.010, 0.025], [0.050, -0.015, 0.050], [0.075, -0.015, 0.070], [0.100, -0.015, 0.085],
@@ -370,6 +375,21 @@ class Solver:
                 if pts.ok("ankle_" + side, "heel_" + side, "toe_" + side) else None
         return None
 
+    @staticmethod
+    def leg_seen(pts, side):
+        """Whether a leg is in the picture: its knee and ankle seen well enough to trust (not MediaPipe's guess)."""
+        return pts.body is not None and all(pts.seen.get(n + side, 1.0) >= LEGS_SEEN for n in ("knee_", "ankle_"))
+
+    @staticmethod
+    def level_pelvis(pts, pelvis):
+        """The hips turned only about the upright, the way the shoulders face: with the legs out of the picture (sitting
+        at a desk) MediaPipe's hips are guesses too, and a guess slants the hips and both standing legs to one side."""
+        if not pts.ok("shoulder_l", "shoulder_r"):
+            return pelvis
+        across = pts.p("shoulder_l") - pts.p("shoulder_r")
+        flat = unit(np.array([across[0], 0.0, across[2]]))
+        return between(np.array([1.0, 0.0, 0.0]), flat) if flat is not None else pelvis
+
     def palm_across(self, pts, side):
         """Index knuckle to little-finger knuckle: the hand's own points, else the body's (17, 19)."""
         hand = pts.hand.get(side)
@@ -448,7 +468,10 @@ class Solver:
                 local[name] = (world[parent].T if parent else np.eye(3)) @ w
 
         body = not self.hands_only
-        put("pelvis", None, self.world(pts, "pelvis", np.eye(3)) if body else None)
+        pelvis = self.world(pts, "pelvis", np.eye(3)) if body else None
+        if pelvis is not None and not (self.leg_seen(pts, "l") and self.leg_seen(pts, "r")):
+            pelvis = self.level_pelvis(pts, pelvis)
+        put("pelvis", None, pelvis)
         chest = self.world(pts, "chest", world["pelvis"]) if body else None
         if chest is None:
             for n, p in (("spine_01", "pelvis"), ("spine_02", "spine_01"), ("spine_03", "spine_02")):
@@ -478,13 +501,21 @@ class Solver:
                     put(n, parent, None if line is None else
                         between(world[parent] @ self.finger_line(self.rest, n), line) @ world[parent])
                     parent = n
-            put("thigh_" + side, "pelvis", self.world(pts, "thigh_" + side, world["pelvis"], True) if body else None)
-            put("calf_" + side, "thigh_" + side, self.world(pts, "calf_" + side, world["thigh_" + side]) if body else None)
-            put("foot_" + side, "calf_" + side, self.world(pts, "foot_" + side, world["calf_" + side]) if body else None)
+            if body and self.leg_seen(pts, side):
+                put("thigh_" + side, "pelvis", self.world(pts, "thigh_" + side, world["pelvis"], True))
+                put("calf_" + side, "thigh_" + side, self.world(pts, "calf_" + side, world["thigh_" + side]))
+                put("foot_" + side, "calf_" + side, self.world(pts, "foot_" + side, world["calf_" + side]))
+            else:
+                # Out of the picture (sitting at the desk, the legs under it): MediaPipe still guesses knees and feet,
+                # and a guess bends the knee up. The leg eases back to standing and stays there.
+                for n, p in (("thigh_", "pelvis"), ("calf_", "thigh_"), ("foot_", "calf_")):
+                    n, p = n + side, p if p == "pelvis" else p + side
+                    local[n] = slerp(self.last.get(n, np.eye(3)), np.eye(3), LEGS_EASE)
+                    world[n] = world[p] @ local[n]
             put("ball_" + side, "foot_" + side, world["foot_" + side])
         self.last = local
         root = self.by["pelvis"].offset.copy()
-        if body and pts.ok("ankle_l", "ankle_r", "hip_l", "hip_r"):
+        if body and self.leg_seen(pts, "l") and self.leg_seen(pts, "r") and pts.ok("ankle_l", "ankle_r", "hip_l", "hip_r"):
             hips = mid(pts.p("hip_l"), pts.p("hip_r"))
             # the hips over the spot, as high over the lower ankle as they are in the take
             root[1] = max(0.2, float(hips[1] - min(pts.p("ankle_l")[1], pts.p("ankle_r")[1]))) + self.sizes["ankle"]
@@ -813,6 +844,10 @@ def selftest(out):
     print("selftest: --hands-only, a curled hand held up to the camera: worst finger point %.2f mm off" % (hands * 1000.0))
     if hands > 0.005:
         sys.exit("selftest FAILED: --hands-only does not read the fingers against the palm")
+    seated = selftest_seated()
+    print("selftest: sitting, then the legs out of the picture: legs and hips end %.1f degrees from standing level" % seated)
+    if seated > 2.0:
+        sys.exit("selftest FAILED: unseen legs do not go back to standing, or the hips do not level")
     print("selftest passed; wrote %s" % out)
 
 
@@ -832,6 +867,29 @@ def selftest_hands_only():
     local, root = solver.solve(pts)
     got = points_of(solver.joints, solver.sizes, *forward(solver.joints, local, root))
     return float(np.max(np.linalg.norm(got.hand["l"] - truth.hand["l"], axis=1)))
+
+
+def selftest_seated(seconds=1.5, rate=30.0):
+    """A take at a desk: seen sitting at first, then the knees and ankles hidden (MediaPipe's guess still bends them,
+    and slants the hips). After `seconds` the legs must stand straight and the hips be level, still turned the way the
+    shoulders face. Returns the worst of those, in degrees."""
+    joints, s = skeleton({})
+    r = {"thigh_l": axis_angle([1, 0, 0], -80), "calf_l": axis_angle([1, 0, 0], 85),
+         "thigh_r": axis_angle([1, 0, 0], -75), "calf_r": axis_angle([1, 0, 0], 80)}
+    place, turn = forward(joints, r, joints[0].offset)
+    seen = points_of(joints, s, place, turn)
+    r["pelvis"] = axis_angle([0, 1, 0], 20) @ axis_angle([0, 0, 1], 12)  # turned 20 degrees, the guessed hips slanting 12
+    hidden = points_of(joints, s, *forward(joints, r, joints[0].offset))
+    hidden.seen = {k: (0.1 if k.split("_")[0] in ("knee", "ankle", "heel", "toe") else 0.99) for k in hidden.body}
+    solver = Solver({})
+    for _ in range(10):  # first in the picture, sitting: the legs bend
+        solver.solve(seen)
+    for _ in range(int(seconds * rate)):
+        local, root = solver.solve(hidden)
+    angle = lambda m: math.degrees(2.0 * math.acos(min(1.0, abs(float(quat(m)[0])))))
+    slant = math.degrees(math.asin(min(1.0, abs(float(local["pelvis"][1, 0])))))  # the hips' left-right line off level
+    turned = abs(math.degrees(math.atan2(-float(local["pelvis"][2, 0]), float(local["pelvis"][0, 0]))) - 20.0)
+    return max([angle(local[n]) for n in ("thigh_l", "calf_l", "thigh_r", "calf_r")] + [slant, turned])
 
 
 def main():
@@ -869,9 +927,14 @@ def main():
     takes, rate = capture(a.source, a.models, seconds, a.preview, a.rate, a.mirrored, a.check_video, a.hands_only)
     if not takes:
         sys.exit("no frames read from %s" % a.source)
-    if not a.hands_only and not any(p.body is not None for p in takes):
-        sys.exit("no body found in %s (stand back so the camera sees you, or use --hands-only)" % a.source)
-    text, solver = clip(takes, rate, a.smooth, a.hands_only)
+    hands_only = a.hands_only
+    found = sum(1 for p in takes if p.body is not None)
+    if not hands_only and found < len(takes) / 2:
+        if not any(p.hand["l"] is not None or p.hand["r"] is not None for p in takes):
+            sys.exit("no body or hands found in %s (stand back so the camera sees you)" % a.source)
+        print("the body is in %d of %d frames: reading only the hands (--hands-only), the body stays at rest" % (found, len(takes)))
+        hands_only = True
+    text, solver = clip(takes, rate, a.smooth, hands_only)
     with open(a.out, "w", newline="\n") as f:
         f.write(text)
     print("wrote %s (%d frames, rate %g, %d bones; sizes from the take: %s)" % (

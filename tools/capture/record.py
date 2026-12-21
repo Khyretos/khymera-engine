@@ -7,8 +7,13 @@ then runs the two tools on the recording:
 
   face   tools/face/capture_face.py  -> <name>.face.csv  (51 face shapes a frame; Lua models.faceClip)
   body   tools/body/capture_body.py  -> <name>.bvh       (body, hands and fingers; Lua models.retarget, editor Animations)
-  hands  tools/body/capture_body.py --hands-only -> <name>.bvh  (fingers and wrists close to the camera; body at rest)
+  hands  tools/body/capture_body.py -> <name>.bvh  (the same, framed for the hands: the arms follow when the body is in
+         the picture, else --hands-only reads the fingers against the palm with the body at rest)
   all    face and body from the same recording
+
+With --bin (a throwaway copy of a build's bin folder) the body clip is also put on a character at once:
+tools/body/film_body_take.py plays it on the UBC woman and writes <name>-character/side-by-side.mp4 (the recording left,
+her right), so a take is checked without setting anything up by hand.
 
 The recording itself is kept (<name>.mp4, as the camera saw it, not mirrored), and a copy with the points drawn on it
 (<name>-points.mp4) to check what MediaPipe saw. With --game the clips go where the game reads them: the face take to
@@ -20,6 +25,7 @@ The recording itself is kept (<name>.mp4, as the camera saw it, not mirrored), a
     python3 tools/capture/record.py all --name hello --game games/kreative_destruction
     python3 tools/capture/record.py hands --seconds 5 --name count --models <folder with the .task files>
     python3 tools/capture/record.py body --camera clip.mp4 --no-preview --name test   # a video file instead of the camera
+    python3 tools/capture/record.py body --name wave --bin /tmp/khy-bin                # and film it on the UBC woman
 
 Space or Esc ends a recording early. Keys only work with the preview window in front.
 """
@@ -32,8 +38,27 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FACE_TOOL = os.path.join(ROOT, "tools", "face", "capture_face.py")
 BODY_TOOL = os.path.join(ROOT, "tools", "body", "capture_body.py")
+FILM_TOOL = os.path.join(ROOT, "tools", "body", "film_body_take.py")
 CACHE = os.path.join(os.path.expanduser("~"), ".cache", "khymera")
 COUNTDOWN = 3.0
+FIRST_PICTURE = 3.0  # seconds a camera may take to give its first picture (some fail the first read or two)
+
+
+def first_picture(cam):
+    """The camera's first picture, trying again for a while: a webcam that was just opened can fail its first reads."""
+    until = time.monotonic() + FIRST_PICTURE
+    tries = 0
+    while True:
+        tries += 1
+        ok, bgr = cam.read()
+        if ok:
+            if tries > 1:
+                print("the camera gave its first picture on try %d" % tries)
+            return bgr
+        if time.monotonic() >= until:
+            sys.exit("the camera gave no picture in %.0f s (%d tries): is another program using it? try --camera 1"
+                     % (FIRST_PICTURE, tries))
+        time.sleep(0.1)
 
 
 def record(camera, size, seconds, preview, video_out):
@@ -46,17 +71,24 @@ def record(camera, size, seconds, preview, video_out):
     live = isinstance(source, int) or camera.startswith("/dev/")
     if live and size:
         w, h = (int(v) for v in size.lower().split("x"))
+        # Most webcams give their big sizes only as MJPG: asked for 1920x1080 in the default (raw) format they quietly
+        # fall back to 1280x720 or less. The format goes first, then the size.
+        cam.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         cam.set(cv2.CAP_PROP_FRAME_WIDTH, w)
         cam.set(cv2.CAP_PROP_FRAME_HEIGHT, h)
         cam.set(cv2.CAP_PROP_FPS, 30)
     file_fps = 0.0 if live else (cam.get(cv2.CAP_PROP_FPS) or 0.0)
     title = "record (Space or Esc stops)"
+    if live:
+        bgr = first_picture(cam)
+        if size and (bgr.shape[1], bgr.shape[0]) != (w, h):
+            print("asked the camera for %dx%d, it gives %dx%d (the most it does in this format)" % (w, h, bgr.shape[1], bgr.shape[0]))
     if live:  # the countdown: the camera runs, nothing is kept
         until = time.monotonic() + COUNTDOWN
         while time.monotonic() < until:
             ok, bgr = cam.read()
             if not ok:
-                sys.exit("the camera gave no picture")
+                continue  # a dropped picture in the countdown costs nothing
             if preview:
                 shown = cv2.flip(bgr, 1)
                 left = int(until - time.monotonic()) + 1
@@ -113,10 +145,11 @@ def main():
     ap.add_argument("--out", default="captures", help="where the recording and clips go (default %(default)s)")
     ap.add_argument("--game", help="a game folder: the face take goes to its anim/, the body clip to its mocap/")
     ap.add_argument("--camera", default="0", help="camera number or device (/dev/video0), or a video file")
-    ap.add_argument("--size", default="1280x720", help="the camera's picture size (default %(default)s)")
+    ap.add_argument("--size", default="1920x1080", help="the camera's picture size (default %(default)s; it says when it gives less)")
     ap.add_argument("--models", default=CACHE, help="the folder with the MediaPipe .task files (default %(default)s)")
     ap.add_argument("--no-preview", action="store_true", help="no window (a video file, a test)")
     ap.add_argument("--mirrored", action="store_true", help="the camera itself mirrors its picture (rare)")
+    ap.add_argument("--bin", help="a throwaway copy of a build's bin folder: film the body clip on the UBC woman")
     a = ap.parse_args()
     try:
         import cv2  # noqa: F401
@@ -140,11 +173,20 @@ def main():
         os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
         cmd = [sys.executable, BODY_TOOL, video, "-o", out, "--models", a.models,
                "--check-video", os.path.join(a.out, name + "-points.mp4")]
-        if a.mode == "hands":
-            cmd.append("--hands-only")
         if a.mirrored:
             cmd.append("--mirrored")
-        (made if run(cmd) == 0 else failed).append(out)
+        if run(cmd) == 0:
+            made.append(out)
+            if a.bin:
+                film = os.path.join(a.out, name + "-character")
+                view = "upper" if a.mode == "hands" else "body"
+                if run([sys.executable, FILM_TOOL, "--clip", out, "--video", video, "--bin", a.bin, "--out", film,
+                        "--view", view, "--seconds", str(a.seconds)]) == 0:
+                    made.append(os.path.join(film, "side-by-side.mp4"))
+                else:
+                    failed.append(film)
+        else:
+            failed.append(out)
     for f in made:
         print("made %s" % f)
     for f in failed:

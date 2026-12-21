@@ -578,7 +578,9 @@ _01.._03, each _l and _r), so `matchBones` pairs every bone by name and the clip
 pip install mediapipe opencv-python numpy
 python3 tools/body/capture_body.py --fetch                           # the two models, once (~/.cache/khymera/)
 python3 tools/capture/record.py body --seconds 8 --name wave --game games/<game>   # webcam: games/<game>/mocap/wave.bvh
-python3 tools/capture/record.py hands --name count                   # fingers close to the camera, body at rest
+python3 tools/capture/record.py hands --name count                   # framed for the hands; arms follow if the body shows
+python3 tools/capture/record.py body --name wave --bin /tmp/khy-bin   # and film it on the UBC woman beside the recording
+python3 tools/body/film_body_take.py --clip wave.bvh --video wave.mp4 --bin /tmp/khy-bin --out /tmp/wave   # any clip
 python3 tools/capture/record.py all --name hello --game games/<game> # face take (anim/) and body clip from one recording
 python3 tools/body/capture_body.py wave.mp4 -o wave.bvh --check-video wave-points.mp4   # any recorded video
 python3 tools/body/capture_body.py --selftest -o /tmp/test.bvh       # a made-up motion solved back (numpy only)
@@ -595,8 +597,15 @@ local first = models.retarget(hero, models.load("mocap/wave.bvh"), { inPlace = t
   the chest's and head's. A hand goes on the arm whose wrist is nearest in the picture (MediaPipe's own left/right
   assumes a mirrored picture). The clip is in place; the hips go down as the feet come up (a crouch, a sit).
 - A frame with no body keeps the last pose; a point MediaPipe can't see (an arm behind the body) uses its guess
-  (`--min-seen 0.3` holds those bones instead). `--hands-only` reads the fingers against the palm, whatever way the
-  hand is held to the camera.
+  (`--min-seen 0.3` holds those bones instead). Legs are the exception: a knee or ankle seen under 0.5 (sitting at a
+  desk, the legs under it) eases that leg back to standing within half a second, as MediaPipe's guess bends the knee
+  up, and the hips turn only the way the shoulders face (level: the guessed hips slanted them). With the body in under half the frames the tool reads only the hands (`--hands-only`: the fingers against the
+  palm, whatever way the hand is held to the camera; the body at rest).
+- `record.py` asks the camera for 1920x1080 as MJPG (most webcams give their big sizes only that way, and quietly give
+  1280x720 otherwise) and says what it got; a camera that fails its first reads is tried again for 3 seconds. With
+  `--bin` the clip goes on the UBC woman at once (`tools/body/film_body_take.py`, the recording beside her, in a window
+  on the desktop; `--headless` draws off screen). Given the installed builds folder it runs from a copy of the game,
+  `runtime/` and `lib/` (the game writes its settings beside itself), removed after.
 - Checked by `--selftest` (every point of a made-up motion back within 5 mm, also with `--hands-only`) and
   `Bvh.ABodyCaptureGoesOntoAUbcBodyWithItsArmsAndFingers` (tests/data/capture_body_selftest.bvh on the UBC body: arms
   raised or level, a fist, sides right). The face: docs/FACIAL_ANIMATION.md "Face capture".
