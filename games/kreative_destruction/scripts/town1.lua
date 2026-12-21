@@ -453,8 +453,8 @@ local function treesFor(builtLots)
   local GRASS = (SC.grass or {}).models or { "SM_Env_Grass_Patch_01", "SM_Env_Grass_Patch_02", "SM_Env_Grass_Patch_03", "SM_Env_Grass_Patch_04" }
   local FLOWERS = { "SM_Env_FlowerPatch_01", "SM_Env_FlowerPatch_02", "SM_Env_FlowerPatch_03" }
   local BUSHES = (SC.bushes or {}).models or { "SM_Env_Bush_01", "SM_Env_Bush_02", "SM_Env_Bush_03", "SM_Env_Bush_04" }
-  -- the gardens: a lawn (a shade lighter than the land) front and back of each house, grass and flower patches on it,
-  -- bushes along the back fence
+  -- the gardens: a lawn front and back of each house, grass and flower patches on it, bushes along the back fence
+  local lawnSlab = khy.option("town1_lawn_slab") == "on" or not (shared.look and shared.look.town1Land)
   for _, b in ipairs(builtLots) do
     local px0, px1, pz0, pz1 = plotRect(b.plan, b.lot)
     local fx0, fx1, fz0, fz1 = plotRect(b.plan, b.lot, b.plan.footprint)
@@ -462,9 +462,13 @@ local function treesFor(builtLots)
     for k, r in ipairs(strips) do
       local x0, x1, z0, z1 = r[1] + 0.4, r[2] - 0.4, r[3] + 0.4, r[4] - 0.4
       if x1 - x0 > 1 and z1 - z0 > 1 then
-        local c = at({ (x0 + x1) / 2, (z0 + z1) / 2 })
-        physics.box { pos = Vec(c.x, 0.025 - 0.25, c.z), size = Vec(x1 - x0, 0.5, z1 - z0), static = true,
-                      color = Vec(0.42, 0.6, 0.24), material = M.Grass or M.Stone or 0 }
+        -- G873 r3 (phone 149e44c85: "lawns are flat light-green slabs"): the garden is the land's own textured grass
+        -- with the patches and flowers on it, no flat box over it. KHY_OPTION_TOWN1_LAWN_SLAB=on: the green box (before).
+        if lawnSlab then
+          local c = at({ (x0 + x1) / 2, (z0 + z1) / 2 })
+          physics.box { pos = Vec(c.x, 0.025 - 0.25, c.z), size = Vec(x1 - x0, 0.5, z1 - z0), static = true,
+                        color = Vec(0.42, 0.6, 0.24), material = M.Grass or M.Stone or 0 }
+        end
         local area = (x1 - x0) * (z1 - z0)
         for _ = 1, math.floor(area * (T.LAWN_PATCHES or 0.05) + 0.5) do put(GRASS, x0 + rnd() * (x1 - x0), z0 + rnd() * (z1 - z0), 0.7, 1.3) end
         for _ = 1, math.floor(area * (T.LAWN_FLOWERS or 0.012) + 0.5) do put(FLOWERS, x0 + rnd() * (x1 - x0), z0 + rnd() * (z1 - z0), 0.7, 1.1) end
@@ -843,11 +847,42 @@ local function build()
       hook.Run("SinkLand", lo2, hi2, 0, 0.6)
     end
     water.lake { x = c.x, z = c.z, size = size, level = level, wind = 1 }
+    -- G873 r3 (phone 149e44c85: "pale wedge patches" round the park): the ring's pieces ended past the water's square
+    -- (each as long as the square's corner is far), so they lay over the land's textured grass in pale wedges. Now each
+    -- ends at the square (its far corners too), the square's corners get a box each, and the ring's grass is the land's
+    -- shade (measured on the phone picture), not the old box green. KHY_OPTION_TOWN1_PARK_RING=old: as before.
+    local oldRing = khy.option("town1_park_ring") == "old"
+    local ringColour = oldRing and Vec(0.48, 0.62, 0.28) or Vec(0.35, 0.49, 0.23)
+    local ringGrass = { color = ringColour, material = M.Grass or M.Stone or 0, static = true }
     if land then
-      slab(lo2, hi2, 0.01, 0.5, { color = Vec(0.48, 0.62, 0.28), material = M.Grass or M.Stone or 0, static = true })
+      slab(lo2, hi2, 0.01, 0.5, ringGrass)
     end
-    -- each piece of grass wide enough to reach the square's corners from its own bit of shore, no wider (it would cover
-    -- the roads by the park)
+    local edge = size / 2 + 0.5 -- m from c: where the ring stops (the water's square, size / 2, and a little over)
+    -- how far a piece from `from` along `out`, `half` m wide either side (along `side`), reaches before a corner of it
+    -- leaves the square
+    local function toSquare(from, out, side, half)
+      local t = math.huge
+      for _, k in ipairs({ "x", "z" }) do
+        local o = out[k]
+        if math.abs(o) > 0.02 then
+          local room = edge - (o > 0 and 1 or -1) * (from[k] - c[k]) - math.abs(side[k]) * half
+          t = math.min(t, room / math.abs(o))
+        end
+      end
+      return math.max(t, 0)
+    end
+    if not oldRing then
+      local q = T.LAKE_CORNER or 5 -- m: the square's corners, past the reach of the pieces turned 45 degrees
+      for _, sx in ipairs({ -1, 1 }) do
+        for _, sz in ipairs({ -1, 1 }) do
+          local k = Vec(c.x + sx * (edge - q / 2), 0, c.z + sz * (edge - q / 2))
+          physics.box { pos = Vec(k.x, level + 0.02 - 0.25, k.z), size = Vec(q, 0.5, q), color = ringColour,
+                        material = ringGrass.material, static = true }
+        end
+      end
+    end
+    -- each piece of grass wide enough to reach the square's edge from its own bit of shore, no further (it would lie over
+    -- the land's grass, or the roads by the park)
     local n = math.floor(T.LAKE_SIDES or 48)
     for k = 0, n - 1 do
       local a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
@@ -863,9 +898,12 @@ local function build()
       local band = mid + out * (sh / 2 - sh * 0.45)
       physics.box { pos = Vec(band.x, level + 0.035 - 0.25, band.z), size = Vec(d:length() * 1.5, 0.5, sh), yaw = math.deg(math.atan(d.x, d.z)) + 90,
                     color = Vec(0.74, 0.68, 0.52), material = M.Sand or M.Stone or 0, static = true }
+      if not oldRing then wide = toSquare(mid, out, d / d:length(), d:length() * 0.75) end
       local box = mid + out * (wide / 2)
-      physics.box { pos = Vec(box.x, level + 0.02 - 0.25, box.z), size = Vec(d:length() * 1.5, 0.5, wide), yaw = math.deg(math.atan(d.x, d.z)) + 90,
-                    color = Vec(0.48, 0.62, 0.28), material = M.Grass or M.Stone or 0, static = true }
+      if wide > 0.05 then
+        physics.box { pos = Vec(box.x, level + 0.02 - 0.25, box.z), size = Vec(d:length() * 1.5, 0.5, wide), yaw = math.deg(math.atan(d.x, d.z)) + 90,
+                      color = ringColour, material = ringGrass.material, static = true }
+      end
     end
   end
   if P and P.speeltuin then
@@ -875,7 +913,11 @@ local function build()
   end
   -- the park's footpath (light paving) and fietspad (red asphalt, as Dutch cycle paths), over the lake's grass ring
   -- (its top 0.05; two tops at one height fight in stripes)
-  for key, look in pairs({ footpath = { 2.0, Vec(0.78, 0.74, 0.66) }, fietspad = { 2.5, Vec(0.62, 0.3, 0.26) } }) do
+  -- G873 r3 (phone 149e44c85: "a red lot outline on the ground"): that line is the park's fietspad (layout v8). Its
+  -- red was the bright paint of a new one; now the dull red-brown of a worn one, so it reads as a path, not a line drawn
+  -- round the park. KHY_OPTION_TOWN1_FIETSPAD=old: the bright red (before).
+  local fietsRed = khy.option("town1_fietspad") == "old" and Vec(0.62, 0.3, 0.26) or Vec(0.46, 0.31, 0.28)
+  for key, look in pairs({ footpath = { 2.0, Vec(0.78, 0.74, 0.66) }, fietspad = { 2.5, fietsRed } }) do
     local line = P and P[key]
     for i = 1, #(line or {}) - 1 do
       local a, b = at(line[i]), at(line[i + 1])

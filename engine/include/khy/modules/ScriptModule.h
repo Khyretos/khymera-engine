@@ -1699,6 +1699,7 @@ private:
         size_t indices = 0;
         uint8_t list = 0; // 0 held, 1 loose, 2 glass, 3 resting
         uint8_t texture = 0; // ScriptBreakables::texturePath
+        bool cut = false;    // G873: its picture's alpha cuts holes (a leaf card's material, m_cutPictures): drawn with kAlphaCutMark
         MeshBox box;         // round the bucket's vertices, for the shadow cascades
         // G472: a loose bucket of pieces in their own spaces (ScriptBreakables::instancedPieces): each run is drawn with its piece's matrix.
         struct Run { // ScriptBreakables::PieceRange
@@ -1714,6 +1715,9 @@ private:
     std::vector<DynamicMeshRenderer::PieceDraw> m_pieceDrawScratch;
     // The bind group of a material's picture (resolveTexture, Application::textureSet), found once per path.
     std::unordered_map<std::string, rhi::BindGroup> m_pieceTextures;
+    // G873: the pictures of the models' cut-out materials (ModelMaterial::alphaTest, not opaque) that breakable pieces wear
+    // (modelLook): a bucket drawn with one has its holes cut. KHY_OPTION_PIECE_ALPHA_CUT=off: none is cut (before).
+    std::unordered_set<std::string> m_cutPictures;
     ModelMaterialOverrides m_modelMaterials; // model_materials.json (loadMaterialLooks, saveModelMaterials)
     std::unordered_map<uint64_t, PieceBucket> m_pieces;
     bool m_showHidden = false; // physics.showHidden / the panel: draw invisible bodies, faintly

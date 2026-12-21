@@ -286,6 +286,10 @@ struct Lighting {
     // Added to a lit mesh draw's metallic (DynamicMeshRenderer::draw) to mark it as one the see-through may hide;
     // cube.frag and glow.frag take it off again. Metallic itself is 0..1.
     static constexpr float kSeeThroughMark = 2.0f;
+    // Added (on top of kSeeThroughMark, if that too) to a textured mesh draw's metallic to say its picture's alpha cuts holes:
+    // cube.frag discards a texel under 0.5 and takes the mark off (G873: a woken tree's leaf cards, ModelMaterial::alphaTest).
+    // Only on a draw with a picture (cube.frag): glow.frag knows only kSeeThroughMark.
+    static constexpr float kAlphaCutMark = 4.0f;
     // Only what is really in the way (Kees 2026-11-26 18:57: "a raycast to the character ... anything that is in between
     // and is in the layer that you can hide, you hide ... and you don't hide anything else"). While seeThroughMetOnly, a
     // script body or breakable on a see-through layer is hidden only when it is listed here: the bodies (RigidWorld ids)

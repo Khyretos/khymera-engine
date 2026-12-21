@@ -3,7 +3,7 @@
 -- chase camera back at the town's entry. TEST lines: each building's lot and its parts.
 -- KHY_OPTION_TOWN_LAYOUT=old (the before): the same frames look at the old placeholder town (its middle (200, 0, 0)),
 -- so the before shots show that town, not empty land (BUILD 13 Dec: the before shots pointed at the sky).
--- --frames 1100; shots f560 rows close, f660 rows, f760 semis, f860 villas, f960 park, f1080 entry.
+-- --frames 1100; shots f560 rows close, f660 rows, f760 semis, f860 villas, f960 park, f1080 entry, f1086 entry wide.
 local f = 0
 local L
 local old = khy.option("town_layout") == "old"
@@ -51,7 +51,15 @@ hook.Add("Think", "zz_town1_look", function()
   end
   if f == 1000 then
     camera.release()
-  elseif f == 1090 then
+  elseif f == 1082 and not old and khy.option("town1_entry_wide") ~= "off" then
+    -- G873 r3: the f1080 entry shot showed a bare trunk by the road, its crown over the frame [theory]: the same place from
+    -- 10 m back and 7 m up (shot f1086 "entry wide"), so the crown is in the picture. KHY_OPTION_TOWN1_ENTRY_WIDE=off: none.
+    local p, fwd = player.position(), camera.forward()
+    local flat = Vec(fwd.x, 0, fwd.z)
+    if flat:length() > 0.01 then flat = flat / flat:length() else flat = Vec(0, 0, -1) end
+    camera.hold(p - flat * 10 + Vec(0, 7, 0), p + flat * 12 + Vec(0, 3, 0), { blend = 0 })
+    print(("TEST town1_look entry wide from %s"):format(tostring(p - flat * 10 + Vec(0, 7, 0))))
+  elseif f == 1092 then
     print("TEST town1_look done")
   end
 end)

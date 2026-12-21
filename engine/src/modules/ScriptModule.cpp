@@ -502,7 +502,9 @@ void ScriptModule::init(Application& app) {
         // breakable.save writes into the project (the editor's own folder), breakable.load reads there, then the game's.
         m_rigidBreakables->writeFolder = [this] { return projectFolder(); };
         m_rigidBreakables->readFolder = [this] { return gameFolder(); };
-        m_rigidBreakables->modelLook = [this, models = app.getModule<ModelModule>(), cache = std::unordered_map<long long, std::shared_ptr<const BreakableLook>>()](long long id) mutable {
+        // G873: KHY_OPTION_PIECE_ALPHA_CUT=off: a leaf card's holes are not cut on pieces (before: solid squares)
+        const bool cutOn = [] { const char* e = dev::env("KHY_OPTION_PIECE_ALPHA_CUT"); return !(e && std::string_view(e) == "off"); }();
+        m_rigidBreakables->modelLook = [this, cutOn, models = app.getModule<ModelModule>(), cache = std::unordered_map<long long, std::shared_ptr<const BreakableLook>>()](long long id) mutable {
             if (auto it = cache.find(id); it != cache.end()) return it->second;
             const ModelData* data = models ? models->model(static_cast<ModelModule::ModelId>(id)) : nullptr;
             if (!data) return std::shared_ptr<const BreakableLook>();
@@ -533,6 +535,7 @@ void ScriptModule::init(Application& app) {
                     while (t < look->textures.size() && look->textures[t] != material->albedoTexture) ++t;
                     if (t == look->textures.size()) look->textures.push_back(material->albedoTexture);
                     textureAt = uint16_t(t + 1);
+                    if (material->alphaTest && !material->opaque && cutOn) m_cutPictures.insert(material->albedoTexture); // G873: a leaf card's picture
                 }
                 const glm::vec3 tint = glm::pow(glm::clamp(base, glm::vec3(0.0f), glm::vec3(1.0f)), glm::vec3(1.0f / 2.2f));
                 for (uint32_t i : m.indices) {
@@ -3156,6 +3159,8 @@ void ScriptModule::buildDrawLists(float dt, const std::function<void(const char*
             if (c.texture)
                 if (auto it = m_pieceTextures.find(m_rigidBreakables->texturePath(c.texture)); it != m_pieceTextures.end()) picture = it->second;
             b.mesh->setTexture(picture);
+            // G873: only with its picture (cube.frag cuts; the untextured pipeline, glow.frag, knows no cut mark)
+            b.cut = picture.handle && m_cutPictures.count(m_rigidBreakables->texturePath(c.texture)) != 0;
             b.indices = idxs.size();
             b.local = c.pieces != nullptr;
             if (b.local) {
@@ -3639,15 +3644,16 @@ void ScriptModule::render(const RenderContext& ctx) {
             if (b.list == 2 || !b.indices || !seen(b.box)) continue;
             const bool mayHide = seeThroughPieces(uint32_t(key >> 32));
             b.mesh->setFaceCull(mayHide ? 0 : pieceCull);
+            const float marks = (mayHide ? Lighting::kSeeThroughMark : 0.0f) + (b.cut ? Lighting::kAlphaCutMark : 0.0f);
             if (b.local) { // G472
                 pieceDrawsOf(b, &view, m_pieceDrawScratch);
                 if (m_pieceDrawScratch.empty()) continue;
                 b.mesh->usePieceDraws(&m_pieceDrawScratch);
-                b.mesh->draw(ctx, glm::mat4(1.0f), mayHide ? Lighting::kSeeThroughMark : 0.0f, 0.6f);
+                b.mesh->draw(ctx, glm::mat4(1.0f), marks, 0.6f);
                 b.mesh->usePieceDraws(nullptr);
                 continue;
             }
-            b.mesh->draw(ctx, glm::mat4(1.0f), mayHide ? Lighting::kSeeThroughMark : 0.0f, 0.6f);
+            b.mesh->draw(ctx, glm::mat4(1.0f), marks, 0.6f);
         }
     });
     part("terrain", [&] { m_terrain->render(ctx); });
