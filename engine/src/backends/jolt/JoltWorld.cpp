@@ -597,6 +597,28 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     };
     std::vector<FastTouch> fastTouches;
     std::unordered_map<uint32_t, float> stillFor; // s each awake loose body has been still
+    // G984 round 3: KD showed 520 of 1015 bodies awake for minutes on some starts (before any edit, and after Move
+    // into Scene in a running editor). Jolt puts a body to sleep once it stays in place (its sleep test follows where
+    // its points go, not how it jitters), so one that stays awake there without moving is woken again by a call. Each
+    // call that wakes a body is counted (noteWake), and every 10 s the bodies that have been awake for 10 s within
+    // 5 mm of one spot are named in the log with the call that woke them most: what to fix next.
+    struct Quiet {
+        JPH::RVec3 at;
+        float since = 0.0f;
+    };
+    std::unordered_map<uint32_t, Quiet> quiet;
+    struct Woken {
+        const char* by = "";
+        uint32_t times = 0;
+    };
+    std::unordered_map<uint32_t, Woken> woken; // since the last report
+    float quietLook = 0.0f, quietReportIn = 10.0f;
+    void noteWake(BodyId body, const char* by) {
+        Woken& w = woken[uint32_t(body)];
+        w.by = by;
+        ++w.times;
+    }
+    void reportRestless(float dt);
     std::unordered_set<uint32_t> loose;           // the bodies add() made dynamic: only these are ever held
     std::vector<uint8_t> heldFlag;                // by body index; the workers read it during a step, written between steps only
     std::mutex seenMutex;
@@ -1400,11 +1422,13 @@ float JoltWorld::mass(BodyId body) const {
 }
 void JoltWorld::setVelocity(BodyId body, const glm::vec3& v) {
     m->unhold(body);
+    if (v != glm::vec3(0.0f)) m->noteWake(body, "setVelocity");
     m->bodies().SetLinearVelocity(JPH::BodyID(body), toJ(v));
 }
 glm::vec3 JoltWorld::angularVelocity(BodyId body) const { return toG(m->bodies().GetAngularVelocity(JPH::BodyID(body))); }
 void JoltWorld::setAngularVelocity(BodyId body, const glm::vec3& w) {
     m->unhold(body);
+    if (w != glm::vec3(0.0f)) m->noteWake(body, "setAngularVelocity");
     m->bodies().SetAngularVelocity(JPH::BodyID(body), toJ(w));
 }
 void JoltWorld::sleep(BodyId body) {
@@ -1416,6 +1440,7 @@ void JoltWorld::sleep(BodyId body) {
 }
 void JoltWorld::addImpulse(BodyId body, const glm::vec3& impulse, const glm::vec3& point) {
     m->unhold(body);
+    m->noteWake(body, "addImpulse");
     m->bodies().AddImpulse(JPH::BodyID(body), toJ(impulse), toJR(point));
 }
 void JoltWorld::addVelocity(BodyId body, const glm::vec3& dv) {
@@ -1437,6 +1462,7 @@ void JoltWorld::setMotion(BodyId body, Motion motion) {
     if (body == kNoBody || !m->bodies().IsAdded(id) || motion == Motion::Static) return;
     m->unhold(body);
     if (m->bodies().GetMotionType(id) == JPH::EMotionType::Static) return; // static bodies stay static (Jolt needs them created movable)
+    m->noteWake(body, "setMotion");
     m->bodies().SetMotionType(id, motion == Motion::Kinematic ? JPH::EMotionType::Kinematic : JPH::EMotionType::Dynamic, JPH::EActivation::Activate);
 }
 void JoltWorld::setDebris(BodyId body, bool debris) {
@@ -1473,6 +1499,21 @@ RigidWorld::Surface JoltWorld::surface(BodyId body) const {
 void JoltWorld::setSurface(BodyId body, const Surface& s) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
+    // G984 round 3: woken only when something changed. A caller that sets the same surface each frame (the prefab
+    // copies' layers are put back every update when they read back otherwise) kept the body and all it touches awake.
+    // A body in a group of its own (a ragdoll's) keeps it, so its layers are no change either: such a body read back the
+    // defaults, was given its layers again each frame, and stayed awake.
+    const Surface was = surface(body);
+    bool ownGroup = false;
+    {
+        JPH::BodyLockRead lock(m->system.GetBodyLockInterface(), id);
+        if (lock.Succeeded()) {
+            const JPH::GroupFilter* f = lock.GetBody().GetCollisionGroup().GetGroupFilter();
+            ownGroup = f && !(m->layerFilter && f == m->layerFilter.GetPtr());
+        }
+    }
+    const bool same = was.friction == std::max(0.0f, s.friction) && was.restitution == std::clamp(s.restitution, 0.0f, 1.0f) &&
+                      was.material == s.material && (ownGroup || (was.layers == s.layers && was.collidesWith == s.collidesWith));
     {
         JPH::BodyLockWrite lock(m->system.GetBodyLockInterface(), id);
         if (!lock.Succeeded()) return;
@@ -1491,12 +1532,15 @@ void JoltWorld::setSurface(BodyId body, const Surface& s) {
             }
         }
     }
+    if (same) return;
+    m->noteWake(body, "setSurface");
     m->bodies().ActivateBody(id); // a sleeping body feels its new surface at once
 }
 void JoltWorld::setTransform(BodyId body, const glm::vec3& position, const glm::quat& rotation) {
     JPH::BodyID id(body);
     if (body == kNoBody || !m->bodies().IsAdded(id)) return;
     m->letGoAround(id); // also when it was not held itself: what stood on it must fall
+    m->noteWake(body, "setTransform");
     m->bodies().SetPositionAndRotation(id, toJR(position), toJ(glm::normalize(rotation)), JPH::EActivation::Activate);
 }
 
@@ -2943,6 +2987,63 @@ void JoltWorld::Impl::restStillParts(float dt) {
     }
 }
 
+void JoltWorld::Impl::reportRestless(float dt) {
+    constexpr float kLookEvery = 0.25f;  // s between looks
+    constexpr float kQuietMove = 0.005f; // m from where it was: it has not gone anywhere
+    constexpr float kAwakeFor = 10.0f;   // s awake there: Jolt would have put it to sleep long before
+    quietLook += dt;
+    quietReportIn -= dt;
+    if (quietLook < kLookEvery) return;
+    const float step = quietLook;
+    quietLook = 0.0f;
+    JPH::BodyIDVector active;
+    system.GetActiveBodies(JPH::EBodyType::RigidBody, active);
+    std::unordered_map<uint32_t, Quiet> now;
+    std::vector<uint32_t> restless;
+    const JPH::BodyLockInterface& locks = system.GetBodyLockInterfaceNoLock(); // between steps, from the thread that steps
+    for (const JPH::BodyID& id : active) {
+        const JPH::Body* b = locks.TryGetBody(id);
+        if (!b || !b->IsDynamic()) continue;
+        const uint32_t key = id.GetIndexAndSequenceNumber();
+        const JPH::RVec3 at = b->GetPosition();
+        Quiet q{ at, 0.0f };
+        if (const auto was = quiet.find(key);
+            was != quiet.end() && double((at - was->second.at).LengthSq()) < double(kQuietMove) * kQuietMove)
+            q = Quiet{ was->second.at, was->second.since + step };
+        if (q.since >= kAwakeFor) restless.push_back(key);
+        now.emplace(key, q);
+    }
+    quiet.swap(now);
+    if (quietReportIn > 0.0f) return;
+    quietReportIn = 10.0f;
+    if (!restless.empty()) {
+        // Named by the call that woke them, most bodies first, then a few of them.
+        std::unordered_map<std::string, size_t> byCall;
+        for (uint32_t key : restless) {
+            const auto w = woken.find(key);
+            ++byCall[w == woken.end() ? std::string("no call (something next to it moves, or Jolt's own)") : std::string(w->second.by)];
+        }
+        std::vector<std::pair<std::string, size_t>> calls(byCall.begin(), byCall.end());
+        std::sort(calls.begin(), calls.end(), [](const auto& a, const auto& b) { return a.second > b.second; });
+        std::string text;
+        for (const auto& [call, n] : calls) text += (text.empty() ? "" : ", ") + std::to_string(n) + " by " + call;
+        std::string some;
+        for (size_t k = 0; k < restless.size() && k < 3; ++k) {
+            const JPH::Body* b = locks.TryGetBody(JPH::BodyID(restless[k]));
+            if (!b) continue;
+            const JPH::RVec3 p = b->GetPosition();
+            const auto w = woken.find(restless[k]);
+            some += fmt::format("{}body {} at ({:.1f}, {:.1f}, {:.1f}) {:.3f} m/s, woken {} times", some.empty() ? "" : "; ", restless[k],
+                                double(p.GetX()), double(p.GetY()), double(p.GetZ()), double(b->GetLinearVelocity().Length()),
+                                w == woken.end() ? 0u : w->second.times);
+        }
+        log::get("Physics")->warn("physics: {} bodies have been awake for {:.0f} s without moving (Jolt would have put them to sleep), {} "
+                                  "awake in all: {}. {}",
+                                  restless.size(), kAwakeFor, active.size(), text, some);
+    }
+    woken.clear();
+}
+
 void JoltWorld::step(float dt) {
     if (dt <= 0.0f) return;
     if (!m->kinematic.empty()) {
@@ -3043,6 +3144,7 @@ void JoltWorld::step(float dt) {
         m->mapLookAhead.endStep();
         if (m->cloth) m->cloth->endStep();
         if (m->settings.stillPartsRest) m->restStillParts(dt);
+        m->reportRestless(dt);
         parts.touchingPairs = m->touching.load(std::memory_order_relaxed) / size_t(collisionSteps);
     }
     parts.updateMs = lap.lapMs();

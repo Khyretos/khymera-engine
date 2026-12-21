@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <span>
 #include <vector>
 #include <utility>
@@ -1248,4 +1249,57 @@ TEST(RigidWorld, CrumbsPassThroughCrumbsWhenTheGameSaysSo) {
     const auto third = w.add(d);
     for (int i = 0; i < 120; ++i) w.step(1.0f / 60.0f);
     EXPECT_GT(w.position(third).y, 0.25f) << "on again: it rests on the crumbs below";
+}
+
+// G984 round 3: KD had 520 of 1015 bodies awake for minutes. Jolt puts a body that stays in place to sleep by itself
+// (a heap too), so they were woken again and again: setSurface woke a body on every call, and the prefab copies' layers
+// are put back on each update when they read back otherwise. The same surface again is no change and wakes nothing.
+TEST(RigidWorld, SettingTheSameSurfaceAgainWakesNothing) {
+    using W = khy::RigidWorld;
+    W w(single());
+    ground(w);
+    W::BodyDesc d;
+    d.halfExtents = glm::vec3(0.25f);
+    d.position = glm::vec3(0.0f, 0.3f, 0.0f);
+    d.layers = 2u;
+    d.collidesWith = 3u;
+    const W::BodyId crate = w.add(d);
+    W::BodyDesc on = d; // one resting on it, woken with it
+    on.position = glm::vec3(0.0f, 0.8f, 0.0f);
+    const W::BodyId top = w.add(on);
+    for (int i = 0; i < 240; ++i) w.step(1.0f / 60.0f);
+    ASSERT_FALSE(w.isActive(crate)) << "settled";
+    // A heap of 120 in a pit still falls asleep by itself: Jolt's sleep is not the problem.
+    for (int k = 0; k < 4; ++k) {
+        W::BodyDesc wall;
+        wall.motion = W::Motion::Static;
+        wall.halfExtents = k < 2 ? glm::vec3(0.1f, 1.0f, 0.8f) : glm::vec3(0.8f, 1.0f, 0.1f);
+        const glm::vec3 at[] = { { -0.7f, 1, 0 }, { 0.7f, 1, 0 }, { 0, 1, -0.7f }, { 0, 1, 0.7f } };
+        wall.position = at[k] + glm::vec3(10.0f, 0.0f, 0.0f);
+        w.add(wall);
+    }
+    std::vector<W::BodyId> heap;
+    for (int i = 0; i < 120; ++i) {
+        W::BodyDesc p;
+        p.halfExtents = glm::vec3(0.04f + 0.03f * float(i % 3), 0.03f + 0.02f * float(i % 4), 0.05f + 0.02f * float(i % 5));
+        p.position = glm::vec3(9.55f + 0.15f * float(i % 7), 0.2f + 0.12f * float(i / 49), -0.45f + 0.15f * float((i / 7) % 7));
+        p.rotation = glm::angleAxis(0.3f * float(i), glm::normalize(glm::vec3(1, 2, 3)));
+        heap.push_back(w.add(p));
+    }
+    for (int i = 0; i < 60 * 8; ++i) {
+        w.setSurface(crate, w.surface(crate)); // what a caller that sets it each update does
+        w.step(1.0f / 60.0f);
+    }
+    EXPECT_FALSE(w.isActive(crate)) << "the same surface each frame: still asleep";
+    EXPECT_FALSE(w.isActive(top));
+    size_t heapAwake = 0;
+    for (W::BodyId b : heap) heapAwake += w.isActive(b) ? 1 : 0;
+    EXPECT_EQ(heapAwake, 0u);
+    W::Surface slick = w.surface(crate);
+    EXPECT_EQ(slick.layers, 2u);
+    EXPECT_EQ(slick.collidesWith, 3u);
+    slick.friction = 0.05f;
+    w.setSurface(crate, slick);
+    EXPECT_TRUE(w.isActive(crate)) << "a new surface is felt at once";
+    EXPECT_FLOAT_EQ(w.surface(crate).friction, 0.05f);
 }
