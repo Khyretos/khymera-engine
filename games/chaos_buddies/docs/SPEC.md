@@ -58,26 +58,40 @@ Why these four: the design's "first 6" guess (design/07 Q1) was slap, sledgehamm
 
 Right after the MVP: the **crate drone** (Kees 2026-11-23). Built at the computer, it flies one crate at a time from a drop zone to your pad by itself, and is very fragile: one pistol hit or slap brings it down and it drops the crate. Model POLYGON_Spy_Kit `SK_Prop_Drone_01`. The silenced SMG and pistol from Spy_Kit join the guns in M2.
 
-## 5. Controls (MVP)
+## 5. Controls
+
+The controls as they are now (21 Dec 2026; the MVP table of 23 Nov is in git history). The same table is in the [README](../README.md#controls).
 
 | Action | Keyboard and mouse | Controller |
 |---|---|---|
-| Move, look, jump, sprint | WASD, mouse, Space, Shift (the engine's standard character actions) | sticks, A, left stick click |
-| Pick up / drop crate, use computer, pick up item | E | Y |
-| Throw crate (hold E) | hold E | hold Y |
-| Slap (tap), charged slap (hold) | F | X |
-| Use item | left mouse | right trigger |
-| Aim (over the shoulder) | right mouse | left trigger |
-| Camera distance close / mid / far | Mouse wheel (engine `camera.zoom`; C is crouch) | d-pad up |
-| Order an item (computer menu open) | 1 to 8, or Up/Down to pick and Enter | d-pad up/down picks, d-pad right orders |
-| Set off your C4 | Q | right bumper |
-| Swap weapon / tool | R | d-pad right |
-| Put your item away / take it out | G | left bumper |
-| Join as player 2 (blue, split screen) | none | A on a second controller |
-| Developer: blow up the blue base | F9 | none |
-| Developer: 4 crates on your pad | F8 | none |
-| Open / close your gate's door | E at the door | Y at the door |
-| Developer panels | F1 | none |
+| Move | WASD or the arrow keys | left stick |
+| Look | mouse | right stick |
+| Jump (vault a low wall, climb a ledge) | Space | A |
+| Sprint | Left Shift (hold) | click the left stick |
+| Walk | Left Alt (hold) | push the stick part of the way |
+| Crouch (while sprinting: slide) | C | B |
+| Slap: tap to shove, hold to charge and let go | F | RT (bare hands) |
+| Use the item in your hand (hold to charge a swing or throw) | left mouse | RT |
+| Set off your C4 (once one is out) | tap the left mouse | tap RT |
+| Aim over the shoulder (alt swing with the sledgehammer and chain weapons) | right mouse | LT |
+| Pick up or put down a crate, use the computer, open your gate's door, take an item | E | X |
+| Throw the crate you carry (hold for further) | left mouse | RT |
+| Drop the item in your hand | X | Y |
+| Get in or out of a vehicle | E | Y |
+| Next or previous item (bare hands, tool, weapon) | R swaps tool and weapon | RB / LB |
+| Put your item away or take it out | G | none (LB / RB to bare hands) |
+| Buddy ring (orders for your buddies) | 1 | d-pad up |
+| Items ring | 2 | none |
+| Emote ring | 3 | d-pad left |
+| Map | M | d-pad right |
+| Ping (tap), ping ring (hold) | Z | d-pad down |
+| Camera: first person, close, far | V, mouse wheel for distance | click the right stick |
+| Scoreboard (hold) | Tab | View |
+| Computer: pick, buy, change page, close | arrow keys, Enter, Q / R, E | d-pad, A, LB / RB, B |
+| Join the match as another player | none | press A on another controller |
+| Play again (win screen) | Enter | A |
+
+Developer keys: F8 puts 4 crates on your pad, F9 blows up the blue house, F1 opens the developer panels.
 
 All rebindable (`input.define`, saved in `input.json`).
 

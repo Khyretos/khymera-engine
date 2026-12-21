@@ -1,7 +1,20 @@
-| `SIGN_VIEW=1` | The camera holds above the first team's build pad, its pad sign and base sign in sight (G904 proof stills) |
 # Chaos Buddies
 
-A goofy base-destruction party game (task 225). **Status: project set up and spec written; the playable slice starts after Kees answers the questions in [docs/SPEC.md](docs/SPEC.md) section 8.** Until then it runs as the starter template.
+A goofy base-destruction party game for two teams. Crates come down on parachutes; you carry them home to your build pad and spend them at your computer on tools, explosives, vehicles and buddies, then tear the other team's base down before they flatten yours. Every wall is a real breakable structure: slap it, hammer it, blow it up, and the pieces fall where the physics puts them.
+
+```sh
+./khy game chaos_buddies          # from the play folder (test switches: "Run it" below)
+```
+
+## How it plays
+
+- Two teams, red and blue, each with a walled base: a house, a build pad and a computer behind an outer wall with barbed wire on top and a gate with a door only your team opens.
+- Crates parachute onto the field. Carry one home (it slows you down), throw it over a wall, or steal one from the other team's pad.
+- At the computer the crates on your pad buy items: a sledgehammer, a handgun, an SMG, a shotgun, impact grenades, C4, a bazooka, a meteor hammer, a morning star, gloves, a crate drone, carts, a pickup truck and a motorbike.
+- Buy buddies too (a plain buddy, or a ninja, soldier, cyborg or superpower buddy): from the buddy ring you send them to get crates or items, defend, stay, follow or attack, or take control of one.
+- Your bare hands slap: a tap shoves, a charged slap let go on the sweet spot knocks someone out for a moment. Explosions and flying stones hit everyone in reach, your own team too.
+- The first base demolished to 90% loses. The match setup changes the win percentage, a time limit, the base material and the crate rate.
+- Up to four players on one screen (split screen, or a window each with more screens), with an AI rival or buddies filling the teams.
 
 | Read | For |
 |---|---|
@@ -12,6 +25,39 @@ A goofy base-destruction party game (task 225). **Status: project set up and spe
 | [TASKS.md](TASKS.md) | Small tasks with a check each |
 | [data/](data/) | match.json, items.json, crates.json: every number in the game |
 | [docs/design/](docs/design/) | The design study 00-09 with Kees's answers |
+
+## Controls
+
+| Action | Keyboard and mouse | Controller |
+|---|---|---|
+| Move | WASD or the arrow keys | left stick |
+| Look | mouse | right stick |
+| Jump (vault a low wall, climb a ledge) | Space | A |
+| Sprint | Left Shift (hold) | click the left stick |
+| Walk | Left Alt (hold) | push the stick part of the way |
+| Crouch (while sprinting: slide) | C | B |
+| Slap: tap to shove, hold to charge and let go | F | RT (bare hands) |
+| Use the item in your hand (hold to charge a swing or throw) | left mouse | RT |
+| Set off your C4 (once one is out) | tap the left mouse | tap RT |
+| Aim over the shoulder (alt swing with the sledgehammer and chain weapons) | right mouse | LT |
+| Pick up or put down a crate, use the computer, open your gate's door, take an item | E | X |
+| Throw the crate you carry (hold for further) | left mouse | RT |
+| Drop the item in your hand | X | Y |
+| Get in or out of a vehicle | E | Y |
+| Next or previous item (bare hands, tool, weapon) | R swaps tool and weapon | RB / LB |
+| Put your item away or take it out | G | none (LB / RB to bare hands) |
+| Buddy ring (orders for your buddies) | 1 | d-pad up |
+| Items ring | 2 | none |
+| Emote ring | 3 | d-pad left |
+| Map | M | d-pad right |
+| Ping (tap), ping ring (hold) | Z | d-pad down |
+| Camera: first person, close, far | V, mouse wheel for distance | click the right stick |
+| Scoreboard (hold) | Tab | View |
+| Computer: pick, buy, change page, close | arrow keys, Enter, Q / R, E | d-pad, A, LB / RB, B |
+| Join the match as another player | none | press A on another controller |
+| Play again (win screen) | Enter | A |
+
+Every action can be changed in Settings > Controls.
 
 ## Run it
 
@@ -51,6 +97,7 @@ Switches for test runs and filmed proof (each is `KHY_OPTION_<NAME>=value` befor
 | `PROOF=slap` | Slaps on the parked rival: a light one (a shove), one on the sweet spot (stunned), one at nobody (a miss: you stumble). Needs the rival: run it without `RIVAL=0` |
 | `PROOF=jump` | You jump on the open field (the jump pose) (with `RIVAL=0`) |
 | `RIVAL_DEBUG=1` | The rival logs its path and the wall boxes near it |
+| `SIGN_VIEW=1` | The camera holds above the first team's build pad, its pad sign and base sign in sight (G904 proof stills) |
 
 A filmed run: `KHY_MAIN_MENU=0 KHY_OPTION_PROOF=chase KHY_OPTION_FILL_PAD=5 KHY_FIXED_DT=60 KHY_SHOTS=... ./games/chaos_buddies`.
 

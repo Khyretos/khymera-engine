@@ -425,6 +425,7 @@ the game says which pack it missed. With the packs:
 | khy_demo | POLYGON_Town, POLYGON_Nature, Universal Animation Library 2 |
 | sandbox | POLYGON_Town |
 | kreative_destruction | POLYGON_Construction, POLYGON_Town, POLYGON_Office, POLYGON_Shops, POLYGON_Street_Racer (and single props from about 20 more POLYGON packs, listed in its assets/MANIFEST.md) |
+| chaos_buddies | POLYGON_Construction, POLYGON_BattleRoyale, POLYGON_Office, POLYGON_Icons, POLYGON_NatureBiomes_MeadowForest, POLYGON_Town, POLYGON_NatureBiomes_AlpineMountain, POLYGON_Scifi_Space, POLYGON_Shops, POLYGON_Dungeons_Realms, POLYGON_Street_Racer, POLYGON_Prototype, POLYGON_Nature, POLYGON_Dungeon, POLYGON_Kids, POLYGON_Casino, POLYGON_Viking_Realm, POLYGON_Spy_Kit, POLYGON_Horror_Carnival (the full list with every file: games/chaos_buddies/assets/MANIFEST.md) |
 
 `khy_assets needs` prints this list from the engine itself, so it is
 never out of date. Games not listed use only what ships in the
