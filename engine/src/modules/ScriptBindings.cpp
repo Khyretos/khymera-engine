@@ -2820,6 +2820,12 @@ void ScriptModule::bindNet() {
         lua_pushnumber(L, net->sharedTime());
         return 1;
     });
+    // net.drawTime() -> seconds on the shared clock that other players are drawn at (NetModule::remoteDrawTime: net.time()
+    // less the interpolation delay). A hit on another player's body is claimed at this time (G811: combat.skinJudge).
+    vm.registerFunction("net", "drawTime", [net](lua_State* L) {
+        lua_pushnumber(L, net->remoteDrawTime());
+        return 1;
+    });
     vm.registerFunction("net", "role", [net](lua_State* L) {
         lua_pushstring(L, net->role() == NetModule::Role::Host ? "host" : net->role() == NetModule::Role::Client ? "client" : "offline");
         return 1;

@@ -24,6 +24,9 @@ function net.call(name, data, fn) end
 ---@return boolean connected Online
 function net.connected() end
 
+---
+function net.drawTime() end
+
 --- Readable everywhere.
 ---@param player integer The player
 ---@return integer group 0..65535

@@ -1069,4 +1069,3 @@ void DuelModule::editorProps(std::vector<khy::editor::Prop>& out) {
 }
 
 } // namespace duel
-

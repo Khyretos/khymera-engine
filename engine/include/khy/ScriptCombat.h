@@ -13,6 +13,7 @@
 #include "khy/CombatTargeting.h"
 #include "khy/EnemyBrain.h"
 #include "khy/Hitboxes.h"
+#include "khy/LimbHits.h"
 #include "khy/Moveset.h"
 #include "khy/SwordForm.h"
 #include "khy/WeaponForm.h"
@@ -178,6 +179,10 @@ private:
         uint32_t hurtBody = 0;
         std::shared_ptr<const HitboxSet> hitboxes;
         bool drawCuts = false;  // task 177: a limb cut off is drawn cut off on hurtBody (combat.body {wounds = true})
+        // G1013: the body's skin as one piece per bone (combat.body {skin = true}), placed with the hurt boxes: a blade
+        // lands where it meets the skin (the event's onSkin, piece and rest), not the capsules' air round a limb.
+        std::shared_ptr<const std::vector<BonePiece>> skin;
+        std::vector<glm::mat4> skinMatrices; // this step's (bone world times inverse bind)
         std::vector<int> armChain; // the holding hand, forearm and upper arm: the blade may touch those
         int kept = 0;           // frames the blade was turned out of its own body
         // Task 196, strike surfaces (Weapon::strike): the item's wide way across its striking part
@@ -262,6 +267,13 @@ private:
     std::map<std::string, std::shared_ptr<WeaponFormData>> m_forms; // style files by name, read once (the editor changes them in place)
     std::map<const ModelData*, std::shared_ptr<const HitboxSet>> m_bodies; // hurt boxes per body model, fitted once
     std::map<const ModelData*, std::shared_ptr<const HitboxSet>> m_woundBodies; // the same with wounds (combat.body {wounds = true})
+    // G1013/G811: one cut into bone pieces per body model (combat.body {skin = true}, combat.skinRecord), and each body
+    // instance's pose over the last ticks for a host judging a friend's hit (combat.skinRecord, combat.skinJudge).
+    std::map<const ModelData*, std::shared_ptr<const std::vector<BonePiece>>> m_skins;
+    std::map<uint32_t, LimbPoseHistory> m_skinHistory;
+    std::map<const ModelData*, std::vector<glm::vec4>> m_skinBounds; // per piece of m_skins: a ball round it, rest space (xyz centre, w radius)
+    // The pieces of a model instance's body (cut the first time; null when it has no skin), with its pose now.
+    std::shared_ptr<const std::vector<BonePiece>> skinOf(uint32_t instance, glm::mat4* model = nullptr, std::vector<glm::mat4>* skin = nullptr);
     std::vector<std::filesystem::path> m_folders;
     std::function<ModelModule*()> m_models;
     GrabLookup m_grab;

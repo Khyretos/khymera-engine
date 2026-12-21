@@ -58,6 +58,7 @@ KHY_SHADOW_RAYS=off ./demos/dungeon_demo        # no shadow rays at all (compare
 | `KHY_OPTION_NETLOG=1` | online: each friend's body against where the network has them once a second, the world checksum every 5 s |
 | `KHY_OPTION_SPAR=1\|auto` | a sparring partner in the hall (`auto`: you fight it by yourself, for videos). Task 196: its body is a powered ragdoll (`ragdoll.*`): a light hit moves the part it lands on, a harder one makes its legs step, a knockdown drops it loose with muscle tone and it gets up by itself; a block leans in and slides back. Every weapon strikes with its edge, face or point (a flat hit does less); RmlUi health bars over both fighters and in the HUD corners. `KHY_OPTION_RAGDOLL=0`: the old clip reactions. Tuning: View > Ragdolls in the editor (Knock down, Light hit and Heavy hit try it without a fight). Task 196b: a hit reaction is back within about half a second (a stagger about a second), turned toward you again; every fall is logged with why; `KHY_OPTION_SPAR_CAM=close` films from 2 m, `KHY_OPTION_SPAR_TRACE=1` logs the ragdoll's state |
 | `KHY_OPTION_SPAR_BOT=1` | joined in a sparring host's game: you close in on the partner and swing by yourself (tests, videos) |
+| `KHY_OPTION_SPAR_SKIN=1` | on every screen (G811/G1013): blows on the partner land on its own skin, a joined screen claims the hits it sees and the host judges them on the partner's pose at that moment (see "Online"); bruises stay where blows met the skin |
 | `KHY_OPTION_PREFAB=1` | puts a copy of the `wall_torch` prefab (prefabs/wall_torch.prefab.json: glow light, flame, crackle, `fire` origin, `grip` socket) in front of the camera from the editor and picks its glow light; a second copy from `prefab.spawn` moves after two seconds and its grip follows (scripts/prefab_show.lua, docs/EDITOR.md "Prefabs") |
 | `KHY_OPTION_INTERACT=1` | puts a plain torch in front of the camera from the editor and picks its `grip` grab point: the Interactions section shows its tags and shapes from `interactions.json` and the scene a ghost hand round the handle; the log says what `interact.*` reads (scripts/interact_show.lua, docs/EDITOR.md "Interactions") |
 | `KHY_OPTION_SURFACE=1` | puts a wall piece (the plain torch without the pack) in front of the camera from the editor, picks it, frames it and turns on Show faces: the Surfaces section lists its materials and textures, the scene marks its faces' fronts green and backs red; `KHY_OPTION_SURFACE_TEXTURE=<file>` also paints it with that texture (scripts/surface_show.lua, docs/EDITOR.md "Surfaces") |
@@ -189,6 +190,20 @@ each PC with its split-screen partner too.
   showed it (a hit history of the last second, so 100 ms of lag doesn't make you
   miss); every hit, swing and fall goes to everyone, and the partner reels or
   falls on your screen only when the host says it was hit.
+- **Hits on the skin** (G811/G1013, `KHY_OPTION_SPAR_SKIN=1` on every screen). The
+  partner's blows land on its own skin (one piece per bone, `combat.body {skin = true}`),
+  not on the capsules' air round its arms. A joined screen claims each hit it sees
+  on the partner as that screen draws it (`combat.skinTouch`): the piece, the point
+  in the piece's own space and the moment (`net.drawTime`). The host keeps the
+  partner's pose for every tick of the last second (`combat.skinRecord`), judges the
+  claim on the pose of that moment (`combat.skinJudge`) and logs how far apart the
+  two poses put the point: `spar: limb claim from NAME: piece N at tick T (M ms before
+  now): taken, seenOff X mm, skinOff Y mm`, and every 10 claims `spar: limb claims N,
+  taken T, seenOff average X mm, largest Y mm`. A taken hit leaves a bruise on every
+  screen at that spot of the skin (`combat.skinPoint`), which stays there as the
+  partner moves. The host's partner is a powered ragdoll and a joined screen plays it
+  from clips, so the two poses are not the same during a reel: that is what seenOff
+  measures (docs/NETWORKING.md "Limb hits").
 - **Checking it.** Both screens log the same `dungeon: online world vN checksum
   XXXXXXXX` for every change of the world (and every 5 s with
   `KHY_OPTION_NETLOG=1`, which also logs each friend's body against the

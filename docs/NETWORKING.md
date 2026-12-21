@@ -942,6 +942,12 @@ claimed point at most 1.61 mm from where the client saw it, and the wound mark l
 point. The client and the host blend between ticks the same way (`khy::blendPoseMatrix`: the turn by slerp, place and size
 straight).
 
+Try it online: the dungeon's sparring partner with `KHY_OPTION_SPAR=1 KHY_OPTION_SPAR_SKIN=1` and `KHY_NET=host` on one
+PC, `KHY_OPTION_SPAR_SKIN=1 KHY_OPTION_SPAR_BOT=1 KHY_NET=join:ADDRESS` on the other (demos/dungeon_demo/README.md
+"Online": the joined screen claims what its blade meets, the host logs each claim's seenOff). From Lua:
+`combat.body(id, instance, {skin = true})`, `combat.skinTouch`, `combat.skinRecord`, `combat.skinJudge`,
+`combat.skinPoint` and `net.drawTime`.
+
 [theory] A game whose pose is not the same on both sides (procedural leaning, foot placement, look-at, hair that pushes the
 head) will be further apart than this; `LimbHitVerdict::seenOff` is the number to log in a 2-PC run before trusting the
 1 cm and 25 cm defaults. Next: a 2-PC run in a fight game that logs `seenOff`, and a wound-mark film.

@@ -190,6 +190,18 @@ function combat.reset(id) end
 ---@return number|nil speed m/s, or nil
 function combat.shot(id) end
 
+---
+function combat.skinJudge() end
+
+---
+function combat.skinPoint() end
+
+---
+function combat.skinRecord() end
+
+---
+function combat.skinTouch() end
+
 --- clips lists the names to try in order (UAL 2's when the pack is there); mirror says to play it mirrored.
 ---@param id integer The fighter
 ---@return table|nil move {move, input, clip, clips, from, mirror, rate, step, windup, active, recovery, length} or nil

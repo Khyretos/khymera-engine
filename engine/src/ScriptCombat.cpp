@@ -536,8 +536,32 @@ void ScriptCombat::placeHurtBoxes(Fighter& f) {
     ModelModule* models = m_models();
     if (!models || !models->model(models->instanceModel(f.hurtBody))) return;
     std::vector<HurtBox> hurt;
-    placeHitboxes(*f.hitboxes, models->transform(f.hurtBody), models->boneWorld(f.hurtBody), hurt);
+    const glm::mat4 model = models->transform(f.hurtBody);
+    const std::vector<glm::mat4> bones = models->boneWorld(f.hurtBody);
+    placeHitboxes(*f.hitboxes, model, bones, hurt);
     m_world.get(f.id).setHurtBoxes(hurt);
+    if (f.skin) {
+        const ModelData* rig = models->model(models->instanceModel(f.hurtBody));
+        f.skinMatrices.resize(bones.size());
+        for (size_t b = 0; b < bones.size(); ++b) f.skinMatrices[b] = b < rig->bones.size() ? bones[b] * rig->bones[b].inverseBind : bones[b];
+        m_world.get(f.id).setSkin(f.skin.get(), model, f.skinMatrices);
+    }
+}
+
+std::shared_ptr<const std::vector<BonePiece>> ScriptCombat::skinOf(uint32_t instance, glm::mat4* model, std::vector<glm::mat4>* skin) {
+    ModelModule* models = m_models ? m_models() : nullptr;
+    const ModelData* rig = models ? models->model(models->instanceModel(instance)) : nullptr;
+    if (!rig || rig->bones.empty()) return nullptr;
+    std::shared_ptr<const std::vector<BonePiece>>& made = m_skins[rig];
+    if (!made) made = std::make_shared<const std::vector<BonePiece>>(cutBonePieces(*rig));
+    if (made->empty()) return nullptr;
+    if (model) *model = models->transform(instance);
+    if (skin) {
+        const std::vector<glm::mat4> bones = models->boneWorld(instance);
+        skin->resize(bones.size());
+        for (size_t b = 0; b < bones.size(); ++b) (*skin)[b] = b < rig->bones.size() ? bones[b] * rig->bones[b].inverseBind : bones[b];
+    }
+    return made;
 }
 
 glm::vec3 strikeWideAxis(const ModelData& item, const WeaponGrip& grip, float from, float to, float* flatness) {
@@ -989,12 +1013,17 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
     // its head or neck kills at once (khy::applyWoundDefaults). Task 177: every part resists a blade (cut through in one
     // blow, or the blade stops in it), cut limbs bleed, and a limb that comes off is drawn cut off on the body
     // (ModelModule::setBoneCut; {drawCuts = false} leaves the drawing to the game).
+    // {skin = true} (G1013, docs/KONTACT.md "Fight hits on the skin"): the body is also cut into one piece per bone, and
+    // a blow counts where it meets that skin, not the capsules' air beside a limb; its event then has onSkin = true,
+    // piece (which piece) and rest (the point in that piece's rest space: combat.skinPoint puts it back on the body).
     vm.registerFunction("combat", "body", [this](lua_State* L) {
         Fighter* f = fighter(L, 1, "combat.body");
         if (lua_isnoneornil(L, 2)) {
             f->hurtBody = 0;
             f->hitboxes.reset();
+            f->skin.reset();
             m_world.get(f->id).clearHurtBoxes();
+            m_world.get(f->id).clearSkin();
             return 0;
         }
         ModelModule* models = m_models ? m_models() : nullptr;
@@ -1021,6 +1050,15 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         }
         if (set->empty()) return luaL_error(L, "combat.body: %d has no skinned body to fit hurt boxes to", static_cast<int>(body));
         f->hurtBody = body;
+        // G1013: {skin = true} lands its blows on the body's own skin (one piece per bone, cut once per model).
+        bool skin = false;
+        if (lua_istable(L, 3)) {
+            lua_getfield(L, 3, "skin");
+            skin = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+        }
+        f->skin = skin ? skinOf(body) : nullptr;
+        if (!f->skin) m_world.get(f->id).clearSkin();
         // A new set of parts starts its wounds afresh; the same set again (a body bound again) keeps them.
         if (f->hitboxes != set) m_world.get(f->id).setParts(*set);
         f->hitboxes = set;
@@ -1218,6 +1256,152 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         }
         f->contactState.measureOnly = lua_toboolean(L, 3) != 0;
         lua_pushboolean(L, f->bodyContact != nullptr);
+        return 1;
+    });
+
+    // combat.skinRecord(instance, tick) -> the newest tick kept: a host keeps a body's pose for each net tick (G811,
+    // khy/LimbHits.h: 64 ticks; ticks it skipped get the same pose), so a friend's hit can be judged on the pose their
+    // screen showed (combat.skinJudge). tick: the shared clock times the tick rate (net.time() * 60), fractions dropped.
+    vm.registerFunction("combat", "skinRecord", [this](lua_State* L) {
+        const auto instance = static_cast<uint32_t>(luaL_checkinteger(L, 1));
+        const double t = luaL_checknumber(L, 2);
+        if (!(t >= 0.0)) return luaL_error(L, "combat.skinRecord: the tick is a number from 0");
+        glm::mat4 model(1.0f);
+        std::vector<glm::mat4> skin;
+        if (!skinOf(instance, &model, &skin)) {
+            lua_pushnil(L);
+            return 1;
+        }
+        const auto tick = static_cast<uint32_t>(t);
+        auto it = m_skinHistory.find(instance);
+        if (it == m_skinHistory.end()) it = m_skinHistory.emplace(instance, LimbPoseHistory(64)).first;
+        LimbPoseHistory& h = it->second;
+        const uint32_t from = h.newest() > 0 && tick > h.newest() ? std::max(h.newest() + 1, tick > 8 ? tick - 8 : 0u) : tick;
+        for (uint32_t k = from; k <= tick; ++k) h.record(k, model, skin);
+        lua_pushinteger(L, static_cast<lua_Integer>(h.newest()));
+        return 1;
+    });
+
+    // combat.skinTouch(id, instance) -> nil or {piece, rest = Vec, point = Vec, distance}: where this fighter's strike (its
+    // blade, from last step's place to this one) meets that body's skin now, while its swing is active (G811: a joined
+    // screen claims the hit it sees with this and combat.skinJudge decides it on the host). Pieces whose ball the blade
+    // does not reach are not looked at.
+    vm.registerFunction("combat", "skinTouch", [this](lua_State* L) {
+        Fighter* f = fighter(L, 1, "combat.skinTouch");
+        const auto instance = static_cast<uint32_t>(luaL_checkinteger(L, 2));
+        const Combatant& c = m_world.get(f->id);
+        glm::mat4 model(1.0f);
+        std::vector<glm::mat4> skin;
+        const std::shared_ptr<const std::vector<BonePiece>> pieces = c.state() == Combatant::State::Active ? skinOf(instance, &model, &skin) : nullptr;
+        if (!pieces || !c.hasStrikeVolumes()) {
+            lua_pushnil(L);
+            return 1;
+        }
+        ModelModule* models = m_models();
+        const ModelData* rig = models->model(models->instanceModel(instance));
+        std::vector<glm::vec4>& bounds = m_skinBounds[rig];
+        if (bounds.size() != pieces->size()) {
+            bounds.clear();
+            for (const BonePiece& p : *pieces) {
+                glm::vec3 lo(1e30f), hi(-1e30f);
+                for (const glm::vec3& q : p.points) lo = glm::min(lo, q), hi = glm::max(hi, q);
+                const glm::vec3 mid = p.points.empty() ? glm::vec3(0.0f) : (lo + hi) * 0.5f;
+                float r = 0.0f;
+                for (const glm::vec3& q : p.points) r = std::max(r, glm::length(q - mid));
+                bounds.emplace_back(mid, r);
+            }
+        }
+        const std::vector<Capsule>& now = c.strikeVolumes();
+        const std::vector<Capsule>& before = c.strikeVolumesBefore();
+        int bestPiece = -1;
+        LimbSkinPoint best;
+        best.distance = 1e30f;
+        constexpr int kSweep = 3, kAlong = 6;
+        for (size_t v = 0; v < now.size(); ++v) {
+            const Capsule& b = v < before.size() ? before[v] : now[v];
+            for (int s = 0; s <= kSweep; ++s) {
+                const float w = static_cast<float>(s) / kSweep;
+                const glm::vec3 a = glm::mix(b.a, now[v].a, w), e = glm::mix(b.b, now[v].b, w);
+                const float radius = now[v].radius;
+                for (size_t i = 0; i < pieces->size(); ++i) {
+                    const BonePiece& p = (*pieces)[i];
+                    const glm::mat4 m = model * (p.bone >= 0 && static_cast<size_t>(p.bone) < skin.size() ? skin[static_cast<size_t>(p.bone)] : glm::mat4(1.0f));
+                    const glm::vec3 centre(m * glm::vec4(glm::vec3(bounds[i]), 1.0f));
+                    const float scale = glm::length(glm::vec3(m[0]));
+                    // The blade's segment against the piece's ball first.
+                    const glm::vec3 ae = e - a;
+                    const float len2 = glm::dot(ae, ae);
+                    const float t = len2 > 1e-12f ? std::clamp(glm::dot(centre - a, ae) / len2, 0.0f, 1.0f) : 0.0f;
+                    if (glm::length(a + ae * t - centre) > bounds[i].w * scale + radius) continue;
+                    for (int k = 0; k <= kAlong; ++k) {
+                        const LimbSkinPoint q = nearestOnLimb(p, model, skin, glm::mix(a, e, static_cast<float>(k) / kAlong));
+                        if (q.found && q.distance <= radius && q.distance < best.distance) {
+                            best = q;
+                            bestPiece = static_cast<int>(i);
+                        }
+                    }
+                }
+            }
+        }
+        if (bestPiece < 0) {
+            lua_pushnil(L);
+            return 1;
+        }
+        lua_createtable(L, 0, 4);
+        setField(L, "piece", static_cast<float>(bestPiece));
+        setVec(L, "rest", best.rest);
+        setVec(L, "point", best.world);
+        setField(L, "distance", best.distance);
+        return 1;
+    });
+
+    // combat.skinJudge(instance, {piece, rest = Vec, tick, seen = Vec [, onSkin = 0.01, seenOff = 0.25]}) -> {ok, why,
+    // seenOff, skinOff, world}: the host's answer to a friend's hit on that body (G811, khy/LimbHits.h judgeLimbHit):
+    // its pose at the friend's tick (combat.skinRecord), the claimed rest point posed with it. seenOff (m) is how far
+    // that lands from where the friend saw it: the host/client pose difference. why says what failed ("" when ok).
+    vm.registerFunction("combat", "skinJudge", [this](lua_State* L) {
+        const auto instance = static_cast<uint32_t>(luaL_checkinteger(L, 1));
+        luaL_checktype(L, 2, LUA_TTABLE);
+        const std::shared_ptr<const std::vector<BonePiece>> pieces = skinOf(instance);
+        const auto it = m_skinHistory.find(instance);
+        LimbHitClaim c;
+        const float piece = ScriptVM::fieldNumber(L, 2, "piece", -1.0f);
+        c.tick = ScriptVM::fieldNumber(L, 2, "tick", 0.0f);
+        c.rest = ScriptVM::fieldVec3(L, 2, "rest", glm::vec3(0.0f));
+        c.seen = ScriptVM::fieldVec3(L, 2, "seen", glm::vec3(0.0f));
+        LimbHitRules rules;
+        rules.onSkin = ScriptVM::fieldNumber(L, 2, "onSkin", rules.onSkin);
+        rules.seenOff = ScriptVM::fieldNumber(L, 2, "seenOff", rules.seenOff);
+        LimbHitVerdict v;
+        if (!pieces || it == m_skinHistory.end()) v.why = "no skin kept for that body (combat.skinRecord)";
+        else if (!(piece >= 0.0f && piece < 256.0f)) v.why = "no such piece";
+        else {
+            c.piece = static_cast<uint8_t>(piece);
+            v = judgeLimbHit(c, *pieces, it->second, rules);
+        }
+        lua_createtable(L, 0, 5);
+        setBool(L, "ok", v.ok);
+        setField(L, "why", v.why);
+        setField(L, "seenOff", v.seenOff);
+        setField(L, "skinOff", v.skinOff);
+        setVec(L, "world", v.world);
+        return 1;
+    });
+
+    // combat.skinPoint(instance, piece, rest) -> Vec or nil: a rest-space point of one of the body's pieces where it is
+    // now (G1013): a wound mark that stays on that spot of the arm whatever the pose. nil: no such piece.
+    vm.registerFunction("combat", "skinPoint", [this](lua_State* L) {
+        const auto instance = static_cast<uint32_t>(luaL_checkinteger(L, 1));
+        const lua_Integer piece = luaL_checkinteger(L, 2);
+        const glm::vec3 rest = ScriptVM::toVec3(L, 3);
+        glm::mat4 model(1.0f);
+        std::vector<glm::mat4> skin;
+        const std::shared_ptr<const std::vector<BonePiece>> pieces = skinOf(instance, &model, &skin);
+        if (!pieces || piece < 0 || static_cast<size_t>(piece) >= pieces->size()) {
+            lua_pushnil(L);
+            return 1;
+        }
+        ScriptVM::pushVec3(L, limbPointInWorld((*pieces)[static_cast<size_t>(piece)], rest, model, skin));
         return 1;
     });
 
@@ -1790,6 +1974,9 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             setField(L, "height", e.heightFraction);
             setBool(L, "armored", e.armored);
             setField(L, "zone", e.part >= 0 ? toString(e.zone) : ""); // task 175b: where it landed (combat.body); "" on the upright capsule
+            setBool(L, "onSkin", e.onSkin); // G1013: it met the body's own skin (combat.body {skin = true})
+            setField(L, "piece", static_cast<float>(e.piece));
+            setVec(L, "rest", e.rest);
             // Task 186, wounds: the part's name, how the weapon met it, and what it did beyond the damage.
             {
                 auto tf = m_fighters.find(e.target);

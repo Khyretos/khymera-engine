@@ -21,6 +21,9 @@
 --   SPAR_FALL=facedown  every knockdown of the partner (a connected one, and SPAR=auto's finisher) throws it
 --                   forward onto its chest, so it gets up face down on its hands and knees; SPAR_FALL=faceup
 --                   onto its back. Default: the blow decides (from the front: mostly on its back)
+--   SPAR_SKIN=1     every screen (G811/G1013): blows land on the partner's own skin; a joined screen claims the hits
+--                   it sees and the host judges them on the partner's pose at that moment (log: "spar: limb claim
+--                   from ...: taken, seenOff N mm"); bruises stay where blows met the skin, on every screen
 --   SPAR_BOT=1      joined online (task 181): you close in on the host's partner and swing by yourself
 --                   (a light every 1.6 s, from a side that changes), for tests and the two-window video
 --   BLADE=0         a sphere in front of the swinger hits, as in 175 (default since 175b: the blade is
@@ -85,6 +88,16 @@ local ARM_KG = 8
 -- Tasks 186/177, SPAR_WOUNDS=1: the partner's limbs can be cut off (drawn as a stump), a thrust into its neck kills,
 -- its parts resist the blade and cut limbs bleed. Off by default.
 local wounds = opt("spar_wounds") == "1"
+-- G811/G1013, SPAR_SKIN=1 (set it on every screen): blows on the partner land on its own skin (combat.body {skin},
+-- one piece per bone), and a joined screen claims each hit it sees (combat.skinTouch, sp.claim). The host judges the
+-- claim on the partner as it stood at the moment that screen showed (combat.skinRecord, combat.skinJudge) and logs how
+-- far apart the two poses put the point ("spar: limb claim from ...: seenOff N mm"). A bruise stays on the skin where
+-- each blow met it, on every screen (combat.skinPoint each frame). Off by default.
+local skinHits = opt("spar_skin") == "1"
+local bruises = {}          -- {piece, rest, decal}: the oldest goes past BRUISES
+local BRUISES = 12
+local claimedSwing = false  -- joined: this swing has claimed its hit
+local claims = { n = 0, taken = 0, sum = 0, max = 0 } -- host: the friends' claims so far and their seenOff (m)
 local BUILD_MASS = { light = 60, medium = 75, heavy = 95 }
 
 local SIDES = { "left", "right", "top", "thrust" }
@@ -294,7 +307,7 @@ local function begin()
     -- Idle_Loop, not Sword_Idle (UAL's sword stance stands side-on); the partner faces you through
     -- FRONT above (Kees, 175 video: it had its back to you). Its hurt boxes ride its bones (combat.body).
     anim.play(body, "Idle_Loop", 0.2)
-    combat.body(foe, body, { wounds = wounds })
+    combat.body(foe, body, { wounds = wounds, skin = skinHits })
     -- Task 196: a powered ragdoll under the clips (Jolt), from the first blow on.
     if useRagdoll then
       local ok, why = ragdoll.add(body, { mass = BUILD_MASS[theirs.build] or 75, tuning = "humanoid" })
@@ -648,6 +661,29 @@ local function friendsWeapons()
   end
 end
 
+-- G1013: a bruise where a blow met the partner's skin, kept as the piece and the point in that piece's own space,
+-- so it stays on that spot of the arm or head whatever the partner does (combat.skinPoint each frame).
+local function addBruise(piece, rest)
+  if not skinHits or not body or not piece or piece < 0 or not rest then return end
+  if #bruises >= BRUISES then
+    local old = table.remove(bruises, 1)
+    if old.decal and decal then decal.remove(old.decal) end
+  end
+  bruises[#bruises + 1] = { piece = piece, rest = rest }
+end
+local function drawBruises()
+  if not body or not decal then return end
+  for _, b in ipairs(bruises) do
+    if b.decal then decal.remove(b.decal) b.decal = nil end
+    local at = combat.skinPoint(body, b.piece, b.rest)
+    if at then
+      local out = Vec(at.x - foePos.x, 0, at.z - foePos.z)
+      if out:length() < 0.01 then out = foeDir end
+      b.decal = decal.place("splat", at, { normal = out:normalized(), size = 0.07, depth = 0.04, color = Vec(0.35, 0.06, 0.1), opacity = 0.85 })
+    end
+  end
+end
+
 hook.Add("NetMessage", "sparring.online", function(name, data, from)
   if type(data) ~= "table" then return end
   local now = khy.time()
@@ -675,11 +711,35 @@ hook.Add("NetMessage", "sparring.online", function(name, data, from)
       end
       local side_ = SIDE_OK[data.side] and data.side or "right"
       combat.press(g.id, data.input == "heavy" and "heavy" or "light", side_)
+    elseif name == "sp.claim" and skinHits and body then
+      -- G811: a friend says its blade met the partner's skin here, at the moment its screen showed (net.drawTime).
+      local claim = { piece = tonumber(data.piece) or -1, rest = fromV3(data.rest), tick = tonumber(data.tick) or 0, seen = fromV3(data.seen) }
+      local v = combat.skinJudge(body, claim)
+      claims.n = claims.n + 1
+      if v.ok then
+        claims.taken = claims.taken + 1
+        claims.sum = claims.sum + v.seenOff
+        claims.max = math.max(claims.max, v.seenOff)
+      end
+      khy.log(string.format("spar: limb claim from %s: piece %d at tick %.2f (%.0f ms before now): %s, seenOff %.1f mm, skinOff %.1f mm",
+        g.name, claim.piece, claim.tick, (net.time() * 60 - claim.tick) / 60 * 1000, v.ok and "taken" or ("refused, " .. v.why), v.seenOff * 1000, v.skinOff * 1000))
+      if claims.n % 10 == 0 then
+        khy.log(string.format("spar: limb claims %d, taken %d, seenOff average %.1f mm, largest %.1f mm", claims.n, claims.taken,
+          claims.taken > 0 and claims.sum / claims.taken * 1000 or 0, claims.max * 1000))
+      end
+      if v.ok then
+        addBruise(claim.piece, claim.rest)
+        send("sp.limb", { piece = claim.piece, rest = data.rest })
+      end
     elseif name == "sp.dodge" then combat.dodge(g.id)
     elseif name == "sp.feint" then combat.feint(g.id)
     end
   elseif client then
-    if name == "sp.hit" then
+    if name == "sp.limb" then -- G811: the host took a hit on the partner's skin (yours or a friend's)
+      local piece = tonumber(data.piece)
+      addBruise(piece, fromV3(data.rest))
+      khy.log(string.format("spar: limb hit from the host: piece %d", piece or -1))
+    elseif name == "sp.hit" then
       local t, a = tonumber(data.t), tonumber(data.a)
       local e = { hitStop = tonumber(data.hitStop) or 0, outcome = tostring(data.outcome), point = fromV3(data.point) or foePos,
                   target = t == -1 and foe or (t == myId() and me or -98), attacker = a == -1 and foe or (a == myId() and me or -99),
@@ -909,6 +969,8 @@ hook.Add("Think", "sparring.frame", function(dt)
     hostFrame(now)
     local tpos, tid = target(pos)
     partner(dt, now, tpos, tid)
+    -- G811: the partner's pose at every tick of the shared clock, for the friends' claims.
+    if skinHits and body and hosting() then combat.skinRecord(body, net.time() * 60) end
   end
   ring(pos)
   -- R11 (Kees, b64 film): a hand on its sword never lets it go. A blade more than a wrist's turn (55 degrees, 3 degrees of give) off
@@ -930,6 +992,12 @@ hook.Add("Think", "sparring.frame", function(dt)
     e.far = e.attacker ~= me and e.target ~= me
     e.who = nameOf(e.attacker)
     feel(e)
+    -- G1013: your own blow on the partner's skin (joined screens' blows come as claims, sp.claim).
+    if skinHits and e.onSkin and e.target == foe and e.attacker == me and not client then
+      addBruise(e.piece, e.rest)
+      khy.log(string.format("spar: skin hit: your %s on the partner's piece %d", e.attack, e.piece))
+      if hosting() then send("sp.limb", { piece = e.piece, rest = v3(e.rest) }) end
+    end
     if hosting() then -- every hit is the host's to tell
       send("sp.hit", { a = whoOf(e.attacker), t = whoOf(e.target), outcome = e.outcome, damage = e.damage, point = v3(e.point), zone = e.zone,
                        from = e.from, attack = e.attack, hitStop = e.hitStop, health = stateOf(e.target).health, wrong = e.wrongGuard,
@@ -941,6 +1009,18 @@ hook.Add("Think", "sparring.frame", function(dt)
   if player.holdAdjust then player.holdAdjust(combat.heldAdjust(me)) end
 
   local s = combat.started(me)
+  if s then claimedSwing = false end
+  -- G811: joined, this screen's blade on the partner as this screen shows it: claimed once a swing, at the moment the
+  -- partner is drawn at (net.drawTime), and judged by the host.
+  if skinHits and client and body and not claimedSwing then
+    local t = combat.skinTouch(me, body)
+    if t then
+      claimedSwing = true
+      local tick = net.drawTime() * 60
+      send("sp.claim", { piece = t.piece, rest = v3(t.rest), tick = tick, seen = v3(t.point), by = myId() })
+      khy.log(string.format("spar: limb claim: piece %d at tick %.2f, seen at %.3f %.3f %.3f", t.piece, tick, t.point.x, t.point.y, t.point.z))
+    end
+  end
   if s then
     local played = player.strike(s.clips, { rate = s.rate, mirror = s.mirror, hitAt = s.windup + s.active * 0.5 })
     if hosting() then send("sp.swing", { who = myId(), clips = s.clips, rate = s.rate, mirror = s.mirror, hitAt = s.windup + s.active * 0.5 }) end
@@ -1036,4 +1116,5 @@ hook.Add("Think", "sparring.frame", function(dt)
                      { "crouch", "dodge" }, { "item.next", "side: " .. side } })
   controls.note(log[#log] or "")
   bars(m, f)
+  if skinHits then drawBruises() end
 end)
