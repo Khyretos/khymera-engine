@@ -1588,6 +1588,9 @@ TEST(Locomotion, ShowTakesTheNetworksState) {
     EXPECT_EQ(loco.state(), Locomotion::State::Hang);
     EXPECT_FLOAT_EQ(loco.stateTime(), 0.4f);
     EXPECT_FLOAT_EQ(loco.groundSpeed(), 2.5f);
+    // Row 82 round 3: the animation caps the speed at the controller's, so a shown body's controller asks for the speed shown
+    // (it asked for nothing, and a remote runner walked).
+    EXPECT_FLOAT_EQ(loco.commandedSpeed(), 2.5f);
     EXPECT_FLOAT_EQ(loco.fallHeight(), 1.2f);
     EXPECT_TRUE(loco.jumped());
     EXPECT_FALSE(loco.landed());

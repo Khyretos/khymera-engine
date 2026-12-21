@@ -335,8 +335,8 @@ public:
     // character; the character's own state is RigidWorld::characterState).
     void restore(const Locomotion& saved);
     // A body another machine moves (online): its Locomotion is not updated here, so what the body is doing comes
-    // from the network instead, for the animation to read (state(), stateTime(), groundSpeed(), facing(), the
-    // one-frame jumped()/landed() and fallHeight()). Call it every frame in place of update().
+    // from the network instead, for the animation to read (state(), stateTime(), groundSpeed() and commandedSpeed()
+    // both the shown speed, facing(), the one-frame jumped()/landed() and fallHeight()). Call it every frame in place of update().
     struct Shown {
         State state = State::Ground;
         float stateTime = 0.0f, groundSpeed = 0.0f, fallHeight = 0.0f;

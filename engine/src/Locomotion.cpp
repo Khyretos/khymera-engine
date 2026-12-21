@@ -329,6 +329,10 @@ void Locomotion::show(const Shown& s) {
     m_state = s.state;
     m_stateTime = s.stateTime;
     m_measuredSpeed = s.groundSpeed;
+    // Row 82 round 3 (BUILD, 5ccd5a8e0: the remote copy walked while its sender ran): the animation caps the measured speed at
+    // what the controller asks for (commandedSpeed, PlayerBody's "never above the controller"), and a shown body's controller
+    // never ran here, so it asked for what it had in the line-up: nothing. Shown, it asks for the speed it goes.
+    m_speed = s.groundSpeed;
     m_fallHeight = s.fallHeight;
     m_jumped = s.jumped;
     m_landed = s.landed;
