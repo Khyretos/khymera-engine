@@ -1952,7 +1952,7 @@ void ModelModule::update(const UpdateContext& ctx) {
         inst.face->update(ctx.dt);
         if (inst.face->version() != inst.faceVersion) {
             inst.faceVersion = inst.face->version();
-            setMorphWeights(id, inst.face->weights());
+            if (!inst.clipMorphed) setMorphWeights(id, inst.face->weights()); // else clipMorphs adds the face to the clip's
         }
     }
     // Procedural layers on top of whatever the clip left.
@@ -2246,7 +2246,6 @@ void ModelModule::advanceClips(const UpdateContext& ctx) {
 }
 
 void ModelModule::clipMorphs(InstanceId id, Instance& inst) {
-    if (inst.face) return; // the face rig owns the weights
     const ModelData& data = m_models.at(inst.model)->data;
     std::map<std::string, float> weights;
     // Adds clip `c` at `time` seconds, scaled by `scale`.
@@ -2271,11 +2270,17 @@ void ModelModule::clipMorphs(InstanceId id, Instance& inst) {
     } else if (inst.clip >= 0) {
         add(inst.clip, inst.clipTime, inst.clipLoop, 1.0f);
     }
+    // A face rig (face.* in Lua: expressions, blinks, lip sync) and a clip with blend shapes (a face capture take,
+    // G893) both show: the clip's weights go on top of the rig's, as the face's last frame left them. Before, the rig
+    // made the clip's shapes do nothing at all.
+    const std::map<std::string, float>* rig = inst.face ? &inst.face->weights() : nullptr;
     if (weights.empty()) {
-        if (inst.clipMorphed) setMorphWeights(id, {});
+        if (inst.clipMorphed) setMorphWeights(id, rig ? *rig : std::map<std::string, float>{});
         inst.clipMorphed = false;
         return;
     }
+    if (rig)
+        for (const auto& [name, w] : *rig) weights[name] = std::min(1.0f, weights[name] + w);
     inst.clipMorphed = true;
     setMorphWeights(id, weights);
 }

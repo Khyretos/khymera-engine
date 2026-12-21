@@ -1,6 +1,8 @@
 // VRM avatars (khy/Vrm.h, khy/VrmSprings.h) on VRoid's CC0 sample
 // avatar shipped for the anime style (assets/anime/, docs/ANIME.md).
 
+#include "khy/FaceCapture.h"
+#include "khy/Morph.h"
 #include "khy/Vrm.h"
 #include "khy/VrmSprings.h"
 
@@ -87,6 +89,23 @@ TEST(Vrm, BlinkClosesTheEyes) {
         for (size_t i = 0; i < open[m].size(); ++i) moved = std::max(moved, glm::length(open[m][i].position - shut[m][i].position));
     EXPECT_GT(moved, 0.003f); // the upper lid comes down millimetres, not nothing
     EXPECT_LT(moved, 0.05f);
+}
+
+// G893: a face take is moved onto the sample's own shapes, whose names carry the mesh and material first
+// ("Face.M_F00_000_00_Fcl_MTH_A"); the guess found none of them, so models.faceClip refused the sample.
+TEST(Vrm, AFaceTakeFindsTheSamplesOwnShapes) {
+    NEED_AVATAR();
+    const khy::FaceRetarget table = khy::guessFaceRetarget(khy::morphNames(female().model));
+    auto to = [&](const char* shape) -> std::string {
+        for (const khy::FaceRetarget::Row& r : table.rows)
+            if (r.from == shape) return r.to;
+        return {};
+    };
+    EXPECT_NE(to("jawDrop").find("Fcl_MTH_A"), std::string::npos) << to("jawDrop");
+    EXPECT_NE(to("eyesClosedL").find("Fcl_EYE_Close_L"), std::string::npos) << to("eyesClosedL");
+    EXPECT_NE(to("eyesClosedR").find("Fcl_EYE_Close_R"), std::string::npos) << to("eyesClosedR");
+    EXPECT_NE(to("lipCornerPullerL").find("Fcl_MTH_Joy"), std::string::npos) << to("lipCornerPullerL");
+    EXPECT_GE(table.rows.size(), 20u);
 }
 
 TEST(VrmSprings, HairSwingsWhenTheFigureTurnsAndSettles) {

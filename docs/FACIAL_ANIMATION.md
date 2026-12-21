@@ -27,7 +27,7 @@ path does the same maths on the CPU; the two give the same picture. A face at re
 
 ## Blend shapes animated in a clip
 
-A glTF animation with a `weights` channel moves blend shapes over time (Blender's shape key animation exports one). The loader reads it into the clip (`ModelAnimation::morphNames`, `morphFrames`, sampled at the clip's rate), and playing the clip, with `models.play` or the animation player, sets the weights by target name, blended by the state's weight. Clip states inside a mixer do not set weights, and a model with a face rig (`face.*`) keeps its own weights: the rig owns them. When the clip stops carrying weights the face goes back to rest.
+A glTF animation with a `weights` channel moves blend shapes over time (Blender's shape key animation exports one). The loader reads it into the clip (`ModelAnimation::morphNames`, `morphFrames`, sampled at the clip's rate), and playing the clip, with `models.play` or the animation player, sets the weights by target name, blended by the state's weight. Clip states inside a mixer do not set weights. On a model with a face rig (`face.*`) the clip's weights are added to the rig's (G893). When the clip stops carrying weights the face goes back to rest (or to the rig's face).
 
 ## Facial animation: `face.*` and `khy::FaceRig`
 
@@ -124,6 +124,20 @@ python3 tools/face/capture_face.py --selftest -o /tmp/test.face.csv # a made-up 
 ```
 
 MediaPipe has no tongue shapes, so the 4 OpenXR tongue shapes, `tongueOut`, `cheekSuck` and `lipTightener` stay 0.
+
+To see a take on a face without opening the editor, `tools/face/film_face_take.py` plays it with `models.faceClip` on the VRoid
+sample in a Blank project, with the camera on her head, and makes a film (with `--video`, the video beside her face). It fails
+when her mouth looks the same at the take's most open and most closed jaw. No webcam is needed: any recorded clip of one face,
+seen from the front, works.
+
+```sh
+python3 tools/face/film_face_take.py --video talk.mp4 --bin <a throwaway copy of build/bin> --out /tmp/face   # side-by-side.mp4
+python3 tools/face/film_face_take.py --selftest --bin <...> --out /tmp/face                                  # no video, no mediapipe
+```
+
+A character with a face rig (any `face.*` call: expressions, blinks, lip sync) shows a face clip too: the clip's weights
+are added to the rig's. VRoid files name their shapes with the mesh and material first (`Face.M_F00_000_00_Fcl_MTH_A`); the
+guessed table reads the `Fcl_` part, as the face rig does.
 
 The offline, fuller model is **Google GNM Prediction** (Apache 2.0, a few GB, GPU recommended, video only). Its
 fitter (`gnm/prediction/examples/fit_gnm_to_video.py`) fits a head to each frame. Save its per-frame expressions

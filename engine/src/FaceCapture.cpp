@@ -388,6 +388,12 @@ void holdUnconfidentFaceRegions(FaceTake& take, float cut) {
 FaceRetarget guessFaceRetarget(const std::vector<std::string>& morphNames) {
     std::map<std::string, std::string> have; // squashed -> the model's own spelling (first one wins)
     for (const std::string& m : morphNames) have.emplace(squash(m), m);
+    // VRoid prefixes its shapes with the mesh and material ("Face.M_F00_000_00_Fcl_EYE_Close_L"): the Fcl_ part is
+    // the name, as FaceRig::bind reads it (G893: the sample's take found no shape before this).
+    for (const std::string& m : morphNames) {
+        const std::string k = squash(m);
+        if (const size_t fcl = k.find("fcl"); fcl != std::string::npos && fcl > 0) have.emplace(k.substr(fcl), m);
+    }
     auto find = [&](const std::string& n) -> const std::string* {
         const auto it = have.find(squash(n));
         return it == have.end() ? nullptr : &it->second;

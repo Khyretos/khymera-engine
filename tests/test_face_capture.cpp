@@ -146,6 +146,16 @@ TEST(FaceCapture, GuessFindsTheShapesUnderTheRigsOwnNames) {
     EXPECT_EQ(rowFor(arkit, "eyesClosedL")->to, "EyeBlink_Left"); // the model's own spelling
     EXPECT_EQ(rowFor(arkit, "eyesClosedR"), nullptr);
 
+    // A VRoid file's own spelling: the mesh and material before the Fcl_ name (assets/anime/HairSample_Female.vrm).
+    const khy::FaceRetarget prefixed = khy::guessFaceRetarget(
+        { "Face.M_F00_000_00_Fcl_EYE_Close_L", "Face.M_F00_000_00_Fcl_EYE_Close_R", "Face.M_F00_000_00_Fcl_MTH_A", "Face.M_F00_000_00_Fcl_MTH_Joy" });
+    ASSERT_NE(rowFor(prefixed, "jawDrop"), nullptr);
+    EXPECT_EQ(rowFor(prefixed, "jawDrop")->to, "Face.M_F00_000_00_Fcl_MTH_A");
+    ASSERT_NE(rowFor(prefixed, "eyesClosedL"), nullptr);
+    EXPECT_EQ(rowFor(prefixed, "eyesClosedL")->to, "Face.M_F00_000_00_Fcl_EYE_Close_L");
+    ASSERT_NE(rowFor(prefixed, "lipCornerPullerR"), nullptr);
+    EXPECT_EQ(rowFor(prefixed, "lipCornerPullerR")->to, "Face.M_F00_000_00_Fcl_MTH_Joy");
+
     const khy::FaceRetarget vroid = khy::guessFaceRetarget({ "Fcl_EYE_Close_L", "Fcl_EYE_Close_R", "Fcl_MTH_A", "Fcl_MTH_U" });
     EXPECT_EQ(rowFor(vroid, "eyesClosedR")->to, "Fcl_EYE_Close_R");
     EXPECT_EQ(rowFor(vroid, "jawDrop")->to, "Fcl_MTH_A");
