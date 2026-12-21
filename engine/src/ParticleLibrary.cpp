@@ -265,10 +265,10 @@ bubbles:
   description: "Bubbles wobbling up and popping (a fish tank, a potion, a diver) (start() it)"
   layers:
     - { kind: flake, rate: 10, up: true, spread: 8, speed: [0.4, 0.8], box: [0.25, 0.05, 0.25], colors: [[0.75, 0.9, 1]],
-        radius: [0.025, 0.06], opacity: 0.55, life: [1.6, 2.4], drag: 0.8, rise: 0.6, flutter: 0.35, shape: disc,
+        radius: [0.05, 0.12], opacity: 0.6, life: [1.6, 2.4], drag: 0.8, rise: 0.6, flutter: 0.35, shape: disc,
         sizeOverLife: [0.6, 1, 1.15], opacityOverLife: [0, 1, 1, 0] }
     - { kind: glow, rate: 4, up: true, spread: 8, speed: [0.4, 0.8], box: [0.25, 0.05, 0.25], colors: [[1.2, 1.6, 2]],
-        radius: [0.008, 0.012], life: [1.6, 2.2], drag: 0.8, rise: 0.6 }
+        radius: [0.016, 0.024], life: [1.6, 2.2], drag: 0.8, rise: 0.6 }
 goo_splat:
   description: "A splat of green goo: blobs flying out and a stain ring (toy-safe, for slime and paint hits)"
   layers:
@@ -286,11 +286,17 @@ stunned:
   layers:
     - { kind: glow, rate: 6, speed: [0, 0], box: [0.25, 0.02, 0.25], colors: [[6, 5, 1.2], [5, 5, 5]], radius: [0.05, 0.07],
         life: [1.2, 1.2], drag: 0, rise: 0, vortex: 2.2, attract: 0.4, trail: 0.15, trailWidth: 0.6 }
+    # G887 r2 (phone: a small yellow smear, no stars): twinkling star rays round the ring
+    - { kind: spark, rate: 30, speed: [0.5, 0.8], spread: 180, box: [0.25, 0.02, 0.25], colors: [[7, 6, 1.5]], radius: [0.007, 0.011],
+        life: [0.12, 0.2], drag: 3, rise: 0, stretch: 0.12 }
 ui_sparkle:
   description: "A small twinkle of light, for something to notice (an item to pick up, a button in the world)"
   layers:
-    - { kind: glow, rate: 6, speed: [0, 0.1], spread: 180, jitter: 0.25, colors: [[6, 6, 5]], radius: [0.03, 0.05], life: [0.3, 0.5],
+    - { kind: glow, rate: 6, speed: [0, 0.1], spread: 180, jitter: 0.25, colors: [[6, 6, 5]], radius: [0.05, 0.08], life: [0.3, 0.5],
         drag: 2, sizeOverLife: [0, 1.6, 0] }
+    # G887 r2 (phone: two soft dots, no star): rays out of each twinkle, a star's points
+    - { kind: spark, rate: 36, speed: [0.7, 1], spread: 180, jitter: 0.25, colors: [[8, 8, 6.5]], radius: [0.006, 0.01], life: [0.12, 0.2],
+        drag: 3, rise: 0, stretch: 0.14 }
 electric:
   description: "Electric crackle: blue-white sparks snapping out and a flickering glow (a broken cable, a shock) (start() it)"
   layers:
@@ -298,8 +304,13 @@ electric:
         drag: 1, stretch: 0.06 }
     - { kind: glow, rate: 20, speed: [0, 0], colors: [[2, 3, 8]], brightness: 0.6, radius: [0.12, 0.22], life: [0.04, 0.08] }
 lightning_strike:
-  description: "A lightning strike on the ground: a white flash, a burst of blue sparks, a scorch ring and smoke"
+  description: "A lightning strike on the ground: a jagged bolt from above, a white flash, a burst of blue sparks, a scorch ring and smoke"
   layers:
+    # G887 r2 (phone b1ff88cf5: a burst but no bolt): the bolt, short bright streaks every way along a 10 m column over the spot
+    - { kind: spark, count: 34, offset: [0, 5, 0], box: [0.3, 5, 0.3], speed: [18, 28], spread: 180, colors: [[14, 16, 24]],
+        radius: [0.02, 0.035], life: [0.12, 0.2], drag: 0, rise: 0, stretch: 0.035 }
+    - { kind: glow, count: 8, offset: [0, 5, 0], box: [0.08, 5, 0.08], speed: [0, 0], colors: [[10, 12, 20]], radius: [0.18, 0.3],
+        life: [0.1, 0.15] }
     - { kind: glow, count: 1, speed: [0, 0], colors: [[20, 22, 30]], radius: [1.5, 1.5], life: [0.1, 0.1] }
     - { kind: spark, collide: true, count: 40, speed: [4, 10], spread: 70, colors: [[6, 8, 14]], radius: [0.01, 0.02], life: [0.3, 0.7],
         drag: 0.6, rise: -9.81, stretch: 0.05 }
@@ -309,13 +320,13 @@ lightning_strike:
 flies:
   description: "Flies buzzing round their spot (a bin, a carcass) (start() it)"
   layers:
-    - { kind: flake, rate: 6, speed: [0.5, 1], spread: 180, box: [0.4, 0.3, 0.4], colors: [[0.05, 0.05, 0.05]], radius: [0.008, 0.012],
+    - { kind: flake, rate: 6, speed: [0.5, 1], spread: 180, box: [0.4, 0.3, 0.4], colors: [[0.05, 0.05, 0.05]], radius: [0.015, 0.022],
         life: [3, 5], drag: 0.5, rise: 0, flutter: 0.2, shape: disc, turbulence: 1.8, turbulenceSize: 0.6, attract: 1.5 }
 ground_fog:
   description: "Low fog creeping over the ground round its spot (start() it)"
   layers:
-    - { kind: smoke, gpu: true, rate: 12, speed: [0.05, 0.2], spread: 90, box: [5, 0.1, 5], colors: [[0.82, 0.84, 0.88]], radius: [0.9, 1.4],
-        growth: 0.2, opacity: 0.18, life: [8, 12], drag: 0.4, rise: 0, turbulence: 0.25, turbulenceSize: 6 }
+    - { kind: smoke, gpu: true, rate: 12, speed: [0.05, 0.2], spread: 90, box: [5, 0.1, 5], colors: [[0.9, 0.92, 0.95]], radius: [1.2, 2],
+        growth: 0.2, opacity: 0.4, life: [8, 12], drag: 0.4, rise: 0, turbulence: 0.25, turbulenceSize: 6 }
 ground_slam:
   description: "A heavy hit on the ground: a ring of force, chunks of earth and a wall of dust"
   layers:
@@ -342,7 +353,7 @@ impact_bullet:
 pollen:
   description: "Pollen and seeds drifting in warm light round their spot (start() it)"
   layers:
-    - { kind: glow, gpu: true, rate: 20, speed: [0.05, 0.15], spread: 180, box: [3, 1, 3], colors: [[1.6, 1.5, 0.9]], radius: [0.012, 0.02],
+    - { kind: glow, gpu: true, rate: 30, speed: [0.05, 0.15], spread: 180, box: [3, 1, 3], colors: [[2.4, 2.2, 1.2]], radius: [0.025, 0.04],
         life: [6, 9], drag: 0.6, rise: 0.02, turbulence: 0.5, turbulenceSize: 2.5 }
 loot_beam:
   description: "A beam of light over loot on the ground, sparkles rising in it and a ring at its foot (start() it)"
@@ -404,23 +415,23 @@ portal:
 sparkle_trail:
   description: "Sparkles left behind something moving (a wand, a pickup flying to the HUD): start() it and move() it along"
   layers:
-    - { kind: glow, rate: 50, speed: [0, 0.3], spread: 180, colors: [[5, 4.5, 2], [3, 4, 6]], radius: [0.02, 0.035], life: [0.4, 0.8],
+    - { kind: glow, rate: 70, speed: [0, 0.3], spread: 180, colors: [[5, 4.5, 2], [3, 4, 6]], radius: [0.035, 0.06], life: [0.4, 0.8],
         drag: 1.5, rise: -0.6, sizeOverLife: [1, 0.6, 0] }
 water_drip:
   description: "Drops falling from a leak, each splashing where it lands (start() it under the leak)"
   layers:
-    - { kind: flake, rate: 2, speed: [0, 0.05], colors: [[0.7, 0.82, 0.95]], radius: [0.012, 0.016], opacity: 0.8, life: [0.6, 0.6],
+    - { kind: flake, rate: 3, speed: [0, 0.05], colors: [[0.7, 0.82, 0.95]], radius: [0.02, 0.028], opacity: 0.85, life: [0.6, 0.6],
         drag: 0, rise: -9.81, shape: disc, onDeath: splash_small }
 splash_small:
   description: "A small splash: a few droplets and a ripple (a drip landing, a footstep in a puddle)"
   layers:
-    - { kind: flake, count: 8, up: true, speed: [0.8, 1.6], spread: 35, colors: [[0.75, 0.85, 0.95]], radius: [0.006, 0.012],
+    - { kind: flake, count: 8, up: true, speed: [0.8, 1.6], spread: 35, colors: [[0.75, 0.85, 0.95]], radius: [0.01, 0.02],
         opacity: 0.75, life: [0.3, 0.5], drag: 0.2, rise: -9.81, shape: disc }
     - { kind: ring, count: 1, speed: [0, 0], flat: true, colors: [[0.4, 0.5, 0.6]], radius: [0.02, 0.02], growth: 0.5, life: [0.5, 0.5], thickness: 0.15 }
 wind_gust:
   description: "A gust of wind: faint streaks and a few leaves blown along the normal across the spot (start() it)"
   layers:
-    - { kind: spark, rate: 14, speed: [6, 9], spread: 4, box: [0.1, 1, 2], colors: [[0.5, 0.52, 0.55]], radius: [0.01, 0.016], life: [0.4, 0.7],
+    - { kind: spark, rate: 14, speed: [6, 9], spread: 4, box: [0.1, 1, 2], colors: [[0.75, 0.78, 0.82]], radius: [0.015, 0.024], life: [0.4, 0.7],
         drag: 0, rise: 0, stretch: 0.25, opacityOverLife: [0, 1, 0] }
     - { kind: flake, rate: 2, speed: [4, 6], spread: 10, box: [0.1, 0.8, 2], colors: [[0.5, 0.55, 0.2], [0.7, 0.45, 0.15]], radius: [0.03, 0.05],
         life: [1, 1.6], drag: 0.6, rise: -1, spin: [-4, 4], flip: [-8, 8], flutter: 0.6, shape: shard }
@@ -439,8 +450,8 @@ fire_blue:
   description: "A blue magic flame that keeps burning (start() it)"
   layers:
     - { kind: glow, flame: 1.9, rate: 18, speed: [0.1, 0.4], spread: 18, up: true, jitter: 0.1,
-        colors: [[0.12, 0.35, 0.95]], colorEnd: [0.05, 0.08, 0.4], radius: [0.11, 0.18], growth: -0.08, life: [0.5, 0.8], drag: 2.5, rise: 1.2 }
-    - { kind: glow, rate: 4, speed: [0.5, 1.2], spread: 25, up: true, jitter: 0.1, colors: [[1.5, 3, 8]], radius: [0.01, 0.016],
+        colors: [[0.03, 0.2, 1.5]], colorEnd: [0.01, 0.04, 0.55], radius: [0.11, 0.18], growth: -0.08, life: [0.5, 0.8], drag: 2.5, rise: 1.2 }
+    - { kind: glow, rate: 4, speed: [0.5, 1.2], spread: 25, up: true, jitter: 0.1, colors: [[0.8, 2, 8]], radius: [0.01, 0.016],
         life: [0.8, 1.4], drag: 0.5, rise: 1 }
 bonfire:
   description: "A big bonfire: tall flames, a rush of embers and a thick smoke plume (start() it)"
@@ -526,6 +537,10 @@ bool parseLayer(const nlohmann::json& j, ParticleLibrary::Layer& l, std::string&
     l.jitter = number(j, "jitter", 0.0f);
     if (j.contains("box") && !vec3Of(j["box"], l.box)) {
         error = "box must be [x, y, z]";
+        return false;
+    }
+    if (j.contains("offset") && !vec3Of(j["offset"], l.offset)) {
+        error = "offset must be [x, y, z]";
         return false;
     }
     if (j.contains("colors")) {
@@ -777,6 +792,7 @@ nlohmann::json ParticleLibrary::toJson(const Effect& effect) {
         if (l.waver != 0.0f) j["waver"] = l.waver;
         if (l.jitter != 0.0f) j["jitter"] = l.jitter;
         if (l.box != glm::vec3(0.0f)) j["box"] = vec(l.box);
+        if (l.offset != glm::vec3(0.0f)) j["offset"] = vec(l.offset);
         nlohmann::json colors = nlohmann::json::array();
         for (const glm::vec3& c : l.colors) colors.push_back(vec(c));
         j["colors"] = std::move(colors);
@@ -1125,6 +1141,7 @@ void ParticleLibrary::emitLayer(const Layer& l, const Spot& spot, int count, uin
         }
         if (l.box != glm::vec3(0.0f))
             at += glm::vec3(random01() * 2.0f - 1.0f, random01() * 2.0f - 1.0f, random01() * 2.0f - 1.0f) * l.box * s;
+        at += l.offset * s;
         p.position = at;
         p.velocity = dir * pick(l.speed) * s + spot.velocity * l.inherit;
         glm::vec3 color = l.colors[std::min(l.colors.size() - 1, static_cast<size_t>(random01() * static_cast<float>(l.colors.size())))];

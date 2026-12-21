@@ -118,6 +118,7 @@ public:
         float waver = 0.0f;
         float jitter = 0.0f;     // born up to this far from the spot (m)
         glm::vec3 box{0.0f};     // or anywhere in this box around it (half sizes, m): rain, snow
+        glm::vec3 offset{0.0f};  // G887 r2: born this far from the spot (m, world axes, scaled): a bolt's column over the ground
         std::vector<glm::vec3> colors{ glm::vec3(0.8f) }; // one picked at random
         glm::vec3 colorEnd{-1.0f};
         float brightness = 0.0f; // +- random brightness, 0..1
