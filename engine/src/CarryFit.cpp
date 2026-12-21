@@ -129,7 +129,7 @@ CarryFit carryFit(const DistanceMap& thing, const glm::mat4& thingPlace, std::sp
 CarryFit carryFit(std::span<const CarryHull> thing, const glm::mat4& thingPlace, std::span<const CarryPart> parts, const CarryFitOptions& options) {
     if (thing.empty()) return {};
     glm::vec3 lo = thing[0].lo, hi = thing[0].hi;
-    for (const CarryHull& h : thing) lo = glm::min(lo, h.lo), hi = glm::max(hi, h.hi);
+    for (const CarryHull& h : thing) { lo = glm::min(lo, h.lo); hi = glm::max(hi, h.hi); }
     auto look = [&](const glm::vec3& q, float& d, glm::vec3& out) {
         d = std::numeric_limits<float>::max();
         for (const CarryHull& h : thing) {
@@ -138,9 +138,9 @@ CarryFit carryFit(std::span<const CarryHull> thing, const glm::mat4& thingPlace,
             glm::vec3 n(0.0f);
             for (const glm::vec4& f : h.faces) {
                 const float s = glm::dot(glm::vec3(f), q) + f.w;
-                if (s > worst) worst = s, n = glm::vec3(f);
+                if (s > worst) { worst = s; n = glm::vec3(f); }
             }
-            if (worst < d) d = worst, out = n;
+            if (worst < d) { d = worst; out = n; }
         }
         return d < 1.0f;
     };
@@ -181,7 +181,7 @@ CarryHull carryHull(const std::vector<glm::vec3>& points, const std::vector<uint
     CarryHull h;
     if (points.empty()) return h;
     h.lo = h.hi = points[0];
-    for (const glm::vec3& p : points) h.lo = glm::min(h.lo, p), h.hi = glm::max(h.hi, p);
+    for (const glm::vec3& p : points) { h.lo = glm::min(h.lo, p); h.hi = glm::max(h.hi, p); }
     for (size_t i = 0; i + 2 < indices.size(); i += 3) {
         const glm::vec3 &a = points[indices[i]], &b = points[indices[i + 1]], &c = points[indices[i + 2]];
         const glm::vec3 n = glm::cross(b - a, c - a);
@@ -198,7 +198,7 @@ CarryHull carryHull(const std::vector<glm::vec3>& points, const std::vector<uint
 
 CarryHull carryBox(const glm::vec3& half, const glm::vec3& centre) {
     CarryHull h;
-    h.lo = centre - half, h.hi = centre + half;
+    h.lo = centre - half; h.hi = centre + half;
     for (int axis = 0; axis < 3; ++axis)
         for (int side = -1; side <= 1; side += 2) {
             glm::vec3 n(0.0f);

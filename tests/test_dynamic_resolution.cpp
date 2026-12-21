@@ -8,7 +8,7 @@ using khy::DynamicResolution;
 namespace {
 // Feeds `frames` frames whose GPU cost is `costAtFull` ms at scale 1 (cost follows the pixels: scale squared).
 void run(DynamicResolution& d, double costAtFull, int frames) {
-    for (int i = 0; i < frames; ++i) d.frame(costAtFull * d.scale() * d.scale());
+    for (int i = 0; i < frames; ++i) d.frame(costAtFull * double(d.scale()) * double(d.scale()));
 }
 } // namespace
 
@@ -23,7 +23,7 @@ TEST(DynamicResolution, ShrinksUntilTheFrameFitsAndStopsThere) {
     run(d, 19.0, 600); // a 19 ms scene at 60 Hz
     EXPECT_LT(d.scale(), 1.0f);
     EXPECT_GT(d.scale(), 0.6f);
-    const double now = 19.0 * d.scale() * d.scale();
+    const double now = 19.0 * double(d.scale()) * double(d.scale());
     EXPECT_LT(now, d.budgetMs() * 0.93) << "the slow end is inside the budget";
     const float settled = d.scale();
     run(d, 19.0, 600);

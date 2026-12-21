@@ -27,7 +27,7 @@ TEST(StreetPlan, SampleTownIsTheEighteenHomesOfTheLayout) {
     if (std::getenv("KHY_TOWN_DUMP")) // lot rows for a picture: street, south, type, plot x0 z0 x1 z1
         for (const Placement& p : t.lots)
             std::printf("[town lot] %d %d %s %.2f %.2f %.2f %.2f\n", p.street, p.south ? 1 : 0, khy::housekit::typeName(p.building.type),
-                        p.ground.min.x, p.ground.min.y, p.ground.max.x, p.ground.max.y);
+                        double(p.ground.min.x), double(p.ground.min.y), double(p.ground.max.x), double(p.ground.max.y));
     std::printf("[street plan] test town: %d houses, %d homes, %d pieces, %.0f m2 of ground, %zu streets, built in %.0f ms (slowest %.0f ms)\n",
                 s.houses, s.homes, s.pieces, s.groundM2, t.streets.size(), s.buildMs, s.slowestMs);
 }

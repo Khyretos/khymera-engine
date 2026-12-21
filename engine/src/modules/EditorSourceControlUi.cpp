@@ -192,7 +192,7 @@ void EditorModule::sourceControlTick() {
     const double now = gui::time();
     if (!s.reading.valid() && now >= s.nextRead) {
         s.nextRead = now + 15.0;
-        s.reading = std::async(std::launch::async, [folder = s.folder] { return readNow(folder); });
+        s.reading = std::async(std::launch::async, [folderHere = s.folder] { return readNow(folderHere); });
     }
 }
 
@@ -260,7 +260,7 @@ void EditorModule::sourceControlPanel() {
             }
             if (ui::button(tb::Code, "Open", "Open the file in the Code view with the kept edits in it, not yet saved.")) handled = int(i);
             gui::sameLine();
-            if (ui::button(tb::Trash, "Discard", "Let these edits go: the file stays as you last saved it.")) handled = int(i), discard = true;
+            if (ui::button(tb::Trash, "Discard", "Let these edits go: the file stays as you last saved it.")) { handled = int(i); discard = true; }
             gui::popId();
         }
         if (handled >= 0) {

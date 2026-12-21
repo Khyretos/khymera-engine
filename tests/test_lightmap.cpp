@@ -74,8 +74,8 @@ std::optional<glm::vec2> uvAt(const std::vector<khy::LightmapMesh>& meshes, cons
         glm::vec3 q[3];
         glm::vec2 uv[3];
         for (int k = 0; k < 3; ++k) {
-            q[k] = meshes[mesh].positions[placed.from[placed.indices[i + k]]];
-            uv[k] = placed.uv[placed.indices[i + k]];
+            q[k] = meshes[mesh].positions[placed.from[placed.indices[i + size_t(k)]]];
+            uv[k] = placed.uv[placed.indices[i + size_t(k)]];
         }
         // In the plane of the ground (XZ).
         const glm::vec2 a(q[0].x, q[0].z), b(q[1].x, q[1].z), c(q[2].x, q[2].z), x(p.x, p.z);
@@ -159,8 +159,8 @@ TEST(Lightmap, GroundUnderABlockIsDarkerThanOpenGround) {
     const auto open = uvAt(s.meshes, layout, 0, { 4.1f, 0.0f, 4.1f });
     ASSERT_TRUE(under && open);
     const float u = brightness(lightAt(image, *under)), o = brightness(lightAt(image, *open));
-    std::printf("lightmap: ground under the block %.3f, open ground %.3f (sun %.2f + sky %.2f)\n", u, o,
-                brightness(s.lights.sunColor), brightness(s.lights.skyColor));
+    std::printf("lightmap: ground under the block %.3f, open ground %.3f (sun %.2f + sky %.2f)\n", double(u), double(o),
+                double(brightness(s.lights.sunColor)), double(brightness(s.lights.skyColor)));
     // Open ground: the whole sun and nearly the whole sky (the block covers a little of it from 4 m off).
     EXPECT_NEAR(o, brightness(s.lights.sunColor) + brightness(s.lights.skyColor), 0.1f);
     // Under it: no sun, and the block hides most of the sky straight above.
@@ -318,7 +318,7 @@ TEST(Lightmap, TheMaskSaysHowMuchOfTheSunAndTheSkyEachSpotSees) {
     const auto open = uvAt(s.meshes, layout, 0, { 4.1f, 0.0f, 4.1f });
     ASSERT_TRUE(under && open);
     const glm::vec3 u = lightAt(mask, *under), o = lightAt(mask, *open);
-    std::printf("lightmask: under the block sun %.2f sky %.2f, open ground sun %.2f sky %.2f\n", u.r, u.g, o.r, o.g);
+    std::printf("lightmask: under the block sun %.2f sky %.2f, open ground sun %.2f sky %.2f\n", double(u.r), double(u.g), double(o.r), double(o.g));
     EXPECT_EQ(u.r, 0.0f) << "the block hides the sun";
     EXPECT_EQ(o.r, 1.0f);
     EXPECT_LT(u.g, 0.4f) << "the block hides most of the sky straight above (about 0.2)";

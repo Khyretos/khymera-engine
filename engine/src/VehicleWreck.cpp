@@ -72,10 +72,10 @@ void VehicleWreck::update(float dt, RigidWorld& world, ModelModule& models, Rigi
     }
     // Parts let go after the cage took the hit, so a hanging door shows the dent that loosened it.
     for (const auto& [i, at] : changed) {
-        auto loose = std::find_if(m_loose.begin(), m_loose.end(), [i = i](const Loose& l) { return l.part == i; });
+        auto loose = std::find_if(m_loose.begin(), m_loose.end(), [iHere = i](const Loose& l) { return l.part == iHere; });
         if (loose == m_loose.end()) {
             hang(i, world, models, chassis, at, bodyCopy);
-            loose = std::find_if(m_loose.begin(), m_loose.end(), [i = i](const Loose& l) { return l.part == i; });
+            loose = std::find_if(m_loose.begin(), m_loose.end(), [iHere = i](const Loose& l) { return l.part == iHere; });
         }
         if (loose != m_loose.end() && m_parts[i].state == VehiclePart::State::Off) tear(*loose, world, chassis);
     }

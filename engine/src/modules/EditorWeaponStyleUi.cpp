@@ -481,11 +481,11 @@ void EditorModule::weaponStylePanel() {
     ui::explain("Held in", "The fighter stands still in one moment of its style while you set it: the guard it waits in, or an attack's "
                            "chamber (wound up), strike (the blade arrives) or end (where it stops). Let it move: it fights again as the "
                            "game tells it, with what you changed.");
-    if (gui::radioButton("Guard", v.hold && v.side < 0)) v.hold = true, v.side = -1;
+    if (gui::radioButton("Guard", v.hold && v.side < 0)) { v.hold = true; v.side = -1; }
     for (int s = 0; s < 4; ++s) {
         if (!d->attack(kSideOf[s]).given) continue;
         gui::sameLine();
-        if (gui::radioButton(kSides[s], v.hold && v.side == s)) v.hold = true, v.side = s;
+        if (gui::radioButton(kSides[s], v.hold && v.side == s)) { v.hold = true; v.side = s; }
     }
     if (v.hold && v.side >= 0) {
         for (int p = 0; p < 3; ++p) {
@@ -620,8 +620,8 @@ void EditorModule::weaponStylePanel() {
                                     "elbow and drag it. Shoulder: the collarbone raised (Up, degrees) and brought forward (Fwd); the "
                                     "arm goes with it. Each key has its own; between keys they blend.");
     {
-        const auto elbowRow = [&](const char* label, const char* id, glm::vec3& way, const glm::vec3& usual, int pick) {
-            ui::fieldLabel(label);
+        const auto elbowRow = [&](const char* labelHere, const char* id, glm::vec3& way, const glm::vec3& usual, int pick) {
+            ui::fieldLabel(labelHere);
             glm::vec3 shown = way == glm::vec3(0.0f) ? usual : way;
             bool touched = false;
             gui::pushId(id);
@@ -631,11 +631,11 @@ void EditorModule::weaponStylePanel() {
             }
             if (!gui::isAnyItemActive() && way != glm::vec3(0.0f)) keepUnit(way, usual);
             gui::sameLine();
-            if (gui::smallButton("Up")) way = glm::normalize(glm::vec3(0.45f, 0.85f, -0.05f)), v.changed = true;
+            if (gui::smallButton("Up")) { way = glm::normalize(glm::vec3(0.45f, 0.85f, -0.05f)); v.changed = true; }
             gui::sameLine();
-            if (gui::smallButton("Out")) way = glm::normalize(glm::vec3(1.0f, -0.1f, -0.1f)), v.changed = true;
+            if (gui::smallButton("Out")) { way = glm::normalize(glm::vec3(1.0f, -0.1f, -0.1f)); v.changed = true; }
             gui::sameLine();
-            if (ui::iconButton(tb::Refresh, "reset", "The usual way: down and a little out, rising up and out as the hand goes above the shoulder.")) way = glm::vec3(0.0f), v.changed = true;
+            if (ui::iconButton(tb::Refresh, "reset", "The usual way: down and a little out, rising up and out as the hand goes above the shoulder.")) { way = glm::vec3(0.0f); v.changed = true; }
             gui::popId();
             if (touched) {
                 v.pick = pick;
@@ -644,8 +644,8 @@ void EditorModule::weaponStylePanel() {
         };
         elbowRow("Main elbow", "mainElbow", key->elbow, formMainElbowFor(key->hand), kMainElbow);
         if (d->hands >= 2 || d->hasFreeHand) elbowRow("Other elbow", "offElbow", key->offElbow, formOffElbowFor(key->hand), kOffElbow);
-        const auto shoulderRow = [&](const char* label, const char* id, glm::vec2& deg) {
-            ui::fieldLabel(label);
+        const auto shoulderRow = [&](const char* labelHere, const char* id, glm::vec2& deg) {
+            ui::fieldLabel(labelHere);
             gui::pushId(id);
             gui::setNextItemWidth(gui::fontSize() * 11.0f);
             if (gui::dragFloat2("##sh", &deg.x, 0.25f, -30.0f, 45.0f, "%.1f")) {
@@ -654,7 +654,7 @@ void EditorModule::weaponStylePanel() {
             }
             if (gui::isItemHovered()) gui::setItemTooltip("Degrees: up (below zero: down), forward (below zero: back).");
             gui::sameLine();
-            if (ui::iconButton(tb::Refresh, "reset", "As the body holds it.")) deg = glm::vec2(0.0f), v.changed = true;
+            if (ui::iconButton(tb::Refresh, "reset", "As the body holds it.")) { deg = glm::vec2(0.0f); v.changed = true; }
             gui::popId();
         };
         shoulderRow("Main shoulder", "mainShoulder", key->shoulder);
@@ -686,16 +686,16 @@ void EditorModule::weaponStylePanel() {
         gui::pushId("grip");
         if (axisRow("##at", d->grip, 0.002f, -0.6f, 0.6f, "%.3f", touched, false, gui::fontSize() * 2.5f)) v.changed = true;
         gui::sameLine();
-        if (ui::iconButton(tb::Refresh, "resetAt", "Where the game put the hand.")) d->grip = glm::vec3(0.0f), v.changed = true;
+        if (ui::iconButton(tb::Refresh, "resetAt", "Where the game put the hand.")) { d->grip = glm::vec3(0.0f); v.changed = true; }
         ui::fieldLabel("Turn (deg)");
         if (axisRow("##turn", d->gripTurn, 0.5f, -180.0f, 180.0f, "%.1f", touched, true, gui::fontSize() * 2.5f)) v.changed = true;
         gui::sameLine();
-        if (ui::iconButton(tb::Refresh, "resetTurn", "Not turned in the fist.")) d->gripTurn = glm::vec3(0.0f), v.changed = true;
+        if (ui::iconButton(tb::Refresh, "resetTurn", "Not turned in the fist.")) { d->gripTurn = glm::vec3(0.0f); v.changed = true; }
         gui::popId();
-        if (gui::smallButton("Toward the pommel 2 cm")) d->grip.z -= 0.02f, v.changed = true;
+        if (gui::smallButton("Toward the pommel 2 cm")) { d->grip.z -= 0.02f; v.changed = true; }
         gui::sameLine();
-        if (gui::smallButton("Toward the guard 2 cm")) d->grip.z += 0.02f, v.changed = true;
-        if (touched) v.pick = kGrip, setTool(Tool::Move); // the gizmo on the main hand: drag it along the handle
+        if (gui::smallButton("Toward the guard 2 cm")) { d->grip.z += 0.02f; v.changed = true; }
+        if (touched) { v.pick = kGrip; setTool(Tool::Move); } // the gizmo on the main hand: drag it along the handle
     }
 
     // Where the hands hold.
@@ -711,7 +711,7 @@ void EditorModule::weaponStylePanel() {
             d->offHand = grip.z;
             v.changed = true;
         }
-        if (touched) v.pick = kOtherHand, setTool(Tool::Move);
+        if (touched) { v.pick = kOtherHand; setTool(Tool::Move); }
         ui::hintf("Where the other hand holds, in metres from the main hand in the weapon's axes: Z along it (below zero toward the pommel), "
                   "X across it, Y toward its edge (15 cm at most off its line). Its turn is its wrist's, under Hand pose.");
     } else {
@@ -720,7 +720,7 @@ void EditorModule::weaponStylePanel() {
             ui::fieldLabel("Free hand");
             bool touched = false;
             v.changed |= axisRow("##freehand", d->freeHand, 0.005f, -0.95f, 0.95f, "%.3f", touched);
-            if (touched) v.pick = kFreeHand, setTool(Tool::Move);
+            if (touched) { v.pick = kFreeHand; setTool(Tool::Move); }
             ui::hintf("Where the free hand is kept, from its own shoulder in arm lengths (X toward the weapon side, Y up, Z ahead).");
         }
     }
@@ -742,7 +742,7 @@ void EditorModule::weaponStylePanel() {
         glm::vec3 turn(0.0f);
         if (const auto it = d->handPose.find(name); it != d->handPose.end()) turn = it->second;
         // The name picks the bone for the gizmo too (rings: turn it in the scene).
-        if (gui::selectable(name.c_str(), v.pick == b, 0, glm::vec2(fs * 7.6f, 0.0f))) v.pick = b, setTool(Tool::Rotate);
+        if (gui::selectable(name.c_str(), v.pick == b, 0, glm::vec2(fs * 7.6f, 0.0f))) { v.pick = b; setTool(Tool::Rotate); }
         gui::treeLeafItem(); // the hand's guide line reaches the bone's name
         gui::sameLine(fs * 8.0f);
         bool touched = false;
@@ -752,7 +752,7 @@ void EditorModule::weaponStylePanel() {
             if (clamped) markUnreachable(name, 0.0f);
             v.changed = true;
         }
-        if (touched) v.pick = b, setTool(Tool::Rotate);
+        if (touched) { v.pick = b; setTool(Tool::Rotate); }
         gui::sameLine();
         if (ui::iconButton(tb::Refresh, "reset", "Back to how the body holds it (no turn of its own).") && d->handPose.erase(name) > 0) v.changed = true;
         gui::popId();

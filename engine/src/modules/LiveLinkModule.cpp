@@ -162,8 +162,8 @@ void LiveLinkModule::answer(uint64_t client, const std::string& line) {
 void LiveLinkModule::frameStart(const UpdateContext& ctx) {
     ++m_frame;
     if (!m_server && m_retryPort) { // the asked-for port, once the program that had it lets go
-        m_retryLeft -= ctx.dt;
-        m_retryWait -= ctx.dt;
+        m_retryLeft -= double(ctx.dt);
+        m_retryWait -= double(ctx.dt);
         if (m_retryWait <= 0.0) {
             m_retryWait = 0.5;
             auto server = std::make_unique<live::LiveServer>();
@@ -186,7 +186,7 @@ void LiveLinkModule::frameStart(const UpdateContext& ctx) {
             if (!reply.empty()) answer(r.client, reply);
         }
     stepUiInput();
-    finishPending(ctx.dt);
+    finishPending(double(ctx.dt));
 }
 
 bool LiveLinkModule::parseUiActions(const std::string& arg, std::vector<UiAction>* out, std::string* error) {
@@ -204,13 +204,13 @@ bool LiveLinkModule::parseUiActions(const std::string& arg, std::vector<UiAction
     UiRun run; // the actions are collected here, the tap expands into several
     for (const json& j : list) {
         UiAction a;
-        if (j.contains("move") && j["move"].is_array() && j["move"].size() == 2) a.kind = "move", a.a = j["move"][0].get<float>(), a.b = j["move"][1].get<float>();
-        else if (j.contains("down")) a.kind = "down", a.button = j["down"].get<int>();
-        else if (j.contains("up")) a.kind = "up", a.button = j["up"].get<int>();
-        else if (j.contains("wheel") && j["wheel"].is_array() && j["wheel"].size() == 2) a.kind = "wheel", a.a = j["wheel"][0].get<float>(), a.b = j["wheel"][1].get<float>();
-        else if (j.contains("key")) a.kind = "key", a.text = j["key"].get<std::string>();
-        else if (j.contains("keydown")) a.kind = "keydown", a.text = j["keydown"].get<std::string>();
-        else if (j.contains("keyup")) a.kind = "keyup", a.text = j["keyup"].get<std::string>();
+        if (j.contains("move") && j["move"].is_array() && j["move"].size() == 2) { a.kind = "move"; a.a = j["move"][0].get<float>(); a.b = j["move"][1].get<float>(); }
+        else if (j.contains("down")) { a.kind = "down"; a.button = j["down"].get<int>(); }
+        else if (j.contains("up")) { a.kind = "up"; a.button = j["up"].get<int>(); }
+        else if (j.contains("wheel") && j["wheel"].is_array() && j["wheel"].size() == 2) { a.kind = "wheel"; a.a = j["wheel"][0].get<float>(); a.b = j["wheel"][1].get<float>(); }
+        else if (j.contains("key")) { a.kind = "key"; a.text = j["key"].get<std::string>(); }
+        else if (j.contains("keydown")) { a.kind = "keydown"; a.text = j["keydown"].get<std::string>(); }
+        else if (j.contains("keyup")) { a.kind = "keyup"; a.text = j["keyup"].get<std::string>(); }
         else if (j.contains("tap")) {
             // {"tap":"Space"}: key down and up in the same frame (a one-frame press, task G63). {"tap":"Space","frames":N}: down for exactly N
             // frames, then up (N = 1 is the shortest press a frame can hold, N = 3 the mouse test's three frames).
@@ -225,23 +225,23 @@ bool LiveLinkModule::parseUiActions(const std::string& arg, std::vector<UiAction
                 return false;
             }
             if (held == 0) {
-                a.kind = "key", a.text = name;
+                a.kind = "key"; a.text = name;
             } else {
                 UiAction down, up;
-                down.kind = "keydown", down.text = name;
-                up.kind = "keyup", up.text = name;
+                down.kind = "keydown"; down.text = name;
+                up.kind = "keyup"; up.text = name;
                 run.actions.push_back(down);
                 if (held > 1) {
                     UiAction gap;
-                    gap.kind = "wait", gap.button = held - 2; // the down and the wait take a frame each, the up comes the frame after
+                    gap.kind = "wait"; gap.button = held - 2; // the down and the wait take a frame each, the up comes the frame after
                     run.actions.push_back(gap);
                 }
                 a = up;
             }
         }
-        else if (j.contains("text")) a.kind = "text", a.text = j["text"].get<std::string>();
-        else if (j.contains("wait")) a.kind = "wait", a.button = j["wait"].get<int>();
-        else if (j.contains("drop")) a.kind = "drop", a.text = j["drop"].get<std::string>(); // a file from the file manager
+        else if (j.contains("text")) { a.kind = "text"; a.text = j["text"].get<std::string>(); }
+        else if (j.contains("wait")) { a.kind = "wait"; a.button = j["wait"].get<int>(); }
+        else if (j.contains("drop")) { a.kind = "drop"; a.text = j["drop"].get<std::string>(); } // a file from the file manager
         // A controller without one (task 230): {"pad":"a"} presses and lets go, {"paddown":"a"} / {"padup":"a"} hold it,
         // {"axis":["leftx",0.8]} tilts a stick (triggers 0..1). Names as SDL's: a b x y back start leftshoulder dpup ...
         else if (j.contains("pad") || j.contains("paddown") || j.contains("padup")) {
@@ -374,15 +374,15 @@ Where parseWhere(std::string s) {
     Where w;
     auto tail = [&](int* out) {
         const size_t c = s.rfind(':');
-        if (c == std::string::npos || c + 1 >= s.size() || !std::all_of(s.begin() + long(c) + 1, s.end(), [](char ch) { return std::isdigit((unsigned char)ch) || ch == '-'; })) return false;
+        if (c == std::string::npos || c + 1 >= s.size() || !std::all_of(s.begin() + long(c) + 1, s.end(), [](char ch) { return std::isdigit(static_cast<unsigned char>(ch)) || ch == '-'; })) return false;
         *out = std::atoi(s.c_str() + c + 1);
         s.resize(c);
         return true;
     };
     int a = 0, b = 0;
     const size_t last = s.rfind(':');
-    const bool range = last != std::string::npos && s.find('-', last) != std::string::npos && std::isdigit((unsigned char)s[last + 1 < s.size() ? last + 1 : last]) &&
-                       std::all_of(s.begin() + long(last) + 1, s.end(), [](char ch) { return std::isdigit((unsigned char)ch) || ch == '-'; });
+    const bool range = last != std::string::npos && s.find('-', last) != std::string::npos && std::isdigit(static_cast<unsigned char>(s[last + 1 < s.size() ? last + 1 : last])) &&
+                       std::all_of(s.begin() + long(last) + 1, s.end(), [](char ch) { return std::isdigit(static_cast<unsigned char>(ch)) || ch == '-'; });
     if (range) {
         const std::string r = s.substr(last + 1);
         const size_t d = r.find('-');
@@ -390,7 +390,7 @@ Where parseWhere(std::string s) {
         w.endLine = std::atoi(r.c_str() + d + 1);
         s.resize(last);
     } else if (tail(&a)) {
-        if (tail(&b)) w.line = b, w.col = a; // path:line:col
+        if (tail(&b)) { w.line = b; w.col = a; } // path:line:col
         else w.line = a;
     }
     w.path = s;
@@ -480,7 +480,7 @@ std::string LiveLinkModule::aiTool(const std::string& what, const std::string& a
             p = bar + 1;
         }
         if (arg.empty() || part[0].empty()) return fail("give the control in \"arg\": its id from ui_items or its name, then |seconds (1-3) and |a note: Play|2|Press this");
-        const bool numeric = std::all_of(part[0].begin(), part[0].end(), [](char c) { return std::isdigit((unsigned char)c); });
+        const bool numeric = std::all_of(part[0].begin(), part[0].end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)); });
         const double seconds = part.size() > 1 && !part[1].empty() ? std::atof(part[1].c_str()) : 2.0;
         const std::string note = part.size() > 2 ? part[2] : std::string();
         ui::watchControls();
@@ -805,7 +805,7 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         json list = json::array();
         for (const log::Problem& p : log::problems()) {
             json row = { { "level", levelName(p.level) }, { "module", p.module }, { "text", p.text }, { "count", p.count } };
-            if (!p.file.empty()) row["file"] = p.file, row["line"] = p.line;
+            if (!p.file.empty()) { row["file"] = p.file; row["line"] = p.line; }
             list.push_back(std::move(row));
         }
         const log::ProblemCounts c = log::problemCounts();

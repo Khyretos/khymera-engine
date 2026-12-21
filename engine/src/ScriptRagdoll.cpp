@@ -633,7 +633,7 @@ void ScriptRagdoll::update(float dt) {
         if (std::getenv("KHY_RISE_TRACE") && b.powered.state() == PoweredRagdoll::State::Rising) {
             const RagdollDrive dd = b.powered.drive();
             const size_t pi = static_cast<size_t>(b.powered.pelvisIndex());
-            std::fprintf(stderr, "[rise] t=%.3f pelvisY=%.3f targetY=%.3f assist=%.2f str0=%.2f\n", b.powered.stateTime(), bodies[pi][3].y, dd.targets[pi][3].y, dd.assist, dd.jointStrength.empty() ? 0.f : dd.jointStrength[0]);
+            std::fprintf(stderr, "[rise] t=%.3f pelvisY=%.3f targetY=%.3f assist=%.2f str0=%.2f\n", double(b.powered.stateTime()), double(bodies[pi][3].y), double(dd.targets[pi][3].y), double(dd.assist), dd.jointStrength.empty() ? double(0.f) : double(dd.jointStrength[0]));
         }
         skin(b, *models, bodies, animModel);
     }
@@ -731,9 +731,9 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
         const float speed = glm::length(push);
         if (speed > 40.0f) return luaL_error(L, "ragdoll.hit: a push of %f m/s is more than 40", static_cast<double>(speed));
         ModelModule* mm = m_models ? m_models() : nullptr;
-        IRagdollPhysics* physics = m_physics ? m_physics() : nullptr;
+        IRagdollPhysics* physicsHere = m_physics ? m_physics() : nullptr;
         lua_createtable(L, 0, 4);
-        if (!mm || !physics) {
+        if (!mm || !physicsHere) {
             lua_pushstring(L, "none");
             lua_setfield(L, -2, "reaction");
             lua_pushstring(L, "no ragdoll physics in this game (RigidBodyModule)");
@@ -741,7 +741,7 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
             return 1;
         }
         int nearest = 0;
-        const HitReaction r = hitBody(*b, point, push, brace, fall, haveFrom ? &from : nullptr, guard, wall, *mm, *physics, &nearest);
+        const HitReaction r = hitBody(*b, point, push, brace, fall, haveFrom ? &from : nullptr, guard, wall, *mm, *physicsHere, &nearest);
         if (!b->handle) {
             lua_pushstring(L, "none");
             lua_setfield(L, -2, "reaction");
@@ -765,9 +765,9 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
     vm.registerFunction("ragdoll", "limp", [this](lua_State* L) {
         Body* b = body(L, 1, "ragdoll.limp");
         ModelModule* mm = m_models ? m_models() : nullptr;
-        IRagdollPhysics* physics = m_physics ? m_physics() : nullptr;
-        if (!mm || !physics) return 0;
-        if (!b->handle && !start(*b, *mm, *physics)) return 0;
+        IRagdollPhysics* physicsHere = m_physics ? m_physics() : nullptr;
+        if (!mm || !physicsHere) return 0;
+        if (!b->handle && !start(*b, *mm, *physicsHere)) return 0;
         b->powered.goLimp();
         ++b->falls;
         return 0;
@@ -807,9 +807,9 @@ void ScriptRagdoll::bind(ScriptVM& vm, std::function<ModelModule*()> models, std
         lua_pushnumber(L, static_cast<lua_Number>(on ? b->powered.tilt() : 0.0f));
         lua_setfield(L, -2, "tilt");
         // Where the pelvis is now (world), while physical: how high and far a thrown body flies (CB 2026-11-26).
-        if (IRagdollPhysics* physics = m_physics ? m_physics() : nullptr; on && b->powered.pelvisIndex() >= 0) {
+        if (IRagdollPhysics* physicsHere = m_physics ? m_physics() : nullptr; on && b->powered.pelvisIndex() >= 0) {
             std::vector<glm::mat4> parts;
-            if (physics->ragdollBodyTransforms(b->handle, parts) && static_cast<size_t>(b->powered.pelvisIndex()) < parts.size()) {
+            if (physicsHere->ragdollBodyTransforms(b->handle, parts) && static_cast<size_t>(b->powered.pelvisIndex()) < parts.size()) {
                 ScriptVM::pushVec3(L, glm::vec3(parts[static_cast<size_t>(b->powered.pelvisIndex())][3]));
                 lua_setfield(L, -2, "pelvis");
             }

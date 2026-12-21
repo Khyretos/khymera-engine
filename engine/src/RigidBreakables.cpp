@@ -910,7 +910,7 @@ RigidBreakables::Bends RigidBreakables::bends(ObjectId object) const {
     return out;
 }
 
-bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeed) {
+bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec3& hitWorld, const glm::vec3& kick, float hitSpeedHere) {
     KHY_PROFILE_SCOPE("Breakables.split");
     const Piece old = o.bodies[index];
     burst(o, old.chunks);
@@ -953,7 +953,7 @@ bool RigidBreakables::split(ObjectId id, Object& o, size_t index, const glm::vec
         if (b == RigidWorld::kNoBody) continue; // the world is full: those pieces are gone
         if (g == struck && glm::length(kick) > 0.0f && !fixed) {
             // No faster than what hit it: the pieces are pushed along, not shot off.
-            const float most = m_world.mass(b) * hitSpeed;
+            const float most = m_world.mass(b) * hitSpeedHere;
             const float k = glm::length(kick);
             // Steel bending (Material::bend) bends where it was hit, so the hit lands right by the bend: pushed there, the
             // part would only slide on its hinge. The blow goes through the whole member, so it is pushed at its middle.
@@ -1451,7 +1451,7 @@ void RigidBreakables::settle(float dt) {
         for (uint32_t c : p.chunks)
             for (const glm::vec3& q : o.fracture.chunks[c].hull) {
                 const glm::vec3 w = glm::vec3(m * glm::vec4(q, 1.0f));
-                lo = glm::min(lo, w), hi = glm::max(hi, w);
+                lo = glm::min(lo, w); hi = glm::max(hi, w);
             }
         if (lo.x > hi.x) return true; // no shape to ask about
         const BodyId body = p.body;
@@ -1478,7 +1478,7 @@ void RigidBreakables::settle(float dt) {
                 if (!p.fixed && m_world.isActive(p.body) && glm::length(m_world.velocity(p.body)) <= slowerThan && resting(o, p)) {
                     m_world.sleep(p.body);
                     const glm::vec3 at = glm::vec3(m_world.transform(p.body)[3]);
-                    lo = glm::min(lo, at), hi = glm::max(hi, at);
+                    lo = glm::min(lo, at); hi = glm::max(hi, at);
                 }
         }
         // What lies on the heap and is not ours (a plank, a barrel, a crate) sleeps with it when it is as slow.
@@ -1491,7 +1491,7 @@ void RigidBreakables::settle(float dt) {
             auto reach = [](const RigidWorld::BodyBox& b, glm::vec3& bLo, glm::vec3& bHi) { // its box in the world, 2 cm wider
                 const glm::mat3 r = glm::mat3_cast(b.rotation);
                 const glm::vec3 e = glm::abs(r[0]) * b.halfExtents.x + glm::abs(r[1]) * b.halfExtents.y + glm::abs(r[2]) * b.halfExtents.z + glm::vec3(0.02f);
-                bLo = b.center - e, bHi = b.center + e;
+                bLo = b.center - e; bHi = b.center + e;
             };
             // The sleepers so far: our pieces. A thing touching a sleeper joins them, and so does a thing lying on
             // that thing (a barrel on a plank on the heap), until nothing more joins.
@@ -1679,7 +1679,7 @@ bool RigidBreakables::supported(const Object& o, const Piece& p) const {
     for (uint32_t c : p.chunks)
         for (const glm::vec3& q : o.fracture.chunks[c].hull) {
             const glm::vec3 w = glm::vec3(m * glm::vec4(q, 1.0f));
-            lo = glm::min(lo, w), hi = glm::max(hi, w);
+            lo = glm::min(lo, w); hi = glm::max(hi, w);
         }
     if (lo.x > hi.x) return true; // no shape to ask about
     const BodyId body = p.body;

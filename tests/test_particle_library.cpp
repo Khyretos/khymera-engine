@@ -63,7 +63,7 @@ float farthestAfterARun(float follow, float sway = 0.0f, float* leanBack = nullp
     char number[32];
     std::snprintf(number, sizeof number, "%f", static_cast<double>(follow)); // "0.900000": read as 0.9 since task 160
     const std::string yaml = "flame: { description: test, layers: [ { kind: glow, rate: 35, speed: [0.2, 0.5], spread: 15, up: true, "
-                             "radius: [0.06, 0.1], life: [0.3, 0.5], drag: 3, rise: 1.5, follow: " + std::string(number) + ", sway: " + khy::floatText(sway) + " } ] }";
+                             "radius: [0.06, 0.1], life: [0.3, 0.5], drag: 3, rise: 1.5, follow: " + std::string(number) + ", sway: " + khy::floatText(double(sway)) + " } ] }";
     nlohmann::json data;
     EXPECT_TRUE(khy::datafile::parse(yaml, khy::datafile::Format::Yaml, data, &error)) << error;
     EXPECT_TRUE(lib.add(data, &error)) << error;

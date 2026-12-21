@@ -83,7 +83,7 @@ void refreshItems(ItemsTab& t, const std::string& project) {
     }
     // Being tried (not saved): the text in memory is the one.
     if (std::string tried; file == t.file && itemsOverride(file.string(), tried)) {
-        if (tried != t.text) t.text = tried, parseItems(t);
+        if (tried != t.text) { t.text = tried; parseItems(t); }
         return;
     }
     const auto time = fs::last_write_time(file, ec);
@@ -210,8 +210,8 @@ void EditorModule::studioItemsSection() {
     if (ui::button(tb::Refresh, "Reset", "Back to how the game places it on its own (this place only).")) {
         if (t.slot < 0) {
             const ItemHold fresh;
-            next.hold.point = fresh.point, next.hold.turn = fresh.turn;
-            next.hold.radius = fresh.radius, next.hold.length = fresh.length, next.hold.kind = fresh.kind;
+            next.hold.point = fresh.point; next.hold.turn = fresh.turn;
+            next.hold.radius = fresh.radius; next.hold.length = fresh.length; next.hold.kind = fresh.kind;
             next.hold.hasRadius = next.hold.hasLength = next.hold.hasKind = false;
         }
         else next.worn[size_t(t.slot)] = ItemPlace{};

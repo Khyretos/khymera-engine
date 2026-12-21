@@ -127,9 +127,9 @@ std::unique_ptr<AudioOutput> startAudioOutput(std::unique_ptr<AudioOutput> devic
             for (int i = 0; i < frames * 2; ++i) out[i] = 0.0f;
         }
     };
-    std::thread([s, sampleRate, guarded = std::move(guarded)]() mutable {
+    std::thread([s, sampleRate, movedGuarded = std::move(guarded)]() mutable {
         std::string reason;
-        const bool ok = s->device->start(sampleRate, std::move(guarded), &reason);
+        const bool ok = s->device->start(sampleRate, std::move(movedGuarded), &reason);
         std::unique_ptr<AudioOutput> late;
         {
             std::lock_guard<std::mutex> lock(s->mutex);

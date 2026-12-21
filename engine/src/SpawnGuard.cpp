@@ -24,7 +24,7 @@ namespace {
 
 std::string where(const glm::vec3& p) {
     char b[96];
-    std::snprintf(b, sizeof(b), "(%.2f, %.2f, %.2f)", p.x, p.y, p.z);
+    std::snprintf(b, sizeof(b), "(%.2f, %.2f, %.2f)", double(p.x), double(p.y), double(p.z));
     return b;
 }
 
@@ -41,8 +41,8 @@ SpawnCheck checkSpawn(const RigidWorld& world, const SpawnShape& s, const SpawnG
     // 3. the map
     if (g.haveBounds && (bottom.x < g.boundsMin.x || bottom.x > g.boundsMax.x || bottom.z < g.boundsMin.y || bottom.z > g.boundsMax.y)) {
         out.ok = false;
-        out.why = "outside the map (x " + khy::floatText(g.boundsMin.x) + ".." + khy::floatText(g.boundsMax.x) + ", z " + khy::floatText(g.boundsMin.y) +
-                  ".." + khy::floatText(g.boundsMax.y) + ")";
+        out.why = "outside the map (x " + khy::floatText(double(g.boundsMin.x)) + ".." + khy::floatText(double(g.boundsMax.x)) + ", z " + khy::floatText(double(g.boundsMin.y)) +
+                  ".." + khy::floatText(double(g.boundsMax.y)) + ")";
         return out;
     }
     // 1. ground: straight down from a little over its bottom (it may stand sunk a few cm), through its own bodies.
@@ -51,7 +51,7 @@ SpawnCheck checkSpawn(const RigidWorld& world, const SpawnShape& s, const SpawnG
                                                     [&](RigidWorld::BodyId id, RigidWorld::Motion) { return !ignored(ignore, id); });
     if (!ground.hit) {
         char b[96];
-        std::snprintf(b, sizeof(b), "no ground under it within %.1f m (it would fall)", g.groundReach);
+        std::snprintf(b, sizeof(b), "no ground under it within %.1f m (it would fall)", double(g.groundReach));
         out.ok = false;
         out.why = b;
         return out;
@@ -84,7 +84,7 @@ SpawnCheck checkSpawn(const RigidWorld& world, const SpawnShape& s, const SpawnG
         // A body wholly inside the box (a loose piece of a house it stands on) is no surface the cast meets: any body whose
         // middle is in the box (meshes are not listed; the cast above sees those).
         glm::vec3 boxLo(1e9f), boxHi(-1e9f);
-        for (const glm::vec3& c : corners) boxLo = glm::min(boxLo, c), boxHi = glm::max(boxHi, c);
+        for (const glm::vec3& c : corners) { boxLo = glm::min(boxLo, c); boxHi = glm::max(boxHi, c); }
         std::vector<RigidWorld::BodyBox> near;
         world.bodiesInBox(boxLo, boxHi, near);
         const glm::quat back = glm::inverse(s.rotation);
@@ -136,7 +136,7 @@ SpawnCheck checkSpawn(const RigidWorld& world, const SpawnShape& s, const SpawnG
                 continue;
             }
             char b[160];
-            std::snprintf(b, sizeof(b), "faces a wall %.1f m ahead (body %u at %s): it would walk straight into it", std::max(0.0f, gone + wall.distance - front),
+            std::snprintf(b, sizeof(b), "faces a wall %.1f m ahead (body %u at %s): it would walk straight into it", double(std::max(0.0f, gone + wall.distance - front)),
                           static_cast<unsigned>(wall.body), where(wall.point).c_str());
             out.ok = false;
             out.clash = wall.body;
@@ -152,7 +152,7 @@ std::string checkFall(const RigidWorld& world, const glm::vec3& at, const SpawnG
     if (!std::isfinite(at.x) || !std::isfinite(at.y) || !std::isfinite(at.z)) return "its position is not a number (the physics blew up)";
     if (at.y < g.fallDeep) {
         char b[96];
-        std::snprintf(b, sizeof(b), "below %.0f m", g.fallDeep);
+        std::snprintf(b, sizeof(b), "below %.0f m", double(g.fallDeep));
         return b;
     }
     if (at.y >= g.fallFloor) return {};
@@ -161,7 +161,7 @@ std::string checkFall(const RigidWorld& world, const glm::vec3& at, const SpawnG
                                                  [](RigidWorld::BodyId, RigidWorld::Motion m) { return m == RigidWorld::Motion::Static; });
     if (hit.hit) return {};
     char b[128];
-    std::snprintf(b, sizeof(b), "below y %.1f with no ground under it within %.0f m (fell out of the level)", g.fallFloor, g.fallGroundReach);
+    std::snprintf(b, sizeof(b), "below y %.1f with no ground under it within %.0f m (fell out of the level)", double(g.fallFloor), double(g.fallGroundReach));
     return b;
 }
 
@@ -174,7 +174,7 @@ std::vector<std::string> g_failures;
 bool g_exitArmed = false;
 int g_checked = 0;
 
-void exitWithFailure() {
+[[noreturn]] void exitWithFailure() {
     // After main returned and the game shut down: the run's exit code says the spawns were bad.
     std::fflush(stdout);
     std::_Exit(3);
@@ -326,7 +326,7 @@ void checkFalls(const RigidWorld& world, uint64_t step, float stepSeconds) {
             continue;
         }
         char t[64];
-        std::snprintf(t, sizeof(t), " at physics step %llu (%.2f s)", static_cast<unsigned long long>(step), static_cast<double>(step) * stepSeconds);
+        std::snprintf(t, sizeof(t), " at physics step %llu (%.2f s)", static_cast<unsigned long long>(step), static_cast<double>(step) * double(stepSeconds));
         const std::string line = w.what + " '" + w.name + "' at " + where(*at) + t + ": " + why;
         log::get("SpawnGuard")->error("fell: {}", line);
         failLocked(line);

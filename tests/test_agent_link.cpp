@@ -76,9 +76,11 @@ struct TempRepo {
 
 #if defined(_WIN32)
 using Socket = SOCKET;
+using SendSize = int; // what ::send takes as a length here
 void closeSocket(Socket s) { closesocket(s); }
 #else
 using Socket = int;
+using SendSize = size_t;
 void closeSocket(Socket s) { ::close(s); }
 #endif
 
@@ -566,7 +568,7 @@ TEST(LiveLink, ReadsLinesAndAnswersOnLocalhost) {
     EXPECT_NE(a.port(), b.port());
     const Socket c = connectTo(a.port());
     const std::string msg = "{\"what\":\"ping\"}\r\n{\"what\":\"log\"}\npartial";
-    ASSERT_EQ(::send(c, msg.data(), static_cast<int>(msg.size()), 0), static_cast<int>(msg.size()));
+    ASSERT_EQ(::send(c, msg.data(), static_cast<SendSize>(msg.size()), 0), static_cast<int>(msg.size()));
     std::vector<live::Request> got;
     for (int i = 0; i < 200 && got.size() < 2; ++i) {
         for (live::Request& r : a.poll()) got.push_back(std::move(r));

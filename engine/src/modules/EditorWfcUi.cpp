@@ -203,7 +203,7 @@ bool tileTable(WfcViewState& v) {
         float w = static_cast<float>(t.def.weight);
         gui::setNextItemWidth(-1);
         if (gui::dragFloat("##w", &w, 0.05f, 0.0f, 100.0f, "%.2f")) {
-            t.def.weight = std::max(0.0f, w);
+            t.def.weight = double(std::max(0.0f, w));
             changed = true;
         }
         ui::tip("How often this piece is chosen against the others: 2 is twice as often as 1, 0 never.");

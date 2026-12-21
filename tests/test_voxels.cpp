@@ -289,7 +289,7 @@ TEST(Voxels, SharpKeepsTheCornersOfABox) {
     const float sharp = nearest(meshAll(f, Mesher::Sharp), corner);
     const float smooth = nearest(meshAll(f, Mesher::Smooth), corner);
     const float nets = nearest(meshAll(f, Mesher::Nets), corner);
-    std::printf("[voxels] nearest vertex to a box corner: sharp %.3f m, smooth %.3f m, nets %.3f m\n", sharp, smooth, nets);
+    std::printf("[voxels] nearest vertex to a box corner: sharp %.3f m, smooth %.3f m, nets %.3f m\n", double(sharp), double(smooth), double(nets));
     // The field keeps distances, not exact normals (they come from its slope, which a corner
     // smears over a cell), so dual contouring gets near the corner rather than onto it: about a
     // third of a cell off (0.19 m at 0.5 m), where marching cubes cuts it off at over half a cell.

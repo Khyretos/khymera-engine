@@ -198,7 +198,7 @@ Recipe ScriptWfc::readRecipe(lua_State* L, int index, const char* what) {
         Recipe::Tile tile;
         tile.def.name = ScriptVM::fieldString(L, t, "name", "");
         if (tile.def.name.empty()) luaError(L, "%s: tiles[%d] has no name", what, static_cast<int>(i));
-        tile.def.weight = ScriptVM::fieldNumber(L, t, "weight", 1.0f);
+        tile.def.weight = double(ScriptVM::fieldNumber(L, t, "weight", 1.0f));
         bool ok = true;
         tile.def.symmetry = wfc::symmetryFromName(ScriptVM::fieldString(L, t, "symmetry", "X"), &ok);
         if (!ok) luaError(L, "%s: tile '%s': symmetry should be X, half, rotate or rotateflip (or Gumin's X I L T F)", what, tile.def.name.c_str());

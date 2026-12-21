@@ -52,7 +52,7 @@ Result fit(const std::vector<Room>& rooms, const std::vector<Item>& items, const
             float best = std::numeric_limits<float>::max();
             for (const Room& r : rooms) {
                 const float d = distanceTo(r.floor, item.want);
-                if (d < best) best = d, room = &r;
+                if (d < best) { best = d; room = &r; }
             }
             if (!room) {
                 result.rejected.push_back({ item.id, "no rooms" });
@@ -95,7 +95,7 @@ Result fit(const std::vector<Room>& rooms, const std::vector<Item>& items, const
                     for (int k = 0; k <= nz; ++k) {
                         const glm::vec2 c(std::min(lo.x + static_cast<float>(i) * step, hi.x), std::min(lo.y + static_cast<float>(k) * step, hi.y));
                         const float dist = glm::length(c - item.want);
-                        if (dist < best && freeAt(around(c, size))) best = dist, bestAt = c;
+                        if (dist < best && freeAt(around(c, size))) { best = dist; bestAt = c; }
                     }
                 if (best < std::numeric_limits<float>::max()) place(bestAt, quarter, size);
             }
@@ -126,7 +126,7 @@ Result fit(const std::vector<Room>& rooms, const std::vector<Item>& items, const
                     const float c = i < 0 ? want : std::min(lo + static_cast<float>(i) * step, hi);
                     at[axis] = c;
                     const float dist = std::fabs(c - item.want[axis]);
-                    if (dist < best && freeAt(around(at, size))) best = dist, bestAlong = c;
+                    if (dist < best && freeAt(around(at, size))) { best = dist; bestAlong = c; }
                 }
                 if (best < std::numeric_limits<float>::max()) {
                     at[axis] = bestAlong;

@@ -305,7 +305,7 @@ TEST(TouchControls, TenFingersAreTrackedAndAllLetGo) {
     std::vector<int> taken;
     int id = 100;
     auto put = [&](glm::vec2 at) {
-        if (r.touch.fingerDown(id, at)) taken.push_back(id);
+        if (r.touch.fingerDown(uint64_t(id), at)) taken.push_back(id);
         ++id;
     };
     put(r.at(TouchControl::Kind::Stick));
@@ -325,7 +325,7 @@ TEST(TouchControls, TenFingersAreTrackedAndAllLetGo) {
     std::rotate(order.begin(), order.begin() + 2, order.end());
     std::reverse(order.begin(), order.end());
     for (size_t i = 0; i < order.size(); ++i) {
-        r.touch.fingerUp(order[i]);
+        r.touch.fingerUp(uint64_t(order[i]));
         r.step();
         EXPECT_EQ(int(r.touch.fingerCount()), int(order.size() - i - 1));
     }

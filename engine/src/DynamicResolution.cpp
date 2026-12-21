@@ -30,15 +30,15 @@ float DynamicResolution::frame(double gpuMs) {
     std::nth_element(first, nth, last);
     const double slow = *nth; // the 90th percentile of this window
     const double budget = m_budgetMs;
-    if (slow > budget * m_set.downAbove) {
+    if (slow > budget * double(m_set.downAbove)) {
         // cost follows the pixel count: the scale that brings the slow end to `aim` of the budget
-        const double wanted = static_cast<double>(m_scale) * std::sqrt(budget * m_set.aim / slow);
+        const double wanted = static_cast<double>(m_scale) * std::sqrt(budget * double(m_set.aim) / slow);
         const float next = std::max(static_cast<float>(wanted), m_scale - m_set.maxDrop);
         m_scale = std::clamp(next, m_set.minScale, m_set.maxScale);
-    } else if (slow < budget * m_set.upBelow && m_scale < m_set.maxScale) {
+    } else if (slow < budget * double(m_set.upBelow) && m_scale < m_set.maxScale) {
         const float next = std::min(m_scale + m_set.rise, m_set.maxScale);
-        const double guess = slow * (static_cast<double>(next) * next) / (static_cast<double>(m_scale) * m_scale);
-        if (guess < budget * m_set.upSafe) m_scale = next;
+        const double guess = slow * (static_cast<double>(next) * double(next)) / (static_cast<double>(m_scale) * double(m_scale));
+        if (guess < budget * double(m_set.upSafe)) m_scale = next;
     }
     return m_scale;
 }

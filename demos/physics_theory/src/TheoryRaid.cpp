@@ -419,7 +419,7 @@ std::vector<std::string> runRaidBench(const std::function<void(const std::string
             if (go == 0) first = r;
             else twice = true;
             if (r.ms < best.ms) best = r;
-            if (go == 1) best.solidHash = r.solidHash, best.softHash = r.softHash;
+            if (go == 1) { best.solidHash = r.solidHash; best.softHash = r.softHash; }
         }
         std::snprintf(line, sizeof(line), "%-26s ms a step %.2f | 99 of 100 steps under %.2f | worst %.2f | shirt and hair points inside a body, most at once %d of %zu, each player's most added %d | lowest collar above the feet %.2f m | bodies %zu",
                       names[way], best.ms, best.p99, best.worst, best.inside, best.clothPoints, best.eachWorst, way == 0 ? 0.0 : double(best.lowestCollar), best.bodies);

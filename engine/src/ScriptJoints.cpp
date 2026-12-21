@@ -30,11 +30,11 @@ void pushJoint(lua_State* L, const RigidBreakables::JointInfo& j) {
     lua_setfield(L, -2, "b");
     ScriptVM::pushVec3(L, j.point);
     lua_setfield(L, -2, "pos");
-    lua_pushnumber(L, j.count);
+    lua_pushnumber(L, double(j.count));
     lua_setfield(L, -2, "count");
-    lua_pushnumber(L, j.pull);
+    lua_pushnumber(L, double(j.pull));
     lua_setfield(L, -2, "pull");
-    lua_pushnumber(L, j.shear);
+    lua_pushnumber(L, double(j.shear));
     lua_setfield(L, -2, "shear");
     lua_pushboolean(L, j.surface);
     lua_setfield(L, -2, "surface");
@@ -49,9 +49,9 @@ void pushType(lua_State* L, const JointType& t) {
     str("name", t.name);
     str("kind", t.kind == JointKind::Point ? "point" : "surface");
     str("model", t.model);
-    lua_pushnumber(L, t.pull);
+    lua_pushnumber(L, double(t.pull));
     lua_setfield(L, -2, "pull");
-    lua_pushnumber(L, t.shear);
+    lua_pushnumber(L, double(t.shear));
     lua_setfield(L, -2, "shear");
     str("undo", t.undo);
     str("tool", t.tool);
@@ -178,7 +178,7 @@ void bindJoints(ScriptVM& vm, RigidBreakables& rigid) {
             d.count = p.count;
             if (rigid.addJoint(id, d)) {
                 ++made;
-                byType[p.type] += p.count;
+                byType[p.type] += double(p.count);
             }
         }
         lua_pushinteger(L, made);

@@ -625,9 +625,9 @@ nlohmann::json BenchRecorder::toJson(const std::vector<std::pair<std::string, st
     // KHY_STALL_SAMPLE runs: the stacks a slow SDL_PumpEvents (or other watched call) was caught in.
     if (StallSampler::get().enabled() || StallSampler::get().slowScopes() > 0) {
         json stalls = json::array();
-        for (const StallSampler::Stack& s : StallSampler::get().stacks(16)) {
-            json one = { { "scope", s.scope }, { "samples", s.samples }, { "slow_calls", s.stalls }, { "worst_ms", round3(s.worstMs) }, { "frames", s.frames } };
-            if (!s.thread.empty()) one["meanwhile_thread"] = s.thread; // another thread inside the same library then
+        for (const StallSampler::Stack& sHere : StallSampler::get().stacks(16)) {
+            json one = { { "scope", sHere.scope }, { "samples", sHere.samples }, { "slow_calls", sHere.stalls }, { "worst_ms", round3(sHere.worstMs) }, { "frames", sHere.frames } };
+            if (!sHere.thread.empty()) one["meanwhile_thread"] = sHere.thread; // another thread inside the same library then
             stalls.push_back(one);
         }
         j["stall_stacks"] = stalls;

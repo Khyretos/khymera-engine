@@ -125,7 +125,7 @@ namespace {
 
 void pushFace(lua_State* L, const SurfFace& f) {
     lua_createtable(L, 0, 12);
-    lua_pushnumber(L, f.height);
+    lua_pushnumber(L, double(f.height));
     lua_setfield(L, -2, "height");
     ScriptVM::pushVec3(L, f.normal);
     lua_setfield(L, -2, "normal");
@@ -133,19 +133,19 @@ void pushFace(lua_State* L, const SurfFace& f) {
     lua_setfield(L, -2, "flow");
     lua_pushinteger(L, lua_Integer(f.wave));
     lua_setfield(L, -2, "wave");
-    lua_pushnumber(L, f.waveHeight);
+    lua_pushnumber(L, double(f.waveHeight));
     lua_setfield(L, -2, "waveHeight");
-    lua_pushnumber(L, f.steepness);
+    lua_pushnumber(L, double(f.steepness));
     lua_setfield(L, -2, "steepness");
-    lua_pushnumber(L, f.stage);
+    lua_pushnumber(L, double(f.stage));
     lua_setfield(L, -2, "stage");
-    lua_pushnumber(L, f.toPeel);
+    lua_pushnumber(L, double(f.toPeel));
     lua_setfield(L, -2, "toPeel");
     lua_pushboolean(L, f.onFace);
     lua_setfield(L, -2, "onFace");
     lua_pushboolean(L, f.broken);
     lua_setfield(L, -2, "broken");
-    lua_pushnumber(L, f.lip);
+    lua_pushnumber(L, double(f.lip));
     lua_setfield(L, -2, "lip");
 }
 
@@ -183,7 +183,7 @@ void ScriptSurf::bind(ScriptVM& vm) {
     vm.registerFunction("surf", "height", [this](lua_State* L) {
         double t = 0.0;
         const glm::vec2 xz = pointAndTime(L, *this, t);
-        lua_pushnumber(L, m_loaded ? m_waves.height(xz, t) : 0.0f);
+        lua_pushnumber(L, m_loaded ? double(m_waves.height(xz, t)) : double(0.0f));
         return 1;
     });
     // surf.face(pos [, t]) -> {height, normal, flow, wave, waveHeight, steepness, stage, toPeel, onFace, broken, lip}
@@ -243,9 +243,9 @@ void ScriptSurf::bind(ScriptVM& vm) {
         lua_setfield(L, -2, "position");
         ScriptVM::pushVec3(L, s.boardVelocity());
         lua_setfield(L, -2, "velocity");
-        lua_pushnumber(L, s.heading() * 57.29578f);
+        lua_pushnumber(L, double(s.heading() * 57.29578f));
         lua_setfield(L, -2, "heading");
-        lua_pushnumber(L, s.speed());
+        lua_pushnumber(L, double(s.speed()));
         lua_setfield(L, -2, "speed");
         ScriptVM::pushVec3(L, s.boardUp());
         lua_setfield(L, -2, "up");
@@ -255,9 +255,9 @@ void ScriptSurf::bind(ScriptVM& vm) {
         lua_setfield(L, -2, "caught");
         lua_pushinteger(L, lua_Integer(s.wave()));
         lua_setfield(L, -2, "wave");
-        lua_pushnumber(L, s.rideTime());
+        lua_pushnumber(L, double(s.rideTime()));
         lua_setfield(L, -2, "rideTime");
-        lua_pushnumber(L, s.underWater());
+        lua_pushnumber(L, double(s.underWater()));
         lua_setfield(L, -2, "under");
         auto& ev = it->second.events;
         lua_createtable(L, int(ev.size()), 0);
@@ -281,13 +281,13 @@ void ScriptSurf::bind(ScriptVM& vm) {
         lua_createtable(L, int(list.size()), 0);
         for (size_t i = 0; i < list.size(); ++i) {
             lua_createtable(L, 0, 5);
-            lua_pushnumber(L, m_waves.spot().brk.startDistance + list[i].travelled);
+            lua_pushnumber(L, double(m_waves.spot().brk.startDistance + list[i].travelled));
             lua_setfield(L, -2, "along");
             lua_pushinteger(L, lua_Integer(list[i].index));
             lua_setfield(L, -2, "index");
-            lua_pushnumber(L, list[i].height);
+            lua_pushnumber(L, double(list[i].height));
             lua_setfield(L, -2, "height");
-            lua_pushnumber(L, list[i].travelled);
+            lua_pushnumber(L, double(list[i].travelled));
             lua_setfield(L, -2, "travelled");
             lua_pushnumber(L, list[i].breaksAt);
             lua_setfield(L, -2, "breaksAt");

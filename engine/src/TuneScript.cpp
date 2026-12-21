@@ -156,7 +156,7 @@ bool ScriptTune::set(const std::string& key, double value, std::string* error) {
     t->saved = true;
     bool stored = false;
     for (auto& [k, v] : file)
-        if (k == key) v = t->value, stored = true;
+        if (k == key) { v = t->value; stored = true; }
     if (!stored) file.emplace_back(key, t->value);
     if (changed) changed(*t);
     return save(error);
@@ -176,7 +176,7 @@ bool ScriptTune::setText(const std::string& key, const std::string& value, std::
     t->saved = true;
     bool stored = false;
     for (auto& [k, v] : textFile)
-        if (k == key) v = t->text, stored = true;
+        if (k == key) { v = t->text; stored = true; }
     if (!stored) textFile.emplace_back(key, t->text);
     return save(error);
 }
@@ -323,9 +323,9 @@ struct BoundTables {
 
 // A number's slider: 0 to 4 times it (its sign kept), 0 to 1 for a 0.
 void tableRange(double v, double& lo, double& hi) {
-    if (v > 0.0) lo = 0.0, hi = v * 4.0;
-    else if (v < 0.0) lo = v * 4.0, hi = 0.0;
-    else lo = 0.0, hi = 1.0;
+    if (v > 0.0) { lo = 0.0; hi = v * 4.0; }
+    else if (v < 0.0) { lo = v * 4.0; hi = 0.0; }
+    else { lo = 0.0; hi = 1.0; }
 }
 
 // "~" and "/" in a key as a JSON pointer writes them.
@@ -477,7 +477,7 @@ void bindTune(ScriptVM& vm, ScriptTune& tune) {
                 d.key = luaL_checkstring(L, 1);
                 d.kind = Tunable::Kind::Flag;
                 d.fallback = lua_isnoneornil(L, 2) ? 0.0 : (lua_toboolean(L, 2) ? 1.0 : 0.0);
-                d.min = 0.0, d.max = 1.0;
+                d.min = 0.0; d.max = 1.0;
                 d.label = optText(L, 3, d.key);
                 d.hint = optText(L, 4, "");
                 lua_pushboolean(L, t->declare(std::move(d)).value != 0.0);
@@ -507,8 +507,8 @@ void bindTune(ScriptVM& vm, ScriptTune& tune) {
                 d.label = optText(L, 3, d.key);
                 d.hint = optText(L, 4, "");
                 if (lua_istable(L, 5)) {
-                    const lua_Integer n = luaL_len(L, 5);
-                    for (lua_Integer i = 1; i <= n; ++i) {
+                    const lua_Integer nHere = luaL_len(L, 5);
+                    for (lua_Integer i = 1; i <= nHere; ++i) {
                         lua_rawgeti(L, 5, i);
                         if (lua_type(L, -1) == LUA_TSTRING) d.choices.emplace_back(lua_tostring(L, -1));
                         lua_pop(L, 1);
@@ -613,14 +613,14 @@ void bindTune(ScriptVM& vm, ScriptTune& tune) {
                     else lua_pushnumber(L, d->value);
                     return 1;
                 }
-                for (const auto& [k, v] : t->file)
+                for (const auto& [k, vHere] : t->file)
                     if (k == key) {
-                        lua_pushnumber(L, v);
+                        lua_pushnumber(L, vHere);
                         return 1;
                     }
-                for (const auto& [k, v] : t->textFile)
+                for (const auto& [k, vHere] : t->textFile)
                     if (k == key) {
-                        lua_pushlstring(L, v.data(), v.size());
+                        lua_pushlstring(L, vHere.data(), vHere.size());
                         return 1;
                     }
                 lua_pushnil(L);

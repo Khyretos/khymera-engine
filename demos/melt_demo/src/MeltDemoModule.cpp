@@ -58,7 +58,7 @@ bool readPreset(const nlohmann::json& j, MeltDemoModule::BlockPreset& p) {
     auto colour = [&](const char* key, glm::vec3& out) {
         if (!j.contains(key) || !j[key].is_array() || j[key].size() != 3) return;
         for (int i = 0; i < 3; ++i)
-            if (j[key][i].is_number()) out[i] = std::clamp(j[key][i].get<float>(), 0.0f, 1.0f);
+            if (j[key][size_t(i)].is_number()) out[i] = std::clamp(j[key][size_t(i)].get<float>(), 0.0f, 1.0f);
     };
     p.name = j["name"].get<std::string>();
     num(j, "meltingPoint", p.meltingPoint);

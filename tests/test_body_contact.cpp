@@ -103,9 +103,9 @@ Depths runStyle(const char* style) {
         // (Two hands on one weapon are joined by it: each arm is measured without the other hand, as the engine does.)
         auto armsIn = [&](const std::vector<glm::mat4>& bones) {
             if (d.hands < 2) return t.body.deepest(bones, arms);
-            const khy::BodyContact::Touch l = t.body.deepest(bones, { arms[0], arms[1], arms[2] }, { arms[5] });
-            const khy::BodyContact::Touch r = t.body.deepest(bones, { arms[3], arms[4], arms[5] }, { arms[2] });
-            return l.depth >= r.depth ? l : r;
+            const khy::BodyContact::Touch left = t.body.deepest(bones, { arms[0], arms[1], arms[2] }, { arms[5] });
+            const khy::BodyContact::Touch right = t.body.deepest(bones, { arms[3], arms[4], arms[5] }, { arms[2] });
+            return left.depth >= right.depth ? left : right;
         };
         const khy::BodyContact::Touch touchBefore = armsIn(plain), touchAfter = armsIn(kept);
         const float before = touchBefore.depth / t.units * 100.0f, after = touchAfter.depth / t.units * 100.0f;

@@ -721,8 +721,8 @@ TEST(RigidBreakables, RubbleAtRestIsSolidToCharactersAndRays) {
         const auto ch = w.addCharacter(cd);
         run(w, br, 90);
         const float feet = w.characterPosition(ch).y;
-        std::printf("[ rubble ] solid %d: %zu made solid, piece top %.3f m, ray sees it %d, feet at %.3f m\n", int(solid), br.solidifiedPieces(), top.y,
-                    int(seen.hit && seen.body == best), feet);
+        std::printf("[ rubble ] solid %d: %zu made solid, piece top %.3f m, ray sees it %d, feet at %.3f m\n", int(solid), br.solidifiedPieces(), double(top.y),
+                    int(seen.hit && seen.body == best), double(feet));
         if (solid) {
             EXPECT_GT(br.solidifiedPieces(), 0u);
             EXPECT_FALSE(w.isDebris(best));
@@ -786,7 +786,7 @@ TEST(RigidBreakables, RubbleWaitsForTheCharacterInsideItBeforeTurningSolid) {
         const glm::vec3 v = w.characterVelocity(ch);
         fastest = std::max({ fastest, glm::length(glm::vec2(v.x, v.z)), v.y }); // thrown sideways or up (falling is fine)
     }
-    std::printf("[ rubble ] piece under the character: debris %d, fastest character speed %.2f m/s\n", int(w.isDebris(piece)), fastest);
+    std::printf("[ rubble ] piece under the character: debris %d, fastest character speed %.2f m/s\n", int(w.isDebris(piece)), double(fastest));
     EXPECT_TRUE(w.isDebris(piece)) << "it waits while a character is in it";
     EXPECT_LT(fastest, 1.0f) << "the character is not thrown";
     // Stepped away: it turns solid.
@@ -889,7 +889,7 @@ TEST(ScriptBreakables, AChargeOnAWallBlowsItsPiecesOut) {
         if (d > 0.5f) ++moved;
     }
     std::printf("[ c4 wall ] %d pieces within 1.2 m of the charge: %d faster than 2 m/s at 0.1 s (fastest %.1f), %d outward; "
-                "%d moved over 0.5 m by 1 s (furthest %.1f m)\n", near, flying, fastest, outward, moved, furthest);
+                "%d moved over 0.5 m by 1 s (furthest %.1f m)\n", near, flying, double(fastest), outward, moved, double(furthest));
     float hardest = 0.0f;
     for (const auto& h : hits) hardest = std::max(hardest, h.energy);
     std::printf("[ c4 wall ] %zu pieces hit the person 1.6 m behind the wall (hardest %.0f J)\n", hits.size(), double(hardest));
@@ -1068,11 +1068,11 @@ TEST(ScriptBreakables, AChargeHoleIsCentredOnTheCharge) {
             const khy::RigidFracture::Chunk& ch = f->chunks[c];
             if (std::abs(ch.centre.x) > 4.3f || ch.centre.y > 3.0f || sb.rigid().bodyOf(id, c) == khy::RigidWorld::kNoBody) continue;
             const glm::vec3 at = glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(ch.centre, 1.0f));
-            all[std::clamp(int(ch.centre.y / 0.3f), 0, 9)] += ch.volume;
+            all[std::clamp(int(ch.centre.y / 0.3f), 0, 9)] += double(ch.volume);
             if (glm::length(at - ch.centre) < 0.25f) continue;
-            band[std::clamp(int(ch.centre.y / 0.3f), 0, 9)] += ch.volume;
-            vol += ch.volume;
-            y += double(ch.centre.y) * ch.volume;
+            band[std::clamp(int(ch.centre.y / 0.3f), 0, 9)] += double(ch.volume);
+            vol += double(ch.volume);
+            y += double(ch.centre.y) * double(ch.volume);
             top = std::max(top, double(ch.centre.y));
         }
         ASSERT_GT(vol, 0.0);
@@ -1081,16 +1081,16 @@ TEST(ScriptBreakables, AChargeHoleIsCentredOnTheCharge) {
         std::printf("[ c4 hole ] charge at %.1f m: the hole is centred at %.2f m, its top %.2f m, %.2f m^3 gone (%zu pieces at the start)\n",
                     double(height), y, top, vol, n0);
         // A ball of the charge's rim round it, cut off by the ground: its centre of volume.
-        const double r = std::max(sb.rigid().chargeCore, sb.rigid().chargeRim) * 2.4;
+        const double r = double(std::max(sb.rigid().chargeCore, sb.rigid().chargeRim)) * 2.4;
         double bv = 0.0, by = 0.0;
         for (double q = std::max(-r, -double(height)); q < r; q += 0.001) {
             const double a = r * r - q * q;
             bv += a;
-            by += a * (height + q);
+            by += a * (double(height) + q);
         }
         std::printf("[ c4 hole ]   a ball round the charge cut off by the ground is centred at %.2f m\n", by / bv);
         EXPECT_NEAR(y, by / bv, 0.25) << "the hole is round the charge, not above it";
-        EXPECT_LT(top, height + r + 0.35) << "the wall above the hole stays (charge at " << height << " m)";
+        EXPECT_LT(top, double(height + r) + 0.35) << "the wall above the hole stays (charge at " << height << " m)";
     }
 }
 
@@ -1514,12 +1514,12 @@ TEST(ScriptBreakables, ASledgeBreakOutStaysTheCracksSize) {
                 const glm::vec3 at = glm::vec3(br.chunkTransform(id, c) * glm::vec4(ch.centre, 1.0f));
                 const float moved = glm::length(at - ch.centre);
                 const float r = glm::length(glm::vec2(ch.centre.x - spot.x, ch.centre.y - spot.y));
-                if (!br.chunkHeld(id, c) && r > crackR * 1.6f) seam += ch.volume; // out of the wall's hold, far from the crack
+                if (!br.chunkHeld(id, c) && r > crackR * 1.6f) seam += double(ch.volume); // out of the wall's hold, far from the crack
                 if (moved < 0.15f) continue;
-                gone += ch.volume;
+                gone += double(ch.volume);
                 top = std::max(top, ch.centre.y);
                 far = std::max(far, r);
-                if (r > crackR * 1.6f) goneFar += ch.volume;
+                if (r > crackR * 1.6f) goneFar += double(ch.volume);
             }
             std::printf("[ sledge ] seed %u at %.2f m, crack radius %.2f m: %.3f m^3 gone (%.3f past 1.6 x), furthest %.2f m, top %.2f m, "
                         "%.4f m^3 loose far off\n",
@@ -2056,7 +2056,7 @@ TEST(RigidBreakables, AHouseTurned30DegreesBondsStandsAndBreaksLikeTheSquareOnOn
         for (const khy::RigidFracture::Bond& b : f.bonds)
             if (f.partOfChunk[b.a] != f.partOfChunk[b.b]) {
                 ++r.between;
-                r.area += b.area;
+                r.area += double(b.area);
             }
         khy::RigidWorld w(single());
         ground(w);
@@ -2207,8 +2207,8 @@ TEST(RigidBreakables, AHeavyBlockRestingOnABeamBreaksItOnceSteadyLoadsCount) {
     size_t pushedOn = 0, pushedOff = 0;
     float mostOn = 0.0f, mostOff = 0.0f;
     const size_t on = run(true, pushedOn, mostOn), off = run(false, pushedOff, mostOff);
-    std::printf("[ steady loads ] with: %zu bonds broke, %zu pieces pushed, most %.1f kN; without: %zu, %zu, %.1f kN\n", on, pushedOn, mostOn / 1000.0f, off,
-                pushedOff, mostOff / 1000.0f);
+    std::printf("[ steady loads ] with: %zu bonds broke, %zu pieces pushed, most %.1f kN; without: %zu, %zu, %.1f kN\n", on, pushedOn, double(mostOn / 1000.0f), off,
+                pushedOff, double(mostOff / 1000.0f));
     EXPECT_EQ(off, 0u) << "without steady loads the beam stands under the block";
     EXPECT_EQ(pushedOff, 0u);
     EXPECT_GT(pushedOn, 0u) << "the block pushes on the beam";

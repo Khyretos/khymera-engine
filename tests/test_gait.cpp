@@ -69,13 +69,13 @@ TEST(GaitProbe, ClipHeights) {
             set.sample(c, t, true, p);
             const auto w = khy::poseToModel(ual(), p);
             const float y = w[size_t(pelvis)][3].y;
-            sum += y; mn = std::min(mn, double(y)); mx = std::max(mx, double(y)); ++n;
+            sum += double(y); mn = std::min(mn, double(y)); mx = std::max(mx, double(y)); ++n;
             for (int s = 0; s < 2; ++s) {
                 const glm::vec3 a(w[size_t(ft[s])][3]), pv(w[size_t(pelvis)][3]);
                 const glm::vec3 bl(w[size_t(ba[s])][3]);
                 soleMin[s] = std::min(soleMin[s], double(std::min(a.y - ankleRest[s], bl.y - ballRest[s])));
                 if (a.y < 0.15f && std::abs(glm::dot(a - pv, fwd)) < 0.05f) {
-                    kneeSum += kneeDeg(w, th[s], ca[s], ft[s]);
+                    kneeSum += double(kneeDeg(w, th[s], ca[s], ft[s]));
                     ++kn;
                 }
             }
@@ -188,11 +188,11 @@ Gait walkOver(Ground ground, bool tall, float plan = -1.0f) {
             const std::vector<glm::mat4> m = khy::poseToModel(ual(), p);
             const int th[2] = { bone("thigh_l"), bone("thigh_r") };
             const std::vector<glm::mat4> mc = khy::poseToModel(ual(), clip);
-            std::printf("f%d z %.2f drawnY %.3f pel %+.3f tall %+.3f feet %+.3f:", f, pos.z, drawnY, m[size_t(bone("pelvis"))][3].y - mc[size_t(bone("pelvis"))][3].y, ik.tallRaise(), ik.feetPelvisOffset());
+            std::printf("f%d z %.2f drawnY %.3f pel %+.3f tall %+.3f feet %+.3f:", f, double(pos.z), double(drawnY), double(m[size_t(bone("pelvis"))][3].y - mc[size_t(bone("pelvis"))][3].y), double(ik.tallRaise()), double(ik.feetPelvisOffset()));
             for (int i = 0; i < 2; ++i) {
                 const glm::vec3 a(toWorld * m[size_t(ankle[i])][3]), bl(toWorld * m[size_t(ball[i])][3]), h(toWorld * m[size_t(th[i])][3]);
                 std::printf("  %c%s ankle z %.2f gap %+.0f ball z %.2f gap %+.0f stretch %.2f", i ? 'R' : 'L', ik.clipPlanted(khy::CharacterIk::Side(i)) ? "*" : " ",
-                            a.z, (a.y - 0.082f - groundY(ground, a.z)) * 1000.0f, bl.z, (bl.y - 0.02f - groundY(ground, bl.z)) * 1000.0f, glm::length(h - a) / 0.84f);
+                            double(a.z), double((a.y - 0.082f - groundY(ground, a.z)) * 1000.0f), double(bl.z), double((bl.y - 0.02f - groundY(ground, bl.z)) * 1000.0f), double(glm::length(h - a) / 0.84f));
             }
             std::printf(" %s\n", twitch.lastOver().c_str());
         }
@@ -212,7 +212,7 @@ Gait walkOver(Ground ground, bool tall, float plan = -1.0f) {
                 const bool heelUp = (a.y - b.y) - (0.082f - 0.02f) > 0.03f; // pushing off: the heel is meant to be up
                 if (planted[i] && !heelUp && treadAt(heel.z) != treadAt(b.z)) {
                     ++g.straddle;
-                    if (std::getenv("KHY_GAIT_DUMP")) std::printf("straddle%s f%d foot %d heel z %.3f y %.3f ball z %.3f y %.3f\n", tall ? "" : "(before)", f, i, heel.z, heel.y, b.z, b.y);
+                    if (std::getenv("KHY_GAIT_DUMP")) std::printf("straddle%s f%d foot %d heel z %.3f y %.3f ball z %.3f y %.3f\n", tall ? "" : "(before)", f, i, double(heel.z), double(heel.y), double(b.z), double(b.y));
                 }
             }
             for (int i = 0; i < 2; ++i) {

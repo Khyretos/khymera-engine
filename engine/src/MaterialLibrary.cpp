@@ -513,7 +513,7 @@ bool MaterialLibrary::parseOne(const std::string& id, const nlohmann::json& v, c
         if (f == v.end()) return true;
         if (!f->is_number()) return false; // "1e9" written in YAML stays text: write it out in full
         const double x = f->get<double>();
-        if (!std::isfinite(x) || x < lo || x > hi) return false;
+        if (!std::isfinite(x) || x < double(lo) || x > double(hi)) return false;
         field = float(x);
         return true;
     };

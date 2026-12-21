@@ -1510,14 +1510,14 @@ void EditorModule::blueprintPanes() {
                 const uint32_t line[3] = { ui::srgb(0.80f, 0.55f, 0.30f, 0.85f), ui::srgb(0.70f, 0.50f, 0.95f, 0.85f), ui::srgb(0.45f, 0.90f, 0.50f, 0.85f) };
                 const uint32_t fill[3] = { ui::srgb(0.80f, 0.55f, 0.30f, 0.18f), ui::srgb(0.70f, 0.50f, 0.95f, 0.18f), ui::srgb(0.45f, 0.90f, 0.50f, 0.18f) };
                 int drawnBodies = 0;
-                for (const PlanBody& b : m_planBodies) {
-                    const auto [p, q] = rectOf(b.lo, b.hi);
-                    if (q.x < lo.x || q.y < lo.y || p.x > hi.x || p.y > hi.y || !inSlab(b.lo, b.hi)) continue;
+                for (const PlanBody& bHere : m_planBodies) {
+                    const auto [p, q] = rectOf(bHere.lo, bHere.hi);
+                    if (q.x < lo.x || q.y < lo.y || p.x > hi.x || p.y > hi.y || !inSlab(bHere.lo, bHere.hi)) continue;
                     if (q.x - p.x < 1.5f && q.y - p.y < 1.5f) {
-                        dl.addRectFilled(p, glm::vec2(p.x + 2.0f, p.y + 2.0f), line[b.motion]);
+                        dl.addRectFilled(p, glm::vec2(p.x + 2.0f, p.y + 2.0f), line[bHere.motion]);
                     } else {
-                        dl.addRectFilled(p, q, fill[b.motion]);
-                        dl.addRect(p, q, line[b.motion], 0.0f, 1.5f);
+                        dl.addRectFilled(p, q, fill[bHere.motion]);
+                        dl.addRect(p, q, line[bHere.motion], 0.0f, 1.5f);
                     }
                     if (++drawnBodies >= 40000) break;
                 }
@@ -1634,13 +1634,13 @@ void EditorModule::blueprintPanes() {
                         }
                     }
                     // A body is picked only where no model is smaller (a floor body under a table picks the table).
-                    for (const PlanBody& b : m_planBodies) {
-                        if (!inside(b.lo, b.hi) || !inSlab(b.lo, b.hi)) continue;
-                        const glm::vec3 size = b.hi - b.lo;
+                    for (const PlanBody& bHere : m_planBodies) {
+                        if (!inside(bHere.lo, bHere.hi) || !inSlab(bHere.lo, bHere.hi)) continue;
+                        const glm::vec3 size = bHere.hi - bHere.lo;
                         const float area = size[ax.right] * size[ax.down];
                         if (area < bestArea) {
                             bestArea = area;
-                            best = b.id;
+                            best = bHere.id;
                             bestKind = Kind::Body;
                         }
                     }

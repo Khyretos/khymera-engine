@@ -98,8 +98,8 @@ LowGapProbe probeLowGap(const RigidWorld& world, const glm::vec3& feet, const gl
             bool spans = false;
             for (const float o : { kSpan, -kSpan }) {
                 if (d + o <= 0.0f) continue;
-                const RigidWorld::RayHit n = ray(low + ahead * (d + o), glm::vec3(0.0f, 1.0f, 0.0f), 2.0f);
-                if (n.hit && !n.backFace && n.normal.y < -0.3f && std::abs(n.distance - h.distance) < kSame) { spans = true; break; }
+                const RigidWorld::RayHit nHere = ray(low + ahead * (d + o), glm::vec3(0.0f, 1.0f, 0.0f), 2.0f);
+                if (nHere.hit && !nHere.backFace && nHere.normal.y < -0.3f && std::abs(nHere.distance - h.distance) < kSame) { spans = true; break; }
             }
             if (!spans) { // something tall over the hole (a thin wall): met going forward just above its underside
                 const RigidWorld::RayHit w = ray(glm::vec3(feet.x, h.point.y + 0.25f, feet.z), ahead, d + 0.02f);

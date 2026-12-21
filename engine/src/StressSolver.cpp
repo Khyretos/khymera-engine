@@ -25,9 +25,9 @@ double dot1(const glm::vec3& a, const glm::vec3& b) { return double(a.x) * doubl
 // [[L, -L Rt], [Rs L, a I - Rs L Rt]] with R = [r]x, worked out in 3x3 parts (G616: a sixth of the full product).
 void addBondBlock(const double L[9], double a, const glm::vec3& rs, const glm::vec3& rt, double s, double* out, size_t stride) {
     auto crossMatrix = [](const glm::vec3& r, double m[9]) {
-        m[0] = 0.0;   m[1] = -r.z; m[2] = r.y;
-        m[3] = r.z;   m[4] = 0.0;  m[5] = -r.x;
-        m[6] = -r.y;  m[7] = r.x;  m[8] = 0.0;
+        m[0] = 0.0;   m[1] = double(-r.z); m[2] = double(r.y);
+        m[3] = double(r.z);   m[4] = 0.0;  m[5] = double(-r.x);
+        m[6] = double(-r.y);  m[7] = double(r.x);  m[8] = 0.0;
     };
     double Rs[9], Rt[9], LRt[9], RsL[9];
     crossMatrix(rs, Rs);
@@ -297,7 +297,7 @@ void StressSolver::prepareNodes() {
         if (!p.active) continue;
         const Bond& bd = bonds[k];
         if (!m_free[bd.a] && !m_free[bd.b]) continue;
-        const double sc = m_scale[k];
+        const double sc = double(m_scale[k]);
         double L[9]; // P's linear part, sc L (row-major)
         for (int r = 0; r < 3; ++r)
             for (int c = 0; c < 3; ++c) L[r * 3 + c] = sc * double(p.linearInverse[c][r]);
@@ -475,7 +475,7 @@ StressSolver::Result StressSolver::solveNodes(int maxIterations, float tolerance
                 continue;
             }
             const std::array<double, 36>& m = m_blockInv[i];
-            const double v[6] = { r[2 * i].x, r[2 * i].y, r[2 * i].z, r[2 * i + 1].x, r[2 * i + 1].y, r[2 * i + 1].z };
+            const double v[6] = { double(r[2 * i].x), double(r[2 * i].y), double(r[2 * i].z), double(r[2 * i + 1].x), double(r[2 * i + 1].y), double(r[2 * i + 1].z) };
             double o[6];
             for (int a = 0; a < 6; ++a) {
                 double s = 0.0;
@@ -494,8 +494,8 @@ StressSolver::Result StressSolver::solveNodes(int maxIterations, float tolerance
                 const glm::vec3 e = nodes[i].position - m_regionAt[size_t(c)];
                 const glm::vec3 t = glm::cross(e, r[2 * i]) + r[2 * i + 1];
                 double* rc = &m_rc[size_t(c) * 6];
-                rc[0] += r[2 * i].x; rc[1] += r[2 * i].y; rc[2] += r[2 * i].z;
-                rc[3] += t.x; rc[4] += t.y; rc[5] += t.z;
+                rc[0] += double(r[2 * i].x); rc[1] += double(r[2 * i].y); rc[2] += double(r[2 * i].z);
+                rc[3] += double(t.x); rc[4] += double(t.y); rc[5] += double(t.z);
             }
             for (size_t j = 0; j < d; ++j) { // L y = rc
                 double v = m_rc[j];

@@ -87,7 +87,7 @@ void collect(khy::gen::Context& ctx) {
         l.hasSpawn = true;
         l.spawn = t.streetPath.front();
     }
-    l.stats["extent-m"] = t.extent;
+    l.stats["extent-m"] = double(t.extent);
     l.stats["pieces"] = static_cast<double>(t.pieces.size());
     l.stats["stacked-pieces"] = stacked;
     l.stats["kit-pieces"] = static_cast<double>(t.kit.size());

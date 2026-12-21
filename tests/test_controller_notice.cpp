@@ -84,7 +84,7 @@ TEST(ControllerNotice, ACardWhenOneComesAndGoesNotAtStart) {
     EXPECT_FLOAT_EQ(shown, 0.0f) << "it slides in";
     n.current(2.0, &shown);
     EXPECT_FLOAT_EQ(shown, 1.0f);
-    EXPECT_EQ(n.current(1.0 + n.options.seconds + 0.01), nullptr) << "and goes after its time";
+    EXPECT_EQ(n.current(1.0 + double(n.options.seconds) + 0.01), nullptr) << "and goes after its time";
 
     devs[0].connected = false;
     n.update(devs, 10.0);
@@ -111,8 +111,8 @@ TEST(ControllerNotice, QueuesSeveralAndIgnoresTestPadsAndKeyboards) {
     ASSERT_NE(n.current(1.0), nullptr);
     EXPECT_EQ(n.current(1.0)->family, "playstation");
     EXPECT_EQ(n.waiting(), 1u) << "the Xbox pad waits its turn; the test pad and the keyboard get none";
-    ASSERT_NE(n.current(1.0 + n.options.seconds + 0.01), nullptr);
-    EXPECT_EQ(n.current(1.0 + n.options.seconds + 0.01)->family, "xbox");
+    ASSERT_NE(n.current(1.0 + double(n.options.seconds) + 0.01), nullptr);
+    EXPECT_EQ(n.current(1.0 + double(n.options.seconds) + 0.01)->family, "xbox");
 }
 
 TEST(ControllerNotice, OffShowsNothingAndOwnPicturesWin) {

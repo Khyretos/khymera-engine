@@ -928,10 +928,10 @@ void NetServer::sendSnapshot(Client& c) {
     }
     std::sort(order.begin(), order.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
     for (const auto& [p, b] : order) {
-        const int64_t cost = b->sleeping ? 130 : 175;
-        if (budget < cost || s.bodies.size() >= kMaxBodiesPerSnapshot) break;
+        const int64_t costHere = b->sleeping ? 130 : 175;
+        if (budget < costHere || s.bodies.size() >= kMaxBodiesPerSnapshot) break;
         s.bodies.push_back(*b);
-        budget -= cost;
+        budget -= costHere;
         c.priority[b->id] = 0.0f;
         c.sentSleeping[b->id] = b->sleeping;
     }

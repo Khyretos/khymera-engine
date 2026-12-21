@@ -33,8 +33,8 @@ bool attach(Application& app, XrSession& session, std::function<bool()> drawing,
     // Both eyes side by side, each at the headset's own size: the scene is drawn at that size, not the window's.
     const xr::Size eye = session.eyeExtent();
     renderer.setHeadsetOutput({ 2 * eye.width, eye.height });
-    renderer.setFrameTap([&session, drawing = std::move(drawing)](VkCommandBuffer cmd, const VulkanRenderer::TapImages& images) {
-        if (!drawing()) return;
+    renderer.setFrameTap([&session, movedDrawing = std::move(drawing)](VkCommandBuffer cmd, const VulkanRenderer::TapImages& images) {
+        if (!movedDrawing()) return;
         XrSession::ImageCopy eyes;
         eyes.cmd = cmd;
         eyes.image = images.image;

@@ -55,7 +55,7 @@ bool near(const FieldDesc& f, const Value& a, const Value& b) {
     if (const auto* x = std::get_if<int64_t>(&a)) return std::abs(double(*x) - double(std::get<int64_t>(b))) <= std::max(tol, 0.5);
     if (const auto* x = std::get_if<glm::vec3>(&a)) {
         const glm::vec3 y = std::get<glm::vec3>(b);
-        return std::abs(x->x - y.x) <= tol && std::abs(x->y - y.y) <= tol && std::abs(x->z - y.z) <= tol;
+        return double(std::abs(x->x - y.x)) <= tol && double(std::abs(x->y - y.y)) <= tol && double(std::abs(x->z - y.z)) <= tol;
     }
     return a == b;
 }
@@ -327,7 +327,7 @@ bool closeTo(const khy::parts::Value& a, const khy::parts::Value& b) {
     if (const auto* x = std::get_if<glm::vec3>(&a)) {
         if (!std::holds_alternative<glm::vec3>(b)) return false;
         const glm::vec3 y = std::get<glm::vec3>(b);
-        return close(x->x, y.x) && close(x->y, y.y) && close(x->z, y.z);
+        return close(double(x->x), double(y.x)) && close(double(x->y), double(y.y)) && close(double(x->z), double(y.z));
     }
     return a == b;
 }

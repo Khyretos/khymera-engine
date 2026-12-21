@@ -249,11 +249,11 @@ void EditorModule::addMenuItems(uint32_t childOf, const glm::vec3* at) {
             auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
             if (made && childOf && models && models->instanceModel(childOf)) {
                 PlacedOverride p = decomposePlacement(models->transform(made));
-                const glm::vec3 at = glm::vec3(models->transform(childOf)[3]);
+                const glm::vec3 atHere = glm::vec3(models->transform(childOf)[3]);
                 glm::vec3 lo, hi, clo, chi;
-                const float top = models->instanceBounds(childOf, lo, hi) ? hi.y : at.y;
+                const float top = models->instanceBounds(childOf, lo, hi) ? hi.y : atHere.y;
                 const float bottom = models->instanceBounds(made, clo, chi) ? p.position.y - clo.y : 0.0f;
-                p.position = glm::vec3(at.x, top + bottom, at.z);
+                p.position = glm::vec3(atHere.x, top + bottom, atHere.z);
                 p.tint = models->instanceTint(made);
                 p.visible = models->instanceVisible(made);
                 placeModel(made, p);
@@ -1616,10 +1616,10 @@ void EditorModule::collisionLayersSettings() {
             const bool usual = ui::button(tb::ArrowsMinimize, "10, 2", "The engine's own.");
             gui::sameLine();
             const bool wreck = ui::button(tb::ArrowsMaximize, "10, 6", "For wrecks and piles: jammed pieces come apart.");
-            if (usual) speedRounds = 10, pushRounds = 2;
-            if (wreck) speedRounds = 10, pushRounds = 6;
+            if (usual) { speedRounds = 10; pushRounds = 2; }
+            if (wreck) { speedRounds = 10; pushRounds = 6; }
             if (roundsEdited || usual || wreck) {
-                speedRounds = std::clamp(speedRounds, 2, 64), pushRounds = std::clamp(pushRounds, 1, 32);
+                speedRounds = std::clamp(speedRounds, 2, 64); pushRounds = std::clamp(pushRounds, 1, 32);
                 rb->world().setSolverRounds(speedRounds, pushRounds);
                 const bool ok = editGameJson(folder, [&](nlohmann::ordered_json& j) {
                     if (!j.contains("physics") || !j["physics"].is_object()) j["physics"] = nlohmann::ordered_json::object();
@@ -1710,8 +1710,8 @@ void EditorModule::collisionLayersSettings() {
                         "land on the floor and on solid pieces (players walk through rubble either way). Pieces big enough to pick up become solid where they land "
                         "and touch everything. Scripts: physics.setCrumbsTouchCrumbs(false).");
             // G1019: how fast a damaged building gives way under its own weight.
-            if (auto* scripts = m_app->getModule<ScriptModule>(); scripts && scripts->rigidBreakables()) {
-                RigidBreakables& rigid = scripts->rigidBreakables()->rigid();
+            if (auto* scriptsHere = m_app->getModule<ScriptModule>(); scriptsHere && scriptsHere->rigidBreakables()) {
+                RigidBreakables& rigid = scriptsHere->rigidBreakables()->rigid();
                 float burst = rigid.stressBurst;
                 float margin = rigid.stressEarlyMargin;
                 gui::alignTextToFramePadding();

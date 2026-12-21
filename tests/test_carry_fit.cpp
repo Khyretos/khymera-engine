@@ -87,7 +87,7 @@ TEST(CarryFit, TheCradleBeatsTwoPalmsThatCutInALittle) {
                 double(cradled.deepest * 1000.0f), cradled.rests.size(), double(up.score), double(up.deepest * 1000.0f), up.rests.size());
     // Overhead with the palms flush under it: two spots, weight between them. Good, but the cradle's four win.
     for (CarryCapsule& c : overhead)
-        if (c.mayCarry) c.a.y -= 0.006f, c.b.y -= 0.006f;
+        if (c.mayCarry) { c.a.y -= 0.006f; c.b.y -= 0.006f; }
     const khy::CarryFit flushUp = khy::fitGrip(plank, at({0.0f, 2.02f, 0.0f}), overhead);
     EXPECT_EQ(flushUp.clippedParts, 0u);
     EXPECT_EQ(flushUp.restParts, 2u);

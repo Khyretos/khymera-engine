@@ -420,7 +420,7 @@ TEST(LivingTown, NightCellsListFewLampsAndMissNone) {
         std::array<float, 3> mostListed; // per ground pixel, on average: street, fly, plaza camera
     };
     khy::ClusterGrid old133e;
-    old133e.x = 32, old133e.y = 18, old133e.z = 32, old133e.firstSlice = 5.0f;
+    old133e.x = 32; old133e.y = 18; old133e.z = 32; old133e.firstSlice = 5.0f;
     const std::vector<Setup> setups{
         { "default (133f)", true, khy::ClusterGrid{}, { 4.0f, 10.0f, 3.5f } },
         { "133e (9 m pools, 32x18x32@5)", false, old133e, { 3.0f, 7.0f, 2.0f } },
@@ -538,7 +538,7 @@ TEST(LivingTown, StreetLampsLeaveNoDarkGapsOnTheShopFronts) {
             for (size_t i = 1; i < row.size(); ++i) sharpest = std::max(sharpest, std::abs(row[i] - row[i - 1]) / hi);
         }
         std::printf("[ shop front ] %s: the darkest point keeps %.0f%% of the brightest; the sharpest step %.1f%% per 25 cm\n",
-                    fade ? "fading lamps (133f)" : "9 m pools (133e)", worst * 100.0f, sharpest * 100.0f);
+                    fade ? "fading lamps (133f)" : "9 m pools (133e)", double(worst * 100.0f), double(sharpest * 100.0f));
         if (fade) {
             EXPECT_GT(worst, 0.12f);
             EXPECT_LT(sharpest, 0.06f);
@@ -601,7 +601,7 @@ TEST(LivingTown, NobodyIndoorsStandsInsideAnother) {
                 if (tooClose < 5) ADD_FAILURE() << "two places " << apart << " m apart, spots " << places[a].spot << " and " << places[b].spot;
             }
         }
-    std::printf("[ indoors ] %zu places, the closest two %.2f m apart\n", places.size(), closest);
+    std::printf("[ indoors ] %zu places, the closest two %.2f m apart\n", places.size(), double(closest));
     EXPECT_EQ(tooClose, 0);
     // The two behind a counter: side by side across the way they face, the counter's width between them.
     khy::CrowdSpot post;

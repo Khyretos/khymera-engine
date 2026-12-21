@@ -293,7 +293,7 @@ void scan(ManualState& s) {
         if (rank(a.group) != rank(b.group)) return rank(a.group) < rank(b.group);
         if (a.group != b.group) return a.group < b.group;
         // A folder's front page (index.html) before its other pages; the group's own front page before a subfolder's.
-        const size_t da = std::distance(a.file.begin(), a.file.end()), db = std::distance(b.file.begin(), b.file.end());
+        const size_t da = size_t(std::distance(a.file.begin(), a.file.end())), db = size_t(std::distance(b.file.begin(), b.file.end()));
         const bool ia = a.file.filename() == "index.html", ib = b.file.filename() == "index.html";
         if (ia && ib && da != db) return da < db;
         if (ia != ib) return ia;

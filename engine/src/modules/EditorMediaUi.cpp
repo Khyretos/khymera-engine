@@ -87,7 +87,7 @@ bool EditorModule::playSoundFrom(const std::string& path, double seconds, std::s
         m.voice = 0;
         return false;
     }
-    m.length = d.sound->seconds();
+    m.length = double(d.sound->seconds());
     d.spatial = false;
     d.pitch = m.speed;
     d.loop = m.loop;
@@ -109,7 +109,7 @@ void EditorModule::soundPlayer(const std::string& path) {
     double at = playing ? audio->mixer().voiceSeconds(m.voice) : paused ? m.pausedAt : 0.0;
     double length = mine ? m.length : 0.0;
     if (length <= 0.0 && audio) // not played yet: its length from the decoded sound (decoded once, kept in the cache)
-        if (SoundHandle s = audio->cachedSound(path)) length = s->seconds();
+        if (SoundHandle s = audio->cachedSound(path)) length = double(s->seconds());
     if (playing) {
         if (ui::button(tb::PlayerPause, "Pause##soundInspect", "Stops it where it is; Play goes on from there.")) {
             m.pausedAt = at;
@@ -141,10 +141,10 @@ void EditorModule::soundPlayer(const std::string& path) {
     std::snprintf(label, sizeof label, "%d:%05.2f / %d:%05.2f", int(at) / 60, std::fmod(at, 60.0), int(length) / 60, std::fmod(length, 60.0));
     gui::setNextItemWidth(-FLT_MIN);
     if (gui::sliderFloat("##soundTime", &pos, 0.0f, float(std::max(length, 0.001)), label)) {
-        if (playing) playSoundFrom(path, pos);
+        if (playing) playSoundFrom(path, double(pos));
         else {
             m.soundPath = path;
-            m.pausedAt = pos;
+            m.pausedAt = double(pos);
         }
     }
     gui::setItemTooltip("Where it is (minutes:seconds) and how long it is. Click or drag to move there.");

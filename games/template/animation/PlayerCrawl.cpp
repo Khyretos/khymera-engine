@@ -279,9 +279,9 @@ void Crawl::posture(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4&
         aimTwoBone(w, m_leg[i], ankle, knee - h);
         // The foot in line with the shin, its top on the floor.
         if (m_ball[i] >= 0) {
-            const glm::vec3 f = worldPoint(w, m_leg[i].end), b = worldPoint(w, m_ball[i]);
-            const glm::vec3 shinDir = f - worldPoint(w, m_leg[i].lower);
-            turnBone(w, m_leg[i].end, turnBetween(b - f, glm::normalize(shinDir) + kUp * 0.1f));
+            const glm::vec3 fHere = worldPoint(w, m_leg[i].end), b = worldPoint(w, m_ball[i]);
+            const glm::vec3 shinDir = fHere - worldPoint(w, m_leg[i].lower);
+            turnBone(w, m_leg[i].end, turnBetween(b - fHere, glm::normalize(shinDir) + kUp * 0.1f));
         }
     }
     // ---- the hands on the floor under the shoulders, the elbows back.

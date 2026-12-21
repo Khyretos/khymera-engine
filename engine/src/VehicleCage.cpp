@@ -47,7 +47,7 @@ VehicleCage buildVehicleCage(const ModelData& body, float scale, const VehicleCa
     static constexpr int kFace[4][3] = { { 0, 1, 2 }, { 0, 1, 3 }, { 0, 2, 3 }, { 1, 2, 3 } };
     for (const std::array<uint32_t, 4>& t : cage.tets.tets)
         for (const auto& f : kFace) {
-            std::array<uint32_t, 3> key{ t[f[0]], t[f[1]], t[f[2]] };
+            std::array<uint32_t, 3> key{ t[size_t(f[0])], t[size_t(f[1])], t[size_t(f[2])] };
             std::sort(key.begin(), key.end());
             ++faces[key];
         }
@@ -92,7 +92,7 @@ public:
         std::vector<std::pair<uint32_t, uint32_t>> edges;
         for (const std::array<uint32_t, 4>& t : cage.tets.tets)
             for (int i = 0; i < 4; ++i)
-                for (int j = i + 1; j < 4; ++j) edges.emplace_back(std::min(t[i], t[j]), std::max(t[i], t[j]));
+                for (int j = i + 1; j < 4; ++j) edges.emplace_back(std::min(t[size_t(i)], t[size_t(j)]), std::max(t[size_t(i)], t[size_t(j)]));
         std::sort(edges.begin(), edges.end());
         edges.erase(std::unique(edges.begin(), edges.end()), edges.end());
         for (const auto& e : edges) {

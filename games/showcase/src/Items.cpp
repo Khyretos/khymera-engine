@@ -413,16 +413,16 @@ void ShowcaseModule::drawEquipped(khy::Pose& pose, const glm::mat4& toWorld) {
             glm::mat4 m = toWorld * m_equipment.itemTransform(slot, bones);
             // Where it is for the editor's gizmo on it (Animation Studio > Holding): the frame its items.json values are in.
             {
-                khy::ShownEquip shown;
-                shown.item = in->id;
-                shown.slot = slot;
+                khy::ShownEquip shownHere;
+                shownHere.item = in->id;
+                shownHere.slot = slot;
                 if (hand) {
-                    shown.parent = item->grips.empty() ? m : m * item->grips.front().frame;
+                    shownHere.parent = item->grips.empty() ? m : m * item->grips.front().frame;
                 } else {
-                    shown.parent = toWorld * m_equipment.socket(slot).world(bones);
-                    shown.own = look->second.ownWorn[s];
+                    shownHere.parent = toWorld * m_equipment.socket(slot).world(bones);
+                    shownHere.own = look->second.ownWorn[s];
                 }
-                khy::reportShownEquip(shown);
+                khy::reportShownEquip(shownHere);
             }
             if (slot == khy::EquipSlot::RightHand && m_aimWanted) m = aimedGun(m); // pointed along the crosshair
             if (slot == khy::EquipSlot::RightHand) {

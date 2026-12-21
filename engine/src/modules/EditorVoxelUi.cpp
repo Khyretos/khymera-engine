@@ -226,15 +226,15 @@ void EditorModule::voxelsPanel() {
                     ScriptTerrain* landScript = scripts ? scripts->terrain() : nullptr;
                     if (w.groundFromTerrain && landScript && landScript->terrain()) {
                         const Terrain& land = *landScript->terrain();
-                        const char* names[1 + Terrain::kLayers];
-                        names[0] = "its colour";
+                        const char* namesHere[1 + Terrain::kLayers];
+                        namesHere[0] = "its colour";
                         int pick = 0;
                         for (int li = 0; li < Terrain::kLayers; ++li) {
-                            names[li + 1] = land.layers[size_t(li)].name.c_str();
+                            namesHere[li + 1] = land.layers[size_t(li)].name.c_str();
                             if (!mat.layer.empty() && land.layers[size_t(li)].name == mat.layer) pick = li + 1;
                         }
                         ui::fieldLabel("Looks like");
-                        if (gui::combo("##looks like", &pick, names, 1 + Terrain::kLayers)) {
+                        if (gui::combo("##looks like", &pick, namesHere, 1 + Terrain::kLayers)) {
                             mat.layer = pick == 0 ? std::string() : land.layers[size_t(pick - 1)].name;
                             vox->remesh(w, w.mesh); // the layer goes on the vertices when a chunk is uploaded
                         }

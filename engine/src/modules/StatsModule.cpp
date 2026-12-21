@@ -118,7 +118,7 @@ void StatsModule::stallSamplerUi() {
     if (!gui::collapsingHeader("What stalls the event pump", sampler.enabled() ? gui::TreeNodeFlags::DefaultOpen : 0)) return;
     ui::hint("Takes stack samples when SDL's event pump (window system, D-Bus, udev) runs past the limit, and counts them per stack. Off when the limit is 0.");
     float limit = static_cast<float>(sampler.limitMs());
-    if (gui::sliderFloat("Limit##stall", &limit, 0.0f, 10.0f, limit > 0.0f ? "%.1f ms" : "off")) sampler.setLimitMs(limit);
+    if (gui::sliderFloat("Limit##stall", &limit, 0.0f, 10.0f, limit > 0.0f ? "%.1f ms" : "off")) sampler.setLimitMs(double(limit));
     if (gui::isItemHovered()) gui::setTooltip("A pump slower than this gets sampled. 1 to 2 ms finds the spikes; 0 turns it off (KHY_STALL_SAMPLE=<ms> does the same at start).");
     gui::text("%d of %d pumps over the limit", sampler.slowScopes(), sampler.watchedScopes());
     gui::sameLine();

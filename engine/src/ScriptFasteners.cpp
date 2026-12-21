@@ -22,13 +22,13 @@ void pushFastener(lua_State* L, const Fastener& f) {
     lua_setfield(L, -2, "pos");
     ScriptVM::pushVec3(L, f.axis);
     lua_setfield(L, -2, "axis");
-    lua_pushnumber(L, f.pullOut);
+    lua_pushnumber(L, double(f.pullOut));
     lua_setfield(L, -2, "pull");
-    lua_pushnumber(L, f.load);
+    lua_pushnumber(L, double(f.load));
     lua_setfield(L, -2, "load");
-    lua_pushnumber(L, f.strength);
+    lua_pushnumber(L, double(f.strength));
     lua_setfield(L, -2, "strength");
-    lua_pushnumber(L, f.shear);
+    lua_pushnumber(L, double(f.shear));
     lua_setfield(L, -2, "shear");
     lua_pushboolean(L, !f.loose);
     lua_setfield(L, -2, "holding");

@@ -418,7 +418,7 @@ TEST(NetScale, PlayerDeltasShowTheSameAndCostFewerBytesInASession) {
         for (int i = 0; i < 60 * 6; ++i) {
             room.server.setLocalState(running(room.now, 0.0f, 0.0f, 5.0f));
             for (size_t k = 0; k < room.clients.size(); ++k)
-                room.clients[k]->setLocalState(k % 3 == 0 ? running(room.now, k * 4.0f, 6.0f, 3.0f) : standing(k * 4.0f, 9.0f));
+                room.clients[k]->setLocalState(k % 3 == 0 ? running(room.now, float(k) * 4.0f, 6.0f, 3.0f) : standing(float(k) * 4.0f, 9.0f));
             room.step();
             if (i > 60 * 2 && i % 30 == 0) {
                 // Client 1 shows the host about interpolationDelay behind: compare with where it was then.

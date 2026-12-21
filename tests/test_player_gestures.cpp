@@ -368,7 +368,7 @@ TEST(PlayerGestures, ReachWithAPalmLaysTheHandFlatOnTheWall) {
     for (const Wall& wall : { Wall{ "ahead", glm::vec3(0.2f, 1.35f, -0.5f), glm::vec3(0.0f, 0.0f, -1.0f) },
                               Wall{ "right", glm::vec3(0.42f, 1.35f, -0.3f), glm::vec3(1.0f, 0.0f, 0.0f) } }) {
         const float flat = palmAngle(wall.point, wall.into, true), clip = palmAngle(wall.point, wall.into, false);
-        std::printf("palm to the wall %s: %.1f deg with palm=, %.1f deg without\n", wall.name, flat, clip);
+        std::printf("palm to the wall %s: %.1f deg with palm=, %.1f deg without\n", wall.name, double(flat), double(clip));
         // Ahead the palm lies flat (8 degrees; 45 before the fingers leaned up the wall). On the right the forearm's
         // range stops the turn short (27; 23 even with the fingers given): a person turns the body for that slap.
         EXPECT_LT(flat, wall.into.z < 0.0f ? 15.0f : 30.0f) << wall.name;
@@ -484,10 +484,10 @@ TEST(PlayerGestures, TheHandTakesTheLanternByItsHandleNotThroughIt) {
             gest.reportHand(1, worldOf(b, pose, hr));
             if (r.grabs == 0) r.worst = std::max(r.worst, ik.handDepth(b.rig, pose, b.toWorld, khy::CharacterIk::Right, box, half));
             if (std::getenv("KHY_DBG_PICK") && withGrip)
-                std::printf("f%d crouch %.2f grabs %d gap %.3f depth %.4f hand %.3f %.3f %.3f target %.3f %.3f %.3f lag %.1f\n", i, gest.state().crouch, r.grabs,
-                            glm::distance(worldOf(b, pose, hr), take.hand), ik.handDepth(b.rig, pose, b.toWorld, khy::CharacterIk::Right, box, half),
-                            worldOf(b, pose, hr).x, worldOf(b, pose, hr).y, worldOf(b, pose, hr).z, take.hand.x, take.hand.y, take.hand.z,
-                            limits.stats().worstLagDeg);
+                std::printf("f%d crouch %.2f grabs %d gap %.3f depth %.4f hand %.3f %.3f %.3f target %.3f %.3f %.3f lag %.1f\n", i, double(gest.state().crouch), r.grabs,
+                            double(glm::distance(worldOf(b, pose, hr), take.hand)), double(ik.handDepth(b.rig, pose, b.toWorld, khy::CharacterIk::Right, box, half)),
+                            double(worldOf(b, pose, hr).x), double(worldOf(b, pose, hr).y), double(worldOf(b, pose, hr).z), double(take.hand.x), double(take.hand.y), double(take.hand.z),
+                            double(limits.stats().worstLagDeg));
         }
         r.gap = gest.grabGap();
         return r;
@@ -495,7 +495,7 @@ TEST(PlayerGestures, TheHandTakesTheLanternByItsHandleNotThroughIt) {
     const Result before = pick(false), after = pick(true);
     std::printf("lantern pick-up: the hand's skin %.1f mm inside the lantern sent to its middle (before), %.1f mm by the handle; "
                 "%.1f cm from the grip when it took it\n",
-                before.worst * 1000.0f, after.worst * 1000.0f, after.gap * 100.0f);
+                double(before.worst * 1000.0f), double(after.worst * 1000.0f), double(after.gap * 100.0f));
     EXPECT_EQ(after.grabs, 1);
     EXPECT_GT(before.worst, 0.02f) << "the old pick-up went into it";
     EXPECT_LT(after.worst, 0.006f) << "a few mm at most";
@@ -568,7 +568,7 @@ TEST(PlayerGestures, TheEyesGoToWhatThePickUpIsFor) {
         }
     }
     std::printf("[ gaze ] at the bottom of the pick-up the view is %.1f deg off the lantern with the old head turn, %.1f deg with the gaze; "
-                "fastest view turn %.0f deg/s\n", before, after, worstTurn);
+                "fastest view turn %.0f deg/s\n", double(before), double(after), double(worstTurn));
     EXPECT_LT(after, 8.0f) << "the eyes on the lantern";
     EXPECT_LT(after, before) << "better than the old head turn";
     EXPECT_LT(worstTurn, gaze.settings().maxTurnRate + 120.0f) << "no faster than a head turns (plus the clip's own motion)";
@@ -600,7 +600,7 @@ TEST(PlayerGestures, TheGazeStaysInsideAHeadsTurn) {
     glm::vec3 eye, view;
     gaze.view(b.rig, pose, eye, view);
     const float yaw = glm::degrees(std::acos(glm::clamp(glm::dot(glm::normalize(glm::vec3(view.x, 0.0f, view.z)), glm::normalize(glm::vec3(fwd.x, 0.0f, fwd.z))), -1.0f, 1.0f)));
-    std::printf("[ gaze ] a target behind: the view turns %.0f deg (limit %.0f)\n", yaw, gaze.settings().maxYaw);
+    std::printf("[ gaze ] a target behind: the view turns %.0f deg (limit %.0f)\n", double(yaw), double(gaze.settings().maxYaw));
     EXPECT_LT(yaw, gaze.settings().maxYaw + 12.0f);
     EXPECT_GT(yaw, 45.0f) << "it does turn toward it";
 }
@@ -663,7 +663,7 @@ TEST(PlayerGestures, AWallAheadTakesTheFreeHandsFlatOnIt) {
     const glm::vec3 shoulderL = worldOf(b, b.clip, boneOf(b.rig, "upperarm_l"));
     for (int i = 0; i < 2; ++i) {
         const glm::vec3 h = worldOf(b, p, hand[i]);
-        std::printf("hand %d on the wall ahead: z %.3f (wall %.2f), y %.2f (shoulder %.2f), x %.2f\n", i, h.z, wallZ, h.y, shoulderL.y, h.x);
+        std::printf("hand %d on the wall ahead: z %.3f (wall %.2f), y %.2f (shoulder %.2f), x %.2f\n", i, double(h.z), double(wallZ), double(h.y), double(shoulderL.y), double(h.x));
         EXPECT_GT(h.z, wallZ - 0.01f) << i << ": not into the wall";
         EXPECT_LT(h.z, wallZ + 0.15f) << i << ": on it, not short of it";
         EXPECT_NEAR(h.y, shoulderL.y, 0.2f) << i;

@@ -768,20 +768,20 @@ void EditorModule::materialModelProps(uint32_t model, int index, std::vector<Pro
         Prop p = row("Maps", m.name, m.tip, PropKind::Text,
                      [models, mid, index, field, scripts] {
                          const ModelData* d = models->model(mid);
-                         const std::string file = d && size_t(index) < d->materials.size() ? d->materials[size_t(index)].*field : std::string();
-                         return PropValue(file.empty() ? file : scripts->storedTexturePath(file));
+                         const std::string fileHere = d && size_t(index) < d->materials.size() ? d->materials[size_t(index)].*field : std::string();
+                         return PropValue(fileHere.empty() ? fileHere : scripts->storedTexturePath(fileHere));
                      },
                      [models, mid, index, field, scripts](const PropValue& v) {
                          const ModelData* d = models->model(mid);
                          if (!d || size_t(index) >= d->materials.size()) return;
                          ModelMaterial mat = d->materials[size_t(index)];
                          const std::string typed = asText(v);
-                         const std::string file = typed.empty() ? std::string() : scripts->resolveTexture(typed);
-                         if (!typed.empty() && file.empty()) {
+                         const std::string fileHere = typed.empty() ? std::string() : scripts->resolveTexture(typed);
+                         if (!typed.empty() && fileHere.empty()) {
                              log::get("Editor")->warn("map '{}' not found in the game's or the packs' folder", typed);
                              return;
                          }
-                         mat.*field = file;
+                         mat.*field = fileHere;
                          models->setModelMaterial(mid, index, mat);
                      },
                      kept);

@@ -296,12 +296,12 @@ void EditorModule::objectAnimBody() {
                     ui::sameLineIfFits(ui::buttonWidth(tb::Target, "Middle"));
                     if (ui::button(tb::Target, "Middle", "Puts the pivot in the middle of the part's box (a wheel's hub).")) {
                         glm::vec3 lo, hi;
-                        if (interact::partBounds(*data, partName, lo, hi)) part.pivot = (lo + hi) * 0.5f, edited = true;
+                        if (interact::partBounds(*data, partName, lo, hi)) { part.pivot = (lo + hi) * 0.5f; edited = true; }
                     }
                     ui::sameLineIfFits(ui::buttonWidth(tb::ArrowBarToUp, "Top"));
                     if (ui::button(tb::ArrowBarToUp, "Top", "Puts the pivot at the top of the part's box (where a kickstand or a lever is fixed).")) {
                         glm::vec3 lo, hi;
-                        if (interact::partBounds(*data, partName, lo, hi)) part.pivot = glm::vec3((lo.x + hi.x) * 0.5f, hi.y, (lo.z + hi.z) * 0.5f), edited = true;
+                        if (interact::partBounds(*data, partName, lo, hi)) { part.pivot = glm::vec3((lo.x + hi.x) * 0.5f, hi.y, (lo.z + hi.z) * 0.5f); edited = true; }
                     }
                     // KD gap 3: the part it hangs from (an excavator's stick on its boom, the bucket on the stick).
                     gui::textDisabled("Hangs from");
@@ -310,7 +310,7 @@ void EditorModule::objectAnimBody() {
                     if (gui::beginCombo("##parent", part.parent.empty() ? "the body" : part.parent.c_str())) {
                         if (gui::selectable("the body", part.parent.empty()) && !part.parent.empty()) part.parent.clear(), edited = true;
                         for (const std::string& pn : names)
-                            if (pn != partName && gui::selectable(pn.c_str(), part.parent == pn) && part.parent != pn) part.parent = pn, edited = true;
+                            if (pn != partName && gui::selectable(pn.c_str(), part.parent == pn) && part.parent != pn) { part.parent = pn; edited = true; }
                         gui::endCombo();
                     }
                     ui::tip("The part it moves with first, before its own turn: the stick hangs from the boom, the bucket from the stick, "
@@ -578,33 +578,33 @@ void EditorModule::objectAnimBody() {
                         // What one blow does to a test piece, at a glance (BUILD's PC check: "1000 mm wide" read as a cap;
                         // it was the whole 1 m piece shattering, the piece being 5 cm thick by default). The piece is
                         // the editor's, not the file's: its material, thickness and size are set here.
-                        ObjectAnimState& o = objState();
+                        ObjectAnimState& oHere = objState();
                         gui::textDisabled("Try on");
                         gui::sameLine();
-                        int tm = int(std::find(mats.begin(), mats.end(), o.tryMaterial) - mats.begin());
+                        int tm = int(std::find(mats.begin(), mats.end(), oHere.tryMaterial) - mats.begin());
                         gui::setNextItemWidth(fs * 6.0f);
                         if (gui::combo("##trymaterial", &tm, matNames.data(), int(matNames.size())) && tm >= 0 && size_t(tm) < mats.size())
-                            o.tryMaterial = mats[size_t(tm)];
+                            oHere.tryMaterial = mats[size_t(tm)];
                         ui::tip("A test piece to try one blow on: what it is made of.");
                         gui::sameLine();
                         gui::setNextItemWidth(fs * 6.0f);
-                        gui::dragFloat("##trythick", &o.tryThickness, 0.005f, 0.005f, 5.0f, "%.2f m thick");
+                        gui::dragFloat("##trythick", &oHere.tryThickness, 0.005f, 0.005f, 5.0f, "%.2f m thick");
                         ui::tip("How thick the test piece is where it is hit (metres): a paving slab 0.05, a block 0.3.");
                         gui::sameLine();
                         gui::setNextItemWidth(fs * 6.5f);
-                        gui::dragFloat("##trysize", &o.trySize, 0.01f, 0.05f, 20.0f, "%.2f m across");
+                        gui::dragFloat("##trysize", &oHere.trySize, 0.01f, 0.05f, 20.0f, "%.2f m across");
                         ui::tip("How big the test piece is (metres across): a blow that breaks a quarter of it shatters it all.");
                         MaterialInfo::Response r;
                         bool cuts = false;
                         static const char* kKinds[] = { "nothing", "a chip", "a break", "a shatter", "a dent", "a tear" };
-                        const std::string what = o.tryMaterial + " " + std::to_string(int(std::lround(o.tryThickness * 100.0f))) + " cm thick";
-                        if (interact::impactBlow(edit, o.tryMaterial, o.tryThickness, o.trySize, r, &cuts)) {
+                        const std::string what = oHere.tryMaterial + " " + std::to_string(int(std::lround(oHere.tryThickness * 100.0f))) + " cm thick";
+                        if (interact::impactBlow(edit, oHere.tryMaterial, oHere.tryThickness, oHere.trySize, r, &cuts)) {
                             char line[256];
                             if (!cuts)
-                                std::snprintf(line, sizeof(line), "On %s: glances off (softer than %s).", what.c_str(), o.tryMaterial.c_str());
+                                std::snprintf(line, sizeof(line), "On %s: glances off (softer than %s).", what.c_str(), oHere.tryMaterial.c_str());
                             else if (r.kind == MaterialInfo::Blow::Shatter)
                                 std::snprintf(line, sizeof(line), "On %s: shatters the whole piece (%.2f m across; contact %.1f mm).", what.c_str(),
-                                              double(o.trySize), double(edit.impactContactRadius() * 1000.0f));
+                                              double(oHere.trySize), double(edit.impactContactRadius() * 1000.0f));
                             else if (r.kind == MaterialInfo::Blow::Dent || r.kind == MaterialInfo::Blow::Tear)
                                 std::snprintf(line, sizeof(line), "On %s: %s %.0f mm wide, %.1f mm deep (contact %.1f mm).", what.c_str(), kKinds[int(r.kind)],
                                               double(r.radius * 2000.0f), double(r.depth * 1000.0f), double(edit.impactContactRadius() * 1000.0f));
@@ -680,7 +680,7 @@ void EditorModule::objectAnimBody() {
                     shape.name = p.name;
                     shape.kind = p.kind;
                     glm::vec3 lo(-0.25f, 0.0f, -0.25f), hi(0.25f, 0.5f, 0.25f);
-                    if (data->boundsMax.x > data->boundsMin.x) lo = data->boundsMin, hi = data->boundsMax;
+                    if (data->boundsMax.x > data->boundsMin.x) { lo = data->boundsMin; hi = data->boundsMax; }
                     interact::placeDefault(shape, lo, hi, false);
                     next.shapes.push_back(shape);
                     change(next, "add slot");
@@ -848,7 +848,7 @@ void EditorModule::objectAnimBody() {
                 const float length = std::max(a.length(), 1.0f);
                 if (o.playing) {
                     o.time += float(gui::deltaTime());
-                    if (o.time > a.length()) o.time = a.loop && a.length() > 0.0f ? std::fmod(o.time, a.length()) : a.length(), o.playing = a.loop;
+                    if (o.time > a.length()) { o.time = a.loop && a.length() > 0.0f ? std::fmod(o.time, a.length()) : a.length(); o.playing = a.loop; }
                 }
                 if (ui::iconButton(o.playing ? tb::PlayerPause : tb::PlayerPlay, "play", o.playing ? "Pause." : "Play it on the model in the scene.")) {
                     o.playing = !o.playing;
@@ -1085,7 +1085,7 @@ void EditorModule::vehicleSection(const interact::Entry& cur, const std::string&
         if (gui::beginCombo(id, value.empty() ? noneLabel : value.c_str())) {
             if (gui::selectable(noneLabel, value.empty()) && !value.empty()) value.clear(), edited = true;
             for (const std::string& o : options)
-                if (gui::selectable(o.c_str(), value == o) && value != o) value = o, edited = true;
+                if (gui::selectable(o.c_str(), value == o) && value != o) { value = o; edited = true; }
             gui::endCombo();
         }
     };
@@ -1114,7 +1114,7 @@ void EditorModule::vehicleSection(const interact::Entry& cur, const std::string&
     const char* drives[] = { "None", "Tank", "Car" };
     if (gui::beginCombo("##drive", drives[int(w.drive)])) {
         for (int k = 0; k < 3; ++k)
-            if (gui::selectable(drives[k], int(w.drive) == k) && int(w.drive) != k) w.drive = interact::DriveKind(k), edited = true;
+            if (gui::selectable(drives[k], int(w.drive) == k) && int(w.drive) != k) { w.drive = interact::DriveKind(k); edited = true; }
         gui::endCombo();
     }
     ui::tip("None: it stands (a boom lift on its outriggers). Tank: each track has its input, the left ahead of the right turns it "
@@ -1178,7 +1178,7 @@ void EditorModule::vehicleSection(const interact::Entry& cur, const std::string&
         gui::unindent();
         gui::popId();
     }
-    if (dropControl >= 0) w.controls.erase(w.controls.begin() + dropControl), edited = true;
+    if (dropControl >= 0) { w.controls.erase(w.controls.begin() + dropControl); edited = true; }
     if (ui::button(tb::Plus, "Add a stick", "A stick or lever the driver's hand holds, bound to one of the game's input axes.")) {
         interact::VehicleControl c;
         c.name = "stick " + std::to_string(w.controls.size() + 1);
@@ -1227,7 +1227,7 @@ void EditorModule::vehicleSection(const interact::Entry& cur, const std::string&
         gui::unindent();
         gui::popId();
     }
-    if (dropJoint >= 0) w.joints.erase(w.joints.begin() + dropJoint), edited = true;
+    if (dropJoint >= 0) { w.joints.erase(w.joints.begin() + dropJoint); edited = true; }
     if (ui::button(tb::Plus, "Add a joint", "An arm joint (boom, stick, bucket, drill head) turned while its input is held.")) {
         interact::VehicleJoint j;
         const char* names[] = { "boom", "stick", "bucket", "drill" };

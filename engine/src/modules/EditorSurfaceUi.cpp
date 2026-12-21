@@ -243,8 +243,8 @@ void EditorModule::surfaceInspector(const Item& item) {
         gui::sameLine();
         gui::textDisabled("%zu mesh%s, %zu tris", meshes[i], meshes[i] == 1 ? "" : "es", tris[i]);
         char tip[1024];
-        std::snprintf(tip, sizeof tip, "Colour %.2f %.2f %.2f, metallic %.2f, roughness %.2f%s%s%s", mat.baseColor.r, mat.baseColor.g, mat.baseColor.b, mat.metallic,
-                      mat.roughness, mat.alphaTest ? ", cut-out (the albedo's alpha cuts holes)" : "", mat.opaque ? ", opaque" : "",
+        std::snprintf(tip, sizeof tip, "Colour %.2f %.2f %.2f, metallic %.2f, roughness %.2f%s%s%s", double(mat.baseColor.r), double(mat.baseColor.g), double(mat.baseColor.b), double(mat.metallic),
+                      double(mat.roughness), mat.alphaTest ? ", cut-out (the albedo's alpha cuts holes)" : "", mat.opaque ? ", opaque" : "",
                       glm::length(mat.emissive) > 0.0f ? ", glows" : "");
         ui::tip(tip);
         const std::string albedo = !override.empty() && !mat.albedoTexture.empty() ? override : mat.albedoTexture;

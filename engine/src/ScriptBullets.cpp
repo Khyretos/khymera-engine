@@ -140,9 +140,9 @@ void bindBullets(ScriptVM& vm, ScriptBreakables& sb) {
             lua_setfield(L, -2, "material");
             // Arriving speed, and leaving: the exit hit's velocity is the one it leaves with.
             const bool exitNext = i + 1 < hits.size() && hits[i + 1].exit && hits[i + 1].shot == h.shot;
-            lua_pushnumber(L, h.exit && i > 0 ? glm::length(hits[i - 1].velocity) : glm::length(h.velocity));
+            lua_pushnumber(L, h.exit && i > 0 ? double(glm::length(hits[i - 1].velocity)) : double(glm::length(h.velocity)));
             lua_setfield(L, -2, "speed");
-            lua_pushnumber(L, h.exit ? glm::length(h.velocity) : exitNext ? glm::length(hits[i + 1].velocity) : 0.0f);
+            lua_pushnumber(L, h.exit ? double(glm::length(h.velocity)) : exitNext ? double(glm::length(hits[i + 1].velocity)) : double(0.0f));
             lua_setfield(L, -2, "out");
             lua_pushboolean(L, h.exit);
             lua_setfield(L, -2, "exit");
@@ -152,9 +152,9 @@ void bindBullets(ScriptVM& vm, ScriptBreakables& sb) {
             lua_setfield(L, -2, "ricochet");
             lua_pushboolean(L, h.stopped);
             lua_setfield(L, -2, "stopped");
-            lua_pushnumber(L, h.energy);
+            lua_pushnumber(L, double(h.energy));
             lua_setfield(L, -2, "energy");
-            lua_pushnumber(L, h.depth);
+            lua_pushnumber(L, double(h.depth));
             lua_setfield(L, -2, "depth");
             const float arriving = glm::length(h.velocity);
             ScriptVM::pushVec3(L, arriving > 1e-6f ? h.velocity / arriving : glm::vec3(0.0f));

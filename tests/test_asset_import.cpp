@@ -171,8 +171,8 @@ namespace {
 void writeZip(const fs::path& file, const std::vector<std::pair<std::string, std::string>>& entries) {
     auto crc32 = [](const std::string& d) {
         uint32_t c = 0xFFFFFFFFu;
-        for (unsigned char b : d) {
-            c ^= b;
+        for (const char b : d) {
+            c ^= static_cast<unsigned char>(b);
             for (int k = 0; k < 8; ++k) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
         }
         return ~c;

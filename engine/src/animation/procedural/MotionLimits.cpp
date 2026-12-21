@@ -382,8 +382,8 @@ void StanceSlideMeter::feed(const glm::vec3 foot[2], const bool down[2], float d
     // Over the ground only: a heel rising is not a slide.
     glm::vec3 d = foot[m_phase] - m_last;
     d.y = 0.0f;
-    m_path += glm::length(d);
-    m_time += dt;
+    m_path += double(glm::length(d));
+    m_time += double(dt);
     m_last = foot[m_phase];
 }
 
@@ -595,14 +595,14 @@ void GaitMeter::feed(const ModelData& rig, const Pose& pose, const glm::mat4& to
         }
         if (std::abs(glm::dot(ankle - pelvis, fwd)) < 0.05f) {
             const glm::vec3 a = glm::normalize(at(m_hip[i]) - at(m_knee[i])), b = glm::normalize(ankle - at(m_knee[i]));
-            const double deg = glm::degrees(std::acos(glm::clamp(glm::dot(a, b), -1.0f, 1.0f)));
+            const double deg = double(glm::degrees(std::acos(glm::clamp(glm::dot(a, b), -1.0f, 1.0f))));
             m_kneeSum += deg;
             m_kneeMin = std::min(m_kneeMin, deg);
             ++m_mid;
         }
     }
     if (!any) return;
-    const double low = (m_idle - (pelvis.y - lowestSole)) * 100.0;
+    const double low = (double(m_idle - (pelvis.y - lowestSole))) * 100.0;
     m_lowSum += low;
     m_lowWorst = std::max(m_lowWorst, low);
     ++m_frames;
@@ -619,9 +619,9 @@ GaitMeter::Result GaitMeter::result() const {
     r.soleFrames = m_gaps.size();
     if (!m_gaps.empty()) {
         double sum = 0.0;
-        for (float g : m_gaps) sum += g;
+        for (float g : m_gaps) sum += double(g);
         r.soleGapMm = sum / double(m_gaps.size());
-        r.soleGapP95Mm = percentile(m_gaps, 0.95f);
+        r.soleGapP95Mm = double(percentile(m_gaps, 0.95f));
     }
     r.soleInsideWorstMm = m_insideWorst;
     return r;

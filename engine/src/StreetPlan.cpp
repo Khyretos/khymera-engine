@@ -132,7 +132,7 @@ Town layout(const Params& params) {
             cursor[0] = cursor[1] = 0.0f;
             south = false;
         }
-        const float zc = street * pitch;
+        const float zc = float(street) * pitch;
         const float x = cursor[south ? 1 : 0];
         Placement p;
         p.building = params.buildings[i];
@@ -159,7 +159,7 @@ Town layout(const Params& params) {
     for (const Placement& p : t.lots) streets = std::max(streets, p.street + 1);
     for (int s = 0; s < streets; ++s) {
         Street st;
-        st.z = s * pitch;
+        st.z = float(s) * pitch;
         st.x0 = 0.0f;
         st.x1 = 0.0f;
         for (const Placement& p : t.lots)
@@ -334,7 +334,7 @@ Summary build(const Town& town) {
         s.pieces += static_cast<int>(h.pieces.size());
         s.joints += static_cast<int>(h.joints.size());
         s.groundM2 += static_cast<double>(town.lots[i].ground.max.x - town.lots[i].ground.min.x) *
-                      (town.lots[i].ground.max.y - town.lots[i].ground.min.y);
+                      (double(town.lots[i].ground.max.y - town.lots[i].ground.min.y));
         if (h.report.ok()) ++s.livable;
         else s.notLivable.push_back(std::string(housekit::typeName(h.params.type)) + " seed " + std::to_string(h.params.seed) + ": " +
                                     (h.report.lines.empty() ? std::string("not livable") : h.report.lines.back()));

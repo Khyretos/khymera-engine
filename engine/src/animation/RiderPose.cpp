@@ -215,7 +215,7 @@ RiderRig::RiderRig(const ModelData& model, const std::string& clip, bool standin
             if (model.bones[k].parent != shoulders || hangsFrom(model, m_arm[0].upper, int(k)) || hangsFrom(model, m_arm[1].upper, int(k))) continue;
             const glm::vec3 d = glm::vec3(rest[k][3] - rest[size_t(shoulders)][3]);
             const float score = glm::length(d) > 1e-4f && glm::length(up) > 1e-4f ? glm::dot(glm::normalize(d), glm::normalize(up)) : -1.0f;
-            if (score > best) best = score, m_neck = int(k);
+            if (score > best) { best = score; m_neck = int(k); }
         }
     }
     const int pelvis = hips >= 0 ? hips : boneNamed(model, "pelvis");
@@ -425,7 +425,7 @@ std::vector<glm::mat4> RiderRig::bones(const VehicleRiderPoints& points, float t
                 back = kTorso * std::sin(glm::radians(leant));
                 moveHips(hipsAt - toGrips * back - glm::vec3(world[size_t(m_pelvis)][3]));
                 const float now = outOfReach();
-                if (now < bestReach - 1e-4f) best = pose, bestReach = now, bestLeant = leant, bestBack = back;
+                if (now < bestReach - 1e-4f) { best = pose; bestReach = now; bestLeant = leant; bestBack = back; }
                 if (now <= 0.0f) break;
             }
             pose = best;
@@ -643,7 +643,7 @@ interact::HandDetours RiderRig::planBetween(const interact::KeyPose& from, const
             if (frames[i] > 0.0f) {
                 const float x = std::clamp(float(i + 1) / float(kSamples) / 0.8f, 0.0f, 1.0f);
                 const float u = x * x * x * (x * (x * 6.0f - 15.0f) + 10.0f);
-                first = std::min(first, u), last = std::max(last, u);
+                first = std::min(first, u); last = std::max(last, u);
             }
         glm::vec3 e1 = glm::cross(dir, glm::vec3(0.0f, 1.0f, 0.0f));
         if (glm::length(e1) < 1e-3f) e1 = glm::cross(dir, glm::vec3(1.0f, 0.0f, 0.0f));

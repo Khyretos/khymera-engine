@@ -35,7 +35,7 @@ DevConsole::ScenarioRun DevConsole::parseScenarioRun(const std::vector<std::stri
             if (colon != std::string::npos) {
                 char* end = nullptr;
                 const double s = std::strtod(a.c_str() + colon + 1, &end);
-                if (end && *end == '\0' && s > 0.0) r.seconds = s, timed = true;
+                if (end && *end == '\0' && s > 0.0) { r.seconds = s; timed = true; }
             }
             continue;
         }

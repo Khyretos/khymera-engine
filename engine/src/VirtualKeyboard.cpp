@@ -96,7 +96,7 @@ Rows game() {
     };
 }
 
-bool isLetter(const K& k) { return k.kind == Kd::Char && k.label.size() == 1 && std::isalpha((unsigned char)k.label[0]); }
+bool isLetter(const K& k) { return k.kind == Kd::Char && k.label.size() == 1 && std::isalpha(static_cast<unsigned char>(k.label[0])); }
 } // namespace
 
 VirtualKeyboard::VirtualKeyboard(Sink sink) : m_sink(std::move(sink)) { rebuild(); }
@@ -216,7 +216,7 @@ std::string VirtualKeyboard::textOf(const KeyDef& k) const {
     if (!up) return k.label == "space" ? " " : k.label;
     if (!k.shifted.empty()) return k.shifted;
     std::string s = k.label;
-    if (isLetter(k)) s[0] = char(std::toupper((unsigned char)s[0]));
+    if (isLetter(k)) s[0] = char(std::toupper(static_cast<unsigned char>(s[0])));
     return s;
 }
 
@@ -346,8 +346,8 @@ void VirtualKeyboard::type(const std::string& utf8) {
         const std::string s(1, c);
         Key key = Key::Unknown;
         // khy::Key has SDL's numbers: A..Z are 4..29, 1..9 are 30..38, 0 is 39.
-        if (std::isalpha((unsigned char)c)) key = Key(int(Key::A) + (std::toupper((unsigned char)c) - 'A'));
-        else if (std::isdigit((unsigned char)c)) key = c == '0' ? Key::Num0 : Key(int(Key::Num1) + (c - '1'));
+        if (std::isalpha(static_cast<unsigned char>(c))) key = Key(int(Key::A) + (std::toupper(static_cast<unsigned char>(c)) - 'A'));
+        else if (std::isdigit(static_cast<unsigned char>(c))) key = c == '0' ? Key::Num0 : Key(int(Key::Num1) + (c - '1'));
         else if (c == ' ') key = Key::Space;
         else if (c == '\n') key = Key::Return;
         if (c == '\n') tap(key);

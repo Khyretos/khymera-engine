@@ -414,12 +414,12 @@ TEST(Dents, ABallGoesThroughATornHoleAndBouncesOffTheRest) {
         EXPECT_NEAR(hi.z, 0.01f, 1e-4f);
         EXPECT_NEAR(lo.z, -0.39f, 1e-4f);
     }
-    auto throwAt = [](const std::vector<std::vector<glm::vec3>>& parts, const glm::vec2& at) {
+    auto throwAt = [](const std::vector<std::vector<glm::vec3>>& pieces, const glm::vec2& at) {
         khy::RigidWorld w;
         khy::RigidWorld::BodyDesc d;
         d.shape = khy::RigidWorld::Shape::Compound;
         d.motion = khy::RigidWorld::Motion::Static;
-        d.parts = parts;
+        d.parts = pieces;
         d.hullRadius = 0.002f;
         d.position = glm::vec3(0.0f, 2.0f, 0.0f);
         w.add(d);

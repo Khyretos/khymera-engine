@@ -213,7 +213,7 @@ bool Database::build(const AnimationSet& set, const ModelData& model, const Data
     const size_t n = m_entries.size();
     for (int d = 0; d < kFeatures; ++d) {
         double sum = 0.0;
-        for (size_t f = 0; f < n; ++f) sum += m_raw[f * kFeatures + size_t(d)];
+        for (size_t f = 0; f < n; ++f) sum += double(m_raw[f * kFeatures + size_t(d)]);
         m_mean[size_t(d)] = float(sum / double(n));
     }
     for (int g = 0; g < int(Group::Count); ++g) {
@@ -221,7 +221,7 @@ bool Database::build(const AnimationSet& set, const ModelData& model, const Data
         for (int d = kStart[g]; d < kStart[g + 1]; ++d) {
             double var = 0.0;
             for (size_t f = 0; f < n; ++f) {
-                const double x = m_raw[f * kFeatures + size_t(d)] - m_mean[size_t(d)];
+                const double x = double(m_raw[f * kFeatures + size_t(d)] - m_mean[size_t(d)]);
                 var += x * x;
             }
             spread += std::sqrt(var / double(n));

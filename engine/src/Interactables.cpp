@@ -60,7 +60,7 @@ bool Interactables::remove(int id) {
     const auto it = std::find_if(m_things.begin(), m_things.end(), [id](const Interactable& t) { return t.id == id; });
     if (it == m_things.end()) return false;
     m_things.erase(it);
-    if (m_focus == id) m_focus = 0, m_selected = 0;
+    if (m_focus == id) { m_focus = 0; m_selected = 0; }
     return true;
 }
 
@@ -68,7 +68,7 @@ std::vector<uint64_t> Interactables::releaseAll(const std::string& owner) {
     std::vector<uint64_t> handles;
     for (const Interactable& t : m_things)
         if (t.owner == owner && t.user) handles.push_back(t.user);
-    if (const Interactable* f = findAny(m_focus); f && f->owner == owner) m_focus = 0, m_selected = 0;
+    if (const Interactable* f = findAny(m_focus); f && f->owner == owner) { m_focus = 0; m_selected = 0; }
     std::erase_if(m_things, [&](const Interactable& t) { return t.owner == owner; });
     for (size_t i = m_offers.size(); i-- > 0;)
         if (m_offers[i].owner == owner) {
@@ -125,7 +125,7 @@ int Interactables::offer(const std::string& key, Interactable thing) {
 void Interactables::age() {
     for (size_t i = m_offers.size(); i-- > 0;) {
         if (m_offerFresh[i]-- > 0) continue; // offered since the last age(): kept one more frame
-        if (m_offers[i].id == m_focus) m_focus = 0, m_selected = 0;
+        if (m_offers[i].id == m_focus) { m_focus = 0; m_selected = 0; }
         m_offers.erase(m_offers.begin() + std::ptrdiff_t(i));
         m_offerFresh.erase(m_offerFresh.begin() + std::ptrdiff_t(i));
         m_offerKeys.erase(m_offerKeys.begin() + std::ptrdiff_t(i));

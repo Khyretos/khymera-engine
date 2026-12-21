@@ -19,7 +19,7 @@ bool endsWith(const std::string& s, const std::string& tail) { return s.size() >
 
 bool wordEnd(const std::string& s, const std::string& word) {
     if (!endsWith(s, word)) return false;
-    return s.size() == word.size() || !(std::isalnum((unsigned char)s[s.size() - word.size() - 1]) || s[s.size() - word.size() - 1] == '_');
+    return s.size() == word.size() || !(std::isalnum(static_cast<unsigned char>(s[s.size() - word.size() - 1])) || s[s.size() - word.size() - 1] == '_');
 }
 
 // Does a block open on this line (so the next one is indented)?
@@ -82,7 +82,7 @@ void CodeBuffer::touched(bool edit) {
 void CodeBuffer::clampCol() {
     m_line = std::min(m_line, m_lines.size() - 1);
     m_col = std::min(m_col, m_lines[m_line].size());
-    while (m_col > 0 && m_col < m_lines[m_line].size() && isCont((unsigned char)m_lines[m_line][m_col])) --m_col;
+    while (m_col > 0 && m_col < m_lines[m_line].size() && isCont(static_cast<unsigned char>(m_lines[m_line][m_col]))) --m_col;
 }
 
 void CodeBuffer::moveTo(size_t line, size_t col) {
@@ -96,14 +96,14 @@ void CodeBuffer::moveTo(size_t line, size_t col) {
 size_t CodeBuffer::prevChar(const std::string& s, size_t col) const {
     if (col == 0) return 0;
     --col;
-    while (col > 0 && isCont((unsigned char)s[col])) --col;
+    while (col > 0 && isCont(static_cast<unsigned char>(s[col]))) --col;
     return col;
 }
 
 size_t CodeBuffer::nextChar(const std::string& s, size_t col) const {
     if (col >= s.size()) return s.size();
     ++col;
-    while (col < s.size() && isCont((unsigned char)s[col])) ++col;
+    while (col < s.size() && isCont(static_cast<unsigned char>(s[col]))) ++col;
     return col;
 }
 

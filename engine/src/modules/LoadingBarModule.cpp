@@ -76,7 +76,7 @@ void LoadingBarModule::frameStart(const UpdateContext& ctx) {
         if (m_alpha <= 0.0f) m_doc.hide();
         else {
             if (!m_doc.visible()) m_doc.show();
-            m_box.setProperty("opacity", khy::floatText(m_alpha));
+            m_box.setProperty("opacity", khy::floatText(double(m_alpha)));
         }
     }
     if (m_alpha > 0.0f) m_doc.toFront(); // over the menus

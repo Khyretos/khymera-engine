@@ -137,7 +137,7 @@ bool isNumber(const nlohmann::json& v);
 // catch (const std::exception&) still gets a clear message.
 class BadValue : public std::runtime_error {
 public:
-    BadValue(const nlohmann::json* node, const std::string& message) : std::runtime_error(message), node(node) {}
+    BadValue(const nlohmann::json* at, const std::string& message) : std::runtime_error(message), node(at) {}
     const nlohmann::json* node; // inside the data being read; may be null
 };
 

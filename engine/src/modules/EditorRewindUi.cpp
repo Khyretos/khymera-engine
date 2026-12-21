@@ -243,9 +243,9 @@ void EditorModule::rewindWindow() {
         if (ui::iconButton(s.playing ? tb::PlayerPause : tb::PlayerPlay, "play", s.playing ? "Hold this frame." : "Play the recording again (loops), at the speed beside."))
             s.playing = !s.playing;
         gui::sameLine();
-        if (ui::iconButton(tb::PlayerTrackPrev, "prev", "One frame back.")) s.playing = false, at = std::max(0, at - 1);
+        if (ui::iconButton(tb::PlayerTrackPrev, "prev", "One frame back.")) { s.playing = false; at = std::max(0, at - 1); }
         gui::sameLine();
-        if (ui::iconButton(tb::PlayerTrackNext, "next", "One frame on.")) s.playing = false, at = std::min(last, at + 1);
+        if (ui::iconButton(tb::PlayerTrackNext, "next", "One frame on.")) { s.playing = false; at = std::min(last, at + 1); }
         gui::sameLine();
         static const char* speeds[] = { "0.05x", "0.1x", "0.25x", "0.5x", "1x" };
         static const float speedValue[] = { 0.05f, 0.1f, 0.25f, 0.5f, 1.0f };

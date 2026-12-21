@@ -695,8 +695,8 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                                          [scripts, key, choices, by] {
                                              // The editor's choice, else a script's models.hold by this same character.
                                              std::string w = scripts->placedHeld(key);
-                                             const uint32_t item = scripts->placedInstance(key);
-                                             if (w.empty() && item && scripts->heldBy(item) == by) w = scripts->heldWhere(item);
+                                             const uint32_t itemHere = scripts->placedInstance(key);
+                                             if (w.empty() && itemHere && scripts->heldBy(itemHere) == by) w = scripts->heldWhere(itemHere);
                                              const auto it = std::find(choices.begin() + 1, choices.end(), w);
                                              return PropValue(it == choices.end() ? 0 : int(it - choices.begin()));
                                          },
@@ -946,9 +946,9 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         }
         // What it is made of (task 220): the shared material the game says this body is (MaterialLibrary::madeOf),
         // with its weight, strength and how it breaks, changed live for everything made of it.
-        if (const std::string made = MaterialLibrary::shared().madeOf(id); MaterialLibrary::shared().has(made)) {
-            if (auto* scripts = app->getModule<ScriptModule>()) materialLookProps(made, *scripts, out);
-            madeOfProps(made, out);
+        if (const std::string madeHere = MaterialLibrary::shared().madeOf(id); MaterialLibrary::shared().has(madeHere)) {
+            if (auto* scripts = app->getModule<ScriptModule>()) materialLookProps(madeHere, *scripts, out);
+            madeOfProps(madeHere, out);
         }
         break;
     }
@@ -1163,7 +1163,7 @@ void EditorModule::gameSettingsInspector() {
                 float v = float(t.value);
                 gui::setNextItemWidth(-1.0f);
                 const bool whole = t.min == std::floor(t.min) && t.max == std::floor(t.max) && t.fallback == std::floor(t.fallback) && t.max - t.min >= 4.0;
-                if (gui::sliderFloat("##v", &v, float(t.min), float(t.max), whole ? "%.0f" : "%.2f")) tune->set(t.key, whole ? std::round(v) : v, &error);
+                if (gui::sliderFloat("##v", &v, float(t.min), float(t.max), whole ? "%.0f" : "%.2f")) tune->set(t.key, whole ? double(std::round(v)) : double(v), &error);
                 ui::explain(t.label.c_str(), (why + " Drag, or Ctrl+click to type a value.").c_str());
             }
             gui::tableNextColumn();

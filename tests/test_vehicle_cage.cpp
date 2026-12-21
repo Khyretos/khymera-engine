@@ -59,7 +59,7 @@ size_t freeNear(const khy::VehicleCage& cage, const glm::vec3& p) {
     for (size_t v = 0; v < cage.tets.vertices.size(); ++v) {
         if (cage.held[v]) continue;
         const float d = glm::length(cage.tets.vertices[v] - p);
-        if (d < bestD) bestD = d, best = v;
+        if (d < bestD) { bestD = d; best = v; }
     }
     return best;
 }

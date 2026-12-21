@@ -245,16 +245,16 @@ Analysis search(const Map& map, const Book& book, const std::vector<std::string>
     std::vector<int> parent;
     std::vector<Analysis::Step> via;
     std::vector<std::vector<int>> back; // reverse edges
-    auto add = [&](const Analysis::State& st, int from, const Analysis::Step& step) {
+    auto add = [&](const Analysis::State& st, int fromHere, const Analysis::Step& step) {
         const Key k{ st.place, st.opened, st.picked, st.count };
         auto [it, fresh] = index.try_emplace(k, static_cast<int>(a.states.size()));
         if (fresh) {
             a.states.push_back(st);
-            parent.push_back(from);
+            parent.push_back(fromHere);
             via.push_back(step);
             back.emplace_back();
         }
-        if (from >= 0) back[static_cast<size_t>(it->second)].push_back(from);
+        if (fromHere >= 0) back[static_cast<size_t>(it->second)].push_back(fromHere);
         return it->second;
     };
     Analysis::State first;
@@ -1001,9 +1001,9 @@ PlanResult planOnce(Grid& grid, const Book& book, const PlanOptions& options, in
         const int had = gates;
         // Fewer keys first (down to one), then the cracked walls, then the last key: a dungeon
         // keeps its bomb puzzle while it has room for a key as well.
-        while (gates > static_cast<int>(candidates.size()) && wantKeys > 1) --wantKeys, --gates;
-        while (gates > static_cast<int>(candidates.size()) && wantCracked > 0) --wantCracked, --gates;
-        while (gates > static_cast<int>(candidates.size()) && wantKeys > 0) --wantKeys, --gates;
+        while (gates > static_cast<int>(candidates.size()) && wantKeys > 1) { --wantKeys; --gates; }
+        while (gates > static_cast<int>(candidates.size()) && wantCracked > 0) { --wantCracked; --gates; }
+        while (gates > static_cast<int>(candidates.size()) && wantKeys > 0) { --wantKeys; --gates; }
         if (gates > static_cast<int>(candidates.size())) gates = static_cast<int>(candidates.size());
         r.notes.push_back(std::to_string(candidates.size()) + " narrow places on the way for " + std::to_string(had) + " gates: " + std::to_string(wantKeys) + " keys, " + std::to_string(wantCracked) + " cracked walls");
     }
@@ -1043,9 +1043,9 @@ PlanResult planOnce(Grid& grid, const Book& book, const PlanOptions& options, in
     }
     int crackedLeft = std::min(wantCracked, gates - (outsideGate ? 1 : 0));
     for (int k = (gates - 1) / 2; crackedLeft > 0 && k < gates; ++k)
-        if (kind[static_cast<size_t>(k)] == 'L' && single(k)) kind[static_cast<size_t>(k)] = 'C', --crackedLeft;
+        if (kind[static_cast<size_t>(k)] == 'L' && single(k)) { kind[static_cast<size_t>(k)] = 'C'; --crackedLeft; }
     for (int k = (gates - 1) / 2 - 1; crackedLeft > 0 && k >= 0; --k)
-        if (kind[static_cast<size_t>(k)] == 'L' && single(k)) kind[static_cast<size_t>(k)] = 'C', --crackedLeft;
+        if (kind[static_cast<size_t>(k)] == 'L' && single(k)) { kind[static_cast<size_t>(k)] = 'C'; --crackedLeft; }
     int level = 0;
     std::vector<int> levelAt(static_cast<size_t>(gates), 0);
     for (int k = 0; k < gates; ++k) {
@@ -1100,7 +1100,7 @@ PlanResult planOnce(Grid& grid, const Book& book, const PlanOptions& options, in
             for (int x = 0; x < g.w; ++x) {
                 const glm::ivec2 c{ x, y };
                 if (!isFree(c) || stageOf(c) != inStage || nearGate(c) || offPath[g.id(c)] < 0) continue;
-                const double jitter = rng.unit() * 0.5;
+                const double jitter = double(rng.unit()) * 0.5;
                 const double score = far ? offPath[g.id(c)] + jitter : -static_cast<double>(std::abs(c.x - near.x) + std::abs(c.y - near.y)) + (offPath[g.id(c)] > 0 ? 0.5 : 0.0) + jitter;
                 if (score > bestScore) {
                     bestScore = score;
@@ -1130,7 +1130,7 @@ PlanResult planOnce(Grid& grid, const Book& book, const PlanOptions& options, in
                     if (stageOf(a) < 0 || stageOf(a) != stageOf(b)) continue;
                     const int saved = std::abs(dist[g.id(a)] - dist[g.id(b)]);
                     if (dist[g.id(a)] < 0 || dist[g.id(b)] < 0 || saved < options.minShortcutWalk) continue;
-                    cands.push_back({ c, saved + rng.unit() * 4.0 });
+                    cands.push_back({ c, saved + double(rng.unit()) * 4.0 });
                 }
             }
         std::sort(cands.begin(), cands.end(), [](const Cand& a, const Cand& b) { return a.score > b.score; });

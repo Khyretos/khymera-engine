@@ -307,8 +307,8 @@ TEST(FirstPersonBody, LookingDownShowsTheLegsAndFeetIfInstalled) {
     ASSERT_TRUE(fp.attach(man.model));
     const auto idle = man.pose("Idle_Loop", 0);
     const LookDown at60 = man.look(fp, idle, -60.0f), at70 = man.look(fp, idle, -70.0f), at80 = man.look(fp, idle, -80.0f);
-    printf("seen at -60 legs %.2f feet %.2f, -70 legs %.2f feet %.2f, -80 legs %.2f feet %.2f\n", at60.legsSeen, at60.feetSeen,
-           at70.legsSeen, at70.feetSeen, at80.legsSeen, at80.feetSeen);
+    printf("seen at -60 legs %.2f feet %.2f, -70 legs %.2f feet %.2f, -80 legs %.2f feet %.2f\n", double(at60.legsSeen), double(at60.feetSeen),
+           double(at70.legsSeen), double(at70.feetSeen), double(at80.legsSeen), double(at80.feetSeen));
     EXPECT_GE(at60.feetSeen, 0.20f) << "the forward foot at the view's lower edge (a 60 degree view ends straight down)";
     EXPECT_GE(at70.feetSeen, 0.30f);
     EXPECT_GE(at70.legsSeen, 0.15f);

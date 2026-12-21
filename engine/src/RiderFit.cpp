@@ -120,7 +120,7 @@ RiderFit checkRiderFit(const ModelData& vehicleBody, const glm::mat4& vehicleWor
                 const uint32_t b = v.joints[k];
                 if (w <= 0.0f || b >= skin.size()) continue;
                 p += w * (skin[b] * glm::vec4(v.position, 1.0f));
-                if (w > most) most = w, strongest = int(b);
+                if (w > most) { most = w; strongest = int(b); }
             }
             if (strongest < 0) continue;
             test(joint[size_t(anchor[size_t(strongest)])], glm::vec3(p), strongest);

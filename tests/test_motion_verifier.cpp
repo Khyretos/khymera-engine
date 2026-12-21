@@ -425,7 +425,7 @@ TEST(MotionVerifier, WalkStartKeepsAFootDown) {
                 s.seconds = 2.0f;
                 khy::MotionVerifier::Report r;
                 ASSERT_TRUE(khy::runLocomotionScenario(ual(), s, r));
-                std::printf("[ verify ] walk start still %.2f speed %.1f accel %.0f: air %llu hard %s\n", still, speed, accel, (unsigned long long)r.count(K::Airborne), r.text().substr(0, 120).c_str());
+                std::printf("[ verify ] walk start still %.2f speed %.1f accel %.0f: air %llu hard %s\n", double(still), double(speed), double(accel), static_cast<unsigned long long>(r.count(K::Airborne)), r.text().substr(0, 120).c_str());
                 EXPECT_EQ(r.count(K::Airborne), 0u) << still << " " << speed << " " << accel;
             }
 }
@@ -484,12 +484,12 @@ TEST(MotionSuite, StairsFiveOkThreeHardTwoImpossible) {
         khy::MotionVerifier::Report r;
         ASSERT_TRUE(khy::runLocomotionScenario(ual(), s.scenario, r));
         const uint64_t twitch = r.count(K::Twitch), hardFrames = r.framesBad > 0 ? [&] { uint64_t h = 0; for (const auto& v : r.violations) if (v.kind != K::Twitch && v.kind != K::Floating && v.kind != K::ToeTip) h += v.frames; return h; }() : 0;
-        std::printf("[ suite ] toe tip frames %-28s %llu\n", s.scenario.name.c_str(), (unsigned long long)r.count(K::ToeTip));
-        std::printf("[ suite ] %-28s %-10s %s hard %llu twitch %llu kept %.0f%% even %.0f%% of-asked %.0f%%\n", s.scenario.name.c_str(), khy::tierName(s.tier), r.pass() ? "PASS" : "FAIL", (unsigned long long)hardFrames,
-                    (unsigned long long)twitch, r.speedKept * 100.0, r.stepEvenness * 100.0, r.speedOfAsked * 100.0);
+        std::printf("[ suite ] toe tip frames %-28s %llu\n", s.scenario.name.c_str(), static_cast<unsigned long long>(r.count(K::ToeTip)));
+        std::printf("[ suite ] %-28s %-10s %s hard %llu twitch %llu kept %.0f%% even %.0f%% of-asked %.0f%%\n", s.scenario.name.c_str(), khy::tierName(s.tier), r.pass() ? "PASS" : "FAIL", static_cast<unsigned long long>(hardFrames),
+                    static_cast<unsigned long long>(twitch), r.speedKept * 100.0, double(r.stepEvenness) * 100.0, r.speedOfAsked * 100.0);
         char row[400];
-        std::snprintf(row, sizeof(row), "| %s | %s | %s | %llu | %llu | %.0f%% | %.0f%% |\n", s.scenario.name.c_str(), khy::tierName(s.tier), r.pass() ? "PASS" : "FAIL", (unsigned long long)hardFrames,
-                      (unsigned long long)twitch, r.speedKept * 100.0, r.stepEvenness * 100.0);
+        std::snprintf(row, sizeof(row), "| %s | %s | %s | %llu | %llu | %.0f%% | %.0f%% |\n", s.scenario.name.c_str(), khy::tierName(s.tier), r.pass() ? "PASS" : "FAIL", static_cast<unsigned long long>(hardFrames),
+                      static_cast<unsigned long long>(twitch), r.speedKept * 100.0, double(r.stepEvenness) * 100.0);
         md += row;
         md += "";
         // No speed lost on stairs (Kees's rule), measured against the pace asked for, not a controller's cap: a jog down is
@@ -538,7 +538,7 @@ TEST(MotionSuite, ARunThatStopsAndSetsOffAgainNeverHasBothFeetUp) {
         khy::MotionVerifier::Report r;
         ASSERT_TRUE(khy::runLocomotionScenario(ual(), sc, r));
         const uint64_t air = r.count(khy::MotionVerifier::Kind::Airborne);
-        if (std::getenv("KHY_WD_REPORT")) std::printf("[ runstop ] %s airborne %llu hard-text: %s\n", c.name, (unsigned long long)air, r.text().c_str());
+        if (std::getenv("KHY_WD_REPORT")) std::printf("[ runstop ] %s airborne %llu hard-text: %s\n", c.name, static_cast<unsigned long long>(air), r.text().c_str());
         EXPECT_EQ(air, 0u) << c.name << ": " << r.text();
         uint64_t hard = 0;
         for (const auto& v : r.violations) if (v.kind != khy::MotionVerifier::Kind::Twitch && v.kind != khy::MotionVerifier::Kind::Floating && v.kind != khy::MotionVerifier::Kind::ToeTip
@@ -569,15 +569,15 @@ TEST(MotionSuite, TheWalkDemoStairsDownKeepEachFootNearItsTread) {
             ASSERT_TRUE(khy::runLocomotionScenario(ual(), sc, r));
             uint64_t hard = 0;
             for (const auto& v : r.violations) if (v.kind != khy::MotionVerifier::Kind::Twitch && v.kind != khy::MotionVerifier::Kind::Floating && v.kind != khy::MotionVerifier::Kind::ToeTip) hard += v.frames;
-            if (std::getenv("KHY_WD_REPORT")) std::printf("[ walkdemo ] %s hard %llu twitch %llu even %.0f%% kept %.0f%%\n", name, (unsigned long long)hard, (unsigned long long)r.count(khy::MotionVerifier::Kind::Twitch), r.stepEvenness * 100.0, r.speedKept * 100.0);
+            if (std::getenv("KHY_WD_REPORT")) std::printf("[ walkdemo ] %s hard %llu twitch %llu even %.0f%% kept %.0f%%\n", name, static_cast<unsigned long long>(hard), static_cast<unsigned long long>(r.count(khy::MotionVerifier::Kind::Twitch)), double(r.stepEvenness) * 100.0, r.speedKept * 100.0);
             if (std::getenv("KHY_WD_KINDS")) {
                 std::printf("[ walkdemo kinds ] %s:", name);
-                for (const auto& v : r.violations) if (v.kind != khy::MotionVerifier::Kind::Twitch && v.kind != khy::MotionVerifier::Kind::Floating && v.kind != khy::MotionVerifier::Kind::ToeTip) std::printf(" %s %s %llu (f%llu worst %.3f%s, limit %.3f);", khy::MotionVerifier::kindName(v.kind), v.part.c_str(), (unsigned long long)v.frames, (unsigned long long)v.firstFrame, double(v.worst), v.unit.c_str(), double(v.limit));
+                for (const auto& v : r.violations) if (v.kind != khy::MotionVerifier::Kind::Twitch && v.kind != khy::MotionVerifier::Kind::Floating && v.kind != khy::MotionVerifier::Kind::ToeTip) std::printf(" %s %s %llu (f%llu worst %.3f%s, limit %.3f);", khy::MotionVerifier::kindName(v.kind), v.part.c_str(), static_cast<unsigned long long>(v.frames), static_cast<unsigned long long>(v.firstFrame), double(v.worst), v.unit.c_str(), double(v.limit));
                 std::printf("\n");
             }
             // A standing foot held over the ground (FootLock::holdMaxAir: before it a foot was held up to 0.2-0.6 m over the tread below for up to 128 frames; now <= 7): a ratchet.
             EXPECT_LE(r.count(khy::MotionVerifier::Kind::Floating), 12u) << name << ": a held foot hangs over the ground";
-            if (std::getenv("KHY_WD_REPORT")) std::printf("[ walkdemo ] %s floating %llu\n", name, (unsigned long long)r.count(khy::MotionVerifier::Kind::Floating));
+            if (std::getenv("KHY_WD_REPORT")) std::printf("[ walkdemo ] %s floating %llu\n", name, static_cast<unsigned long long>(r.count(khy::MotionVerifier::Kind::Floating)));
             EXPECT_LE(hard, 100u) << name; // (the edge fix: was 140; worst measured 88)
             EXPECT_GE(r.stepEvenness, 0.9) << name;
             EXPECT_GE(r.speedKept, 0.97) << name << ": no speed lost on stairs";

@@ -1000,7 +1000,7 @@ void CharacterCreatorModule::randomise(bool everything) {
             // inside the type's limit.
             if (female)
                 if (auto t = bodyTargets(p.name)) {
-                    t->waistToHipMin = 0.0f, t->waistToHipMax = 10.0f;
+                    t->waistToHipMin = 0.0f; t->waistToHipMax = 10.0f;
                     fitProportions(*m_human, *t);
                 }
         }

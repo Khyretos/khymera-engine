@@ -353,7 +353,7 @@ void Timeline::collect(float t, State& state, int depth, bool valuesOnly) const 
         cs.loop = c.loop;
         cs.speed = c.speed;
         cs.blend = c.blend;
-        state.clips[c.target + "\n" + c.clip + "\n" + khy::floatText(c.start)] = std::move(cs);
+        state.clips[c.target + "\n" + c.clip + "\n" + khy::floatText(double(c.start))] = std::move(cs);
     }
     if (depth + 1 > static_cast<int>(kMaxNesting)) return;
     for (const TimelineSub& s : m_subs) {

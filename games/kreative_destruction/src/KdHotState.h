@@ -44,14 +44,14 @@ inline void take(const nlohmann::json& j, const char* key, glm::vec3& v) {
     auto it = j.find(key);
     if (it == j.end() || !it->is_array() || it->size() != 3) return;
     for (int i = 0; i < 3; ++i)
-        if (!(*it)[i].is_number()) return;
+        if (!(*it)[size_t(i)].is_number()) return;
     v = glm::vec3((*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>());
 }
 inline void take(const nlohmann::json& j, const char* key, glm::quat& q) {
     auto it = j.find(key);
     if (it == j.end() || !it->is_array() || it->size() != 4) return;
     for (int i = 0; i < 4; ++i)
-        if (!(*it)[i].is_number()) return;
+        if (!(*it)[size_t(i)].is_number()) return;
     q = glm::quat((*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>(), (*it)[3].get<float>());
 }
 inline void take(const nlohmann::json& j, const char* key, std::vector<uint32_t>& v) {

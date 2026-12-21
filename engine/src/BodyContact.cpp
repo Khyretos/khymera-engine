@@ -206,9 +206,9 @@ BodyContact::Touch BodyContact::deepestOf(const std::vector<glm::mat4>& world, c
                     worst.bone = A.bone;
                     worst.inBone = B.bone;
                     worst.point = glm::vec3(skin[b] * glm::vec4(p, 1.0f));
-                    const glm::vec3 out = glm::mat3(skin[b]) * B.map.wayOut(p);
-                    const float len = glm::length(out);
-                    worst.out = len > 1e-9f ? out / len : glm::vec3(0.0f, 0.0f, 1.0f);
+                    const glm::vec3 outHere = glm::mat3(skin[b]) * B.map.wayOut(p);
+                    const float len = glm::length(outHere);
+                    worst.out = len > 1e-9f ? outHere / len : glm::vec3(0.0f, 0.0f, 1.0f);
                 }
             }
         }

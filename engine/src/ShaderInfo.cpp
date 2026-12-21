@@ -162,7 +162,7 @@ void readStatement(const std::string& text, const std::string& note, ShaderInfo&
     p.name = w[1];
     if (has("uniform")) {
         if (p.type.find("sampler") != std::string::npos || p.type.find("texture") != std::string::npos) p.kind = "sampler";
-        else if (p.type.find("image") != std::string::npos) p.kind = "image", p.format = format;
+        else if (p.type.find("image") != std::string::npos) { p.kind = "image"; p.format = format; }
         else if (p.type.find("accelerationStructure") != std::string::npos) p.kind = "acceleration structure";
         else p.kind = "uniform";
     } else if (has("in") && p.location >= 0) {

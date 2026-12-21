@@ -520,9 +520,9 @@ void EditorModule::bindLua() {
     vm.registerFunction("editor", "part", [this](lua_State* L) {
         m_prefabPart = luaL_checkstring(L, 1);
         m_prefabPartOf = m_hasSelection ? m_selected.id : 0;
-        auto* scripts = m_app->getModule<ScriptModule>();
-        const std::string* name = scripts && m_hasSelection ? scripts->prefabOf(m_selected.id) : nullptr;
-        const prefab::Prefab* p = name ? scripts->prefabs().get(*name) : nullptr;
+        auto* scriptsHere = m_app->getModule<ScriptModule>();
+        const std::string* name = scriptsHere && m_hasSelection ? scriptsHere->prefabOf(m_selected.id) : nullptr;
+        const prefab::Prefab* p = name ? scriptsHere->prefabs().get(*name) : nullptr;
         lua_pushboolean(L, p && p->find(m_prefabPart) >= 0);
         return 1;
     });
@@ -571,9 +571,9 @@ void EditorModule::bindLua() {
         const std::string name = luaL_checkstring(L, 1);
         const bool ok = pickInteractShape(name);
         lua_pushboolean(L, ok);
-        auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-        if (!ok || !scripts || name.empty() || m_selected.kind != Item::Kind::Model) return 1;
-        const interact::Entry* e = scripts->interactionsOf(m_selected.id);
+        auto* scriptsHere = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        if (!ok || !scriptsHere || name.empty() || m_selected.kind != Item::Kind::Model) return 1;
+        const interact::Entry* e = scriptsHere->interactionsOf(m_selected.id);
         const int i = e ? e->find(name) : -1;
         if (i < 0 || e->shapes[size_t(i)].kind != interact::ShapeKind::Slot) return 1;
         const interact::Shape& s = e->shapes[size_t(i)];
@@ -600,11 +600,11 @@ void EditorModule::bindLua() {
         const auto inst = uint32_t(luaL_checkinteger(L, 1));
         const std::string tag = luaL_checkstring(L, 2);
         const bool on = lua_toboolean(L, 3) != 0, thisCopy = lua_toboolean(L, 4) != 0;
-        auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-        std::string why = scripts ? "" : "no scripts";
+        auto* scriptsHere = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+        std::string why = scriptsHere ? "" : "no scripts";
         bool ok = false;
-        if (scripts) {
-            std::vector<std::string> tags = scripts->tagsOf(inst);
+        if (scriptsHere) {
+            std::vector<std::string> tags = scriptsHere->tagsOf(inst);
             tags.erase(std::remove(tags.begin(), tags.end(), tag), tags.end());
             if (on) tags.push_back(tag);
             ok = putTags(inst, thisCopy, &tags, &why);
@@ -1788,8 +1788,8 @@ void EditorModule::fitPanelsToWindow() {
     // panel elsewhere leaves that side alone.
     gui::dock::Node nodes[3];
     bool found[3] = { false, false, false };
-    if (gui::dock::Node n; panelNode(kSideBar, central.id, n) && n.splitAxis == 0 && n.childIndex == 0) nodes[0] = n, found[0] = true;
-    if (gui::dock::Node n; panelNode(kInspector, central.id, n) && n.splitAxis == 0 && n.childIndex == 1) nodes[1] = n, found[1] = true;
+    if (gui::dock::Node n; panelNode(kSideBar, central.id, n) && n.splitAxis == 0 && n.childIndex == 0) { nodes[0] = n; found[0] = true; }
+    if (gui::dock::Node n; panelNode(kInspector, central.id, n) && n.splitAxis == 0 && n.childIndex == 1) { nodes[1] = n; found[1] = true; }
     for (const char* id : { kProblems, kOutput, kAnimation, kMachine, kClips, kLook })
         if (gui::dock::Node n; panelNode(id, central.id, n) && n.splitAxis == 1 && n.childIndex == 1) {
             nodes[2] = n;
@@ -1905,7 +1905,7 @@ void EditorModule::inspectorPanel() {
         gameSettingsInspector();
         gameDataInspector();
     } else {
-        const std::string title = selectedTitle(); // the mood row follows a mood switch
+        const std::string titleHere = selectedTitle(); // the mood row follows a mood switch
         // The top (Kees 2026-11-25): its name, editable by double-click or F2, with its ID small beside it and a copy
         // button; no Identity section under it.
         std::vector<editor::Prop> list = props(m_selected);
@@ -1913,20 +1913,20 @@ void EditorModule::inspectorPanel() {
         for (const editor::Prop& p : list)
             if (p.section == "Identity" && p.name == "ID") id = editor::formatValue(p, p.get());
         std::erase_if(list, [](const editor::Prop& p) { return p.section == "Identity"; });
-        inspectorTitle(title, id);
+        inspectorTitle(titleHere, id);
         hintsBar(m_selected); // what it is missing ("This character has no collider"), each with a button that adds it
         if (list.empty()) gui::textDisabled("Nothing to show for this one (it may have just gone).");
         // A model: where it stands first, then what it does (Components, + Add component), then the rest, as other editors do.
         if (m_selected.kind == Item::Kind::Model) {
             std::vector<editor::Prop> place, rest;
             for (editor::Prop& p : list) (p.section == "Placement" || p.section == "Transform" ? place : rest).push_back(std::move(p));
-            propertyGrid(place, title);
+            propertyGrid(place, titleHere);
             componentsInspector(m_selected);
             list = std::move(rest);
         }
         // The land a script made: how it was made, changed here and made again (EditorTerrainUi.cpp), before its body rows.
         if (m_selected.kind == Item::Kind::Body && !terrainOwnerOf(m_selected.id).empty()) terrainInspector();
-        propertyGrid(list, title);
+        propertyGrid(list, titleHere);
         // G140 (Kees 2026-11-28): the see-through is the game's own switch (a script's tune.flag on its Inspector page),
         // not an engine setting on the Camera page.
         if (m_selected.kind == Item::Kind::Body) bodyInspectorExtras(m_selected); // Made by, View source, Save as prefab
@@ -2538,8 +2538,8 @@ void EditorModule::renderUi() {
     gui::dockSplitterGrips(ui::colour(ui::Colour::Slate), ui::colour(ui::Colour::Night)); // E6: a grip on every panel edge, dark on the lit gap while hovered
     palette(items);
     if (!m_focusLater.empty() && --m_focusLaterFrames >= 0) {
-        const std::string later = m_focusLater;
-        focusWindow(later.c_str());
+        const std::string laterHere = m_focusLater;
+        focusWindow(laterHere.c_str());
         if (m_focusLaterFrames <= 0) m_focusLater.clear();
     }
     if (!m_focusWindow.empty()) {

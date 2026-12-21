@@ -196,7 +196,7 @@ void VersusModule::init(khy::Application& app) {
     // KHY_OPTION_TEAM_COLOURS=Green,Orange (pictures and tests): player 1's main colour and the "Other team's colour"
     // row, by name, as if picked in the lobby (a clash is moved on by keepTeamsApart like a pick)
     if (const char* tc = khy::dev::env("KHY_OPTION_TEAM_COLOURS"); tc && *tc) {
-        khy::Lobby& l = m_lobby->lobby();
+        khy::Lobby& lHere = m_lobby->lobby();
         const std::vector<std::string> names = colourNames();
         std::string_view rest(tc);
         for (int part = 0; part < 2 && !rest.empty(); ++part) {
@@ -208,8 +208,8 @@ void VersusModule::init(khy::Application& app) {
                 bool same = true;
                 for (size_t k = 0; k < word.size(); ++k) same = same && std::tolower(static_cast<unsigned char>(word[k])) == std::tolower(static_cast<unsigned char>(names[static_cast<size_t>(i)][k]));
                 if (!same) continue;
-                if (part == 0) { l.setLook(0, 0, i); m_lastMain[0] = i; }
-                else if (khy::Lobby::Option* foes = l.option("foes")) foes->value = i + 1;
+                if (part == 0) { lHere.setLook(0, 0, i); m_lastMain[0] = i; }
+                else if (khy::Lobby::Option* foes = lHere.option("foes")) foes->value = i + 1;
             }
         }
         keepTeamsApart();
@@ -663,8 +663,8 @@ void VersusModule::registerLua() {
     // cblobby.move(i) -> x, y: player i's walk stick (-1..1; y forward, away from the camera)
     vm.registerFunction("cblobby", "move", [this, seatAt](lua_State* L) {
         const glm::vec2 m = m_lobby->roamMove(seatAt(L));
-        lua_pushnumber(L, m.x);
-        lua_pushnumber(L, m.y);
+        lua_pushnumber(L, double(m.x));
+        lua_pushnumber(L, double(m.y));
         return 2;
     });
     // cblobby.act(i) -> true once per press of player i's act button (A / F / Space) while walking

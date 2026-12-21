@@ -60,7 +60,7 @@ void readKind(lua_State* L, int t, ImpactFeedback::Kind& k) {
 
 void pushKind(lua_State* L, const ImpactFeedback::Kind& k) {
     lua_newtable(L);
-    auto num = [L](const char* n, float v) { lua_pushnumber(L, v); lua_setfield(L, -2, n); };
+    auto num = [L](const char* n, float v) { lua_pushnumber(L, double(v)); lua_setfield(L, -2, n); };
     num("shake", k.shake); num("shake_seconds", k.shakeSeconds); num("hit_stop", k.hitStop); num("hit_stop_speed", k.hitStopScale);
     num("hit_stop_from", k.hitStopFrom); num("lines", k.lines); num("lines_seconds", k.linesSeconds); num("flash", k.flash);
     num("flash_range", k.flashRange); num("kick", k.kick); num("kick_seconds", k.kickSeconds); num("fov_punch", k.fovPunch);
@@ -87,13 +87,13 @@ std::string linesRml() {
         // uneven angles and lengths, so it reads as motion and not as a sun
         const float a = 360.0f * (static_cast<float>(i) + 0.37f * std::sin(static_cast<float>(i) * 2.3f)) / kLines;
         const float in = 34.0f + 10.0f * (0.5f + 0.5f * std::sin(static_cast<float>(i) * 5.1f));
-        rml += "<div class=\"l\" id=\"l" + std::to_string(i) + "\" style=\"transform: rotate(" + khy::floatText(a) + "deg) translateX(" +
-               khy::floatText(in) + "%);\"></div>";
+        rml += "<div class=\"l\" id=\"l" + std::to_string(i) + "\" style=\"transform: rotate(" + khy::floatText(double(a)) + "deg) translateX(" +
+               khy::floatText(double(in)) + "%);\"></div>";
     }
     return rml + "</body></rml>";
 }
 
-std::string percent(float f) { return khy::floatText(f * 100.0f) + "%"; }
+std::string percent(float f) { return khy::floatText(double(f * 100.0f)) + "%"; }
 
 // Line i's turn (degrees) and where it starts, as a part of the way from the middle to the view's edge.
 float lineAngle(int i) { return 360.0f * (static_cast<float>(i) + 0.37f * std::sin(static_cast<float>(i) * 2.3f)) / kLines; }
@@ -109,8 +109,8 @@ void fitLines(ui::Document& doc, float w, float h) {
         const float c = std::abs(std::cos(a)), s = std::abs(std::sin(a));
         const float edge = std::min(c > 1e-4f ? 0.5f * w / c : 1e9f, s > 1e-4f ? 0.5f * h / s : 1e9f);
         const float from = edge * lineStart(i);
-        e.setProperty("width", khy::floatText(std::max(1.0f, edge - from)) + "px");
-        e.setProperty("transform", "rotate(" + khy::floatText(lineAngle(i)) + "deg) translateX(" + khy::floatText(from) + "px)");
+        e.setProperty("width", khy::floatText(double(std::max(1.0f, edge - from))) + "px");
+        e.setProperty("transform", "rotate(" + khy::floatText(double(lineAngle(i))) + "deg) translateX(" + khy::floatText(double(from)) + "px)");
     }
 }
 
@@ -182,7 +182,7 @@ void ScriptModule::updateImpact(float dt) {
             if (ui::Element e = doc.find("l" + std::to_string(i))) {
                 // each line flickers a little, as drawn ones do
                 const float a = alpha * (0.6f + 0.4f * std::abs(std::sin(static_cast<float>(i) * 1.7f + left * 40.0f)));
-                e.setProperty("opacity", khy::floatText(a));
+                e.setProperty("opacity", khy::floatText(double(a)));
             }
         doc.show();
         doc.toFront();
@@ -241,7 +241,7 @@ void ScriptModule::bindImpact() {
                 lua_newtable(L);
                 ScriptVM::pushVec3(L, normal);
                 lua_setfield(L, -2, "normal");
-                lua_pushnumber(L, r.fxScale);
+                lua_pushnumber(L, double(r.fxScale));
                 lua_setfield(L, -2, "scale");
             });
         if (soundOn && !r.sound.empty())
@@ -250,7 +250,7 @@ void ScriptModule::bindImpact() {
                 lua_newtable(L);
                 ScriptVM::pushVec3(L, at);
                 lua_setfield(L, -2, "pos");
-                lua_pushnumber(L, std::clamp(force, 0.0f, 1.0f));
+                lua_pushnumber(L, double(std::clamp(force, 0.0f, 1.0f)));
                 lua_setfield(L, -2, "intensity");
             });
         if (r.flash > 0.0f)
@@ -258,19 +258,19 @@ void ScriptModule::bindImpact() {
                 lua_newtable(L);
                 ScriptVM::pushVec3(L, at + normal * 0.3f);
                 lua_setfield(L, -2, "pos");
-                lua_pushnumber(L, r.flash);
+                lua_pushnumber(L, double(r.flash));
                 lua_setfield(L, -2, "intensity");
-                lua_pushnumber(L, r.flashRange);
+                lua_pushnumber(L, double(r.flashRange));
                 lua_setfield(L, -2, "range");
                 lua_pushnumber(L, 0.15);
                 lua_setfield(L, -2, "seconds");
             });
         lua_newtable(L); // what it did, for tests and tuning
-        lua_pushnumber(L, r.shake); lua_setfield(L, -2, "shake");
-        lua_pushnumber(L, r.hitStop); lua_setfield(L, -2, "hit_stop");
-        lua_pushnumber(L, r.kick); lua_setfield(L, -2, "kick");
-        lua_pushnumber(L, r.lines); lua_setfield(L, -2, "lines");
-        lua_pushnumber(L, r.flash); lua_setfield(L, -2, "flash");
+        lua_pushnumber(L, double(r.shake)); lua_setfield(L, -2, "shake");
+        lua_pushnumber(L, double(r.hitStop)); lua_setfield(L, -2, "hit_stop");
+        lua_pushnumber(L, double(r.kick)); lua_setfield(L, -2, "kick");
+        lua_pushnumber(L, double(r.lines)); lua_setfield(L, -2, "lines");
+        lua_pushnumber(L, double(r.flash)); lua_setfield(L, -2, "flash");
         return 1;
     });
     // impact.define(kind, {shake, shake_seconds, hit_stop, hit_stop_speed, hit_stop_from, lines, lines_seconds, flash,
@@ -310,11 +310,11 @@ void ScriptModule::bindImpact() {
             rd("shake", s.shake); rd("hit_stop", s.hitStop); rd("lines", s.lines); rd("flash", s.flash); rd("fx", s.fx);
         }
         lua_newtable(L);
-        lua_pushnumber(L, s.shake); lua_setfield(L, -2, "shake");
-        lua_pushnumber(L, s.hitStop); lua_setfield(L, -2, "hit_stop");
-        lua_pushnumber(L, s.lines); lua_setfield(L, -2, "lines");
-        lua_pushnumber(L, s.flash); lua_setfield(L, -2, "flash");
-        lua_pushnumber(L, s.fx); lua_setfield(L, -2, "fx");
+        lua_pushnumber(L, double(s.shake)); lua_setfield(L, -2, "shake");
+        lua_pushnumber(L, double(s.hitStop)); lua_setfield(L, -2, "hit_stop");
+        lua_pushnumber(L, double(s.lines)); lua_setfield(L, -2, "lines");
+        lua_pushnumber(L, double(s.flash)); lua_setfield(L, -2, "flash");
+        lua_pushnumber(L, double(s.fx)); lua_setfield(L, -2, "fx");
         return 1;
     });
     // impact.lines(strength 0..1, seconds = 0.25, viewer = all): speed lines on their own (a throw, a dash, a slide);
@@ -331,7 +331,7 @@ void ScriptModule::bindImpact() {
     // impact.speed(player = 1) -> that player's speed now: 1, or a split-screen hit-stop's speed (a game's player code
     // multiplies its animation and movement by it; with one view the hit-stop slows the whole game instead).
     vm.registerFunction("impact", "speed", [this](lua_State* L) {
-        lua_pushnumber(L, impactSpeed(static_cast<int>(luaL_optinteger(L, 1, 1))));
+        lua_pushnumber(L, double(impactSpeed(static_cast<int>(luaL_optinteger(L, 1, 1)))));
         return 1;
     });
 }

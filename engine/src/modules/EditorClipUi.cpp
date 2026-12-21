@@ -901,15 +901,15 @@ void EditorModule::clipList() {
             // The name in the room left of the badges, cut with "..." (G830, Windows 1b71ea8cb: a narrow list drew the link
             // icon and its count over Crouch_Fwd_Loop and Jog_Fwd_Loop); the whole name is in the tooltip.
             const float nameX = at.x + fs * 1.4f, room = right - nameX - fs * 0.2f;
-            std::string shown = label;
-            if (gui::calcTextSize(shown.c_str()).x > room) {
-                while (!shown.empty() && gui::calcTextSize((shown + "...").c_str()).x > room) {
-                    while (!shown.empty() && (static_cast<unsigned char>(shown.back()) & 0xC0) == 0x80) shown.pop_back(); // a whole UTF-8 letter
-                    if (!shown.empty()) shown.pop_back();
+            std::string shownHere = label;
+            if (gui::calcTextSize(shownHere.c_str()).x > room) {
+                while (!shownHere.empty() && gui::calcTextSize((shownHere + "...").c_str()).x > room) {
+                    while (!shownHere.empty() && (static_cast<unsigned char>(shownHere.back()) & 0xC0) == 0x80) shownHere.pop_back(); // a whole UTF-8 letter
+                    if (!shownHere.empty()) shownHere.pop_back();
                 }
-                shown += "...";
+                shownHere += "...";
             }
-            if (room > gui::calcTextSize("...").x) dl.addText(glm::vec2(nameX, y), ui::colour(ui::Colour::Mist, sel ? 1.0f : 0.92f), shown.c_str());
+            if (room > gui::calcTextSize("...").x) dl.addText(glm::vec2(nameX, y), ui::colour(ui::Colour::Mist, sel ? 1.0f : 0.92f), shownHere.c_str());
             gui::treeLeafLine(glm::vec2(at.x + 2.0f, at.y + rowH * 0.5f)); // its group's guide line reaches its icon (Kees 19 Dec)
             gui::popId();
         }
@@ -1166,9 +1166,9 @@ void EditorModule::clipTimeline() {
         const char* label = limb < 0 ? "warp" : limb == 0 ? "hand_l holds" : limb == 1 ? "hand_r holds" : limb == 2 ? "foot_l holds" : "foot_r holds";
         dl.addText(glm::vec2(origin.x + fs * 0.4f, y + (laneH - fs) * 0.5f), ui::colour(col), label);
         const float top = y + 3.0f, bot = y + laneH - 3.0f;
-        const float rate = warp->sampleRate > 0.0f ? warp->sampleRate : 30.0f;
+        const float rateHere = warp->sampleRate > 0.0f ? warp->sampleRate : 30.0f;
         auto bar = [&](const std::string& name, int index, float start, float end, const char* text) {
-            const float a = xOf(start * rate), b = std::max(xOf(end * rate), a + 2.0f);
+            const float a = xOf(start * rateHere), b = std::max(xOf(end * rateHere), a + 2.0f);
             const bool moved = c.drag == 4 && c.warpDrag.name == name && c.warpDrag.index == index && c.warpDragWindow == (limb < 0);
             dl.addRectFilled(glm::vec2(a, top), glm::vec2(b, bot), ui::colour(col, moved ? 0.95f : 0.6f), 2.0f);
             ui::line(dl, glm::vec2(b, top - 1.0f), glm::vec2(b, bot + 1.0f), ui::colour(ui::Colour::Mist), 2.0f); // the end that counts: the target is reached here
@@ -1176,7 +1176,7 @@ void EditorModule::clipTimeline() {
             if (hovered && mouse.y >= top && mouse.y <= bot && mouse.x >= a - fs * 0.5f && mouse.x <= b + fs * 0.5f) {
                 hoverWarp.any = true;
                 hoverWarp.window = limb < 0;
-                hoverWarp.span = { name, index, start * rate, end * rate };
+                hoverWarp.span = { name, index, start * rateHere, end * rateHere };
                 hoverWarp.end = std::abs(mouse.x - b) <= std::abs(mouse.x - a);
             }
         };

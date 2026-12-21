@@ -8,5 +8,5 @@
 // The mark comes off by its value alone, cut or not: it once came off every copy the see-through did not cut, so with
 // the camera fade on (nothing is cut) a copy on the layer went to (0, -2) and was never drawn (CB n115 PC).
 vec2 lodKeepMarkOff(vec2 fragKeep) {
-    return fragKeep.y > 3.0 && fragKeep.y < 7.0 ? vec2(fragKeep.x, fragKeep.y - 4.0) : fragKeep;
+    return double(fragKeep.y) > 3.0 && double(fragKeep.y) < 7.0 ? vec2(fragKeep.x, double(fragKeep.y) - 4.0) : fragKeep;
 }

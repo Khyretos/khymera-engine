@@ -2583,22 +2583,22 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
     static const bool trace = [] { const char* e = dev::env("KHY_CHARACTER_TRACE"); return e && *e && *e != '0'; }();
     if (trace) {
         const JPH::BodyID ground = ch.GetGroundBodyID();
-        const bool loose = !ground.IsInvalid() && system.GetBodyInterfaceNoLock().GetMotionType(ground) == JPH::EMotionType::Dynamic;
-        if (loose || v.GetY() > 2.0f || current.GetY() > 2.0f) {
+        const bool looseHere = !ground.IsInvalid() && system.GetBodyInterfaceNoLock().GetMotionType(ground) == JPH::EMotionType::Dynamic;
+        if (looseHere || v.GetY() > 2.0f || current.GetY() > 2.0f) {
             const JPH::Vec3 gv = ch.GetGroundVelocity(), gn = ch.GetGroundNormal();
             const JPH::RVec3 p = ch.GetPosition();
-            std::string contacts;
+            std::string contactsHere;
             for (const JPH::CharacterContact& k : ch.GetActiveContacts()) {
                 const char* motion = k.mMotionTypeB == JPH::EMotionType::Dynamic ? "dynamic" : k.mMotionTypeB == JPH::EMotionType::Kinematic ? "kinematic" : "static";
-                contacts += fmt::format(" [body {} {} normal {:.2f} {:.2f} {:.2f} dist {:.3f} speed {:.2f} {:.2f} {:.2f}]", k.mBodyB.GetIndexAndSequenceNumber(), motion,
+                contactsHere += fmt::format(" [body {} {} normal {:.2f} {:.2f} {:.2f} dist {:.3f} speed {:.2f} {:.2f} {:.2f}]", k.mBodyB.GetIndexAndSequenceNumber(), motion,
                                         k.mContactNormal.GetX(), k.mContactNormal.GetY(), k.mContactNormal.GetZ(), k.mDistance, k.mLinearVelocity.GetX(),
                                         k.mLinearVelocity.GetY(), k.mLinearVelocity.GetZ());
             }
             log::get("Character")->info("character trace: t {:.3f} pos {:.3f} {:.3f} {:.3f} grounded {} ground {} {} ground speed {:.2f} {:.2f} {:.2f} normal {:.2f} {:.2f} {:.2f} "
                                         "was {:.2f} {:.2f} {:.2f} now {:.2f} {:.2f} {:.2f} launch {}{}",
                                         c.time, double(p.GetX()), double(p.GetY()), double(p.GetZ()), grounded ? 1 : 0, ground.IsInvalid() ? 0u : ground.GetIndexAndSequenceNumber(),
-                                        loose ? "dynamic" : "fixed", gv.GetX(), gv.GetY(), gv.GetZ(), gn.GetX(), gn.GetY(), gn.GetZ(), current.GetX(), current.GetY(),
-                                        current.GetZ(), v.GetX(), v.GetY(), v.GetZ(), launched ? 1 : 0, contacts);
+                                        looseHere ? "dynamic" : "fixed", gv.GetX(), gv.GetY(), gv.GetZ(), gn.GetX(), gn.GetY(), gn.GetZ(), current.GetX(), current.GetY(),
+                                        current.GetZ(), v.GetX(), v.GetY(), v.GetZ(), launched ? 1 : 0, contactsHere);
         }
     }
     // G540 r3: with small pieces walked through (passMass), the heavier loose ones the capsule still meets are kicked on as
@@ -2609,9 +2609,9 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
     // 0.1 m/s for as long as it stands (PC trace 2026-12-01). Only a real shove (over 0.5 m/s sideways against
     // what it stands on) counts as being moved.
     const JPH::Vec3 slip = current - ch.GetGroundVelocity();
-    const bool quiet = grounded && !c.input.jump && !launched && move.LengthSq() < 0.05f * 0.05f &&
+    const bool quietHere = grounded && !c.input.jump && !launched && move.LengthSq() < 0.05f * 0.05f &&
                        slip.GetX() * slip.GetX() + slip.GetZ() * slip.GetZ() < 0.5f * 0.5f;
-    c.still = quiet ? c.still + dt : 0.0f;
+    c.still = quietHere ? c.still + dt : 0.0f;
     const bool resting = c.still > 0.5f && !settings.standingCharactersWakeSleepers;
     if (resting) restingCharacters.resting.insert(&ch);
     else restingCharacters.resting.erase(&ch);
@@ -2664,12 +2664,12 @@ void JoltWorld::Impl::stepCharacter(Character& c, float dt) {
     if (!held.empty()) {
         // A held body is let go by a character that walks into it or lands on it; one that walks over it leaves it
         // (it is ground, as a sleeping body under a walker is).
-        const JPH::Vec3 v = ch.GetLinearVelocity();
-        if (v.Length() > 0.15f) {
+        const JPH::Vec3 vHere = ch.GetLinearVelocity();
+        if (vHere.Length() > 0.15f) {
             const JPH::BodyID ground = ch.GetGroundBodyID();
             for (const JPH::CharacterContact& k : ch.GetActiveContacts()) {
                 if (k.mCharacterB || !isHeld(k.mBodyB) || k.mDistance > 0.1f) continue;
-                if (k.mBodyB == ground && k.mContactNormal.GetY() > 0.75f && v.GetY() > -1.0f) continue;
+                if (k.mBodyB == ground && k.mContactNormal.GetY() > 0.75f && vHere.GetY() > -1.0f) continue;
                 letGo(k.mBodyB, true);
             }
         }
@@ -2887,14 +2887,14 @@ void JoltWorld::Impl::restStillParts(float dt) {
         // What touched each held body this step, and how fast.
         std::sort(seen.begin(), seen.end(), [](const SeenHeld& a, const SeenHeld& b) { return a.held != b.held ? a.held < b.held : a.other < b.other; });
         std::vector<std::pair<uint32_t, int>> awake;
-        std::vector<uint32_t> asleep, touchers;
+        std::vector<uint32_t> asleep, touchersHere;
         for (auto& [id, h] : held) {
-            touchers.clear();
+            touchersHere.clear();
             float pushing = 0.0f;
             FastTouch why{};
             bool deep = false;
             for (auto s = std::lower_bound(seen.begin(), seen.end(), id, [](const SeenHeld& a, uint32_t key) { return a.held < key; }); s != seen.end() && s->held == id; ++s) {
-                if (touchers.empty() || touchers.back() != s->other) touchers.push_back(s->other);
+                if (touchersHere.empty() || touchersHere.back() != s->other) touchersHere.push_back(s->other);
                 deep = deep || s->deep;
                 if (const JPH::Body* other = locks.TryGetBody(JPH::BodyID(s->other))) {
                     const JPH::Vec3 speed = other->GetPointVelocity(s->at);
@@ -2906,7 +2906,7 @@ void JoltWorld::Impl::restStillParts(float dt) {
             // Something that touched it is gone: removed, or moving and no longer touching (it may have stood on it).
             bool left = false;
             for (uint32_t was : h.touchers) {
-                if (std::binary_search(touchers.begin(), touchers.end(), was)) continue;
+                if (std::binary_search(touchersHere.begin(), touchersHere.end(), was)) continue;
                 const JPH::BodyID other(was);
                 if (isHeld(other)) continue;
                 // Awake but still itself: the touch only flickered (two things a hair apart). Letting go for that woke
@@ -2916,8 +2916,8 @@ void JoltWorld::Impl::restStillParts(float dt) {
                     break;
                 }
             }
-            h.alone = touchers.empty() ? h.alone + dt : 0.0f;
-            h.touchers = touchers;
+            h.alone = touchersHere.empty() ? h.alone + dt : 0.0f;
+            h.touchers = touchersHere;
             // A slow push (a cart leaned on, a thing sinking in) is no jitter: it keeps coming the same way.
             h.pushed = pushing > kStillSpeed ? h.pushed + dt : 0.0f;
             // Something awake is pressed into it: held, it cannot give way, and the other one is squeezed against it for
@@ -3008,7 +3008,7 @@ void JoltWorld::Impl::reportRestless(float dt) {
         const JPH::RVec3 at = b->GetPosition();
         Quiet q{ at, 0.0f };
         if (const auto was = quiet.find(key);
-            was != quiet.end() && double((at - was->second.at).LengthSq()) < double(kQuietMove) * kQuietMove)
+            was != quiet.end() && double((at - was->second.at).LengthSq()) < double(kQuietMove) * double(kQuietMove))
             q = Quiet{ was->second.at, was->second.since + step };
         if (q.since >= kAwakeFor) restless.push_back(key);
         now.emplace(key, q);
@@ -3353,7 +3353,7 @@ RigidWorld::VehicleId JoltWorld::addVehicle(const VehicleDesc& d) {
     if (!bike && d.arcadeGrip > 0.0f && d.wheels.size() >= 2) {
         v.arcadeGrip = std::min(d.arcadeGrip, 60.0f);
         float zMin = d.wheels[0].position.z, zMax = zMin;
-        for (const auto& w : d.wheels) zMin = std::min(zMin, w.position.z), zMax = std::max(zMax, w.position.z);
+        for (const auto& w : d.wheels) { zMin = std::min(zMin, w.position.z); zMax = std::max(zMax, w.position.z); }
         v.wheelbase = std::max(0.5f, zMax - zMin);
     }
     if (bike) {
@@ -3748,7 +3748,7 @@ void JoltWorld::Impl::bikeBeforeStep(Vehicle& v, float dt) {
         const float t = 1.0f - v.uprightLeft / std::max(1e-3f, v.uprightTime);
         const float e = t * t * (3.0f - 2.0f * t);
         const JPH::Quat q = v.uprightFrom.SLERP(v.uprightTo, e).Normalized();
-        bi.SetPositionAndRotation(id, v.uprightAt + JPH::RVec3(0.0, double(0.12f * std::sin(e * glm::pi<float>()) + 0.04f * e), 0.0), q,
+        bi.SetPositionAndRotation(id, v.uprightAt + JPH::RVec3(0.0, JPH::Real(0.12f * std::sin(e * glm::pi<float>()) + 0.04f * e), 0.0), q,
                                   JPH::EActivation::Activate);
         bi.SetLinearAndAngularVelocity(id, JPH::Vec3::sZero(), JPH::Vec3::sZero());
         if (v.uprightLeft <= 0.0f) {
@@ -4192,7 +4192,7 @@ void JoltWorld::Impl::loadsAfterStep(float dt, int collisionSteps) {
         if (a.dyn != b.dyn) return a.dyn < b.dyn;
         if (a.other != b.other) return a.other < b.other;
         for (int k = 0; k < 3; ++k)
-            if (a.at[k] != b.at[k]) return a.at[k] < b.at[k];
+            if (a.at[uint32_t(k)] != b.at[uint32_t(k)]) return a.at[uint32_t(k)] < b.at[uint32_t(k)];
         return a.points < b.points;
     });
     std::unordered_set<uint32_t> heard;

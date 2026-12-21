@@ -55,8 +55,8 @@ TEST(SurfWave, WavesComeInSetsWithALullBetween) {
     // The set builds: on average the last wave of a set is the biggest (bigLast), whatever the seed's spread.
     double first = 0.0, last = 0.0;
     for (int k = 0; k < 200; ++k) {
-        first += w.crest(k * 3, 0.0).height;
-        last += w.crest(k * 3 + 2, 0.0).height;
+        first += double(w.crest(k * 3, 0.0).height);
+        last += double(w.crest(k * 3 + 2, 0.0).height);
     }
     EXPECT_GT(last, first * 1.05);
     // Alive now: the waves between being born and running out on the beach, seaward first.
@@ -102,7 +102,7 @@ TEST(SurfWave, ItStandsUpAndPeelsAlongTheCrestAtItsPeelSpeed) {
     EXPECT_GT(nearPeel, outBack * 2.0f);
     EXPECT_GT(w.face(atCrest(w, c, 3.0f * peel + 1.0f) + dir * front * 0.5f, t).lip, 0.3f) << "the lip throws just ahead of the peel";
     std::printf("[ surf ] peel %.1f m/s; face steepness near the peel %.2f, 40 m out on the shoulder %.2f, out the back %.2f\n",
-                peel, nearPeel, farOut, outBack);
+                double(peel), double(nearPeel), double(farOut), double(outBack));
 }
 
 TEST(SurfWave, ABadSpotFileSaysWhy) {
@@ -123,11 +123,11 @@ TEST(SurfWave, AHeightCostsMicroseconds) {
     const int n = 20000;
     const double us = khy_test::fastestRun(3, [&] { // fastest of 3 (a loaded machine, 13 Dec WSL)
         const auto t0 = std::chrono::steady_clock::now();
-        for (int i = 0; i < n; ++i) sum += w.height({ float(i % 200) - 100.0f, float(i / 200) - 50.0f }, 30.0 + i * 1e-4);
+        for (int i = 0; i < n; ++i) sum += double(w.height({ float(i % 200) - 100.0f, float(i / 200) - 50.0f }, 30.0 + i * 1e-4));
         return std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count() / n;
     });
     const auto t1 = std::chrono::steady_clock::now();
-    for (int i = 0; i < n / 10; ++i) sum += w.face({ float(i % 200) - 100.0f, float(i / 200) - 50.0f }, 30.0).height;
+    for (int i = 0; i < n / 10; ++i) sum += double(w.face({ float(i % 200) - 100.0f, float(i / 200) - 50.0f }, 30.0).height);
     const double faceUs = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t1).count() / (n / 10);
     std::printf("[ surf ] height %.2f us, face %.2f us (sum %.1f)\n", us, faceUs, sum);
     EXPECT_LT(us, 50.0) << "a debug build on a slow machine still has room for hundreds a frame";
@@ -149,8 +149,8 @@ TEST(SurfWave, ABeachOfSurfersFitsTheWaveBudget) {
             const double t = 12.0 + f / 60.0;
             const auto t0 = std::chrono::steady_clock::now();
             for (int board = 0; board < 16; ++board)
-                for (int s = 0; s < 8; ++s) keep += w.face({ -10.0f + board * 4.0f + (s & 1) * 0.8f, -5.0f + (s >> 1) * 0.5f }, t).height;
-            for (int spot = 0; spot < 151; ++spot) keep += w.height({ float(spot % 30) * 3.0f - 40.0f, float(spot / 30) * 6.0f - 15.0f }, t);
+                for (int s = 0; s < 8; ++s) keep += double(w.face({ -10.0f + float(board) * 4.0f + (s & 1) * 0.8f, -5.0f + (float(s >> 1)) * 0.5f }, t).height);
+            for (int spot = 0; spot < 151; ++spot) keep += double(w.height({ float(spot % 30) * 3.0f - 40.0f, float(spot / 30) * 6.0f - 15.0f }, t));
             const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
             worstFrame = std::max(worstFrame, ms);
             sum += ms;

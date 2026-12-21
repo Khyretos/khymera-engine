@@ -312,7 +312,7 @@ std::string check(const json& graph) {
             if (const NodeParam* p = paramOf(*t, k)) {
                 const json& v = it.value();
                 if (v.is_number()) {
-                    if (v.get<float>() < p->min || v.get<float>() > p->max) return "node '" + id + "': " + k + " is " + khy::floatText(p->min) + " to " + khy::floatText(p->max);
+                    if (v.get<float>() < p->min || v.get<float>() > p->max) return "node '" + id + "': " + k + " is " + khy::floatText(double(p->min)) + " to " + khy::floatText(double(p->max));
                 } else if (p->signal && v.is_object() && v.size() == 1 && v.contains("from") && v["from"].is_string()) {
                     // a link: checked below
                 } else {

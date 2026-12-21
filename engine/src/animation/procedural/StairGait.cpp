@@ -610,7 +610,7 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     // 9 cm left of the left one, the balance proof 2026-12-02). Let go; the plain feet step round.
     if (m_active && !feetApart && m_bodySpeed < m_s.stepToSpeed && vlen < m_s.stepToSpeed && swinging() >= 0) {
         const glm::vec3 f(facing.x, 0.0f, facing.z);
-        if (glm::dot(f, f) > 1e-6f && glm::dot(glm::normalize(f), m_dir) < 0.7f) stairs = keep = false, turnedOver = true;
+        if (glm::dot(f, f) > 1e-6f && glm::dot(glm::normalize(f), m_dir) < 0.7f) { stairs = keep = false; turnedOver = true; }
     }
     // Below a jog, feet crossed against the body's facing are let go at once, a foot in the air or not and on one floor or
     // two (walking off from a turn back at the stone stairs' foot the gait took the feet still set for the other way, the
@@ -618,7 +618,7 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
     if (m_active && vlen < 1.0f && m_bodySpeed < 1.0f) {
         glm::vec3 across = m_foot[1].at - m_foot[0].at;
         across.y = 0.0f;
-        if (glm::dot(across, glm::vec3(-facing.z, 0.0f, facing.x)) < 0.0f) stairs = keep = false, turnedOver = true;
+        if (glm::dot(across, glm::vec3(-facing.z, 0.0f, facing.x)) < 0.0f) { stairs = keep = false; turnedOver = true; }
     }
     if (m_active && vlen < m_s.stepToSpeed && swinging() < 0) {
         const glm::vec3 rightOfBody(-facing.z, 0.0f, facing.x);
@@ -629,7 +629,7 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         // the turn the feet land one ahead of the other: the gait let go of them, the plain feet stepped the back one across, and it
         // took them again crossed, the balance proof 2026-12-01. Held, they stand 29 cm apart.)
         const float side = glm::dot(across, rightOfBody);
-        if (side < 0.05f || (m_turnRate > 45.0f && m_stillFor >= 0.25f && side < 0.77f * glm::length(across))) stairs = keep = false, turnedOver = true;
+        if (side < 0.05f || (m_turnRate > 45.0f && m_stillFor >= 0.25f && side < 0.77f * glm::length(across))) { stairs = keep = false; turnedOver = true; }
     }
 
     // It starts for a walk onto the stairs, not for a turn on the spot facing them: the plain feet stepping round move the capsule
@@ -678,13 +678,13 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
             f.at.y = std::max(f.at.y, f.floor + m_s.ankleHeight);
         }
         // The higher one (lifted in the clip's swing) is the one in the air.
-        const int air = m_foot[0].at.y - m_foot[0].floor > m_foot[1].at.y - m_foot[1].floor ? 0 : 1;
-        if (m_foot[air].at.y - m_foot[air].floor - m_s.ankleHeight > 0.03f) {
+        const int airHere = m_foot[0].at.y - m_foot[0].floor > m_foot[1].at.y - m_foot[1].floor ? 0 : 1;
+        if (m_foot[airHere].at.y - m_foot[airHere].floor - m_s.ankleHeight > 0.03f) {
             // In the air: it flies on from there to its first planned step (no drop to the floor
             // first, a knee pop); if no step is in reach, it is put down where it is, eased in.
             // (the body all but standing: put down where it is. Turned about at the foot of the stairs, 2026-11-30: the gait came on
             // with a foot still up from the turn and sent it 0.6 m on at a planned 0.5 m/s while the body stood, the hips 45 cm down)
-            if (m_bodySpeed < 0.3f || !planStep(air, std::max(m_speed, 0.5f), true)) m_foot[air].at.y = m_foot[air].floor + m_s.ankleHeight;
+            if (m_bodySpeed < 0.3f || !planStep(airHere, std::max(m_speed, 0.5f), true)) m_foot[airHere].at.y = m_foot[airHere].floor + m_s.ankleHeight;
         }
     }
     if (!m_active) {
@@ -741,8 +741,8 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
             const int tread = treadAt(sTo);
             if (std::abs(sTo - c) > kStopReach && tread >= 0 && m_treads[khy::toIndex(tread)].s1 - m_treads[khy::toIndex(tread)].s0 > 0.9f &&
                 treadAt(c) == tread) {
-                const float want = c - std::copysign(kSettleUnder, sStand - c);
-                const glm::vec3 move = m_dir * (want - sTo);
+                const float wantHere = c - std::copysign(kSettleUnder, sStand - c);
+                const glm::vec3 move = m_dir * (wantHere - sTo);
                 const glm::vec3 atNow = f.from + (f.to - f.from) * p;
                 f.to += move;
                 f.from = (atNow - f.to * p) / (1.0f - p);
@@ -804,13 +804,13 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
         const float under = std::max(floorUnder(at + ahead, m_dir, ground, &ok), floorUnder(at, m_dir, ground, &okHere, heelShare));
         ok = ok || okHere;
         const float least = under + m_s.ankleHeight + (f.t < 0.85f ? 0.5f * m_s.clearance : 0.0f);
-        const float want = f.t < 0.999f ? std::max({ 0.0f, ok ? least - at.y : 0.0f, envNeed - at.y }) : 0.0f;
+        const float wantHere = f.t < 0.999f ? std::max({ 0.0f, ok ? least - at.y : 0.0f, envNeed - at.y }) : 0.0f;
         // (m/s: about a swing's own lift speed; quicker running, the toe comes to the riser sooner)
         const float liftSpeed = std::max(2.0f, 2.0f * m_speed);
-        f.probeLift += std::clamp(want - f.probeLift, -liftSpeed * dt, liftSpeed * dt);
-        if (want > 0.0f) {
+        f.probeLift += std::clamp(wantHere - f.probeLift, -liftSpeed * dt, liftSpeed * dt);
+        if (wantHere > 0.0f) {
             ++m_stats.toeLifts;
-            m_stats.worstToeLift = std::max(m_stats.worstToeLift, want);
+            m_stats.worstToeLift = std::max(m_stats.worstToeLift, wantHere);
             f.peak = std::max(f.peak, least); // and the rest of the flight stays over it
         }
         at.y += f.probeLift;
@@ -840,15 +840,15 @@ void StairGait::update(const glm::vec3& body, const glm::vec3& velocity, const g
             Foot& f = m_foot[i];
             if (!f.planted) continue;
             const float s = along(f.at, m_origin, m_dir);
-            float want = 0.0f;
+            float wantHere = 0.0f;
             if (s < -0.05f) {
                 const float R = m_s.pushReach * m_s.legLength;
                 const float h2 = s * s;
                 const float y = f.floor + m_s.ankleHeight; // the ankle with the heel down
                 const float lowest = h2 < R * R ? hipY - std::sqrt(R * R - h2) : hipY; // the lowest the ankle may be
-                want = std::clamp(lowest - y, 0.0f, m_s.heelLift);
+                wantHere = std::clamp(lowest - y, 0.0f, m_s.heelLift);
             }
-            f.heel += (want - f.heel) * fade(dt, 10.0f);
+            f.heel += (wantHere - f.heel) * fade(dt, 10.0f);
             f.at.y = f.floor + m_s.ankleHeight + f.heel;
         }
     }

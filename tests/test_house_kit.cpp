@@ -389,14 +389,14 @@ TEST(HouseKit, PrintsTheReport) {
                                       std::pair{ Type::Row, Roof::Attic }, std::pair{ Type::Semi, Roof::Attic }, std::pair{ Type::Row, Roof::Flat } }) {
         const House h = make(type, 1, 3, roof);
         std::printf("house kit: %s %s roof seed 1: %.2f x %.2f m a home, %zu home(s), %d storeys, %zu rooms, %zu walls, %zu pieces, %.1f t, livable %s (%d of %d reached)\n",
-                    typeName(type), roofName(roof), h.width, h.depth, h.unitRects.size(), h.storeys, h.rooms.size(), h.walls.size(), h.pieces.size(), h.mass / 1000.0f,
+                    typeName(type), roofName(roof), double(h.width), double(h.depth), h.unitRects.size(), h.storeys, h.rooms.size(), h.walls.size(), h.pieces.size(), double(h.mass / 1000.0f),
                     h.report.ok() ? "yes" : "NO", h.report.targets - h.report.unreached, h.report.targets);
         for (const std::string& l : h.report.lines) std::printf("house kit:   %s\n", l.c_str());
         if (std::getenv("KHY_HOUSE_DUMP")) {
-            for (const Room& r : h.rooms) std::printf("house kit:   room %s %.1f m2\n", r.id.c_str(), r.area());
+            for (const Room& r : h.rooms) std::printf("house kit:   room %s %.1f m2\n", r.id.c_str(), double(r.area()));
             for (const Check& c : h.checks)
                 for (const khy::walkreach::Target& t : c.targets)
-                    std::printf("house kit:   target %s %s %s %.2f,%.2f..%.2f,%.2f\n", c.name.c_str(), t.id.c_str(), t.kind.c_str(), t.area.min.x, t.area.min.y, t.area.max.x, t.area.max.y);
+                    std::printf("house kit:   target %s %s %s %.2f,%.2f..%.2f,%.2f\n", c.name.c_str(), t.id.c_str(), t.kind.c_str(), double(t.area.min.x), double(t.area.min.y), double(t.area.max.x), double(t.area.max.y));
         }
         EXPECT_TRUE(h.report.ok());
     }

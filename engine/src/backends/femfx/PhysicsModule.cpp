@@ -2412,7 +2412,7 @@ void PhysicsModule::writeBenchReport(double wall, uint32_t pieces, uint32_t tota
         { "KHY_PHYSICS_THREADS", env("KHY_PHYSICS_THREADS").empty() ? "(unset)" : env("KHY_PHYSICS_THREADS") },
         { "KHY_STEP_BORROW", env("KHY_STEP_BORROW").empty() ? "(unset)" : env("KHY_STEP_BORROW") },
         { "max_fixed_steps_per_frame", std::to_string(m_app->maxFixedStepsPerFrame()) },
-        { "render_scale", khy::floatText(m_renderScale) },
+        { "render_scale", khy::floatText(double(m_renderScale)) },
     };
     r.sampleColumns = { "t_s", "fps", "ticks_per_s", "step_avg_ms", "step_max_ms", "render_prep_ms", "pieces", "awake_pieces" };
     r.samples = m_benchWindows;

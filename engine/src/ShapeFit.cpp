@@ -126,12 +126,12 @@ struct Grid {
     int nx = 0, ny = 0, nz = 0;
     [[nodiscard]] int index(int x, int y, int z) const { return (z * ny + y) * nx + x; }
     [[nodiscard]] glm::vec3 centre(int x, int y, int z) const { return origin + (glm::vec3(float(x), float(y), float(z)) + 0.5f) * cell; }
-    [[nodiscard]] size_t size() const { return static_cast<size_t>(nx) * ny * nz; }
+    [[nodiscard]] size_t size() const { return static_cast<size_t>(nx) * size_t(ny) * size_t(nz); }
 };
 
 // Fills the inside of a closed mesh: a ray up each column of voxels, the surfaces it crosses in pairs.
 std::vector<uint8_t> voxelize(const Grid& g, const std::vector<glm::vec3>& pos, const std::vector<uint32_t>& idx) {
-    std::vector<std::vector<float>> hits(static_cast<size_t>(g.nx) * g.ny);
+    std::vector<std::vector<float>> hits(static_cast<size_t>(g.nx) * size_t(g.ny));
     // The column centres are nudged off the grid lines so an edge that lies exactly on one is not counted twice.
     const float jx = 1.7e-4f * g.cell, jy = 2.9e-4f * g.cell;
     for (size_t i = 0; i + 2 < idx.size(); i += 3) {
@@ -152,19 +152,19 @@ std::vector<uint8_t> voxelize(const Grid& g, const std::vector<glm::vec3>& pos, 
                 const float w1 = ((c.x - px) * (a.y - py) - (a.x - px) * (c.y - py)) / area;
                 const float w2 = 1.0f - w0 - w1;
                 if (w0 < 0.0f || w1 < 0.0f || w2 < 0.0f) continue;
-                hits[static_cast<size_t>(y) * g.nx + x].push_back(w0 * a.z + w1 * b.z + w2 * c.z);
+                hits[static_cast<size_t>(y) * size_t(g.nx) + size_t(x)].push_back(w0 * a.z + w1 * b.z + w2 * c.z);
             }
     }
     std::vector<uint8_t> occ(g.size(), 0);
     for (int y = 0; y < g.ny; ++y)
         for (int x = 0; x < g.nx; ++x) {
-            auto& h = hits[static_cast<size_t>(y) * g.nx + x];
+            auto& h = hits[static_cast<size_t>(y) * size_t(g.nx) + size_t(x)];
             if (h.size() < 2 || (h.size() & 1u)) continue; // an open mesh has no inside here
             std::sort(h.begin(), h.end());
             for (size_t k = 0; k + 1 < h.size(); k += 2)
                 for (int z = 0; z < g.nz; ++z) {
                     const float cz = g.origin.z + (float(z) + 0.5f) * g.cell;
-                    if (cz >= h[k] && cz < h[k + 1]) occ[g.index(x, y, z)] = 1;
+                    if (cz >= h[k] && cz < h[k + 1]) occ[size_t(g.index(x, y, z))] = 1;
                 }
         }
     return occ;
@@ -175,18 +175,18 @@ std::vector<uint16_t> depthOf(const Grid& g, const std::vector<uint8_t>& set) {
     std::vector<uint16_t> d(g.size(), 0);
     constexpr uint16_t far = 60000;
     for (size_t i = 0; i < d.size(); ++i) d[i] = set[i] ? far : 0;
-    auto at = [&](int x, int y, int z) -> uint16_t { return (x < 0 || y < 0 || z < 0 || x >= g.nx || y >= g.ny || z >= g.nz) ? 0 : d[g.index(x, y, z)]; };
+    auto at = [&](int x, int y, int z) -> uint16_t { return (x < 0 || y < 0 || z < 0 || x >= g.nx || y >= g.ny || z >= g.nz) ? 0 : d[size_t(g.index(x, y, z))]; };
     for (int z = 0; z < g.nz; ++z)
         for (int y = 0; y < g.ny; ++y)
             for (int x = 0; x < g.nx; ++x) {
-                uint16_t& v = d[g.index(x, y, z)];
+                uint16_t& v = d[size_t(g.index(x, y, z))];
                 if (!v) continue;
                 v = std::min<uint16_t>(v, uint16_t(std::min({ at(x - 1, y, z), at(x, y - 1, z), at(x, y, z - 1) }) + 1));
             }
     for (int z = g.nz - 1; z >= 0; --z)
         for (int y = g.ny - 1; y >= 0; --y)
             for (int x = g.nx - 1; x >= 0; --x) {
-                uint16_t& v = d[g.index(x, y, z)];
+                uint16_t& v = d[size_t(g.index(x, y, z))];
                 if (!v) continue;
                 v = std::min<uint16_t>(v, uint16_t(std::min({ at(x + 1, y, z), at(x, y + 1, z), at(x, y, z + 1) }) + 1));
             }
@@ -232,7 +232,7 @@ glm::mat3 mainAxes(const std::vector<glm::vec3>& pts) {
     std::array<int, 3> order{ 0, 1, 2 };
     std::sort(order.begin(), order.end(), [&](int a, int b) { return c[a][a] > c[b][b]; });
     glm::vec3 axis[3];
-    for (int i = 0; i < 3; ++i) axis[i] = glm::normalize(glm::vec3(float(v[0][order[i]]), float(v[1][order[i]]), float(v[2][order[i]])));
+    for (int i = 0; i < 3; ++i) axis[i] = glm::normalize(glm::vec3(float(v[0][order[size_t(i)]]), float(v[1][order[size_t(i)]]), float(v[2][order[size_t(i)]])));
     // x, y the two short ones, z the long one, right-handed.
     glm::vec3 z = axis[0], x = axis[1], y = glm::cross(z, x);
     return glm::mat3(x, y, z);
@@ -257,7 +257,7 @@ struct Scorer {
                 for (int x = x0; x <= x1; ++x) {
                     if (f.sdf(g.centre(x, y, z)) > 0.0f) continue;
                     const int i = g.index(x, y, z);
-                    s += !occ[i] ? 2.0f : (remaining[i] ? -1.0f : 0.0f);
+                    s += !occ[size_t(i)] ? 2.0f : (remaining[size_t(i)] ? -1.0f : 0.0f);
                 }
         // Parts that reach outside the grid altogether cost a little, so the search keeps them in.
         const glm::vec3 gmax = g.origin + glm::vec3(float(g.nx), float(g.ny), float(g.nz)) * g.cell;
@@ -383,7 +383,7 @@ Result fit(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>&
             for (int y = 0; y < g.ny; ++y)
                 for (int x = 0; x < g.nx; ++x) {
                     const SolidGrid::State st = solidGrid.at(g.centre(x, y, z));
-                    if (st == SolidGrid::Inside || (!closedMesh && st == SolidGrid::Shell)) occ[g.index(x, y, z)] = 1;
+                    if (st == SolidGrid::Inside || (!closedMesh && st == SolidGrid::Shell)) occ[size_t(g.index(x, y, z))] = 1;
                 }
     }
     const size_t solid = static_cast<size_t>(std::count(occ.begin(), occ.end(), uint8_t(1)));
@@ -419,8 +419,8 @@ Result fit(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>&
             for (const auto& c : nb) {
                 if (c[0] < 0 || c[1] < 0 || c[2] < 0 || c[0] >= g.nx || c[1] >= g.ny || c[2] >= g.nz) continue;
                 const int j = g.index(c[0], c[1], c[2]);
-                if (seen[j] || depth[j] < thick) continue;
-                seen[j] = 1;
+                if (seen[size_t(j)] || depth[size_t(j)] < thick) continue;
+                seen[size_t(j)] = 1;
                 q.push(j);
             }
         }
@@ -464,8 +464,8 @@ Result fit(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>&
             for (int y = 0; y < g.ny; ++y)
                 for (int x = 0; x < g.nx; ++x) {
                     const int i = g.index(x, y, z);
-                    if (remaining[i] && best.sdf(g.centre(x, y, z)) <= 0.0f) {
-                        remaining[i] = 0;
+                    if (remaining[size_t(i)] && best.sdf(g.centre(x, y, z)) <= 0.0f) {
+                        remaining[size_t(i)] = 0;
                         ++took;
                     }
                 }
@@ -497,7 +497,7 @@ Result fit(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>&
                     for (int x = 0; x < g.nx; ++x)
                         if (out.parts[0].sdf(g.centre(x, y, z)) <= 0.0f) {
                             ++in;
-                            spilled += !occ[g.index(x, y, z)];
+                            spilled += !occ[size_t(g.index(x, y, z))];
                         }
             // (A part that would collide as a hull anyway is no cheaper than the exact one.)
             plainFits = in > 0 && float(spilled) <= 0.12f * float(in) && collider(out.parts[0]).kind != Collider::Kind::Hull;
@@ -527,7 +527,7 @@ Result fit(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>&
                         for (int x = 0; x < g.nx; ++x)
                             if (hull.sdf(g.centre(x, y, z)) <= 0.0f) {
                                 ++in;
-                                solidIn += occ[g.index(x, y, z)];
+                                solidIn += occ[size_t(g.index(x, y, z))];
                             }
                 if (in > 0 && float(solidIn) >= 0.85f * float(in) && float(solidIn) >= 0.9f * float(solid)) {
                     Frustum box;
@@ -552,7 +552,7 @@ Result fit(const std::vector<glm::vec3>& positions, const std::vector<uint32_t>&
                     }
                 if (!in) continue;
                 ++inside;
-                if (occ[g.index(x, y, z)]) ++covered;
+                if (occ[size_t(g.index(x, y, z))]) ++covered;
                 else ++spilled;
             }
     out.coverage = float(covered) / float(solid);

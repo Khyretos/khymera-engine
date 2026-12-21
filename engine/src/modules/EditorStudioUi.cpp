@@ -1232,7 +1232,7 @@ bool EditorModule::studioMakeInteraction(uint32_t thing) {
         glm::vec3 grips(0.0f);
         int n = 0;
         for (const int i : { left, right })
-            if (i >= 0) grips += had->shapes[size_t(i)].position, ++n;
+            if (i >= 0) { grips += had->shapes[size_t(i)].position; ++n; }
         grips /= float(n);
         const glm::vec3 middle = 0.5f * (data->boundsMin + data->boundsMax);
         glm::vec3 out(grips.x - middle.x, 0.0f, grips.z - middle.z); // from the thing's middle out past the grips
@@ -1315,7 +1315,7 @@ bool EditorModule::studioPosePoint(const std::string& name) {
         interact::Shape shape;
         bool found = false;
         for (const interact::Shape& g : s.guesses)
-            if (g.name == name) shape = g, found = true;
+            if (g.name == name) { shape = g; found = true; }
         if (!found) {
             const glm::mat4 toThing = glm::inverse(models->transform(s.poseOn));
             auto local = [&](const glm::vec3& w) { return glm::vec3(toThing * glm::vec4(w, 1.0f)); };
@@ -1325,16 +1325,16 @@ bool EditorModule::studioPosePoint(const std::string& name) {
             // Where a hand or foot is now: its point when it has one, else where the sitting pose put that bone (a
             // point it has not got is not set: (0, 0, 0)).
             const glm::mat4 copyAt = models->transform(s.instance);
-            auto boneAt = [&](const char* bone, const glm::vec3& point, bool has) {
-                if (has || !s.rig) return point;
+            auto boneAt = [&](const char* bone, const glm::vec3& pointHere, bool has) {
+                if (has || !s.rig) return pointHere;
                 const int b = s.rig->findBone(bone);
                 if (b < 0 || size_t(b) >= s.bones.size()) return glm::vec3(s.points.seat[3]);
                 return glm::vec3(copyAt * s.bones[size_t(b)][3]);
             };
             const glm::vec3 hand = boneAt(side ? "hand_r" : "hand_l", s.points.hand[side], s.points.hasHand[side]);
             const glm::vec3 foot = boneAt(side ? "foot_r" : "foot_l", s.points.foot[side], s.points.hasFoot[side]);
-            if (name == "seat") shape.position = local(glm::vec3(s.points.seat[3])), shape.halfSize = glm::vec3(0.15f, 0.0f, 0.15f);
-            else if (name == "stand") shape.position = local(glm::vec3(s.points.seat[3])), shape.halfSize = glm::vec3(0.15f, 0.0f, 0.15f);
+            if (name == "seat") { shape.position = local(glm::vec3(s.points.seat[3])); shape.halfSize = glm::vec3(0.15f, 0.0f, 0.15f); }
+            else if (name == "stand") { shape.position = local(glm::vec3(s.points.seat[3])); shape.halfSize = glm::vec3(0.15f, 0.0f, 0.15f); }
             else if (name.rfind("hand", 0) == 0) shape.position = local(hand);
             else if (name.rfind("foot", 0) == 0) shape.position = local(foot);
             else {
@@ -1473,7 +1473,7 @@ bool EditorModule::studioPoseBone(int b, bool aim) {
             for (size_t c = 0; c < s.rig->bones.size(); ++c) {
                 if (s.rig->bones[c].parent != b || c >= world.size()) continue;
                 const float d = glm::length(glm::vec3(world[c][3]) - own.tip);
-                if (d < bestD) bestD = d, best = int(c);
+                if (d < bestD) { bestD = d; best = int(c); }
             }
             if (best >= 0 && bestD < 0.25f * std::max(0.01f, glm::length(own.tip - own.joint)) + 1e-4f) {
                 b = best;
@@ -1734,7 +1734,7 @@ void EditorModule::studioHandles(gui::DrawList dl, const glm::mat4& viewProj, co
     float best = grab * grab;
     const Dot* dot = nullptr;
     for (const Dot& d : dots)
-        if (const float dd = glm::dot(d.at - *click, d.at - *click); dd < best) best = dd, dot = &d;
+        if (const float dd = glm::dot(d.at - *click, d.at - *click); dd < best) { best = dd; dot = &d; }
     if (dot) {
         if (studioPosePoint(dot->name) && m_tool == Tool::Select) m_tool = Tool::Move; // Move drags it, Rotate turns it
         m_click.reset(); // this click picked a handle, not a model
@@ -1859,7 +1859,7 @@ void EditorModule::studioEventStrip(const std::string& clipName, float rate, int
     const std::vector<ClipEventMark>& events = edit ? edit->events : none;
     // Frames on the lane are the clip as played; an event keeps its frame on the clip as authored (a trim moves the lane).
     const float trim = edit && edit->trimmed() ? edit->trimStart : 0.0f;
-    if (s.eventPickClip != clipName || s.eventPick >= int(events.size())) s.eventPick = -1, s.eventDrag = -1, s.eventPickClip = clipName;
+    if (s.eventPickClip != clipName || s.eventPick >= int(events.size())) { s.eventPick = -1; s.eventDrag = -1; s.eventPickClip = clipName; }
     auto change = [&](const std::string& label, const std::function<void(ClipEdit&)>& apply) { changeClipEdit(clipName, label, apply); };
     auto add = [&](float laneFrame, const std::string& name) {
         const float at = std::round(laneFrame) + trim;
@@ -1876,7 +1876,7 @@ void EditorModule::studioEventStrip(const std::string& clipName, float rate, int
     if (s.playing && s.eventsSeenAt >= 0.0f && !events.empty()) {
         const float a = s.eventsSeenAt * rate + trim, b = s.time * rate + trim;
         for (const ClipEventMark& v : events)
-            if ((b >= a && v.frame > a && v.frame <= b) || (b < a && (v.frame > a || v.frame <= b))) s.eventFired = v.name, s.eventFiredFor = 0.6f;
+            if ((b >= a && v.frame > a && v.frame <= b) || (b < a && (v.frame > a || v.frame <= b))) { s.eventFired = v.name; s.eventFiredFor = 0.6f; }
     }
     s.eventsSeenAt = s.time;
     s.eventFiredFor = std::max(0.0f, s.eventFiredFor - gui::deltaTime());
@@ -2475,7 +2475,7 @@ bool EditorModule::studioWornGizmo(GizmoTarget& out) {
     out.save = [this, key] {
         auto* sc = m_app ? m_app->getModule<ScriptModule>() : nullptr;
         const interact::Entry* e = sc ? sc->interactions().get(key) : nullptr;
-        auto one = [](const std::optional<float>& v) { return v ? khy::floatText(*v) : std::string("-"); };
+        auto one = [](const std::optional<float>& v) { return v ? khy::floatText(double(*v)) : std::string("-"); };
         return e ? one(e->worn.loopBelowTop) + " " + one(e->worn.out) : std::string("- -");
     };
     out.load = [this, key](const std::string& text) {
@@ -2735,7 +2735,7 @@ void EditorModule::studioInteractionScene() {
             const glm::vec3 corner((c & 1) ? data->boundsMax.x : data->boundsMin.x, (c & 2) ? data->boundsMax.y : data->boundsMin.y,
                                    (c & 4) ? data->boundsMax.z : data->boundsMin.z);
             const glm::vec3 w(at * glm::vec4(corner, 1.0f));
-            lo = glm::min(lo, w), hi = glm::max(hi, w);
+            lo = glm::min(lo, w); hi = glm::max(hi, w);
         }
         start = glm::vec3(thing.position.x, lo.y, thing.position.z) +
                 glm::normalize(glm::vec3(at[2].x, 0.0f, at[2].z) + glm::vec3(1e-6f)) * (0.5f * std::max(hi.x - lo.x, hi.z - lo.z) + 1.0f);
@@ -3321,11 +3321,11 @@ void EditorModule::studioClipsTab() {
                 gui::textDisabled("from %s", shown->from.c_str());
             }
             if (ui::iconButton(s.playing ? tb::PlayerPause : tb::PlayerPlay, "studioplay", s.playing ? "Pause (Space in the Clip Viewer too)." : "Play."))
-                s.playing = !s.playing, s.handedOff = false;
+                { s.playing = !s.playing; s.handedOff = false; }
             gui::sameLine();
-            if (ui::iconButton(tb::PlayerTrackPrev, "studioprev", "One frame back.")) s.playing = false, s.handedOff = false, s.time = std::max(0.0f, std::round(s.time * rate - 1.0f) / rate);
+            if (ui::iconButton(tb::PlayerTrackPrev, "studioprev", "One frame back.")) { s.playing = false; s.handedOff = false; s.time = std::max(0.0f, std::round(s.time * rate - 1.0f) / rate); }
             gui::sameLine();
-            if (ui::iconButton(tb::PlayerTrackNext, "studionext", "One frame on.")) s.playing = false, s.handedOff = false, s.time = std::min(length, std::round(s.time * rate + 1.0f) / rate);
+            if (ui::iconButton(tb::PlayerTrackNext, "studionext", "One frame on.")) { s.playing = false; s.handedOff = false; s.time = std::min(length, std::round(s.time * rate + 1.0f) / rate); }
             gui::sameLine();
             ui::toggle(tb::Repeat, "Loop", &s.loop, "Play the clip round and round.");
             gui::sameLine();

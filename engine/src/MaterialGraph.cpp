@@ -584,17 +584,17 @@ Maps bake(const NodeGraph& graph, int size, std::string* error) {
             height[i] = t.height;
             bump[i] = t.bump;
             uint8_t* a = &m.albedo[i * 4];
-            a[0] = byte(t.color.r), a[1] = byte(t.color.g), a[2] = byte(t.color.b), a[3] = 255;
+            a[0] = byte(t.color.r); a[1] = byte(t.color.g); a[2] = byte(t.color.b); a[3] = 255;
             uint8_t* r = &m.roughness[i * 4];
-            r[0] = r[1] = r[2] = byte(t.roughness), r[3] = 255;
+            r[0] = r[1] = r[2] = byte(t.roughness); r[3] = 255;
             uint8_t* mt = &m.metallic[i * 4];
-            mt[0] = mt[1] = mt[2] = byte(t.metallic), mt[3] = 255;
+            mt[0] = mt[1] = mt[2] = byte(t.metallic); mt[3] = 255;
             uint8_t* e = &m.emission[i * 4];
-            e[0] = byte(t.emission.r), e[1] = byte(t.emission.g), e[2] = byte(t.emission.b), e[3] = 255;
+            e[0] = byte(t.emission.r); e[1] = byte(t.emission.g); e[2] = byte(t.emission.b); e[3] = 255;
             if (e[0] || e[1] || e[2]) m.emits = true;
             colorSum += glm::dvec3(t.color);
-            roughSum += t.roughness;
-            metalSum += t.metallic;
+            roughSum += double(t.roughness);
+            metalSum += double(t.metallic);
         }
     // Normals from the height's slope (Sobel, wrapping at the edges so the map tiles). Height 0..1 over the whole image
     // makes a slope of `bump` across a texel at 128 texels; the same look at any size.
@@ -609,7 +609,7 @@ Maps bake(const NodeGraph& graph, int size, std::string* error) {
             const float s = bump[i] * k * 8.0f;
             const glm::vec3 n = glm::normalize(glm::vec3(-du * s, -dv * s, 1.0f));
             uint8_t* o = &m.normal[i * 4];
-            o[0] = byte(n.x * 0.5f + 0.5f), o[1] = byte(n.y * 0.5f + 0.5f), o[2] = byte(n.z * 0.5f + 0.5f), o[3] = 255;
+            o[0] = byte(n.x * 0.5f + 0.5f); o[1] = byte(n.y * 0.5f + 0.5f); o[2] = byte(n.z * 0.5f + 0.5f); o[3] = 255;
         }
     m.averageColor = glm::vec3(colorSum / double(texels));
     m.averageRoughness = float(roughSum / double(texels));

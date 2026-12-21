@@ -220,7 +220,7 @@ TEST(Csg, PhysicsBoxesLeaveTheDoorOpen) {
     EXPECT_EQ(boxes.size(), 3u) << "left of the door, right of it, above it";
     double v = 0.0;
     for (const LevelBox& b : boxes) {
-        v += double(b.size.x) * b.size.y * b.size.z;
+        v += double(b.size.x) * double(b.size.y) * double(b.size.z);
         const glm::vec3 lo = b.position - b.size * 0.5f, hi = b.position + b.size * 0.5f;
         EXPECT_FALSE(lo.x < 0.0f && hi.x > 0.0f && lo.y < 1.0f && hi.y > 1.0f) << "nothing in the doorway";
         EXPECT_EQ(b.brush, 0);
@@ -280,7 +280,7 @@ TEST(Csg, PhysicsBoxesCarveTurnedWalls) {
         ASSERT_EQ(boxes.size(), 3u) << doorYaw;
         double v = 0.0;
         for (const LevelBox& b : boxes) {
-            v += double(b.size.x) * b.size.y * b.size.z;
+            v += double(b.size.x) * double(b.size.y) * double(b.size.z);
             EXPECT_FLOAT_EQ(b.yaw, 30.0f);
             LevelBrush asBrush = brush(LevelShape::Box, b.position, b.size);
             asBrush.yaw = b.yaw;
@@ -305,7 +305,7 @@ TEST(Csg, LevelRampsAndStepsCollideAsThemselves) {
     ASSERT_EQ(boxes.size(), 8u) << "a box per step";
     double v = 0.0;
     for (const LevelBox& b : boxes) {
-        v += double(b.size.x) * b.size.y * b.size.z;
+        v += double(b.size.x) * double(b.size.y) * double(b.size.z);
         EXPECT_TRUE(b.points.empty());
         EXPECT_TRUE(levelSolidAt(level, b.position)) << "each step's box is inside the stairs";
     }

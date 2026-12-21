@@ -696,7 +696,7 @@ TEST(RiderPose, InBetweensOnAChestGoRoundTheThighs) {
     // differs from a hand-written one, so every height from a low box to a tall one.
     for (const float lid : { 0.4f, 0.6f, 0.8f, 1.0f })
     for (const float back : { -0.2f, -0.1f, 0.0f, 0.1f, 0.2f }) {
-    SCOPED_TRACE("lid " + khy::floatText(lid) + " back " + khy::floatText(back));
+    SCOPED_TRACE("lid " + khy::floatText(double(lid)) + " back " + khy::floatText(double(back)));
     const glm::vec3 top(0.0f, lid, back);
     const khy::BodyCapsules caps = khy::measureBodyCapsules(ual());
     ASSERT_GT(caps.size(), 0u);
@@ -723,7 +723,7 @@ TEST(RiderPose, InBetweensOnAChestGoRoundTheThighs) {
                 const auto p = poses.find(pairOf(c));
                 if (p != poses.end() && c.depth <= p->second + 0.005f) continue;
                 clips = true;
-                if (c.depth > deepest) deepest = c.depth, where = ual().bones[size_t(c.a)].name + " in " + ual().bones[size_t(c.b)].name + " at " + khy::floatText(t);
+                if (c.depth > deepest) { deepest = c.depth; where = ual().bones[size_t(c.a)].name + " in " + ual().bones[size_t(c.b)].name + " at " + khy::floatText(double(t)); }
             }
             frames += clips ? 1 : 0;
         }

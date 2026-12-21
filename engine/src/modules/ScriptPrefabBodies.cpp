@@ -602,7 +602,7 @@ void ScriptModule::pickupsAndScore() {
         const glm::mat4 at = models->transform(live.instance);
         glm::vec3 lo(-0.5f), hi(0.5f);
         if (const ModelData* data = models->model(models->instanceModel(live.instance)); data && data->boundsMax != data->boundsMin)
-            lo = data->boundsMin, hi = data->boundsMax;
+            { lo = data->boundsMin; hi = data->boundsMax; }
         centre = glm::vec3(at * glm::vec4((lo + hi) * 0.5f, 1.0f));
         radius = glm::length(glm::vec3(glm::mat3(at) * ((hi - lo) * 0.5f)));
     };
@@ -679,7 +679,7 @@ void ScriptModule::chaseTarget(LivePrefab& live, const prefab::Prefab& p, glm::m
     float bestDist = 0.0f;
     auto consider = [&](const glm::vec3& c) {
         const float d = glm::distance(c, from);
-        if (!found || d < bestDist) found = true, best = c, bestDist = d;
+        if (!found || d < bestDist) { found = true; best = c; bestDist = d; }
     };
     for (const LivePrefab& other : m_livePrefabs) {
         if (&other == &live || other.instance == 0) continue;

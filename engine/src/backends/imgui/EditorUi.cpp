@@ -937,7 +937,7 @@ void drawItemTip(const char* label, const char* text) {
     std::string nameKey = takeShortcut(name);
     Utf8 g{};
     ImFont* f = nullptr;
-    if (icon) g = utf8(g_itemIcon), f = gui::imFont(fontFor(g_itemIcon.set));
+    if (icon) { g = utf8(g_itemIcon); f = gui::imFont(fontFor(g_itemIcon.set)); }
     drawTip(f, icon ? g.s : nullptr, name, rest, key.empty() ? nameKey : key);
 }
 } // namespace
@@ -1285,7 +1285,7 @@ void tabTips() {
     static ImGuiID hoveredTab = 0;
     static double hoveredSince = 0.0;
     const ImGuiID nowHovered = g->HoveredIdPreviousFrame;
-    if (nowHovered != hoveredTab) hoveredTab = nowHovered, hoveredSince = ImGui::GetTime();
+    if (nowHovered != hoveredTab) { hoveredTab = nowHovered; hoveredSince = ImGui::GetTime(); }
     // A copy: BeginTooltip below can add a window to g->Windows, which would leave this loop reading freed memory.
     const std::vector<ImGuiWindow*> windows(g->Windows.begin(), g->Windows.end());
     for (ImGuiWindow* w : windows) {
@@ -1296,7 +1296,7 @@ void tabTips() {
         // A tab drawn as its icon alone (narrow row, G351 EP-5) with no tip of its own: its name is the tip.
         TabTip named;
         if (!t)
-            if (const std::string* n = gui::iconOnlyTabName(w->ID)) named.what = *n, t = &named;
+            if (const std::string* n = gui::iconOnlyTabName(w->ID)) { named.what = *n; t = &named; }
         if (!t) continue;
         std::string all = t->what;
         if (!t->explanation.empty()) all += (all.back() == '.' ? " " : ". ") + t->explanation;
@@ -1313,7 +1313,7 @@ void tabTips() {
         }
         if (node->IsHiddenTabBar() || !(w->Active || w->WasActive)) continue;
         // Hovered the usual tooltip time, nothing dragged: the tab's own tooltip, like ui::explain draws one.
-        if (hoveredTab != w->TabId || ImGui::GetTime() - hoveredSince < g->Style.HoverDelayNormal || ImGui::IsMouseDragging(ImGuiMouseButton_Left)) continue;
+        if (hoveredTab != w->TabId || ImGui::GetTime() - hoveredSince < double(g->Style.HoverDelayNormal) || ImGui::IsMouseDragging(ImGuiMouseButton_Left)) continue;
         // The tab's own icon starts its title ("<icon>  Name###Name"): the tooltip starts with it too.
         const std::string glyph = titleIcon(w->Name);
         std::string name = t->what, rest = t->explanation;
@@ -1389,12 +1389,12 @@ void panelEdges() {
             const ImVec2 centres[4] = { ImVec2(lo.x + r, lo.y + r), ImVec2(hi.x - r, lo.y + r), ImVec2(hi.x - r, hi.y - r), ImVec2(lo.x + r, hi.y - r) };
             const float pi = 3.14159265f;
             for (int i = 0; i < 4; ++i) {
-                const float a0 = pi + i * pi * 0.5f; // top-left starts at 180 degrees, then clockwise on screen
+                const float a0 = pi + float(i) * pi * 0.5f; // top-left starts at 180 degrees, then clockwise on screen
                 // A fan from the corner, one thin triangle a step of the curve (Kees 2026-12-06: PathFillConcave cut the
                 // corner along its chord, and a dark wedge showed inside the line).
                 constexpr int steps = 8;
                 for (int k = 0; k < steps; ++k) {
-                    const float b0 = a0 + pi * 0.5f * k / steps, b1 = a0 + pi * 0.5f * (k + 1) / steps;
+                    const float b0 = a0 + pi * 0.5f * float(k) / steps, b1 = a0 + pi * 0.5f * (float(k + 1)) / steps;
                     const float rr = r - h; // the curve under the line's middle: no light seam
                     dl->AddTriangleFilled(corners[i], ImVec2(centres[i].x + std::cos(b0) * rr, centres[i].y + std::sin(b0) * rr),
                                           ImVec2(centres[i].x + std::cos(b1) * rr, centres[i].y + std::sin(b1) * rr), gapFill);
@@ -1465,7 +1465,7 @@ struct RoleStyle {
     explicit RoleStyle(ButtonRole r) {
         if (r == ButtonRole::Plain) return;
         if (r == ButtonRole::Cancel) {
-            ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(0, 0, 0, 0));
+            ImGui::PushStyleColor(ImGuiCol_Button, khy::ui::rgba(0, 0, 0, 0));
             ImGui::PushStyleColor(ImGuiCol_Border, colour(Colour::Mist, 0.8f));
             ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
             colours = 2;
@@ -1787,8 +1787,8 @@ bool countButton(Icon ic, int count, Colour c, const char* id, const char* toolt
     const bool hit = ImGui::InvisibleButton(id, ImVec2(w, ImGui::GetFrameHeight()));
     ImDrawList* dl = ImGui::GetWindowDrawList();
     if (count > 0) {
-        countBadge(dl, at, h, ic, count, c, c == Colour::Warn ? colour(Colour::Night) : IM_COL32_WHITE);
-        if (ImGui::IsItemHovered()) dl->AddRect(at, ImVec2(at.x + w, at.y + h), IM_COL32_WHITE, h * 0.5f, 1.5f);
+        countBadge(dl, at, h, ic, count, c, c == Colour::Warn ? colour(Colour::Night) : khy::ui::rgba(255, 255, 255));
+        if (ImGui::IsItemHovered()) dl->AddRect(at, ImVec2(at.x + w, at.y + h), khy::ui::rgba(255, 255, 255), h * 0.5f, 1.5f);
     } else {
         // With none to show it still opens Problems, so under the mouse it lights up like a button (readability crawl b33).
         const bool hovered = ImGui::IsItemHovered();
@@ -1860,7 +1860,7 @@ void tabBadges(int errors, int warnings) {
     }
     if (errors > 0) {
         x -= countBadgeWidth(icons::tb::CircleX, errors, size);
-        countBadge(dl, ImVec2(x, y), h, icons::tb::CircleX, errors, Colour::Bad, IM_COL32_WHITE);
+        countBadge(dl, ImVec2(x, y), h, icons::tb::CircleX, errors, Colour::Bad, khy::ui::rgba(255, 255, 255));
     }
     dl->PopClipRect();
 }
@@ -1900,7 +1900,7 @@ void info(const char* what, const char* how) {
     ImGui::PopStyleColor();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) {
         std::string name, rest = what;
-        if (how && *how) name = what, rest = how;
+        if (how && *how) { name = what; rest = how; }
         const Utf8 g = utf8(icons::tb::InfoCircle);
         drawTip(nullptr, g.s, name, rest, {});
     }

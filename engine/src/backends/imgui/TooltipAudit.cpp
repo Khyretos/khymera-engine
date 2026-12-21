@@ -195,7 +195,7 @@ void note(ImGuiContext& g, ImGuiID id, const char* label, ImGuiItemStatusFlags f
     ImRect vis = r;
     vis.ClipWithFull(clip);
     it.visible = vis.GetWidth() > 1.0f && vis.GetHeight() > 1.0f && (vis.Min.x < vis.Max.x);
-    it.x0 = vis.Min.x, it.y0 = vis.Min.y, it.x1 = vis.Max.x, it.y1 = vis.Max.y;
+    it.x0 = vis.Min.x; it.y0 = vis.Min.y; it.x1 = vis.Max.x; it.y1 = vis.Max.y;
     // ImGui names a tab before it places it (TabItemEx reports the label, then calls ItemAdd), so the rectangle known
     // here is the item before it: placed() below gives the tab its own when ItemAdd comes. Without that each tab
     // carried its left neighbour's place, and a click "on Output" landed on Problems (mouse crawl, b33 step 71).
@@ -229,7 +229,7 @@ void placed(ImGuiContext& g, ImGuiID id, const ImRect& r) {
     ImRect vis = r;
     vis.ClipWithFull(clip);
     it.visible = vis.GetWidth() > 1.0f && vis.GetHeight() > 1.0f && (vis.Min.x < vis.Max.x);
-    it.x0 = vis.Min.x, it.y0 = vis.Min.y, it.x1 = vis.Max.x, it.y1 = vis.Max.y;
+    it.x0 = vis.Min.x; it.y0 = vis.Min.y; it.x1 = vis.Max.x; it.y1 = vis.Max.y;
     // A tab hidden this frame is added with an empty rectangle first, then (when shown) with its own: the last one counts.
     auto now = std::find_if(p.tabsNow.begin(), p.tabsNow.end(), [id](const auto& t) { return t.first == id; });
     if (now == p.tabsNow.end()) p.tabsNow.emplace_back(id, r);
@@ -307,7 +307,7 @@ void assign(std::string Item::*field, std::vector<Item>& out, const std::vector<
             around.Expand(1.0f);
             if (!around.Contains(rects[i])) continue;
             const float area = t.rect.GetWidth() * t.rect.GetHeight();
-            if (area < best && t.window && std::string(t.window->RootWindow ? t.window->RootWindow->Name : t.window->Name) == out[i].window) best = area, out[i].*field = t.text;
+            if (area < best && t.window && std::string(t.window->RootWindow ? t.window->RootWindow->Name : t.window->Name) == out[i].window) { best = area; out[i].*field = t.text; }
         }
     }
 }
@@ -388,10 +388,10 @@ void harvestText() {
             if (!joins) {
                 flush();
                 cur = TextRun();
-                cur.x0 = x0, cur.y0 = y0, cur.x1 = x1, cur.y1 = y1, cur.height = h, cur.colour = a.col;
+                cur.x0 = x0; cur.y0 = y0; cur.x1 = x1; cur.y1 = y1; cur.height = h; cur.colour = a.col;
                 open = true;
             } else {
-                cur.x1 = std::max(cur.x1, x1), cur.y0 = std::min(cur.y0, y0), cur.y1 = std::max(cur.y1, y1), cur.height = std::max(cur.height, h);
+                cur.x1 = std::max(cur.x1, x1); cur.y0 = std::min(cur.y0, y0); cur.y1 = std::max(cur.y1, y1); cur.height = std::max(cur.height, h);
             }
         }
         flush();
@@ -406,14 +406,14 @@ Hover hover() {
     h.wantMouse = io.WantCaptureMouse;
     h.wantKeyboard = io.WantCaptureKeyboard;
     h.textActive = io.WantTextInput;
-    h.mouseX = io.MousePos.x, h.mouseY = io.MousePos.y;
-    h.displayW = io.DisplaySize.x, h.displayH = io.DisplaySize.y;
+    h.mouseX = io.MousePos.x; h.mouseY = io.MousePos.y;
+    h.displayW = io.DisplaySize.x; h.displayH = io.DisplaySize.y;
     if (g->HoveredWindow) h.window = g->HoveredWindow->RootWindow ? g->HoveredWindow->RootWindow->Name : g->HoveredWindow->Name;
     const ImGuiID id = g->HoveredId ? g->HoveredId : g->HoveredIdPreviousFrame;
     if (id)
         for (const Item& it : probe().cur)
             if (it.id == id) {
-                h.itemId = id, h.itemLabel = it.label, h.itemWindow = it.window;
+                h.itemId = id; h.itemLabel = it.label; h.itemWindow = it.window;
                 break;
             }
     return h;

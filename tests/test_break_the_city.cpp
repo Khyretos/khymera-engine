@@ -35,8 +35,8 @@ struct CityHost : ProcessHost {
     int cities = 0, respawns = 0;
     bool step(const ProcessNode& n, std::string* error) override {
         const std::string what = n.settings.value("what", std::string()), call = n.settings.value("call", std::string());
-        if (n.kind == ProcessKind::Generate && what == "city") return ++cities, true;
-        if (n.kind == ProcessKind::Do && call == "respawn") return ++respawns, true;
+        if (n.kind == ProcessKind::Generate && what == "city") { ++cities; return true; }
+        if (n.kind == ProcessKind::Do && call == "respawn") { ++respawns; return true; }
         *error = "no such step";
         return false;
     }

@@ -610,7 +610,7 @@ bool dragFloat2(const char* l, float v[2], float s, float a, float b, const char
 // The same ids as ImGui::DragFloat3 (label, then each component's index), so arrow-key stepping (stepFloats) and every
 // test that finds a field still find it.
 bool dragFloat3(const char* l, float v[3], float s, float a, float b, const char* f, int fl) {
-    static constexpr ImU32 kAxis[3] = { IM_COL32(226, 74, 66, 255), IM_COL32(96, 196, 86, 255), IM_COL32(70, 136, 240, 255) };
+    static constexpr ImU32 kAxis[3] = { khy::ui::rgba(226, 74, 66, 255), khy::ui::rgba(96, 196, 86, 255), khy::ui::rgba(70, 136, 240, 255) };
     static constexpr const char* kLetter[3] = { "X", "Y", "Z" };
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     if (window->SkipItems) return false;
@@ -1003,6 +1003,7 @@ void endTooltip() {
     ImGui::PopTextWrapPos();
     ImGui::EndTooltip();
 }
+static void tooltipText(const char* fmt, va_list args) IM_FMTLIST(1);
 static void tooltipText(const char* fmt, va_list args) {
     const float width = tooltipTextWidth(ImGui::GetFontSize() * 32.0f);
     const TooltipLook look;

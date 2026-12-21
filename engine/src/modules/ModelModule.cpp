@@ -244,8 +244,8 @@ void ModelModule::init(Application& app) {
     enum PipelineGroup { kRequired = 0, kFadeGroup = 1, kPrepassGroup = 2, kCutoutGroup = 3 };
     JobBatch pipelines;
     auto make = [&](int group, std::unique_ptr<Pipeline>& out, rhi::RenderPassRef pass, std::string vert, std::string frag, PipelineConfig c) {
-        pipelines.add(group, [&gpu, &out, pass, vert = std::move(vert), frag = std::move(frag), c = std::move(c)] {
-            out = std::make_unique<Pipeline>(gpu, pass, vert, frag, c);
+        pipelines.add(group, [&gpu, &out, pass, movedVert = std::move(vert), movedFrag = std::move(frag), movedC = std::move(c)] {
+            out = std::make_unique<Pipeline>(gpu, pass, movedVert, movedFrag, movedC);
         });
     };
 
@@ -1155,7 +1155,7 @@ void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj, 
                 glm::vec3 lo, hi;
                 if (inst.drawSlot.group >= 0) {
                     const auto& g = m_drawGroups.groups()[static_cast<size_t>(inst.drawSlot.group)];
-                    lo = g.lo[inst.drawSlot.index], hi = g.hi[inst.drawSlot.index];
+                    lo = g.lo[inst.drawSlot.index]; hi = g.hi[inst.drawSlot.index];
                 } else {
                     const ModelData& d = m_models.at(inst.model)->data;
                     transformAabb(d.boundsMin, d.boundsMax, inst.transform, lo, hi);
@@ -1191,7 +1191,7 @@ void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj, 
                         const glm::vec3 q = glm::clamp(p, lo, hi);
                         const float d = glm::length(p - q);
                         const float room = d - std::max(at, 0.0f) * coneR;
-                        if (room < best) best = room, gap = d, tAt = std::max(at, 0.1f);
+                        if (room < best) { best = room; gap = d; tAt = std::max(at, 0.1f); }
                         inside = room <= 0.0f;
                     }
                     if (!inside) continue;
@@ -1200,7 +1200,7 @@ void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj, 
                 if (!wall) { // an item: whole, at the items' amount
                     inst.camCircle = false;
                     inst.camWant = 1.0f - items;
-                    if (!inst.camListed) inst.camListed = true, m_camFaded.push_back(id);
+                    if (!inst.camListed) { inst.camListed = true; m_camFaded.push_back(id); }
                     continue;
                 }
                 inst.camCircle = r > 0.75f;
@@ -1209,7 +1209,7 @@ void ModelModule::updateCameraFade(const glm::vec3& eye, const glm::mat4& proj, 
                                                : std::clamp(std::max(off - r, 0.0f) / std::max(std::max(t, 0.1f) * tanR / 1.15f * 0.85f, 1e-3f), 0.0f, 1.0f);
                 const float s = across * across * (3.0f - 2.0f * across);
                 inst.camWant = 1.0f - std::clamp(inner + (rim - inner) * s, 0.0f, 1.0f);
-                if (!inst.camListed) inst.camListed = true, m_camFaded.push_back(id);
+                if (!inst.camListed) { inst.camListed = true; m_camFaded.push_back(id); }
             }
         }
     }

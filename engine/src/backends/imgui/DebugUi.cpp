@@ -548,7 +548,7 @@ void DebugUi::drawFpsSmall(unsigned colour) {
                     std::round(bottom ? vp->Pos.y + vp->Size.y - margin - full.y : vp->Pos.y + margin));
     }
     ImDrawList* dl = ImGui::GetForegroundDrawList(ImGui::GetMainViewport());
-    dl->AddText(text, size, ImVec2(at.x + 1.0f, at.y + 1.0f), IM_COL32(0, 0, 0, 200), label.c_str());
+    dl->AddText(text, size, ImVec2(at.x + 1.0f, at.y + 1.0f), khy::ui::rgba(0, 0, 0, 200), label.c_str());
     dl->AddText(text, size, at, colour, label.c_str());
 }
 

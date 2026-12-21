@@ -370,7 +370,7 @@ void PlayerBody::contactTargets(const khy::Locomotion& loco, khy::RigidWorld& wo
     }
     const bool hang = st == State::Hang;
     if (!track && !hang) {
-        for (int l = 0; l < 4; ++l) m_contactSince[l] = 0.0f, m_contactArrived[l] = false;
+        for (int l = 0; l < 4; ++l) { m_contactSince[l] = 0.0f; m_contactArrived[l] = false; }
         return;
     }
     if (m_limb[0] == -2) return; // contactIk has not looked the bones up yet
@@ -2204,8 +2204,8 @@ void PlayerBody::update(const khy::Locomotion& loco, khy::RigidWorld& world, khy
             khy::log::get("Player")->info("hang inside {:.1f} cm: {} (clip {}, {:.2f} s into it)", inside * 100.0f, part,
                                           m_player->layer(0).current() ? m_player->layer(0).current()->key() : std::string("-"),
                                           m_player->layer(0).current() ? m_player->layer(0).current()->time() : 0.0f);
-        if (inside > m_insideWorst) {
-            m_insideWorst = inside;
+        if (double(inside) > m_insideWorst) {
+            m_insideWorst = double(inside);
             m_insidePart = part;
         }
         measureFingers(m_drawn); // task 121c
@@ -2572,7 +2572,7 @@ void PlayerBody::measureCrawl(const glm::mat4& toWorld) {
                 m_crawlPhase[i] += glm::length(d);
             } else if (m_crawlDown[i] && m_crawlPhase[i] >= 0.0f && !c.limbDown[i]) {
                 // The phase ended (the limb lifts): its slide counts.
-                m_crawlSlideSum += m_crawlPhase[i];
+                m_crawlSlideSum += double(m_crawlPhase[i]);
                 m_crawlSlideWorst = std::max(m_crawlSlideWorst, m_crawlPhase[i]);
                 ++m_crawlPhases;
                 m_crawlPhase[i] = 0.0f;
@@ -4946,7 +4946,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         m_ik.setCrouch(clipsOnly() ? 0.0f : crouch);
         if (static const bool trace = std::getenv("KHY_JUMP_TRACE") != nullptr; trace)
             std::fprintf(stderr, "JT st %d act %d kind %d load %.2f crouch %.3f arms %.1f trunk %.1f sinceJ %.2f sinceL %.2f\n", static_cast<int>(st), w.active() ? 1 : 0,
-                         static_cast<int>(w.kind), w.load, crouch, m_jumpArmSwing, m_jumpTrunk, m_sinceJump, m_sinceLand);
+                         static_cast<int>(w.kind), double(w.load), double(crouch), double(m_jumpArmSwing), double(m_jumpTrunk), double(m_sinceJump), double(m_sinceLand));
         static const bool noJumpBody = std::getenv("KHY_NO_JUMP_BODY") != nullptr;
         if (!noJumpBody && !clipsOnly()) khy::jumpBody(m_rig, pose, m_jumpArmSwing, m_jumpTrunk, holding() ? 0.0f : 1.0f);
     }
@@ -5238,13 +5238,13 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         const bool moving = !(st == State::Ground && loco.groundSpeed() < 0.15f);
         m_held->arm.apply(m_rig, pose, dt, moving, allowed, [this](const khy::Pose& trial) { return heldInBody(trial); });
     }
-    const bool carryGuard = m_weight.carryClear && m_heldCapsule && m_held->model && m_limiter.settings().on;
+    const bool carryGuardHere = m_weight.carryClear && m_heldCapsule && m_held->model && m_limiter.settings().on;
     // Kees 2026-11-30 (the PC run: the claw hammer's arm flailed 24 cm on average, 65 cm at most, when running): the limits
     // held back the hold's arm against the run clip's arm swing, so the swing leaked through and the carry guard then
     // snapped it back. A thing held in one hand is a contact like a pinned tool: that arm takes the hold's pose, the limits
     // keep the rest of the body.
     const bool heldOne = m_held->model && m_held->support < 0 && !m_held->stowed && !m_strike && m_limiter.settings().on;
-    if (carryGuard || heldOne) m_preLimit = pose;
+    if (carryGuardHere || heldOne) m_preLimit = pose;
     m_limiter.apply(m_player->pose(), pose, dt);
     if (m_limiter.settings().on && m_limiter.stats().limited > 0 && m_ik.guardHands(m_rig, pose, bodyToWorld) > 0.0f)
         m_limiter.track(m_player->pose(), pose);
@@ -5268,7 +5268,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
     if (heldOne && m_limiter.stats().limited > 0) {
         for (const int b : armOf(m_holdSide == 0 ? 0 : 1)) pose[static_cast<size_t>(b)] = m_preLimit[static_cast<size_t>(b)];
         m_limiter.track(m_player->pose(), pose);
-    } else if (carryGuard && m_limiter.stats().limited > 0 && heldInBody(pose) > 0.003f) {
+    } else if (carryGuardHere && m_limiter.stats().limited > 0 && heldInBody(pose) > 0.003f) {
         for (const int b : armOf(1)) pose[static_cast<size_t>(b)] = m_preLimit[static_cast<size_t>(b)];
         m_limiter.track(m_player->pose(), pose);
         ++m_carryGuardFrames;
@@ -5533,11 +5533,11 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
         }
     }
     {
-        const glm::mat4 bodyToWorld = m_models->transform(m_instance);
+        const glm::mat4 bodyToWorldHere = m_models->transform(m_instance);
     if (m_twoHand.active() && m_held->model && !m_held->stowed) { // the tool against the body, every swing frame
             // After the tool is fitted to the drawn hands (itemFromHands): as it will be drawn.
             const glm::mat4 heldNow = m_held->posed ? *m_held->posed : m_held->world;
-            const float d = toolInBody(pose, bodyToWorld, heldNow) * 1000.0f;
+            const float d = toolInBody(pose, bodyToWorldHere, heldNow) * 1000.0f;
             // Each hand's palm against its grip on the handle (the lower hand's is the support grip): off by how much.
             if (m_held->equip.valid() && !m_held->item.grips.empty()) {
                 const std::vector<glm::mat4> drawn = khy::poseToModel(m_rig, pose);
@@ -5548,7 +5548,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
                 for (int i = 0; i < 2; ++i) {
                     const int b = m_handBone[i];
                     if (b < 0 || !m_held->equip.hand(i).valid()) continue;
-                    const glm::vec3 palm(bodyToWorld * drawn[static_cast<size_t>(b)] * m_held->equip.hand(i).palm[3]);
+                    const glm::vec3 palm(bodyToWorldHere * drawn[static_cast<size_t>(b)] * m_held->equip.hand(i).palm[3]);
                     float off = 0.0f;
                     // Both against the handle's line: the top hand slides along it in a swing (gripSlide, D-55) as the lower may.
                     if (sup >= 0 && sup < static_cast<int>(m_held->item.grips.size())) {
@@ -5559,7 +5559,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
                     } else continue;
                     static const bool gripLog = std::getenv("KHY_GRIP_LOG") != nullptr;
                     if (gripLog) {
-                    const glm::vec3 boneNow(bodyToWorld * drawn[static_cast<size_t>(b)][3]);
+                    const glm::vec3 boneNow(bodyToWorldHere * drawn[static_cast<size_t>(b)][3]);
                     const glm::vec3 boneWant(heldNow * m_held->equip.handFor(i, m_held->item, i == top ? 0 : std::max(0, sup), glm::mat4(1.0f))[3]);
                     const float planMiss = m_wanted.hand[i] ? glm::length(glm::vec3(drawn[static_cast<size_t>(b)][3]) - *m_wanted.hand[i]) * 1000.0f : -1.0f;
                     khy::log::get("Player")->info("grip {} t {:.3f} off {:.0f} mm fit turn {:.0f} deg plan miss {:.0f} mm hold {} bone-to-bone {:.0f} mm fitted {}", i == top ? "top" : "low", m_twoHand.t, off * 1000.0f, m_fitTurnDeg, planMiss,

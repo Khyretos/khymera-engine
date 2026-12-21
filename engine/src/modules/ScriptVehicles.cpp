@@ -289,7 +289,7 @@ void ScriptModule::updateVehicles(float dt) {
     }
     VehicleState state;
     for (ScriptVehicle& v : m_scriptVehicles) {
-        if (v.towedBy && !rb->world().hasJoint(v.hitch)) v.towedBy = 0, v.hitch = 0; // its tow went
+        if (v.towedBy && !rb->world().hasJoint(v.hitch)) { v.towedBy = 0; v.hitch = 0; } // its tow went
         if (v.from && models->instanceModel(v.from)) {
             models->setVisible(v.from, false);
             if (const glm::mat4 at = models->transform(v.from); at != v.fromAt) { // moved: the vehicle goes there
@@ -555,14 +555,14 @@ void ScriptModule::dropVehicle(const ScriptVehicle& v) {
     for (ScriptVehicle& other : m_scriptVehicles)
         if (other.towedBy == v.id) {
             if (rb && rb->world().hasJoint(other.hitch)) rb->world().removeJoint(other.hitch);
-            other.towedBy = 0, other.hitch = 0;
+            other.towedBy = 0; other.hitch = 0;
         }
     if (rb && v.hitch && rb->world().hasJoint(v.hitch)) rb->world().removeJoint(v.hitch);
     // What is strapped onto it, or what it is strapped onto, comes loose (G443).
     for (ScriptVehicle& other : m_scriptVehicles)
         if (other.strappedTo == v.id) {
             if (rb && rb->world().hasJoint(other.strap)) rb->world().removeJoint(other.strap);
-            other.strappedTo = 0, other.strap = 0;
+            other.strappedTo = 0; other.strap = 0;
         }
     if (rb && v.strap && rb->world().hasJoint(v.strap)) rb->world().removeJoint(v.strap);
     if (rb && v.dragJoint && rb->world().hasJoint(v.dragJoint)) rb->world().removeJoint(v.dragJoint);
@@ -682,8 +682,8 @@ void ScriptModule::bindVehicles() {
             for (glm::vec3& c : parts.centres) c *= scale;
             for (float& r : parts.radius) r *= scale;
             for (float& w : parts.width) w *= scale;
-            parts.boundsMin *= scale, parts.boundsMax *= scale, parts.seat *= scale, parts.handle *= scale, parts.feet *= scale;
-            parts.hitch *= scale, parts.drawbar *= scale, parts.handleReach *= scale;
+            parts.boundsMin *= scale; parts.boundsMax *= scale; parts.seat *= scale; parts.handle *= scale; parts.feet *= scale;
+            parts.hitch *= scale; parts.drawbar *= scale; parts.handleReach *= scale;
         }
         VehicleModelOptions o;
         o.mass = optNumber(L, 3, "mass", 0.0f, 0.0f, 40000.0f);
@@ -780,7 +780,7 @@ void ScriptModule::bindVehicles() {
         // The tailgate: the rearmost wall (a trailer's, or a pickup's or container truck's bed: G672, not only towed ones).
         float gateZ = 1e9f;
         for (size_t i = 0; i < d.boxes.size(); ++i)
-            if (d.boxes[i].wall && d.boxes[i].center.z < gateZ) gateZ = d.boxes[i].center.z, v.gateBox = static_cast<int>(i);
+            if (d.boxes[i].wall && d.boxes[i].center.z < gateZ) { gateZ = d.boxes[i].center.z; v.gateBox = static_cast<int>(i); }
         // The deck the ramp leads up to: the box just before the first wall, as makeVehicleTray finds a bed's floor (a
         // trailer's deck, walls, drawbar; a truck's cab, floor, walls), else the first box.
         int deckBox = d.boxes.empty() ? -1 : 0;
@@ -1278,7 +1278,7 @@ void ScriptModule::bindVehicles() {
         if (it == m_scriptVehicles.end()) khy::luaError(L, "vehicle.unhitch: there is no vehicle %d", id);
         auto* rb = m_app->getModule<RigidBodyModule>();
         if (it->hitch && rb->world().hasJoint(it->hitch)) rb->world().removeJoint(it->hitch);
-        it->towedBy = 0, it->hitch = 0;
+        it->towedBy = 0; it->hitch = 0;
         return 0;
     });
     // vehicle.strap(id, onto) -> ok, why / vehicle.strap(id, nil): straps a vehicle to another where it stands now (a fixed
@@ -1292,7 +1292,7 @@ void ScriptModule::bindVehicles() {
         ScriptVehicle& v = *it;
         RigidWorld& world = m_app->getModule<RigidBodyModule>()->world();
         if (v.strap && world.hasJoint(v.strap)) world.removeJoint(v.strap);
-        v.strappedTo = 0, v.strap = 0;
+        v.strappedTo = 0; v.strap = 0;
         if (lua_isnoneornil(L, 2)) {
             const RigidWorld::BodyId body = world.vehicleBody(v.vehicle);
             if (!world.isActive(body)) world.addImpulse(body, glm::vec3(0.0f, 1e-3f, 0.0f), world.position(body)); // wakes it
@@ -1335,7 +1335,7 @@ void ScriptModule::bindVehicles() {
         auto letGo = [&] {
             if (v.dragJoint && world.hasJoint(v.dragJoint)) world.removeJoint(v.dragJoint);
             if (v.dragBody) world.remove(v.dragBody);
-            v.dragJoint = 0, v.dragBody = 0;
+            v.dragJoint = 0; v.dragBody = 0;
         };
         if (lua_isnoneornil(L, 2)) {
             letGo();

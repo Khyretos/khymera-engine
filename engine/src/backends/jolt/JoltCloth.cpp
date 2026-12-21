@@ -1344,8 +1344,8 @@ void ClothSystem::failSafe() {
                 const uint32_t oi = m_triCloth[pr.tri];
                 const Cloth& o = *m_active[oi];
                 const uint32_t* t = &o.tris[size_t(pr.tri - o.triBase) * 3];
-                pc[n] = pr.cloth, pv[n++] = pr.vertex;
-                for (int k = 0; k < 3; ++k) pc[n] = oi, pv[n++] = t[k];
+                pc[n] = pr.cloth; pv[n++] = pr.vertex;
+                for (int k = 0; k < 3; ++k) { pc[n] = oi; pv[n++] = t[k]; }
             } else {
                 const EePair& pr = m_eePairs[i - m_vtPairs.size()];
                 const uint32_t ci = m_edgeCloth[pr.a], oi = m_edgeCloth[pr.b];
@@ -1353,10 +1353,10 @@ void ClothSystem::failSafe() {
                 const Cloth& o = *m_active[oi];
                 const uint32_t* ea = &c.edges[size_t(pr.a - c.edgeBase) * 2];
                 const uint32_t* eb = &o.edges[size_t(pr.b - o.edgeBase) * 2];
-                pc[n] = ci, pv[n++] = ea[0];
-                pc[n] = ci, pv[n++] = ea[1];
-                pc[n] = oi, pv[n++] = eb[0];
-                pc[n] = oi, pv[n++] = eb[1];
+                pc[n] = ci; pv[n++] = ea[0];
+                pc[n] = ci; pv[n++] = ea[1];
+                pc[n] = oi; pv[n++] = eb[0];
+                pc[n] = oi; pv[n++] = eb[1];
             }
             uint32_t group = UINT32_MAX;
             // (Cloth of the world a worn one went through goes back with it,

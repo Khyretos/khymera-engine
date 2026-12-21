@@ -253,7 +253,7 @@ public:
         static const bool oldNormal = !clothWayOutFromOneRead(dev::env("KHY_KONTACT_CLOTH_NORMAL"));
         const JPH::Mat44 back = com.InversedRotationTranslation();
         const glm::vec3 lo = map.boxMin(), hi = map.boxMax();
-        for (JPH::CollideSoftBodyVertexIterator v = vertices, end = vertices + count; v != end; ++v) {
+        for (JPH::CollideSoftBodyVertexIterator v = vertices, end = vertices + int(count); v != end; ++v) {
             if (v.GetInvMass() <= 0.0f) continue;
             const JPH::Vec3 at = v.GetPosition();
             const glm::vec3 p = toG(back * at), q = glm::clamp(p, lo, hi);
@@ -612,7 +612,7 @@ void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3
             if (!ahead) continue;
             // How fast a's matter passes b's at this spot (the same for a point of a and a point of b, but for its sign).
             const glm::vec3 passing = motion.v1 + glm::cross(motion.w1, c.w - ta.t) - motion.v2 - glm::cross(motion.w2, c.w - tb.t);
-            const float most = kAhead * motion.seconds;
+            const float mostHere = kAhead * motion.seconds;
             // A hit: something on this pair can travel more than kHitTravel this step. What is hit can see-saw up into
             // what hits it at a spot that was not closing at all, so in such a step every point within kHitNear counts.
             if (hit && c.d <= kHitNear) {
@@ -621,9 +621,9 @@ void collideMapMap(const JPH::Shape* shape1, const JPH::Shape* shape2, JPH::Vec3
                 counted = true;
                 continue;
             }
-            if (c.d > kTouch + glm::length(passing) * most) continue; // not even straight at it
+            if (c.d > kTouch + glm::length(passing) * mostHere) continue; // not even straight at it
             const glm::vec3 out = c.aInB ? tb.dir(b->map.wayOut(c.q)) : -ta.dir(a->map.wayOut(c.q)); // from b towards a
-            if (c.d > kTouch - glm::dot(passing, out) * most) continue;
+            if (c.d > kTouch - glm::dot(passing, out) * mostHere) continue;
             f.push_back(c.aInB ? Touch{c.w, c.w - out * c.d, -out, -c.d} : Touch{c.w + out * c.d, c.w, -out, -c.d});
             counted = true;
             continue;

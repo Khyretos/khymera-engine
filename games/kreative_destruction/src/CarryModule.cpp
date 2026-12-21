@@ -301,11 +301,11 @@ void CarryModule::push(lua_State* L, const Piece& p) {
     lua_setfield(L, -2, "body");
     lua_pushinteger(L, static_cast<lua_Integer>(p.object));
     lua_setfield(L, -2, "object");
-    lua_pushnumber(L, p.mass);
+    lua_pushnumber(L, double(p.mass));
     lua_setfield(L, -2, "mass");
-    lua_pushnumber(L, p.solid);
+    lua_pushnumber(L, double(p.solid));
     lua_setfield(L, -2, "solid");
-    lua_pushnumber(L, p.volume);
+    lua_pushnumber(L, double(p.volume));
     lua_setfield(L, -2, "volume");
     lua_pushstring(L, p.material.c_str());
     lua_setfield(L, -2, "material");
@@ -803,10 +803,10 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
             const glm::mat4 boxNow = glm::translate(glm::mat4(1.0f), mid) * glm::mat4_cast(rot);
             const glm::mat4 toBox = glm::inverse(boxNow);
             std::vector<khy::GripSurface::Hull> hulls;
-            for (size_t k = 0; k < m_chunkStart.size(); ++k) {
-                const size_t from = m_chunkStart[k], to = k + 1 < m_chunkStart.size() ? m_chunkStart[k + 1] : m_tris.size();
+            for (size_t kHere = 0; kHere < m_chunkStart.size(); ++kHere) {
+                const size_t from = m_chunkStart[kHere], toHere = kHere + 1 < m_chunkStart.size() ? m_chunkStart[kHere + 1] : m_tris.size();
                 khy::GripSurface::Hull hull;
-                for (size_t t = from; t + 2 < to + 0 && t + 2 < m_tris.size(); t += 3) {
+                for (size_t t = from; t + 2 < toHere + 0 && t + 2 < m_tris.size(); t += 3) {
                     glm::vec3 nrm = glm::cross(m_tris[t + 1] - m_tris[t], m_tris[t + 2] - m_tris[t]);
                     if (glm::dot(nrm, nrm) < 1e-12f) continue;
                     nrm = glm::normalize(glm::mat3(toBox) * nrm);
@@ -1024,7 +1024,7 @@ void CarryModule::registerLua() {
             }
         }
         lua_newtable(L);
-        auto put = [L](const char* n, float v) { lua_pushnumber(L, v); lua_setfield(L, -2, n); };
+        auto put = [L](const char* n, float v) { lua_pushnumber(L, double(v)); lua_setfield(L, -2, n); };
         put("ahead", ahead); put("chestUp", chestUp); put("chestFollow", chestFollow); put("guard", guard); put("underUp", underUp); put("gripTopY", gripTopY); put("gripTopAhead", gripTopAhead); put("gripBackY", gripBackY); put("gripBackBehind", gripBackBehind); put("gripArmY", gripArmY); put("gripArmOut", gripArmOut); put("gripArmAhead", gripArmAhead); put("gripSide", gripSide); put("oneSide", oneSide); put("oneHandY", oneHandY); put("oneAhead", oneAhead); put("holdStiff", holdStiff); put("turnRate", turnRate); put("caughtAt", caughtAt); put("followMax", followMax);
         put("pickTurnFor", pickTurnFor); put("pickHandsOn", pickHandsOn); put("pickHandsWait", pickHandsWait); put("pickStandOff", pickStandOff);
         put("pickSpotNear", pickSpotNear); put("pickApproachFor", pickApproachFor); put("quickApproach", quickApproach); put("quickBend", quickBend);
@@ -1166,7 +1166,7 @@ void CarryModule::registerLua() {
             if (rb->bodyOf(p.object, c) == body) chunks.push_back(c);
         if (body == m_held) m_held = RigidWorld::kNoBody;
         rb->takeChunks(p.object, chunks);
-        lua_pushnumber(L, p.mass);
+        lua_pushnumber(L, double(p.mass));
         lua_pushstring(L, p.material.c_str());
         return 2;
     });

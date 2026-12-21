@@ -165,7 +165,7 @@ TEST(VehicleModel, NoSeatNoWheelTheDriverSitsUnderTheCabsGlass) {
     khy::ModelData digger = loader; // tracked: the same rule (no turn: longer along Z)
     digger.meshes.resize(2);
     khy::VehicleTracks tracks;
-    tracks.back = -1.8f, tracks.front = 1.8f, tracks.gauge = 1.6f, tracks.radius = 0.3f;
+    tracks.back = -1.8f; tracks.front = 1.8f; tracks.gauge = 1.6f; tracks.radius = 0.3f;
     ASSERT_TRUE(khy::splitTrackedModel(digger, tracks, parts, &why)) << why;
     EXPECT_NEAR(parts.seat.x, -0.3f, 1e-4f);
     EXPECT_NEAR(parts.seat.z, -0.8f, 1e-4f);
@@ -202,7 +202,7 @@ TEST(VehicleModel, JoysticksGlassPartsTopsAndATrackedWheelSeatTheDriverInTheCab)
     EXPECT_NEAR(parts.seat.z, -0.2f, 1e-4f) << "behind them; the cage's joystick is not counted";
 
     khy::VehicleTracks tracks;
-    tracks.back = -1.8f, tracks.front = 1.8f, tracks.gauge = 1.6f, tracks.radius = 0.3f;
+    tracks.back = -1.8f; tracks.front = 1.8f; tracks.gauge = 1.6f; tracks.radius = 0.3f;
     // an excavator: only its turning top; the cab is its left (+X) front
     khy::ModelData digger;
     digger.materials = loader.materials;
@@ -315,7 +315,7 @@ TEST(VehicleModel, ADiggerOnTracksGetsFourUndrawnWheelsUnderItsTracks) {
     std::string why;
     EXPECT_FALSE(khy::splitVehicleModel(digger, parts, &why)) << "no wheel parts: not a car";
     khy::VehicleTracks tracks;
-    tracks.back = -0.8f, tracks.front = 0.9f, tracks.gauge = 0.9f, tracks.radius = 0.22f;
+    tracks.back = -0.8f; tracks.front = 0.9f; tracks.gauge = 0.9f; tracks.radius = 0.22f;
     ASSERT_TRUE(khy::splitTrackedModel(digger, tracks, parts, &why)) << why;
     EXPECT_TRUE(parts.tracked);
     EXPECT_FLOAT_EQ(parts.turned, 90.0f) << "built along X: its +X end (the arm) to +Z";
@@ -335,7 +335,7 @@ TEST(VehicleModel, ADiggerOnTracksGetsFourUndrawnWheelsUnderItsTracks) {
     EXPECT_EQ(d.wheels.size(), 4u);
     EXPECT_FALSE(d.towed);
     khy::VehicleTracks tooShort;
-    tooShort.back = 0.2f, tooShort.front = 0.3f;
+    tooShort.back = 0.2f; tooShort.front = 0.3f;
     EXPECT_FALSE(khy::splitTrackedModel(digger, tooShort, parts, &why));
 }
 
@@ -349,12 +349,12 @@ TEST(VehicleModel, ATrackedMachineStepsOntoAStepItsDrumsWouldBePushedBackFrom) {
     khy::ModelData roller;
     roller.meshes = { box("Roller", { -1.5f, 0.0f, -3.0f }, { 1.5f, 3.0f, 3.0f }) };
     khy::VehicleTracks tracks;
-    tracks.back = -3.0f, tracks.front = 2.8f, tracks.gauge = 2.8f, tracks.radius = 0.75f; // KD certificates.json "Roller"
+    tracks.back = -3.0f; tracks.front = 2.8f; tracks.gauge = 2.8f; tracks.radius = 0.75f; // KD certificates.json "Roller"
     khy::VehicleModelParts parts;
     std::string why;
     ASSERT_TRUE(khy::splitTrackedModel(roller, tracks, parts, &why)) << why;
     khy::VehicleModelOptions o;
-    o.mass = 8000.0f, o.torque = 2500.0f, o.steer = 35.0f;
+    o.mass = 8000.0f; o.torque = 2500.0f; o.steer = 35.0f;
     khy::VehicleDesc d = khy::describeVehicle(parts, o);
     EXPECT_TRUE(d.wheelRays) << "a machine on tracks feels the ground with rays";
     khy::VehicleModelParts car;
@@ -398,7 +398,7 @@ TEST(VehicleModel, ATrackedMachineStepsOntoAStepItsDrumsWouldBePushedBackFrom) {
         wasBack = back;
     }
     const glm::vec3 at = w.position(body);
-    std::printf("[ G697 ] tracked machine at a 20 cm step: z %.2f y %.2f, pushed back %d times\n", at.z, at.y, pushedBack);
+    std::printf("[ G697 ] tracked machine at a 20 cm step: z %.2f y %.2f, pushed back %d times\n", double(at.z), double(at.y), pushedBack);
     EXPECT_GT(at.z + 2.05f, 8.0f) << "its front drums are over the step";
     EXPECT_GT(at.y, y0 + 0.12f) << "it stands on the step";
     EXPECT_LE(pushedBack, 1) << "never rocked back from the step's edge";
@@ -681,7 +681,7 @@ TEST(Motorcycle, AnArcadeBikeRidesACircleWithoutWobbleAndOnlyAKnockTipsIt) {
     const auto body = w.vehicleBody(bike);
     const BikeRide arcade = rideACircle(w, bike);
     std::printf("bike circle: roll rate rms %.3f rad/s arcade vs %.3f balanced, lean %.1f vs %.1f deg, lowest up %.2f vs %.2f\n",
-                arcade.rollRateRms, balanced.rollRateRms, arcade.leanMean, balanced.leanMean, arcade.lowestUp, balanced.lowestUp);
+                double(arcade.rollRateRms), double(balanced.rollRateRms), double(arcade.leanMean), double(balanced.leanMean), double(arcade.lowestUp), double(balanced.lowestUp));
     EXPECT_FALSE(arcade.fellOnItsOwn) << "an arcade bike never falls on its own";
     EXPECT_GT(arcade.lowestUp, 0.6f);
     EXPECT_GT(arcade.leanMean, 3.0f) << "steering right leans it to its right";
@@ -850,12 +850,12 @@ TEST(RiderPose, BoneRotationsTurnAnyBone) {
     const glm::vec3 seat(0.0f, -0.14f, 0.0f);
     const auto plain = rig.bones(khy::riderPoints(vehicle, &own, {}, seat));
     auto at = [](const std::vector<glm::mat4>& pose, int b) { return glm::vec3(pose[size_t(b)][3]); };
-    auto turned = [&own, &rig, &vehicle, &seat](const char* bone, const glm::vec3& degrees) {
+    auto turned = [&own, &rig, &vehicle, &seat](const char* boneName, const glm::vec3& degrees) {
         khy::interact::Entry e = own;
         khy::interact::Shape t;
-        t.name = std::string(khy::interact::kBoneRotationPrefix) + bone;
+        t.name = std::string(khy::interact::kBoneRotationPrefix) + boneName;
         t.kind = khy::interact::ShapeKind::Use;
-        t.bone = bone;
+        t.bone = boneName;
         t.rotationDegrees = degrees;
         e.shapes.push_back(t);
         const khy::VehicleRiderPoints p = khy::riderPoints(vehicle, &e, {}, seat);

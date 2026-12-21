@@ -19,12 +19,12 @@ double gameSpeed(StepMode mode, float fps, uint32_t catchUp, float maxStep = khy
         const khy::StepPlan p = planSteps(mode, acc, dt, fixedDt, catchUp, maxStep);
         if (mode == StepMode::Fixed) {
             acc = p.accumulator;
-            while (acc >= fixedDt) { game += fixedDt; acc -= fixedDt; }
+            while (acc >= fixedDt) { game += double(fixedDt); acc -= fixedDt; }
         } else {
             game += static_cast<double>(p.tickDt) * p.ticks;
         }
     }
-    return game / seconds;
+    return game / double(seconds);
 }
 
 } // namespace

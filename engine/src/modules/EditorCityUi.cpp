@@ -66,7 +66,7 @@ uint32_t styleColour(Style s) {
 
 uint32_t scoreColour(float s) { // red to green
     const float t = std::clamp(s, 0.0f, 1.0f);
-    return khy::ui::rgba(int(220 * (1.0f - t) + 40 * t), int(60 * (1.0f - t) + 190 * t), 60, 200);
+    return khy::ui::rgba(uint32_t(int(220 * (1.0f - t) + 40 * t)), uint32_t(int(60 * (1.0f - t) + 190 * t)), 60, 200);
 }
 
 } // namespace
@@ -408,7 +408,7 @@ void EditorModule::cityPanel() {
                     const size_t i = khy::toIndex(z * p.cells + x);
                     const glm::vec2 a(-half + float(x) * cell, -half + float(z) * cell);
                     if (m_cityOverlay == OverlayPopulation || m_cityTool == ToolPopulation) {
-                        if (m_city.population[i] > 0.01f) dl.addRectFilled(toScreen(a), toScreen(a + glm::vec2(cell)), khy::ui::rgba(230, 150, 50, int(40 + 150 * m_city.population[i])));
+                        if (m_city.population[i] > 0.01f) dl.addRectFilled(toScreen(a), toScreen(a + glm::vec2(cell)), khy::ui::rgba(230, 150, 50, uint32_t(int(40 + 150 * m_city.population[i]))));
                     }
                     if ((m_cityOverlay == OverlayDirection || m_cityTool == ToolDirection) && m_city.directed[i] && m_cityZoom * cell > 5.0f) {
                         const glm::vec2 c = a + glm::vec2(cell * 0.5f);

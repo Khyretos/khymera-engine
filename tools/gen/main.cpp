@@ -280,7 +280,7 @@ int runOne(const gen::Generator& g, int argc, char** argv) {
         // The showcase (and the editor over it) lists the scenes in KHY_SCENES_DIR; KHY_SCENE starts in one.
         const std::filesystem::path path = std::filesystem::absolute(scene);
         std::string stem = path.filename().string();
-        if (const size_t dot = stem.find(".scene"); dot != std::string::npos) stem = stem.substr(0, dot);
+        if (const size_t dotHere = stem.find(".scene"); dotHere != std::string::npos) stem = stem.substr(0, dotHere);
         std::printf("wrote %s\n  walk it: KHY_SCENES_DIR=%s KHY_SCENE=%s ./khy editor\n", scene.c_str(), path.parent_path().string().c_str(), stem.c_str());
     }
     return 0;

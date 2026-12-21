@@ -23,8 +23,8 @@ bool readVec2Pair(const nlohmann::json& v, glm::vec2& lo, glm::vec2& hi) {
 bool readVec3(const nlohmann::json& v, glm::vec3& out) {
     if (!v.is_array() || v.size() != 3) return false;
     for (int i = 0; i < 3; ++i) {
-        if (!v[i].is_number()) return false;
-        out[i] = v[i].get<float>();
+        if (!v[size_t(i)].is_number()) return false;
+        out[i] = v[size_t(i)].get<float>();
     }
     return true;
 }
@@ -136,8 +136,8 @@ int cutFaces(ModelData& data, const ModelFaceCut& cut, CutPictures* pictures) {
             m.name = cut.name;
             if (cut.plain) { // one flat colour, no maps: the swatch's own (white when its picture can't be read)
                 CutPictures own;
-                CutPictures& from = pictures ? *pictures : own;
-                const auto swatch = from.colourAt(m.albedoTexture, 0.5f * (cut.uvMin + cut.uvMax));
+                CutPictures& fromHere = pictures ? *pictures : own;
+                const auto swatch = fromHere.colourAt(m.albedoTexture, 0.5f * (cut.uvMin + cut.uvMax));
                 m.baseColor = swatch ? m.baseColor * *swatch : glm::vec3(1.0f);
                 m.albedoTexture.clear();
                 m.normalTexture.clear();
@@ -177,17 +177,17 @@ std::vector<UvCell> probeUvCells(const ModelData& data, int cells) {
             const ModelVertex& c = m.vertices[m.indices[t + 2]];
             const glm::vec2 mid = (a.uv + b.uv + c.uv) / 3.0f;
             const glm::vec2 wrapped = mid - glm::floor(mid);
-            const int cx = std::min(cells - 1, static_cast<int>(wrapped.x * cells)), cy = std::min(cells - 1, static_cast<int>(wrapped.y * cells));
+            const int cx = std::min(cells - 1, static_cast<int>(wrapped.x * float(cells))), cy = std::min(cells - 1, static_cast<int>(wrapped.y * float(cells)));
             UvCell& cell = found[{ m.material, cy * cells + cx }];
             const glm::vec2 uvLo = glm::min(a.uv, glm::min(b.uv, c.uv)), uvHi = glm::max(a.uv, glm::max(b.uv, c.uv));
             const glm::vec3 p = (a.position + b.position + c.position) / 3.0f;
             const glm::vec3 n = glm::cross(b.position - a.position, c.position - a.position);
             if (cell.faces == 0) {
                 cell.material = m.material;
-                cell.uvMin = uvLo, cell.uvMax = uvHi, cell.boxMin = p, cell.boxMax = p;
+                cell.uvMin = uvLo; cell.uvMax = uvHi; cell.boxMin = p; cell.boxMax = p;
             } else {
-                cell.uvMin = glm::min(cell.uvMin, uvLo), cell.uvMax = glm::max(cell.uvMax, uvHi);
-                cell.boxMin = glm::min(cell.boxMin, p), cell.boxMax = glm::max(cell.boxMax, p);
+                cell.uvMin = glm::min(cell.uvMin, uvLo); cell.uvMax = glm::max(cell.uvMax, uvHi);
+                cell.boxMin = glm::min(cell.boxMin, p); cell.boxMax = glm::max(cell.boxMax, p);
             }
             const float len = glm::length(n);
             if (len > 0.0f) cell.normal += n / len;

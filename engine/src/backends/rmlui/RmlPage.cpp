@@ -247,16 +247,16 @@ bool Page::loadText(const std::string& markup, const std::string& name, std::sou
 Document Page::document() const { return Document::fromNative(m->doc); }
 
 bool Page::Impl::open(const std::string& full, const std::string* markup) {
-    Impl* const m = this;
-    Rml::Context* ctx = m->context();
-    if (!ctx) return false;
-    Rml::DataModelConstructor c = ctx->CreateDataModel(m->model);
+    Impl* const mHere = this;
+    Rml::Context* ctxHere = mHere->context();
+    if (!ctxHere) return false;
+    Rml::DataModelConstructor c = ctxHere->CreateDataModel(mHere->model);
     if (!c) {
-        log::get("UI")->warn("Page '{}': the model name is taken", m->model);
+        log::get("UI")->warn("Page '{}': the model name is taken", mHere->model);
         return false;
     }
-    for (auto& [name, value] : m->data) c.BindCustomDataVariable(name, variableOf(&value));
-    for (auto& [event, handler] : m->handlers) {
+    for (auto& [name, value] : mHere->data) c.BindCustomDataVariable(name, variableOf(&value));
+    for (auto& [event, handler] : mHere->handlers) {
         Handler* h = &handler; // the map's nodes stay put
         c.BindEventCallback(event, [h](Rml::DataModelHandle, Rml::Event&, const Rml::VariantList& list) {
             Args args;
@@ -265,16 +265,16 @@ bool Page::Impl::open(const std::string& full, const std::string* markup) {
             (*h)(args);
         });
     }
-    m->handle = c.GetModelHandle();
-    m->ctx = ctx;
-    m->doc = markup ? ctx->LoadDocumentFromMemory(*markup, full) : ctx->LoadDocument(full);
-    if (!m->doc) {
-        log::get("UI")->warn("Page '{}': could not load {}", m->model, full);
-        ctx->RemoveDataModel(m->model);
+    mHere->handle = c.GetModelHandle();
+    mHere->ctx = ctxHere;
+    mHere->doc = markup ? ctxHere->LoadDocumentFromMemory(*markup, full) : ctxHere->LoadDocument(full);
+    if (!mHere->doc) {
+        log::get("UI")->warn("Page '{}': could not load {}", mHere->model, full);
+        ctxHere->RemoveDataModel(mHere->model);
         return false;
     }
-    for (const Subscription& s : m->subscriptions)
-        if (m->attached.insert(s.event).second) m->doc->AddEventListener(s.event, &m->listener);
+    for (const Subscription& s : mHere->subscriptions)
+        if (mHere->attached.insert(s.event).second) mHere->doc->AddEventListener(s.event, &mHere->listener);
     return true;
 }
 

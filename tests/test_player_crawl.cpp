@@ -147,12 +147,12 @@ CrawlRun crawl(float height, float width, float speed, float seconds, float xOff
         }
         out.minDown = std::min(out.minDown, c.state().down);
         if (std::getenv("KHY_CRAWL_DUMP") && i % 10 == 0) {
-            std::printf("f%d down %d phase %.2f drop %.3f:", i, c.state().down, c.state().phase, c.state().lowered);
+            std::printf("f%d down %d phase %.2f drop %.3f:", i, c.state().down, double(c.state().phase), double(c.state().lowered));
             for (const char* n : { "pelvis", "spine_03", "neck_01", "head", "upperarm_l", "hand_l", "hand_r", "thigh_l", "calf_l", "foot_l", "ball_l", "calf_r", "foot_r" }) {
                 const int bi = boneOf(b.rig, n);
                 if (bi < 0) continue;
                 const glm::vec3 p(toWorld * w[static_cast<size_t>(bi)][3]);
-                std::printf(" %s(%.2f %.2f %.2f)", n, p.x, p.y, p.z - at.z);
+                std::printf(" %s(%.2f %.2f %.2f)", n, double(p.x), double(p.y), double(p.z - at.z));
             }
             std::printf("\n");
         }
@@ -193,7 +193,7 @@ TEST(PlayerCrawl, HandsAndKneesOnTheFloorDoNotSlide) {
     EXPECT_LT(r.worstSlide, 0.004f) << "a limb on the floor moved " << r.worstSlide * 1000.0f << " mm in a frame (limb " << r.slideLimb << ")";
     EXPECT_GT(r.worstFloor, -0.01f) << "nothing goes into the floor (" << r.lowest << ")";
     std::printf("crawl: hips %.2f m, trunk %.1f deg, a limb on the floor moved %.2f mm a frame at most, the lowest bone %.1f mm over the floor\n",
-                r.hips, r.trunkPitch, r.worstSlide * 1000.0f, r.worstFloor * 1000.0f);
+                double(r.hips), double(r.trunkPitch), double(r.worstSlide * 1000.0f), double(r.worstFloor * 1000.0f));
 }
 
 TEST(PlayerCrawl, StaysOutOfALowCavesCeilingAndWalls) {
@@ -209,7 +209,7 @@ TEST(PlayerCrawl, StaysOutOfALowCavesCeilingAndWalls) {
     const CrawlRun side = crawl(0.85f, 1.1f, 0.6f, 3.0f, -0.32f);
     EXPECT_GT(side.worstClear, -0.005f) << "near a wall: " << -side.worstClear * 1000.0f << " mm inside it";
     std::printf("crawl: closest to the roof or a wall %.1f mm (0.85 m cave), %.1f mm (0.72 m, hips %.2f m), %.1f mm (next to the wall)\n",
-                fits.worstClear * 1000.0f, low.worstClear * 1000.0f, low.hips, side.worstClear * 1000.0f);
+                double(fits.worstClear * 1000.0f), double(low.worstClear * 1000.0f), double(low.hips), double(side.worstClear * 1000.0f));
 }
 
 // Task 122e (the 122d PC run: 155 pose pops crawling, 62 crouching): getting down, crawling
@@ -257,7 +257,7 @@ TEST(PlayerCrawl, NoPosePopsDownCrawlingAndUp) {
     if (!pops.pops().empty()) first = b.rig.bones[static_cast<size_t>(pops.pops().front().bone)].name + " at frame " + std::to_string(pops.pops().front().frame);
     EXPECT_EQ(pops.popCount(), 0u) << "first: " << first;
     EXPECT_EQ(twitches, 0) << "first at frame " << twitchAt;
-    std::printf("crawl down, along and up: hands and knees at most %.2f m/s, %.1f m/s^2\n", fastest, sharpest);
+    std::printf("crawl down, along and up: hands and knees at most %.2f m/s, %.1f m/s^2\n", double(fastest), double(sharpest));
 }
 
 // Task 122h (the 122g PC route: the pelvis, thighs and arms 31-49 degrees in one frame as the body
@@ -354,5 +354,5 @@ TEST(PlayerCrawl, FlatOnTheBellyItGoesUnderAHalfMetreRoof) {
     EXPECT_GT(r.worstFloor, -0.02f) << "nothing goes into the floor (" << r.lowest << ")";
     EXPECT_GT(r.worstClear, -0.01f) << "the body is " << -r.worstClear * 1000.0f << " mm inside the 0.55 m roof";
     std::printf("flat crawl: hips %.2f m (hands and knees %.2f), trunk %.1f deg, closest to the roof %.1f mm, lowest bone %.1f mm (%s)\n",
-                r.hips, knees.hips, r.trunkPitch, r.worstClear * 1000.0f, r.worstFloor * 1000.0f, r.lowest.c_str());
+                double(r.hips), double(knees.hips), double(r.trunkPitch), double(r.worstClear * 1000.0f), double(r.worstFloor * 1000.0f), r.lowest.c_str());
 }

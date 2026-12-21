@@ -235,7 +235,7 @@ void ScriptModule::bindAnim() {
             p.inertialization.halfLife = float(h);
         }
         lua_pushboolean(L, p.inertialization.byDefault ? 1 : 0);
-        lua_pushnumber(L, p.inertialization.halfLife);
+        lua_pushnumber(L, double(p.inertialization.halfLife));
         return 2;
     });
     // anim.stop(inst [, layer, fade]): everything at once (rest pose), or fade one layer out.
@@ -524,7 +524,7 @@ void ScriptModule::bindAnim() {
             const char* names[] = { "feet", "footSpeed", "hipSpeed", "path", "facing" };
             for (int g = 0; g < int(mm::Group::Count); ++g) {
                 if (auto w = optNumber(L, lua_gettop(L), names[g])) opt.weights[size_t(g)] = std::max(0.0f, *w);
-                key += ":" + khy::floatText(opt.weights[size_t(g)]);
+                key += ":" + khy::floatText(double(opt.weights[size_t(g)]));
             }
         }
         lua_pop(L, 1);

@@ -18,7 +18,7 @@ int Lighting::viewCutout(const glm::vec3& eye, int own) const {
         const CameraCutout& c = cutouts[size_t(i)];
         if (!(c.radius > 0.0f)) continue;
         const float d = glm::dot(c.point - eye, c.point - eye);
-        if (d < nearest) nearest = d, best = i;
+        if (d < nearest) { nearest = d; best = i; }
     }
     return best;
 }

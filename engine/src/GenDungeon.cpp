@@ -578,7 +578,7 @@ void linkRooms(Context& ctx) {
         for (size_t k = 0; k < std::min<size_t>(2, near.size()); ++k) {
             const int b = near[k].second;
             if (linked(a, b)) continue;
-            if (rng.unit() < loops) link(a, b, true);
+            if (double(rng.unit()) < loops) link(a, b, true);
             break;
         }
     }
@@ -632,7 +632,7 @@ void linkRooms(Context& ctx) {
     l.endCell = rs.rooms[static_cast<size_t>(rs.boss)].mid();
     l.stats["links"] = static_cast<double>(l.links.size());
     if (fromMission) {
-        l.stats["linearity"] = rs.space->linearity;
+        l.stats["linearity"] = double(rs.space->linearity);
         l.stats["oneWayDoors"] = static_cast<double>(std::count_if(l.links.begin(), l.links.end(), [](const Link& k) { return k.oneWay; }));
     }
     l.stats["loops"] = static_cast<double>(std::count_if(l.links.begin(), l.links.end(), [](const Link& k) { return k.loop; }));

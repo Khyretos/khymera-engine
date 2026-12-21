@@ -142,7 +142,7 @@ void RetargetProofModule::build() {
         if (ual.empty()) m_missing.push_back("UAL2 (assets/animations/UAL2.fbx)");
         else packs.push_back({ label, ual });
         // A pack's clip files may hold a skeleton and takes only (Mixamo's usual download): they load too.
-        for (auto [label, folder, env] : { std::tuple<const char*, const char*, const char*>{ "Mixamo", "mixamo", "KHY_PROOF_MIXAMO" },
+        for (auto [labelHere, folder, env] : { std::tuple<const char*, const char*, const char*>{ "Mixamo", "mixamo", "KHY_PROOF_MIXAMO" },
                                            { "Mesh2Motion", "mesh2motion", "KHY_PROOF_M2M" } }) {
             std::string f = fileOr(env, std::string());
             if (f.empty()) {
@@ -153,8 +153,8 @@ void RetargetProofModule::build() {
                     if (d && !d->animations.empty() && d->bones.size() > 15) { f = c; break; }
                 }
             }
-            if (f.empty()) m_missing.push_back(std::string(label) + " (assets/animations/" + folder + ", or " + env + ")");
-            else packs.push_back({ label, f });
+            if (f.empty()) m_missing.push_back(std::string(labelHere) + " (assets/animations/" + folder + ", or " + env + ")");
+            else packs.push_back({ labelHere, f });
         }
     }
 

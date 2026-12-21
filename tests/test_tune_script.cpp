@@ -50,7 +50,7 @@ TEST(TuneScript, DefaultsUntilSetThenSavedAndReadBack) {
     Tunable jump;
     jump.key = "jump";
     jump.kind = Tunable::Kind::Number;
-    jump.fallback = 11.0, jump.min = 4.0, jump.max = 20.0;
+    jump.fallback = 11.0; jump.min = 4.0; jump.max = 20.0;
     EXPECT_EQ(tune.declare(jump).value, 11.0);
 
     std::string error;

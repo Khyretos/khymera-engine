@@ -205,7 +205,7 @@ void pushTown(lua_State* L, const streetplan::Town& town, const streetplan::Summ
         setInt(L, "units", static_cast<lua_Integer>(h.unitRects.size()));
         setInt(L, "seed", static_cast<lua_Integer>(h.params.seed));
         setString(L, "street", p.streetId);
-        setNumber(L, "yaw", std::round(p.yaw * 180.0 / 3.14159265358979 * 1000.0) / 1000.0); // degrees, as the file gave them
+        setNumber(L, "yaw", std::round(double(p.yaw) * 180.0 / 3.14159265358979 * 1000.0) / 1000.0); // degrees, as the file gave them
         pushFlat(L, p.origin);
         lua_setfield(L, -2, "pos");
         pushRect(L, p.plot);
@@ -338,11 +338,11 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
         setString(L, "roof", roofName(h.params.roof));
         lua_pushboolean(L, h.attic ? 1 : 0);
         lua_setfield(L, -2, "attic");
-        setNumber(L, "width", h.width);
-        setNumber(L, "depth", h.depth);
+        setNumber(L, "width", double(h.width));
+        setNumber(L, "depth", double(h.depth));
         setInt(L, "storeys", h.storeys);
-        setNumber(L, "storeyHeight", h.params.storeyHeight);
-        setNumber(L, "mass", h.mass);
+        setNumber(L, "storeyHeight", double(h.params.storeyHeight));
+        setNumber(L, "mass", double(h.mass));
         pushRect(L, h.footprint);
         lua_setfield(L, -2, "footprint");
         pushRect(L, h.plot);
@@ -362,7 +362,7 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             setString(L, "kind", r.kind);
             setInt(L, "unit", r.unit + 1);
             setInt(L, "storey", r.storey);
-            setNumber(L, "area", r.area());
+            setNumber(L, "area", double(r.area()));
             lua_createtable(L, static_cast<int>(r.rects.size()), 0);
             for (size_t k = 0; k < r.rects.size(); ++k) {
                 pushRect(L, r.rects[k]);
@@ -383,8 +383,8 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             lua_setfield(L, -2, "a");
             pushFlat(L, w.b, w.y);
             lua_setfield(L, -2, "b");
-            setNumber(L, "height", w.height);
-            setNumber(L, "thickness", w.thickness);
+            setNumber(L, "height", double(w.height));
+            setNumber(L, "thickness", double(w.thickness));
             setInt(L, "storey", w.storey);
             setInt(L, "unit", w.unit + 1);
             lua_createtable(L, static_cast<int>(w.openings.size()), 0);
@@ -392,10 +392,10 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
                 const Opening& o = w.openings[k];
                 lua_newtable(L);
                 setString(L, "kind", openingName(o.kind));
-                setNumber(L, "at", o.at);
-                setNumber(L, "width", o.width);
-                setNumber(L, "sill", o.sill);
-                setNumber(L, "top", o.top);
+                setNumber(L, "at", double(o.at));
+                setNumber(L, "width", double(o.width));
+                setNumber(L, "sill", double(o.sill));
+                setNumber(L, "top", double(o.top));
                 lua_rawseti(L, -2, static_cast<lua_Integer>(k + 1));
             }
             lua_setfield(L, -2, "openings");
@@ -453,8 +453,8 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             lua_setfield(L, -2, "rect");
             pushRect(L, b.car);
             lua_setfield(L, -2, "car");
-            setNumber(L, "doorWidth", b.doorWidth);
-            setNumber(L, "beside", b.beside);
+            setNumber(L, "doorWidth", double(b.doorWidth));
+            setNumber(L, "beside", double(b.beside));
             lua_pushboolean(L, b.fits ? 1 : 0);
             lua_setfield(L, -2, "fits");
             lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
@@ -470,7 +470,7 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             setString(L, "room", f.room);
             setInt(L, "unit", f.unit + 1);
             setInt(L, "storey", f.storey);
-            setNumber(L, "height", f.height);
+            setNumber(L, "height", double(f.height));
             pushRect(L, f.box);
             lua_setfield(L, -2, "box");
             pushFlat(L, f.front);
@@ -494,10 +494,10 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             ScriptVM::pushVec3(L, q.size);
             lua_setfield(L, -2, "size");
             lua_createtable(L, 0, 4); // as physics.box{quat = ...} reads it
-            setNumber(L, "x", q.rot.x);
-            setNumber(L, "y", q.rot.y);
-            setNumber(L, "z", q.rot.z);
-            setNumber(L, "w", q.rot.w);
+            setNumber(L, "x", double(q.rot.x));
+            setNumber(L, "y", double(q.rot.y));
+            setNumber(L, "z", double(q.rot.z));
+            setNumber(L, "w", double(q.rot.w));
             lua_setfield(L, -2, "quat");
             lua_rawseti(L, -2, static_cast<lua_Integer>(i + 1));
         }
@@ -506,7 +506,7 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
         lua_newtable(L);
         for (const auto& [name, m] : h.materials) {
             lua_createtable(L, 0, 2);
-            setNumber(L, "density", m.density);
+            setNumber(L, "density", double(m.density));
             setString(L, "like", m.like);
             lua_setfield(L, -2, name.c_str());
         }
@@ -565,9 +565,9 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
         if (bake) {
             const HlodResult r = housestatic::bake(h, bakeOptions, bakePos, bakeYaw);
             std::string folder = writeFolder ? writeFolder() : std::string();
-            const std::filesystem::path file = (folder.empty() ? std::filesystem::path() : std::filesystem::path(folder)) / (bakeFile + ".obj");
+            const std::filesystem::path fileHere = (folder.empty() ? std::filesystem::path() : std::filesystem::path(folder)) / (bakeFile + ".obj");
             std::string why;
-            if (!hlodWriteObj(r.model, file, &why)) luaError(L, "%s: bake: %s", what, why.c_str());
+            if (!hlodWriteObj(r.model, fileHere, &why)) luaError(L, "%s: bake: %s", what, why.c_str());
             lua_newtable(L);
             setString(L, "file", bakeFile + ".obj");
             setInt(L, "triangles", static_cast<lua_Integer>(r.trianglesAfter));

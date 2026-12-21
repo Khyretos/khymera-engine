@@ -1454,8 +1454,8 @@ void ShowcaseModule::update(const khy::UpdateContext& ctx) {
         // rounds went into, a little above, following the crate.
         khy::Camera& cam = m_app->camera();
         const glm::vec3 c = w.position(m_closeCrate);
-        const glm::vec3 feet = w.characterPosition(m_player);
-        const glm::vec3 toShooter = glm::normalize(glm::vec3(feet.x - c.x, 0.0f, feet.z - c.z));
+        const glm::vec3 feetHere = w.characterPosition(m_player);
+        const glm::vec3 toShooter = glm::normalize(glm::vec3(feetHere.x - c.x, 0.0f, feetHere.z - c.z));
         cam.position = c + toShooter * 0.8f + glm::vec3(0.0f, 0.2f, 0.0f);
         cam.target = c;
     }

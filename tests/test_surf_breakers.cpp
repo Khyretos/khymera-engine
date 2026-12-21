@@ -65,7 +65,7 @@ TEST(SurfBreakers, TheLipIsThrownOverTheFace) {
         }
     }
     std::printf("[surf breakers] %d crests, %d columns, %zu vertices, %zu triangles, %d columns fold over, from %.1f to %.1f m ahead of the peel\n",
-                s.crests, columns, s.vertices, s.triangles, folded, nearest, farthest);
+                s.crests, columns, s.vertices, s.triangles, folded, double(nearest), double(farthest));
     EXPECT_GE(folded, 2) << "the barrel: the lip hangs over the face on part of the crest";
     EXPECT_GT(nearest, -4.0f) << "where the lip throws: just ahead of the peel, not behind it in the whitewater";
     EXPECT_LT(farthest, 10.0f) << "nor far out on the shoulder";
@@ -90,7 +90,7 @@ TEST(SurfBreakers, FoamOnlyWhereItHasBroken) {
     khy::buildSurfBreakers(w, c0.breaksAt + 4.0, glm::vec3(0.0f, 0.0f, 0.0f), set, v, idx);
     float after = 0.0f;
     for (const khy::Vertex& x : v) after = std::max(after, x.color.y);
-    std::printf("[surf breakers] most foam before the break %.2f, after %.2f\n", before, after);
+    std::printf("[surf breakers] most foam before the break %.2f, after %.2f\n", double(before), double(after));
     EXPECT_LT(before, 0.05f);
     EXPECT_GT(after, 0.5f);
 }
@@ -139,7 +139,7 @@ TEST(SurfBreakers, SprayFliesWhereTheLipLandsAndIsTheSameForEveryone) {
         khy::surfSpray(w, t, 1.0f / 60.0f, glm::vec3(0.0f), set, b);
         ASSERT_EQ(a.size(), b.size());
         for (size_t i = 0; i < a.size(); ++i) ASSERT_EQ(a[i].position, b[i].position);
-        ASSERT_LE(a.size(), size_t(std::ceil(set.sprayPerSecond / 60.0f))) << "the budget";
+        ASSERT_LE(a.size(), size_t(std::ceil(float(set.sprayPerSecond) / 60.0f))) << "the budget";
         for (const khy::SurfSpray& p : a) ASSERT_GT(p.velocity.y, 0.0f);
         total += a.size();
     }

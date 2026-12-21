@@ -296,7 +296,7 @@ struct RealRun {
             if (w.near(seen, goal, 2.0f)) {
                 log += "goal in reach after " + std::to_string(round) + " rounds\n";
                 const bool ok = walkTo(goal, 2.5f);
-                log += ok ? "stands at the goal\n" : "could not walk to the goal, at " + khy::floatText(feet().x) + "," + khy::floatText(feet().z) + "\n";
+                log += ok ? "stands at the goal\n" : "could not walk to the goal, at " + khy::floatText(double(feet().x)) + "," + khy::floatText(double(feet().z)) + "\n";
                 return ok;
             }
             struct Job { glm::vec3 at; std::string what; int level; };
@@ -325,7 +325,7 @@ struct RealRun {
                 did = true;
                 break;
             }
-            if (!did) { log += "nothing left to do, at " + khy::floatText(feet().x) + "," + khy::floatText(feet().z) + "\n"; return false; }
+            if (!did) { log += "nothing left to do, at " + khy::floatText(double(feet().x)) + "," + khy::floatText(double(feet().z)) + "\n"; return false; }
         }
         return false;
     }
@@ -360,7 +360,7 @@ std::string playRooms(const gen::Layout& l) {
                     if (m.node != node) continue;
                     const bool in = reachable(seen, m);
                     if (m.kind == "slay-room") quota = std::max(quota, m.level);
-                    else if (m.kind == "enemy") { ++foes; foesReached += in; enemyAt += " (" + khy::floatText(m.pos.x) + "," + khy::floatText(m.pos.z) + ")"; }
+                    else if (m.kind == "enemy") { ++foes; foesReached += in; enemyAt += " (" + khy::floatText(double(m.pos.x)) + "," + khy::floatText(double(m.pos.z)) + ")"; }
                     else if (m.kind == "puzzle-torch") { ++torches; torchesReached += in; }
                     else if (m.kind == "plate") { ++plates; platesReached += in; }
                     else if (m.kind == "crate") { ++crates; cratesReached += in; }
@@ -386,7 +386,7 @@ std::string playRooms(const gen::Layout& l) {
     }
     for (const gen::Marker& m : l.markers)
         if ((m.kind == "chest" || m.kind == "reward" || m.kind == "prize") && !reachable(seen, m))
-            wrong += m.kind + " at " + khy::floatText(m.pos.x) + "," + khy::floatText(m.pos.z) + " cannot be reached\n";
+            wrong += m.kind + " at " + khy::floatText(double(m.pos.x)) + "," + khy::floatText(double(m.pos.z)) + " cannot be reached\n";
     return wrong;
 }
 

@@ -105,7 +105,7 @@ void SwapChain::recreate() {
     m_oldSwapChain = VK_NULL_HANDLE;
     VkDevice dev = m_device.device();
     VmaAllocator allocator = m_device.allocator();
-    m_device.deferDestroy([old = std::move(old), dev, allocator] { old.destroy(dev, allocator); });
+    m_device.deferDestroy([movedOld = std::move(old), dev, allocator] { movedOld.destroy(dev, allocator); });
 }
 
 VkSurfaceKHR SwapChain::presentSurface() const { return m_surface ? m_surface : m_device.surface(); }

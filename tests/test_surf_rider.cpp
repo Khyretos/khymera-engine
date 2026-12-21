@@ -40,7 +40,7 @@ RideLog rideABot(const khy::SurfWaves& w, const khy::SurfBoard& board, float sta
     const float dt = 1.0f / 60.0f;
     glm::vec2 standAt(0.0f);
     for (int i = 0; i < int(seconds / dt); ++i) {
-        t += dt;
+        t += double(dt);
         khy::SurfControl ctl;
         const glm::vec2 p(r.boardPosition().x, r.boardPosition().z);
         const float crestAt = b.startDistance + float(double(b.speed) * (t - c.born));
@@ -63,9 +63,9 @@ RideLog rideABot(const khy::SurfWaves& w, const khy::SurfBoard& board, float sta
         if (std::getenv("KHY_SURF_TRACE") && i % 15 == 0) {
             const khy::SurfFace f = w.face(p, t);
             std::printf("t %+5.2f %-10s steep %.2f toPeel %6.1f stage %.2f h %.2f u %+5.1f v(shore %.1f along %.1f) caught %d\n", t - c.breaksAt,
-                        khy::SurfRider::stateName(r.state()), f.steepness, f.toPeel, f.stage, f.waveHeight, along - crestAt,
-                        glm::dot(glm::vec2(r.boardVelocity().x, r.boardVelocity().z), travel),
-                        glm::dot(glm::vec2(r.boardVelocity().x, r.boardVelocity().z), across), r.caught());
+                        khy::SurfRider::stateName(r.state()), double(f.steepness), double(f.toPeel), double(f.stage), double(f.waveHeight), double(along - crestAt),
+                        double(glm::dot(glm::vec2(r.boardVelocity().x, r.boardVelocity().z), travel)),
+                        double(glm::dot(glm::vec2(r.boardVelocity().x, r.boardVelocity().z), across)), r.caught());
         }
         for (const std::string& e : r.takeEvents()) {
             if (e == "caught") log.caught = true;
@@ -92,7 +92,7 @@ TEST(SurfRider, ABotPaddlesInPopsUpAndRidesTheShoulder) {
     const khy::SurfWaves w(khy::SurfSpot::standard());
     const RideLog log = rideABot(w, khy::SurfBoard{}, 14.0f, true, 20.0f);
     std::printf("[surf rider] caught %d, stood %d, rode %.1f s, %.1f m along the crest, top speed %.1f m/s, wiped out %d\n", log.caught,
-                log.stood, log.rideTime, log.along, log.topSpeed, log.wipedOut);
+                log.stood, double(log.rideTime), double(log.along), double(log.topSpeed), log.wipedOut);
     EXPECT_TRUE(log.caught);
     EXPECT_TRUE(log.stood);
     EXPECT_GT(log.rideTime, 4.0f) << "a ride, not a pop-up and off";
@@ -122,7 +122,7 @@ TEST(SurfRider, SittingWhereTheLipLandsIsAWipeoutOnALeash) {
         if (r.state() == khy::SurfRider::State::Wipeout) worst = std::max(worst, glm::length(r.boardPosition() - r.riderPosition()));
     }
     std::printf("[surf rider] lip landed: wipeout %d, surfaced %d, back on the board %d, board at most %.2f m away (leash %.1f m)\n", wiped,
-                surfaced, recovered, worst, board.leash);
+                surfaced, recovered, double(worst), double(board.leash));
     EXPECT_TRUE(wiped);
     EXPECT_TRUE(surfaced);
     EXPECT_TRUE(recovered);

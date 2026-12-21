@@ -65,23 +65,23 @@ void pushChargeState(lua_State* L, const ChargeState& st) {
     lua_createtable(L, 0, 10);
     lua_pushboolean(L, st.charging);
     lua_setfield(L, -2, "charging");
-    lua_pushnumber(L, st.heldS);
+    lua_pushnumber(L, double(st.heldS));
     lua_setfield(L, -2, "held");
-    lua_pushnumber(L, st.charge);
+    lua_pushnumber(L, double(st.charge));
     lua_setfield(L, -2, "charge");
     lua_pushboolean(L, st.sweet);
     lua_setfield(L, -2, "sweet");
-    lua_pushnumber(L, st.windBack);
+    lua_pushnumber(L, double(st.windBack));
     lua_setfield(L, -2, "windBack");
     lua_pushboolean(L, st.released);
     lua_setfield(L, -2, "released");
     lua_pushboolean(L, st.tap);
     lua_setfield(L, -2, "tap");
-    lua_pushnumber(L, st.force);
+    lua_pushnumber(L, double(st.force));
     lua_setfield(L, -2, "force");
-    lua_pushnumber(L, st.radius);
+    lua_pushnumber(L, double(st.radius));
     lua_setfield(L, -2, "radius");
-    lua_pushnumber(L, st.damage);
+    lua_pushnumber(L, double(st.damage));
     lua_setfield(L, -2, "damage");
 }
 

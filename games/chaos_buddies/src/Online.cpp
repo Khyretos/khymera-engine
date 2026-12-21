@@ -481,7 +481,7 @@ void OnlineModule::registerLua() {
             lua_setfield(L, -2, "pos");
             khy::ScriptVM::pushVec3(L, b ? b->facing() : facingOf(r.state.yaw));
             lua_setfield(L, -2, "facing");
-            lua_pushnumber(L, r.state.speed);
+            lua_pushnumber(L, double(r.state.speed));
             lua_setfield(L, -2, "speed");
             lua_pushinteger(L, r.held);
             lua_setfield(L, -2, "held");

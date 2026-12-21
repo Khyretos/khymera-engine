@@ -1127,7 +1127,7 @@ void JiggleDemoModule::buildPanel() {
                 return &v[axis];
             });
         };
-        auto share = [this, part] {
+        auto shareHere = [this, part] {
             khy::JiggleSkin* skin = jiggleSkin();
             const std::vector<size_t>& zones = part == 0 ? m_breastZones : m_gluteZones;
             if (!skin || zones.empty()) return;
@@ -1139,11 +1139,11 @@ void JiggleDemoModule::buildPanel() {
         static const char* const kAxis[3] = { "left/right", "up/down", "front/back" };
         b.heading(part == 0 ? "Breasts bounce" : "Buttocks bounce").showIf(shown);
         for (int axis : { 1, 0, 2 })
-            b.slider(std::string("Bounce ") + kAxis[axis] + " (Hz)", field(0, axis), 1.0f, 8.0f, "%.1f", share, 0.1f).showIf(shown);
+            b.slider(std::string("Bounce ") + kAxis[axis] + " (Hz)", field(0, axis), 1.0f, 8.0f, "%.1f", shareHere, 0.1f).showIf(shown);
         for (int axis : { 1, 0, 2 })
-            b.slider(std::string("Damping ") + kAxis[axis], field(1, axis), 0.0f, 1.0f, "%.2f", share, 0.02f).showIf(shown);
+            b.slider(std::string("Damping ") + kAxis[axis], field(1, axis), 0.0f, 1.0f, "%.2f", shareHere, 0.02f).showIf(shown);
         for (int axis : { 1, 0, 2 })
-            b.slider(std::string("Travel ") + kAxis[axis] + " (m)", field(2, axis), 0.0f, 0.08f, "%.3f", share, 0.002f).showIf(shown);
+            b.slider(std::string("Travel ") + kAxis[axis] + " (m)", field(2, axis), 0.0f, 0.08f, "%.3f", shareHere, 0.002f).showIf(shown);
     }
     b.heading("Glutes").showIf([this] { return jiggleRig() != nullptr && m_bones >= 4; });
     b.slider("Stiffness", zone(2, &khy::JiggleSettings::stiffness), 0.02f, 1.0f, "%.2f", share, 0.02f);

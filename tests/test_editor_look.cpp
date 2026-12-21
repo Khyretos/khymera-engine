@@ -411,7 +411,7 @@ TEST(EditorLook, FogSoftCapHasNoCornerAtTheCap) {
             worstSlopeStep = std::max(worstSlopeStep, std::abs(slope - previousSlope));
             hardWorst = std::max(hardWorst, std::abs(hardSlope - hardPrev));
         }
-        previousSlope = slope, last = soft, hardPrev = hardSlope, hardLast = hard;
+        previousSlope = slope; last = soft; hardPrev = hardSlope; hardLast = hard;
     }
     EXPECT_GT(hardWorst, 0.9f) << "the old min() jumps from slope 1 to 0 in one step";
     EXPECT_LT(worstSlopeStep, 0.05f) << "the soft cap eases from slope 1 to 0";

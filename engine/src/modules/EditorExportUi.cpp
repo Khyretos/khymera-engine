@@ -536,7 +536,7 @@ void EditorModule::exportWindow() {
         std::string why;
         if (!s.process) {
             if (s.list.empty()) s.problem = "No game was found to export.";
-            else if (!startExport(s, &why)) s.problem = why, s.lines = { why };
+            else if (!startExport(s, &why)) { s.problem = why; s.lines = { why }; }
             if (!s.problem.empty()) log::get("Editor")->warn("export: {}", s.problem);
         }
     }
@@ -621,9 +621,9 @@ void EditorModule::exportWindow() {
                 std::string line = made ? t.what : *t.arg ? std::string("Not here: ") + t.unavailable : std::string("Not supported yet: ") + t.why;
                 std::string label = t.name;
                 if (!made) label += *t.arg ? "  (needs the source)" : "  (not yet)";
-                if (made && t.state == 1) label += "  (building...)", line = "Building...  " + line;
-                if (made && t.state == 2) label += "  (done)", line = "Done.  " + line;
-                if (made && t.state == 3) label += "  (failed)", line = "Failed: " + t.error;
+                if (made && t.state == 1) { label += "  (building...)"; line = "Building...  " + line; }
+                if (made && t.state == 2) { label += "  (done)"; line = "Done.  " + line; }
+                if (made && t.state == 3) { label += "  (failed)"; line = "Failed: " + t.error; }
                 gui::tableNextColumn();
                 gui::pushId(int(i));
                 gui::beginDisabled(!made);
@@ -657,7 +657,7 @@ void EditorModule::exportWindow() {
         for (const ListedGroup& g : s.groups)
             for (const ListedFile& f : g.files) {
                 ++all;
-                if (f.ticked) ++ticked, bytes += f.bytes;
+                if (f.ticked) { ++ticked; bytes += f.bytes; }
             }
         const std::string filesSummary = s.lister ? std::string("listing...")
                                                   : std::to_string(ticked) + " of " + std::to_string(all) + " files, " + bytesText(bytes);
@@ -683,7 +683,7 @@ void EditorModule::exportWindow() {
                     ListedGroup& g = s.groups[gi];
                     size_t on = 0;
                     uintmax_t size = 0;
-                    for (const ListedFile& f : g.files) on += f.ticked ? 1 : 0, size += f.ticked ? f.bytes : 0;
+                    for (const ListedFile& f : g.files) { on += f.ticked ? 1 : 0; size += f.ticked ? f.bytes : 0; }
                     gui::pushId(int(gi) + 1000);
                     bool every = on == g.files.size();
                     // The kind's own box ticks or unticks all of its files; a part-ticked kind shows unticked with its count.

@@ -704,11 +704,11 @@ void CartModule::registerLua() {
         vec("up", rot * glm::vec3(0.0f, 1.0f, 0.0f));
         vec("right", rot * glm::vec3(-1.0f, 0.0f, 0.0f));
         vec("wheel", pos + rot * axleLocal(c->shape));
-        lua_pushnumber(L, c->spin);
+        lua_pushnumber(L, double(c->spin));
         lua_setfield(L, -2, "spin");
         lua_pushboolean(L, c->pushing);
         lua_setfield(L, -2, "pushing");
-        lua_pushnumber(L, c->speed);
+        lua_pushnumber(L, double(c->speed));
         lua_setfield(L, -2, "speed");
         lua_pushinteger(L, static_cast<lua_Integer>(c->body));
         lua_setfield(L, -2, "body");

@@ -496,9 +496,9 @@ void EditorModule::housePanel() {
     const housekit::SizeRange range = housekit::sizeRange(p.type);
     char wTip[200], dTip[200];
     std::snprintf(wTip, sizeof wTip, "0: from the seed (row 5.1-5.7, twee-onder-een-kap 7-8, villa 12-15 m). This type is built %.2f to %.2f m wide.",
-                  range.widthLo, range.widthHi);
+                  double(range.widthLo), double(range.widthHi));
     std::snprintf(dTip, sizeof dTip, "0: from the seed (row 8.5-10, twee-onder-een-kap 9-11, villa about 0.85 of its width). This type is built %.2f to %.2f m deep.",
-                  range.depthLo, range.depthHi);
+                  double(range.depthLo), double(range.depthHi));
     changed |= sizeRow("##houseW", "Width of a home (m)", wTip, &p.width, range.widthLo, range.widthHi);
     changed |= sizeRow("##houseD", "Depth of a home (m)", dTip, &p.depth, range.depthLo, range.depthHi);
     changed |= numberRow("##houseH", "Floor to floor (m)", "A storey's height from floor to floor; the clear height is this less the floor (2.9 - 0.25 = 2.65 m).", &p.storeyHeight, 0.01f, 2.4f, 3.6f, "%.2f");
@@ -550,8 +550,8 @@ void EditorModule::housePanel() {
     changed = false;
     const housekit::House& h = v.house;
     gui::separator();
-    gui::textWrapped("%.2f x %.2f m a home, %zu home(s), %d storeys%s, %zu rooms, %zu walls, %zu pieces, %.1f t", h.width, h.depth, h.unitRects.size(), h.storeys,
-              h.attic ? " and an attic" : "", h.rooms.size(), h.walls.size(), h.pieces.size(), h.mass / 1000.0f);
+    gui::textWrapped("%.2f x %.2f m a home, %zu home(s), %d storeys%s, %zu rooms, %zu walls, %zu pieces, %.1f t", double(h.width), double(h.depth), h.unitRects.size(), h.storeys,
+              h.attic ? " and an attic" : "", h.rooms.size(), h.walls.size(), h.pieces.size(), double(h.mass / 1000.0f));
     // (The Livable line itself is at the top of the panel: shown twice it was noise, PC n128.)
     for (const std::string& l : h.report.lines) gui::textWrapped("  %s", l.c_str()); // wrapped: a long line ran under the plan (n138)
     byHandSection(v, &changed);

@@ -47,7 +47,7 @@ const ItemDef* ItemCatalog::find(const std::string& id) const {
 glm::mat4 ItemHold::frame() const {
     const glm::vec3 y = glm::length(forward) > 1e-4f ? glm::normalize(forward) : glm::vec3(0, 1, 0);
     glm::vec3 z = palm - y * glm::dot(palm, y); // square to forward
-    if (glm::length(z) < 1e-4f) z = std::abs(y.z) < 0.9f ? glm::vec3(0, 0, 1) : glm::vec3(1, 0, 0), z -= y * glm::dot(z, y);
+    if (glm::length(z) < 1e-4f) { z = std::abs(y.z) < 0.9f ? glm::vec3(0, 0, 1) : glm::vec3(1, 0, 0); z -= y * glm::dot(z, y); }
     z = glm::normalize(z);
     const glm::vec3 x = glm::cross(y, z);
     glm::mat4 m(1.0f);

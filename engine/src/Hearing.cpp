@@ -72,7 +72,7 @@ int World::zoneAt(const glm::vec3& pos) const {
         const Zone& z = m_zones[i];
         if (pos.x < z.lo.x || pos.x > z.hi.x || pos.z < z.lo.z || pos.z > z.hi.z) continue;
         const float area = (z.hi.x - z.lo.x) * (z.hi.z - z.lo.z);
-        if (area < bestArea) bestArea = area, best = static_cast<int>(i);
+        if (area < bestArea) { bestArea = area; best = static_cast<int>(i); }
     }
     return best;
 }
@@ -99,7 +99,7 @@ int portalAt(const World& w, const glm::vec3& pos) {
     int found = -1;
     for (size_t i = 0; i < w.portals().size(); ++i) {
         const float d = flatDistance(w.portals()[i].pos, pos);
-        if (d < best) best = d, found = static_cast<int>(i);
+        if (d < best) { best = d; found = static_cast<int>(i); }
     }
     return found;
 }
@@ -119,7 +119,7 @@ std::vector<Heard> World::noise(const glm::vec3& pos, float loudness, const std:
     auto seed = [&](size_t i, float metres, float lost) {
         const float c = lost + (airLoss + 0.2f) * metres;
         if (!std::isfinite(lost) || c >= cost[i]) return;
-        cost[i] = c, len[i] = metres, loss[i] = lost, count[i] = 1;
+        cost[i] = c; len[i] = metres; loss[i] = lost; count[i] = 1;
         q.push({ c, static_cast<int>(i) });
     };
     const int onDoor = zone < 0 ? portalAt(*this, pos) : -1;
@@ -148,7 +148,7 @@ std::vector<Heard> World::noise(const glm::vec3& pos, float loudness, const std:
             const float lost = loss[static_cast<size_t>(u)] + lv;
             const float cv = lost + (airLoss + 0.2f) * metres;
             if (cv < cost[v]) {
-                cost[v] = cv, len[v] = metres, loss[v] = lost, count[v] = count[static_cast<size_t>(u)] + 1;
+                cost[v] = cv; len[v] = metres; loss[v] = lost; count[v] = count[static_cast<size_t>(u)] + 1;
                 q.push({ cv, static_cast<int>(v) });
             }
         }

@@ -579,10 +579,10 @@ bool EditorModule::pickAt(float x, float y, bool listAll) {
         auto pieceHit = [&](const RigidWorld::BodyBox& one) {
             if (!pieceRayMeets) return -1.0f;
             const glm::quat back = glm::inverse(one.rotation);
-            Ray local;
-            local.origin = back * (pieceRay.origin - one.center);
-            local.direction = back * pieceRay.direction;
-            const float t = rayAabb(local, -one.halfExtents, one.halfExtents);
+            Ray localHere;
+            localHere.origin = back * (pieceRay.origin - one.center);
+            localHere.direction = back * pieceRay.direction;
+            const float t = rayAabb(localHere, -one.halfExtents, one.halfExtents);
             return pieceFrom > 0.0f && t >= 0.0f ? pieceFrom + t : t;
         };
         std::unordered_map<uint32_t, float> pieceAt; // breakable -> how near its nearest piece is met
@@ -607,10 +607,10 @@ bool EditorModule::pickAt(float x, float y, bool listAll) {
                 if (one.halfExtents.x > 500.0f && one.halfExtents.z > 500.0f) continue; // the terrain
                 if (const ScriptTerrain* land = scriptTerrain(); land && it.id == land->collisionBody()) continue; // met by a ray below
                 const glm::quat back = glm::inverse(one.rotation);
-                Ray local;
-                local.origin = back * (ray.origin - one.center);
-                local.direction = back * ray.direction;
-                t = rayAabb(local, -one.halfExtents, one.halfExtents);
+                Ray localHere;
+                localHere.origin = back * (ray.origin - one.center);
+                localHere.direction = back * ray.direction;
+                t = rayAabb(localHere, -one.halfExtents, one.halfExtents);
                 const glm::mat4 m = glm::translate(glm::mat4(1.0f), one.center) * glm::mat4_cast(one.rotation);
                 transformAabb(-one.halfExtents, one.halfExtents, m, lo, hi);
             } else {
@@ -1497,10 +1497,10 @@ void EditorModule::cameraSettings() {
     ui::tip("How far one notch of the wheel zooms: this share of the way to what the view looks at. Small is precise, large is quick (15% is the standard).");
     ui::fieldLabel("Movement");
     const bool smooth = m_prefs.glide > 0.0f;
-    if (gui::radioButton("Snappy##glide", !smooth) && smooth) m_prefs.glide = 0.0f, changed = true;
+    if (gui::radioButton("Snappy##glide", !smooth) && smooth) { m_prefs.glide = 0.0f; changed = true; }
     ui::tip("The camera starts and stops the moment you press or let go, and a wheel notch zooms at once.");
     gui::sameLine();
-    if (gui::radioButton("Smooth##glide", smooth) && !smooth) m_prefs.glide = 0.25f, changed = true;
+    if (gui::radioButton("Smooth##glide", smooth) && !smooth) { m_prefs.glide = 0.25f; changed = true; }
     ui::tip("The camera eases up to speed, glides to a stop, and a wheel notch zooms over a moment.");
     if (m_prefs.glide > 0.0f) {
         ui::fieldLabel("Glide (s)");
@@ -2027,8 +2027,8 @@ void EditorModule::sceneOverlay() {
                 if (!gui::isMouseDown(khy::MouseButton::Left)) { // let go: one step, its values put back as they were
                     if (aimed != m_sunGrabBefore) {
                         const Item item = m_sunGrabItem;
-                        auto before = m_sunGrabProps, after = propState(item);
-                        m_undo.push({ m_sunGrabLabel, [this, item, before] { putPropState(item, before); },
+                        auto beforeHere = m_sunGrabProps, after = propState(item);
+                        m_undo.push({ m_sunGrabLabel, [this, item, beforeHere] { putPropState(item, beforeHere); },
                                       [this, item, after] { putPropState(item, after); } });
                     }
                     m_sunGrab = false;
@@ -2229,10 +2229,10 @@ void EditorModule::sceneOverlay() {
             // double-click collider editor"); else look at it as an asset (its axes, forward, grips).
             const double now = gui::time();
             if (m_lastClickModel == m_selected.id && now - m_lastClickAt < 0.4) {
-                glm::mat4 view, proj;
-                if (m_prefs.showColliders && viewMatrices(view, proj)) {
+                glm::mat4 viewHere, projHere;
+                if (m_prefs.showColliders && viewMatrices(viewHere, projHere)) {
                     const glm::vec2 local((m_click->x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (m_click->y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
-                    const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
+                    const Ray ray = screenToRay(local, glm::vec2(1.0f), viewHere, projHere);
                     editColliders(m_selected.id, &ray);
                 } else {
                     viewAssetOf(m_selected.id);
@@ -2329,11 +2329,11 @@ void EditorModule::sceneOverlay() {
                          "What the player stands on and bumps into: its collider parts with their handles in the view, and the "
                          "Inspector's Physics section (Make it solid, + Box, the numbers). With colliders shown (the boxes "
                          "button), a double-click on the model does the same.")) {
-            glm::mat4 view, proj;
+            glm::mat4 viewHere, projHere;
             const glm::vec2 at = m_sceneMenuAt;
-            if (viewMatrices(view, proj)) {
+            if (viewMatrices(viewHere, projHere)) {
                 const glm::vec2 local((at.x - m_sceneUi.x) / std::max(m_sceneUi.z, 1.0f), (at.y - m_sceneUi.y) / std::max(m_sceneUi.w, 1.0f));
-                const Ray ray = screenToRay(local, glm::vec2(1.0f), view, proj);
+                const Ray ray = screenToRay(local, glm::vec2(1.0f), viewHere, projHere);
                 editColliders(m_selected.id, &ray);
             } else {
                 editColliders(m_selected.id);

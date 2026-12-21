@@ -301,15 +301,15 @@ const ParticleLibrary::Finished* finishedIn(const ParticleLibrary* lib, uint32_t
 
 // What an emitter is doing, in words: the inspector's State row and the dump.
 std::string emitterState(const ParticleLibrary& lib, const ParticleLibrary::Emitter& e) {
-    if (e.endsAt < 0.0f) return "emitting, until the game stops it (" + seconds(e.age) + " so far)";
+    if (e.endsAt < 0.0f) return "emitting, until the game stops it (" + seconds(double(e.age)) + " so far)";
     const float left = std::max(0.0f, e.endsAt - e.age);
     const float done = left + (e.effect ? ParticleLibrary::longestLife(*e.effect) : 0.0f);
     (void)lib;
-    return "playing once: emits " + seconds(left) + " more, last particle gone in about " + seconds(done);
+    return "playing once: emits " + seconds(double(left)) + " more, last particle gone in about " + seconds(double(done));
 }
 std::string finishedState(const ParticleLibrary& lib, const ParticleLibrary::Finished& f) {
     const float left = f.doneAt - lib.clock();
-    return std::string(f.stopped ? "stopped" : "done emitting") + (left > 0.0f ? ": last particle gone in about " + seconds(left) : ": all gone");
+    return std::string(f.stopped ? "stopped" : "done emitting") + (left > 0.0f ? ": last particle gone in about " + seconds(double(left)) : ": all gone");
 }
 
 // An effect as the YAML its library reads (docs/PARTICLE_EFFECTS.md), with
@@ -1825,14 +1825,14 @@ void EditorModule::demoSettingsPanel() {
                 break;
             case RowKind::Choice:
                 if (r.i) {
-                    const int at = *r.i;
-                    const char* now = at >= 0 && size_t(at) < r.options.size() ? r.options[size_t(at)].c_str() : "-";
+                    const int atHere = *r.i;
+                    const char* now = atHere >= 0 && size_t(atHere) < r.options.size() ? r.options[size_t(atHere)].c_str() : "-";
                     gui::setNextItemWidth(-fs * 9.0f);
                     const bool listOpen = gui::beginCombo(r.label.c_str(), now);
                     rowTip("Click to pick one of the demo's options for it.");
                     if (listOpen) {
                         for (size_t k = 0; k < r.options.size(); ++k)
-                            if (gui::selectable(r.options[k].c_str(), int(k) == at) && int(k) != at) {
+                            if (gui::selectable(r.options[k].c_str(), int(k) == atHere) && int(k) != atHere) {
                                 *r.i = int(k);
                                 panel->changed(r.index);
                             }

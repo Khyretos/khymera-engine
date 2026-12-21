@@ -128,7 +128,7 @@ private:
         if (span < 2.0f) return;
         const uint64_t mainFrames = mainNow - m_mainAt, otherFrames = otherNow - m_otherAt;
         char line[200];
-        std::snprintf(line, sizeof line, "two_windows: %.1f s  main %llu frames (%.1f fps)  window %d %llu frames (%.1f fps)%s", m_time,
+        std::snprintf(line, sizeof line, "two_windows: %.1f s  main %llu frames (%.1f fps)  window %d %llu frames (%.1f fps)%s", double(m_time),
                       static_cast<unsigned long long>(mainFrames), static_cast<double>(mainFrames) / static_cast<double>(span), m_second,
                       static_cast<unsigned long long>(otherFrames), static_cast<double>(otherFrames) / static_cast<double>(span),
                       m_closedAtFrame >= 0 ? " (closed)" : "");

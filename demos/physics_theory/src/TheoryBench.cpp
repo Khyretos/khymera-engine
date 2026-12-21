@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdarg>
 #include <cstdio>
 #include <thread>
 
@@ -22,9 +23,13 @@ namespace {
 using Clock = std::chrono::steady_clock;
 double msSince(Clock::time_point t0) { return std::chrono::duration<double, std::milli>(Clock::now() - t0).count(); }
 
-std::string text(const char* format, double a = 0.0, double b = 0.0, double c = 0.0, double d = 0.0) {
+// Every value is a double. The attribute lets the compiler check each format against its values.
+[[gnu::format(printf, 1, 2)]] std::string text(const char* format, ...) {
     char line[320];
-    std::snprintf(line, sizeof(line), format, a, b, c, d);
+    va_list values;
+    va_start(values, format);
+    std::vsnprintf(line, sizeof(line), format, values);
+    va_end(values);
     return line;
 }
 

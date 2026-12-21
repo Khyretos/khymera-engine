@@ -485,7 +485,7 @@ void FormPanel::refresh() {
         }
         for (int c = 0; c < 3; ++c) {
             if (!r.fillEl[c] || std::abs(r.shownFill[c] - r.fill[c]) < 1e-4f) continue;
-            r.fillEl[c].setProperty("width", khy::floatText(r.fill[c] * 100.0f) + "%");
+            r.fillEl[c].setProperty("width", khy::floatText(double(r.fill[c] * 100.0f)) + "%");
             r.shownFill[c] = r.fill[c];
         }
         if (!r.stateEl) continue;

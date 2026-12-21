@@ -844,11 +844,11 @@ void EditorModule::uiTabPage(const glm::vec4& area) {
                 if (s.boxModel && !drawnParts) {
                     // Margin, border, padding, content: each area as a band between it and the next one in, coloured as the
                     // browsers' dev tools colour them, so where the space around an element comes from is seen, not guessed.
-                    auto areaOf = [&](ui::Area area, glm::vec2& lo, glm::vec2& hi) {
-                        const ui::Box box = s.picked.box(area);
+                    auto areaOf = [&](ui::Area areaHere, glm::vec2& loHere, glm::vec2& hiHere) {
+                        const ui::Box box = s.picked.box(areaHere);
                         const glm::vec2 at = box.at(), size = box.size();
-                        lo = glm::vec2((at.x + origin.x) * toPts.x, (at.y + origin.y) * toPts.y);
-                        hi = glm::vec2((at.x + size.x + origin.x) * toPts.x, (at.y + size.y + origin.y) * toPts.y);
+                        loHere = glm::vec2((at.x + origin.x) * toPts.x, (at.y + origin.y) * toPts.y);
+                        hiHere = glm::vec2((at.x + size.x + origin.x) * toPts.x, (at.y + size.y + origin.y) * toPts.y);
                     };
                     auto band = [&](const glm::vec2& olo, const glm::vec2& ohi, const glm::vec2& ilo, const glm::vec2& ihi, uint32_t col) {
                         dl.addRectFilled(olo, glm::vec2(ohi.x, ilo.y), col);

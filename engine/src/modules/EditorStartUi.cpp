@@ -539,10 +539,10 @@ bool details(Application* app, StartState& s, const projects::Project& p) {
         const long long when = openedAt(s, p.dir);
         gui::textUnformatted(when > 1 ? projects::ago(when, nowSeconds()).c_str() : when ? "before" : "never");
         ui::prop("Runs in", "The program that runs it: its own (a game with C++ code), or the engine's player for games made only in Lua.");
-        const std::string runs = p.target.empty() ? std::string("Nothing: other games build it in")
+        const std::string runsHere = p.target.empty() ? std::string("Nothing: other games build it in")
                                  : !p.scripts.empty() ? std::string("The engine's Lua player (no compiler needed)")
                                                       : "Its own program (" + p.target + ")";
-        gui::textWrapped("%s", runs.c_str());
+        gui::textWrapped("%s", runsHere.c_str());
         ui::endProps();
     }
     gui::dummy(glm::vec2(0.0f, 0.2f * fs));

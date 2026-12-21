@@ -701,9 +701,9 @@ void CrowdDemoModule::buildTown() {
         for (const fs::path& dir : { fs::path(townShippedFolder()), fs::path(folder) })
             for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
                 if (const std::string file = it->path().filename().string(); file.rfind("city-" + std::to_string(seed) + "-b", 0) == 0) found[file] = it->path();
-        o.editsFor = [this, found = std::move(found), seed](int unit) -> std::shared_ptr<const khy::blueprint::Edits> {
-            const auto it = found.find("city-" + std::to_string(seed) + "-b" + std::to_string(unit) + ".json");
-            if (it == found.end()) return nullptr;
+        o.editsFor = [this, movedFound = std::move(found), seed](int unit) -> std::shared_ptr<const khy::blueprint::Edits> {
+            const auto it = movedFound.find("city-" + std::to_string(seed) + "-b" + std::to_string(unit) + ".json");
+            if (it == movedFound.end()) return nullptr;
             const fs::path file = it->second;
             khy::isolation::ifstream in(file, std::ios::binary);
             std::stringstream text;
@@ -2310,7 +2310,7 @@ void CrowdDemoModule::friendsBenchStep(float dt) {
     if (m_wildOn && !m_edgePlaced && m_friendsWait < 30.0f) return;
     if (m_friendsWait < 2.0f) return; // a breath for the last pieces' first uploads
     khy::BenchOptions o;
-    o.seconds = m_friendsSeconds;
+    o.seconds = double(m_friendsSeconds);
     o.warmup = 3.0;
     o.name = "crowd_benchmark_" + khy::timestampForFileName();
     m_viewTime = 0.0f; // the flight from its start, with the warm-up
@@ -3111,7 +3111,7 @@ void CrowdDemoModule::pickAt(const glm::vec2& at) {
     khy::log::get(name())->info("click at {:.0f},{:.0f} of {}x{} from {} ({:.1f} {:.1f} {:.1f}): {} {} at {:.1f} m; ground at {} m; nearest animal on screen {} at {:.0f} pt",
                                 at.x, at.y, w, h, shown ? "the shown view" : "app.camera()", cam.position.x, cam.position.y, cam.position.z, got.kind == Picked::Kind::Person ? "person" : got.kind == Picked::Kind::Animal ? "animal" : "nothing",
                                 got.kind == Picked::Kind::Person ? got.person : got.animal, got.kind == Picked::Kind::None ? 0.0f : best,
-                                ground < 1e29f ? khy::floatText(ground) : std::string("-"), nearestId, nearestPx < 1e29f ? nearestPx : -1.0f);
+                                ground < 1e29f ? khy::floatText(double(ground)) : std::string("-"), nearestId, nearestPx < 1e29f ? nearestPx : -1.0f);
     if (got.kind == Picked::Kind::None) return; // a click on nothing keeps the card (Close closes it)
     m_picked = got;
     refreshCard();

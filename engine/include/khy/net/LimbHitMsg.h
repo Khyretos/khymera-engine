@@ -36,7 +36,7 @@ template <typename Stream> void serialize(Stream& s, LimbHitClaim& c) {
         const float t = std::fmax(0.0f, c.tick);
         whole = static_cast<uint32_t>(t);
         part = static_cast<uint32_t>(std::lround((t - static_cast<float>(whole)) * static_cast<float>(kTickFractions)));
-        if (part >= kTickFractions) whole += 1, part = 0;
+        if (part >= kTickFractions) { whole += 1; part = 0; }
     }
     s.bits(whole, 32);
     s.integer(part, 0, kTickFractions - 1);

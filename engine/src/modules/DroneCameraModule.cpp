@@ -226,7 +226,7 @@ std::string DroneCameraModule::trailerCommand(const std::vector<std::string>& ar
     };
     auto where = [](const TrailerMark& m) {
         char buf[96];
-        std::snprintf(buf, sizeof(buf), "(%.1f, %.1f, %.1f) facing %.0f deg", m.position.x, m.position.y, m.position.z, m.yaw * 57.2957795f);
+        std::snprintf(buf, sizeof(buf), "(%.1f, %.1f, %.1f) facing %.0f deg", double(m.position.x), double(m.position.y), double(m.position.z), double(m.yaw * 57.2957795f));
         return std::string(buf);
     };
     if (what == "a" || what == "b") {
@@ -243,7 +243,7 @@ std::string DroneCameraModule::trailerCommand(const std::vector<std::string>& ar
             }
         DevConsole::get().setOpen(false); // out of the shot
         char buf[64];
-        std::snprintf(buf, sizeof(buf), "trailer: %.1f s from a to b", m_trailer.seconds);
+        std::snprintf(buf, sizeof(buf), "trailer: %.1f s from a to b", double(m_trailer.seconds));
         return buf;
     }
     if (what == "off") {

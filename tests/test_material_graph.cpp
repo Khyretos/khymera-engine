@@ -139,10 +139,10 @@ TEST(MaterialGraph, EveryMapTiles) {
     auto at = [&](int x, int y) { return float(m.albedo[(size_t(y) * n + size_t(x)) * 4]); };
     double across = 0.0, inside = 0.0, down = 0.0;
     for (int y = 0; y < n; ++y) {
-        across += std::abs(at(n - 1, y) - at(0, y));
-        inside += std::abs(at(n / 2, y) - at(n / 2 + 1, y));
+        across += double(std::abs(at(n - 1, y) - at(0, y)));
+        inside += double(std::abs(at(n / 2, y) - at(n / 2 + 1, y)));
     }
-    for (int x = 0; x < n; ++x) down += std::abs(at(x, n - 1) - at(x, 0));
+    for (int x = 0; x < n; ++x) down += double(std::abs(at(x, n - 1) - at(x, 0)));
     EXPECT_LT(across, inside * 2.0 + 64.0);
     EXPECT_LT(down, inside * 2.0 + 64.0);
 }

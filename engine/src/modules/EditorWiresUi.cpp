@@ -223,7 +223,7 @@ void EditorModule::wiresPanel() {
             gui::text("%s.%s", w.to.empty() ? "?" : w.to.c_str(), w.input.empty() ? "?" : w.input.c_str());
             if (missing) gui::popStyleColor();
             gui::tableSetColumnIndex(2);
-            gui::text("%.2f s%s", w.delay, w.once ? " once" : "");
+            gui::text("%.2f s%s", double(w.delay), w.once ? " once" : "");
             gui::tableSetColumnIndex(3);
             gui::text("%llu", static_cast<unsigned long long>(bus.sent(size_t(i))));
             gui::popId();

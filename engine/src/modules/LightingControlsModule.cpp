@@ -83,7 +83,7 @@ float readSliderValue(ui::Element element, float fallback) {
 // UiModule applies specifically to input.range.
 void applyPreset(Application& app, ui::Document doc, const std::string& id) {
     Lighting& lighting = app.lighting();
-    auto setSlider = [doc](const char* elementId, float value) { doc.find(elementId).setValue(khy::floatText(value)); };
+    auto setSlider = [doc](const char* elementId, float value) { doc.find(elementId).setValue(khy::floatText(double(value))); };
 
     if (id == "preset-warm") {
         lighting.ambientColor = glm::vec3(0.15f, 0.15f, 0.15f);
@@ -155,8 +155,8 @@ void LightingControlsModule::init(Application& app) {
     // API; converted to a percentage of the 1600x900 reference design
     // size here, the one point they're actually applied.
     if (ui::Element panel = m_document.find("lighting-controls-panel")) {
-        panel.setProperty("left", khy::floatText(m_left / 1600.0f * 100.0f) + "%");
-        panel.setProperty("top", khy::floatText(m_top / 900.0f * 100.0f) + "%");
+        panel.setProperty("left", khy::floatText(double(m_left / 1600.0f * 100.0f)) + "%");
+        panel.setProperty("top", khy::floatText(double(m_top / 900.0f * 100.0f)) + "%");
     }
 
     for (const char* buttonId : { "preset-warm", "preset-dramatic", "preset-flat", "preset-reset" }) {

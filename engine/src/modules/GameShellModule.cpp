@@ -1438,8 +1438,8 @@ void GameShellModule::buildPage() {
             status.kind = Row::Kind::Note;
             status.live = [net] {
                 if (net->directories.empty()) return std::string("This game has no server list.");
-                const std::string& s = net->serverListStatus();
-                return s.empty() ? std::string("Asking the server list...") : s;
+                const std::string& sHere = net->serverListStatus();
+                return sHere.empty() ? std::string("Asking the server list...") : sHere;
             };
             addRow(std::move(status));
             const std::vector<server::DirectoryEntry>& listed = net->directoryServers();
@@ -2002,9 +2002,9 @@ void GameShellModule::refresh() {
             if (ui::Element t = m_doc.find("capturetext")) {
                 const ActionDef* a = m_input ? m_input->map(0).action(m_capture) : nullptr;
                 const std::string what = a ? (a->label.empty() ? a->id : a->label) : m_capture;
-                const std::string device = deviceClass() == DeviceClass::KeyboardMouse ? "a key or a mouse button" : "a button on the controller";
+                const std::string deviceHere = deviceClass() == DeviceClass::KeyboardMouse ? "a key or a mouse button" : "a button on the controller";
                 const std::string cancel = deviceClass() == DeviceClass::KeyboardMouse ? "Esc" : "Start";
-                t.setMarkup(escapeRmlText("Press " + device + " for " + what) + "<br/><span>" + escapeRmlText(cancel + " keeps it as it was") + "</span>");
+                t.setMarkup(escapeRmlText("Press " + deviceHere + " for " + what) + "<br/><span>" + escapeRmlText(cancel + " keeps it as it was") + "</span>");
             }
     }
 }

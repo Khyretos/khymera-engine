@@ -34,7 +34,7 @@ CalloutLayout layoutCallout(const glm::vec2& anchor, bool anchorVisible, const g
             const bool inView = t.x >= viewMin.x + margin && t.x + panel.x <= viewMax.x - margin && t.y >= viewMin.y + margin && t.y + panel.y <= viewMax.y - margin;
             const bool onCross = cross.x > t.x && cross.x < t.x + panel.x && cross.y > t.y && cross.y < t.y + panel.y;
             const float c = std::abs(t.x - x) + std::abs(t.y - y);
-            if (inView && !onCross && (cost < 0.0f || c < cost)) best = t, cost = c;
+            if (inView && !onCross && (cost < 0.0f || c < cost)) { best = t; cost = c; }
         }
         x = best.x;
         y = best.y;

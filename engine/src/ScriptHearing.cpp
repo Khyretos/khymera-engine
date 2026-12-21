@@ -51,10 +51,10 @@ void pushHeard(lua_State* L, const Heard& h) {
     lua_createtable(L, 0, 7);
     lua_pushinteger(L, h.listener);
     lua_setfield(L, -2, "id");
-    setNumber(L, "level", h.level);
-    setNumber(L, "over", h.over);
+    setNumber(L, "level", double(h.level));
+    setNumber(L, "over", double(h.over));
     setVec(L, "from", h.from);
-    setNumber(L, "path", h.path);
+    setNumber(L, "path", double(h.path));
     lua_pushinteger(L, h.portals);
     lua_setfield(L, -2, "portals");
     setBool(L, "direct", h.direct);
@@ -71,7 +71,7 @@ void pushDoor(lua_State* L, int id, const door::Door& d, const door::Settings& s
     lua_createtable(L, 0, 10);
     lua_pushinteger(L, id);
     lua_setfield(L, -2, "id");
-    setNumber(L, "angle", d.angle);
+    setNumber(L, "angle", double(d.angle));
     setBool(L, "passable", d.angle >= s.passableAngle);
     setString(L, "lock", door::toString(d.lock));
     lua_pushinteger(L, d.level);
@@ -81,8 +81,8 @@ void pushDoor(lua_State* L, int id, const door::Door& d, const door::Settings& s
     setVec(L, "handle", door::handleAt(d));
     setVec(L, "middle", door::middleAt(d));
     setVec(L, "hinge", d.hinge);
-    setNumber(L, "yaw", d.yaw);
-    setNumber(L, "width", d.width);
+    setNumber(L, "yaw", double(d.yaw));
+    setNumber(L, "width", double(d.width));
 }
 
 } // namespace
@@ -111,10 +111,10 @@ void bindLua(ScriptVM& vm, std::function<float(const glm::vec3&, const glm::vec3
             sealed = ScriptVM::fieldString(L, 3, "sealed", sealed);
         }
         st->world = World::fromGrid(rows, cell, [&](char g, PortalState& s) {
-            if (open.find(g) != std::string::npos) return s = PortalState::Open, true;
-            if (closed.find(g) != std::string::npos) return s = PortalState::Closed, true;
-            if (window.find(g) != std::string::npos) return s = PortalState::Window, true;
-            if (sealed.find(g) != std::string::npos) return s = PortalState::Sealed, true;
+            if (open.find(g) != std::string::npos) { s = PortalState::Open; return true; }
+            if (closed.find(g) != std::string::npos) { s = PortalState::Closed; return true; }
+            if (window.find(g) != std::string::npos) { s = PortalState::Window; return true; }
+            if (sealed.find(g) != std::string::npos) { s = PortalState::Sealed; return true; }
             return false;
         });
         lua_pushinteger(L, static_cast<lua_Integer>(st->world.zones().size()));
@@ -159,7 +159,7 @@ void bindLua(ScriptVM& vm, std::function<float(const glm::vec3&, const glm::vec3
             for (size_t i = 0; i < st->world.portals().size(); ++i) {
                 const glm::vec3 d = st->world.portals()[i].pos - at;
                 const float dd = d.x * d.x + d.z * d.z;
-                if (dd < best) best = dd, portal = static_cast<int>(i);
+                if (dd < best) { best = dd; portal = static_cast<int>(i); }
             }
         }
         if (portal < 0 || static_cast<size_t>(portal) >= st->world.portals().size()) luaError(L, "hearing.set: no such portal");
@@ -237,7 +237,7 @@ void bindLua(ScriptVM& vm, std::function<float(const glm::vec3&, const glm::vec3
         }
         const float dt = static_cast<float>(luaL_optnumber(L, 3, 0.0));
         lua_pushstring(L, toString(update(a, got ? &h : nullptr, dt)));
-        lua_pushnumber(L, a.level);
+        lua_pushnumber(L, double(a.level));
         ScriptVM::pushVec3(L, a.lastHeard);
         return 3;
     });
@@ -297,7 +297,7 @@ void bindLua(ScriptVM& vm, std::function<float(const glm::vec3&, const glm::vec3
         setBool(L, "pushSide", f.pushSide);
         setBool(L, "budge", f.budge);
         setString(L, "say", f.say);
-        setNumber(L, "noise", f.noise);
+        setNumber(L, "noise", double(f.noise));
         setBool(L, "bashed", f.bashed);
         setBool(L, "unlockedNow", f.unlockedNow);
         return 1;
@@ -318,7 +318,7 @@ void bindLua(ScriptVM& vm, std::function<float(const glm::vec3&, const glm::vec3
         const int id = static_cast<int>(luaL_checkinteger(L, 1));
         auto it = st->doors.find(id);
         if (it == st->doors.end()) luaError(L, "door.open: %d is not a door", id);
-        it->second.angle = std::clamp(static_cast<float>(luaL_optnumber(L, 2, it->second.maxAngle)), 0.0f, it->second.maxAngle);
+        it->second.angle = std::clamp(static_cast<float>(luaL_optnumber(L, 2, double(it->second.maxAngle))), 0.0f, it->second.maxAngle);
         if (it->second.lock == door::Lock::Barred && it->second.angle > 0.0f) it->second.lock = door::Lock::None; // unbarred from inside
         return 0;
     });

@@ -19,7 +19,7 @@ float peak(const std::vector<float>& s) {
 float rms(const std::vector<float>& s, size_t from = 0, size_t to = 0) {
     if (to == 0 || to > s.size()) to = s.size();
     double sum = 0;
-    for (size_t i = from; i < to; ++i) sum += double(s[i]) * s[i];
+    for (size_t i = from; i < to; ++i) sum += double(s[i]) * double(s[i]);
     return float(std::sqrt(sum / double(std::max<size_t>(1, to - from))));
 }
 size_t crossings(const std::vector<float>& s) {

@@ -454,7 +454,7 @@ TEST(EditorUi, ImagesDrawTheTexturePartAsked) {
     float u0 = 1, v0 = 1, u1 = 0, v1 = 0;
     for (int i = first; i < dl->VtxBuffer.Size; ++i) {
         const ImDrawVert& v = dl->VtxBuffer[i];
-        u0 = std::min(u0, v.uv.x), v0 = std::min(v0, v.uv.y), u1 = std::max(u1, v.uv.x), v1 = std::max(v1, v.uv.y);
+        u0 = std::min(u0, v.uv.x); v0 = std::min(v0, v.uv.y); u1 = std::max(u1, v.uv.x); v1 = std::max(v1, v.uv.y);
         EXPECT_EQ(v.col >> 24, 0x80u); // the tint
     }
     EXPECT_FLOAT_EQ(u0, 0.25f);
@@ -534,7 +534,7 @@ TEST(EditorUi, TheAxisLetterStaysOffTheNumber) {
     ImGuiIO& io = ImGui::GetIO();
     io.DisplaySize = ImVec2(1200, 400);
     io.DeltaTime = 1.0f / 60.0f;
-    const ImU32 faintX = (IM_COL32(226, 74, 66, 255) & 0x00FFFFFFu) | 0xA0000000u;
+    const ImU32 faintX = (ui::rgba(226, 74, 66, 255) & 0x00FFFFFFu) | 0xA0000000u;
     auto lettersAt = [&](float width, float* v, const char* format = "%.3f m") {
         int count = 0;
         for (int frame = 0; frame < 2; ++frame) {

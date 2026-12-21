@@ -130,7 +130,7 @@ TEST(VoxelLod, FacesPointOutAndTheBallKeepsItsVolume) {
     const float r = 5.0f;
     const Field& f = ball(keep, { 32.0f, 16.0f, 16.0f }, { 16.0f, 8.0f, 8.0f }, r);
     const std::vector<ChunkMesh> all = { mesh(f, { 0, 0, 0 }, 0, 32), mesh(f, { 32, 0, 0 }, 1, 16, lodSide(0, 0)) };
-    const double v = volume(all), ball = 4.0 / 3.0 * 3.14159265 * r * r * r;
+    const double v = volume(all), ball = 4.0 / 3.0 * 3.14159265 * double(r) * double(r) * double(r);
     size_t agree = 0, total = 0;
     for (const ChunkMesh& m : all)
         for (size_t t = 0; t + 2 < m.indices.size(); t += 3) {

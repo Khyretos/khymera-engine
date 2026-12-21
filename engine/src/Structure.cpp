@@ -1283,9 +1283,9 @@ RigidFracture makeStructure(const std::vector<StructurePart>& given, std::vector
                         mine.push_back({ { glm::vec2(a[u], a[v]), glm::vec2(b[u], b[v]), glm::vec2(d[u], d[v]) }, ca });
                     });
                 if (!mine.empty()) {
-                    Joined back;
-                    cover(mine, first[j], first[j + 1], -1.0f, true, back);
-                    for (const auto& [pair, val] : back) joined.emplace(pair, val); // only where i's found none
+                    Joined backHere;
+                    cover(mine, first[j], first[j + 1], -1.0f, true, backHere);
+                    for (const auto& [pair, val] : backHere) joined.emplace(pair, val); // only where i's found none
                 }
                 }
                 glm::vec3 normal(0.0f);

@@ -362,14 +362,14 @@ TEST(GroundMist, FromAboveTheGroundShowsNoRings) {
                 const float inside = top * ((sa * sa * sa - 0.5f * sa * sa * sa * sa) - (sb * sb * sb - 0.5f * sb * sb * sb * sb));
                 sigma = s.density * m.x * (under + inside) / span;
             }
-            depth += static_cast<double>(sigma) * (d1 - d0);
+            depth += static_cast<double>(sigma) * (double(d1 - d0));
             cumulative.push_back(depth);
         }
         // Texel k holds the total to slice k's far edge; the lookup sits at slice coordinate sCont - 1.
         const float u = std::clamp(sCont - 1.0f, 0.0f, static_cast<float>(cumulative.size() - 1));
         const int k0 = static_cast<int>(u);
         const int k1 = std::min(k0 + 1, static_cast<int>(cumulative.size()) - 1);
-        before = cumulative[static_cast<size_t>(k0)] + (cumulative[static_cast<size_t>(k1)] - cumulative[static_cast<size_t>(k0)]) * (u - static_cast<float>(k0));
+        before = cumulative[static_cast<size_t>(k0)] + (cumulative[static_cast<size_t>(k1)] - cumulative[static_cast<size_t>(k0)]) * (double(u - static_cast<float>(k0)));
         return static_cast<float>(std::exp(-before));
     };
     float worstNow = 0.0f, worstGrid = 0.0f;

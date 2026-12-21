@@ -1121,7 +1121,7 @@ void bindEngine(ScriptVM& vm, Engine& e) {
         if (e.defined.insert(lua_tostring(L, 1)).second) ++e.defines; // the engine keeps a defined action
         return 0;
     });
-    vm.registerFunction("input", "held", [&e](lua_State* L) { lua_pushboolean(L, e.defined.count(lua_tostring(L, 1))); return 1; });
+    vm.registerFunction("input", "held", [&e](lua_State* L) { lua_pushboolean(L, e.defined.contains(lua_tostring(L, 1))); return 1; });
     vm.registerFunction("physics", "box", [&e](lua_State* L) { e.bodies.insert(e.nextBody); lua_pushinteger(L, e.nextBody++); return 1; });
     vm.registerFunction("physics", "sphere", [&e](lua_State* L) { e.bodies.insert(e.nextBody); lua_pushinteger(L, e.nextBody++); return 1; });
     vm.registerFunction("physics", "valid", [&e](lua_State* L) { lua_pushboolean(L, lua_isinteger(L, 1) && e.bodies.count(int(lua_tointeger(L, 1)))); return 1; });

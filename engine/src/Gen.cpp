@@ -184,9 +184,9 @@ const std::string& Params::text(const std::string& name) const {
     return it->second.text;
 }
 
-const Param* Generator::param(const std::string& name) const {
+const Param* Generator::param(const std::string& nameHere) const {
     for (const Param& p : params)
-        if (p.name == name) return &p;
+        if (p.name == nameHere) return &p;
     return nullptr;
 }
 
@@ -318,7 +318,7 @@ void jsonString(std::string& o, const std::string& s) {
     o += '"';
 }
 
-void vec(std::string& o, glm::vec3 v) { o += "[" + number(v.x) + ", " + number(v.y) + ", " + number(v.z) + "]"; }
+void vec(std::string& o, glm::vec3 v) { o += "[" + number(double(v.x)) + ", " + number(double(v.y)) + ", " + number(double(v.z)) + "]"; }
 
 } // namespace
 
@@ -334,7 +334,7 @@ std::string toJson(const Layout& l, bool withTimings) {
         o += ": ";
         jsonString(o, l.params[i].second);
     }
-    o += "},\n  \"grid\": { \"width\": " + number(l.width) + ", \"height\": " + number(l.height) + ", \"cell\": " + number(l.cell) + ", \"legend\": ";
+    o += "},\n  \"grid\": { \"width\": " + number(l.width) + ", \"height\": " + number(l.height) + ", \"cell\": " + number(double(l.cell)) + ", \"legend\": ";
     jsonString(o, l.legend);
     o += ", \"rows\": [";
     for (size_t i = 0; i < l.rows.size(); ++i) {
@@ -349,7 +349,7 @@ std::string toJson(const Layout& l, bool withTimings) {
         o += "{ \"kind\": ";
         jsonString(o, n.kind);
         o += ", \"cell\": [" + number(n.cell.x) + ", " + number(n.cell.y) + "], \"size\": [" + number(n.size.x) + ", " + number(n.size.y) + "], \"depth\": " + number(n.depth) +
-             ", \"keyLevel\": " + number(n.keyLevel) + ", \"intensity\": " + number(n.intensity) + ", \"tags\": [";
+             ", \"keyLevel\": " + number(n.keyLevel) + ", \"intensity\": " + number(double(n.intensity)) + ", \"tags\": [";
         for (size_t t = 0; t < n.tags.size(); ++t) {
             o += t ? ", " : "";
             jsonString(o, n.tags[t]);
@@ -373,7 +373,7 @@ std::string toJson(const Layout& l, bool withTimings) {
         jsonString(o, m.kind);
         o += ", \"pos\": ";
         vec(o, m.pos);
-        o += ", \"yaw\": " + number(m.yaw) + ", \"node\": " + number(m.node);
+        o += ", \"yaw\": " + number(double(m.yaw)) + ", \"node\": " + number(m.node);
         if (m.level != 0) o += ", \"level\": " + number(m.level);
         o += " }";
     }
@@ -390,7 +390,7 @@ std::string toJson(const Layout& l, bool withTimings) {
         }
         o += ", \"pos\": ";
         vec(o, p.pos);
-        o += ", \"yaw\": " + number(p.yaw) + ", \"scale\": ";
+        o += ", \"yaw\": " + number(double(p.yaw)) + ", \"scale\": ";
         vec(o, p.scale);
         o += std::string(", \"collide\": ") + (p.collide ? "true" : "false") + " }";
     }
@@ -418,7 +418,7 @@ std::string toJson(const Layout& l, bool withTimings) {
     if (l.hasSpawn) {
         o += "{ \"pos\": ";
         vec(o, l.spawn);
-        o += ", \"yaw\": " + number(l.spawnYaw) + " }";
+        o += ", \"yaw\": " + number(double(l.spawnYaw)) + " }";
     } else {
         o += "null";
     }

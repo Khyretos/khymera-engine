@@ -840,25 +840,25 @@ void PlayerModule::registerLua() {
             return 1;
         }
         const int vehicle = static_cast<int>(luaL_checkinteger(L, 1));
-        auto* scripts = m_app->getModule<khy::ScriptModule>();
+        auto* scriptsHere = m_app->getModule<khy::ScriptModule>();
         auto* models = m_app->getModule<khy::ModelModule>();
         std::string why = "this game can't seat the player";
         // A vehicle.spawn vehicle, else a placed model with a vehicle rig (KD gap 3: Animation Studio > Object > Vehicle).
         const auto seat = [&] {
-            if (m_ride.start(*scripts, *models, vehicle, bodyInstance(), &why)) return true;
+            if (m_ride.start(*scriptsHere, *models, vehicle, bodyInstance(), &why)) return true;
             const auto thing = khy::ModelModule::InstanceId(vehicle);
-            const khy::interact::Entry* e = models->instanceModel(thing) ? scripts->interactionsOf(thing) : nullptr;
+            const khy::interact::Entry* e = models->instanceModel(thing) ? scriptsHere->interactionsOf(thing) : nullptr;
             if (!e || e->vehicle.empty()) return false;
-            if (!m_ride.startRig(*scripts, *models, thing, bodyInstance(), &why)) return false;
+            if (!m_ride.startRig(*scriptsHere, *models, thing, bodyInstance(), &why)) return false;
             // Looking the way the cockpit looks.
             glm::vec3 eye, look, chase;
-            if (m_ride.rigCameras(*scripts, *models, eye, look, chase)) {
+            if (m_ride.rigCameras(*scriptsHere, *models, eye, look, chase)) {
                 m_rig.yaw = glm::degrees(std::atan2(look.x, -look.z));
                 m_rig.pitch = glm::degrees(std::asin(std::clamp(look.y, -1.0f, 1.0f)));
             }
             return true;
         };
-        if (!scripts || !models || !m_rigid || !m_player || !seat()) {
+        if (!scriptsHere || !models || !m_rigid || !m_player || !seat()) {
             lua_pushboolean(L, 0);
             lua_pushstring(L, why.c_str());
             return 2;
@@ -1097,7 +1097,7 @@ void PlayerModule::registerLua() {
         const PlayerBody::CarryClearance c = m_mannequin->handsInPiece();
         if (lua_toboolean(L, 1)) m_mannequin->resetHandsInPiece();
         lua_createtable(L, 0, 6);
-        lua_pushnumber(L, c.worstMm);
+        lua_pushnumber(L, double(c.worstMm));
         lua_setfield(L, -2, "worst");
         lua_pushlstring(L, c.worstPart.data(), c.worstPart.size());
         lua_setfield(L, -2, "part");
@@ -1105,11 +1105,11 @@ void PlayerModule::registerLua() {
         lua_setfield(L, -2, "frames");
         lua_pushinteger(L, c.inFrames);
         lua_setfield(L, -2, "inFrames");
-        lua_pushnumber(L, c.fingerCalls > 0 ? c.fingerUs / static_cast<float>(c.fingerCalls) : 0.0f);
+        lua_pushnumber(L, c.fingerCalls > 0 ? double(c.fingerUs / static_cast<float>(c.fingerCalls)) : double(0.0f));
         lua_setfield(L, -2, "fingerUs");
-        lua_pushnumber(L, c.fingerUsMax);
+        lua_pushnumber(L, double(c.fingerUsMax));
         lua_setfield(L, -2, "fingerUsMax");
-        lua_pushnumber(L, c.armMm);
+        lua_pushnumber(L, double(c.armMm));
         lua_setfield(L, -2, "arm");
         return 1;
     });
@@ -1118,19 +1118,19 @@ void PlayerModule::registerLua() {
         const PlayerBody::SwingClearance c = m_mannequin->swingClearance();
         if (lua_toboolean(L, 1)) m_mannequin->resetSwingClearance();
         lua_createtable(L, 0, 4);
-        lua_pushnumber(L, c.worstMm);
+        lua_pushnumber(L, double(c.worstMm));
         lua_setfield(L, -2, "worst");
-        lua_pushnumber(L, c.worstAt);
+        lua_pushnumber(L, double(c.worstAt));
         lua_setfield(L, -2, "at");
         lua_pushinteger(L, c.frames);
         lua_setfield(L, -2, "frames");
         lua_pushinteger(L, c.inFrames);
         lua_setfield(L, -2, "inFrames");
-        lua_pushnumber(L, c.gripWorstMm);
+        lua_pushnumber(L, double(c.gripWorstMm));
         lua_setfield(L, -2, "gripOff");
-        lua_pushnumber(L, c.topOffMm);
+        lua_pushnumber(L, double(c.topOffMm));
         lua_setfield(L, -2, "topOff");
-        lua_pushnumber(L, c.lowOffMm);
+        lua_pushnumber(L, double(c.lowOffMm));
         lua_setfield(L, -2, "lowOff");
         return 1;
     });
@@ -1162,7 +1162,7 @@ void PlayerModule::registerLua() {
                                             h.swing, h.spring, h.damping, h.maxDegrees, h.tiltOut, h.loopBelowTop, h.out };
         m_mannequin->setHolster(h);
         // The editor's "worn" for the held thing wins over the script's (Animation Studio > Holding).
-        if (auto* scripts = m_app->getModule<khy::ScriptModule>(); scripts && m_heldModel) applyWorn(scripts->interactionsOfModel(m_heldModel));
+        if (auto* scriptsHere = m_app->getModule<khy::ScriptModule>(); scriptsHere && m_heldModel) applyWorn(scriptsHere->interactionsOfModel(m_heldModel));
         lua_pushboolean(L, 1);
         return 1;
     });
@@ -1269,14 +1269,14 @@ void PlayerModule::registerLua() {
     // has put it in the hand (task 133k: a flame moved from the script's update lagged a frame
     // behind the torch). player.onHeld(nil) stops it.
     vm.registerFunction("player", "onHeld", [this](lua_State* L) {
-        auto* scripts = m_app->getModule<khy::ScriptModule>();
-        if (!scripts) return 0;
-        if (m_onHeldRef) scripts->vm().unref(m_onHeldRef);
+        auto* scriptsHere = m_app->getModule<khy::ScriptModule>();
+        if (!scriptsHere) return 0;
+        if (m_onHeldRef) scriptsHere->vm().unref(m_onHeldRef);
         m_onHeldRef = 0;
         if (lua_isnoneornil(L, 1)) return 0;
         luaL_checktype(L, 1, LUA_TFUNCTION);
-        m_onHeldRef = scripts->vm().ref(L, 1);
-        m_onHeldSource = scripts->vm().currentSource();
+        m_onHeldRef = scriptsHere->vm().ref(L, 1);
+        m_onHeldSource = scriptsHere->vm().currentSource();
         return 0;
     });
     // player.steer(dir [, {slow = true} or {fast = true}, toWall = true, upTo = m]): walks (or sprints, fast) him that way while the stick is idle;
@@ -1398,7 +1398,7 @@ void PlayerModule::registerLua() {
         float load = 0.0f;
         const char* kind = nullptr;
         if (!jumpCharge(load, kind)) return 0;
-        lua_pushnumber(L, load);
+        lua_pushnumber(L, double(load));
         lua_pushstring(L, kind);
         return 2;
     });
@@ -1427,7 +1427,7 @@ void PlayerModule::registerLua() {
     // crate spun in the hands). player.carry(nil) lets go; player.carry() -> its centre (world) or nil.
     vm.registerFunction("player", "carry", [this](lua_State* L) {
         if (lua_gettop(L) == 0) {
-            if (!m_carrySize) return 0;
+            if (m_carrySize <= 0.0f) return 0;
             khy::ScriptVM::pushVec3(L, carryCentre());
             return 1;
         }
@@ -1441,8 +1441,8 @@ void PlayerModule::registerLua() {
     vm.registerFunction("player", "carryHold", [this](lua_State* L) {
         if (lua_isnumber(L, 1)) m_carryHeight = std::clamp(float(lua_tonumber(L, 1)), 0.3f, 2.0f);
         if (lua_isnumber(L, 2)) m_carryGap = std::clamp(float(lua_tonumber(L, 2)), 0.0f, 0.6f);
-        lua_pushnumber(L, m_carryHeight);
-        lua_pushnumber(L, m_carryGap);
+        lua_pushnumber(L, double(m_carryHeight));
+        lua_pushnumber(L, double(m_carryGap));
         return 2;
     });
     // player.freeMouse(on): true shows the mouse pointer for a menu (the computer's cards take
@@ -1533,7 +1533,7 @@ void PlayerModule::registerLua() {
             if (j.height <= 0.0f && m_loco) { // first call: start from this player's walk
                 const auto& ls = m_loco->settings();
                 const float g = m_rigid ? std::abs(m_rigid->world().gravity().y) : 9.81f;
-                j.rise = ls.riseGravity, j.fall = ls.fallGravity, j.shortHop = ls.shortHopGravity;
+                j.rise = ls.riseGravity; j.fall = ls.fallGravity; j.shortHop = ls.shortHopGravity;
                 j.height = ls.jumpSpeed * ls.jumpSpeed / (2.0f * g * std::max(j.rise, 0.1f));
             }
             num("height", j.height, 0.1f, 5.0f);
@@ -1564,35 +1564,35 @@ void PlayerModule::registerLua() {
         lua_createtable(L, 0, 17);
         const auto& ls = m_loco ? m_loco->settings() : khy::Locomotion::Settings{};
         const float g = m_rigid ? std::abs(m_rigid->world().gravity().y) : 9.81f;
-        lua_pushnumber(L, ls.jumpSpeed * ls.jumpSpeed / (2.0f * g * std::max(ls.riseGravity, 0.1f)));
+        lua_pushnumber(L, double(ls.jumpSpeed * ls.jumpSpeed / (2.0f * g * std::max(ls.riseGravity, 0.1f))));
         lua_setfield(L, -2, "height");
-        lua_pushnumber(L, ls.riseGravity);
+        lua_pushnumber(L, double(ls.riseGravity));
         lua_setfield(L, -2, "rise");
-        lua_pushnumber(L, ls.fallGravity);
+        lua_pushnumber(L, double(ls.fallGravity));
         lua_setfield(L, -2, "fall");
-        lua_pushnumber(L, ls.shortHopGravity);
+        lua_pushnumber(L, double(ls.shortHopGravity));
         lua_setfield(L, -2, "shortHop");
-        lua_pushnumber(L, ls.squatTime);
+        lua_pushnumber(L, double(ls.squatTime));
         lua_setfield(L, -2, "chargeS");
-        lua_pushnumber(L, ls.squatBoost);
+        lua_pushnumber(L, double(ls.squatBoost));
         lua_setfield(L, -2, "chargeBoost");
-        lua_pushnumber(L, ls.holdAfter);
+        lua_pushnumber(L, double(ls.holdAfter));
         lua_setfield(L, -2, "tapS");
-        lua_pushnumber(L, ls.longJumpMinSpeed);
+        lua_pushnumber(L, double(ls.longJumpMinSpeed));
         lua_setfield(L, -2, "leapSpeed");
-        lua_pushnumber(L, ls.squatMaxSpeed);
+        lua_pushnumber(L, double(ls.squatMaxSpeed));
         lua_setfield(L, -2, "squatSpeed");
-        lua_pushnumber(L, ls.longJumpUp);
+        lua_pushnumber(L, double(ls.longJumpUp));
         lua_setfield(L, -2, "leapUp");
-        lua_pushnumber(L, ls.longJumpForward);
+        lua_pushnumber(L, double(ls.longJumpForward));
         lua_setfield(L, -2, "leapForward");
-        lua_pushnumber(L, ls.longCharge ? ls.longChargeTime : 0.0);
+        lua_pushnumber(L, ls.longCharge ? double(ls.longChargeTime) : 0.0);
         lua_setfield(L, -2, "leapChargeS");
-        lua_pushnumber(L, ls.longChargeForward);
+        lua_pushnumber(L, double(ls.longChargeForward));
         lua_setfield(L, -2, "leapChargeForward");
-        lua_pushnumber(L, ls.longChargeUp);
+        lua_pushnumber(L, double(ls.longChargeUp));
         lua_setfield(L, -2, "leapChargeUp");
-        lua_pushnumber(L, ls.skipWindup);
+        lua_pushnumber(L, double(ls.skipWindup));
         lua_setfield(L, -2, "skipS");
         lua_pushboolean(L, ls.quickJumpSpeed <= 0.0f);
         lua_setfield(L, -2, "chargeMoving");
@@ -1630,14 +1630,14 @@ void PlayerModule::registerLua() {
         lua_pushboolean(L, g_stairPace != 0);
         lua_setfield(L, -2, "stairPace");
         const PlayerBody* b = m_mannequin.get();
-        lua_pushnumber(L, g_runRateMin > 0.0f ? g_runRateMin : (b ? b->weight().runRateMin : PlayerBody::Weight{}.runRateMin));
+        lua_pushnumber(L, g_runRateMin > 0.0f ? double(g_runRateMin) : (b ? double(b->weight().runRateMin) : double(PlayerBody::Weight{}.runRateMin)));
         lua_setfield(L, -2, "runRateMin");
         const char* names[] = { "walk", "jog", "sprint" };
         const char* ats[] = { "walkAt", "jogAt", "sprintAt" };
         for (int k = 1; k <= 3; ++k) {
-            lua_pushnumber(L, b ? b->strideSpeed(k) : 0.0f);
+            lua_pushnumber(L, b ? double(b->strideSpeed(k)) : double(0.0f));
             lua_setfield(L, -2, names[k - 1]);
-            lua_pushnumber(L, b ? b->strideBlendAt(k) : 0.0f);
+            lua_pushnumber(L, b ? double(b->strideBlendAt(k)) : double(0.0f));
             lua_setfield(L, -2, ats[k - 1]);
         }
         return 1;
@@ -1666,19 +1666,19 @@ void PlayerModule::registerLua() {
             field("slack", hr.slack, 0.0f, 0.3f);
         }
         lua_createtable(L, 0, 4);
-        lua_pushnumber(L, hr.bow);
+        lua_pushnumber(L, double(hr.bow));
         lua_setfield(L, -2, "bow");
-        lua_pushnumber(L, hr.lean);
+        lua_pushnumber(L, double(hr.lean));
         lua_setfield(L, -2, "lean");
-        lua_pushnumber(L, hr.speed);
+        lua_pushnumber(L, double(hr.speed));
         lua_setfield(L, -2, "speed");
-        lua_pushnumber(L, hr.slack);
+        lua_pushnumber(L, double(hr.slack));
         lua_setfield(L, -2, "slack");
-        lua_pushnumber(L, m_handsShort);
+        lua_pushnumber(L, double(m_handsShort));
         lua_setfield(L, -2, "short");
-        lua_pushnumber(L, m_mannequin ? m_mannequin->leanNow() : 0.0f);
+        lua_pushnumber(L, m_mannequin ? double(m_mannequin->leanNow()) : double(0.0f));
         lua_setfield(L, -2, "leaned");
-        lua_pushnumber(L, m_mannequin ? m_mannequin->bendNow() : 0.0f);
+        lua_pushnumber(L, m_mannequin ? double(m_mannequin->bendNow()) : double(0.0f));
         lua_setfield(L, -2, "bowed");
         return 1;
     });
@@ -2406,15 +2406,15 @@ void PlayerModule::update(const khy::UpdateContext& ctx) {
                 if (autoPostureNow()) m_crouchToggle = hold ? c : !m_crouchToggle;
                 else if (press) {
                     // no posture by itself (CB): a press crouches or stands; a second press soon after lies down
-                    if (!m_lie && m_postureClock - m_lastCrouchPress < static_cast<double>(lieDoubleTapS)) m_lie = true, m_crouchToggle = true;
-                    else if (m_lie) m_lie = false, m_crouchToggle = false;
+                    if (!m_lie && m_postureClock - m_lastCrouchPress < static_cast<double>(lieDoubleTapS)) { m_lie = true; m_crouchToggle = true; }
+                    else if (m_lie) { m_lie = false; m_crouchToggle = false; }
                     else m_crouchToggle = !m_crouchToggle;
                     m_lastCrouchPress = m_postureClock;
                 }
             }
         }
         if (!autoPostureNow()) {
-            m_postureClock += dt;
+            m_postureClock += double(dt);
             // held lieHoldS: lie down (the button itself, whatever the binding's toggle does with the press)
             if (!m_lie && !m_controlsTaken && in.physicalHeldFor("crouch") >= static_cast<double>(lieHoldS)) {
                 m_lie = true;
@@ -3827,24 +3827,24 @@ void PlayerModule::registerGesturesLua() {
             lua_pushnumber(L, v);
             lua_setfield(L, -2, k);
         };
-        set("squeeze", g.squeeze);
-        set("balance", g.balance);
-        set("slope", g.slope);
-        set("lean", g.lean);
-        set("reach", g.reach);
-        set("crouch", g.crouch);
-        set("touchLeft", g.wallTouch[0]);
-        set("touchRight", g.wallTouch[1]);
-        set("pushLeft", g.wallPush[0]); // task 207: hands flat on a wall ahead
-        set("pushRight", g.wallPush[1]);
+        set("squeeze", double(g.squeeze));
+        set("balance", double(g.balance));
+        set("slope", double(g.slope));
+        set("lean", double(g.lean));
+        set("reach", double(g.reach));
+        set("crouch", double(g.crouch));
+        set("touchLeft", double(g.wallTouch[0]));
+        set("touchRight", double(g.wallTouch[1]));
+        set("pushLeft", double(g.wallPush[0])); // task 207: hands flat on a wall ahead
+        set("pushRight", double(g.wallPush[1]));
         // Task 122d: 0 standing, 1 crouching, 2 crawling; how much the crawl owns the body; the ceiling over the feet.
         set("posture", m_posture);
-        set("crawl", m_mannequin->crawl().state().weight);
-        set("ceiling", m_ceiling);
-        set("clearance", m_mannequin->crawl().state().clearance);
+        set("crawl", double(m_mannequin->crawl().state().weight));
+        set("ceiling", double(m_ceiling));
+        set("clearance", double(m_mannequin->crawl().state().clearance));
         // ... and the gaze: how much it owns the head, how far (degrees) the view is off what the action is for.
-        set("gaze", m_mannequin->gaze().weight());
-        set("gazeOff", m_mannequin->gaze().error());
+        set("gaze", double(m_mannequin->gaze().weight()));
+        set("gazeOff", double(m_mannequin->gaze().error()));
         lua_pushboolean(L, g.picking);
         lua_setfield(L, -2, "picking");
         return 1;

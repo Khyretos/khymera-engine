@@ -206,8 +206,8 @@ void VulkanRenderer::recreateSwapChain() {
         std::vector<VkSemaphore> old;
         old.swap(m_renderFinished);
         VkDevice dev = m_device->device();
-        m_device->deferDestroy([old = std::move(old), dev] {
-            for (VkSemaphore s : old) vkDestroySemaphore(dev, s, nullptr);
+        m_device->deferDestroy([movedOld = std::move(old), dev] {
+            for (VkSemaphore s : movedOld) vkDestroySemaphore(dev, s, nullptr);
         });
     }
 }
@@ -1614,8 +1614,8 @@ void VulkanRenderer::recreateWindowOutput(WindowOutput& w) {
         std::vector<VkSemaphore> old;
         old.swap(w.renderFinished);
         VkDevice dev = m_device->device();
-        m_device->deferDestroy([old = std::move(old), dev] {
-            for (VkSemaphore s : old) vkDestroySemaphore(dev, s, nullptr);
+        m_device->deferDestroy([movedOld = std::move(old), dev] {
+            for (VkSemaphore s : movedOld) vkDestroySemaphore(dev, s, nullptr);
         });
     }
 }

@@ -300,8 +300,8 @@ TEST(Hearing, GridZonesAndPortals) {
         "###########",
     };
     hearing::World w = hearing::World::fromGrid(rows, 4.0f, [](char g, hearing::PortalState& s) {
-        if (g == '+') return s = hearing::PortalState::Open, true;
-        if (g == '1') return s = hearing::PortalState::Closed, true;
+        if (g == '+') { s = hearing::PortalState::Open; return true; }
+        if (g == '1') { s = hearing::PortalState::Closed; return true; }
         return false;
     });
     EXPECT_EQ(w.zones().size(), 3u);

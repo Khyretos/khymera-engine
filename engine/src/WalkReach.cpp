@@ -104,7 +104,7 @@ void flood(const Grid& g, const Plan& plan, std::vector<Cell>& cells, std::vecto
                 const int i = g.index(c + dc, r + dr);
                 if (cells[static_cast<size_t>(i)] != Cell::Free) continue;
                 const float d = glm::length(g.centre(c + dc, r + dr) - e);
-                if (d < bestD) bestD = d, best = i;
+                if (d < bestD) { bestD = d; best = i; }
             }
         if (best >= 0) push(best, 0.0f, -1);
     }
@@ -161,7 +161,7 @@ int standIn(const Grid& g, const std::vector<float>& dist, const std::vector<Cel
         for (int c = std::max(c0, 0); c <= std::min(c1, g.cols - 1); ++c) {
             if (!area.holds(g.centre(c, r))) continue;
             const float d = dist[static_cast<size_t>(g.index(c, r))];
-            if (d < bestD && (!piece || sees(g, cells, g.centre(c, r), t.piece))) bestD = d, best = g.index(c, r);
+            if (d < bestD && (!piece || sees(g, cells, g.centre(c, r), t.piece))) { bestD = d; best = g.index(c, r); }
         }
     return best;
 }
@@ -202,8 +202,8 @@ Target useSpot(const std::string& id, const std::string& kind, const Rect& box, 
         // the box grown across its short axis, and the box itself never holds a reached square). Any: grown all round.
         const bool alongX = size.x >= size.y;
         a = box;
-        if (side == Side::Any || alongX) a.min.y -= depth, a.max.y += depth;
-        if (side == Side::Any || !alongX) a.min.x -= depth, a.max.x += depth;
+        if (side == Side::Any || alongX) { a.min.y -= depth; a.max.y += depth; }
+        if (side == Side::Any || !alongX) { a.min.x -= depth; a.max.x += depth; }
         return { id, kind, a, box, {} };
     }
     }
@@ -294,7 +294,7 @@ std::vector<uint8_t> picture(const Result& result, const Plan& plan, const std::
     auto put = [&](int x, int y, uint8_t r, uint8_t gr, uint8_t b) {
         if (x < 0 || y < 0 || x >= w || y >= h) return;
         uint8_t* p = &rgb[(static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)) * 3];
-        p[0] = r, p[1] = gr, p[2] = b;
+        p[0] = r; p[1] = gr; p[2] = b;
     };
     // Plan coordinates to pixels: +z up.
     auto px = [&](glm::vec2 p, int& x, int& y) {
@@ -305,9 +305,9 @@ std::vector<uint8_t> picture(const Result& result, const Plan& plan, const std::
         for (int c = 0; c < result.cols; ++c) {
             const Cell cell = result.cells[static_cast<size_t>(r * result.cols + c)];
             uint8_t col[3] = { 60, 60, 64 };
-            if (cell == Cell::TooClose) col[0] = 128, col[1] = 128, col[2] = 132;
-            if (cell == Cell::Free) col[0] = 200, col[1] = 60, col[2] = 50;
-            if (cell == Cell::Reached) col[0] = 214, col[1] = 236, col[2] = 206;
+            if (cell == Cell::TooClose) { col[0] = 128; col[1] = 128; col[2] = 132; }
+            if (cell == Cell::Free) { col[0] = 200; col[1] = 60; col[2] = 50; }
+            if (cell == Cell::Reached) { col[0] = 214; col[1] = 236; col[2] = 206; }
             for (int y = 0; y < scale; ++y)
                 for (int x = 0; x < scale; ++x) put(c * scale + x, h - 1 - (r * scale + y), col[0], col[1], col[2]);
         }

@@ -117,8 +117,8 @@ void BloomPass::destroyImages(bool later) {
     m_levelPool = VK_NULL_HANDLE;
     m_downSets.clear();
     m_upSets.clear();
-    auto destroy = [dev, allocator, images = std::move(images), pool] {
-        for (const Image& i : images) {
+    auto destroy = [dev, allocator, movedImages = std::move(images), pool] {
+        for (const Image& i : movedImages) {
             if (i.view) vkDestroyImageView(dev, i.view, nullptr);
             if (i.image) vmaDestroyImage(allocator, i.image, i.alloc);
         }

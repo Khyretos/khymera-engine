@@ -553,8 +553,8 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
     // blending in from the takeback and out over the follow-through.
     float atContact = 0.0f;
     if (swinging && !(swing.tossing && swing.t <= -1.0f)) {
-        const auto smooth = [](float a, float b, float x) {
-            const float u = std::clamp((x - a) / (b - a), 0.0f, 1.0f);
+        const auto smooth = [](float aHere, float b, float x) {
+            const float u = std::clamp((x - aHere) / (b - aHere), 0.0f, 1.0f);
             return u * u * (3.0f - 2.0f * u);
         };
         atContact = swing.t <= 0.0f ? smooth(-0.6f, -0.05f, swing.t) : 1.0f - smooth(0.05f, 0.4f, swing.t);
@@ -589,19 +589,19 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
             face = glm::normalize(std::cos(open) * face + std::sin(open) * glm::normalize(up));
         }
         if (flip > 0.0f) {
-            const float a = 3.14159265f * flip;
-            face = glm::normalize(std::cos(a) * face + std::sin(a) * glm::cross(shaft, face));
+            const float aHere = 3.14159265f * flip;
+            face = glm::normalize(std::cos(aHere) * face + std::sin(aHere) * glm::cross(shaft, face));
         }
         if (atContact > 0.0f) {
-            glm::vec3 want = glm::vec3(bodyToWorld * glm::vec4(strikeNormal * hitSign, 0.0f));
-            want -= shaft * glm::dot(want, shaft);
-            if (glm::length(want) > 1e-3f) {
-                want = glm::normalize(want);
+            glm::vec3 wantHere = glm::vec3(bodyToWorld * glm::vec4(strikeNormal * hitSign, 0.0f));
+            wantHere -= shaft * glm::dot(wantHere, shaft);
+            if (glm::length(wantHere) > 1e-3f) {
+                wantHere = glm::normalize(wantHere);
                 // Turn toward it about the shaft (never through zero).
-                const float cosA = std::clamp(glm::dot(face, want), -1.0f, 1.0f);
-                const float sinA = glm::dot(glm::cross(face, want), shaft);
-                const float a = std::atan2(sinA, cosA) * atContact;
-                face = glm::normalize(std::cos(a) * face + std::sin(a) * glm::cross(shaft, face));
+                const float cosA = std::clamp(glm::dot(face, wantHere), -1.0f, 1.0f);
+                const float sinA = glm::dot(glm::cross(face, wantHere), shaft);
+                const float aHere = std::atan2(sinA, cosA) * atContact;
+                face = glm::normalize(std::cos(aHere) * face + std::sin(aHere) * glm::cross(shaft, face));
             }
         }
         return face;
@@ -701,9 +701,9 @@ void Body::pose(const glm::vec3& feet, float yawDegrees, const glm::vec3& veloci
             // and move the racket by the miss, then solve again (four times
             // at most): the arm stops fighting a turn it can't make, and the
             // strings themselves go onto the ball.
-            const glm::vec3 want = fr.toModel(rp.head);
+            const glm::vec3 wantHere = fr.toModel(rp.head);
             for (int pass = 0; pass < 4; ++pass) {
-                const glm::vec3 miss = want - glm::vec3(racketM * sweetLocal);
+                const glm::vec3 miss = wantHere - glm::vec3(racketM * sweetLocal);
                 if (glm::length(miss) < 0.004f) break;
                 glm::mat4 onBall = racketM;
                 onBall[3] += glm::vec4(miss * atContact, 0.0f);

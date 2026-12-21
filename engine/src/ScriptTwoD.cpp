@@ -2217,7 +2217,7 @@ void ScriptTwoD::bind(ScriptVM& vm) {
         lua_setfield(L, -2, "width");
         lua_pushinteger(L, found->height);
         lua_setfield(L, -2, "height");
-        lua_pushnumber(L, tile);
+        lua_pushnumber(L, double(tile));
         lua_setfield(L, -2, "tile");
         ScriptVM::pushVec3(L, world(found->start));
         lua_setfield(L, -2, "start");

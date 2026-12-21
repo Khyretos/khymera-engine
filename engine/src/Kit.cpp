@@ -421,12 +421,12 @@ Piece guess(const std::string& name) {
     Category cat = Category::None;
     if (!parts.empty()) {
         const std::string first = lower(parts[0]);
-        if (first == "sk" || first == "character" || first == "characters") cat = Category::Skinned, i = 1;
-        else if (first == "fx") cat = Category::Fx, i = 1;
+        if (first == "sk" || first == "character" || first == "characters") { cat = Category::Skinned; i = 1; }
+        else if (first == "fx") { cat = Category::Fx; i = 1; }
         else if (first == "sm" || first == "pt" || first == "bp") i = 1;
         if (cat == Category::None && i < parts.size()) {
             const Category c = categoryOf(lower(parts[i]));
-            if (c != Category::None) cat = c, ++i;
+            if (c != Category::None) { cat = c; ++i; }
         }
         // SK_Chr_..., SM_Chr_Attach_...: a character (skinned) or a character's attachment (item).
         if (cat == Category::Skinned && i < parts.size() && (lower(parts[i]) == "chr" || lower(parts[i]) == "character")) ++i;

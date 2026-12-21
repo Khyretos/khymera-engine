@@ -154,7 +154,7 @@ std::vector<glm::vec2> HudLayout::placeChips(const std::vector<Box>& boxes, cons
         bool found = false, any = false;
         for (const glm::vec2& at : spots) {
             if (!onScreen(at)) continue;
-            if (!any) pick = at, any = true;
+            if (!any) { pick = at; any = true; }
             if (clear(at)) {
                 pick = at;
                 found = true;

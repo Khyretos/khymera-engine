@@ -180,9 +180,9 @@ void EditorModule::cityPlansStep(const std::string& cmd) {
         st.note = host->rebuildBlueprintWorld(&why) ? "The town is made again with the edits laid over its plans." : why;
         st.walkStorey = -1;
     } else if (cmd == "walk") {
-        st.walk = true, st.walkStorey = -1;
+        st.walk = true; st.walkStorey = -1;
     } else if (cmd == "walkscene") {
-        st.walk = st.walkScene = true, st.walkStorey = -1;
+        st.walk = st.walkScene = true; st.walkStorey = -1;
     } else {
         log::get(name())->warn("KHY_EDITOR_CITYPLANS_STEPS: unknown step '{}'", cmd);
     }

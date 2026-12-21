@@ -540,9 +540,9 @@ void DemoPanelModule::placeLive(Row& r, bool show, const glm::vec2& clipAt) {
     if ((want.w > 0.5f) != (r.livePlace.w > 0.5f)) r.liveEl.setProperty("display", want.w > 0.5f ? "block" : "none");
     r.livePlace = want;
     if (want.w < 0.5f) return;
-    r.liveEl.setProperty("left", khy::floatText(want.x) + "px");
-    r.liveEl.setProperty("top", khy::floatText(want.y) + "px");
-    r.liveEl.setProperty("width", khy::floatText(want.z) + "px");
+    r.liveEl.setProperty("left", khy::floatText(double(want.x)) + "px");
+    r.liveEl.setProperty("top", khy::floatText(double(want.y)) + "px");
+    r.liveEl.setProperty("width", khy::floatText(double(want.z)) + "px");
 }
 
 bool DemoPanelModule::liveTextDue(double clock, double& lastAt, double period) {
@@ -964,10 +964,10 @@ void DemoPanelModule::refresh() {
         if (glm::any(glm::greaterThan(glm::abs(want - m_liveClipShown), glm::vec4(0.5f)))) {
             m_liveClipShown = want;
             m_liveClip.setProperty("display", want.z > 0.0f ? "block" : "none");
-            m_liveClip.setProperty("left", khy::floatText(want.x) + "px");
-            m_liveClip.setProperty("top", khy::floatText(want.y) + "px");
-            m_liveClip.setProperty("width", khy::floatText(want.z) + "px");
-            m_liveClip.setProperty("height", khy::floatText(want.w) + "px");
+            m_liveClip.setProperty("left", khy::floatText(double(want.x)) + "px");
+            m_liveClip.setProperty("top", khy::floatText(double(want.y)) + "px");
+            m_liveClip.setProperty("width", khy::floatText(double(want.z)) + "px");
+            m_liveClip.setProperty("height", khy::floatText(double(want.w)) + "px");
         }
     }
     size_t culledNow = 0, broughtBack = 0;
@@ -1008,7 +1008,7 @@ void DemoPanelModule::refresh() {
                 r.culled = true;
                 ++culledNow;
                 r.shown.clear();
-                r.el.setProperty("height", khy::floatText(r.measured) + "px");
+                r.el.setProperty("height", khy::floatText(double(r.measured)) + "px");
                 r.el.setClass("culled", true);
             } else if (!far && r.culled) {
                 r.culled = false;

@@ -827,7 +827,7 @@ Graph fromLayout(const gen::Layout& l) {
             for (int k = 0; k < 4; ++k) {
                 const int sx = dc.x + dx[k], sy = dc.y + dy[k];
                 if (sx < 0 || sy < 0 || sx >= W || sy >= H || l.at(sx, sy) == '#' || seen.count(sy * W + sx)) continue;
-                std::set<int> rooms;
+                std::set<int> roomsHere;
                 std::vector<glm::ivec2> stack{ { sx, sy } };
                 seen.insert(sy * W + sx);
                 int guard = 0;
@@ -835,7 +835,7 @@ Graph fromLayout(const gen::Layout& l) {
                     const glm::ivec2 c = stack.back();
                     stack.pop_back();
                     if (const int at = l.nodeAt(c.x, c.y); at >= 0) {
-                        rooms.insert(at);
+                        roomsHere.insert(at);
                         continue; // a room: stop there
                     }
                     for (int j = 0; j < 4; ++j) {
@@ -845,8 +845,8 @@ Graph fromLayout(const gen::Layout& l) {
                         stack.push_back({ nx, ny });
                     }
                 }
-                if (rooms.size() != 1) fine = false; // a junction: not one room on this side
-                else sideRooms.push_back(*rooms.begin());
+                if (roomsHere.size() != 1) fine = false; // a junction: not one room on this side
+                else sideRooms.push_back(*roomsHere.begin());
             }
             if (!fine || sideRooms.size() != 2 || sideRooms[0] == sideRooms[1]) continue;
             const std::pair<int, int> key{ std::min(sideRooms[0], sideRooms[1]), std::max(sideRooms[0], sideRooms[1]) };
@@ -922,8 +922,8 @@ Graph fromLayout(const gen::Layout& l) {
         for (int i = 0; i < rooms; ++i) {
             const gen::Node& rn = l.nodes[sz(i)];
             if (maxLevel >= 0 && roomLevel[sz(i)] > maxLevel) continue;
-            const glm::vec3 c = l.cellPos(rn.cell.x + rn.size.x / 2, rn.cell.y + rn.size.y / 2);
-            const float dd = (c.x - m.pos.x) * (c.x - m.pos.x) + (c.z - m.pos.z) * (c.z - m.pos.z);
+            const glm::vec3 cHere = l.cellPos(rn.cell.x + rn.size.x / 2, rn.cell.y + rn.size.y / 2);
+            const float dd = (cHere.x - m.pos.x) * (cHere.x - m.pos.x) + (cHere.z - m.pos.z) * (cHere.z - m.pos.z);
             if (dd < bestD) { bestD = dd; best = i; }
         }
         return best < 0 ? entrance : best;

@@ -559,18 +559,18 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
                 }
             if (const auto js = vj->find("joints"); js != vj->end() && js->is_array())
                 for (const auto& jj : *js) {
-                    VehicleJoint j;
-                    j.name = jj.value("name", std::string());
-                    if (j.name.empty()) return fail("\"" + it.key() + "\" vehicle: a joint has no \"name\"");
-                    j.uuid = jj.value("id", std::string());
-                    j.part = jj.value("part", std::string());
-                    j.input = jj.value("input", std::string());
-                    j.minDegrees = jj.value("min", j.minDegrees);
-                    j.maxDegrees = jj.value("max", j.maxDegrees);
-                    if (j.maxDegrees < j.minDegrees) std::swap(j.minDegrees, j.maxDegrees);
-                    j.speed = std::max(0.0f, jj.value("speed", j.speed));
-                    j.spin = jj.value("spin", false);
-                    v.joints.push_back(std::move(j));
+                    VehicleJoint jHere;
+                    jHere.name = jj.value("name", std::string());
+                    if (jHere.name.empty()) return fail("\"" + it.key() + "\" vehicle: a joint has no \"name\"");
+                    jHere.uuid = jj.value("id", std::string());
+                    jHere.part = jj.value("part", std::string());
+                    jHere.input = jj.value("input", std::string());
+                    jHere.minDegrees = jj.value("min", jHere.minDegrees);
+                    jHere.maxDegrees = jj.value("max", jHere.maxDegrees);
+                    if (jHere.maxDegrees < jHere.minDegrees) std::swap(jHere.minDegrees, jHere.maxDegrees);
+                    jHere.speed = std::max(0.0f, jj.value("speed", jHere.speed));
+                    jHere.spin = jj.value("spin", false);
+                    v.joints.push_back(std::move(jHere));
                 }
         }
         entries[it.key()] = std::move(e);
@@ -795,18 +795,18 @@ void Entry::applyPose(const KeyPose& pose) {
 bool Entry::ensureIds() {
     bool any = false;
     for (Shape& s : shapes)
-        if (s.uuid.empty()) s.uuid = Uuid::make().str(), any = true;
+        if (s.uuid.empty()) { s.uuid = Uuid::make().str(); any = true; }
     for (KeyPose& k : poses) {
-        if (k.uuid.empty()) k.uuid = Uuid::make().str(), any = true;
+        if (k.uuid.empty()) { k.uuid = Uuid::make().str(); any = true; }
         for (Shape& s : k.shapes)
-            if (s.uuid.empty()) s.uuid = Uuid::make().str(), any = true;
+            if (s.uuid.empty()) { s.uuid = Uuid::make().str(); any = true; }
     }
     for (Part& p : parts)
-        if (p.uuid.empty()) p.uuid = Uuid::make().str(), any = true;
+        if (p.uuid.empty()) { p.uuid = Uuid::make().str(); any = true; }
     for (VehicleControl& c : vehicle.controls)
-        if (c.uuid.empty()) c.uuid = Uuid::make().str(), any = true;
+        if (c.uuid.empty()) { c.uuid = Uuid::make().str(); any = true; }
     for (VehicleJoint& j : vehicle.joints)
-        if (j.uuid.empty()) j.uuid = Uuid::make().str(), any = true;
+        if (j.uuid.empty()) { j.uuid = Uuid::make().str(); any = true; }
     return any;
 }
 

@@ -441,8 +441,8 @@ ui::Icon EditorModule::shownIcon(const Item& item, uint32_t* tint, bool* ownColo
                     light = light || part.kind == prefab::PartKind::Light;
                 }
                 const std::string& k = p->shape.kind;
-                if (view) icon = nodeKindIcon(Kind::Camera), colour = kindColour(Kind::Camera);
-                else if (light) icon = nodeKindIcon(Kind::Light), colour = kindColour(Kind::Light);
+                if (view) { icon = nodeKindIcon(Kind::Camera); colour = kindColour(Kind::Camera); }
+                else if (light) { icon = nodeKindIcon(Kind::Light); colour = kindColour(Kind::Light); }
                 else if (k == "cube") icon = tb::Cube;
                 else if (k == "sphere") icon = tb::Sphere;
                 else if (k == "capsule") icon = tb::Capsule;
@@ -3427,7 +3427,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 if (auto* sm = m_app->getModule<ScriptModule>())
                     if (auto gi = sm->placedGroupInfo().find(gp); gi != sm->placedGroupInfo().end()) {
                         if (const auto own = groupIconByName(gi->second.icon)) icon = *own;
-                        if (glm::vec3 c; parseHexColour(gi->second.colour, c)) tint = gui::toU32(glm::vec4(c, 1.0f)), exactTint = true;
+                        if (glm::vec3 c; parseHexColour(gi->second.colour, c)) { tint = gui::toU32(glm::vec4(c, 1.0f)); exactTint = true; }
                     }
         } else if (i != 0) {
             for (int k = 0; k < int(Kind::Module); ++k)
@@ -3616,7 +3616,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             gui::pushStyleColor(gui::StyleColor::Button, ui::rgba(0, 0, 0, 0));
             {
                 gui::sameLine(ui::contentRight() - side - buttonW);
-                const Tint tint(locked ? ui::Colour::Orange : ui::Colour::Muted);
+                const Tint tintHere(locked ? ui::Colour::Orange : ui::Colour::Muted);
                 if (ui::iconButton(locked ? tb::Lock : tb::LockOpen, "lock",
                                    locked ? "Unlock everything in it (one undo step)." : "Lock everything in it: not picked in the view or moved (one undo step).")) {
                     const size_t from = m_undo.mark();
@@ -3628,7 +3628,7 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
             }
             {
                 gui::sameLine(ui::contentRight() - side);
-                const Tint tint(shown ? ui::Colour::Mist : ui::Colour::Muted);
+                const Tint tintHere(shown ? ui::Colour::Mist : ui::Colour::Muted);
                 if (ui::iconButton(shown ? tb::Eye : tb::EyeOff, "eye", shown ? "Hide everything in it (one undo step)." : "Show everything in it.")) {
                     const size_t from = m_undo.mark();
                     if (!members.empty()) setGroupHidden(members, shown);
@@ -3757,13 +3757,13 @@ void EditorModule::sceneTree(const std::vector<Item>& items) {
                 if (auto* sm = m_app->getModule<ScriptModule>()) {
                     const std::string key = sm->lightKey(int(item->id));
                     const size_t mark = key.rfind(" light#");
-                    std::string path;
+                    std::string pathHere;
                     if (mark != std::string::npos)
                         for (const ScriptModule::ScriptSummary& f : sm->scriptSummaries())
-                            if (std::filesystem::path(f.path).filename().string() == key.substr(0, mark)) path = f.path;
-                    if (!path.empty()) {
+                            if (std::filesystem::path(f.path).filename().string() == key.substr(0, mark)) pathHere = f.path;
+                    if (!pathHere.empty()) {
                         if (ui::menuItem(tb::Code, "Open Script", nullptr, false, "Opens the script that placed this light (light.point) in the Code view."))
-                            openCode(path);
+                            openCode(pathHere);
                     } else {
                         gui::textDisabled("No script: the game's code (or the mood) makes it.");
                         ui::tip("+ Add > Light makes a light that takes a script of its own: Add component > Script in the Inspector.");
@@ -4343,12 +4343,12 @@ void EditorModule::filesView() {
         for (size_t i = firstFile; i < rows.size(); ++i)
             if (rows[i].path == m_fileSelected) selectedAt = int(i - firstFile);
         if (selectedAt >= 0 && gui::isWindowFocused() && !gui::wantTextInput()) {
-            const int dir = gui::isKeyPressed(khy::Key::Down) ? 1 : gui::isKeyPressed(khy::Key::Up) ? -1 : 0;
-            if (dir != 0) {
-                const int to = khy::stepListIndex(int(rows.size() - firstFile), selectedAt, dir);
+            const int dirHere = gui::isKeyPressed(khy::Key::Down) ? 1 : gui::isKeyPressed(khy::Key::Up) ? -1 : 0;
+            if (dirHere != 0) {
+                const int to = khy::stepListIndex(int(rows.size() - firstFile), selectedAt, dirHere);
                 if (to != selectedAt) {
                     m_fileSelected = rows[firstFile + size_t(to)].path;
-                    m_fileScrollDir = dir;
+                    m_fileScrollDir = dirHere;
                 }
             }
         }
@@ -4756,7 +4756,7 @@ void EditorModule::centre() {
         } else if (m_tab == Tab::Scene) {
             // The scene toolbar (Godot's): tools, camera, play.
             const uint64_t key = uint64_t(size.x) << 4 | uint64_t(m_freeCam) << 3 | uint64_t(m_gameInput) << 2 | uint64_t(m_app->isPaused()) << 1 | uint64_t(fs > 0.0f);
-            if (key != m_barKey) m_barKey = key, m_barLevel = 0, m_barScrolls = false;
+            if (key != m_barKey) { m_barKey = key; m_barLevel = 0; m_barScrolls = false; }
             // The wheel over a strip that scrolls moves it sideways (Shift+wheel too, as ImGui does): a notch, three letters.
             if (barScrolls && gui::isWindowHovered() && gui::mouseWheel() != 0.0f)
                 gui::setScrollX(std::clamp(gui::scrollX() - gui::mouseWheel() * fs * 3.0f, 0.0f, gui::scrollMaxX()));
@@ -5343,7 +5343,7 @@ void EditorModule::groupInspector() {
     const auto own = groupIconByName(info.icon);
     uint32_t groupTint = ui::colour(ui::Colour::Orange);
     bool groupExact = false;
-    if (glm::vec3 c; parseHexColour(info.colour, c)) groupTint = gui::toU32(glm::vec4(c, 1.0f)), groupExact = true;
+    if (glm::vec3 c; parseHexColour(info.colour, c)) { groupTint = gui::toU32(glm::vec4(c, 1.0f)); groupExact = true; }
     const size_t slash = gp.rfind('/');
     const std::string shortName = slash == std::string::npos ? gp : gp.substr(slash + 1);
     // The top: its icon, its name (double-click or Rename), the id small with a copy button, as a model's.

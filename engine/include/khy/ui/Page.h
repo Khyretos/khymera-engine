@@ -42,7 +42,7 @@ public:
     Value(bool b) : m_kind(Kind::Bool), m_number(b ? 1.0 : 0.0) {}
     Value(int n) : m_kind(Kind::Number), m_number(n) {}
     Value(unsigned n) : m_kind(Kind::Number), m_number(n) {}
-    Value(float n) : m_kind(Kind::Number), m_number(n) {}
+    Value(float n) : m_kind(Kind::Number), m_number(double(n)) {}
     Value(double n) : m_kind(Kind::Number), m_number(n) {}
     Value(const char* s) : m_kind(Kind::Text), m_text(s ? s : "") {}
     Value(std::string s) : m_kind(Kind::Text), m_text(std::move(s)) {}

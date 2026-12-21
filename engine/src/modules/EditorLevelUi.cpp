@@ -1155,10 +1155,10 @@ void EditorModule::levelPanel() {
                 LevelBrush box = b;
                 box.shape = LevelShape::Box;
                 if (!brushContains(box, p)) continue;
-                const float area = vi == 0 ? b.size.x * b.size.z : vi == 1 ? b.size.x * b.size.y : b.size.z * b.size.y;
-                if (best < 0 || area < bestArea) {
+                const float areaHere = vi == 0 ? b.size.x * b.size.z : vi == 1 ? b.size.x * b.size.y : b.size.z * b.size.y;
+                if (best < 0 || areaHere < bestArea) {
                     best = i;
-                    bestArea = area;
+                    bestArea = areaHere;
                 }
             }
             return best;
@@ -1179,15 +1179,15 @@ void EditorModule::levelPanel() {
                 const glm::vec2 at = c.plane(e.position);
                 const glm::vec2 local((mouse.x - c.planeToScreen(at).x) / c.ppm, (mouse.y - c.planeToScreen(at).y) / c.ppm);
                 if (!insideOutline(outline, local)) continue;
-                float area = 0.0f;
+                float areaHere = 0.0f;
                 for (size_t k = 0; k < outline.size(); ++k) {
                     const glm::vec2 a = outline[k], b = outline[(k + 1) % outline.size()];
-                    area += a.x * b.y - b.x * a.y;
+                    areaHere += a.x * b.y - b.x * a.y;
                 }
-                area = std::abs(area) * 0.5f;
-                if (best < 0 || area < bestArea) {
+                areaHere = std::abs(areaHere) * 0.5f;
+                if (best < 0 || areaHere < bestArea) {
                     best = i;
-                    bestArea = area;
+                    bestArea = areaHere;
                 }
             }
             return best;

@@ -85,7 +85,7 @@ void FlyCamera::finishZoom(float dt) {
     float step = zoomLeft;
     if (glide > 0.0f && dt > 0.0f && std::abs(zoomLeft) > 0.001f) step = zoomLeft * (1.0f - std::exp(-std::min(dt, 0.25f) / glide));
     // Never through what it looks at: the target stays at least half a metre ahead.
-    if (step > focus - 0.5f) step = std::max(focus - 0.5f, 0.0f), zoomLeft = step;
+    if (step > focus - 0.5f) { step = std::max(focus - 0.5f, 0.0f); zoomLeft = step; }
     position += forward() * step;
     focus = std::clamp(focus - step, 0.5f, kMaxFocus);
     zoomLeft -= step;

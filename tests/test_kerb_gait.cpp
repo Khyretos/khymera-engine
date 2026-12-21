@@ -141,9 +141,9 @@ Kerb walkKerb(float height, float speedWanted, bool stairGait, float still = 0.0
             const glm::vec3 a0(toWorld * m[size_t(ankle[0])][3]), a1(toWorld * m[size_t(ankle[1])][3]);
             const std::vector<glm::mat4> mc = khy::poseToModel(ual(), clip);
             const glm::vec3 c0(toWorld * mc[size_t(ankle[0])][3]), c1(toWorld * mc[size_t(ankle[1])][3]), cp(toWorld * mc[size_t(pelvis)][3]);
-            std::printf("f%d v %.2f pelvis y %.3f | L%s %+.2f %.2f (clip %+.2f %.2f) R%s %+.2f %.2f (clip %+.2f %.2f) lockL %d lockR %d stair %.2f low %.3f gz %.2f tall %+.3f dY %.3f\n", f, speed, pel.y,
-                        ik.footDown(khy::CharacterIk::Left) ? "*" : " ", a0.z - pel.z, a0.y, c0.z - cp.z, c0.y, ik.footDown(khy::CharacterIk::Right) ? "*" : " ",
-                        a1.z - pel.z, a1.y, c1.z - cp.z, c1.y, int(ik.footLocked(khy::CharacterIk::Left)), int(ik.footLocked(khy::CharacterIk::Right)),
+            std::printf("f%d v %.2f pelvis y %.3f | L%s %+.2f %.2f (clip %+.2f %.2f) R%s %+.2f %.2f (clip %+.2f %.2f) lockL %d lockR %d stair %.2f low %.3f gz %.2f tall %+.3f dY %.3f\n", f, double(speed), double(pel.y),
+                        ik.footDown(khy::CharacterIk::Left) ? "*" : " ", double(a0.z - pel.z), double(a0.y), double(c0.z - cp.z), double(c0.y), ik.footDown(khy::CharacterIk::Right) ? "*" : " ",
+                        double(a1.z - pel.z), double(a1.y), double(c1.z - cp.z), double(c1.y), int(ik.footLocked(khy::CharacterIk::Left)), int(ik.footLocked(khy::CharacterIk::Right)),
                         double(ik.stairGait().weight()), double(support < 1e8f ? pel.y - support : 9.0f), double(pel.z), double(ik.tallRaise()), double(drawnY));
         }
         if (down == 0 && speed < 2.5f) ++k.bothUp;

@@ -54,7 +54,7 @@ uint32_t tileColour(int tile, int alpha = 255) {
     const float s = 0.55f, v = 0.85f;
     float r = 0, g = 0, b = 0;
     gui::hsvToRgb(h, s, v, r, g, b);
-    return khy::ui::rgba(int(r * 255), int(g * 255), int(b * 255), alpha);
+    return khy::ui::rgba(uint32_t(int(r * 255)), uint32_t(int(g * 255)), uint32_t(int(b * 255)), uint32_t(alpha));
 }
 
 } // namespace
@@ -92,11 +92,11 @@ void EditorModule::twodCommit(const char* label) {
     if (after == m_twodSnap) return; // nothing changed: no undo step
     const int id = m_twodMap, w = m->width();
     auto put = [this, id, w](std::vector<uint16_t> tiles) {
-        return [this, id, w, tiles = std::move(tiles)] {
+        return [this, id, w, movedTiles = std::move(tiles)] {
             ScriptTwoD* tw = scriptTwoD();
             Tilemap* mm = tw ? tw->editableMap(id) : nullptr;
             if (!mm || mm->width() != w) return;
-            for (size_t i = 0; i < tiles.size(); ++i) mm->set(int(i % size_t(w)), int(i / size_t(w)), tiles[i]);
+            for (size_t i = 0; i < movedTiles.size(); ++i) mm->set(int(i % size_t(w)), int(i / size_t(w)), movedTiles[i]);
         };
     };
     m_undo.push({ std::string("2D: ") + label, put(m_twodSnap), put(std::move(after)) });
@@ -867,8 +867,8 @@ void EditorModule::twodPanel() {
                             m_twodShapeDrag = false;
                             if (m_twodShapeMode == 1) {
                                 if (const float r = glm::length(here - m_twodShapeFrom); r > 0.0f) twodShapeAdd("circle", m_twodShapeFrom, glm::vec2(1.0f), r, {});
-                            } else if (const glm::vec2 size = glm::abs(here - m_twodShapeFrom); size.x > 0.0f && size.y > 0.0f) {
-                                twodShapeAdd("box", (here + m_twodShapeFrom) * 0.5f, size, 0.5f, {});
+                            } else if (const glm::vec2 sizeHere = glm::abs(here - m_twodShapeFrom); sizeHere.x > 0.0f && sizeHere.y > 0.0f) {
+                                twodShapeAdd("box", (here + m_twodShapeFrom) * 0.5f, sizeHere, 0.5f, {});
                             }
                         }
                     }

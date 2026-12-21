@@ -294,11 +294,11 @@ public:
     }
     void setGain(uint32_t voice, float gain, float seconds) override {
         voices[voice].gain = gain;
-        log.push_back("gain:" + std::to_string(voice) + ":" + khy::floatText(gain) + ":" + khy::floatText(seconds));
+        log.push_back("gain:" + std::to_string(voice) + ":" + khy::floatText(double(gain)) + ":" + khy::floatText(double(seconds)));
     }
     void stop(uint32_t voice, float fade) override {
         if (voices.count(voice)) voices[voice].stopped = true;
-        log.push_back("stop:" + std::to_string(voice) + ":" + khy::floatText(fade));
+        log.push_back("stop:" + std::to_string(voice) + ":" + khy::floatText(double(fade)));
     }
     double startTime(uint32_t id) const {
         const V& v = voices.at(id);

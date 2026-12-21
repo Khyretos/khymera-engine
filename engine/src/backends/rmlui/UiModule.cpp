@@ -289,7 +289,7 @@ void setRangeSliderValueFromMouseX(Rml::Element* rangeInput, float mouseX) {
         rawValue = minValue + std::round((rawValue - minValue) / step) * step;
     }
     if (auto* control = dynamic_cast<Rml::ElementFormControl*>(rangeInput)) {
-        control->SetValue(khy::floatText(rawValue));
+        control->SetValue(khy::floatText(double(rawValue)));
     }
 }
 
@@ -1345,8 +1345,8 @@ void UiModule::onInput(const InputEvent& event) {
                 float newLeftPx = m_dragPanelStartOffset.x + dx;
                 float newTopPx = m_dragPanelStartOffset.y + dy;
                 if (ctxSize.x > 0 && ctxSize.y > 0) {
-                    m_state->draggingPanel->SetProperty("left", khy::floatText(newLeftPx / static_cast<float>(ctxSize.x) * 100.0f) + "%");
-                    m_state->draggingPanel->SetProperty("top", khy::floatText(newTopPx / static_cast<float>(ctxSize.y) * 100.0f) + "%");
+                    m_state->draggingPanel->SetProperty("left", khy::floatText(double(newLeftPx / static_cast<float>(ctxSize.x) * 100.0f)) + "%");
+                    m_state->draggingPanel->SetProperty("top", khy::floatText(double(newTopPx / static_cast<float>(ctxSize.y) * 100.0f)) + "%");
                 }
             }
             break;

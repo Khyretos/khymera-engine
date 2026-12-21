@@ -1618,7 +1618,7 @@ void ScriptModule::bindAll() {
     // signs are pushed in past, so a HUD column there stays readable (WorldSigns::setClearSides); 0, 0 by default.
     vm.registerFunction("sign", "clearSides", [this](lua_State* L) {
         if (lua_isnumber(L, 1) || lua_isnumber(L, 2))
-            m_signs.setClearSides(float(luaL_optnumber(L, 1, m_signs.clearLeft())), float(luaL_optnumber(L, 2, m_signs.clearRight())));
+            m_signs.setClearSides(float(luaL_optnumber(L, 1, double(m_signs.clearLeft()))), float(luaL_optnumber(L, 2, double(m_signs.clearRight()))));
         lua_pushnumber(L, lua_Number(m_signs.clearLeft()));
         lua_pushnumber(L, lua_Number(m_signs.clearRight()));
         return 2;
@@ -2141,14 +2141,14 @@ void ScriptModule::bindAll() {
             auto put = [L](const char* k, double v) { lua_pushnumber(L, v); lua_setfield(L, -2, k); };
             lua_pushboolean(L, st.impactByEnergy);
             lua_setfield(L, -2, "byEnergy");
-            put("quietJoules", st.impactQuietJoules); put("fullJoules", st.impactFullJoules); put("pitchMass", st.impactPitchMass);
-            put("pitchLow", st.impactPitchLow); put("pitchHigh", st.impactPitchHigh); put("perMaterial", st.impactsPerMaterial);
-            put("bodyCooldown", st.bodyCooldown); put("threshold", st.impactThreshold); put("maxPerFrame", st.maxImpactsPerFrame);
-            put("pairCooldown", st.pairCooldown);
+            put("quietJoules", double(st.impactQuietJoules)); put("fullJoules", double(st.impactFullJoules)); put("pitchMass", double(st.impactPitchMass));
+            put("pitchLow", double(st.impactPitchLow)); put("pitchHigh", double(st.impactPitchHigh)); put("perMaterial", st.impactsPerMaterial);
+            put("bodyCooldown", double(st.bodyCooldown)); put("threshold", double(st.impactThreshold)); put("maxPerFrame", st.maxImpactsPerFrame);
+            put("pairCooldown", double(st.pairCooldown));
             lua_pushboolean(L, st.breakSounds);
             lua_setfield(L, -2, "breakSounds");
-            put("maxBreaks", st.maxBreaksPerFrame); put("impactVolume", st.impactVolume); put("crumbleVolume", st.crumbleVolume);
-            put("glassVolume", st.glassVolume); put("gunfireVolume", st.gunfireVolume); put("explosionVolume", st.explosionVolume);
+            put("maxBreaks", st.maxBreaksPerFrame); put("impactVolume", double(st.impactVolume)); put("crumbleVolume", double(st.crumbleVolume));
+            put("glassVolume", double(st.glassVolume)); put("gunfireVolume", double(st.gunfireVolume)); put("explosionVolume", double(st.explosionVolume));
             return 1;
         });
         // audio.materials() -> { Stone = 1, Wood = 2, ... }
@@ -2384,9 +2384,9 @@ void ScriptModule::bindAll() {
         // physics.world() -> bodies, awake: the whole physics world as the editor's Inspector reads it (Physics now: Bodies,
         // Awake), every body counted, taken-out ones too (G984 round 2: a proof run prints it instead of reading the screen).
         vm.registerFunction("physics", "world", [this](lua_State* L) {
-            auto* rbm = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
-            lua_pushinteger(L, rbm ? lua_Integer(rbm->world().bodyCount()) : 0);
-            lua_pushinteger(L, rbm ? lua_Integer(rbm->world().activeBodyCount()) : 0);
+            auto* rbmHere = m_app ? m_app->getModule<RigidBodyModule>() : nullptr;
+            lua_pushinteger(L, rbmHere ? lua_Integer(rbmHere->world().bodyCount()) : 0);
+            lua_pushinteger(L, rbmHere ? lua_Integer(rbmHere->world().activeBodyCount()) : 0);
             return 2;
         });
         // physics.setColor, setSize and setRadius (task 234, U4b): a body a script made changes colour, a box its size or a ball its

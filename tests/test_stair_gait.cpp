@@ -115,8 +115,8 @@ Walk walk(float speed, float dir, float seconds, float downHold = 0.0f, float ru
                         std::snprintf(buf, sizeof buf,
                                       "frame %d foot %d point %+.2f (z %.3f, tread %d, ground %.3f, sole %.3f) planted %d t %.2f heel %.3f "
                                       "landDrop %.3f floor %.3f; body z %.3f (tread %d) at %.2f m/s, limit %.2f, holding %d",
-                                      f, i, along, pz, treadAt(pz), heightAt(pz), sole, ft.planted ? 1 : 0, ft.t, ft.heel, ft.landDrop, ft.floor, z,
-                                      treadAt(z), v, g.speedLimit(), g.holdingDown() ? 1 : 0);
+                                      f, i, double(along), double(pz), treadAt(pz), double(heightAt(pz)), double(sole), ft.planted ? 1 : 0, double(ft.t), double(ft.heel), double(ft.landDrop), double(ft.floor), double(z),
+                                      treadAt(z), double(v), double(g.speedLimit()), g.holdingDown() ? 1 : 0);
                         w.worstAt = buf;
                     }
                 }
@@ -170,7 +170,7 @@ TEST(StairGait, WalkUpOneTreadPerFootLegsPassing) {
 TEST(StairGait, AJogUpKeepsItsFeetUnderItAt15FramesASecond) {
     const Walk at60 = walk(1.5f, -1.0f, 7.0f, 0.0f, 1.0f, 60.0f);
     const Walk at15 = walk(1.5f, -1.0f, 7.0f, 0.0f, 1.0f, 15.0f);
-    std::printf("jog up, hindmost foot behind the body: %.3f m at 60 fps, %.3f m at 15 fps\n", at60.worstBehind, at15.worstBehind);
+    std::printf("jog up, hindmost foot behind the body: %.3f m at 60 fps, %.3f m at 15 fps\n", double(at60.worstBehind), double(at15.worstBehind));
     ASSERT_TRUE(at15.wasActive);
     EXPECT_LE(at15.worstBehind, at60.worstBehind + 0.15f);
 }

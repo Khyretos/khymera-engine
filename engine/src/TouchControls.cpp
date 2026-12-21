@@ -344,7 +344,7 @@ void TouchControls::setOffered(const std::string& action, bool on) {
     for (const Finger& f : m_fingers)
         down = down || (f.control >= 0 && static_cast<size_t>(f.control) < m_layout.size() && m_layout[static_cast<size_t>(f.control)].action == action);
     for (size_t i = 0; i < m_layout.size() && i < m_latched.size(); ++i)
-        if (m_latched[i] && m_layout[i].action == action) m_latched[i] = 0, down = true;
+        if (m_latched[i] && m_layout[i].action == action) { m_latched[i] = 0; down = true; }
     if (down) edge(action, false);
 }
 

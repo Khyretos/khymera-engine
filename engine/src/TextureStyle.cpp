@@ -69,7 +69,7 @@ void stylizeImage(uint8_t* rgba, uint32_t width, uint32_t height, const TextureS
                 const int xl = std::max(x - r, 0), xr = std::min(x + r, W - 1), yt = std::max(y - r, 0), yb = std::min(y + r, H - 1);
                 const int boxes[4][4] = { { xl, yt, x, y }, { x, yt, xr, y }, { xl, y, x, yb }, { x, y, xr, yb } };
                 float best = 1e30f;
-                glm::vec3 pick = src[size_t(y) * width + x];
+                glm::vec3 pick = src[size_t(y) * width + size_t(x)];
                 for (const auto& b : boxes) {
                     glm::vec3 mean;
                     float v = 0.0f;
@@ -79,7 +79,7 @@ void stylizeImage(uint8_t* rgba, uint32_t width, uint32_t height, const TextureS
                         pick = mean;
                     }
                 }
-                out[size_t(y) * width + x] = pick;
+                out[size_t(y) * width + size_t(x)] = pick;
             }
     } else {
         out = src;

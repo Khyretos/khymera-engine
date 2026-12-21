@@ -421,11 +421,11 @@ HeldTrim modelHeldTrim(const ModelData& d, float widen) {
         }
         // Only the vertices the kept triangles use (khy::modelCentreAt reads every vertex).
         std::vector<uint32_t> remap(mesh.vertices.size(), UINT32_MAX);
-        std::vector<ModelVertex> verts;
+        std::vector<ModelVertex> vertsHere;
         for (uint32_t& i : kept) {
             if (remap[i] == UINT32_MAX) {
-                remap[i] = static_cast<uint32_t>(verts.size());
-                verts.push_back(mesh.vertices[i]);
+                remap[i] = static_cast<uint32_t>(vertsHere.size());
+                vertsHere.push_back(mesh.vertices[i]);
             }
             i = remap[i];
         }
@@ -443,7 +443,7 @@ HeldTrim modelHeldTrim(const ModelData& d, float widen) {
             }
             t = std::move(kt);
         }
-        mesh.vertices = std::move(verts);
+        mesh.vertices = std::move(vertsHere);
         mesh.indices = std::move(kept);
     }
     if (lo.x > hi.x) return HeldTrim{}; // nothing left (cannot happen: the top island stays)

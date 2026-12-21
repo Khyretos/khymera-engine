@@ -8,7 +8,7 @@ extern "C" int __llvm_profile_write_file(void) __attribute__((weak));
 
 namespace khy {
 namespace {
-extern "C" void flushAndExit(int sig) {
+extern "C" [[noreturn]] void flushAndExit(int sig) {
     __llvm_profile_write_file();
     _exit(128 + sig);
 }

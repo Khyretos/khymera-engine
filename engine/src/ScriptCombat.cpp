@@ -579,7 +579,7 @@ glm::vec3 strikeWideAxis(const ModelData& item, const WeaponGrip& grip, float fr
             const glm::vec3 d = v.position - grip.handle;
             const float t = glm::dot(d, along) / reach;
             if (t < from || t > to) continue;
-            const double x = glm::dot(d, e1), y = glm::dot(d, e2);
+            const double x = double(glm::dot(d, e1)), y = double(glm::dot(d, e2));
             mx += x;
             my += y;
             sxx += x * x;
@@ -934,7 +934,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         const CombatantId id = f->id;
         formOff(*f);
         if (f->item && !f->placed && m_models)
-            if (ModelModule* models = m_models()) models->detach(f->item);
+            if (ModelModule* modelsHere = m_models()) modelsHere->detach(f->item);
         m_world.remove(id);
         m_fighters.erase(id);
         return 0;
@@ -994,7 +994,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         m_world.get(f->id).reset();
         // The limbs grow back on the body too (task 177).
         if (f->drawCuts && f->hurtBody && m_models)
-            if (ModelModule* models = m_models()) models->setBoneCut(f->hurtBody, {});
+            if (ModelModule* modelsHere = m_models()) modelsHere->setBoneCut(f->hurtBody, {});
         return 0;
     });
 
@@ -1026,10 +1026,10 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             m_world.get(f->id).clearSkin();
             return 0;
         }
-        ModelModule* models = m_models ? m_models() : nullptr;
-        if (!models) return luaL_error(L, "combat.body: no model module in this game");
+        ModelModule* modelsHere = m_models ? m_models() : nullptr;
+        if (!modelsHere) return luaL_error(L, "combat.body: no model module in this game");
         const auto body = static_cast<uint32_t>(luaL_checkinteger(L, 2));
-        const ModelData* rig = models->model(models->instanceModel(body));
+        const ModelData* rig = modelsHere->model(modelsHere->instanceModel(body));
         if (!rig) return luaL_error(L, "combat.body: %d is not a model instance", static_cast<int>(body));
         bool wounds = false, drawCuts = true;
         if (lua_istable(L, 3)) {
@@ -1080,19 +1080,19 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         if (lua_isnoneornil(L, 2)) {
             formOff(*f);
             if (f->item && m_models)
-                if (ModelModule* models = m_models()) models->detach(f->item);
+                if (ModelModule* modelsHere = m_models()) modelsHere->detach(f->item);
             f->body = f->item = 0;
             f->bone = -1;
             m_world.get(f->id).clearStrikeVolumes();
             return 0;
         }
-        ModelModule* models = m_models ? m_models() : nullptr;
-        if (!models) return luaL_error(L, "combat.wield: no model module in this game");
+        ModelModule* modelsHere = m_models ? m_models() : nullptr;
+        if (!modelsHere) return luaL_error(L, "combat.wield: no model module in this game");
         const auto body = static_cast<uint32_t>(luaL_checkinteger(L, 2));
         const auto item = static_cast<uint32_t>(luaL_checkinteger(L, 3));
-        const ModelData* rig = models->model(models->instanceModel(body));
+        const ModelData* rig = modelsHere->model(modelsHere->instanceModel(body));
         if (!rig) return luaL_error(L, "combat.wield: body %d is not a model instance", static_cast<int>(body));
-        if (!models->model(models->instanceModel(item))) return luaL_error(L, "combat.wield: item %d is not a model instance", static_cast<int>(item));
+        if (!modelsHere->model(modelsHere->instanceModel(item))) return luaL_error(L, "combat.wield: item %d is not a model instance", static_cast<int>(item));
         const Weapon& w = f->combo->weapon();
         std::string boneName = "hand_r";
         float length = w.length, radius = w.radius;
@@ -1120,7 +1120,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             return luaL_error(L, "combat.wield: offset, turn, length, radius, grip and handle must be numbers");
         const int bone = rig->findBone(boneName);
         if (bone < 0) return luaL_error(L, "combat.wield: the body has no bone %s (models.boneNames lists them)", boneName.c_str());
-        const ModelData* itemData = models->model(models->instanceModel(item));
+        const ModelData* itemData = modelsHere->model(modelsHere->instanceModel(item));
         glm::mat4 g(1.0f);
         if (manual) {
             // The script's own grip: the item's origin on the bone, turned; its +Y the blade.
@@ -1149,8 +1149,8 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             g = f->held.inBone;
         }
         f->body = body;
-        if (f->item && f->item != item) models->detach(f->item); // the hand let go of the one before
-        if (placed) models->detach(item);                        // someone else's hand holds it (player.hold)
+        if (f->item && f->item != item) modelsHere->detach(f->item); // the hand let go of the one before
+        if (placed) modelsHere->detach(item);                        // someone else's hand holds it (player.hold)
         f->item = item;
         f->bone = bone;
         f->grip = g;
@@ -1177,20 +1177,20 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         // A placed item (player.hold) too: the hand that places it is the form's hand (b67: the player's sword hung
         // point-down between cuts and turned inward after a step, while only the partner had the form).
         formOff(*f);
-        if (w.form == "sword" && f->armChain.size() == 3 && !models->hasPoseModifier(body)) {
+        if (w.form == "sword" && f->armChain.size() == 3 && !modelsHere->hasPoseModifier(body)) {
             f->formArm = TwoBoneChain{ f->armChain[2], f->armChain[1], f->armChain[0] };
             f->formAlong = glm::mat3(g) * f->held.along;
             f->formEdge = glm::mat3(g) * f->wide;
             f->form = SwordForm{};
             f->formOn = true;
             const CombatantId fid = f->id;
-            models->setPoseModifier(body, [this, fid, rig](std::vector<glm::mat4>& bones, float) {
+            modelsHere->setPoseModifier(body, [this, fid, rig](std::vector<glm::mat4>& bones, float) {
                 auto it = m_fighters.find(fid);
                 if (it == m_fighters.end() || !it->second.formOn) return;
                 const Fighter& ff = it->second;
                 applySwordForm(*rig, bones, ff.formArm, ff.form.now(), ff.formAlong, ff.formEdge, ff.left, 1.0f - ff.down);
             });
-        } else if (!w.form.empty() && w.form != "sword" && f->armChain.size() == 3 && !models->hasPoseModifier(body)) {
+        } else if (!w.form.empty() && w.form != "sword" && f->armChain.size() == 3 && !modelsHere->hasPoseModifier(body)) {
             // A style file (khy/WeaponForm.h): the whole body follows it. The item stays in the hand that holds it
             // (the style's main hand); the other hand comes onto the weapon when the style has two.
             std::string why;
@@ -1206,7 +1206,7 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
                 f->walkHave = false;
                 f->walkOwed = 0.0f;
                 const CombatantId fid = f->id;
-                models->setPoseModifier(body, [this, fid, rig](std::vector<glm::mat4>& bones, float) {
+                modelsHere->setPoseModifier(body, [this, fid, rig](std::vector<glm::mat4>& bones, float) {
                     auto it = m_fighters.find(fid);
                     if (it == m_fighters.end() || !it->second.styleOn) return;
                     Fighter& ff = it->second;
@@ -1246,9 +1246,9 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
         const bool on = lua_isnone(L, 2) || lua_toboolean(L, 2);
         f->bodyContact.reset();
         f->contactState = WeaponFormContactState{};
-        ModelModule* models = m_models ? m_models() : nullptr;
-        if (on && models && f->body) {
-            if (const ModelData* rig = models->model(models->instanceModel(f->body))) {
+        ModelModule* modelsHere = m_models ? m_models() : nullptr;
+        if (on && modelsHere && f->body) {
+            if (const ModelData* rig = modelsHere->model(modelsHere->instanceModel(f->body))) {
                 std::shared_ptr<const BodyContact>& made = m_bodyContacts[rig];
                 if (!made) made = std::make_shared<const BodyContact>(BodyContact::build(*rig));
                 if (made->valid()) f->bodyContact = made;
@@ -1297,14 +1297,14 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             lua_pushnil(L);
             return 1;
         }
-        ModelModule* models = m_models();
-        const ModelData* rig = models->model(models->instanceModel(instance));
+        ModelModule* modelsHere = m_models();
+        const ModelData* rig = modelsHere->model(modelsHere->instanceModel(instance));
         std::vector<glm::vec4>& bounds = m_skinBounds[rig];
         if (bounds.size() != pieces->size()) {
             bounds.clear();
             for (const BonePiece& p : *pieces) {
                 glm::vec3 lo(1e30f), hi(-1e30f);
-                for (const glm::vec3& q : p.points) lo = glm::min(lo, q), hi = glm::max(hi, q);
+                for (const glm::vec3& q : p.points) { lo = glm::min(lo, q); hi = glm::max(hi, q); }
                 const glm::vec3 mid = p.points.empty() ? glm::vec3(0.0f) : (lo + hi) * 0.5f;
                 float r = 0.0f;
                 for (const glm::vec3& q : p.points) r = std::max(r, glm::length(q - mid));
@@ -1994,17 +1994,17 @@ void ScriptCombat::bind(ScriptVM& vm, std::function<ModelModule*()> models) {
             setBool(L, "bled", e.bled);
             if (e.severed) {
                 auto tf = m_fighters.find(e.target);
-                ModelModule* models = m_models ? m_models() : nullptr;
-                if (tf != m_fighters.end() && tf->second.drawCuts && tf->second.hurtBody && tf->second.hitboxes && models && e.part >= 0 &&
+                ModelModule* modelsHere = m_models ? m_models() : nullptr;
+                if (tf != m_fighters.end() && tf->second.drawCuts && tf->second.hurtBody && tf->second.hitboxes && modelsHere && e.part >= 0 &&
                     static_cast<size_t>(e.part) < tf->second.hitboxes->capsules.size()) {
                     const int bone = tf->second.hitboxes->capsules[static_cast<size_t>(e.part)].bone;
-                    std::vector<int> cut = models->boneCut(tf->second.hurtBody);
+                    std::vector<int> cut = modelsHere->boneCut(tf->second.hurtBody);
                     if (bone >= 0 && std::find(cut.begin(), cut.end(), bone) == cut.end()) {
                         cut.push_back(bone);
-                        models->setBoneCut(tf->second.hurtBody, std::move(cut));
+                        modelsHere->setBoneCut(tf->second.hurtBody, std::move(cut));
                     }
                     // The cut bone's name: a game spawns the loose piece as a copy of the body with models.keepBones.
-                    const ModelData* rig = models->model(models->instanceModel(tf->second.hurtBody));
+                    const ModelData* rig = modelsHere->model(modelsHere->instanceModel(tf->second.hurtBody));
                     const bool named = rig && bone >= 0 && static_cast<size_t>(bone) < rig->bones.size();
                     setField(L, "cutBone", named ? rig->bones[static_cast<size_t>(bone)].name.c_str() : "");
                 }

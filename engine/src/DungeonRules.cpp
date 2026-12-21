@@ -307,7 +307,7 @@ void runMission(Context& ctx) {
             const bool tree = parent[static_cast<size_t>(k.b)] == k.a || parent[static_cast<size_t>(k.a)] == k.b;
             if (tree || used.count(k.a) || used.count(k.b) || ancestor(k.a, k.b) || ancestor(k.b, k.a)) continue;
             const int d = std::abs(mid(k.a).x - mid(k.b).x) + std::abs(mid(k.a).y - mid(k.b).y);
-            if (d < bestD) bestD = d, bu = k.a, bv = k.b, fromLoop = true;
+            if (d < bestD) { bestD = d; bu = k.a; bv = k.b; fromLoop = true; }
         }
         if (bu < 0) {
             for (size_t a = 0; a < n; ++a)
@@ -315,7 +315,7 @@ void runMission(Context& ctx) {
                     const int ia = static_cast<int>(a), ib = static_cast<int>(b);
                     if (used.count(ia) || used.count(ib) || depth[a] < 0 || depth[b] < 0 || ancestor(ia, ib) || ancestor(ib, ia)) continue;
                     const int d = std::abs(mid(ia).x - mid(ib).x) + std::abs(mid(ia).y - mid(ib).y);
-                    if (d < bestD) bestD = d, bu = ia, bv = ib;
+                    if (d < bestD) { bestD = d; bu = ia; bv = ib; }
                 }
             if (bu >= 0) {
                 Link k;
@@ -991,7 +991,7 @@ void runCheck(Context& ctx) {
     l.stats["dep-nodes"] = static_cast<double>(g.size());
     l.stats["dep-acts"] = static_cast<double>(r.acts.size());
     l.stats["dep-steps"] = r.criticalSteps;
-    l.stats["dep-minutes"] = std::round(r.criticalMinutes * 10.0) / 10.0;
+    l.stats["dep-minutes"] = std::round(double(r.criticalMinutes) * 10.0) / 10.0;
     l.stats["dep-warnings"] = r.warnings();
     if (!ok) ctx.reject(why);
 }
@@ -1058,7 +1058,7 @@ dep::Graph depGraph(const Layout& l, int players) {
         n.kind = r == startRegion ? dep::NodeKind::Start : dep::NodeKind::Area;
         n.optional = true; // a place: fine when it only leads to a bonus
         // About the walk across it: cells ~ an area, a person walks 1.4 m/s.
-        n.minutes = static_cast<float>(std::sqrt(static_cast<double>(cells[static_cast<size_t>(r)])) * l.cell * 1.5 / 1.4 / 60.0);
+        n.minutes = static_cast<float>(std::sqrt(static_cast<double>(cells[static_cast<size_t>(r)])) * double(l.cell) * 1.5 / 1.4 / 60.0);
         std::string label;
         for (int y = 0; y < l.height && label.empty(); ++y)
             for (int x = 0; x < l.width && label.empty(); ++x)

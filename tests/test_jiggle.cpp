@@ -437,12 +437,12 @@ JellyRun jellyOn(int what, int cells, const khy::DistanceMap& ring, const khy::D
     float lowMiddle = 1e9f, lowRim = 1e9f;
     for (const glm::vec3& x : jelly.particles()) {
         float d = 0.0f;
-        if (truth.sample(x, d) && d < 0.0f) ++r.inside, r.deepest = std::max(r.deepest, -d);
+        if (truth.sample(x, d) && d < 0.0f) { ++r.inside; r.deepest = std::max(r.deepest, -d); }
         const float out = std::sqrt(x.x * x.x + x.z * x.z);
         if (out < 0.1f) lowMiddle = std::min(lowMiddle, x.y);
         if (out > 0.25f && out < 0.35f) lowRim = std::min(lowRim, x.y);
     }
-    r.middle = lowMiddle, r.rim = lowRim;
+    r.middle = lowMiddle; r.rim = lowRim;
     return r;
 }
 
@@ -486,7 +486,7 @@ TEST(Jiggle, JellyHasWeightOnWhatItLiesOn) {
         if (f >= 180) {
             resting += -push.impulse.y / dt / 60.0f;
             sideways += std::sqrt(push.impulse.x * push.impulse.x + push.impulse.z * push.impulse.z) / dt / 60.0f;
-            atX += push.at.x / 60.0f, atY += push.at.y / 60.0f;
+            atX += push.at.x / 60.0f; atY += push.at.y / 60.0f;
         }
     }
     std::printf("[jelly weight] the jelly weighs %.1f N; the table feels %.1f N lying still (sideways %.2f N), %.0f N at the landing; "

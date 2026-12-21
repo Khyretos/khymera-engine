@@ -72,7 +72,8 @@ std::string fileUri(const std::string& path) {
     std::string out = "file://";
     if (!p.empty() && p[0] != '/') out += '/'; // C:/x -> file:///C:/x
     static constexpr const char kHex[] = "0123456789ABCDEF";
-    for (unsigned char c : p) {
+    for (char ch : p) {
+        const auto c = static_cast<unsigned char>(ch);
         if (std::isalnum(c) || std::strchr("/-._~:", c)) out += char(c);
         else {
             out += '%';

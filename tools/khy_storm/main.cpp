@@ -293,17 +293,17 @@ int bots(const Options& o, std::vector<std::string>& errors) {
     raiseFileLimit();
 
     const auto start = Clock::now();
-    std::vector<BotTally> tallies(threadCount);
+    std::vector<BotTally> tallies(static_cast<size_t>(threadCount));
     std::vector<std::unique_ptr<std::mutex>> locks;
     for (int i = 0; i < threadCount; ++i) locks.push_back(std::make_unique<std::mutex>());
     std::vector<std::thread> threads;
     for (int ti = 0; ti < threadCount; ++ti) {
         threads.emplace_back([&, ti] {
             std::vector<Bot> mine;
-            for (size_t b = ti; b < count; b += threadCount) {
+            for (size_t b = size_t(ti); b < count; b += size_t(threadCount)) {
                 Bot bot;
                 bot.seed = seedBase + static_cast<uint32_t>(b);
-                bot.port = static_cast<uint16_t>(port + static_cast<int>(b % servers));
+                bot.port = static_cast<uint16_t>(port + static_cast<int>(b % size_t(servers)));
                 bot.joinAt = static_cast<double>(b) / joinRate;
                 mine.push_back(std::move(bot));
             }
@@ -364,8 +364,8 @@ int bots(const Options& o, std::vector<std::string>& errors) {
                         const net::PeerStats st = b.client->stats();
                         t.bytesUp += st.bytesSent;
                         t.bytesDown += st.bytesReceived;
-                        t.rttSum += st.rttMs;
-                        t.lossSum += st.lossPercent;
+                        t.rttSum += double(st.rttMs);
+                        t.lossSum += double(st.lossPercent);
                         t.badPackets += b.client->badPackets();
                         if (sampled < 32) { // players() interpolates everyone: a sample is enough
                             ++sampled;
@@ -373,8 +373,8 @@ int bots(const Options& o, std::vector<std::string>& errors) {
                             ++t.seenCount;
                         }
                     }
-                    std::lock_guard<std::mutex> lock(*locks[ti]);
-                    tallies[ti] = t;
+                    std::lock_guard<std::mutex> lock(*locks[size_t(ti)]);
+                    tallies[size_t(ti)] = t;
                 }
                 next += step;
                 const auto after = Clock::now();
@@ -397,8 +397,8 @@ int bots(const Options& o, std::vector<std::string>& errors) {
         BotTally all;
         size_t seenCount = 0;
         for (int ti = 0; ti < threadCount; ++ti) {
-            std::lock_guard<std::mutex> lock(*locks[ti]);
-            const BotTally& t = tallies[ti];
+            std::lock_guard<std::mutex> lock(*locks[size_t(ti)]);
+            const BotTally& t = tallies[size_t(ti)];
             all.connected += t.connected;
             all.connecting += t.connecting;
             all.refused += t.refused;
@@ -477,7 +477,7 @@ int bad(const Options& o, std::vector<std::string>& errors) {
     raiseFileLimit();
 
     const auto start = Clock::now();
-    auto portOf = [&](uint64_t n) { return static_cast<uint16_t>(port + static_cast<int>(n % servers)); };
+    auto portOf = [&](uint64_t n) { return static_cast<uint16_t>(port + static_cast<int>(n % uint64_t(servers))); };
     // Counts since the start. floodGone counts --flood connections that ended (the server's hello timeout), not the
     // server's floodDropped: that one counts packets over a connection's allowance, which only --spam sends.
     uint64_t floodStarted = 0, floodUp = 0, floodGone = 0, junkSent = 0, badSent = 0, badKicked = 0, slowDropped = 0;
@@ -641,17 +641,17 @@ int bad(const Options& o, std::vector<std::string>& errors) {
             std::snprintf(text, sizeof text,
                           "bad: flood %llu started %llu up %llu ended by the server, %zu open; junk %llu sent; badmsg %llu sent %llu kicked; "
                           "slow %zu/%zu in, %llu dropped; spam %llu sent %llu kicked",
-                          (unsigned long long)floodStarted, (unsigned long long)floodUp, (unsigned long long)floodGone, floods.size(),
-                          (unsigned long long)junkSent, (unsigned long long)badSent, (unsigned long long)badKicked, slowIn, slowPeers.size(),
-                          (unsigned long long)slowDropped, (unsigned long long)spamSent, (unsigned long long)spamKicked);
+                          static_cast<unsigned long long>(floodStarted), static_cast<unsigned long long>(floodUp), static_cast<unsigned long long>(floodGone), floods.size(),
+                          static_cast<unsigned long long>(junkSent), static_cast<unsigned long long>(badSent), static_cast<unsigned long long>(badKicked), slowIn, slowPeers.size(),
+                          static_cast<unsigned long long>(slowDropped), static_cast<unsigned long long>(spamSent), static_cast<unsigned long long>(spamKicked));
             // "floodDropped" keeps its name for older report readers; it is floodGone, not the server's counter.
             std::snprintf(json, sizeof json,
                           "{\"kind\":\"bad\",\"t\":%.1f,\"floodStarted\":%llu,\"floodUp\":%llu,\"floodDropped\":%llu,\"floodOpen\":%zu,"
                           "\"junkSent\":%llu,\"badmsgSent\":%llu,\"badmsgKicked\":%llu,\"slowIn\":%zu,\"slow\":%zu,\"slowDropped\":%llu,"
                           "\"spamSent\":%llu,\"spamKicked\":%llu}",
-                          now, (unsigned long long)floodStarted, (unsigned long long)floodUp, (unsigned long long)floodGone, floods.size(),
-                          (unsigned long long)junkSent, (unsigned long long)badSent, (unsigned long long)badKicked, slowIn, slowPeers.size(),
-                          (unsigned long long)slowDropped, (unsigned long long)spamSent, (unsigned long long)spamKicked);
+                          now, static_cast<unsigned long long>(floodStarted), static_cast<unsigned long long>(floodUp), static_cast<unsigned long long>(floodGone), floods.size(),
+                          static_cast<unsigned long long>(junkSent), static_cast<unsigned long long>(badSent), static_cast<unsigned long long>(badKicked), slowIn, slowPeers.size(),
+                          static_cast<unsigned long long>(slowDropped), static_cast<unsigned long long>(spamSent), static_cast<unsigned long long>(spamKicked));
             std::string j = json;
             j.insert(1, "\"label\":\"" + report.label() + "\","); // labels are the operator's own words: keep them plain
             report.line(text, j);

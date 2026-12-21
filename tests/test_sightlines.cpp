@@ -165,7 +165,7 @@ TEST(Sightlines, TheRayBudgetHoldsForManyFoesAndEachIsStillChecked) {
     std::map<std::string, bool> everHidden;
     double now = 0.0;
     const float dt = 1.0f / 60.0f;
-    for (int frame = 0; frame < 600; ++frame, now += dt) { // 10 s
+    for (int frame = 0; frame < 600; ++frame, now += double(dt)) { // 10 s
         for (int i = 0; i < foes; ++i) s.watch("foe" + std::to_string(i), glm::vec3(10, 0, float(i) - 10.0f), uint32_t(i + 1), now);
         s.update(dt, now, wall.ray());
         s.clearChanges();
@@ -187,7 +187,7 @@ TEST(Sightlines, FewFoesAreCheckedEveryFewTenthsNotEveryFrame) {
     s.setViewer(facingX());
     double now = 0.0;
     const float dt = 1.0f / 60.0f;
-    for (int frame = 0; frame < 60; ++frame, now += dt) { // 1 s, one foe behind the wall
+    for (int frame = 0; frame < 60; ++frame, now += double(dt)) { // 1 s, one foe behind the wall
         s.watch("foe", glm::vec3(10, 0, 0), 1, now);
         s.update(dt, now, wall.ray());
     }

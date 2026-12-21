@@ -353,7 +353,7 @@ TEST(DayNight, TheLookNeverJumpsBetweenFrames) {
             worstDir = std::max(worstDir, dir);
             prev = l;
         }
-        std::printf("warmth %.2f: worst key step %.5f at h=%.3f, exposure %.5f, sky %.5f, direction %.6f\n", warmth, worstKey, at, worstExp, worstSky, worstDir);
+        std::printf("warmth %.2f: worst key step %.5f at h=%.3f, exposure %.5f, sky %.5f, direction %.6f\n", double(warmth), double(worstKey), double(at), double(worstExp), double(worstSky), double(worstDir));
         EXPECT_LT(worstKey, 0.003f) << "warmth " << warmth << " at " << at;
         EXPECT_LT(worstExp, 0.003f) << "warmth " << warmth;
         EXPECT_LT(worstSky, 0.003f) << "warmth " << warmth;

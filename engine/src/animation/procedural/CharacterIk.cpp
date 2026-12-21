@@ -1050,8 +1050,8 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                                 const float m = 0.5f * (lo + hi);
                                 const glm::vec3 q = glm::mix(heelAt, ballAt, m);
                                 glm::vec3 hq, nq;
-                                const bool other = !ground(glm::vec3(q.x, q.y + 0.3f, q.z), hq, nq) || std::abs(hq.y - hh.y) > 0.04f;
-                                (other ? hi : lo) = m;
+                                const bool otherHere = !ground(glm::vec3(q.x, q.y + 0.3f, q.z), hq, nq) || std::abs(hq.y - hh.y) > 0.04f;
+                                (otherHere ? hi : lo) = m;
                             }
                             const float edgeAlong = (lo + hi) * 0.5f * glm::length(ballAt - heelAt); // from the heel
                                             // Whichever is nearer: forward until the heel is on the ball's tread, or back until the ball is on the heel's.
@@ -1219,16 +1219,16 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
                 sole.y = 0.0f;
                 const float len = glm::length(sole);
                 if (len > 1e-3f) {
-                    const glm::vec3 dir = sole / len, toAnkle = ankleNow - placed;
+                    const glm::vec3 dir = sole / len, toAnkleHere = ankleNow - placed;
                     auto floorAt = [&](const glm::vec3& at, float& y) {
                         glm::vec3 h, n;
                         if (!ground(glm::vec3(at.x, at.y + 0.3f, at.z), h, n) || n.y < 0.7f) return false;
                         y = h.y;
                         return true;
                     };
-                    auto onOneTread = [&](const glm::vec3& p) {
+                    auto onOneTread = [&](const glm::vec3& pHere) {
                         float yh = 0.0f, yb = 0.0f;
-                        const glm::vec3 ankle = p + toAnkle;
+                        const glm::vec3 ankle = pHere + toAnkleHere;
                         if (!floorAt(ankle - dir * (0.54f * len), yh) || !floorAt(ankle + dir * len, yb)) return true; // (nothing known: as before)
                         return yh <= yb + std::sin(m_s.soleMaxPitch) * len;
                     };
@@ -1431,7 +1431,7 @@ void CharacterIk::standTall(const ModelData& rig, Pose& pose, const glm::mat4& t
             const bool liftedHeld = !L.planted && L.single && (L.state == LockState::Locked || (L.out >= 0.0f && L.weight > 0.0f));
             if (!liftedHeld || caps[i + 1] >= m_tall - kReachGoDrop) continue;
             if (static const bool trace = std::getenv("KHY_JUMP_TRACE") != nullptr; trace)
-                std::fprintf(stderr, "ST reach go %c cap %.3f tall %.3f\n", i == 0 ? 'L' : 'R', caps[i + 1], m_tall);
+                std::fprintf(stderr, "ST reach go %c cap %.3f tall %.3f\n", i == 0 ? 'L' : 'R', double(caps[i + 1]), double(m_tall));
             caps[i + 1] = std::max(caps[i + 1], std::min(caps[0], caps[2 - i]));
             if (L.state == LockState::Locked) L.reachGo = true;
         }
@@ -1452,7 +1452,7 @@ void CharacterIk::standTall(const ModelData& rig, Pose& pose, const glm::mat4& t
         if (h > 0.0f) rise = m_tall + (rise - m_tall) * (1.0f - std::exp(-0.69314718f * dt / h));
     }
     if (static const bool trace = std::getenv("KHY_JUMP_TRACE") != nullptr; trace)
-        std::fprintf(stderr, "ST clip %.3f pelvis %.3f tallY %.3f support %.3f dip %.3f target %.3f caps %.3f %.3f %.3f rise %.3f\n", clipPelvisY, pelvis.y, tallY, support, m_dip, target, caps[0], caps[1], caps[2], rise);
+        std::fprintf(stderr, "ST clip %.3f pelvis %.3f tallY %.3f support %.3f dip %.3f target %.3f caps %.3f %.3f %.3f rise %.3f\n", double(clipPelvisY), double(pelvis.y), double(tallY), double(support), double(m_dip), double(target), double(caps[0]), double(caps[1]), double(caps[2]), double(rise));
     m_tall = rise;
     m_haveTall = true;
     if (std::abs(rise) < 1e-5f) return;

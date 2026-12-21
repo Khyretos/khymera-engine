@@ -843,7 +843,7 @@ void ScriptModule::bindModels() {
                     std::string value;
                     if (lua_istable(L, -1)) {
                         const glm::vec3 v = ScriptVM::toVec3(L, lua_gettop(L));
-                        value = khy::floatText(v.x) + " " + khy::floatText(v.y) + " " + khy::floatText(v.z);
+                        value = khy::floatText(double(v.x)) + " " + khy::floatText(double(v.y)) + " " + khy::floatText(double(v.z));
                     } else if (lua_type(L, -1) == LUA_TNUMBER || lua_type(L, -1) == LUA_TSTRING) {
                         lua_pushvalue(L, -1);
                         value = lua_tostring(L, -1);
@@ -2249,18 +2249,18 @@ void ScriptModule::bindUi() {
     // (UiModule::setCrosshair). Its look (cross or dot, pixels wide, line thickness) is the
     // player's, in Settings > Controls > CROSSHAIR. ui.crosshair() alone tells whether it shows.
     vm.registerFunction("ui", "crosshair", [this](lua_State* L) {
-        auto* ui = m_app->getModule<UiModule>();
-        const bool was = ui && ui->crosshairShown();
-        if (ui && !lua_isnone(L, 1)) ui->setCrosshair(lua_toboolean(L, 1) != 0);
+        auto* uiHere = m_app->getModule<UiModule>();
+        const bool was = uiHere && uiHere->crosshairShown();
+        if (uiHere && !lua_isnone(L, 1)) uiHere->setCrosshair(lua_toboolean(L, 1) != 0);
         lua_pushboolean(L, was);
         return 1;
     });
     // ui.splitLine([px]) -> was: split screen's line between the views, px wide (0: none, at most 16; 2 by default,
     // UiModule::setSplitLine). Each view shows the crosshair in its own middle. ui.splitLine() alone tells the width.
     vm.registerFunction("ui", "splitLine", [this](lua_State* L) {
-        auto* ui = m_app->getModule<UiModule>();
-        const double was = ui ? static_cast<double>(ui->splitLine()) : 0.0;
-        if (ui && lua_isnumber(L, 1)) ui->setSplitLine(static_cast<float>(lua_tonumber(L, 1)));
+        auto* uiHere = m_app->getModule<UiModule>();
+        const double was = uiHere ? static_cast<double>(uiHere->splitLine()) : 0.0;
+        if (uiHere && lua_isnumber(L, 1)) uiHere->setSplitLine(static_cast<float>(lua_tonumber(L, 1)));
         lua_pushnumber(L, was);
         return 1;
     });
@@ -2268,38 +2268,38 @@ void ScriptModule::bindUi() {
     // safe area's (the status bar's inset and the phone margin); nil or no number: back to the safe area. Returns the
     // setting before (nil when off). Sides, bottom and the touch controls keep the safe area.
     vm.registerFunction("ui", "topEdge", [this](lua_State* L) {
-        auto* ui = m_app->getModule<UiModule>();
-        const float was = ui ? ui->topEdge() : -1.0f;
-        if (ui && !lua_isnone(L, 1)) {
+        auto* uiHere = m_app->getModule<UiModule>();
+        const float was = uiHere ? uiHere->topEdge() : -1.0f;
+        if (uiHere && !lua_isnone(L, 1)) {
             const double dp = lua_isnumber(L, 1) ? lua_tonumber(L, 1) : -1.0;
             if (dp > 200.0) return luaL_error(L, "ui.topEdge: %d dp is not near the top (0 to 200)", static_cast<int>(dp));
-            ui->setTopEdge(dp >= 0.0 ? static_cast<float>(dp) : -1.0f);
+            uiHere->setTopEdge(dp >= 0.0 ? static_cast<float>(dp) : -1.0f);
         }
-        if (was >= 0.0f) lua_pushnumber(L, was);
+        if (was >= 0.0f) lua_pushnumber(L, double(was));
         else lua_pushnil(L);
         return 1;
     });
     // ui.hudEditable([on]) -> was: whether players may move, size and hide the parts of the HUD marked data-hud (the
     // shell's Settings > Display > Edit HUD layout; game.json "hud": {"editable": true} sets it at start).
     vm.registerFunction("ui", "hudEditable", [this](lua_State* L) {
-        auto* ui = m_app->getModule<UiModule>();
-        const bool was = ui && ui->hudEditable();
-        if (ui && !lua_isnone(L, 1)) ui->setHudEditable(lua_toboolean(L, 1) != 0);
+        auto* uiHere = m_app->getModule<UiModule>();
+        const bool was = uiHere && uiHere->hudEditable();
+        if (uiHere && !lua_isnone(L, 1)) uiHere->setHudEditable(lua_toboolean(L, 1) != 0);
         lua_pushboolean(L, was);
         return 1;
     });
     // ui.editHud([on = true]): opens (or closes, saving) the HUD layout editor over the game, as the shell's button does.
     vm.registerFunction("ui", "editHud", [this](lua_State* L) {
-        if (auto* ui = m_app->getModule<UiModule>()) ui->editHud(lua_isnone(L, 1) || lua_toboolean(L, 1) != 0);
+        if (auto* uiHere = m_app->getModule<UiModule>()) uiHere->editHud(lua_isnone(L, 1) || lua_toboolean(L, 1) != 0);
         return 0;
     });
     // ui.hudParts() -> list of {id = "score", label = "Score"}: the parts of the HUD the open pages mark data-hud.
     vm.registerFunction("ui", "hudParts", [this](lua_State* L) {
         lua_newtable(L);
-        auto* ui = m_app->getModule<UiModule>();
-        if (!ui) return 1;
+        auto* uiHere = m_app->getModule<UiModule>();
+        if (!uiHere) return 1;
         int i = 0;
-        for (const auto& [id, label] : ui->hudElements()) {
+        for (const auto& [id, label] : uiHere->hudElements()) {
             lua_newtable(L);
             lua_pushstring(L, id.c_str());
             lua_setfield(L, -2, "id");
@@ -2314,14 +2314,14 @@ void ScriptModule::bindUi() {
     vm.registerFunction("ui", "font", [this](lua_State* L) {
         const std::string name = luaL_checkstring(L, 1);
         if (!safeRelativePath(name)) return luaL_error(L, "ui.font: '%s' must be a relative path inside the game folder", name.c_str());
-        auto* ui = m_app->getModule<UiModule>();
+        auto* uiHere = m_app->getModule<UiModule>();
         std::string file = resolveTexture(name); // the game folder, then the packs
         // then the engine's own fonts (assets/fonts: the tabler line icons a game's UI may use, Kees 2026-12-09)
         if (file.empty() && name.rfind("assets/fonts/", 0) == 0) {
             std::error_code ec;
             if (std::filesystem::is_regular_file(name, ec)) file = name;
         }
-        if (!ui || file.empty() || !ui->loadFont(file)) {
+        if (!uiHere || file.empty() || !uiHere->loadFont(file)) {
             lua_pushboolean(L, 0);
             if (file.empty()) lua_pushfstring(L, "'%s' not found in the game folder", name.c_str());
             else lua_pushfstring(L, "'%s' is not a font RmlUi can load", name.c_str());
@@ -2457,7 +2457,7 @@ void ScriptModule::bindUi() {
     // ui.fpsBox() -> bottom: where the frame-rate readout (top left, Settings > Graphics) ends, as a share of the screen's
     // height, 0 while it is off: a game's HUD in that corner starts under it (as the engine's demo panel does).
     vm.registerFunction("ui", "fpsBox", [this](lua_State* L) {
-        lua_pushnumber(L, m_app ? m_app->debugUi().fpsBoxBottom() : 0.0f);
+        lua_pushnumber(L, m_app ? double(m_app->debugUi().fpsBoxBottom()) : double(0.0f));
         return 1;
     });
     // ui.fpsCorner([corner [, dp]]) -> was: the phone's small frame-rate readout in a screen corner ("tl", "tr", "bl",
@@ -2472,10 +2472,10 @@ void ScriptModule::bindUi() {
                 return luaL_error(L, "ui.fpsCorner: '%s' is not a corner (tl, tr, bl or br)", corner.c_str());
             const double dp = luaL_optnumber(L, 2, 10.0);
             if (dp < 0.0 || dp > 100.0) return luaL_error(L, "ui.fpsCorner: %d dp is not 0 to 100", static_cast<int>(dp));
-            const auto* ui = m_app->getModule<UiModule>();
+            const auto* uiHere = m_app->getModule<UiModule>();
             const glm::uvec2 frame = m_app->frameSize();
             const float shortSide = static_cast<float>(std::max(1u, std::min(frame.x, frame.y)));
-            d.setFpsSmallCorner(corner, static_cast<float>(dp) * (ui ? ui->dpRatio() : 1.0f) / shortSide);
+            d.setFpsSmallCorner(corner, static_cast<float>(dp) * (uiHere ? uiHere->dpRatio() : 1.0f) / shortSide);
         }
         if (was.empty()) lua_pushnil(L);
         else lua_pushstring(L, was.c_str());
@@ -2877,17 +2877,17 @@ void ScriptModule::bindNet() {
             lua_setfield(L, -2, "pos");
             ScriptVM::pushVec3(L, p.state.velocity);
             lua_setfield(L, -2, "velocity");
-            lua_pushnumber(L, p.state.yaw);
+            lua_pushnumber(L, double(p.state.yaw));
             lua_setfield(L, -2, "yaw");
             lua_pushinteger(L, p.state.state);
             lua_setfield(L, -2, "state");
             lua_pushinteger(L, p.state.flags & 0x7f);
             lua_setfield(L, -2, "flags");
-            lua_pushnumber(L, p.state.speed);
+            lua_pushnumber(L, double(p.state.speed));
             lua_setfield(L, -2, "speed");
-            lua_pushnumber(L, p.state.progress);
+            lua_pushnumber(L, double(p.state.progress));
             lua_setfield(L, -2, "progress");
-            lua_pushnumber(L, p.state.aux);
+            lua_pushnumber(L, double(p.state.aux));
             lua_setfield(L, -2, "aux");
             lua_rawseti(L, -2, ++n);
         }
@@ -3957,11 +3957,11 @@ void ScriptModule::applyDocumentScale(Document& d) const {
         for (const char* name : { "width", "height", "transform", "transform-origin" }) d.doc.root().removeProperty(name);
         return;
     }
-    const std::string size = floatText(100.0f / total) + "%";
+    const std::string size = floatText(double(100.0f / total)) + "%";
     d.doc.setProperty("width", size);
     d.doc.setProperty("height", size);
     d.doc.setProperty("transform-origin", "0% 0%");
-    d.doc.setProperty("transform", "scale(" + floatText(total) + ")");
+    d.doc.setProperty("transform", "scale(" + floatText(double(total)) + ")");
 }
 
 // ---------------------------------------------------------------- window.* (ENG-F46)
@@ -4064,9 +4064,9 @@ void ScriptModule::bindWindow() {
         lua_createtable(L, 0, 6);
         lua_pushinteger(L, t.bands);
         lua_setfield(L, -2, "bands");
-        lua_pushnumber(L, t.softness);
+        lua_pushnumber(L, double(t.softness));
         lua_setfield(L, -2, "softness");
-        lua_pushnumber(L, t.strength);
+        lua_pushnumber(L, double(t.strength));
         lua_setfield(L, -2, "strength");
         lua_pushboolean(L, (t.kinds & 1u) != 0);
         lua_setfield(L, -2, "terrain");

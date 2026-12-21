@@ -84,7 +84,7 @@ void Humanoid::act(const std::string& clip, bool loop, float speed, float fade, 
         return;
     }
     if (clip == m_action && !restart) return;
-    const std::string key = clip + (loop ? "@loop" : "@once") + khy::floatText(speed);
+    const std::string key = clip + (loop ? "@loop" : "@once") + khy::floatText(double(speed));
     auto it = m_states.find(key);
     if (it == m_states.end()) {
         const int c = m_kit.set().find(clip);

@@ -53,7 +53,7 @@ bool DayNightModule::parseOptions(const std::string& text, Options& out, std::st
         const nlohmann::json& v = j[k.key];
         const double x = v.is_boolean() ? (v.get<bool>() ? 1.0 : 0.0) : v.is_number() ? v.get<double>() : std::nan("");
         if (!std::isfinite(x) || x < double(k.least) || x > double(k.most)) {
-            if (error) *error = std::string("dayNight.") + k.key + " must be a number from " + khy::floatText(k.least) + " to " + khy::floatText(k.most);
+            if (error) *error = std::string("dayNight.") + k.key + " must be a number from " + khy::floatText(double(k.least)) + " to " + khy::floatText(double(k.most));
             return false;
         }
         o.*(k.field) = float(x);

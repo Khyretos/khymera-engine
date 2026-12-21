@@ -318,7 +318,7 @@ TEST(AnimRig, AFootInTheAirComesDownToALowerTreadEasedAtAnyFrameRate) {
             khy::solveTwoBone(m, p, l, glm::vec3(-0.1f, 0.3f, 0.1f), glm::vec3(-0.1f, 0.5f, 1.0f));
             placer.apply(m, p, ground, dt);
             out.y.push_back(pos(m, p, l.end).y);
-            if (n > 0 && t >= kFrom - 1e-4f) out.worstFrameDrop = std::max(out.worstFrameDrop, out.y[n - 1] - out.y[n]);
+            if (n > 0 && t >= kFrom - 1e-4f) out.worstFrameDrop = std::max(out.worstFrameDrop, out.y[size_t(n - 1)] - out.y[size_t(n)]);
         }
         return out;
     };

@@ -1023,7 +1023,7 @@ std::string Application::writeBenchmarkReport(std::string* summary) {
     if (m_renderer) {
         const glm::uvec2 extent = renderer().renderSize();
         config.emplace_back("render_resolution", std::to_string(extent.x) + "x" + std::to_string(extent.y));
-        config.emplace_back("render_scale", khy::floatText(m_budget.renderScale).substr(0, 4));
+        config.emplace_back("render_scale", khy::floatText(double(m_budget.renderScale)).substr(0, 4));
         config.emplace_back("msaa", std::to_string(renderer().msaaSamples()));
         config.emplace_back("vsync", renderer().vsync() ? "on" : "off");
     } else if (m_glFrame) { // the GL tier: no Vulkan renderer, the window's size
@@ -1532,7 +1532,7 @@ void Application::run() {
         }
         auto now = std::chrono::high_resolution_clock::now();
         float dt = std::chrono::duration<float>(now - lastFrameTime).count();
-        if (!m_runStable && (m_runSeconds += dt) >= crashguard::kStableSeconds) { // a run this long was a good one
+        if (!m_runStable && (m_runSeconds += double(dt)) >= crashguard::kStableSeconds) { // a run this long was a good one
             m_runStable = true;
             crashguard::markStable(std::filesystem::current_path());
         }
@@ -1698,7 +1698,7 @@ void Application::run() {
                 static double wall = 0.0, game = 0.0, tickMs = 0.0;
                 static uint64_t frames = 0, ticks = 0, cappedFrames = 0;
                 wall += static_cast<double>(dt);
-                game += static_cast<double>(plan.tickDt) * m_fixedStepsLastFrame * m_timeScale;
+                game += static_cast<double>(plan.tickDt) * m_fixedStepsLastFrame * double(m_timeScale);
                 tickMs += std::chrono::duration<double, std::milli>(BenchClock::now() - simStart).count();
                 ++frames;
                 ticks += m_fixedStepsLastFrame;
@@ -1706,7 +1706,7 @@ void Application::run() {
                 if (wall >= 5.0) {
                     log::get("Application")->info("time: game {:.2f} s in {:.2f} s wall = {:.2f}x at {:.1f} fps; {} mode, catch-up {} ({:.2f} ticks a frame, "
                              "{} frames short); ticks {:.2f} ms a frame",
-                             game, wall, game / wall, frames / wall, variable ? "variable" : "fixed", m_maxFixedStepsPerFrame,
+                             game, wall, game / wall, double(frames) / wall, variable ? "variable" : "fixed", m_maxFixedStepsPerFrame,
                              double(ticks) / double(frames), cappedFrames, tickMs / double(frames));
                     wall = game = tickMs = 0.0;
                     frames = ticks = cappedFrames = 0;

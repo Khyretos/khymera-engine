@@ -1372,9 +1372,9 @@ Report check(House& h) {
     // Each place for a car: does the car fit (its doors' room, the garage door, the walk past it)?
     for (const Bay& b : h.bays) {
         char line[200], door[40] = "";
-        if (b.covered) std::snprintf(door, sizeof door, ", door %.2f m", b.doorWidth);
-        std::snprintf(line, sizeof line, "%s: car %.1f x %.1f m %s (%.2f m beside it%s)", b.id.c_str(), h.params.carLength, h.params.carWidth,
-                      b.fits ? "fits" : "does not fit", b.beside, door);
+        if (b.covered) std::snprintf(door, sizeof door, ", door %.2f m", double(b.doorWidth));
+        std::snprintf(line, sizeof line, "%s: car %.1f x %.1f m %s (%.2f m beside it%s)", b.id.c_str(), double(h.params.carLength), double(h.params.carWidth),
+                      b.fits ? "fits" : "does not fit", double(b.beside), door);
         rep.lines.push_back(line);
         ++rep.targets;
         if (!b.fits) ++rep.unreached;

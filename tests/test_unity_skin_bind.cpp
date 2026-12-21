@@ -255,8 +255,8 @@ TEST(UnitySkinBind, APrefabMeshTakesClipsFromAFileSavedMidWalk) {
         float ne = 0.0f, nh = 0.0f;
         for (const khy::ModelMesh& mesh : driven.meshes)
             for (const khy::ModelVertex& v : mesh.vertices) {
-                if (static_cast<int>(v.joints[0]) == headEnd) e += v.position, ne += 1.0f;
-                if (static_cast<int>(v.joints[0]) == head) h += v.position, nh += 1.0f;
+                if (static_cast<int>(v.joints[0]) == headEnd) { e += v.position; ne += 1.0f; }
+                if (static_cast<int>(v.joints[0]) == head) { h += v.position; nh += 1.0f; }
             }
         ASSERT_GT(ne * nh, 0.0f);
         bindApart = glm::length(e / ne - h / nh);

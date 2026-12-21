@@ -470,7 +470,7 @@ TEST(Terrain, ScatterGathersIntoClumpsAndKeepsItsSpacing) {
             float best = 1e30f;
             for (size_t j = 0; j < ps.size(); ++j)
                 if (i != j) best = std::min(best, glm::length(glm::vec2(ps[i].position.x - ps[j].position.x, ps[i].position.z - ps[j].position.z)));
-            sum += best;
+            sum += double(best);
         }
         return sum / double(std::max<size_t>(1, ps.size()));
     };

@@ -454,9 +454,9 @@ void OnlineModule::registerLua() {
             lua_setfield(L, -2, "facing");
             khy::ScriptVM::pushVec3(L, r.state.position); // where the network has them (a bot: where to draw it)
             lua_setfield(L, -2, "netPos");
-            lua_pushnumber(L, r.state.yaw);
+            lua_pushnumber(L, double(r.state.yaw));
             lua_setfield(L, -2, "yaw");
-            lua_pushnumber(L, r.state.speed);
+            lua_pushnumber(L, double(r.state.speed));
             lua_setfield(L, -2, "speed");
             lua_pushinteger(L, r.state.state);
             lua_setfield(L, -2, "state");

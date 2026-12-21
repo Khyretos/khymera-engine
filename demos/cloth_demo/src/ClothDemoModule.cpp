@@ -1291,7 +1291,7 @@ void ClothDemoModule::stepHits() {
     for (int i = 0; i < 2; ++i) {
         const HitSide& side = m_hitSides[i];
         char buf[240];
-        std::snprintf(buf, sizeof(buf), "On the skin: %d. Off the skin: %d (worst %.1f cm). Hit thin air: %d. Went through: %d.", side.right, side.off, side.worst * 100.0f, side.air, side.through);
+        std::snprintf(buf, sizeof(buf), "On the skin: %d. Off the skin: %d (worst %.1f cm). Hit thin air: %d. Went through: %d.", side.right, side.off, double(side.worst * 100.0f), side.air, side.through);
         m_signs.setText(side.sign, i == 1 ? "Kontact: the body's real faces" : "Usual: hit boxes", buf);
     }
 }
@@ -2028,8 +2028,8 @@ void ClothDemoModule::update(const khy::UpdateContext& ctx) {
             khy::log::get(name())->info("cost: physics step {:.2f} ms (protection {:.2f} ms), meshes {:.2f} ms", m_stepMs, m_protectMs, m_meshMs);
         }
         if (m_scene == Scene::Faces)
-            for (const auto& h : m_heads)
-                khy::log::get(name())->info("faces: {}: {} shirt and hair points inside the body now, {} at most", h->label, h->inside, h->mostInside);
+            for (const auto& hHere : m_heads)
+                khy::log::get(name())->info("faces: {}: {} shirt and hair points inside the body now, {} at most", hHere->label, hHere->inside, hHere->mostInside);
     }
 }
 
@@ -2217,7 +2217,7 @@ void ClothDemoModule::buildPanel() {
     hair.toggle("Far heads simulate less (hair LOD)", &m_hairLodOn, [this] {
         khy::HairLod lod = m_world->hairLod();
         lod.enabled = m_hairLodOn;
-        if (m_hairLodOn && lod.farDistance > 10.0f) lod.nearDistance = 1.0f, lod.farDistance = 4.0f; // the row is a few metres long
+        if (m_hairLodOn && lod.farDistance > 10.0f) { lod.nearDistance = 1.0f; lod.farDistance = 4.0f; } // the row is a few metres long
         m_world->setHairLod(lod);
     });
     hair.text([this] {

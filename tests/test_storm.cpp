@@ -159,11 +159,11 @@ void runBots(khy::server::ServerConfig c, const char* dirName) {
         net.advance(1.0 / 60.0);
         server.update(now);
         for (int i = 0; i < kBots; ++i) {
-            NetClient& b = *bots[i];
+            NetClient& b = *bots[size_t(i)];
             if (b.status() == NetClient::Status::Connected) {
-                if (joined[i] < 0) joined[i] = now;
-                NetPlayerState st = stormBotState(static_cast<uint32_t>(i + 1), now - joined[i], s);
-                if (now == joined[i]) st.flags |= kPlayerTeleported;
+                if (joined[size_t(i)] < 0) joined[size_t(i)] = now;
+                NetPlayerState st = stormBotState(static_cast<uint32_t>(i + 1), now - joined[size_t(i)], s);
+                if (now == joined[size_t(i)]) st.flags |= kPlayerTeleported;
                 b.setLocalState(st);
             }
             b.update(now);
@@ -174,8 +174,8 @@ void runBots(khy::server::ServerConfig c, const char* dirName) {
     EXPECT_EQ(server.game()->corrections(), 0u);
     EXPECT_EQ(server.game()->badPackets(), 0u);
     for (int i = 0; i < kBots; ++i) {
-        EXPECT_EQ(bots[i]->status(), NetClient::Status::Connected) << i;
-        EXPECT_EQ(bots[i]->players(now).size(), static_cast<size_t>(kBots - 1)) << i;
+        EXPECT_EQ(bots[static_cast<size_t>(i)]->status(), NetClient::Status::Connected) << i;
+        EXPECT_EQ(bots[static_cast<size_t>(i)]->players(now).size(), static_cast<size_t>(kBots - 1)) << i;
     }
     server.stop();
 }

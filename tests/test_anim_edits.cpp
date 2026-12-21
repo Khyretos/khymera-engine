@@ -517,7 +517,7 @@ TEST(AnimEdits, AMirroredCopyTakesItsClipsFixesMirrored) {
     kick.sampleRate = 30.0f;
     kick.duration = 1.0f;
     for (int f = 0; f < 31; ++f)
-        kick.frames.push_back({ glm::mat4(1.0f), m.bones[1].localRest * glm::rotate(glm::mat4(1.0f), glm::radians(f * 1.5f), glm::vec3(1, 0, 0)),
+        kick.frames.push_back({ glm::mat4(1.0f), m.bones[1].localRest * glm::rotate(glm::mat4(1.0f), glm::radians(float(f) * 1.5f), glm::vec3(1, 0, 0)),
                                 m.bones[2].localRest });
     m.animations.push_back(kick);
     khy::ModelAnimation mir = khy::mirrorAnimation(m, kick);

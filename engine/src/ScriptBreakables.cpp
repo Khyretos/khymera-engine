@@ -174,8 +174,6 @@ Look lookArg(lua_State* L, int table, const char* what, uint8_t& net, std::strin
         }
     if (const MaterialInfo* m = MaterialLibrary::shared().find(id)) return lookOf(*m, net);
     khy::luaError(L, "%s: unknown material '%s' (glass, stone, wood, ice, iron, or any id materials.names() lists)", what, id.c_str());
-    net = 0;
-    return kLooks[0];
 }
 
 // A box's tets: about one cell per 12 cm along its longest side, at least 3 cm.
@@ -700,19 +698,19 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         for (const TextureStyles::Rule& r : rules) {
             const TextureStyle& st = r.style;
             lua_createtable(L, 0, 7);
-            lua_pushnumber(L, st.strength);
+            lua_pushnumber(L, double(st.strength));
             lua_setfield(L, -2, "strength");
-            lua_pushnumber(L, st.soften);
+            lua_pushnumber(L, double(st.soften));
             lua_setfield(L, -2, "soften");
             lua_pushinteger(L, st.levels);
             lua_setfield(L, -2, "levels");
-            lua_pushnumber(L, st.stepSoftness);
+            lua_pushnumber(L, double(st.stepSoftness));
             lua_setfield(L, -2, "step_softness");
-            lua_pushnumber(L, st.saturation);
+            lua_pushnumber(L, double(st.saturation));
             lua_setfield(L, -2, "saturation");
             ScriptVM::pushVec3(L, st.tint);
             lua_setfield(L, -2, "tint");
-            lua_pushnumber(L, st.tintAmount);
+            lua_pushnumber(L, double(st.tintAmount));
             lua_setfield(L, -2, "tint_amount");
             lua_setfield(L, -2, r.pattern.c_str());
         }
@@ -743,13 +741,13 @@ void ScriptBreakables::bind(ScriptVM& vm) {
         lua_createtable(L, 0, 5);
         lua_pushstring(L, kKinds[int(r.kind)]);
         lua_setfield(L, -2, "kind");
-        lua_pushnumber(L, r.radius);
+        lua_pushnumber(L, double(r.radius));
         lua_setfield(L, -2, "radius");
-        lua_pushnumber(L, r.depth);
+        lua_pushnumber(L, double(r.depth));
         lua_setfield(L, -2, "depth");
-        lua_pushnumber(L, r.energy);
+        lua_pushnumber(L, double(r.energy));
         lua_setfield(L, -2, "energy");
-        lua_pushnumber(L, r.force);
+        lua_pushnumber(L, double(r.force));
         lua_setfield(L, -2, "force");
         return 1;
     });
@@ -977,7 +975,7 @@ void ScriptBreakables::bind(ScriptVM& vm) {
     });
     // breakable.dented(body) -> how deep a plate is dented at its deepest, m (0 for no plate).
     vm.registerFunction("breakable", "dented", [this](lua_State* L) {
-        lua_pushnumber(L, plateDeepest(RigidWorld::BodyId(luaL_checkinteger(L, 1))));
+        lua_pushnumber(L, double(plateDeepest(RigidWorld::BodyId(luaL_checkinteger(L, 1)))));
         return 1;
     });
     vm.registerFunction("breakable", "count", [this](lua_State* L) {
@@ -1589,21 +1587,21 @@ uint32_t ScriptBreakables::make(const script_net::RigidBoxSpawn& d, const std::s
     }
     if (model) {
         // Each piece takes the colour of the model's surface nearest its middle (mean of the few nearest corners).
-        Item& made = m_items.back();
-        made.model = model;
-        made.modelScale = fit;
+        Item& madeHere = m_items.back();
+        madeHere.model = model;
+        madeHere.modelScale = fit;
         if (const RigidFracture* f = m_rigid.fracture(id)) {
-            made.chunkColors.reserve(f->chunks.size());
+            madeHere.chunkColors.reserve(f->chunks.size());
             for (const RigidFracture::Chunk& chunk : f->chunks) {
                 float best[4] = { 1e30f, 1e30f, 1e30f, 1e30f };
-                glm::vec3 col[4] = { made.color, made.color, made.color, made.color };
+                glm::vec3 col[4] = { madeHere.color, madeHere.color, madeHere.color, madeHere.color };
                 for (const Vertex& v : model->corners) {
                     const float dist = glm::dot(v.position * fit - chunk.centre, v.position * fit - chunk.centre);
                     int worst = 0;
                     for (int k = 1; k < 4; ++k) if (best[k] > best[worst]) worst = k;
                     if (dist < best[worst]) { best[worst] = dist; col[worst] = v.color; }
                 }
-                made.chunkColors.push_back((col[0] + col[1] + col[2] + col[3]) * 0.25f);
+                madeHere.chunkColors.push_back((col[0] + col[1] + col[2] + col[3]) * 0.25f);
             }
         }
     }
@@ -1640,7 +1638,7 @@ size_t ScriptBreakables::charRound(uint32_t id, const glm::vec3& pos, float radi
         const float d = glm::length(at - pos);
         if (d >= radius) continue;
         const float want = std::clamp(amount, 0.0f, 1.0f) * (1.0f - d / radius); // charcoal at the middle, scorched at the edge
-        if (want > now[c] + 0.01f) now[c] = want, ++darker;
+        if (want > now[c] + 0.01f) { now[c] = want; ++darker; }
     }
     item.chunkChar = std::move(now);
     if (darker) ++item.charStamp;
@@ -2416,11 +2414,11 @@ unsigned ScriptBreakables::refreshMeshes() const {
                         const glm::vec3 own = look->corners[c0].normal + look->corners[c0 + 1].normal + look->corners[c0 + 2].normal;
                         if (glm::dot(n0, own) < 0.0f) n0 = -n0;
                     }
-                    const glm::vec3 n = glm::normalize(r * n0);
+                    const glm::vec3 nHere = glm::normalize(r * n0);
                     for (int k = 0; k < 3; ++k) {
                         Vertex x{};
                         x.position = glm::vec3(mg * glm::vec4(o.p[k], 1.0f));
-                        x.normal = n;
+                        x.normal = nHere;
                         x.color = look->triangleTint[t];
                         x.uv = modelUv(*look, item.modelScale, t, o.p[k]);
                         if (slot) picturedList(im.tex[c], slot).push_back(x);
@@ -2439,13 +2437,13 @@ unsigned ScriptBreakables::refreshMeshes() const {
                     }
                     std::vector<Vertex>& to = picturedList(im.tex[c], slot);
                     const glm::vec3 nLocal = glm::normalize(glm::cross(faces[i + 1] - faces[i], faces[i + 2] - faces[i]));
-                    const glm::vec3 n = glm::normalize(r * nLocal);
+                    const glm::vec3 nHere = glm::normalize(r * nLocal);
                     const glm::vec3 in = ownLook ? -nLocal * 0.003f : glm::vec3(0.0f);
                     for (size_t k = i; k < i + 3; ++k) {
                         Vertex x{};
                         x.position = glm::vec3(mg * glm::vec4(faces[k] + in, 1.0f));
                         x.color = look->triangleTint[t];
-                        x.normal = n;
+                        x.normal = nHere;
                         x.uv = modelUv(*look, item.modelScale, t, faces[k]);
                         to.push_back(x);
                     }

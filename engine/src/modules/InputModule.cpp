@@ -375,9 +375,9 @@ void InputModule::init(Application& app) {
                 fields = kindLength == std::string_view::npos ? std::string_view() : fields.substr(kindLength);
                 n = k.empty() ? 1 : 2;
                 for (float* value : { &a, &b, &c }) {
-                    const std::optional<float> parsed = takeNumber<float>(fields);
-                    if (!parsed) break;
-                    *value = *parsed;
+                    const std::optional<float> parsedHere = takeNumber<float>(fields);
+                    if (!parsedHere) break;
+                    *value = *parsedHere;
                     ++n;
                 }
             }

@@ -418,7 +418,7 @@ void EditorModule::surfPanel() {
             gui::sameLine();
             gui::setNextItemWidth(fs * 12.0f);
             float tt = float(v.time);
-            if (gui::sliderFloat("##surfTime", &tt, 0.0f, std::max(60.0f, b.cycle() * 2.0f), "%.1f s")) v.time = tt;
+            if (gui::sliderFloat("##surfTime", &tt, 0.0f, std::max(60.0f, b.cycle() * 2.0f), "%.1f s")) v.time = double(tt);
             if (v.play) v.time += double(gui::deltaTime());
             if (v.time > double(b.cycle() * 2.0f)) v.time = 0.0;
         }
@@ -429,7 +429,7 @@ void EditorModule::surfPanel() {
         drawPreview(preview, t, v.side);
         std::vector<SurfCrest> crests;
         preview.crests(t, crests);
-        gui::textDisabled("t = %.1f s, %d waves on their way in, peel %.1f m/s along the crest, one set and its lull %.0f s", t, int(crests.size()), b.peelSpeed(), b.cycle());
+        gui::textDisabled("t = %.1f s, %d waves on their way in, peel %.1f m/s along the crest, one set and its lull %.0f s", t, int(crests.size()), double(b.peelSpeed()), double(b.cycle()));
     }
     gui::end();
 }

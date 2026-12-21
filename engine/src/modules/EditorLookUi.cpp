@@ -973,8 +973,8 @@ void EditorModule::lookDay() {
     gui::endDisabled();
 
     // The day as a strip: the sky's colour hour by hour, the sun's height as a line, the hour now.
-    const std::string key = khy::floatText(d.noonElevation) + "|" + khy::floatText(d.sunrise) + "|" + khy::floatText(d.sunset) + "|" +
-                            khy::floatText(d.moonPhase) + "|" + std::to_string(int(m_app->lighting().toneMapper));
+    const std::string key = khy::floatText(double(d.noonElevation)) + "|" + khy::floatText(double(d.sunrise)) + "|" + khy::floatText(double(d.sunset)) + "|" +
+                            khy::floatText(double(d.moonPhase)) + "|" + std::to_string(int(m_app->lighting().toneMapper));
     if (key != c.dayKey) {
         c.dayKey = key;
         c.day = editor::dayHours(d, kDaySamples);

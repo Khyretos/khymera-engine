@@ -192,7 +192,7 @@ TEST(BreakGraph, SplitsThisStepTakesTheLongestWaitingFirstUpToTheLimit) {
         for (size_t i = 0; i < done.size(); ++i)
             if (!done[i]) due.push_back(waited[i]), who.push_back(i);
         std::vector<bool> now(due.size(), false);
-        for (size_t k : khy::splitsThisStep(due, 2)) now[k] = true, done[who[k]] = true;
+        for (size_t k : khy::splitsThisStep(due, 2)) { now[k] = true; done[who[k]] = true; }
         for (size_t k = 0; k < due.size(); ++k)
             if (!now[k]) ++waited[who[k]];
         ASSERT_LE(steps, 5);

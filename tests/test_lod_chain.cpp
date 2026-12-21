@@ -373,8 +373,8 @@ TEST(LodChain, FacetedPartWithColourAreasGetsLevelsLitAsThemselves) {
                 worst = std::min(worst, glm::dot(face, v->normal));
                 EXPECT_GT(glm::dot(face, v->normal), 0.0f) << "a corner facing away from its triangle";
             }
-            area += len;
-            if (worst < std::cos(glm::radians(degrees))) badArea += len;
+            area += double(len);
+            if (worst < std::cos(glm::radians(degrees))) badArea += double(len);
         }
         EXPECT_LE(badArea, static_cast<double>(share) * area) << "level " << level.ratio << ": too much of it lit off its own faces";
     }

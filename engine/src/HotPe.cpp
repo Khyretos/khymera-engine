@@ -23,9 +23,9 @@ struct Pe {
         return at + 4 <= b.size() ? uint32_t(b[at]) | (uint32_t(b[at + 1]) << 8) | (uint32_t(b[at + 2]) << 16) | (uint32_t(b[at + 3]) << 24) : 0;
     }
     bool parse(std::string& why) {
-        if (b.size() < 0x40 || b[0] != 'M' || b[1] != 'Z') return why = "not a Windows library (no MZ)", false;
+        if (b.size() < 0x40 || b[0] != 'M' || b[1] != 'Z') { why = "not a Windows library (no MZ)"; return false; }
         const uint32_t pe = u32(0x3C);
-        if (pe + 24 > b.size() || std::memcmp(&b[pe], "PE\0\0", 4) != 0) return why = "not a Windows library (no PE header)", false;
+        if (pe + 24 > b.size() || std::memcmp(&b[pe], "PE\0\0", 4) != 0) { why = "not a Windows library (no PE header)"; return false; }
         const uint32_t count = u16(pe + 6), optSize = u16(pe + 20), opt = pe + 24;
         const uint32_t magic = u16(opt);
         if (magic == 0x20b) {
@@ -35,10 +35,10 @@ struct Pe {
             dirCount = u32(opt + 92);
             dirs = opt + 96;
         } else {
-            return why = "unknown PE optional header", false;
+            { why = "unknown PE optional header"; return false; }
         }
         const size_t first = size_t(opt) + optSize;
-        if (first + size_t(count) * 40 > b.size()) return why = "PE section table is cut off", false;
+        if (first + size_t(count) * 40 > b.size()) { why = "PE section table is cut off"; return false; }
         for (uint32_t i = 0; i < count; ++i) {
             const size_t s = first + size_t(i) * 40;
             sections.push_back({ u32(s + 12), u32(s + 8), u32(s + 20), u32(s + 16) });

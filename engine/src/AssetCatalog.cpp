@@ -401,7 +401,7 @@ bool samePackFile(const std::string& path, const CatalogAsset& asset) {
     auto isPack = [&](const std::string& folder) { return folder == asset.pack || packBaseName(folder) == asset.pack; };
     bool first = true; // the file name itself is no pack folder
     while (i > 0 && j > 0 && !pa[i - 1].empty()) {
-        --i, --j;
+        --i; --j;
         if (!first && isPack(pa[i]) && isPack(pb[j])) return true; // the pack's folder, maybe named as it was extracted
         if (pa[i] != pb[j]) return false;
         first = false;

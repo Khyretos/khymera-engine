@@ -456,7 +456,7 @@ struct Builder {
         if (rule.art.empty() || rule.artCount <= 0) return;
         const PlanRoom& pr = sp.rooms[static_cast<size_t>(r)];
         int hung = 0;
-        khy::Rng rng(seed ^ 0x9e3779b97f4a7c15ull);
+        khy::Rng rngHere(seed ^ 0x9e3779b97f4a7c15ull);
         for (const PlanWall& w : sp.walls) {
             if (hung >= rule.artCount) break;
             if (w.door || w.open) continue;
@@ -473,11 +473,11 @@ struct Builder {
             bool clear = true;
             for (const PlanFurniture& f : placed) {
                 if (f.model.find("Rug") != std::string::npos) continue;
-                const glm::vec2 half = std::fabs(f.facing.y) > 0.5f ? f.size * 0.5f : glm::vec2(f.size.y, f.size.x) * 0.5f;
-                if (std::fabs(front.x - f.at.x) < half.x + 0.55f && std::fabs(front.y - f.at.y) < half.y + 0.55f) clear = false;
+                const glm::vec2 halfHere = std::fabs(f.facing.y) > 0.5f ? f.size * 0.5f : glm::vec2(f.size.y, f.size.x) * 0.5f;
+                if (std::fabs(front.x - f.at.x) < halfHere.x + 0.55f && std::fabs(front.y - f.at.y) < halfHere.y + 0.55f) clear = false;
             }
-            if (!clear || rng.chance(0.25f)) continue;
-            const std::string& model = rule.art[rng.below(static_cast<uint32_t>(rule.art.size()))];
+            if (!clear || rngHere.chance(0.25f)) continue;
+            const std::string& model = rule.art[rngHere.below(static_cast<uint32_t>(rule.art.size()))];
             const bool clock = model.find("Clock") != std::string::npos;
             glm::vec3 at = kitToWorld(plan, { mid.x + inward.x * 0.1f, 0.0f, mid.y + inward.y * 0.1f });
             at.y = kr.mid.y + (clock ? 1.9f : 1.35f);
@@ -748,20 +748,20 @@ TownLayout buildTown(const TownOptions& o) {
                     plan.units.push_back(lot.unit);
                     // Its first street side (south, east, north, west) and the middle of that frontage.
                     const glm::vec2 lo = glm::vec2(lot.unit.cell) * kKitModule, hi = glm::vec2(lot.unit.cell + lot.unit.size) * kKitModule;
-                    glm::vec2 outDir(0.0f, -1.0f), mid((lo.x + hi.x) * 0.5f, kRingInset), wall((lo.x + hi.x) * 0.5f, lo.y);
+                    glm::vec2 outDir(0.0f, -1.0f), midHere((lo.x + hi.x) * 0.5f, kRingInset), wall((lo.x + hi.x) * 0.5f, lo.y);
                     if (lot.streetSides & kSideMinusZ) {
                     } else if (lot.streetSides & kSidePlusX) {
                         outDir = { 1.0f, 0.0f };
-                        mid = { side - kRingInset, (lo.y + hi.y) * 0.5f };
-                        wall = { hi.x, mid.y };
+                        midHere = { side - kRingInset, (lo.y + hi.y) * 0.5f };
+                        wall = { hi.x, midHere.y };
                     } else if (lot.streetSides & kSidePlusZ) {
                         outDir = { 0.0f, 1.0f };
-                        mid = { (lo.x + hi.x) * 0.5f, side - kRingInset };
-                        wall = { mid.x, hi.y };
+                        midHere = { (lo.x + hi.x) * 0.5f, side - kRingInset };
+                        wall = { midHere.x, hi.y };
                     } else {
                         outDir = { -1.0f, 0.0f };
-                        mid = { kRingInset, (lo.y + hi.y) * 0.5f };
-                        wall = { lo.x, mid.y };
+                        midHere = { kRingInset, (lo.y + hi.y) * 0.5f };
+                        wall = { lo.x, midHere.y };
                     }
                     const uint32_t roll = trade.below(100);
                     const khy::LifePlaceKind sells = offices      ? khy::LifePlaceKind::Office
@@ -769,10 +769,10 @@ TownLayout buildTown(const TownOptions& o) {
                                                      : roll < 55 ? khy::LifePlaceKind::Shop
                                                      : roll < 72 ? khy::LifePlaceKind::Bakery
                                                                  : khy::LifePlaceKind::Cafe;
-                    units.push_back({ sells, at(bx, bz, mid.x, mid.y), outDir });
+                    units.push_back({ sells, at(bx, bz, midHere.x, midHere.y), outDir });
                     // People stop to look in the window.
                     if (!lot.corner && b.rng.chance(0.6f) && !offices) {
-                        const glm::vec3 stand = at(bx, bz, mid.x - outDir.x * 1.0f, mid.y - outDir.y * 1.0f);
+                        const glm::vec3 stand = at(bx, bz, midHere.x - outDir.x * 1.0f, midHere.y - outDir.y * 1.0f);
                         const glm::vec3 window = at(bx, bz, wall.x - outDir.x * 0.3f, wall.y - outDir.y * 0.3f) + glm::vec3(0, 1.4f, 0);
                         b.spot(stand, khy::CrowdAction::Idle, 0.6f, 2, 5.0f, 18.0f, 0.0f, window);
                     }
@@ -972,9 +972,9 @@ TownLayout buildTown(const TownOptions& o) {
                     // between gardens (each once: on the edges looking +x or +z from the lot).
                     auto edgeRow = [&](glm::ivec2 n, KitRole role, bool gate) {
                         const glm::ivec2 c0 = h.lotCell, c1 = h.lotCell + h.lotSize;
-                        for (int k = 0; k < (n.y != 0 ? h.lotSize.x : h.lotSize.y); ++k) {
-                            const int i = n.y != 0 ? c0.x + k : (n.x < 0 ? c0.x : c1.x - 1);
-                            const int j = n.x != 0 ? c0.y + k : (n.y < 0 ? c0.y : c1.y - 1);
+                        for (int kHere = 0; kHere < (n.y != 0 ? h.lotSize.x : h.lotSize.y); ++kHere) {
+                            const int i = n.y != 0 ? c0.x + kHere : (n.x < 0 ? c0.x : c1.x - 1);
+                            const int j = n.x != 0 ? c0.y + kHere : (n.y < 0 ? c0.y : c1.y - 1);
                             const float M = kKitModule, x0 = static_cast<float>(i) * M, z0 = static_cast<float>(j) * M;
                             glm::vec2 pivot = n.y > 0 ? glm::vec2(x0, z0 + M) : n.y < 0 ? glm::vec2(x0 + M, z0) : n.x > 0 ? glm::vec2(x0 + M, z0 + M) : glm::vec2(x0, z0);
                             const glm::vec2 modMid = glm::vec2(x0 + 0.5f * M, z0 + 0.5f * M);

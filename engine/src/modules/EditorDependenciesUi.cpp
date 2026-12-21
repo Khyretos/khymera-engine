@@ -537,11 +537,11 @@ void depGraphView(DepView& v, glm::vec2 size) {
         std::vector<std::string> lines;
         {
             std::string rest = node.name(), cur;
-            size_t at = 0;
-            while (at <= rest.size()) {
-                size_t sp = rest.find(' ', at);
+            size_t atHere = 0;
+            while (atHere <= rest.size()) {
+                size_t sp = rest.find(' ', atHere);
                 if (sp == std::string::npos) sp = rest.size();
-                const std::string word = rest.substr(at, sp - at);
+                const std::string word = rest.substr(atHere, sp - atHere);
                 const std::string tryLine = cur.empty() ? word : cur + " " + word;
                 if (!cur.empty() && gui::fontTextSize(font, textSize, tryLine.c_str()).x > maxW) {
                     lines.push_back(cur);
@@ -549,7 +549,7 @@ void depGraphView(DepView& v, glm::vec2 size) {
                 } else {
                     cur = tryLine;
                 }
-                at = sp + 1;
+                atHere = sp + 1;
             }
             if (!cur.empty()) lines.push_back(cur);
             if (static_cast<int>(lines.size()) > maxLines) {

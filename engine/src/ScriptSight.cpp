@@ -143,7 +143,7 @@ void ScriptSight::update(float dt) {
     m_lines.update(dt, now, m_ray);
     applyChanges();
     m_msNow += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-    if (m_windowStart < 0.0 || now < m_windowStart) m_windowStart = now, m_raysAtWindow = m_lines.rays(), m_msNow = 0.0;
+    if (m_windowStart < 0.0 || now < m_windowStart) { m_windowStart = now; m_raysAtWindow = m_lines.rays(); m_msNow = 0.0; }
     if (now - m_windowStart >= 1.0) {
         m_raysLast = m_lines.rays() - m_raysAtWindow;
         m_msLast = m_msNow;

@@ -38,7 +38,7 @@ TEST(TreeGrowth, GrowsIntoItsCrownTheSameEveryTime) {
     EXPECT_GT(forks, 10) << "it branches";
     // Another seed, another tree.
     s.seed = 2;
-    EXPECT_NE(growTree(s).nodes.size() * 1000 + growTree(s).nodes.back().position.x, a.nodes.size() * 1000 + a.nodes.back().position.x);
+    EXPECT_NE(float(growTree(s).nodes.size() * 1000) + growTree(s).nodes.back().position.x, float(a.nodes.size() * 1000) + a.nodes.back().position.x);
 }
 
 TEST(TreeGrowth, BranchesFollowThePipeModel) {

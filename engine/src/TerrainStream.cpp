@@ -168,7 +168,7 @@ std::unique_ptr<Terrain> TerrainStream::makeTile(const TerrainStreamConfig& conf
             if (!t) return nullptr;
             // A painted tile from the editor: placed where the grid says, whatever it was saved at.
             if (std::abs(t->size() - config.tileSize) > 1e-3f * config.tileSize) {
-                if (error) *error = pattern + " is " + khy::floatText(t->size()) + " m across, the tiles are " + khy::floatText(config.tileSize);
+                if (error) *error = pattern + " is " + khy::floatText(double(t->size())) + " m across, the tiles are " + khy::floatText(double(config.tileSize));
                 return nullptr;
             }
             auto placed = std::make_unique<Terrain>(config.tileSize, t->samples(), centre);

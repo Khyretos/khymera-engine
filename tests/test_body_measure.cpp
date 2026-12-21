@@ -164,7 +164,7 @@ TEST(BodyMeasure, FittingLeavesABodyThatIsAlreadyInsideAlone) {
     khy::Human h(all.front());
     const khy::BodyMeasure m = khy::measureBody(h);
     khy::BodyTargets wide;
-    wide.waistToHipMin = 0.0f, wide.waistToHipMax = 10.0f, wide.hipToShoulderMax = 10.0f;
+    wide.waistToHipMin = 0.0f; wide.waistToHipMax = 10.0f; wide.hipToShoulderMax = 10.0f;
     const khy::BodyFit fit = khy::fitProportions(h, wide);
     EXPECT_TRUE(fit.met);
     EXPECT_EQ(fit.measurements, 1);

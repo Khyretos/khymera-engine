@@ -297,7 +297,7 @@ bool ScriptModule::saveOpenScene(std::string* where, std::string* why) {
         if (auto g = m_placed.groups.find(key); g != m_placed.groups.end()) o.group = g->second;
         if (auto t = m_placed.textures.find(key); t != m_placed.textures.end()) o.texture = t->second; // kept with the scene (G899)
         if (auto c = m_placed.materialColours.find(key); c != m_placed.materialColours.end()) o.colours = c->second;
-        if (auto p = m_placed.paints.find(key); p != m_placed.paints.end()) o.paint = p->second;
+        if (auto pHere = m_placed.paints.find(key); pHere != m_placed.paints.end()) o.paint = pHere->second;
         placed.push_back(std::move(o));
     }
     sf.objects.insert(sf.objects.begin(), placed.begin(), placed.end());

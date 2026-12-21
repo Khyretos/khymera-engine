@@ -71,11 +71,11 @@ AnimSyncState AnimSync::capture(AnimPlayer& player, double clock) const {
         const bool ended = !s->loop && (n >= 1.0f || n <= 0.0f) && rate != 0.0f && (n >= 1.0f ? rate > 0.0f : rate < 0.0f);
         if (std::fabs(rate) < kRateStep || ended) {
             l.frozen = true;
-            l.start = std::clamp(s->loop ? fract(n) : static_cast<double>(n), 0.0, 1.0);
+            l.start = std::clamp(s->loop ? fract(double(n)) : static_cast<double>(n), 0.0, 1.0);
         } else {
             l.rate = std::clamp(rate, -kRateRange, kRateRange);
             // The clock time it was at 0: for a loop, the start of the time round it is in now.
-            const double place = s->loop ? fract(n) : static_cast<double>(n);
+            const double place = s->loop ? fract(double(n)) : static_cast<double>(n);
             l.start = clock - place / static_cast<double>(l.rate);
         }
         out.layers.push_back(l);
@@ -104,7 +104,7 @@ void AnimSync::apply(AnimPlayer& player, const AnimSyncState& state, double cloc
         AnimState* s = resolve(player, l.state);
         if (!s) continue;
         AnimLayer& layer = player.layer(l.layer);
-        const float want = placeAt(l, clock - std::max(dt, 0.0f)); // where it was a step ago: update(dt) brings it to `clock`
+        const float want = placeAt(l, clock - double(std::max(dt, 0.0f))); // where it was a step ago: update(dt) brings it to `clock`
         if (layer.current() != s) {
             AnimPlay how;
             how.fade = std::max(fade, 0.0f);
@@ -117,7 +117,7 @@ void AnimSync::apply(AnimPlayer& player, const AnimSyncState& state, double cloc
         const float length = s->length();
         // Where it is now against where it should be, the short way round a loop.
         float now = s->normalizedTime();
-        float diff = want - (l.loop ? static_cast<float>(fract(now)) : now);
+        float diff = want - (l.loop ? static_cast<float>(fract(double(now))) : now);
         if (l.loop) diff -= std::round(diff);
         const float base = l.frozen ? 0.0f : l.rate * length; // AnimState::speed that plays at this rate
         if (l.frozen || std::fabs(diff) * std::max(length, 1e-3f) > snap) {
@@ -183,7 +183,7 @@ bool AnimSync::read(const std::vector<uint8_t>& bytes, double clock, AnimSyncSta
         if (l.frozen) {
             float place = 0.0f;
             r.real(place, 0.0f, 1.0f, kPlaceStep);
-            l.start = place;
+            l.start = double(place);
         } else {
             uint32_t ms = 0;
             r.bits(ms, 16);

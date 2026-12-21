@@ -49,6 +49,7 @@ namespace {
 
 #if defined(_WIN32)
 using Socket = SOCKET;
+using SendSize = int; // what ::send takes as a length here
 const Socket kBad = INVALID_SOCKET;
 void closeSocket(Socket s) { closesocket(s); }
 bool wouldBlock() { return WSAGetLastError() == WSAEWOULDBLOCK; }
@@ -59,6 +60,7 @@ bool nonBlocking(Socket s) {
 constexpr int kSendFlags = 0;
 #else
 using Socket = int;
+using SendSize = size_t;
 const Socket kBad = -1;
 void closeSocket(Socket s) { ::close(s); }
 bool wouldBlock() { return errno == EAGAIN || errno == EWOULDBLOCK; }
@@ -196,17 +198,17 @@ std::vector<Request> LiveServer::poll() {
 }
 
 void LiveServer::Impl::pump() {
-    auto* m = this;
+    auto* mHere = this;
     for (;;) {
-        const Socket c = ::accept(m->listener, nullptr, nullptr);
+        const Socket c = ::accept(mHere->listener, nullptr, nullptr);
         if (c == kBad) break;
         if (!nonBlocking(c)) {
             closeSocket(c);
             continue;
         }
-        m->clients.push_back({ m->nextId++, c, {} });
+        mHere->clients.push_back({ mHere->nextId++, c, {} });
     }
-    for (Client& c : m->clients) {
+    for (Client& c : mHere->clients) {
         char buf[4096];
         for (;;) {
             const auto n = ::recv(c.socket, buf, sizeof buf, 0);
@@ -225,14 +227,14 @@ void LiveServer::Impl::pump() {
             c.in.erase(0, nl + 1);
             if (line.empty()) continue;
             // `ping` while the main thread is not polling: answered here, with where the program is.
-            const int64_t last = m->lastPollNs.load();
-            const double stalled = double((last ? nowNs() - last : nowNs() - m->startNs)) * 1e-9;
-            if (m->earlyPing && line.size() < 96 && line.find("\"ping\"") != std::string::npos && (last == 0 || stalled > m->stalledAfter)) {
-                const std::string answer = m->earlyPing(stalled) + "\n";
-                (void)::send(c.socket, answer.data(), static_cast<int>(answer.size()), kSendFlags);
+            const int64_t last = mHere->lastPollNs.load();
+            const double stalled = double((last ? nowNs() - last : nowNs() - mHere->startNs)) * 1e-9;
+            if (mHere->earlyPing && line.size() < 96 && line.find("\"ping\"") != std::string::npos && (last == 0 || stalled > mHere->stalledAfter)) {
+                const std::string answer = mHere->earlyPing(stalled) + "\n";
+                (void)::send(c.socket, answer.data(), static_cast<SendSize>(answer.size()), kSendFlags);
                 continue;
             }
-            m->queue.push_back({ c.id, std::move(line) });
+            mHere->queue.push_back({ c.id, std::move(line) });
         }
         if (c.in.size() > kMaxLine) {
             closeSocket(c.socket);
@@ -240,7 +242,7 @@ void LiveServer::Impl::pump() {
         }
     }
     // Clients that left: their requests read above still get handled (their replies go nowhere).
-    m->clients.erase(std::remove_if(m->clients.begin(), m->clients.end(), [](const Client& c) { return c.socket == kBad; }), m->clients.end());
+    mHere->clients.erase(std::remove_if(mHere->clients.begin(), mHere->clients.end(), [](const Client& c) { return c.socket == kBad; }), mHere->clients.end());
 }
 
 bool LiveServer::reply(uint64_t client, const std::string& line) {
@@ -251,7 +253,7 @@ bool LiveServer::reply(uint64_t client, const std::string& line) {
         size_t sent = 0;
         // Replies are small (a picture is saved to a file, not sent): a short wait for a full buffer is fine.
         for (int spins = 0; sent < data.size() && spins < 1000; ++spins) {
-            const auto n = ::send(c.socket, data.data() + sent, static_cast<int>(data.size() - sent), kSendFlags);
+            const auto n = ::send(c.socket, data.data() + sent, static_cast<SendSize>(data.size() - sent), kSendFlags);
             if (n > 0) sent += static_cast<size_t>(n);
             else if (!(n < 0 && wouldBlock())) break;
         }

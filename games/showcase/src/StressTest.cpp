@@ -195,7 +195,7 @@ void ShowcaseModule::finishStressTest() {
         { "phases_s", "warmup 2 (not recorded), walk 10, crates 12, impacts 12" },
         { "resolution", std::to_string(e.x) + "x" + std::to_string(e.y) },
         { "render_resolution", std::to_string(re.x) + "x" + std::to_string(re.y) },
-        { "render_scale", khy::floatText(m_stressSavedBudget.renderScale) },
+        { "render_scale", khy::floatText(double(m_stressSavedBudget.renderScale)) },
         { "vsync_and_frame_cap", "off during the test (measures the machine, not the cap)" },
         { "worker_threads", std::to_string(m_stressSavedBudget.workerThreads) },
         { "usable_cores", std::to_string(khy::usableCpuCount()) },

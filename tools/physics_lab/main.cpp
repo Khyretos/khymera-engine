@@ -911,7 +911,7 @@ int runSlabs(int most, int threads, int steps) {
             for (LabBreakable& lb : panes) updateBreakable(scene, lb);
             const double dt = nowMs() - t0;
             total += dt;
-            if (dt > worst) worst = dt, worstAt = step;
+            if (dt > worst) { worst = dt; worstAt = step; }
             const FmStepStageTimes& st = FmGetSceneStepStageTimes(*scene);
             double prev = 0.0;
             for (int k = 0; k < FM_STEP_STAGE_COUNT; ++k) {

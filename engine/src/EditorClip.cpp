@@ -167,7 +167,7 @@ bool boneLineOf(const ModelData& rig, const std::vector<glm::mat4>& bones, int b
         const float len = glm::length(d);
         if (len < 1e-5f) continue;
         const float score = wayLen > 1e-5f ? glm::dot(d / len, way / wayLen) : len;
-        if (score > bestScore) bestScore = score, best = int(k);
+        if (score > bestScore) { bestScore = score; best = int(k); }
     }
     glm::vec3 tip;
     if (best >= 0) {
@@ -208,7 +208,7 @@ BoneHandleHit nearestBoneHandle(const std::vector<glm::vec2>& mids, const std::v
             if (std::isnan(at2[i].x) || std::isnan(at2[i].y)) continue;
             const glm::vec2 d = at2[i] - at;
             const float dd = glm::dot(d, d);
-            if (dd < bestD) bestD = dd, hit = { int(i), tip };
+            if (dd < bestD) { bestD = dd; hit = { int(i), tip }; }
         }
     };
     look(mids, false);

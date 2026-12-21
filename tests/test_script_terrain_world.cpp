@@ -328,7 +328,7 @@ TEST(ScriptTerrain, GrazedGrassGrowsBack) {
     const size_t bitten = st.grazedCount();
     EXPECT_GT(bitten, 5u);
     // From Lua too.
-    ASSERT_TRUE(vm.runString("assert(terrain.graze(" + khy::floatText(x - 10.0f) + ", " + khy::floatText(z - 10.0f) + ", 2, 0.3) > 0)", "w.lua")) << lastError(vm);
+    ASSERT_TRUE(vm.runString("assert(terrain.graze(" + khy::floatText(double(x - 10.0f)) + ", " + khy::floatText(double(z - 10.0f)) + ", 2, 0.3) > 0)", "w.lua")) << lastError(vm);
     // Half the regrowth time: half back; all of it: whole again and forgotten.
     st.grassRegrowth = 0.1f;
     st.update(4.25f, glm::vec3(0.0f));

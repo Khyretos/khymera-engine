@@ -276,18 +276,18 @@ void pushPlan(lua_State* L, const rulebook::Grid& grid, const rulebook::PlanResu
             const char c = grid.at({ x, y });
             const char* kind = nullptr;
             int level = 0, table = 0;
-            if (c >= '1' && c <= '9') kind = "door", level = c - '0', table = -2;
-            else if (c == grid.glyphs.cracked) kind = "cracked", table = -2;
-            else if (c == grid.glyphs.outside) kind = "outside", table = -2;
+            if (c >= '1' && c <= '9') { kind = "door"; level = c - '0'; table = -2; }
+            else if (c == grid.glyphs.cracked) { kind = "cracked"; table = -2; }
+            else if (c == grid.glyphs.outside) { kind = "outside"; table = -2; }
             else if (c == grid.glyphs.key) {
                 kind = "key";
                 level = 1;
                 for (const rulebook::GridKey& k : grid.keys)
                     if (k.cell == glm::ivec2(x, y)) level = k.level;
                 table = -3;
-            } else if (c == grid.glyphs.bomb) kind = "bombs", table = -1;
-            else if (c == grid.glyphs.flower) kind = "flower", table = -1;
-            else if (c == grid.glyphs.crawl) kind = "crawl", table = -1;
+            } else if (c == grid.glyphs.bomb) { kind = "bombs"; table = -1; }
+            else if (c == grid.glyphs.flower) { kind = "flower"; table = -1; }
+            else if (c == grid.glyphs.crawl) { kind = "crawl"; table = -1; }
             if (!kind) continue;
             lua_newtable(L);
             setInt(L, "x", x + 1);
@@ -448,7 +448,7 @@ void ScriptGen::pushResult(lua_State* L, const gen::Generator& g, const gen::Par
     if (!l.blueprint.empty()) setString(L, "blueprint", blueprint::toJson(l.blueprint));
     setInt(L, "width", l.width);
     setInt(L, "height", l.height);
-    setNumber(L, "cell", l.cell);
+    setNumber(L, "cell", double(l.cell));
     setString(L, "legend", l.legend);
     lua_createtable(L, static_cast<int>(l.rows.size()), 0);
     for (size_t i = 0; i < l.rows.size(); ++i) {
@@ -468,7 +468,7 @@ void ScriptGen::pushResult(lua_State* L, const gen::Generator& g, const gen::Par
         setInt(L, "h", n.size.y);
         setInt(L, "depth", n.depth);
         setInt(L, "keyLevel", n.keyLevel);
-        setNumber(L, "intensity", n.intensity);
+        setNumber(L, "intensity", double(n.intensity));
         lua_createtable(L, 0, static_cast<int>(n.tags.size()));
         for (const std::string& t : n.tags) {
             lua_pushboolean(L, 1);
@@ -498,7 +498,7 @@ void ScriptGen::pushResult(lua_State* L, const gen::Generator& g, const gen::Par
         lua_newtable(L);
         setString(L, "kind", m.kind);
         setVec(L, "pos", m.pos);
-        setNumber(L, "yaw", m.yaw);
+        setNumber(L, "yaw", double(m.yaw));
         setInt(L, "node", m.node + 1); // 0: none
         if (m.level != 0) setInt(L, "level", m.level);
         lua_rawseti(L, -2, static_cast<lua_Integer>(i) + 1);
@@ -511,7 +511,7 @@ void ScriptGen::pushResult(lua_State* L, const gen::Generator& g, const gen::Par
         setString(L, "asset", p.asset);
         setString(L, "pack", p.pack);
         setVec(L, "pos", p.pos);
-        setNumber(L, "yaw", p.yaw);
+        setNumber(L, "yaw", double(p.yaw));
         setVec(L, "scale", p.scale);
         lua_pushboolean(L, p.collide);
         lua_setfield(L, -2, "collide");
@@ -552,7 +552,7 @@ void ScriptGen::pushResult(lua_State* L, const gen::Generator& g, const gen::Par
     lua_setfield(L, -2, "timings");
     if (l.hasSpawn) {
         setVec(L, "spawn", l.spawn);
-        setNumber(L, "spawnYaw", l.spawnYaw);
+        setNumber(L, "spawnYaw", double(l.spawnYaw));
     }
     // The rule book (task 195): its name and report, and the traced walk as 1-based cells and
     // as positions in metres (route, path).

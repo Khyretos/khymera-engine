@@ -87,8 +87,8 @@ std::string describe(const BodyMeasure& m) {
     std::snprintf(buf, sizeof buf,
                   "height %.2f m, %.1f heads, legs %.3f | bust %.0f waist %.0f hip %.0f cm | waist:hip %.3f waist:bust %.3f | "
                   "shoulder %.1f hip %.1f cm, hip:shoulder %.3f hip:bust %.3f",
-                  m.height, m.headsTall, m.legToHeight, m.bustCirc * 100.0f, m.waistCirc * 100.0f, m.hipCirc * 100.0f,
-                  m.waistToHip, m.waistToBust, m.shoulderWidth * 100.0f, m.hipWidth * 100.0f, m.hipToShoulder, m.hipToBust);
+                  double(m.height), double(m.headsTall), double(m.legToHeight), double(m.bustCirc * 100.0f), double(m.waistCirc * 100.0f), double(m.hipCirc * 100.0f),
+                  double(m.waistToHip), double(m.waistToBust), double(m.shoulderWidth * 100.0f), double(m.hipWidth * 100.0f), double(m.hipToShoulder), double(m.hipToBust));
     return buf;
 }
 

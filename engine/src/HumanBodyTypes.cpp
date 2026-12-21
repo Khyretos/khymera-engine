@@ -78,13 +78,13 @@ std::optional<BodyTargets> bodyTargets(std::string_view bodyType) {
     // those numbers and on screenshots with Kees.
     BodyTargets t;
     if (bodyType == "Model") {
-        t.waistToHipMax = 0.74f, t.hipToShoulderMax = 0.95f, t.hipToBustMax = 1.15f;
+        t.waistToHipMax = 0.74f; t.hipToShoulderMax = 0.95f; t.hipToBustMax = 1.15f;
     } else if (bodyType == "Athletic") {
-        t.waistToHipMax = 0.78f, t.hipToShoulderMax = 0.92f, t.hipToBustMax = 1.10f;
+        t.waistToHipMax = 0.78f; t.hipToShoulderMax = 0.92f; t.hipToBustMax = 1.10f;
     } else if (bodyType == "Curvy") {
-        t.waistToHipMax = 0.70f, t.hipToShoulderMax = 1.00f, t.hipToBustMax = 1.05f;
+        t.waistToHipMax = 0.70f; t.hipToShoulderMax = 1.00f; t.hipToBustMax = 1.05f;
     } else if (bodyType == "Heavy") {
-        t.waistToHipMax = 0.90f, t.hipToShoulderMax = 1.10f, t.hipToBustMax = 1.08f;
+        t.waistToHipMax = 0.90f; t.hipToShoulderMax = 1.10f; t.hipToBustMax = 1.08f;
     } else {
         return std::nullopt;
     }

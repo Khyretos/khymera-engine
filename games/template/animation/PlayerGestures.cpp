@@ -109,7 +109,7 @@ bool Gestures::reach(const glm::vec3& point, int hand, float holdSeconds, float 
     r.picked = hand != 0 && hand != 1;
     if (!r.picked || !r.on) r.hand = r.picked ? -1 : hand; // -1: picked in apply(), from the side it is on
     r.hold = std::max(0.0f, holdSeconds);
-    r.twist = NAN, r.lean = 0.0f, r.ease = -1.0f; // (shapeReach after this call sets them)
+    r.twist = NAN; r.lean = 0.0f; r.ease = -1.0f; // (shapeReach after this call sets them)
     // Already out: go on from where the hand is (no snap back first).
     if (!r.on) r.t = 0.0f;
     else r.t = std::min(r.t, m_s.reachSeconds);
@@ -451,9 +451,9 @@ void Gestures::apply(const khy::ModelData& rig, khy::Pose& pose, const glm::mat4
             const glm::vec3 bb = glm::normalize(b - a * glm::dot(b, a));
             return glm::mat3(a, bb, glm::cross(a, bb));
         };
-        const glm::mat3 world = frame(n, glm::normalize(f));
+        const glm::mat3 worldHere = frame(n, glm::normalize(f));
         const glm::mat3 local = frame(m_palmLocal[i], m_fingersLocal[i]);
-        const glm::quat want = glm::normalize(glm::quat_cast(world * glm::transpose(local)));
+        const glm::quat want = glm::normalize(glm::quat_cast(worldHere * glm::transpose(local)));
         const std::vector<glm::mat4> m = khy::poseToModel(rig, pose);
         const glm::quat clipRot = rotationOf(toWorld * m[static_cast<size_t>(m_handBone[i])]);
         return glm::slerp(clipRot, want, std::clamp(w, 0.0f, 1.0f));

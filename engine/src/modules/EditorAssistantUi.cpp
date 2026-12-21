@@ -563,7 +563,7 @@ void assistantTabs(AssistantState& s) {
                 s.pendingOpen = c.file;
                 s.pendingAt = gui::time();
             }
-            if (gui::isItemHovered() && gui::isMouseDoubleClicked(MouseButton::Left)) rename = c.file, s.pendingOpen.clear();
+            if (gui::isItemHovered() && gui::isMouseDoubleClicked(MouseButton::Left)) { rename = c.file; s.pendingOpen.clear(); }
             ui::tip(busy ? "Wait for the answer (or Stop) to change conversations." : (c.when + ", " + std::to_string(c.messages) +
                                                                                         " messages. Click to carry it on; double-click to name it.").c_str());
         }
@@ -1012,7 +1012,7 @@ void EditorModule::assistantPanel() {
         ui::heading(tb::History, "Earlier conversations");
         const bool busy = s.process != nullptr;
         gui::beginDisabled(busy);
-        std::string open, remove;
+        std::string openHere, remove;
         const auto describe = [](const AssistantState::KeptChat& c) {
             const std::string name = !c.title.empty() ? c.title : c.first.empty() ? std::string("(nothing said)") : c.first;
             return c.when + "   " + name + "   (" + std::to_string(c.messages) + (c.messages == 1 ? " message)" : " messages)");
@@ -1033,7 +1033,7 @@ void EditorModule::assistantPanel() {
                 s.clearAsked = false;
             }
             gui::sameLine();
-            if (gui::selectable((describe(c) + "##pick").c_str())) open = c.file;
+            if (gui::selectable((describe(c) + "##pick").c_str())) openHere = c.file;
             gui::popId();
         }
         if (s.kept.empty()) gui::textDisabled("None yet: New conversation keeps the open one here.");
@@ -1056,8 +1056,8 @@ void EditorModule::assistantPanel() {
             s.deleteAsked.clear();
             if (const std::string why = keptChats(s, { "--delete-chat", remove }); !why.empty()) s.lines.push_back({ Line::Kind::Reply, why, {} });
         }
-        if (!open.empty()) {
-            if (const std::string why = keptChats(s, { "--open-chat", open }); !why.empty()) s.lines.push_back({ Line::Kind::Reply, why, {} });
+        if (!openHere.empty()) {
+            if (const std::string why = keptChats(s, { "--open-chat", openHere }); !why.empty()) s.lines.push_back({ Line::Kind::Reply, why, {} });
             else loadHistory(s);
             gui::closeCurrentPopup();
         }

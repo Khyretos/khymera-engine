@@ -169,7 +169,7 @@ TEST(MissionSpace, LinearityIsTheShortestWayOverAllRooms) {
             EXPECT_GE(s.shortestWay, 2);
             EXPECT_LE(s.shortestWay, static_cast<int>(s.rooms.size()));
             EXPECT_FLOAT_EQ(s.linearity, static_cast<float>(s.shortestWay) / static_cast<float>(s.rooms.size()));
-            tierSum += s.linearity;
+            tierSum += double(s.linearity);
         }
         std::printf("[ linearity ] %s: mean %.2f over 20 spaces\n", tier, tierSum / 20.0);
         sum += tierSum;
@@ -200,7 +200,7 @@ TEST(MissionSpace, SideRoomsForkTheWayAndAskedForLoopsAreMade) {
             ASSERT_TRUE(s.ok) << tier << " seed " << seed << ": " << s.error;
             ++spaces;
             tries += s.attempts;
-            lin += s.linearity;
+            lin += double(s.linearity);
             for (size_t r = 0; r < s.rooms.size(); ++r) forks += degree(s, static_cast<int>(r)) >= 3 ? 1 : 0;
             for (const Door& d : s.doors) loops += d.loop ? 1 : 0;
         }

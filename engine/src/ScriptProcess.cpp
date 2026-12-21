@@ -176,7 +176,7 @@ void ScriptProcess::update(float dt, ScriptVM& vm) {
     deliver(vm); // what script calls since the last frame produced
     for (auto& [id, entry] : m_processes) {
         if (!entry->run->running()) continue;
-        entry->run->update(dt);
+        entry->run->update(double(dt));
         collect(id, *entry);
     }
     deliver(vm);

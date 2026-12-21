@@ -499,7 +499,7 @@ void ScriptModule::bindGenPlace() {
         setText(L, "file", w->file);
         setInteger(L, "width", now.width);
         setInteger(L, "height", now.height);
-        lua_pushnumber(L, now.cell);
+        lua_pushnumber(L, double(now.cell));
         lua_setfield(L, -2, "cell");
         lua_createtable(L, int(now.edges.size()), 0);
         for (size_t i = 0; i < now.edges.size(); ++i) {

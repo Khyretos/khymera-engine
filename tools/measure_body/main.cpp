@@ -31,9 +31,9 @@ std::string findPack(const char* given) {
 
 void row(bool csv, const char* gender, const char* type, const char* stage, const khy::BodyMeasure& m, int n) {
     if (csv) {
-        std::printf("%s,%s,%s,%.3f,%.1f,%.1f,%.1f,%.1f,%.1f,%.3f,%.3f,%.3f,%.3f,%.2f,%d\n", gender, type, stage, m.height,
-                    m.bustCirc * 100.0f, m.waistCirc * 100.0f, m.hipCirc * 100.0f, m.shoulderWidth * 100.0f,
-                    m.hipWidth * 100.0f, m.waistToHip, m.waistToBust, m.hipToShoulder, m.legToHeight, m.headsTall, n);
+        std::printf("%s,%s,%s,%.3f,%.1f,%.1f,%.1f,%.1f,%.1f,%.3f,%.3f,%.3f,%.3f,%.2f,%d\n", gender, type, stage, double(m.height),
+                    double(m.bustCirc * 100.0f), double(m.waistCirc * 100.0f), double(m.hipCirc * 100.0f), double(m.shoulderWidth * 100.0f),
+                    double(m.hipWidth * 100.0f), double(m.waistToHip), double(m.waistToBust), double(m.hipToShoulder), double(m.legToHeight), double(m.headsTall), n);
     } else {
         std::printf("%-6s %-9s %-6s %s\n", gender, type, stage, khy::describe(m).c_str());
     }

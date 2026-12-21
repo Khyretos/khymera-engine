@@ -47,7 +47,7 @@ bool readNumber(const nlohmann::json& obj, const char* key, const std::string& p
     if (it == obj.end()) return true;
     // Any spelling: YAML keeps "0.900000", "9e-1" and "-.5" as text (khy/DataFile.h, task 160).
     const std::optional<double> n = datafile::numberOf(*it);
-    if (!n || *n < lo || *n > hi) {
+    if (!n || *n < double(lo) || *n > double(hi)) {
         if (error) {
             std::ostringstream msg;
             msg << prefix << key << ": a number";

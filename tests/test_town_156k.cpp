@@ -121,7 +121,7 @@ TEST(Town156k, LiftCarsOpenToTheirDoor) {
             ++cars;
             if (glm::dot(to, front) < 0.9f) {
                 ++wrong;
-                if (wrong <= 3) std::printf("[ 156k ] unit %d car front (%.2f, %.2f), door at (%.2f, %.2f)\n", car.unit, front.x, front.z, to.x, to.z);
+                if (wrong <= 3) std::printf("[ 156k ] unit %d car front (%.2f, %.2f), door at (%.2f, %.2f)\n", car.unit, double(front.x), double(front.z), double(to.x), double(to.z));
             }
             break;
         }

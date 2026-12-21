@@ -27,7 +27,7 @@ constexpr double kStormPi = 3.14159265358979323846;
 
 // The bot's home, spread evenly over the area.
 glm::vec2 stormHome(uint32_t seed, float radius) {
-    const double r = radius * std::sqrt(stormUnit(seed, 1, 0));
+    const double r = double(radius) * std::sqrt(stormUnit(seed, 1, 0));
     const double a = 2.0 * kStormPi * stormUnit(seed, 2, 0);
     return { static_cast<float>(r * std::cos(a)), static_cast<float>(r * std::sin(a)) };
 }
@@ -48,8 +48,8 @@ double stormMoveTime(uint32_t seed, int64_t k, double pauseEvery) { return kStor
 // so neither leg is ever faster than the pace.
 glm::vec2 stormPoint(uint32_t seed, int64_t j, glm::vec2 centre, float roam, const StormBotSettings& s) {
     if (j % 2 != 0) return centre;
-    const double pace = s.walkSpeed + (s.runSpeed - s.walkSpeed) * stormUnit(seed, 3, j);
-    const double reach = std::min<double>(roam, pace * std::min(stormMoveTime(seed, j - 1, s.pauseEvery), stormMoveTime(seed, j, s.pauseEvery)));
+    const double pace = double(s.walkSpeed) + (double(s.runSpeed - s.walkSpeed)) * stormUnit(seed, 3, j);
+    const double reach = std::min<double>(double(roam), pace * std::min(stormMoveTime(seed, j - 1, s.pauseEvery), stormMoveTime(seed, j, s.pauseEvery)));
     const double a = 2.0 * kStormPi * stormUnit(seed, 4, j);
     return centre + glm::vec2(static_cast<float>(reach * std::cos(a)), static_cast<float>(reach * std::sin(a)));
 }
@@ -75,7 +75,7 @@ NetPlayerState stormBotState(uint32_t seed, double t, const StormBotSettings& s)
     }
     p.position = { at.x, 0.0f, at.y };
     p.velocity = { vel.x, 0.0f, vel.y };
-    float yaw = glm::length(leg) > 1e-4f ? static_cast<float>(std::atan2(leg.x, leg.y) * 180.0 / kStormPi) : 0.0f;
+    float yaw = glm::length(leg) > 1e-4f ? static_cast<float>(double(std::atan2(leg.x, leg.y)) * 180.0 / kStormPi) : 0.0f;
     if (yaw < 0.0f) yaw += 360.0f;
     p.yaw = yaw;
     p.speed = std::min(20.0f, glm::length(vel));
@@ -85,16 +85,16 @@ NetPlayerState stormBotState(uint32_t seed, double t, const StormBotSettings& s)
                                            : legSpeed < 0.5f * (s.walkSpeed + s.runSpeed) ? StormAnim::Walk : StormAnim::Run);
 
     // Jumps: one somewhere in each slot of jumpEvery seconds.
-    const double air = s.gravity > 0.0f ? 2.0 * s.jumpSpeed / s.gravity : 0.0;
+    const double air = s.gravity > 0.0f ? 2.0 * double(s.jumpSpeed) / double(s.gravity) : 0.0;
     if (s.jumpEvery > air && air > 0.0) {
         const double jt = local + 1000.0; // slots of their own, not lined up with the legs
         const int64_t m = static_cast<int64_t>(std::floor(jt / s.jumpEvery));
         const double startAt = static_cast<double>(m) * s.jumpEvery + stormUnit(seed, 9, m) * (s.jumpEvery - air);
         const double tau = jt - startAt;
         if (tau >= 0.0 && tau < air) {
-            const double y = s.jumpSpeed * tau - 0.5 * s.gravity * tau * tau;
+            const double y = double(s.jumpSpeed) * tau - 0.5 * double(s.gravity) * tau * tau;
             p.position.y = static_cast<float>(std::max(0.0, y));
-            p.velocity.y = static_cast<float>(s.jumpSpeed - s.gravity * tau);
+            p.velocity.y = static_cast<float>(double(s.jumpSpeed) - double(s.gravity) * tau);
             p.flags |= kStormJumped;
             p.state = static_cast<uint8_t>(StormAnim::Jump);
             p.aux = std::min(32.0f, p.position.y);

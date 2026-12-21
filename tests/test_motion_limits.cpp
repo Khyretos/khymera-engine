@@ -263,7 +263,7 @@ TEST(MotionLimits, TheWalkClipsStrideSpeedIsMeasured) {
     const float walk = khy::clipStrideSpeed(m.rig, *m.set, m.set->find("Walk_Loop"));
     const float jog = khy::clipStrideSpeed(m.rig, *m.set, m.set->find("Jog_Fwd_Loop"));
     const float idle = khy::clipStrideSpeed(m.rig, *m.set, m.set->find("Idle_Loop"));
-    std::printf("stride speed: walk %.2f m/s, jog %.2f m/s, idle %.2f m/s\n", walk, jog, idle);
+    std::printf("stride speed: walk %.2f m/s, jog %.2f m/s, idle %.2f m/s\n", double(walk), double(jog), double(idle));
     if (std::getenv("KHY_DBG_STRIDE")) {
         int ball = -1, pelvis = -1;
         for (size_t b = 0; b < m.rig.bones.size(); ++b) {
@@ -272,7 +272,7 @@ TEST(MotionLimits, TheWalkClipsStrideSpeedIsMeasured) {
             if (c == "pelvis") pelvis = static_cast<int>(b);
         }
         const glm::vec3 fwd = khy::modelForward(m.rig);
-        std::printf("fwd %.2f %.2f %.2f\n", fwd.x, fwd.y, fwd.z);
+        std::printf("fwd %.2f %.2f %.2f\n", double(fwd.x), double(fwd.y), double(fwd.z));
         for (const char* n : { "Walk_Loop", "Jog_Fwd_Loop" }) {
             const int c = m.set->find(n);
             const float len = m.set->duration(c);
@@ -280,8 +280,8 @@ TEST(MotionLimits, TheWalkClipsStrideSpeedIsMeasured) {
             for (int k = 0; k <= 24; ++k) {
                 m.set->sample(c, len * float(k) / 24.0f, true, p);
                 const std::vector<glm::mat4> w = khy::poseToModel(m.rig, p);
-                std::printf("%s %.3f ball %.3f %.3f %.3f pelvis %.3f %.3f %.3f\n", n, len * float(k) / 24.0f, w[size_t(ball)][3].x, w[size_t(ball)][3].y,
-                            w[size_t(ball)][3].z, w[size_t(pelvis)][3].x, w[size_t(pelvis)][3].y, w[size_t(pelvis)][3].z);
+                std::printf("%s %.3f ball %.3f %.3f %.3f pelvis %.3f %.3f %.3f\n", n, double(len * float(k) / 24.0f), double(w[size_t(ball)][3].x), double(w[size_t(ball)][3].y),
+                            double(w[size_t(ball)][3].z), double(w[size_t(pelvis)][3].x), double(w[size_t(pelvis)][3].y), double(w[size_t(pelvis)][3].z));
             }
         }
     }
@@ -346,7 +346,7 @@ TEST(MotionLimits, TheStandingFootStaysPutUntilTheOtherTakesTheWeight) {
     const khy::StanceSlideMeter::Result matched = walkAndMeasure(stride, true);
     std::printf("stance slide per single step: lock by the ankle at 1.6 m/s %.2f cm (worst %.2f, %d steps); by the ball with weight "
                 "transfer %.2f cm (worst %.2f); at the stride's own %.2f m/s %.2f cm (worst %.2f)\n",
-                before.meanCm, before.worstCm, before.phases, held.meanCm, held.worstCm, stride, matched.meanCm, matched.worstCm);
+                before.meanCm, before.worstCm, before.phases, held.meanCm, held.worstCm, double(stride), matched.meanCm, matched.worstCm);
     ASSERT_GT(matched.phases, 6);
     EXPECT_LT(held.meanCm, before.meanCm);
     EXPECT_LT(matched.meanCm, 1.0) << "the standing foot under a centimetre a step";
@@ -386,7 +386,7 @@ TEST(MotionLimits, AHandStaysOutOfABoxWithOnlyTheSqueeze) {
         const float d = k.handDepth(m.rig, p, toWorld, khy::CharacterIk::Right, box, half);
         (pass == 0 ? depthWithout : depthWith) = d;
     }
-    std::printf("hand in the box: %.1f mm sent into it plainly, %.1f mm kept out\n", depthWithout * 1000.0f, depthWith * 1000.0f);
+    std::printf("hand in the box: %.1f mm sent into it plainly, %.1f mm kept out\n", double(depthWithout * 1000.0f), double(depthWith * 1000.0f));
     EXPECT_GT(depthWithout, 0.05f);
     EXPECT_LT(depthWith, 0.0045f) << "the squeeze (4 mm), no more";
 }
@@ -434,12 +434,12 @@ TEST(MotionLimits, ARetargetedCharactersFeetLandWhereTheSourcesAre) {
         ASSERT_GE(bs, 0);
         ASSERT_GE(bt, 0);
         const glm::vec3 want = glm::vec3(toTarget * glm::vec4(glm::vec3(s[static_cast<size_t>(bs)][3]), 1.0f));
-        std::printf("  %s: plain %.1f cm, pinned %.2f cm\n", n, glm::distance(want, glm::vec3(wp[static_cast<size_t>(bt)][3])) * 100.0f,
-                    glm::distance(want, glm::vec3(wq[static_cast<size_t>(bt)][3])) * 100.0f);
+        std::printf("  %s: plain %.1f cm, pinned %.2f cm\n", n, double(glm::distance(want, glm::vec3(wp[static_cast<size_t>(bt)][3])) * 100.0f),
+                    double(glm::distance(want, glm::vec3(wq[static_cast<size_t>(bt)][3])) * 100.0f));
         gapPlain = std::max(gapPlain, glm::distance(want, glm::vec3(wp[static_cast<size_t>(bt)][3])));
         gapPinned = std::max(gapPinned, glm::distance(want, glm::vec3(wq[static_cast<size_t>(bt)][3])));
     }
-    std::printf("retargeted ends off the source's: %.1f cm plain, %.2f cm pinned\n", gapPlain * 100.0f, gapPinned * 100.0f);
+    std::printf("retargeted ends off the source's: %.1f cm plain, %.2f cm pinned\n", double(gapPlain * 100.0f), double(gapPinned * 100.0f));
     EXPECT_GT(gapPlain, 0.02f);
     EXPECT_LT(gapPinned, 0.005f);
 }

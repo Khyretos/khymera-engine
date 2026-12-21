@@ -306,7 +306,7 @@ void EditorModule::terrainPanel() {
         // G961: the level is typed (a text box with - and + steps; the drag field took only drags), and a typed level is
         // kept: every stroke levels to it until "From the first spot" is on again.
         ui::fieldLabel("Level (m)");
-        double level = m_brush.flattenHeight;
+        double level = double(m_brush.flattenHeight);
         if (gui::inputDouble("##level (m)", &level, 0.1, 1.0, "%.2f")) {
             m_brush.flattenHeight = float(level);
             m_brush.flattenKeepsLevel = true;

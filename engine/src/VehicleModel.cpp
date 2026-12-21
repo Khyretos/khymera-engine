@@ -91,7 +91,7 @@ bool cabFeet(const std::vector<ModelMesh>& meshes, float bottom, glm::vec3& seat
     bool found = false;
     for (const float x : { seat.x, seat.x + 0.14f, seat.x - 0.14f }) { // between the feet, then each foot
         float y = 0.0f;
-        if (floorUnder(meshes, x, z, seat.y - kCabLegReach, seat.y - 0.05f, y) && (!found || y > floor)) floor = y, found = true;
+        if (floorUnder(meshes, x, z, seat.y - kCabLegReach, seat.y - 0.05f, y) && (!found || y > floor)) { floor = y; found = true; }
     }
     if (!found || floor < bottom + 0.15f) return false; // only the chassis under them: no cab floor
     seat.y = std::max(seat.y, floor + kCabHipsOverFloor);
@@ -229,7 +229,7 @@ bool splitVehicleModel(const ModelData& model, VehicleModelParts& out, std::stri
             const float s = turn > 0.0f ? 1.0f : -1.0f;
             auto spin = [s](const glm::vec3& v) { return glm::vec3(-s * v.z, v.y, s * v.x); };
             for (ModelMesh& m : turnedModel.meshes)
-                for (ModelVertex& v : m.vertices) v.position = spin(v.position), v.normal = spin(v.normal);
+                for (ModelVertex& v : m.vertices) { v.position = spin(v.position); v.normal = spin(v.normal); }
             const bool ok = splitVehicleModel(turnedModel, out, why);
             out.turned = turn;
             return ok;
@@ -365,7 +365,7 @@ bool splitTrackedModel(const ModelData& model, const VehicleTracks& tracks, Vehi
         if (m.vertices.empty()) continue;
         ModelMesh part = m;
         if (turn != 0.0f)
-            for (ModelVertex& v : part.vertices) v.position = spin(v.position), v.normal = spin(v.normal);
+            for (ModelVertex& v : part.vertices) { v.position = spin(v.position); v.normal = spin(v.normal); }
         out.body.meshes.push_back(std::move(part));
         body.add(out.body.meshes.back());
     }
@@ -382,7 +382,7 @@ bool splitTrackedModel(const ModelData& model, const VehicleTracks& tracks, Vehi
     const glm::vec3 size = body.hi - body.lo;
     const float back = tracks.back != 0.0f ? tracks.back : body.lo.z;
     const float front = tracks.front != 0.0f ? tracks.front : body.lo.z + 0.45f * size.z;
-    if (front - back < 0.4f) return fail("its tracks are under 0.4 m long (back " + khy::floatText(back) + ", front " + khy::floatText(front) + ")");
+    if (front - back < 0.4f) return fail("its tracks are under 0.4 m long (back " + khy::floatText(double(back)) + ", front " + khy::floatText(double(front)) + ")");
     const float gauge = tracks.gauge > 0.0f ? tracks.gauge : 0.85f * size.x;
     const float radius = std::clamp(tracks.radius > 0.0f ? tracks.radius : 0.3f, 0.05f, 0.25f * (front - back) + 0.05f);
     // In VehicleDesc order: front-left (+X), front-right, rear-left, rear-right; each an empty model (nothing drawn)
@@ -588,7 +588,7 @@ bool makeVehicleTray(VehicleDesc& d, VehicleTray& out, float floorThick) {
     for (size_t i = 0; i < d.boxes.size(); ++i) {
         if (!d.boxes[i].wall) continue;
         out.boxes.push_back(static_cast<int>(i));
-        if (d.boxes[i].center.z < gateZ) gateZ = d.boxes[i].center.z, out.gate = static_cast<int>(i);
+        if (d.boxes[i].center.z < gateZ) { gateZ = d.boxes[i].center.z; out.gate = static_cast<int>(i); }
     }
     return true;
 }

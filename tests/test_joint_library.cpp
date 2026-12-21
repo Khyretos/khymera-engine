@@ -376,8 +376,8 @@ struct Town {
         std::vector<khy::StructurePart> parts;
         for (float z : { -0.5f, 0.0f, 0.5f }) {
             khy::StructurePart stud;
-            stud.centre = glm::vec3(0.0f, boards * 0.05f, z);
-            stud.size = glm::vec3(0.05f, boards * 0.1f, 0.1f);
+            stud.centre = glm::vec3(0.0f, float(boards) * 0.05f, z);
+            stud.size = glm::vec3(0.05f, float(boards) * 0.1f, 0.1f);
             stud.anchor = true;
             parts.push_back(stud);
         }

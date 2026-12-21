@@ -93,7 +93,7 @@ TEST(Fasteners, APlankHangsAndSwingsOnOneNail) {
     EXPECT_EQ(f->held.object, r.plank);
     r.run(240);
     const glm::vec3 mid = r.plankMiddle();
-    std::printf("[ fastener ] one nail: plank middle at %.2f %.2f %.2f, load %.3f, holding %zu\n", mid.x, mid.y, mid.z, r.nails.get(id)->load, r.nails.holding());
+    std::printf("[ fastener ] one nail: plank middle at %.2f %.2f %.2f, load %.3f, holding %zu\n", double(mid.x), double(mid.y), double(mid.z), double(r.nails.get(id)->load), r.nails.holding());
     EXPECT_TRUE(r.gone.empty()) << "a 1.2 kg plank doesn't shear a nail";
     EXPECT_LT(mid.y, 1.2f - 0.3f) << "it swung down and hangs below the nail";
     EXPECT_GT(mid.y, 0.4f) << "and did not fall to the ground";
@@ -172,7 +172,7 @@ TEST(MaterialTuning, ScalesTheMaterialAndKeepsItsDefaults) {
     khy::MaterialTuning stiff;
     stiff.bend = 2.0f;
     const float plain = steel->impact(ball).depth, harder = stiff.apply(*steel).impact(ball).depth;
-    std::printf("[ tuning ] steel 2 mm dent: %.1f mm, bend x2: %.1f mm\n", plain * 1000.0f, harder * 1000.0f);
+    std::printf("[ tuning ] steel 2 mm dent: %.1f mm, bend x2: %.1f mm\n", double(plain * 1000.0f), double(harder * 1000.0f));
     EXPECT_LT(harder, plain * 0.8f);
     // Hollow and thickness.
     khy::MaterialTuning shell;

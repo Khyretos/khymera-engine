@@ -18,8 +18,8 @@ std::vector<std::vector<glm::vec3>> convexPieces(const std::vector<glm::vec3>& p
         p.hi = glm::vec3(-1e30f);
         for (uint32_t t : p.tris)
             for (int k = 0; k < 3; ++k) {
-                p.lo = glm::min(p.lo, points[indices[t * 3 + k]]);
-                p.hi = glm::max(p.hi, points[indices[t * 3 + k]]);
+                p.lo = glm::min(p.lo, points[indices[t * 3 + uint32_t(k)]]);
+                p.hi = glm::max(p.hi, points[indices[t * 3 + uint32_t(k)]]);
             }
     };
     std::vector<Piece> pieces(1);
@@ -65,7 +65,7 @@ std::vector<std::vector<glm::vec3>> convexPieces(const std::vector<glm::vec3>& p
         std::vector<glm::vec3> pts;
         for (uint32_t t : p.tris)
             for (int k = 0; k < 3; ++k)
-                if (seen.insert(indices[t * 3 + k]).second) pts.push_back(points[indices[t * 3 + k]]);
+                if (seen.insert(indices[t * 3 + uint32_t(k)]).second) pts.push_back(points[indices[t * 3 + uint32_t(k)]]);
         // A flat piece (one side of a thin wall whose other side went to the next piece) gets 1 cm of thickness: a hull
         // needs volume.
         const glm::vec3 e = p.hi - p.lo;

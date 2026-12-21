@@ -216,9 +216,9 @@ struct ArmRing {
         khy::HurtBox upper, fore;
         upper.shape = { { 0.4f, 1.0f, -1.0f }, { 0.4f, 1.3f, -1.0f }, 0.09f };
         upper.zone = fore.zone = khy::BodyZone::Arm;
-        upper.part = 3, upper.bone = 0;
+        upper.part = 3; upper.bone = 0;
         fore.shape = { { 0.4f, 1.3f, -1.0f }, { 0.4f, 1.6f, -1.0f }, 0.09f };
-        fore.part = 4, fore.bone = 1;
+        fore.part = 4; fore.bone = 1;
         world.get(b).setHurtBoxes({ upper, fore });
         world.get(b).setSkin(&pieces, model, skin);
     }
@@ -283,7 +283,7 @@ TEST(LimbHits, ARewoundFighterIsHitOnItsSkinWhereItWas) {
     // a tick later the arm (boxes and skin) is 30 cm further along x
     const glm::vec3 moved(0.3f, 0.0f, 0.0f);
     std::vector<khy::HurtBox> boxes = r.world.get(r.b).hurtBoxes();
-    for (khy::HurtBox& h : boxes) h.shape.a += moved, h.shape.b += moved;
+    for (khy::HurtBox& h : boxes) { h.shape.a += moved; h.shape.b += moved; }
     r.world.get(r.b).setHurtBoxes(boxes);
     const glm::mat4 now = glm::translate(glm::mat4(1.0f), moved) * r.model;
     r.world.get(r.b).setSkin(&r.pieces, now, r.skin);

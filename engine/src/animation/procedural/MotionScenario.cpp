@@ -87,7 +87,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
     if (skel) {
         std::fprintf(skel, "bones %zu\n", rig.bones.size());
         for (const auto& b : rig.bones) std::fprintf(skel, "%d ", b.parent);
-        std::fprintf(skel, "\nstairs %d %.4f %.4f %.4f\n", sc.stairs, sc.stepAt, sc.stepHeight, sc.tread);
+        std::fprintf(skel, "\nstairs %d %.4f %.4f %.4f\n", sc.stairs, double(sc.stepAt), double(sc.stepHeight), double(sc.tread));
     }
     // KHY_VERIFY_DUMP=3: every frame's joints (world), for tools/animation/scenario_frames.py to draw.
     const char* jointNames[] = { "pelvis", "spine_03", "head", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r",
@@ -100,7 +100,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
     }
     if (dump == 3) {
         std::printf("[ verify joints ] %s ground", sc.name.c_str());
-        for (float z = -3.0f; z <= 6.0f; z += 0.02f) std::printf(" %.2f:%.3f", z, groundY(z));
+        for (float z = -3.0f; z <= 6.0f; z += 0.02f) std::printf(" %.2f:%.3f", double(z), double(groundY(z)));
         std::printf("\n");
     }
     double askedSum = 0.0, gotSum = 0.0;
@@ -173,14 +173,14 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         const bool bad = verify.feed(fr) > 0;
         if (skel) {
             const std::vector<glm::mat4> m = poseToModel(rig, p);
-            std::fprintf(skel, "f %d %.4f %d%d %.4f\n", f, groundY(pos.z), ik.footDown(CharacterIk::Left) ? 1 : 0, ik.footDown(CharacterIk::Right) ? 1 : 0, pos.z);
+            std::fprintf(skel, "f %d %.4f %d%d %.4f\n", f, double(groundY(pos.z)), ik.footDown(CharacterIk::Left) ? 1 : 0, ik.footDown(CharacterIk::Right) ? 1 : 0, double(pos.z));
             for (const glm::mat4& b : m) {
                 const glm::vec3 w(toWorld * b[3]);
-                std::fprintf(skel, "%.4f %.4f %.4f\n", w.x, w.y, w.z);
+                std::fprintf(skel, "%.4f %.4f %.4f\n", double(w.x), double(w.y), double(w.z));
             }
         }
         if (dump == 1 && bad)
-            std::printf("[ verify dump ] %s f%d z %.3f ground %.3f body %.3f feet %d%d (stair gait %.2f, its share of the feet %.2f %.2f): %s\n", sc.name.c_str(), f, pos.z, groundY(pos.z), drawnY,
+            std::printf("[ verify dump ] %s f%d z %.3f ground %.3f body %.3f feet %d%d (stair gait %.2f, its share of the feet %.2f %.2f): %s\n", sc.name.c_str(), f, double(pos.z), double(groundY(pos.z)), double(drawnY),
                         ik.footDown(CharacterIk::Left) ? 1 : 0, ik.footDown(CharacterIk::Right) ? 1 : 0, double(ik.stairFootWeight(CharacterIk::Left) > ik.stairFootWeight(CharacterIk::Right) ? ik.stairFootWeight(CharacterIk::Left) : ik.stairFootWeight(CharacterIk::Right)), double(ik.stairFootWeight(CharacterIk::Left)),
                         double(ik.stairFootWeight(CharacterIk::Right)), verify.lastLine().c_str());
         if (dump == 3) {
@@ -188,26 +188,26 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
             std::printf("[ verify joints ] %s f%d bad %d", sc.name.c_str(), f, bad ? 1 : 0);
             for (int j = 0; j < 17; ++j) {
                 const glm::vec3 w = jointBone[j] >= 0 ? glm::vec3(toWorld * m[static_cast<size_t>(jointBone[j])][3]) : glm::vec3(0.0f);
-                std::printf(" %s=%.3f,%.3f,%.3f", jointNames[j], w.x, w.y, w.z);
+                std::printf(" %s=%.3f,%.3f,%.3f", jointNames[j], double(w.x), double(w.y), double(w.z));
             }
             std::printf(" | %s\n", bad ? verify.lastLine().c_str() : "");
         }
         if (dump == 2) {
             // Every frame: the ankles (world) and the clip's, to see a pop.
             const std::vector<glm::mat4> m = poseToModel(rig, p), mc = poseToModel(rig, clip);
-            auto at = [&](const std::vector<glm::mat4>& mm, int b) { return b >= 0 ? glm::vec3(toWorld * mm[static_cast<size_t>(b)][3]) : glm::vec3(0.0f); };
-            const glm::vec3 l = at(m, footL), r = at(m, footR), cl = at(mc, footL), cr = at(mc, footR);
-            const glm::vec3 kl = at(m, calfL), kr = at(m, calfR);
+            auto atHere = [&](const std::vector<glm::mat4>& mm, int b) { return b >= 0 ? glm::vec3(toWorld * mm[static_cast<size_t>(b)][3]) : glm::vec3(0.0f); };
+            const glm::vec3 l = atHere(m, footL), r = atHere(m, footR), cl = atHere(mc, footL), cr = atHere(mc, footR);
+            const glm::vec3 kl = atHere(m, calfL), kr = atHere(m, calfR);
             const StairGait::Foot& gl = ik.stairGait().foot(0);
             const StairGait::Foot& gr = ik.stairGait().foot(1);
             std::printf("[ verify dump ] %s f%d gait L%s t%.2f to %.2f/%.2f R%s t%.2f to %.2f/%.2f | ", sc.name.c_str(), f, gl.planted ? "=" : "^", double(gl.t), double(gl.to.z), double(gl.to.y), gr.planted ? "=" : "^", double(gr.t), double(gr.to.z), double(gr.to.y));
             std::printf("[ verify dump ] %s f%d z %.3f ground %.3f body %.3f feet %d%d L %.3f %.3f (clip %.3f %.3f) R %.3f %.3f (clip %.3f %.3f) knees %.3f %.3f %.3f / %.3f %.3f %.3f %s\n",
-                        sc.name.c_str(), f, pos.z, groundY(pos.z), drawnY, ik.footDown(CharacterIk::Left) ? 1 : 0, ik.footDown(CharacterIk::Right) ? 1 : 0, l.z, l.y, cl.z,
-                        cl.y, r.z, r.y, cr.z, cr.y, kl.x, kl.y, kl.z, kr.x, kr.y, kr.z, bad ? verify.lastLine().c_str() : "");
+                        sc.name.c_str(), f, double(pos.z), double(groundY(pos.z)), double(drawnY), ik.footDown(CharacterIk::Left) ? 1 : 0, ik.footDown(CharacterIk::Right) ? 1 : 0, double(l.z), double(l.y), double(cl.z),
+                        double(cl.y), double(r.z), double(r.y), double(cr.z), double(cr.y), double(kl.x), double(kl.y), double(kl.z), double(kr.x), double(kr.y), double(kr.z), bad ? verify.lastLine().c_str() : "");
             if (ik.stairGait().active())
-                std::printf("[ verify dump ] %s f%d gait L %.3f %.3f %s R %.3f %.3f %s w %.2f\n", sc.name.c_str(), f, ik.stairGait().foot(0).at.z, ik.stairGait().foot(0).at.y,
-                            ik.stairGait().foot(0).planted ? "down" : "air", ik.stairGait().foot(1).at.z, ik.stairGait().foot(1).at.y, ik.stairGait().foot(1).planted ? "down" : "air",
-                            ik.stairGait().weight());
+                std::printf("[ verify dump ] %s f%d gait L %.3f %.3f %s R %.3f %.3f %s w %.2f\n", sc.name.c_str(), f, double(ik.stairGait().foot(0).at.z), double(ik.stairGait().foot(0).at.y),
+                            ik.stairGait().foot(0).planted ? "down" : "air", double(ik.stairGait().foot(1).at.z), double(ik.stairGait().foot(1).at.y), ik.stairGait().foot(1).planted ? "down" : "air",
+                            double(ik.stairGait().weight()));
         }
     }
     if (skel) std::fclose(skel);
@@ -243,7 +243,7 @@ std::vector<SuiteScenario> scenarioSuite(const std::string& layer) {
         s.what = what;
         char film[512];
         std::snprintf(film, sizeof(film), "A flight of %d stairs, riser %.0f cm, tread %.0f cm, %s; the player %s at %.1f m/s. 60 fps from the side, then from behind. %s", count,
-                      std::abs(riser) * 100.0f, tread * 100.0f, riser < 0.0f ? "going down" : "going up", still > 0.0f ? "stands at the foot, then walks" : "walks", speed, extraFilm);
+                      double(std::abs(riser) * 100.0f), double(tread * 100.0f), riser < 0.0f ? "going down" : "going up", still > 0.0f ? "stands at the foot, then walks" : "walks", double(speed), extraFilm);
         s.film = film;
         out.push_back(std::move(s));
     };
