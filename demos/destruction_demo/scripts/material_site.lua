@@ -275,3 +275,30 @@ hook.Add("DemoBlast", "material_site.blast", function(x, y, z, radius, impulse, 
   local n = breakable.blast(Vec(x, y, z), radius, impulse, push)
   print(string.format("material_site: DemoBlast at %.2f %.2f %.2f radius %.2f impulse %.0f: %s bonds broken", x, y, z, radius, impulse, tostring(n)))
 end)
+
+-- KHY_OPTION_SIGN_OVERLAP=1 (G904 round 2 proof): one script sign stands between the camera and the big sign it looks
+-- at in the material range (the demo's own signs, 22 m ahead at z -22), 45% of the way there, so it covers that sign
+-- on the screen. With the back row's signs (behind the big ones) both orders are in one picture: a sign of this
+-- script's set in front of the demo's, and one of the demo's in front of this script's. With one shared sign page the
+-- nearer always draws on top; with a page per set one of the two pairs is drawn the wrong way round.
+if khy.option and khy.option("sign_overlap") and sign and sign.add and sign.move and camera then
+  local RANGE_Z, SIGN_Y, SHARE = -22, 2.45, 0.45
+  local near, said = nil, false
+  hook.Add("Think", "material_site.sign_overlap", function()
+    local c, f = camera.position(), camera.forward()
+    if not (c and f) or f.z > -0.05 or c.z < RANGE_Z then return end
+    local t = (RANGE_Z - c.z) / f.z
+    local far = Vec(c.x + f.x * t, SIGN_Y, RANGE_Z)
+    local at = c + (far - c) * SHARE
+    if not near then
+      near = sign.add { pos = at, title = "Near sign (script)", text = "Stands in front: it covers the big sign", reach = 40 }
+    else
+      sign.move(near, at)
+    end
+    if not said then
+      said = true
+      print(string.format("sign overlap: near sign at %.2f %.2f %.2f in front of the range sign at %.2f %.2f %.2f",
+        at.x, at.y, at.z, far.x, far.y, far.z))
+    end
+  end)
+end

@@ -1,3 +1,4 @@
+| `KHY_OPTION_SIGN_OVERLAP=1` | G904 proof (scripts/material_site.lua): one script sign stands 45% of the way from the camera to the material range's big sign it looks at, so it covers that sign on the screen; with the back row behind the big signs, both orders of the two sign sets are in one picture. The nearer sign must always be on top. Logs `sign overlap:` once |
 # Destruction demo
 
 Break things the way they really break. You walk round in third person

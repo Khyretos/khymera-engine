@@ -1812,6 +1812,22 @@ local padSigns = {}
 for team, b in pairs(bases) do
   if sign then padSigns[team] = sign.add { pos = b.pad.centre + Vec(0, 4.2, 0), title = "Build pad", text = "0 / " .. padMax() .. " crates", reach = 30 } end
 end
+-- G904 proof view (KHY_OPTION_SIGN_VIEW=1): the camera holds above the first team's build pad, looking at it from the
+-- side of the other pad, so a still shows the pad sign and the base sign over the house with the engine's shared sign
+-- page (proof-recipes qw.md "G904 round 2"). Nothing changes without the option.
+if khy.option and khy.option("sign_view") and camera and camera.hold then
+  local teams = {}
+  for team in pairs(bases) do teams[#teams + 1] = team end
+  table.sort(teams, function(a, b) return tostring(a) < tostring(b) end)
+  local first, other = bases[teams[1]], bases[teams[2]]
+  if first and first.pad then
+    local at = first.pad.centre
+    local away = other and other.pad and Vec(other.pad.centre.x - at.x, 0, other.pad.centre.z - at.z) or Vec(0, 0, 1)
+    if away:length() < 0.1 then away = Vec(0, 0, 1) end
+    camera.hold(at + away:normalized() * 10 + Vec(0, 7, 0), at + Vec(0, 3, 0), { blend = 0 })
+    print("sign view: over the build pad of team " .. tostring(teams[1]))
+  end
+end
 local lastText = {}
 timer.Create("cb.crates.padsign", 0.25, 0, function()
   for team in pairs(bases) do

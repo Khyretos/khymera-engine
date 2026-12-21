@@ -1,3 +1,4 @@
+| `SIGN_VIEW=1` | The camera holds above the first team's build pad, its pad sign and base sign in sight (G904 proof stills) |
 # Chaos Buddies
 
 A goofy base-destruction party game (task 225). **Status: project set up and spec written; the playable slice starts after Kees answers the questions in [docs/SPEC.md](docs/SPEC.md) section 8.** Until then it runs as the starter template.
