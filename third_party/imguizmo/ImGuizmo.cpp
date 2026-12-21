@@ -2678,7 +2678,10 @@ namespace IMGUIZMO_NAMESPACE
             const float len = IntersectRayPlane(gContext.mRayOrigin, gContext.mRayVector, gContext.mTranslationPlan);
             vec_t localPos = gContext.mRayOrigin + gContext.mRayVector * len - gContext.mModel.v.position;
             gContext.mRotationVectorSource = Normalized(localPos);
-            gContext.mRotationAngleOrigin = ComputeAngleOnPlan();
+            // Khymera (KHY_VENDORED.md): the click's own direction against itself is 0 degrees, but ComputeAngleOnPlan
+            // gets it through acosf of a dot product a few float steps under 1, up to about 0.035 degrees. The snap counts
+            // from this origin, so a 90 degree snapped turn saved 89.9657 (G985).
+            gContext.mRotationAngleOrigin = 0.f;
             // Khymera (KHY_VENDORED.md): seen edge-on, the ray never meets the ring's plane where the ring is, so the angle
             // above never changes (cdd03b682: Rotation X stayed 0.00). The ring is a line on screen: the mouse's travel
             // along it, over the ring's radius on screen, is the turn.

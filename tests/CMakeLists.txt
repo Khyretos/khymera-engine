@@ -515,7 +515,7 @@ add_executable(khy_tests
     test_femfx_scene.cpp
     test_soft_body_lab.cpp
 )
-target_link_libraries(khy_tests PRIVATE khy_engine khy_render_vulkan GTest::gtest_main imgui) # imgui: the backend's own test (test_editor_ui.cpp)
+target_link_libraries(khy_tests PRIVATE khy_engine khy_render_vulkan GTest::gtest_main imgui khy_imguizmo) # imgui: the backend's own test (test_editor_ui.cpp); khy_imguizmo: its gizmo drag (G985)
 # A MinGW Debug khy_tests.exe is about 2.5 GB, over what Windows will start: its debug info goes to khy_tests.exe.debug.
 khy_split_debug_info(khy_tests)
 # C++ hot reload (test_hot_module.cpp): two builds of one hot module, "before" and "after an edit".

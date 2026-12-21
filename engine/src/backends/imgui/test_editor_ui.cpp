@@ -4,6 +4,7 @@
 #include "khy/EditorIcons.h"
 #include "khy/EditorIconsNerd.h"
 #include "khy/EditorUi.h"
+#include "khy/EditorView.h"
 #include "khy/Gui.h"
 
 #include "ImGuiTypes.h"
@@ -11,9 +12,12 @@
 #include <gtest/gtest.h>
 #include <imgui.h>
 #include <backends/imgui_impl_null.h>
+#include <ImGuizmo.h>
+#include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <string>
 
@@ -555,6 +559,64 @@ TEST(EditorUi, TheAxisLetterStaysOffTheNumber) {
     float size[3] = { 2.0f, 2.0f, 2.0f };
     EXPECT_GT(lettersAt(232.0f, size, "%.2f"), 0) << "a 72 px '2.00' field (the Level panel's Size) keeps its X";
     EXPECT_EQ(lettersAt(90.0f, size, "%.2f"), 0) << "30 px: no room";
+    ImGui_ImplNullRender_Shutdown();
+    ImGui::DestroyContext();
+}
+
+// G985: a 90 degree turn on the screen ring with 15 degree snapping, in a view looking 1.4 degrees off straight down (the
+// Flat top view), the way the editor's Scene view drags it (squareScreenTurn after each step, G901-a). The phone thread on
+// 20392d736 got yaw 89.9657: the snap counts from the angle ImGuizmo reads at the click, and that angle (the click's
+// direction against itself, through acos) came out a few hundredths of a degree instead of 0.
+TEST(EditorUi, AScreenRingTurnSnappedTo15DegreesLandsOn90Exactly) {
+    ImGui::CreateContext();
+    ImGui_ImplNullRender_Init();
+    ImGuiIO& io = ImGui::GetIO();
+    io.DisplaySize = ImVec2(800, 600);
+    io.DeltaTime = 1.0f / 60.0f;
+    const float tilt = glm::radians(1.4f);
+    const glm::mat4 view = glm::lookAt(glm::vec3(12.0f * std::sin(tilt), 12.0f * std::cos(tilt), 0.0f), glm::vec3(0.0f), glm::vec3(0, 0, -1));
+    const glm::mat4 proj = glm::perspective(glm::radians(60.0f), 800.0f / 600.0f, 0.1f, 100.0f);
+    const glm::vec4 clip = proj * view * glm::vec4(0, 0, 0, 1);
+    const glm::vec2 centre((clip.x / clip.w * 0.5f + 0.5f) * 800.0f, (0.5f - clip.y / clip.w * 0.5f) * 600.0f);
+    const float ring = 0.06f * 600.0f; // the screen ring alone (no axis rings to grow it): ImGuizmo's screenRotateSize x height
+    glm::mat4 m(1.0f);
+    const float snap[3] = { 15.0f, 15.0f, 15.0f };
+    bool used = false;
+    auto frame = [&](float degrees, bool down) {
+        const float a = glm::radians(degrees);
+        io.AddMousePosEvent(centre.x + ring * std::cos(a), centre.y - ring * std::sin(a));
+        io.AddMouseButtonEvent(0, down);
+        ImGui::NewFrame();
+        ImGuizmo::BeginFrame();
+        ImGuizmo::SetOrthographic(false);
+        ImGuizmo::SetRect(0.0f, 0.0f, 800.0f, 600.0f);
+        const glm::mat4 before = m;
+        if (ImGuizmo::Manipulate(&view[0][0], &proj[0][0], ImGuizmo::ROTATE_SCREEN, ImGuizmo::WORLD, &m[0][0], nullptr, snap) && ImGuizmo::IsUsing())
+            m = khy::editor::squareScreenTurn(before, m, 2.5f);
+        used = used || ImGuizmo::IsUsing();
+        ImGui::Render();
+        ImGui_ImplNullRender_RenderDrawData(ImGui::GetDrawData());
+    };
+    // Clicked at 19 places on the ring (the screen ring only: from above, the y ring lies on it), each dragged a quarter
+    // of the way round. Before the fix, starts at 26.8, 56.4, 63.8 and 67.5 degrees gave 89.9802, 90.0280, 89.9721 and
+    // 89.9802.
+    float worst = 0.0f;
+    for (float start = 12.0f; start < 80.0f; start += 3.7f) {
+        m = glm::mat4(1.0f);
+        used = false;
+        frame(start, false);
+        frame(start, false);
+        frame(start, true); // the click on the ring
+        for (int i = 1; i <= 30; ++i) frame(start + 3.0f * float(i), true);
+        frame(start + 90.0f, false);
+        frame(start + 90.0f, false);
+        EXPECT_TRUE(used) << "the drag from " << start << " degrees took the screen ring";
+        const float yaw = glm::degrees(std::atan2(-m[0][2], m[0][0]));
+        EXPECT_NEAR(std::abs(yaw), 90.0f, 1e-3f) << "the snap lands on 90, clicked at " << start << " degrees";
+        EXPECT_NEAR(m[1][1], 1.0f, 1e-5f) << "turned about up only (G901-a)";
+        worst = std::max(worst, std::abs(std::abs(yaw) - 90.0f));
+    }
+    std::printf("screen ring, 15 degree snap, a quarter turn from 19 places: furthest from 90 by %.5f degrees\n", double(worst));
     ImGui_ImplNullRender_Shutdown();
     ImGui::DestroyContext();
 }
