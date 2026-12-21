@@ -460,7 +460,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [Probe the real asset before guessing its convention](assets/probe-before-guessing-asset-conventions.md) | method | earlier | Synty trees rendered as stacked atlas boxes because the material convention was guessed. |
 | [Test with the same assets as the target machine](assets/test-with-the-target-asset-set.md) | method | 121b, 46c | The cloud said the ledge hands were inside the wall in 2 frames, the PC said 380: the cloud's Mixamo copy was missing one clip. |
 
-### editor (229)
+### editor (230)
 
 | Lesson | Kind | Tasks | What |
 |---|---|---|---|
@@ -624,6 +624,7 @@ these to smaller models: [MCP_PLAN.md](MCP_PLAN.md).
 | [A tab whose label changes keeps its id with ###, and the status bar's right side gives way](editor/tab-labels-that-change-need-triple-hash.md) | fix | G351 | Narrow Animation Studio: clicking Object left you on Clips (the G351 fix's regression). At 1100-1200 px the editor status bar cut the build stamp off at the right edge. |
 | [Tab picks the next thing under the mouse in the Scene view](editor/tab-picks-the-next-thing-under-the-mouse.md) | fix | G933 | Furniture inside a house or behind a wall could only be reached by clicking the same spot again, which nobody guesses; the tester asked for Tab to cycle stacked things. |
 | [Clip Viewer: Taller panel only in the bottom panel; lists keep rows over an empty timeline](editor/taller-panel-only-in-the-bottom-panel.md) | fix | G793, G794, G169 | With the Clip Viewer in the middle, Taller panel grew the bottom panel under it and pushed its lists off screen, and a second press didn't restore them. Its bone list also showed about 3 rows while an empty timeline kept about 200 px. |
+| [The 2D base kit's game is rebuilt from nodes only and run in a Blank project](editor/the-2d-base-kit-is-rebuilt-from-nodes-only.md) | fix | 234 | U4b round 1 proved the 3D walker nodes with lesson n5. The 2D half was still owed: no graph made the 2D base kit's game (tile level, running and jumping bean, sword, red bean, coins, door) from nodes, so nothing showed the 2D nodes can build it. |
 | [The asset grid is aligned, the list shows pictures, a search finds the game's models first](editor/the-asset-grid-is-aligned-and-the-list-shows-pictures.md) | fix | rule | Kees, 4 Dec: the Assets pictures were not an aligned grid; the list had no thumbnails; the search should first find the models already in the game; none of the imported Synty textures showed. |
 | [The asset grid keeps its order and shows the end of long names](editor/the-asset-grid-stays-put-and-names-show-their-end.md) | fix | G899 | The grid put the models the game uses first, so placing one moved it to the front and the grid shifted under the mouse: a drag or Place took the wrong model. Long names were cut at their start, so 30 road tiles all read SM_Env_Road_l. |
 | [The Assets list shows each model's size and where its pivot sits](editor/the-assets-list-shows-size-and-pivot.md) | fix | G926 | 30 Synty road tiles looked alike in the Assets panel, and nothing said their pivot was a corner, so typed positions never lined up and turning swung them about a corner. |

@@ -6,6 +6,10 @@
 --- The engine's own few functions. Plain print also works and goes to the same log.
 khy = {}
 
+--- Milliseconds on a steady wall clock with an arbitrary start; only differences mean anything. khy.time does not move inside a frame and scripts have no os.clock, so use this to time loading or building steps.
+---@return number ms Milliseconds, steady clock
+function khy.clockMs() end
+
 --- The time step of the current frame in seconds, the same number Think receives. Inside Tick use Tick's own dt instead.
 ---@return number dt Seconds
 function khy.dt() end
