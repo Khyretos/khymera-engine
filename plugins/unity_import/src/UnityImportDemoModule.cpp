@@ -185,6 +185,24 @@ int humanBoneCount(const khy::ModelData& m) {
     return n;
 }
 
+// The scale a file is drawn at so that it stands a person's 1.7 m, from how tall its skeleton stands at rest: mocap
+// files come in centimetres or inches, and one 10 times a person's size (or a tenth) is drawn at a person's. 1 for a
+// file of about a person's size or with no skeleton. Animations and Models use the same one (row 37: Crafting's
+// Crafter stood 1.7 m under Animations and 2 cm under Models).
+float personScaleOf(const khy::ModelData& m) {
+    if (m.bones.empty()) return 1.0f;
+    std::vector<glm::mat4> rest(m.bones.size());
+    for (size_t b = 0; b < m.bones.size(); ++b) rest[b] = m.bones[b].localRest;
+    const std::vector<glm::mat4> world = worldOf(m, rest);
+    float lo = world[0][3].y, hi = world[0][3].y;
+    for (const glm::mat4& w : world) {
+        lo = std::min(lo, w[3].y);
+        hi = std::max(hi, w[3].y);
+    }
+    const float height = hi - lo;
+    return height > 3.5f || (height > 0.0f && height < 0.4f) ? 1.7f / height : 1.0f;
+}
+
 std::string fileLabel(const std::string& relative) { return fs::path(relative).filename().string(); }
 
 // A path the panel can wrap: spaces round the slashes.
@@ -385,7 +403,10 @@ void UnityImportDemoModule::init(khy::Application& app) {
         m_specs = std::move(kept);
     }
     if (const char* e = std::getenv("KHY_UNITY_ANIMAL_EVERY")) m_wantedEvery = std::max(1.0f, static_cast<float>(khy::toDouble(e)));
-    loadAnimFile();
+    if (file) // a file named by KHY_UNITY_FILE opens as it is
+        loadAnimFile();
+    else
+        openClipFile();
     showModel();
     goTo(static_cast<Area>(start));
     // Pictures and tests: KHY_UNITY_BROWSER=1 opens the file browser, KHY_UNITY_DRONE=1 starts in the drone.
@@ -966,7 +987,28 @@ void UnityImportDemoModule::buildPanel() {
 
 void UnityImportDemoModule::pickAnimPack() {
     m_animFile = 0;
+    openClipFile();
+}
+
+void UnityImportDemoModule::openClipFile() {
     loadAnimFile();
+    if (m_animPacks.empty()) return;
+    // A pack's first file can be its character with no clips (row 37: Everyday Motion Pack opened on
+    // Model/Chatacter/female.FBX, "No clips to retarget"): the next ones are tried, up to 8, and the first with clips
+    // stays open. None has: the first is opened again.
+    const StorePack& pack = m_packs[static_cast<size_t>(m_animPacks[static_cast<size_t>(m_animPack)])];
+    const int count = static_cast<int>(pack.animations.size()), first = m_animFile;
+    for (int tries = 1; m_srcClips.empty() && tries < std::min(count, 8); ++tries) {
+        m_animFile = (first + tries) % count;
+        loadAnimFile();
+    }
+    if (m_srcClips.empty() && m_animFile != first) {
+        m_animFile = first;
+        loadAnimFile();
+    } else if (m_animFile != first) {
+        khy::log::get("UnityImport")->info("{}: {} has no clips, opened {} instead", pack.name, fileLabel(pack.animations[static_cast<size_t>(first)]),
+                                           fileLabel(pack.animations[static_cast<size_t>(m_animFile)]));
+    }
 }
 
 void UnityImportDemoModule::loadAnimFile() {
@@ -1002,16 +1044,7 @@ void UnityImportDemoModule::loadAnimFile() {
     m_srcSet = m_models->animationSet(m_src);
 
     // How big the skeleton stands (mocap files come in centimetres or inches).
-    float lo = 0.0f, hi = 0.0f;
-    std::vector<glm::mat4> rest(src->bones.size());
-    for (size_t b = 0; b < src->bones.size(); ++b) rest[b] = src->bones[b].localRest;
-    const std::vector<glm::mat4> world = worldOf(*src, rest);
-    for (size_t b = 0; b < world.size(); ++b) {
-        lo = b == 0 ? world[b][3].y : std::min(lo, world[b][3].y);
-        hi = b == 0 ? world[b][3].y : std::max(hi, world[b][3].y);
-    }
-    const float height = hi - lo;
-    m_stickScale = height > 3.5f || (height > 0.0f && height < 0.4f) ? 1.7f / height : 1.0f;
+    m_stickScale = personScaleOf(*src);
 
     // A character 10 times a person's size (or a tenth) is drawn at a
     // person's, mesh and sticks alike.
@@ -1210,14 +1243,17 @@ void UnityImportDemoModule::showModel() {
         else if (!mat.albedoTexture.empty()) ++fromFile;
         else ++none;
     }
+    // A person's file far from a person's size stands 1.7 m tall, as under Animations (row 37).
+    m_shownScale = humanBoneCount(*d) >= 10 ? personScaleOf(*d) : 1.0f;
     const glm::vec3 size = d->boundsMax - d->boundsMin;
     char buf[1024];
     std::snprintf(buf, sizeof(buf),
                   "%s: %zu triangles in %zu parts, %.2f x %.2f x %.2f m. %zu materials: %d textured from the pack's materials, %d from "
-                  "the file, %d plain colour. %zu bones, %zu clips. Read in %.0f ms.%s",
+                  "the file, %d plain colour. %zu bones, %zu clips. Read in %.0f ms.%s%s",
                   wrappable(rel).c_str(), d->triangleCount(), d->meshes.size(), static_cast<double>(size.x), static_cast<double>(size.y),
                   static_cast<double>(size.z), d->materials.size(), fromPack, fromFile, none, d->bones.size(), d->animations.size(), ms,
-                  d->meshes.empty() ? " No mesh: a clip file (see Animations)." : ours >= 0 ? " A person's skeleton: our UAL clips play on it too." : "");
+                  d->meshes.empty() ? " No mesh: a clip file (see Animations)." : ours >= 0 ? " A person's skeleton: our UAL clips play on it too." : "",
+                  m_shownScale != 1.0f ? " Drawn scaled to stand 1.7 m (the file is out of a person's size)." : "");
     m_modelInfo = buf;
     if (d->meshes.empty()) return;
     // Its face to the camera (on the -Z side) to start with.
@@ -1246,8 +1282,8 @@ void UnityImportDemoModule::showModel() {
             p->play(pick, khy::AnimPlay{});
         }
     if (orbit && m_area == Area::Models && !m_wholePack) {
-        const float extent = std::max(0.5f, glm::length(size));
-        orbit->setView(kPlace[1] + glm::vec3(0.0f, size.y * 0.5f, 0.0f), std::max(2.0f, extent * 1.4f), -0.2f, 0.0f);
+        const float extent = std::max(0.5f, glm::length(size) * m_shownScale);
+        orbit->setView(kPlace[1] + glm::vec3(0.0f, size.y * m_shownScale * 0.5f, 0.0f), std::max(2.0f, extent * 1.4f), -0.2f, 0.0f);
     }
     if (orbit && m_area == Area::Models && m_wholePack) orbit->setView(kPlace[1] + glm::vec3(0.0f, 1.0f, -10.0f), 26.0f, -0.55f, 0.0f);
 }
@@ -1855,6 +1891,7 @@ void UnityImportDemoModule::update(const khy::UpdateContext& ctx) {
             const glm::vec3 centre = 0.5f * (d->boundsMin + d->boundsMax);
             glm::mat4 t = glm::translate(glm::mat4(1.0f), kPlace[1] + glm::vec3(0.0f, 0.02f, 0.0f));
             t = glm::rotate(t, m_turn, glm::vec3(0, 1, 0));
+            t = glm::scale(t, glm::vec3(m_shownScale));
             m_models->setTransform(m_shown, glm::translate(t, -glm::vec3(centre.x, d->boundsMin.y, centre.z)));
         }
     }

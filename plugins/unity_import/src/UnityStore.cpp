@@ -75,20 +75,35 @@ std::string packShortName(const std::string& pack) {
     return pack;
 }
 
-// MalberS' model folders hold variants: "Fox.FBX", "Fox4x4.fbx" (more
-// bones per vertex), "FoxCorgi.FBX". The plain one, or the "v2" one when
-// the clips are the "Animations v2" set.
+// MalberS' model folders hold variants: "Fox.FBX", "Fox4x4.fbx", "FoxCorgi.FBX". The plain animal (not the corgi),
+// or the "v2" one when the clips are the "Animations v2" set; then its "4x4" twin when there is one. The twin has the
+// same mesh and skeleton with the UVs the pack's materials are made for: MalberS' Color4x4 palettes ("Tiger 4x4
+// Bengala.mat") colour each part by the cell of a 4x4 grid its UVs fall on, and the pack's own prefab draws the twin
+// (Tiger.prefab: Tiger4x4.fbx). The plain file's UVs are laid out for the old skins (Materials/Old Materials, "Tiger
+// Skin Bengala.psd"): dressed in the palette, its gums took the eyes' cell (row 37: a green mouth).
 fs::path pickMalbersModel(std::vector<fs::path> models, bool v2) {
-    models.erase(std::remove_if(models.begin(), models.end(),
-                                [](const fs::path& p) { return lower(p.extension().string()) != ".fbx" || contains(lower(p.stem().string()), "4x4"); }),
+    models.erase(std::remove_if(models.begin(), models.end(), [](const fs::path& p) { return lower(p.extension().string()) != ".fbx"; }),
                  models.end());
-    if (models.empty()) return {};
-    std::stable_sort(models.begin(), models.end(), [v2](const fs::path& a, const fs::path& b) {
+    std::vector<fs::path> plain;
+    for (const fs::path& p : models)
+        if (!contains(lower(p.stem().string()), "4x4")) plain.push_back(p);
+    if (plain.empty()) return {};
+    std::stable_sort(plain.begin(), plain.end(), [v2](const fs::path& a, const fs::path& b) {
         const bool av2 = contains(lower(a.stem().string()), "v2"), bv2 = contains(lower(b.stem().string()), "v2");
         if (av2 != bv2) return v2 ? av2 : bv2;
         return a.stem().string().size() < b.stem().string().size();
     });
-    return models.front();
+    // "Tiger.FBX" -> "Tiger4x4.fbx" (or "Tiger 4x4.fbx"), by name only, any case.
+    auto squeezed = [](const fs::path& p) {
+        std::string out;
+        for (const char c : lower(p.stem().string()))
+            if (c != ' ' && c != '_') out += c;
+        return out;
+    };
+    const std::string twin = squeezed(plain.front()) + "4x4";
+    for (const fs::path& p : models)
+        if (squeezed(p) == twin) return p;
+    return plain.front();
 }
 
 // A clip file the roaming needs: idle, walk, run (or trot), fly.

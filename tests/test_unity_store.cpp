@@ -61,6 +61,12 @@ fs::path makeLibrary() {
     touch(fox / "Anims" / "Fox_Run.FBX");
     touch(fox / "Anims" / "Fox_WalkBack.FBX");
     touch(fox / "Anims" / "Fox_Attacks.FBX");
+    // A 4x4 file of another variant is no twin of the plain one.
+    touch(fox / "Models" / "FoxCorgi 4x4.fbx");
+    const fs::path tiger = root / "Poly Art Animal Forest Set" / "Assets" / "Malbers Animations" / "Forest Pack" / "Tiger";
+    touch(tiger / "Models" / "Tiger.FBX");
+    touch(tiger / "Models" / "Tiger4x4.fbx");
+    touch(tiger / "Anims" / "Feline_Walk.FBX");
     const fs::path wolf = root / "Poly Art Animal Forest Set" / "Assets" / "Malbers Animations" / "Forest Pack" / "Wolf";
     touch(wolf / "Models" / "Wolf Magic.FBX");
     touch(wolf / "Models" / "Wolf Pa v2.FBX");
@@ -162,9 +168,10 @@ TEST(UnityStore, FindsAnimalsThatCanRoam) {
     EXPECT_TRUE(has("Fox (polyperfect)"));
     EXPECT_TRUE(has("Fox (MalberS)"));
     EXPECT_TRUE(has("Wolf (MalberS)"));
+    EXPECT_TRUE(has("Tiger (MalberS)"));
     EXPECT_FALSE(has("Crocodile (polyperfect)")); // a rig with no clips
     EXPECT_FALSE(has("Dolphin (polyperfect)"));   // the meadow has no water
-    EXPECT_EQ(animals.size(), 6u);
+    EXPECT_EQ(animals.size(), 7u);
     for (const khy_unity::AnimalSpec& a : animals) {
         if (a.label == "Wolf (polyperfect)") {
             EXPECT_EQ(a.model.filename(), "SKM_Wolf_Animations.fbx");
@@ -175,15 +182,17 @@ TEST(UnityStore, FindsAnimalsThatCanRoam) {
             EXPECT_TRUE(a.moreClips.empty()); // the female is another animal
         }
         if (a.label == "Fox (MalberS)") {
-            EXPECT_EQ(a.model.filename(), "Fox.FBX"); // not the 4x4 or the corgi
+            // The plain fox's 4x4 twin (the UVs the pack's palettes and prefab use, row 37), not the corgi.
+            EXPECT_EQ(a.model.filename(), "Fox4x4.fbx");
             std::vector<std::string> clips;
             clips.reserve(a.clipFiles.size());
             for (const fs::path& f : a.clipFiles) clips.push_back(f.filename().string());
-            EXPECT_EQ(clips, (std::vector<std::string>{ "Fox.FBX", "Fox_Idles.FBX", "Fox_Run.FBX", "Fox_Walk.FBX" }));
+            EXPECT_EQ(clips, (std::vector<std::string>{ "Fox4x4.fbx", "Fox_Idles.FBX", "Fox_Run.FBX", "Fox_Walk.FBX" }));
             EXPECT_EQ(a.moreClips.size(), 2u); // attacks, walking back: when it is picked
         }
+        if (a.label == "Tiger (MalberS)") EXPECT_EQ(a.model.filename(), "Tiger4x4.fbx"); // row 37: the palette's UVs
         if (a.label == "Wolf (MalberS)") {
-            EXPECT_EQ(a.model.filename(), "Wolf Pa v2.FBX"); // the v2 model for the v2 clips
+            EXPECT_EQ(a.model.filename(), "Wolf Pa v2.FBX"); // the v2 model for the v2 clips (no 4x4 twin)
             ASSERT_GE(a.clipFiles.size(), 2u);
             EXPECT_EQ(a.clipFiles[1].filename(), "Wolf_Walk.fbx");
         }

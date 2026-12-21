@@ -121,6 +121,8 @@ private:
 
     // ---- Animations
     void pickAnimPack();
+    // The pack's file at m_animFile, or the first after it that has clips (up to 8 tried).
+    void openClipFile();
     void loadAnimFile();
     void playAnimClip();
     void standOnPads();
@@ -154,6 +156,7 @@ private:
     std::vector<std::string> m_shownClips;
     bool m_turntable = true, m_wholePack = false;
     float m_turn = 0.0f;
+    float m_shownScale = 1.0f; // a person's file out of a person's size: drawn at 1.7 m (personScaleOf)
     std::string m_modelInfo;
     std::vector<InstanceId> m_grid;
     size_t m_gridNext = 0;
