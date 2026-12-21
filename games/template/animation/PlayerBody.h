@@ -1196,6 +1196,9 @@ private:
     float m_carryKneeTurn[2] = { 0.0f, 0.0f }; // G409: degrees each thigh is turned back now
     uint64_t m_carryKneeFrames = 0;            // leg-frames turned
     float m_carryKneeMost = 0.0f;              // degrees, the most
+    uint64_t m_carryBoxFrames = 0;             // G409 r2: frames carrying a piece on the ground (stats)
+    uint64_t m_carryStandKneeFrames = 0;       // G409 r2: standing leg-frames with the knee in the piece (left alone)
+    float m_carryStandKneeMost = 0.0f;         // degrees such a knee would need, the most
     float strideRate(float speed, float* warp = nullptr) const;
     // Weight::naturalPace: the mixer's parameter for `speed` (its blend's stride covers it) and the rate (1 inside the
     // clips' range); false when the measured strides do not rise walk < jog < sprint (then strideRate stands).

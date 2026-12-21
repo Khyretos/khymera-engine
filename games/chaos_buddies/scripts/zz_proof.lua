@@ -1559,11 +1559,20 @@ if mode == "carry" then
       print(string.format("proof carry: done; body in the crate at worst %.0f mm (%s), 0 = clear", worst * 1000, worstBone or "-"))
       print(string.format("proof carry: hands off the crate at worst %.0f mm (%s); more than 5 cm off in %d of %d frames",
         handOff * 1000, handOffAt, handLoose, handFrames))
+      -- G409 r2 (BUILD 149e44c85: b walked 707 frames, a 532, so one worst frame decided): the share of frames and the 95th
+      -- percentile too, the same in both runs whatever the frame rate
+      local function p95(list)
+        if not list or #list == 0 then return 0 end
+        table.sort(list)
+        return list[math.max(1, math.ceil(#list * 0.95))]
+      end
       for _, st in ipairs({ "turning", "walking", "running" }) do
         local r = perStage[st]
-        if r then print(string.format("proof carry: %s: hands more than 5 cm off in %d of %d frames, worst %.0f mm", st, r.loose, r.frames, r.worst * 1000)) end
+        if r then print(string.format("proof carry: %s: hands more than 5 cm off in %d of %d frames (%.0f%%), worst %.0f mm, 95%% of frames under %.0f mm",
+          st, r.loose, r.frames, r.frames > 0 and 100 * r.loose / r.frames or 0, r.worst * 1000, p95(r.offs) * 1000)) end
         local q = bodyStage[st]
-        if q then print(string.format("proof carry: %s: body in the crate in %d of %d frames, worst %.0f mm (%s)", st, q.inside, q.frames, q.worst * 1000, q.bone)) end
+        if q then print(string.format("proof carry: %s: body in the crate in %d of %d frames (%.0f%%), worst %.0f mm (%s)", st, q.inside, q.frames,
+          q.frames > 0 and 100 * q.inside / q.frames or 0, q.worst * 1000, q.bone)) end
       end
     end
     -- walking and running: the camera from the side every frame (steer() would ease it round behind)
@@ -1614,6 +1623,8 @@ if mode == "carry" then
             local off = math.sqrt(ox * ox + oy * oy + oz * oz)
             if off > handOff then handOff, handOffAt = off, b .. " " .. stage end
             if off > r.worst then r.worst = off end
+            r.offs = r.offs or {}
+            r.offs[#r.offs + 1] = off
             if off > 0.05 then loose = true end
           end
         end

@@ -552,6 +552,17 @@ PlayerBody::Stats PlayerBody::stats() const {
     return st;
 }
 
+namespace {
+bool carryKneesEnvOn() { // KHY_CARRY_KNEES=0: off (the before of a before/after)
+    static const bool on = [] {
+        bool v = true;
+        envSwitch("KHY_CARRY_KNEES", v);
+        return v;
+    }();
+    return on;
+}
+} // namespace
+
 void PlayerBody::logStats(const char* when) const {
     const Stats st = stats();
     khy::log::get("Player")->info("anim weight {} ({:.0f} s; inertia {}, foot lock {}, turn order {}, settle {}, fixes {}): {} plants, foot slide {:.2f} cm "
@@ -601,9 +612,12 @@ void PlayerBody::logStats(const char* when) const {
         khy::log::get("Player")->info("carry clear {} ({}): carrying {} frames, the carried thing over 5 mm inside the body in {} of them, {:.1f} mm at worst; "
                                       "the carrying arm let past its speed limit to stay clear in {} frames",
                                       when, m_weight.carryClear ? "on" : "off", st.carryFrames, st.carryInsideFrames, st.carryInsideMm, m_carryGuardFrames);
-    if (st.carryFrames)
-        khy::log::get("Player")->info("carry knees {} ({}): a knee turned back out of the carried piece in {} leg-frames, {:.1f} degrees at most (G409)", when,
-                                      m_ik.settings().carryKnees.on ? "on" : "off", m_carryKneeFrames, m_carryKneeMost);
+    if (st.carryFrames || m_carryBoxFrames)
+        khy::log::get("Player")->info("carry knees {} ({}): {} frames carrying on the ground; a knee turned back out of the carried piece in {} leg-frames, "
+                                      "{:.1f} degrees at most; a STANDING knee in the piece (left alone: the carry pose) in {} leg-frames, {:.1f} degrees "
+                                      "it would need at most (G409)",
+                                      when, m_ik.settings().carryKnees.on && carryKneesEnvOn() ? "on" : "off (KHY_CARRY_KNEES=0 or the editor setting)",
+                                      m_carryBoxFrames, m_carryKneeFrames, m_carryKneeMost, m_carryStandKneeFrames, m_carryStandKneeMost);
     if (m_crawlFrames)
         khy::log::get("Player")->info("crawl {}: {} frames on hands and knees, {} planted hand/knee phases, sliding {:.1f} cm a phase on average ({:.1f} worst); "
                                       "limbs at most {:.2f} m/s, {:.0f} m/s^2, {} frames past the twitch limits",
@@ -3059,13 +3073,12 @@ glm::vec3 PlayerBody::carryClearOut(int side) const {
 // where it is; a standing leg is left alone (its knee is where the hip and the planted foot put it).
 void PlayerBody::carryKneesClear(khy::Pose& pose, const glm::vec3& facing, const glm::mat4& toWorld, bool ground, float dt) {
     const khy::CharacterIk::Settings::CarryKnees& set = m_ik.settings().carryKnees;
-    static const bool on = [] {
-        bool v = true;
-        envSwitch("KHY_CARRY_KNEES", v);
-        return v;
-    }();
+    const bool on = carryKneesEnvOn();
     const bool carrying = m_carryBox && !(m_held->model && !m_held->stowed) && glm::length(m_carryHalf) > 0.01f;
     glm::vec3 flat(facing.x, 0.0f, facing.z);
+    // G409 r2 (BUILD 149e44c85: the "carry knees" stats line never showed): it was printed only for a carried model,
+    // not for a carried piece (player.carry's crate). Counted here, on or off, so the before has its line too.
+    if (carrying && ground && (m_statsOn || m_popLog)) ++m_carryBoxFrames;
     if (!on || !set.on || !carrying || !ground || glm::length(flat) < 1e-4f || pose.size() != m_rig.bones.size()) {
         m_carryKneeTurn[0] = m_carryKneeTurn[1] = 0.0f;
         return;
@@ -3085,7 +3098,14 @@ void PlayerBody::carryKneesClear(khy::Pose& pose, const glm::vec3& facing, const
         const bool standing = m_ik.footDown(i == 0 ? khy::CharacterIk::Left : khy::CharacterIk::Right); // last frame's
         const glm::vec3 hip(toWorld * now[static_cast<size_t>(leg.upper)][3]);
         const glm::vec3 knee(toWorld * now[static_cast<size_t>(leg.lower)][3]);
-        const float need = standing ? 0.0f : carryKneeTurn(box, m_carryHalf, hip, knee, backWorld, set.margin, set.most);
+        const float want = carryKneeTurn(box, m_carryHalf, hip, knee, backWorld, set.margin, set.most);
+        // G409 r2: a standing leg is left alone (its foot is planted), so a knee in the piece on it stays: counted, as
+        // that is where the piece sits against the legs (a carry pose: Fix together in the editor), not this turn.
+        if (standing && want >= 0.05f && (m_statsOn || m_popLog)) {
+            ++m_carryStandKneeFrames;
+            m_carryStandKneeMost = std::max(m_carryStandKneeMost, want);
+        }
+        const float need = standing ? 0.0f : want;
         m_carryKneeTurn[i] = std::min(carryKneeEase(m_carryKneeTurn[i], need, dt, set.letGo), std::max(0.0f, set.most));
         if (m_carryKneeTurn[i] < 0.05f) continue;
         // The thigh turned about the hip, what hangs from it with it (as poseStance's turn).
