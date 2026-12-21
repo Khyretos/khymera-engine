@@ -28,6 +28,16 @@ bool softSmokeOn() {
     }();
     return on;
 }
+// G832 r3: a glow fades where its card meets the scene too (effect_glow.frag); KHY_SOFT_GLOW=0 turns it off in the
+// shader and stops big glows wishing for the behind image. A glow this big (m at birth) wishes for it: a flash.
+constexpr float kSoftGlowRadius = 0.3f;
+bool softGlowOn() {
+    static const bool on = [] {
+        const char* v = std::getenv("KHY_SOFT_GLOW");
+        return !(v != nullptr && v[0] == '0');
+    }();
+    return on;
+}
 } // namespace
 
 struct ParticleEffects::GpuSide {
@@ -120,6 +130,7 @@ Pipeline& ParticleEffects::pipeline(Kind kind) {
                                                          "shaders/effect_ring.frag.spv" };
     const bool gl = m_app.glTier();
     if (kind == Kind::Smoke && !gl) config.fragmentConstants = { softSmokeOn() ? 1u : 0u }; // G832 r2 (GL: no fade there)
+    if (kind == Kind::Glow && !gl) config.fragmentConstants = { softGlowOn() ? 1u : 0u };   // G832 r3
     made = std::make_unique<Pipeline>(m_app.gpu(), m_app.scenePass(), tierShader(gl, "shaders/effect.vert.spv"),
                                       tierShader(gl, kFragments[static_cast<int>(kind)]), config);
     return *made;
@@ -218,6 +229,7 @@ Pipeline& ParticleEffects::gpuPipeline(Kind kind) {
                                                          "shaders/effect_glow.frag.spv", "shaders/effect_flake.frag.spv",
                                                          "shaders/effect_ring.frag.spv" };
     if (kind == Kind::Smoke) config.fragmentConstants = { softSmokeOn() ? 1u : 0u }; // G832 r2
+    if (kind == Kind::Glow) config.fragmentConstants = { softGlowOn() ? 1u : 0u };   // G832 r3
     made = std::make_unique<Pipeline>(m_app.gpu(), m_app.scenePass(), "shaders/effect_gpu.vert.spv",
                                       kFragments[static_cast<int>(kind)], config);
     return *made;
@@ -790,7 +802,8 @@ void ParticleEffects::drawHaze(const RenderContext& ctx) {
     // G832: smoke asks for it too, to fade where a puff meets a wall (effect_smoke.frag); KHY_SOFT_SMOKE=0: it doesn't,
     // and the smoke shader leaves the fade out even when flames have the image there (softSmokeOn).
     const bool softSmoke = softSmokeOn();
-    if (m_flamesDrawn > 0 || (softSmoke && m_smokeDrawn)) m_lastFlameAt = now;
+    const bool softGlow = softGlowOn();
+    if (m_flamesDrawn > 0 || (softSmoke && m_smokeDrawn) || (softGlow && m_bigGlowDrawn)) m_lastFlameAt = now;
     const bool want = m_lastFlameAt >= 0.0f && now - m_lastFlameAt < kHazeKeep;
     if (want != m_wantBehind) {
         m_wantBehind = want;
@@ -802,6 +815,12 @@ void ParticleEffects::drawHaze(const RenderContext& ctx) {
         log::get("ParticleEffects")->info("soft smoke (G832): {}", !softSmoke ? "off (KHY_SOFT_SMOKE=0): hard edges at walls"
                                                                    : m_app.sceneBehindWanted() ? "on: puffs fade where they meet a wall or the ground"
                                                                                                : "off: the behind image was refused (a phone; KHY_BEHIND_PAUSE=1 allows it)");
+    }
+    if (m_bigGlowDrawn && !m_glowFadeSaid) {
+        m_glowFadeSaid = true;
+        log::get("ParticleEffects")->info("soft glow (G832 r3): {}", !softGlow ? "off (KHY_SOFT_GLOW=0): glows cut where they meet the ground"
+                                                                 : m_app.sceneBehindWanted() ? "on: glows fade where they meet a wall or the ground"
+                                                                                             : "off: the behind image was refused (a phone; KHY_BEHIND_PAUSE=1 allows it)");
     }
     if (m_wantBehind && !m_app.sceneBehindWanted()) return; // the app refused the behind image (a phone, G460): no haze to draw without it
     if (m_hazeScratch.empty() || ctx.viewIndex != 0) return; // one view only, as the behind image
@@ -837,9 +856,11 @@ void ParticleEffects::draw(const RenderContext& ctx) {
     if (view == 0) {
         m_flamesDrawn = 0;
         m_smokeDrawn = false;
+        m_bigGlowDrawn = false;
         for (const Particle& p : m_sim.particles()) {
             m_flamesDrawn += p.kind == Kind::Glow && p.flame > 0.0f ? 1 : 0;
             m_smokeDrawn = m_smokeDrawn || p.kind == Kind::Smoke;
+            m_bigGlowDrawn = m_bigGlowDrawn || (p.kind == Kind::Glow && p.flame <= 0.0f && p.radius >= kSoftGlowRadius);
         }
         if (!m_smokeDrawn && m_side && !m_app.glTier()) m_smokeDrawn = m_side->m_gpu[static_cast<int>(Kind::Smoke)].ring.used() > 0;
     }

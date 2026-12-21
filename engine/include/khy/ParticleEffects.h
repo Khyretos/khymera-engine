@@ -208,6 +208,8 @@ private:
     size_t m_flamesDrawn = 0;
     bool m_smokeFadeSaid = false; // G832 r2: the "soft smoke" log line was written
     bool m_smokeDrawn = false; // G832: smoke (CPU or GPU) drawn last frame; it reads the behind image to fade at walls
+    bool m_bigGlowDrawn = false; // G832 r3: a big glow (a flash, CPU) drawn last frame; it fades at walls the same way
+    bool m_glowFadeSaid = false; // G832 r3: the "soft glow" log line was written
     bool m_wantBehind = false; // asked Application for the behind image (the haze, soft smoke)
     float m_lastFlameAt = -1.0f; // sim time a flame (or, G832, smoke) was last drawn
     static constexpr float kHazeKeep = 10.0f; // s the behind image is still asked for after the last flame

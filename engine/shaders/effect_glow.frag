@@ -15,6 +15,13 @@ layout(location = 0) out vec4 outColor;
 #include "lighting_ubo.glsl"
 #include "effect_flame.glsl"
 
+#ifndef KHY_GL_TIER
+// G832 r3 (BUILD 149e44c85: CB's blast kept a hard straight bottom edge with soft smoke on or off, and with the smoke
+// passing through the world): the blast's big flash glows (1.4-2 m cards) were cut by the ground they stood in. A glow
+// now fades out where its card meets the scene, as a tongue of flame does. KHY_SOFT_GLOW=0 leaves that out (before/after).
+layout(constant_id = 0) const bool kSoftGlow = true;
+#endif
+
 void main() {
     float fade = clamp(fragParams.y, 0.0, 1.0);
     if (fragExtra.x < -2.5) {
@@ -37,5 +44,11 @@ void main() {
     if (r >= 1.0) discard;
     float soft = 1.0 - r;
     float k = soft * soft * (0.6 + 0.4 * soft) * fade;
+#ifndef KHY_GL_TIER
+    if (kSoftGlow && lighting.behind.w > 0.5) {
+        float there = texture(behindImage, gl_FragCoord.xy / lighting.behind.yz).a;
+        if (there > 0.0) k *= clamp((there - length(fragWorld - lighting.cameraPos.xyz)) / max(fragParams.x * 0.6, 0.02), 0.0, 1.0);
+    }
+#endif
     outColor = vec4(fragColor * k, 0.0); // pure light (alpha 0: nothing behind is hidden)
 }
