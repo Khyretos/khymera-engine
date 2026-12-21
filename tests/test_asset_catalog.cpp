@@ -394,6 +394,7 @@ TEST(AssetCatalog, RealSyntyPackIfInstalled) {
 }
 
 TEST(AssetCatalog, FindAssetFolderSearchesEnvThenParents) {
+    if (khy::cc0OnlyAssets()) GTEST_SKIP() << "a CC0-only build never looks in environment folders or packs (the AssetCc0 tests cover that)";
     fs::path base = khy_test::ownTemp("khy_find_root");
     // A name no real folder has: the search also walks up from the working
     // directory (bin/runtime/ in a build), five folders, which on a dev PC
@@ -424,6 +425,7 @@ TEST(AssetCatalog, FindAssetFolderSearchesEnvThenParents) {
 // vault, climb and hang used stand-in poses. The layout is Kees's PC: the
 // repository checkout is khymera-engine/ itself, play/ and build-release/ inside it.
 TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
+    if (khy::cc0OnlyAssets()) GTEST_SKIP() << "a CC0-only build never looks in environment folders or packs (the AssetCc0 tests cover that)";
     // Its own name per run: two test runs at once don't remove each other's.
     const fs::path base = khy_test::ownTemp("khy_find_file");
     const std::string kName = "assets/khy_find_file_anims"; // no real folder has it (see above)
@@ -486,6 +488,7 @@ TEST(AssetCatalog, FindAssetFileSearchesEveryFolderUpTheTree) {
 // findPackFile, the games' fallback for UAL2.fbx: a play/runtime/assets/synty
 // with other packs must not hide the pack in khymera-engine/assets/synty (task 138).
 TEST(AssetCatalog, FindPackFileLooksInEveryAssetFolderUpTheTree) {
+    if (khy::cc0OnlyAssets()) GTEST_SKIP() << "a CC0-only build never looks in environment folders or packs (the AssetCc0 tests cover that)";
     const fs::path base = khy_test::ownTemp("khy_find_pack");
     fs::remove_all(base);
     const fs::path play = base / "khymera-engine/play/runtime";

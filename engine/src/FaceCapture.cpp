@@ -510,7 +510,10 @@ namespace {
 void restFrames(const ModelData& model, size_t frames, ModelAnimation& clip) {
     std::vector<glm::mat4> rest(model.bones.size());
     for (size_t b = 0; b < model.bones.size(); ++b) rest[b] = model.bones[b].localRest;
-    clip.frames.assign(std::max<size_t>(frames, 1), rest);
+    const size_t count = std::max<size_t>(frames, 1);
+    clip.frames.clear();
+    clip.frames.reserve(count);
+    for (size_t i = 0; i < count; ++i) clip.frames.push_back(rest);
 }
 
 } // namespace

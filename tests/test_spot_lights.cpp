@@ -112,7 +112,7 @@ TEST(SpotLights, TheLightingBlockCarriesEachKeyLightsConeAtItsEnd) {
     const std::vector<uint8_t> block = khy::LightingBlock::compose(lighting, glm::vec3(0.0f), glm::mat4(1.0f), glm::mat4(1.0f));
     const size_t cones = size_t(khy::Lighting::kMaxLights) * sizeof(glm::vec4);
     ASSERT_GE(block.size(), cones);
-    std::vector<glm::vec4> read(size_t(khy::Lighting::kMaxLights));
+    std::vector<glm::vec4> read(static_cast<size_t>(khy::Lighting::kMaxLights));
     std::memcpy(read.data(), block.data() + block.size() - cones, cones);
     const glm::vec4 want = lighting.lights[3].spotCone();
     for (int c = 0; c < 4; ++c) EXPECT_FLOAT_EQ(read[3][c], want[c]) << "component " << c;

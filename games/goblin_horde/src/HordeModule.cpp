@@ -398,7 +398,6 @@ void HordeModule::placeFort(bool& hideWalls, bool& hidePines, bool& hideProps) {
         const khy::ModelModule::InstanceId inst = m_models->spawn(id, t);
         if (inst) m_models->setLayers(inst, kSeeThroughLayer); // the camera fades it when it stands between camera and hero
     };
-    khy::Rng rng(21);
     for (const khy::LevelEntity& e : m_fort.entities) {
         if (e.classname == "prop") {
             const auto id = m_art->prop({ text(e, "pack"), text(e, "file"), "", "" });
