@@ -84,7 +84,38 @@ bool onSpot(const PadSpot& spot, const InputSource& src) {
 // Menu-only actions crowd the map without telling the player anything about the game.
 bool menuAction(const std::string& id) { return id.rfind("ui.", 0) == 0 || id.rfind("panel.", 0) == 0 || id.rfind("dev.", 0) == 0; }
 
+// True for a stick's spot: the picture draws the stick there, for its click (the next spot) too.
+bool padStickSpot(const PadSpot& s) {
+    return s.kind == SourceKind::GamepadAxis && (s.code == khy::asInt(khy::PadAxis::LeftX) || s.code == khy::asInt(khy::PadAxis::RightX));
+}
+
 } // namespace
+
+void GameShellModule::pickPadSpot(int spot) {
+    m_pickKind = 3;
+    m_pickCode = spot;
+    m_dirty = true;
+    const std::vector<PadSpot>& spots = padSpots();
+    if (!m_input || spot < 0 || static_cast<size_t>(spot) >= spots.size()) return;
+    const size_t k = static_cast<size_t>(spot);
+    const InputMap& map = m_input->map(0);
+    auto on = [&](const InputSource& src) {
+        if (!src.valid()) return false;
+        if (onSpot(spots[k], src)) return true;
+        return padStickSpot(spots[k]) && k + 1 < spots.size() && onSpot(spots[k + 1], src);
+    };
+    // The first action on it (in the menu's order) gets the focus, ready to rebind.
+    for (size_t i = 0; i < m_rows.size(); ++i) {
+        const Row& r = m_rows[i];
+        if (r.kind != Row::Kind::Binding || r.action.empty() || !rowVisible(r)) continue;
+        for (const Binding& b : map.bindings())
+            if (b.action == r.action && (on(b.source) || on(b.sourceY))) {
+                m_focus = i;
+                m_rescroll = 2;
+                return;
+            }
+    }
+}
 
 bool GameShellModule::wideMenu(const std::string& layout, UiProfile profile, float widthDp, float heightDp) {
     if (layout == "full") return true;
@@ -183,10 +214,23 @@ std::string GameShellModule::controllerMapRml(const std::string& action, bool li
         if (s.kind == SourceKind::GamepadButton && (s.code == khy::asInt(khy::PadButton::LeftStick) || s.code == khy::asInt(khy::PadButton::RightStick))) continue;
         bool hl = lit[k];
         if (s.kind == SourceKind::GamepadAxis && (s.code == khy::asInt(khy::PadAxis::LeftX) || s.code == khy::asInt(khy::PadAxis::RightX))) hl = hl || lit[k + 1];
-        out += std::string("<div class=\"spot") + (hl ? " hl" : "") + (does[k].empty() ? " unused" : "") + "\" style=\"left: " + pct(s.x) +
-               "; top: " + pct(s.y) + ";\">" + glyph(s) + "</div>";
+        const bool picked = m_pickKind == 3 && m_pickCode == static_cast<int>(k);
+        out += std::string("<div class=\"spot") + (hl ? " hl" : "") + (does[k].empty() ? " unused" : "") + (picked ? " picked" : "") + "\" data-padspot=\"" +
+               std::to_string(k) + "\" style=\"left: " + pct(s.x) + "; top: " + pct(s.y) + ";\">" + glyph(s) + "</div>";
     }
     out += "</div>";
+    // The button clicked on the picture: what it does, or that it does nothing (Kees 2026-12-21). A stick's spot is its axes and its click (the next spot).
+    if (m_pickKind == 3 && m_pickCode >= 0 && static_cast<size_t>(m_pickCode) < spots.size()) {
+        const size_t k = static_cast<size_t>(m_pickCode);
+        std::vector<std::string> all = does[k];
+        if (padStickSpot(spots[k]) && k + 1 < spots.size())
+            for (const std::string& a : does[k + 1])
+                if (std::find(all.begin(), all.end(), a) == all.end()) all.push_back(a);
+        std::string what;
+        for (const std::string& a : all) what += (what.empty() ? "" : ", ") + a;
+        out += "<div class=\"kpick\">" + glyph(spots[k]) + " " +
+               (what.empty() ? "<span class=\"knone\">" + esc(Localization::get().tr("Nothing is bound to it")) + "</span>" : esc(what)) + "</div>";
+    }
     if (!list) return out;
     // The list: each used spot and what it does, left half then right half.
     for (int half = 0; half < 2; ++half) {

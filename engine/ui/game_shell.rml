@@ -144,6 +144,8 @@
         /* A key clicked on the picture (Kees 2026-12-21): outlined, and the line under the picture says what it does. */
         #detail .key, #detail .mb, #mapbar .key, #mapbar .mb { cursor: pointer; }
         #detail .key.picked, #detail .mb.picked, #mapbar .key.picked, #mapbar .mb.picked { border: 2dp #ffffff; }
+        #detail .spot, #mapbar .spot { cursor: pointer; }
+        #detail .spot.picked, #mapbar .spot.picked { border: 2dp #ffffff; }
         #detail .kpick, #mapbar .kpick { font-size: 13dp; color: #d6dcef; margin: -6dp 0 12dp 0; }
         #detail .kcap, #mapbar .kcap { color: #10162a; background-color: #d6dcef; border-radius: 3dp; padding: 0 5dp; margin-right: 4dp; }
         #detail .knone, #mapbar .knone { color: #8a93ad; }

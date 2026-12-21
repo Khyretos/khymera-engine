@@ -2257,6 +2257,10 @@ void GameShellModule::onClick(ui::Element target, float mouseX, bool down) {
             }
             return;
         }
+        if (el.hasAttribute("data-padspot")) {
+            pickPadSpot(el.attributeInt("data-padspot", -1));
+            return;
+        }
         if (el.hasAttribute("data-kbkey") || el.hasAttribute("data-kbmouse")) {
             const bool key = el.hasAttribute("data-kbkey");
             pickKeyboardInput(key ? 1 : 2, el.attributeInt(key ? "data-kbkey" : "data-kbmouse", 0));
@@ -2686,6 +2690,12 @@ void GameShellModule::frameStart(const UpdateContext& ctx) {
             if (const char* k = dev::env("KHY_MENU_PICK_KEY"); k && *k && m_page == Page::Controls) {
                 buildPage();
                 pickKeyboardInput(1, static_cast<int>(khy::toDouble(k, 0.0)));
+            }
+            if (const char* k = dev::env("KHY_MENU_PICK_PAD"); k && *k && m_page == Page::Controls) {
+                // KHY_MENU_PICK_PAD=<spot>: that spot on the controller picture clicked (the controller tab shown).
+                m_controlsDevice = 1;
+                buildPage();
+                pickPadSpot(static_cast<int>(khy::toDouble(k, -1.0)));
             }
         }
     }

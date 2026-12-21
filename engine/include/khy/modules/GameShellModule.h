@@ -559,10 +559,13 @@ private:
     int m_pressDir = 1;           // a click on a press type's left arrow steps it back
     std::string m_bheadShown, m_mapShown;
     // The key or mouse input clicked on the keyboard picture (Kees 2026-12-21: click a key, see what it does): 0 none,
-    // 1 a key (m_pickCode = its scancode), 2 the mouse (1..5 buttons, 100 wheel, 101 moving it).
+    // 1 a key (m_pickCode = its scancode), 2 the mouse (1..5 buttons, 100 wheel, 101 moving it), 3 a spot on the controller
+    // picture (its index there).
     int m_pickKind = 0, m_pickCode = 0;
     // Picks that key: the picture says what it does, and the focus goes to the first of its actions' rows (none: stays).
     void pickKeyboardInput(int kind, int code);
+    // The same for spot `spot` on the controller picture (m_pickKind 3; GameShellDetail.cpp).
+    void pickPadSpot(int spot);
 
     Page m_page = Page::None;
     std::vector<Page> m_stack;   // pages to go back to
