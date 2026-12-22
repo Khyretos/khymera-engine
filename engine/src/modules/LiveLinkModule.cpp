@@ -182,14 +182,19 @@ void LiveLinkModule::frameStart(const UpdateContext& ctx) {
     }
     if (m_server)
         for (live::Request& r : m_server->poll()) {
-            const std::string reply = handle(r.client, r.line);
+            std::string reply;
+            try {
+                reply = handle(r.client, r.line);
+            } catch (const std::exception& e) { // a field of the wrong kind: the program goes on
+                reply = fail(std::string("can't do that: ") + e.what());
+            }
             if (!reply.empty()) answer(r.client, reply);
         }
     stepUiInput();
     finishPending(double(ctx.dt));
 }
 
-bool LiveLinkModule::parseUiActions(const std::string& arg, std::vector<UiAction>* out, std::string* error) {
+bool LiveLinkModule::parseUiActions(const std::string& arg, std::vector<UiAction>* out, std::string* error) try {
     json list;
     try {
         list = json::parse(arg);
@@ -276,6 +281,9 @@ bool LiveLinkModule::parseUiActions(const std::string& arg, std::vector<UiAction
     }
     *out = std::move(run.actions);
     return true;
+} catch (const json::exception& e) {
+    *error = std::string("an action with a field of the wrong kind: ") + e.what();
+    return false;
 }
 
 bool LiveLinkModule::startUiInput(uint64_t client, const std::string& arg, std::string* error) {

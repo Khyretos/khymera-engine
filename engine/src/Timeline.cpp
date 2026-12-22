@@ -649,7 +649,7 @@ struct Reader {
             out = fallback;
             return true;
         }
-        if (!it->is_number() || !std::isfinite(it->get<double>())) return fail(path, std::string(key) + " must be a number");
+        if (!it->is_number() || !std::isfinite(it->get<float>())) return fail(path, std::string(key) + " must be a number (at most 3e38)");
         out = it->get<float>();
         return true;
     }
@@ -673,7 +673,7 @@ struct Reader {
             return fail(path, std::string("a ") + valueKindName(kind) + " value is " + (n == 1 ? "a number" : "a list of " + std::to_string(n) + " numbers"));
         out = glm::vec4(0.0f, 0.0f, 0.0f, kind == ValueKind::Color ? 1.0f : 0.0f);
         for (size_t i = 0; i < v.size(); ++i) {
-            if (!v[i].is_number() || !std::isfinite(v[i].get<double>())) return fail(path, "values are finite numbers");
+            if (!v[i].is_number() || !std::isfinite(v[i].get<float>())) return fail(path, "values are finite numbers");
             out[static_cast<int>(i)] = v[i].get<float>();
         }
         return true;

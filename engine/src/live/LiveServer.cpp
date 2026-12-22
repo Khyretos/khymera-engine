@@ -211,7 +211,7 @@ void LiveServer::Impl::pump() {
     }
     for (Client& c : mHere->clients) {
         char buf[4096];
-        for (;;) {
+        while (c.in.size() <= kMaxLine) { // the rest next time: one that never stops sending can't fill the memory
             const auto n = ::recv(c.socket, buf, sizeof buf, 0);
             if (n > 0) {
                 c.in.append(buf, static_cast<size_t>(n));

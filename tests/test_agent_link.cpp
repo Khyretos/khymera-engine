@@ -653,6 +653,20 @@ TEST(LiveLink, BadRequestsGetAReasonNotACrash) {
     EXPECT_EQ(link.port(), 0);
 }
 
+// Row G1117: {"down":"left"} threw out of the frame and closed the editor with everything unsaved in it.
+TEST(LiveLink, AnActionOfTheWrongKindIsRefusedNotACrash) {
+    for (const char* list : { R"([{"down":"left"}])", R"([{"up":[1]}])", R"([{"move":["a",2]}])", R"([{"wheel":[null,1]}])", R"([{"key":5}])", R"([{"keydown":{}}])",
+                              R"([{"tap":3}])", R"([{"tap":"Space","frames":"three"}])", R"([{"text":7}])", R"([{"wait":"long"}])", R"([{"drop":false}])", R"([{"pad":1}])",
+                              R"([{"axis":[1,0.5]}])", R"([{"axis":["leftx","far"]}])", R"([5])", R"(["down"])", R"([null])", R"({"down":1})", "[", "" }) {
+        std::vector<LiveLinkModule::UiAction> a;
+        std::string error;
+        bool ok = true;
+        EXPECT_NO_THROW(ok = LiveLinkModule::parseUiActions(list, &a, &error)) << list;
+        EXPECT_FALSE(ok) << list;
+        EXPECT_FALSE(error.empty()) << list;
+    }
+}
+
 TEST(LiveLink, UiInputTapsAKeyForExactlyTheFramesAsked) {
     using A = LiveLinkModule::UiAction;
     auto parse = [](const std::string& list, std::vector<A>* out, std::string* error) { return LiveLinkModule::parseUiActions(list, out, error); };

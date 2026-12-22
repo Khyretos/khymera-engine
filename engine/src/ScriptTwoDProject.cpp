@@ -210,7 +210,7 @@ bool ScriptTwoD::loadProject(std::string* error) {
                 continue;
             }
             Tilemap* t = editableMap(id);
-            const auto& tiles = m["tiles"];
+            const auto& tiles = m.at("tiles");
             if (t && tiles.is_array() && tiles.size() == size_t(w) * size_t(h))
                 for (int y = 0; y < h; ++y)
                     for (int x = 0; x < w; ++x) t->set(x, y, uint16_t(std::clamp(tiles[size_t(y) * size_t(w) + size_t(x)].get<int>(), 0, 65535)));
