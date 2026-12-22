@@ -25,6 +25,7 @@
 #include "khy/ScriptVM.h"
 #include "khy/VoronoiFracture.h"
 #include "khy/VoxelTets.h"
+#include "SortByKey.h"
 
 #include <lua.h>
 
@@ -589,9 +590,7 @@ CrumbleSolid clipCrumble(const CrumbleSolid& solid, const glm::vec3& n, float d)
         mid /= float(cut.size());
         const glm::vec3 u = glm::normalize(std::fabs(n.x) < 0.9f ? glm::cross(n, glm::vec3(1, 0, 0)) : glm::cross(n, glm::vec3(0, 1, 0)));
         const glm::vec3 v = glm::cross(n, u);
-        std::sort(cut.begin(), cut.end(), [&](const glm::vec3& a, const glm::vec3& b) {
-            return std::atan2(glm::dot(a - mid, v), glm::dot(a - mid, u)) < std::atan2(glm::dot(b - mid, v), glm::dot(b - mid, u));
-        });
+        sortByKey(cut, [&](const glm::vec3& p) { return std::atan2(glm::dot(p - mid, v), glm::dot(p - mid, u)); }, std::less<>{});
         CrumbleFace cap;
         for (const glm::vec3& p : cut)
             if (cap.corners.empty() || (glm::length(p - cap.corners.back()) > 1e-6f && glm::length(p - cap.corners.front()) > 1e-6f)) cap.corners.push_back(p);

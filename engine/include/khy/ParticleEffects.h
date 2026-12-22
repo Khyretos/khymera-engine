@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace khy {
@@ -183,6 +184,7 @@ private:
     std::vector<Slot> m_slots[Renderer::kMaxFramesInFlight];
     std::vector<GpuInstance> m_scratch;
     mutable std::vector<uint32_t> m_order;
+    mutable std::vector<std::pair<float, uint32_t>> m_byDistance; // the sort's, kept from frame to frame
     std::unique_ptr<Pipeline> m_gpuPipelines[kKindCount];
     std::unique_ptr<rhi::BindGroupLayout> m_gpuSetLayout; // set 2 of the GPU-stepped draw (made by the RHI device)
     std::vector<ParticleSim::Born> m_born;

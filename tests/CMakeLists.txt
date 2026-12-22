@@ -30,6 +30,7 @@ add_executable(khy_tests
     test_window_pin.cpp
     test_demo_panel_layout.cpp
     test_fps_counter.cpp
+    test_sort_by_key.cpp # sorting by a worked-out number (engine/src/SortByKey.h)
     test_dynamic_resolution.cpp
     test_gl_device.cpp
     test_big_crowd_gl.cpp # the GL tier's crowd (engine/src/BigCrowdGl.h)

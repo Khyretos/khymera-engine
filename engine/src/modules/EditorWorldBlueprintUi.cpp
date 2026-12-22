@@ -25,6 +25,7 @@
 #include "khy/modules/ScriptModule.h"
 
 #include "EditorWindows.h"
+#include "SortByKey.h"
 
 #include <cfloat>
 #include <glm/gtc/matrix_transform.hpp>
@@ -761,10 +762,11 @@ void EditorModule::worldBlueprintPanel() {
             solid.clear();
             for (const Box& box : b.boxes)
                 if (box.kind == Box::Kind::Wall || box.kind == Box::Kind::Door || box.kind == Box::Kind::Window || box.kind == Box::Kind::Item) solid.push_back(&box);
-            std::sort(solid.begin(), solid.end(), [&](const Box* a, const Box* c) {
-                const glm::vec3 da = eye - (a->lo + a->hi) * 0.5f, dc = eye - (c->lo + c->hi) * 0.5f;
-                return glm::dot(da, da) > glm::dot(dc, dc);
-            });
+            const auto howFar = [&](const Box* box) {
+                const glm::vec3 d = eye - (box->lo + box->hi) * 0.5f;
+                return glm::dot(d, d);
+            };
+            sortByKey(solid, howFar, std::greater<>{});
         }
         for (const Box* box : solid) {
             uint32_t fill = ui::srgb(0.80f, 0.82f, 0.88f, 0.92f);
