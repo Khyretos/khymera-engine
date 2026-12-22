@@ -99,17 +99,25 @@ On the server, with the compose file made from
 
 1. Keep the running version: `docker tag khy-website:latest khy-website:before-<what>-<date>` and
    `docker save khy-website:before-<what>-<date> | gzip > before-<what>-<date>.tar.gz`.
-2. Bring the new image over (build it there, or `docker save` and `docker load`), tag it `khy-website:latest`.
-3. `docker compose up -d --no-build`.
+2. Bring the new image over (build it there, or `docker save` and `docker load`).
+3. Switch with [publish.sh](../tools/website/publish.sh), which asks the public address before and after, and puts the old
+   site back by itself when it doesn't answer:
+   `SITE_ADDRESS=<address> COMPOSE_DIR=<folder> tools/website/publish.sh khy-website:<new> <what>-<date>`
+   (`CONTAINER` and `SITE_IMAGE` when they aren't called `khy-website`).
 4. Check the public address: `tools/website/check_demo_headers.py <address>` and
    `tools/website/web-demos/play.sh <address>`.
+
+Don't switch with `docker compose up` alone. The reverse proxy finds the site by a name on its network, and a name that is
+not in the compose file is gone when the container is made anew: then the whole site answers 502 (22 December 2026, 42
+seconds). The example compose file has the name `kke-website` for that; `publish.sh` also carries over every other one.
+`tools/website/test_publish.sh` tries all this against a small proxy on your own machine.
 
 In the reverse proxy, for this site's address: send http on to https (Nginx Proxy Manager: "Force SSL"; the site also does
 it itself when the proxy passes `X-Forwarded-Proto`), and keep request bodies small, because the site takes none (its
 "Advanced" box: `client_max_body_size 64k;`). Otherwise the proxy stores up to its own limit of a stranger's upload on
 disk before the site refuses it.
 
-Roll back: tag the saved image `khy-website:latest` again and `docker compose up -d --no-build`.
+Roll back: `publish.sh khy-website:before-<what>-<date> back-<date>`.
 
 ## The demo packs
 
