@@ -1348,3 +1348,26 @@ TEST(ScriptVM, ABoxReadsItsFadeGroup) {
     EXPECT_EQ(got[1].fadeGroup, 0u);
     EXPECT_EQ(got[2].fadeGroup, 0u);
 }
+
+// pairs() on an engine table gave the script the real table as its second value, so one line could change the engine's functions
+// for every other script (code review R10).
+TEST(ScriptVM, PairsDoesNotGiveTheRealEngineTableAway) {
+    ScriptVM vm;
+    vm.registerFunction("physics", "count", [](lua_State* L) { lua_pushinteger(L, 3); return 1; });
+    vm.runString(R"(
+        local _, t = pairs(physics)
+        if t then t.count = function() return 0 end end
+        for _, v in pairs({ pairs(hook) }) do
+            if type(v) == 'table' then v.Add = nil end
+        end
+    )", "evil.lua");
+    ASSERT_TRUE(vm.runString(R"(
+        n = physics.count()
+        add = hook.Add ~= nil and 1 or 0
+        seen = 0
+        for name, f in pairs(physics) do if name == 'count' and f() == 3 then seen = seen + 1 end end
+    )", "good.lua"));
+    EXPECT_EQ(globalNumber(vm, "n", "good.lua"), 3.0) << "another script changed physics.count";
+    EXPECT_EQ(globalNumber(vm, "add", "good.lua"), 1.0) << "another script took hook.Add away";
+    EXPECT_EQ(globalNumber(vm, "seen", "good.lua"), 1.0);
+}
