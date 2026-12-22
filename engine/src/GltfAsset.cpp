@@ -103,12 +103,28 @@ std::vector<float> unpackFloats(const cgltf_accessor* a) {
     return out;
 }
 
-const cgltf_accessor* attribute(const cgltf_primitive& prim, cgltf_attribute_type type, int index = 0) {
-    for (cgltf_size i = 0; i < prim.attributes_count; ++i) {
-        const cgltf_attribute& a = prim.attributes[i];
-        if (a.type == type && a.index == index) return a.data;
+// How many numbers each vertex has in an attribute this loader reads. cgltf's own check looks at how many vertices a list
+// has, not at this: a file whose positions had one number each made the loader read past the list's end (code review R19).
+bool rightShape(const cgltf_attribute& a) {
+    if (!a.data) return false;
+    switch (a.type) {
+    case cgltf_attribute_type_position:
+    case cgltf_attribute_type_normal: return a.data->type == cgltf_type_vec3;
+    case cgltf_attribute_type_texcoord: return a.data->type == cgltf_type_vec2;
+    case cgltf_attribute_type_joints:
+    case cgltf_attribute_type_weights: return a.data->type == cgltf_type_vec4;
+    default: return true;
     }
+}
+
+// An attribute of the wrong shape counts as not there: without positions the mesh is left out, without the others it loads.
+const cgltf_accessor* attribute(const cgltf_attribute* list, cgltf_size count, cgltf_attribute_type type, int index = 0) {
+    for (cgltf_size i = 0; i < count; ++i)
+        if (list[i].type == type && list[i].index == index) return rightShape(list[i]) ? list[i].data : nullptr;
     return nullptr;
+}
+const cgltf_accessor* attribute(const cgltf_primitive& prim, cgltf_attribute_type type) {
+    return attribute(prim.attributes, prim.attributes_count, type);
 }
 
 std::string extensionFor(const cgltf_image* img, const std::string& uri) {
@@ -511,12 +527,8 @@ private:
         const std::vector<std::string> primNames = primitiveTargetNames(mesh, prim);
         for (cgltf_size t = 0; t < prim.targets_count; ++t) {
             const cgltf_morph_target& target = prim.targets[t];
-            const cgltf_accessor* posAcc = nullptr;
-            const cgltf_accessor* normAcc = nullptr;
-            for (cgltf_size a = 0; a < target.attributes_count; ++a) {
-                if (target.attributes[a].type == cgltf_attribute_type_position) posAcc = target.attributes[a].data;
-                if (target.attributes[a].type == cgltf_attribute_type_normal) normAcc = target.attributes[a].data;
-            }
+            const cgltf_accessor* posAcc = attribute(target.attributes, target.attributes_count, cgltf_attribute_type_position);
+            const cgltf_accessor* normAcc = attribute(target.attributes, target.attributes_count, cgltf_attribute_type_normal);
             ModelMorphTarget m;
             m.name = morphTargetName(mesh, primNames, t);
             const std::vector<float> dp = posAcc && posAcc->count == vertexCount ? unpackFloats(posAcc) : std::vector<float>{};

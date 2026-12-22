@@ -416,6 +416,32 @@ TEST(GltfAsset, SaysWhatACompressedFileNeeds) {
     }
 }
 
+// Code review R19: lists with the wrong number of numbers a vertex (positions of one) were read past their end.
+TEST(GltfAsset, AListOfTheWrongShapeIsLeftOutNotReadPastItsEnd) {
+    const fs::path dir = tempDir("khy_gltf_shape");
+    auto quad = [&](const char* attribute, const char* type, size_t width, bool morph) {
+        Builder b;
+        addQuadMesh(b, true);
+        json& prim = b.doc["meshes"][0]["primitives"][0];
+        const int wrong = b.floats(std::vector<float>(4 * width, 0.25f), type, width);
+        if (morph) prim["targets"] = json::array({ { { attribute, wrong } } });
+        else prim["attributes"][attribute] = wrong;
+        b.doc["nodes"] = json::array({ { { "mesh", 0 } } });
+        return khy::loadModel(b.writeGltf(dir / "wrong.gltf").string());
+    };
+    EXPECT_THROW(quad("POSITION", "SCALAR", 1, false), std::runtime_error) << "no positions, no mesh: a file without any is refused";
+    const khy::ModelData normals = quad("NORMAL", "VEC2", 2, false);
+    ASSERT_EQ(normals.meshes.size(), 1u);
+    for (const khy::ModelVertex& v : normals.meshes[0].vertices) EXPECT_GT(v.normal.z, 0.99f) << "flat normals instead";
+    const khy::ModelData uvs = quad("TEXCOORD_0", "SCALAR", 1, false);
+    ASSERT_EQ(uvs.meshes.size(), 1u);
+    for (const khy::ModelVertex& v : uvs.meshes[0].vertices) EXPECT_EQ(v.uv, glm::vec2(0.0f));
+    const khy::ModelData morphs = quad("POSITION", "SCALAR", 1, true);
+    ASSERT_EQ(morphs.meshes.size(), 1u);
+    ASSERT_EQ(morphs.meshes[0].morphs.size(), 1u);
+    EXPECT_TRUE(morphs.meshes[0].morphs[0].vertices.empty()) << "a target that moves nothing";
+}
+
 TEST(GltfAsset, RejectsAFileThatIsNotGltf) {
     const fs::path dir = tempDir("khy_gltf_bad");
     std::ofstream(dir / "bad.glb") << "not a model";
