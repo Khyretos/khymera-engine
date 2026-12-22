@@ -292,12 +292,12 @@ void EditorModule::changePrefab(prefab::Prefab before, const prefab::Prefab& aft
     // Nothing really changed (Make collider from mesh again gave the same parts): no undo step, no save.
     if (prefab::toJson(before) == prefab::toJson(after)) return;
     const std::string prefabName = after.name;
-    auto apply = [this](const prefab::Prefab& p, bool shapeChanged) {
+    auto apply = [this](const prefab::Prefab& p, bool remakeShape) {
         auto* s = m_app->getModule<ScriptModule>();
         if (!s) return;
         s->prefabs().put(p);
         std::string why;
-        if (shapeChanged && !p.shape.empty() && s->writeShapeModel(p, &why)) s->remakePrefabModel(p.name);
+        if (remakeShape && !p.shape.empty() && s->writeShapeModel(p, &why)) s->remakePrefabModel(p.name);
         else s->prefabChanged(p.name);
         if (!s->prefabs().save(p, &why)) log::get(name())->warn("prefab {} not saved: {}", p.name, why);
         g_saved.insert_or_assign(p.name, p);
