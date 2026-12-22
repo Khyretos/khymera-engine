@@ -24,6 +24,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <memory>
 #include <random>
 #include <thread>
 #include "TestOptional.h"
@@ -670,7 +671,7 @@ TEST(JoinByCode, BrowsersJoinThroughTheRelaysWebSocket) {
     const uint16_t base = 39370;
     khy::server::RelayService relaySvc;
     std::string error;
-    ASSERT_TRUE(relaySvc.start(base, 4, &error)) << error;
+    ASSERT_TRUE(relaySvc.start(base, 12, &error)) << error;
     ASSERT_TRUE(relaySvc.takesBrowsers()) << relaySvc.browserError();
 
     khy::server::ServerConfig c;
@@ -721,6 +722,25 @@ TEST(JoinByCode, BrowsersJoinThroughTheRelaysWebSocket) {
         return false;
     }, 5.0));
     EXPECT_GT(relaySvc.core()->bytesRelayed(), 0u);
+
+    // Code review 22 Dec 2026, R65: one address can't take every browser place. This one has a player in already, so three
+    // more fit, whatever code they ask for.
+    std::vector<std::unique_ptr<WebSocketTransport>> greedy;
+    size_t held = 0;
+    for (int i = 0; i < 12; ++i) {
+        greedy.push_back(std::make_unique<WebSocketTransport>());
+        ASSERT_NE(greedy.back()->connect("ws://127.0.0.1:" + std::to_string(base) + "/join/" + code + "/khy", base, &error), kNoPeer) << error;
+        const double until = pump.t() + 0.15;
+        pump.until([&] {
+            std::vector<NetEvent> ignored;
+            for (const auto& g : greedy) g->poll(ignored);
+            held = std::max(held, relaySvc.browsersBridged());
+            return pump.t() > until;
+        }, 1.0);
+    }
+    EXPECT_GE(held, 2u) << "the others at home may still play";
+    EXPECT_LE(held, khy::server::RelayCore::Limits{}.sessionsPerClient);
+    greedy.clear();
 
     browser.disconnect();
     pump.clients.clear();

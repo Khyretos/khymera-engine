@@ -356,6 +356,12 @@ private:
             m_ws.disconnect(peer);
             return;
         }
+        // As many as one address may play at once (RelayCore refuses the rest only after asking, up to 15 s later).
+        const auto fromHere = std::count_if(m_links.begin(), m_links.end(), [&](const auto& kv) { return kv.second.who == who; });
+        if (static_cast<size_t>(fromHere) >= m_core.limits().sessionsPerClient) {
+            m_ws.disconnect(peer);
+            return;
+        }
         Link l;
         l.who = who;
         l.started = now;
