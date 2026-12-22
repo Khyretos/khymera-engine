@@ -355,6 +355,20 @@ bool Level::load(const std::string& file, std::string* error) {
     return fromJson(ss.str(), error);
 }
 
+bool Level::differsFrom(const std::string& file) const {
+    std::error_code ec;
+    if (!std::filesystem::exists(file, ec)) return !brushes.empty() || !entities.empty();
+    Level there;
+    return !there.load(file) || there.toJson() != toJson();
+}
+
+std::string freeLevelName(const std::string& folder, const std::string& base) {
+    std::error_code ec;
+    std::string name = base;
+    for (int n = 2; std::filesystem::exists(std::filesystem::path(folder) / (name + ".level.json"), ec); ++n) name = base + "_" + std::to_string(n);
+    return name;
+}
+
 bool Level::save(const std::string& file, std::string* error) const {
     std::error_code ec;
     if (const auto parent = std::filesystem::path(file).parent_path(); !parent.empty()) khy::isolation::makeFolders(parent, ec);

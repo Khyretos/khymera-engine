@@ -711,28 +711,9 @@ bool EditorModule::assistantDrop(const std::string& path, const glm::vec2& at) {
     return true;
 }
 
-std::string EditorModule::unsavedWork() const {
-    const std::pair<bool, const char*> kinds[] = { { graphUnsaved(), "node graph" },       { uiPagesUnsaved(), "UI page" },
-                                                   { clipEditsDirty(), "animation clip" }, { m_moodEdited, "mood" },
-                                                   { clothEditsDirty(), "cloth" },         { hairEditsDirty(), "hair" },
-                                                   { zonesDirty(), "zone" },               { wiresDirty(), "wire" },
-                                                   { levelDirty(), "level" },              { thingsDirty(), "things" },
-                                                   { m_interactDirty, "interaction" },     { tableDirty(), "table" } };
-    std::string out;
-    for (const auto& [dirty, name] : kinds)
-        if (dirty) out += (out.empty() ? "" : ", ") + std::string(name);
-    return out;
-}
-
 bool EditorModule::restartEditor(const std::filesystem::path& project, std::string* why) {
     if (!m_app) return false;
-    // What can be saved is saved (the scene's edits and the code tabs); anything else left unsaved keeps the window open.
-    if (m_undo.dirty() && !save(why)) return false;
-    if (!saveAllCode(why)) return false;
-    if (const std::string left = unsavedWork(); !left.empty()) {
-        if (why) *why = "save your " + left + " first, then ask again.";
-        return false;
-    }
+    if (!saveEverything(why)) return false; // what could not be saved keeps the window open
     return reopenEditor(project, why);
 }
 

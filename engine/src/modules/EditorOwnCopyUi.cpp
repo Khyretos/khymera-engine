@@ -135,8 +135,9 @@ void EditorModule::ownCopyWindow() {
 // Closing with unsaved changes (Kees's PC 2026-11-30: the close button quit at once with 2 unsaved changes). As Godot,
 // Unity and Blender do: the window stays open and asks. True when it asked (the window stays open).
 bool EditorModule::askBeforeClose() {
-    if (!m_open) return false; // the game alone, without the editor, closes as games do
-    if (!m_undo.dirty() && unsavedWork().empty()) return false;
+    if (!m_undo.dirty() && unsavedWork().empty()) return false; // the game alone, without the editor, closes as games do
+    if (!m_open) setOpen(true); // during Play the editor comes back to ask (R30: the window closed with the changes in it)
+    if (!m_open) return false;  // it can't open here (an exported game)
     m_askClose = true;
     m_closeWhy.clear();
     return true;
@@ -168,13 +169,11 @@ void EditorModule::closeAskWindow() {
     if (ui::button(tb::ArrowBack, "Cancel", "Keeps the editor open.") || gui::isKeyPressed(khy::Key::Escape, false)) gui::closeCurrentPopup();
     if (keep) {
         std::string why;
-        const bool saved = (!m_undo.dirty() || save(&why)) && saveAllCode(&why);
-        const std::string left = unsavedWork();
-        if (saved && left.empty()) {
+        if (saveEverything(&why)) {
             gui::closeCurrentPopup();
             if (m_app) m_app->window().requestClose();
         } else {
-            m_closeWhy = !why.empty() ? why : "save your " + left + " in its own panel first.";
+            m_closeWhy = why;
         }
     }
     if (drop) {

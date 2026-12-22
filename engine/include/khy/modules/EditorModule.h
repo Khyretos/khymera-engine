@@ -381,6 +381,10 @@ public:
     // scripts made, their costs and every setting, changed live.
     bool showVoxels();
     bool showEffects(); // the Effects tool (task 158-37): a particle effect's layers edited as data, played, saved
+    bool effectsUnsaved() const;             // the Effects tool holds changes
+    bool effectsSave(std::string* message);  // writes them to editor_effects.json
+    bool soundUnsaved() const;               // the open sound graph holds changes
+    bool soundSave(std::string* message);    // writes it to its file
     bool showSoundGraph(); // the Sound Graph tool (task 158-38, docs/SOUND_GRAPH.md): a sound built from nodes, played and saved
     // The Terrain panel (task 63, docs/EDITOR.md "The Terrain panel"): a brush for the land the scripts made with terrain.create.
     bool showTerrain();
@@ -420,6 +424,8 @@ public:
     bool weaponStyleHands(); // the Weapon Styles view open and the scene camera close on its fighter's hands; false: no fighter with a style
     bool showKit();    // the Kit panel: a pack's kit tags as the generators read them, read-only (EditorKitUi.cpp, task 171)
     bool showProcess(); // the Game process window: a game as a diagram in our own shapes, checked live, watched while it plays (EditorProcessUi.cpp, task 209f)
+    bool processUnsaved() const;             // the diagram holds changes
+    bool processSave(std::string* message);  // writes it to the file in its path box
     bool processAction(const char* action); // "new", "open", "save", "undo", "redo", "tidy", "kids", "up", "fit"
     bool showDependencies(); // the Dependencies window: a khy::dep graph laid out, checked live, fixed in a click (EditorDependenciesUi.cpp, task 214)
     bool dependenciesAction(const char* action); // its palette commands ("openBroken", "fixFirst", "kids", ...)
@@ -498,7 +504,18 @@ public:
     bool reopenEditor(const std::filesystem::path& project, std::string* why); // the same without saving: every file is read again
     void sayStatus(const std::string& text, float seconds = 6.0f);             // a line in the status bar
     bool saveAllCode(std::string* message);  // every code tab with unsaved changes
-    std::string unsavedWork() const;         // what else is unsaved, in words ("" : nothing)
+    std::string unsavedWork();               // what else is unsaved, in words ("" : nothing)
+    // Every kind of work the editor can hold unsaved besides the placed things and the code tabs (EditorUnsaved.cpp):
+    // what each is called, whether it holds changes, and how it is saved. A new panel with its own changes goes in here.
+    std::vector<UnsavedKind> unsavedKinds();
+    // Saves the scene, every kind above and the code tabs, before closing, switching project or restarting. False and why.
+    bool saveEverything(std::string* why);
+    // An undo step whose doing, undoing and redoing all leave `unsaved` set: a panel in the shared undo list whose work
+    // has a file of its own (the 2D maps, the city, the streamed world).
+    void pushUnsaved(UndoStack::Step step, bool* unsaved);
+    // A script's scene.switch during Play takes the open scene away: with unsaved changes in it, it is kept aside while
+    // the game has the window (or the keys) and put back when the editor returns, its undo steps with it (R30).
+    void keepUnsavedScene(bool playing);
     bool graphUnsaved() const;
     bool uiPagesUnsaved() const;
     // The installer screen (EditorInstallerUi.cpp): a download's first start (KHY_INSTALLER=1) shows it instead of the editor.
@@ -704,6 +721,8 @@ private:
     void machineCanvas(float width);
     void machineSide();
     void machineDocStep(MachineViewState& v); // KHY_EDITOR_MACHINE_STEP
+    bool machineUnsaved() const;            // the open saved machine holds changes
+    bool machineSave(std::string* message); // writes it to its file (the Save button and Ctrl+S)
     void machineDocTick(); // once a frame: runs KHY_EDITOR_MACHINE_STEP
     void machineDocSide();    // a saved machine open for editing (158-36): Save, Revert, Undo, add a state or a transition
     void machineDocInspect(); // the picked state or transition of it: rename, animation, start state, delete
@@ -885,6 +904,8 @@ private:
     void townPanel();
     bool townOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // the lots' grounds; true: a click picked one
     TownViewState& townView() const;       // the panel's state, made on first use
+    bool townUnsaved() const;              // the open layout's lots differ from its file
+    bool townSave(std::string* message);   // writes them (the Save button and Ctrl+S)
     void townStep(const std::string& label, const std::string& before); // one undo step: the lots before (as text) and now
     // The Paths panel (EditorPathsUi.cpp, G781, docs/PATHS.md): roads and tracks drawn as curves over the scene (click the
     // ground to add points; drag points, handles and width knobs), baked into road models with their own colliders. The
@@ -1012,6 +1033,7 @@ private:
     void demoSettingsPanel();                    // the demo's own settings panel (DemoPanelModule), as editor rows
     // Writes the effects changed in the inspector to `file` (ParticleLibrary::setEdits' form), merged with what it has.
     bool saveEffectEdits(const std::filesystem::path& file, std::string* message = nullptr);
+    bool effectEditsUnsaved() const; // effects whose numbers were changed in the inspector, not saved yet
     void problemsPanel();
     void outputPanel();
     void palette(const std::vector<Item>& items);
@@ -1663,8 +1685,8 @@ private:
     float encodeProgress(const std::string& path) const;
     void videoDetails(const std::string& path); // a video's details, playable or not, and Encode to AV1 (the Inspector)
     bool openTable(const std::string& path, std::string* error = nullptr); // asks first when the open one has unsaved cells
-    bool tableDirty() const;
-    bool saveTable(std::string* message = nullptr);
+    bool tableDirty() const;                       // the open table (CSV, TSV) holds changes
+    bool saveTable(std::string* message = nullptr); // writes it back to its file
     void tableMoved(const std::filesystem::path& from, const std::filesystem::path& to); // the open table's file was renamed
     bool saveFront(); // Ctrl+S: the table window when it has the keyboard, else the open tab's file, else the scene
     void mediaWindows();
@@ -1760,6 +1782,7 @@ private:
     void studioItemsSection();                   // Holding: the game's items (data/items.json), hand turn and worn places
     bool studioWriteItem(const ItemDef& next);   // its hold and worn places into the items file (or tried in memory, below)
     bool studioItemsText(const std::string& text); // the items file's text: written, or tried in memory in an engine game
+    bool studioItemsUnsaved() const;             // items are being tried, not written yet
     bool studioSaveItems(std::string* message);  // Save: items being tried written to the project's file
     bool studioItemGizmo(GizmoTarget& out);      // the viewport gizmo on the picked item where the game shows it
     // Animation Studio's Object tab.
@@ -2026,7 +2049,7 @@ private:
     std::string m_btMsg;
     char m_btNewKey[48] = "", m_btNewVal[48] = "";
     // The World panel (EditorWorldUi.cpp).
-    bool m_showWorld = false, m_worldHookRead = false, m_worldControls = true, m_worldFitted = false, m_worldDrag = false;
+    bool m_showWorld = false, m_worldUnsaved = false, m_worldHookRead = false, m_worldControls = true, m_worldFitted = false, m_worldDrag = false;
     uint64_t m_worldApplied = 0;  // the ScriptWorld::made() the panel's work is on (worldApply)
     std::string m_worldKept;      // its layers, pins, forces and stream settings as of the last change, for a world made again
     std::string m_worldMadeStream; // the stream settings the script itself gave: those stay the script's to change
@@ -2053,7 +2076,7 @@ private:
     std::vector<WorldHlod> m_worldHlods;
     bool m_worldBudgetOpen = false;
     // The 2D panel (EditorTwoDUi.cpp).
-    bool m_showTwoD = false, m_twodHookRead = false, m_twodControls = true, m_twodMarks = true, m_twodPicture = true, m_twodGrab = false, m_twodMarkGrab = false, m_twodRulesOpen = false, m_twodShapeDrag = false, m_twodShapeGrab = false, m_twodFitted = false, m_twodStroke = false, m_twodDragRect = false, m_twodHaveSnap = false;
+    bool m_showTwoD = false, m_twodUnsaved = false, m_twodHookRead = false, m_twodControls = true, m_twodMarks = true, m_twodPicture = true, m_twodGrab = false, m_twodMarkGrab = false, m_twodRulesOpen = false, m_twodShapeDrag = false, m_twodShapeGrab = false, m_twodFitted = false, m_twodStroke = false, m_twodDragRect = false, m_twodHaveSnap = false;
     int m_twodMap = -1, m_twodTile = 1, m_twodTool = 0, m_twodStepWait = 0, m_twodFitFrames = 0;
     float m_twodZoom = 16.0f;
     glm::vec2 m_twodView{ 0.0f }, m_twodGrabFrom{ 0.0f };
@@ -2083,7 +2106,7 @@ private:
     // The city panel (EditorCityUi.cpp).
     city::City m_city;
     std::unique_ptr<city::City> m_citySnap; // the city as it was before the edit in progress (for undo)
-    bool m_showCity = false, m_cityDirty = false, m_cityFitted = false, m_cityHookRead = false, m_cityLots = true, m_cityDragRoad = false, m_cityHaveLast = false, m_cityControls = true;
+    bool m_showCity = false, m_cityUnsaved = false, m_cityDirty = false, m_cityFitted = false, m_cityHookRead = false, m_cityLots = true, m_cityDragRoad = false, m_cityHaveLast = false, m_cityControls = true;
     int m_cityTool = 0, m_cityOverlay = 1, m_citySel = -1, m_cityDragNode = -1, m_cityFitFrames = 0, m_cityStepWait = 0;
     float m_cityZoom = 1.0f, m_cityBrush = 40.0f, m_cityAmount = 0.5f;
     glm::vec2 m_cityView{ 0.0f }, m_cityRoadFrom{ 0.0f }, m_cityLastPaint{ 0.0f };

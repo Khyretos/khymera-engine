@@ -283,6 +283,8 @@ bool EditorModule::studioItemsText(const std::string& text) {
     return true;
 }
 
+bool EditorModule::studioItemsUnsaved() const { return itemsTab().unsaved && !itemsTab().file.empty(); }
+
 // Save (Ctrl+S, or "Make my own copy" saving into the copy): items being tried go to the project's items file.
 bool EditorModule::studioSaveItems(std::string* message) {
     ItemsTab& t = itemsTab();

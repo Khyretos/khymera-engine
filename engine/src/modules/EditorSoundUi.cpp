@@ -373,6 +373,23 @@ void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool
 
 } // namespace
 
+bool EditorModule::soundUnsaved() const { return sv().open && sv().dirty; }
+
+bool EditorModule::soundSave(std::string* message) {
+    SoundView& v = sv();
+    std::error_code ec;
+    khy::isolation::makeFolders(fs::path(v.path).parent_path(), ec);
+    khy::isolation::ofstream out(v.path);
+    out << v.graph.dump(2) << "\n";
+    const bool ok = bool(out);
+    if (ok) v.dirty = false;
+    v.error = ok ? std::string() : "can't write " + v.path;
+    const std::string said = ok ? "Saved the sound to " + v.path : "Sound not saved: " + v.error;
+    log::get(name())->info("{}", said);
+    if (message) *message = said;
+    return ok;
+}
+
 bool EditorModule::showSoundGraph() {
     openView(Workspace::Procedural, editor_windows::kSound);
     m_showSound = true;
@@ -455,12 +472,7 @@ void EditorModule::soundGraphTick() {
             v.voice = audio->mixer().play(d);
         }
     } else if (step == "save") {
-        std::error_code ec;
-        khy::isolation::makeFolders(fs::path(v.path).parent_path(), ec);
-        khy::isolation::ofstream out(v.path);
-        out << v.graph.dump(2) << "\n";
-        v.dirty = false;
-        log::get(name())->info("Sound graph saved: {}", v.path);
+        soundSave(nullptr);
     }
 }
 
@@ -584,17 +596,7 @@ void EditorModule::soundGraphPanel() {
         return;
     }
     if (ui::button(tb::DeviceFloppy, "Save", "Writes sounds/<name>.sound.json in the game's folder.")) {
-        std::error_code ec;
-        khy::isolation::makeFolders(fs::path(v.path).parent_path(), ec);
-        khy::isolation::ofstream out(v.path);
-        out << v.graph.dump(2) << "\n";
-        if (out) {
-            v.dirty = false;
-            v.error.clear();
-            log::get(name())->info("Sound graph saved: {}", v.path);
-        } else {
-            v.error = "can't write " + v.path;
-        }
+        soundSave(nullptr);
     }
     gui::sameLine();
     // Greyed with nothing to take back or put back (U3 sweep b54: Redo looked ready with nothing to redo).

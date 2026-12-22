@@ -238,6 +238,31 @@ bool EditorModule::showEffects() {
     return true;
 }
 
+bool EditorModule::effectsUnsaved() const { return ev().dirty; }
+
+bool EditorModule::effectsSave(std::string* message) {
+    EffectsView& v = ev();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    std::string said;
+    bool ok = false;
+    if (!scripts || scripts->scriptsDir().empty()) {
+        said = v.error = "Effects not saved: this game has no scripts folder to keep them in";
+    } else {
+        const fs::path file = ParticleLibrary::editsFileIn(scripts->scriptsDir());
+        std::error_code ec;
+        khy::isolation::makeFolders(file.parent_path(), ec);
+        khy::isolation::ofstream out(file);
+        out << (ParticleLibrary::edits() ? ParticleLibrary::edits()->dump(2) : std::string("{}")) << "\n";
+        ok = bool(out);
+        if (ok) v.dirty = false;
+        said = ok ? "Saved the effects to " + file.string() : "Effects not saved: can't write " + file.string();
+        (ok ? v.note : v.error) = said;
+    }
+    log::get(name())->info("{}", said);
+    if (message) *message = said;
+    return ok;
+}
+
 // KHY_EDITOR_EFFECTS=<effect name> and KHY_EDITOR_EFFECTS_STEP=layer:4;set:key=json;add:spark;copy:name;play;save (or with commas when no value has one) opens the tool on
 // that effect and does those edits, one every 10 frames, for the pictures of task 158-37.
 void EditorModule::effectsTick() {
@@ -290,16 +315,7 @@ void EditorModule::effectsTick() {
     } else if (step == "play") {
         if (ParticleLibrary* lib = anyLibrary()) lib->play(v.name, { glm::vec3(0.0f, 1.0f, 0.0f) });
     } else if (step == "save") {
-        auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-        if (scripts) {
-            const fs::path file = ParticleLibrary::editsFileIn(scripts->scriptsDir());
-            std::error_code ec;
-            khy::isolation::makeFolders(file.parent_path(), ec);
-            khy::isolation::ofstream out(file);
-            out << (ParticleLibrary::edits() ? ParticleLibrary::edits()->dump(2) : std::string("{}")) << "\n";
-            v.dirty = false;
-            log::get(name())->info("Effects saved: {}", file.string());
-        }
+        effectsSave(nullptr);
     }
 }
 
@@ -366,18 +382,7 @@ void EditorModule::effectsPanel() {
     }
     const bool canSave = scripts && !scripts->scriptsDir().empty();
     if (ui::button(tb::DeviceFloppy, "Save", "Writes the effects you changed to editor_effects.json next to the game's scripts; the game loads them every run.") && canSave) {
-        const fs::path file = ParticleLibrary::editsFileIn(scripts->scriptsDir());
-        std::error_code ec;
-        khy::isolation::makeFolders(file.parent_path(), ec);
-        khy::isolation::ofstream out(file);
-        out << (ParticleLibrary::edits() ? ParticleLibrary::edits()->dump(2) : std::string("{}")) << "\n";
-        if (out) {
-            v.dirty = false;
-            v.note = "Saved " + file.string();
-            log::get(name())->info("Effects saved: {}", file.string());
-        } else {
-            v.error = "can't write " + file.string();
-        }
+        effectsSave(nullptr);
     }
     gui::sameLine();
     gui::beginDisabled(v.undo.empty()); // greyed with nothing to take back (U3 sweep b54)

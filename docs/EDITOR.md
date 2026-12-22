@@ -2811,6 +2811,8 @@ start, a start inside a wall, an empty or duplicate brush, a brush off the grid,
 An entity with a `model` value draws that model's outline in every view; drag a model from the **Assets** view onto a flat
 view to place one, or press **Use <name>** in the side panel to give the picked entity the model picked in Assets. Entities
 drag like shapes, and a value such as a fence line's `to` ("x y z") gets its own square to drag (docs/LEVEL.md).
+**New** starts an empty level under a name no file has yet; **New** and **Open** ask first when this level has unsaved changes,
+and undo brings back the level that was open, under its own name.
 **Import .map** brings in a TrenchBroom map (brushes become the boxes that hold them). **Save** (Ctrl+S too) writes
 `levels/<name>.level.json`; `blockout.read` loads it in a script. `KHY_EDITOR_LEVEL=1` and
 `KHY_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,problems,fix,save,bake,scene,extrude,edges,big,entity:<n>,import:<file>,level:<name>,pick:<words>,move:<dx dy dz>`
@@ -2956,7 +2958,15 @@ the panel's own Undo and Redo take back only the land's steps (greyed, with
 the step's name in the tip, when the next one is something else).
 **Ctrl+S** (or the disk, or File > Save) saves everything: the open scene's
 file (or `editor_placed.json` with no scene open), `interactions.json`, the
-mood and the terrain; an orange dot means there is something unsaved.
+mood, the terrain, and what every other panel holds changed: the level, town
+layout, 2D maps, city, streamed world, materials, sounds, effects, state
+machine, game process, timelines, prefabs and so on (the one list is
+`EditorModule::unsavedKinds`). When one of them can't be written the others
+still are, and the message says which one failed. An orange dot means there is
+something unsaved. Closing the window, Switch project and Restart now ask
+about the same list, also during Play: the editor comes back to ask. A script
+that calls `scene.switch` during Play doesn't cost you unsaved changes: the
+scene you were editing comes back, with its undo steps, when the editor does.
 Esc closes an open dropdown or menu, a whole chain of submenus at once (File > Open Scene > a level). The Assets
 grid shows each model's pack under its name (Town, City...), so the same name from two packs reads apart. Put in group on one of several picked
 models files them all; the Scene tree's filter also finds a group by name.

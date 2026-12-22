@@ -355,3 +355,27 @@ TEST(Level, InstancesPlaceAnotherLevelTurnedWithFixUps) {
     again.entities.push_back(inst);
     EXPECT_FALSE(expandLevelInstances(again, load, &why));
 }
+
+// Code review R29: Undo of Open put the old level back under the new level's name, so Save wrote it into the wrong file,
+// and New kept the old name. The panel now takes the name along, asks differsFrom what is unsaved, and names a new level
+// with freeLevelName.
+TEST(Level, KnowsWhetherItDiffersFromItsFileAndNamesNewLevelsFreely) {
+    const std::filesystem::path dir = std::filesystem::path(::testing::TempDir()) / "khy_level_names";
+    std::filesystem::remove_all(dir);
+    const std::string file = (dir / "fort.level.json").string();
+    Level l = room(true);
+    EXPECT_TRUE(l.differsFrom(file)) << "never saved";
+    EXPECT_FALSE(Level().differsFrom(file)) << "an empty level with no file has nothing to lose";
+    l.ensureIds();
+    std::string why;
+    ASSERT_TRUE(l.save(file, &why)) << why;
+    EXPECT_FALSE(l.differsFrom(file));
+    l.brushes.front().position.x += 1.0f;
+    EXPECT_TRUE(l.differsFrom(file));
+    EXPECT_TRUE(Level().differsFrom(file)) << "an empty level over a full file is a change";
+    EXPECT_EQ(freeLevelName(dir.string(), "new_level"), "new_level");
+    ASSERT_TRUE(l.save((dir / "new_level.level.json").string(), &why)) << why;
+    EXPECT_EQ(freeLevelName(dir.string(), "new_level"), "new_level_2");
+    EXPECT_EQ(freeLevelName(dir.string(), "fort"), "fort_2");
+    std::filesystem::remove_all(dir);
+}

@@ -126,6 +126,30 @@ uint32_t freshSeed() {
 
 } // namespace
 
+bool EditorModule::townUnsaved() const { return m_townView && !m_townView->file.empty() && lotsText(*m_townView) != m_townView->savedLots; }
+
+bool EditorModule::townSave(std::string* message) {
+    TownViewState& v = townView();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const std::filesystem::path game = scripts ? std::filesystem::path(scripts->projectFolder()) : std::filesystem::path();
+    bool ok = false;
+    if (game.empty() || v.file.empty() || !v.doc.is_object()) {
+        v.note = "No town layout is open to save";
+    } else {
+        const std::filesystem::path path = game / v.file;
+        std::error_code ec;
+        if (std::filesystem::exists(path, ec)) project::snapshots::keep(game, v.file, "before save");
+        khy::isolation::ofstream out(path, std::ios::binary | std::ios::trunc); // the guard keeps the editor writing only into the open game
+        out << v.doc.dump(2) << "\n";
+        ok = bool(out);
+        if (ok) v.savedLots = lotsText(v);
+        v.note = ok ? "Saved " + v.file : "Could not write " + path.string();
+        log::get(name())->info("town layout: {}", v.note);
+    }
+    if (message) *message = v.note;
+    return ok;
+}
+
 // One undo step for a change to the lots: the list before and after, as text.
 void EditorModule::townStep(const std::string& label, const std::string& before) {
     TownViewState& v = townView();
@@ -176,7 +200,10 @@ void EditorModule::townPanel() {
     gui::setNextItemWidth(-1.0f);
     if (gui::beginCombo("##townfile", v.file.empty() ? "(pick one)" : v.file.c_str())) {
         for (const std::string& f : v.files)
-            if (gui::selectable(f.c_str(), f == v.file) && f != v.file) readFile(v, game, f);
+            if (gui::selectable(f.c_str(), f == v.file) && f != v.file) {
+                if (townUnsaved()) v.note = "Save or revert " + v.file + " before opening another.";
+                else readFile(v, game, f);
+            }
         gui::endCombo();
     }
     if (!v.doc.is_object()) {
@@ -185,21 +212,12 @@ void EditorModule::townPanel() {
         return;
     }
     nlohmann::ordered_json& lots = v.doc["lots"];
-    const bool dirty = lotsText(v) != v.savedLots;
+    const bool dirty = townUnsaved();
     // Save, Save and rebuild, Revert
     auto save = [&](bool rebuild) {
-        const std::filesystem::path path = game / v.file;
-        std::error_code ec;
-        if (std::filesystem::exists(path, ec)) project::snapshots::keep(game, v.file, "before save");
-        khy::isolation::ofstream out(path, std::ios::binary | std::ios::trunc); // the guard keeps the editor writing only into the open game
-        out << v.doc.dump(2) << "\n";
-        if (!out) {
-            v.note = "Could not write " + path.string();
-            return;
-        }
-        v.savedLots = lotsText(v);
-        v.note = "Saved " + v.file + (rebuild ? ": the game's scripts run again and build the town from it." : ". Save and rebuild builds the houses again.");
-        log::get(name())->info("town layout: saved {} ({} lots)", v.file, lots.size());
+        std::string said;
+        if (!townSave(&said)) return;
+        v.note += rebuild ? ": the game's scripts run again and build the town from it." : ". Save and rebuild builds the houses again.";
         if (rebuild && scripts) scripts->reloadAll();
     };
     gui::beginDisabled(!dirty);

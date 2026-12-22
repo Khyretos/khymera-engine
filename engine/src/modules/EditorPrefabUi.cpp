@@ -574,10 +574,12 @@ bool EditorModule::savePrefab(const std::string& prefabName, std::string* messag
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const prefab::Prefab* p = scripts ? scripts->prefabs().get(prefabName) : nullptr;
     std::string error;
-    const bool ok = p && scripts->prefabs().save(*p, &error);
+    const bool gone = scripts && !p; // deleted or renamed since: nothing is left to save, and it never blocks Save (R41)
+    const bool ok = gone || (p && scripts->prefabs().save(*p, &error));
     if (ok) m_prefabsDirty.erase(prefabName);
-    const std::string msg = ok ? "Saved prefab " + prefabName + " to " + scripts->prefabs().fileOf(prefabName).string()
-                               : "Prefab " + prefabName + " not saved: " + (p ? error : std::string("no such prefab"));
+    const std::string msg = gone ? "Prefab " + prefabName + " is gone, and the changes made to it with it"
+                            : ok ? "Saved prefab " + prefabName + " to " + scripts->prefabs().fileOf(prefabName).string()
+                               : "Prefab " + prefabName + " not saved: " + (p ? error : std::string("no scripts"));
     log::get(name())->info("{}", msg);
     if (message) *message = msg;
     return ok;

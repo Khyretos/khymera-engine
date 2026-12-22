@@ -141,7 +141,7 @@ bool EditorModule::twodTools() {
                 changed = true;
                 s.atlasBad = false;
                 s.atlasMsg = "Added the tile picture " + name + ".";
-                m_undo.push({ "2D: add tile picture " + name,
+                pushUnsaved({ "2D: add tile picture " + name,
                               [this, name, previous] {
                                   if (ScriptTwoD* tw = scriptTwoD()) {
                                       if (previous.name.empty()) tw->removeProjectAtlas(name);
@@ -150,7 +150,7 @@ bool EditorModule::twodTools() {
                               },
                               [this, name, image, px, smooth] {
                                   if (ScriptTwoD* tw = scriptTwoD()) tw->addProjectAtlas(name, image, px, nullptr, smooth);
-                              } });
+                              } }, &m_twodUnsaved);
             } else {
                 s.atlasBad = true;
                 s.atlasMsg = err;
@@ -220,7 +220,7 @@ bool EditorModule::twodTools() {
                     m_twodMap = id;
                     m_twodFitted = false;
                     auto current = std::make_shared<int>(id);
-                    m_undo.push({ "2D: new tilemap " + name,
+                    pushUnsaved({ "2D: new tilemap " + name,
                                   [this, current] {
                                       if (ScriptTwoD* tw = scriptTwoD()) tw->removeProjectMap(*current);
                                   },
@@ -230,7 +230,7 @@ bool EditorModule::twodTools() {
                                           m_twodMap = *current;
                                           m_twodFitted = false;
                                       }
-                                  } });
+                                  } }, &m_twodUnsaved);
                 } else {
                     s.mapBad = true;
                     s.mapMsg = err;
@@ -310,13 +310,13 @@ bool EditorModule::twodTools() {
                             m_twodFitted = false;
                         }
                     auto after = std::make_shared<ScriptTwoD::DungeonSnapshot>(t->snapshotProjectDungeon(name));
-                    m_undo.push({ "2D: make dungeon " + name,
+                    pushUnsaved({ "2D: make dungeon " + name,
                                   [this, name, before] {
                                       if (ScriptTwoD* tw = scriptTwoD()) tw->restoreProjectDungeon(name, before);
                                   },
                                   [this, name, after] {
                                       if (ScriptTwoD* tw = scriptTwoD()) tw->restoreProjectDungeon(name, *after);
-                                  } });
+                                  } }, &m_twodUnsaved);
                 } else {
                     s.dungeonBad = true;
                     s.dungeonMsg = err;

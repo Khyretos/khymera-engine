@@ -234,10 +234,8 @@ void EditorModule::projectsPage() {
                     ui::popIconTint();
                     if (keep) {
                         std::string why;
-                        const bool saved = (!m_undo.dirty() || save(&why)) && saveAllCode(&why);
-                        const std::string left = unsavedWork();
-                        if (saved && left.empty()) go = closeThis = true;
-                        else s.askWhy = !why.empty() ? why : "save your " + left + " in its own panel first.";
+                        if (saveEverything(&why)) go = closeThis = true;
+                        else s.askWhy = why;
                     }
                     ui::sameLineIfFits(ui::buttonWidth(tb::X, "Switch without saving"));
                     if (ui::button(tb::X, "Switch without saving", "Opens it and closes this editor. The changes since the last save are lost."))

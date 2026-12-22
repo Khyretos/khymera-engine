@@ -675,6 +675,7 @@ set(ENGINE_SOURCES
     src/modules/EditorHintsUi.cpp src/modules/EditorPadUi.cpp
     src/modules/EditorImportUi.cpp
     src/modules/EditorOwnCopyUi.cpp
+    src/modules/EditorUnsaved.cpp
     src/modules/EditorObjectUi.cpp
     src/modules/EditorMediaUi.cpp
     src/modules/EditorRewindUi.cpp

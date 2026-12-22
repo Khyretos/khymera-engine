@@ -126,7 +126,7 @@ void EditorModule::worldEdit(const char* label, const std::function<void()>& cha
             worldKeep();
         };
     };
-    m_undo.push({ std::string("World: ") + label, put(before), put(after) });
+    pushUnsaved({ std::string("World: ") + label, put(before), put(after) }, &m_worldUnsaved);
 }
 
 namespace {
@@ -268,6 +268,7 @@ bool EditorModule::worldSave(std::string* message) {
         return false;
     }
     out << j.dump(1);
+    m_worldUnsaved = false;
     if (message) *message = "Saved the world's layers and regions to " + file.string();
     return true;
 }
@@ -313,6 +314,7 @@ bool EditorModule::worldLoad(std::string* message) {
     }
     m_worldApplied = w->made();
     worldKeep();
+    m_worldUnsaved = false;
     if (message) *message = "Loaded " + file.string();
     return true;
 }
@@ -361,6 +363,7 @@ void EditorModule::worldStep(const std::string& step) {
     } else if (cmd == "region" && f.size() > 1) {
         m_worldRegions.erase(std::remove_if(m_worldRegions.begin(), m_worldRegions.end(), [&](const auto& r) { return r.first == f[1]; }), m_worldRegions.end());
         m_worldRegions.emplace_back(f[1], std::vector<std::string>(m_worldSel.begin(), m_worldSel.end()));
+        m_worldUnsaved = true;
     } else if ((cmd == "regionload" || cmd == "regionrelease") && f.size() > 1) {
         for (const auto& r : m_worldRegions)
             if (r.first == f[1]) worldEdit(cmd == "regionload" ? "load region" : "release region", [&] { for (const std::string& n : r.second) s.force(n, cmd == "regionload"); });
@@ -369,10 +372,12 @@ void EditorModule::worldStep(const std::string& step) {
         worldBake(f[1], f.size() > 2 ? num(2) : m_worldHlodRatio);
     } else if (cmd == "budget" && f.size() > 1) {
         s.config().maxLoaded = std::max(0, int(num(1)));
+        m_worldUnsaved = true;
         worldKeep();
     } else if (cmd == "loadradius" && f.size() > 1) {
         s.config().loadRadius = std::max(1.0f, num(1));
         s.config().unloadRadius = std::max(s.config().unloadRadius, s.config().loadRadius);
+        m_worldUnsaved = true;
         worldKeep();
     } else if (cmd == "streamopen") {
         m_worldBudgetOpen = true;
@@ -592,7 +597,10 @@ void EditorModule::worldPanel() {
                 moved |= gui::sliderInt("##loadsAtOnce", &cfg.maxLoading, 1, 16);
                 ui::prop("Starts per update", "How many loads may start in one update.");
                 moved |= gui::sliderInt("##startsPerUpdate", &cfg.maxStartsPerUpdate, 1, 16);
-                if (moved) worldKeep();
+                if (moved) {
+                    m_worldUnsaved = true;
+                    worldKeep();
+                }
                 ui::endProps();
             }
             size_t models = 0;

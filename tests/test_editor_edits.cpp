@@ -74,6 +74,28 @@ TEST(EditorEdits, OpeningSomethingKeepsASavedSceneSavedButCanBeUndone) {
     EXPECT_TRUE(undo.dirty()) << "an unsaved change before the open stays unsaved";
 }
 
+// Code review R41: a timeline that no longer existed failed every Save, and the kinds after it were then skipped. R31: the
+// question before closing and Save go by the same list.
+TEST(EditorEdits, SaveWritesEveryKindWhateverHappenedToTheOneBefore) {
+    bool timeline = true, cloth = true, level = true, city = false;
+    std::vector<khy::UnsavedKind> kinds{
+        { "timeline", [&] { return timeline; }, [](std::string* m) { *m = "Timeline 3 not saved: the disk is full"; return false; } },
+        { "cloth", [&] { return cloth; }, [&](std::string* m) { cloth = false; *m = "Saved the cloth"; return true; } },
+        { "level", [&] { return level; }, [&](std::string*) { level = false; return true; } },
+        { "city", [&] { return city; }, [](std::string*) { ADD_FAILURE() << "nothing changed there"; return true; } },
+    };
+    EXPECT_EQ(khy::unsavedNames(kinds), "timeline, cloth, level");
+    std::string said;
+    EXPECT_FALSE(khy::saveUnsaved(kinds, &said)) << "one failed, so nothing says Saved";
+    EXPECT_EQ(said, "Timeline 3 not saved: the disk is full; Saved the cloth");
+    EXPECT_FALSE(cloth) << "saved, though the timeline before it failed";
+    EXPECT_FALSE(level);
+    EXPECT_EQ(khy::unsavedNames(kinds), "timeline");
+    timeline = false;
+    EXPECT_TRUE(khy::saveUnsaved(kinds, &said));
+    EXPECT_EQ(said, "");
+}
+
 // Shadow desktop 19 Dec (Scenes 3): Don't Save left a script tile's change in place, and it was written at the tab switch.
 // revertToSaved takes every change since the save back (or brings back undone ones), and says when the save is gone.
 TEST(EditorEdits, DontSaveTakesTheChangesBackToTheSave) {

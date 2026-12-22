@@ -1299,6 +1299,8 @@ void EditorModule::watchOverlay(gui::DrawList dl, const glm::mat4& viewProj, con
     }
 }
 
+bool EditorModule::effectEditsUnsaved() const { return !editedEffects().empty(); }
+
 bool EditorModule::saveEffectEdits(const std::filesystem::path& file, std::string* message) {
     // What the file has (other effects changed before), then this session's.
     nlohmann::json all = nlohmann::json::object();

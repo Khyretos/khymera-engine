@@ -72,6 +72,29 @@ void UndoStack::clear() {
     m_savedAt = 0;
 }
 
+std::string unsavedNames(const std::vector<UnsavedKind>& kinds) {
+    std::string out;
+    for (const UnsavedKind& k : kinds)
+        if (k.changed()) out += (out.empty() ? "" : ", ") + k.name;
+    return out;
+}
+
+bool saveUnsaved(const std::vector<UnsavedKind>& kinds, std::string* message) {
+    bool ok = true;
+    std::string all;
+    for (const UnsavedKind& k : kinds) {
+        if (!k.changed()) continue;
+        std::string said;
+        if (!k.save(&said)) {
+            ok = false;
+            if (said.empty()) said = k.name + " not saved";
+        }
+        if (!said.empty()) all += (all.empty() ? "" : "; ") + said;
+    }
+    if (message) *message = all;
+    return ok;
+}
+
 namespace {
 
 // Rounded to 0.1 mm (and 0.0001 of a colour): the file stays readable and diffs stay small.

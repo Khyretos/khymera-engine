@@ -1481,6 +1481,7 @@ void EditorModule::setOpen(bool open) {
         m_viewHidden.clear();
     }
     m_open = open;
+    if (open != wasOpen) keepUnsavedScene(!open);
     if (open && m_claimedGame.empty()) { // row 33: another editor asks before opening this game too
         const std::filesystem::path game = currentProjectFolder();
         if (!game.empty() && editorlock::claim(game)) m_claimedGame = game;
@@ -2054,112 +2055,28 @@ void EditorModule::applyLight(const std::string& key, const LightOverride& o) {
 bool EditorModule::save(std::string* message) {
     if (askOwnCopyFirst(message)) return false;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-    std::string where, error, msg;
-    bool ok = false;
-    if (!scripts && (clothEditsDirty() || hairEditsDirty())) {
-        // A game with no scripts (the cloth demo): only the Cloth and Hair panels' tunes, next to the game.
-        ok = true;
-        if (clothEditsDirty()) ok = saveClothEdits(&msg) && ok;
-        if (hairEditsDirty()) {
-            std::string hairMsg;
-            ok = saveHairEdits(&hairMsg) && ok;
-            msg += (msg.empty() ? "" : "; ") + hairMsg;
-        }
-        if (ok) m_undo.markSaved();
-    } else if (!scripts) {
-        msg = "Nothing to save: this game runs no scripts.";
-    } else if (scripts->savePlacedOverrides(&where, &error)) {
-        ok = true;
-        const EditorOverrides& o = scripts->placedOverrides();
-        const size_t placed = o.models.size() + o.lights.size();
-        msg = placed == 0 ? std::string("Saved") : "Saved " + std::to_string(placed) + " placed model(s) and light(s) to " + where;
-        if (!o.groups.empty()) msg += ", " + std::to_string(o.groups.size()) + " in groups";
-        if (m_moodEdited) {
-            std::string moodMsg;
-            ok = saveMood(&moodMsg) && ok;
-            msg += "; " + moodMsg;
-        }
-        if (m_terrainEdited) { // the terrain brush (EditorTerrainUi.cpp)
-            std::string terrainMsg;
-            ok = terrainSave(&terrainMsg) && ok;
-            msg += "; " + terrainMsg;
-        }
-        if (!m_tlEditedIds.empty()) { // the timeline panel (EditorTimelineUi.cpp)
-            std::string tlMsg;
-            ok = timelineSave(&tlMsg) && ok;
-            msg += "; " + tlMsg;
-        }
-        // Prefabs changed in the inspector (EditorPrefabUi.cpp).
-        for (const std::string& p : std::vector<std::string>(m_prefabsDirty.begin(), m_prefabsDirty.end())) {
-            std::string prefabMsg;
-            ok = savePrefab(p, &prefabMsg) && ok;
-            msg += "; " + prefabMsg;
-        }
-        if (std::string itemsMsg; studioSaveItems(&itemsMsg)) { // Animation Studio > Holding > Items being tried
-            if (!itemsMsg.empty()) msg += "; " + itemsMsg;
+    keepUnsavedScene(false); // the scene Save means is the one that was open before the game moved on
+    std::string where, error, msg, rest;
+    bool ok = true;
+    if (scripts) {
+        if (scripts->savePlacedOverrides(&where, &error)) {
+            const EditorOverrides& o = scripts->placedOverrides();
+            const size_t placed = o.models.size() + o.lights.size();
+            msg = placed == 0 ? std::string("Saved") : "Saved " + std::to_string(placed) + " placed model(s) and light(s) to " + where;
+            if (!o.groups.empty()) msg += ", " + std::to_string(o.groups.size()) + " in groups";
         } else {
             ok = false;
-            msg += "; " + itemsMsg;
+            msg = "Not saved: " + error;
         }
-        if (weaponStyleDirty()) { // the Weapon Styles view (EditorWeaponStyleUi.cpp; Kees 2026-12-03: "can I not press Control S?")
-            std::string styleMsg;
-            ok = weaponStyleSave(&styleMsg) && ok;
-            msg += "; " + styleMsg;
-        }
-        if (m_interactDirty) { // the Interactions section (EditorInteractUi.cpp)
-            std::string interactMsg;
-            ok = saveInteractions(&interactMsg) && ok;
-            msg += "; " + interactMsg;
-        }
-        if (ok && clipEditsDirty()) {
-            std::string clipMsg;
-            ok = saveClipEdits(&clipMsg);
-            msg += "; " + clipMsg;
-        }
-        if (ok && clothEditsDirty()) {
-            std::string clothMsg;
-            ok = saveClothEdits(&clothMsg);
-            msg += "; " + clothMsg;
-        }
-        if (ok && hairEditsDirty()) {
-            std::string hairMsg;
-            ok = saveHairEdits(&hairMsg);
-            msg += "; " + hairMsg;
-        }
-        if (ok && thingsDirty()) {
-            std::string thingsMsg;
-            ok = saveThings(&thingsMsg);
-            msg += "; " + thingsMsg;
-        }
-        if (ok && levelDirty()) {
-            std::string levelMsg;
-            ok = saveLevel(&levelMsg);
-            msg += "; " + levelMsg;
-        }
-        if (ok && wiresDirty()) {
-            std::string wiresMsg;
-            ok = saveWires(&wiresMsg);
-            msg += "; " + wiresMsg;
-        }
-        if (ok && pathsDirty()) { // the Paths panel (EditorPathsUi.cpp, G781): beside the scene file
-            std::string pathsMsg;
-            ok = savePaths(&pathsMsg);
-            msg += "; " + pathsMsg;
-        }
-        if (ok && zonesDirty()) {
-            std::string zonesMsg;
-            ok = saveZones(&zonesMsg);
-            msg += "; " + zonesMsg;
-        }
-        if (ok && tableDirty()) { // the Table window (EditorMediaUi.cpp)
-            std::string tableMsg;
-            ok = saveTable(&tableMsg);
-            msg += "; " + tableMsg;
-        }
-        if (ok) m_undo.markSaved();
-    } else {
-        msg = "Not saved: " + error;
     }
+    // Everything else that holds changes, each whatever happened to the one before (EditorUnsaved.cpp).
+    ok = saveUnsaved(unsavedKinds(), &rest) && ok;
+    if (!rest.empty()) msg += (msg.empty() ? "" : "; ") + rest;
+    if (msg.empty()) { // no scripts, and no panel with changes (the cloth demo saves its cloth and hair tunes)
+        ok = false;
+        msg = "Nothing to save: this game runs no scripts.";
+    }
+    if (ok) m_undo.markSaved();
     log::get(name())->info("{}", msg);
     m_status = msg;
     m_statusUntil = float(gui::time()) + 4.0f;

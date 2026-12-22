@@ -214,6 +214,7 @@ void EditorModule::sceneRequest(const std::string& action, const std::string& ta
     m_sceneProblem.clear();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!scripts) return;
+    keepUnsavedScene(false); // a scene kept aside while the game played: the question is about that one
     if (action == "new" || action == "saveas") {
         m_sceneName[0] = 0;
         // Save As starts from the open scene's name (row 3: an empty box gave no hint what was being copied).
@@ -371,7 +372,8 @@ void EditorModule::scenePopups() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!scripts) return;
     // A scene switched by a script (scene.switch) or by the editor itself: the undo steps name things that are gone.
-    if (scripts->openSceneName() != m_sceneSeen) {
+    // During Play with unsaved changes the scene from before is kept aside and comes back, so its undo steps stay (R30).
+    if (scripts->openSceneName() != m_sceneSeen && !scripts->sceneKeptAside()) {
         if (!m_sceneSeen.empty()) sceneChangedUnderUs();
         // The tabs follow: the new scene takes the old one's tab, or a tab of its own when asked (Open in new tab, +).
         sceneTabsRecall();

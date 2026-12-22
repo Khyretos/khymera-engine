@@ -81,7 +81,7 @@ void EditorModule::cityCommit(const char* label) {
     m_cityDirty = false;
     if (!m_citySnap) return;
     auto before = std::make_shared<City>(*m_citySnap), after = std::make_shared<City>(m_city);
-    m_undo.push({ std::string("City: ") + label, [this, before] { m_city = *before; }, [this, after] { m_city = *after; } });
+    pushUnsaved({ std::string("City: ") + label, [this, before] { m_city = *before; }, [this, after] { m_city = *after; } }, &m_cityUnsaved);
     m_citySnap = std::make_unique<City>(m_city);
 }
 
@@ -190,6 +190,7 @@ bool EditorModule::citySave(std::string* message) {
         if (message) *message = "City not saved: " + err;
         return false;
     }
+    m_cityUnsaved = false;
     if (message) *message = "Saved the city to " + file.string();
     return true;
 }
@@ -204,6 +205,7 @@ bool EditorModule::cityLoad(std::string* message) {
         return false;
     }
     m_city = std::move(loaded);
+    m_cityUnsaved = false;
     m_citySel = -1;
     m_cityFitted = false;
     if (message) *message = "Loaded " + file.string();

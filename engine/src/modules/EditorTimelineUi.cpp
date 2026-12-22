@@ -91,11 +91,12 @@ void EditorModule::timelineCommit(const char* label) {
     auto before = std::make_shared<Timeline>(*m_tlSnap), after = std::make_shared<Timeline>(*tl);
     ScriptModule* scripts = m_app->getModule<ScriptModule>();
     const int id = m_tlId;
-    auto put = [scripts, id](const std::shared_ptr<Timeline>& data) {
+    auto put = [this, scripts, id](const std::shared_ptr<Timeline>& data) {
         ScriptTimeline* now = scripts ? scripts->timelines() : nullptr;
         if (Timeline* t = now ? now->timeline(id) : nullptr) {
             t->copyDataFrom(*data);
             now->seek(id, t->time()); // the game sees the values again
+            m_tlEditedIds.insert(id); // undone after a save, it differs from its file again
         }
     };
     m_undo.push({ std::string("Timeline: ") + label, [put, before] { put(before); }, [put, after] { put(after); } });
@@ -108,14 +109,20 @@ bool EditorModule::timelineSave(std::string* message) {
     bool ok = true;
     std::string msg;
     for (int id : std::vector<int>(m_tlEditedIds.begin(), m_tlEditedIds.end())) {
+        if (!st || !st->timeline(id)) { // the scripts ran again or destroyed it: nothing is left to save, and it never blocks Save
+            m_tlEditedIds.erase(id);
+            msg += (msg.empty() ? "" : "; ") + std::string("Timeline ") + std::to_string(id) + " is gone, and the changes made to it with it";
+            continue;
+        }
         std::string where, err;
-        if (st && st->save(id, &where, &err)) msg += (msg.empty() ? "" : "; ") + std::string("Saved timeline ") + where;
-        else {
+        if (st->save(id, &where, &err)) {
+            m_tlEditedIds.erase(id);
+            msg += (msg.empty() ? "" : "; ") + std::string("Saved timeline ") + where;
+        } else {
             ok = false;
-            msg += (msg.empty() ? "" : "; ") + std::string("Timeline ") + std::to_string(id) + " not saved: " + (st ? err : "no scripts");
+            msg += (msg.empty() ? "" : "; ") + std::string("Timeline ") + std::to_string(id) + " not saved: " + err;
         }
     }
-    if (ok) m_tlEditedIds.clear();
     if (message) *message = msg.empty() ? "No timeline changes to save." : msg;
     return ok;
 }

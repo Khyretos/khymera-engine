@@ -459,15 +459,7 @@ void EditorModule::machinePanel() {
         if ((gui::shortcut(khy::Key::Y, gui::Mod::Ctrl, false) || gui::shortcut(khy::Key::Z, gui::Mod::Ctrl | gui::Mod::Shift, false)) && doc.canRedo())
             doc.redo();
         if (gui::shortcut(khy::Key::S, gui::Mod::Ctrl, false)) {
-            std::error_code ec;
-            khy::isolation::makeFolders(std::filesystem::path(v.docPath).parent_path(), ec);
-            std::string error;
-            if (doc.save(v.docPath, error)) {
-                v.docError.clear();
-                log::get(name())->info("State machine saved: {}", v.docPath);
-            } else {
-                v.docError = error.empty() ? "could not save " + v.docPath : error;
-            }
+            machineSave(nullptr);
         }
     }
     gui::end();
@@ -1089,6 +1081,27 @@ void EditorModule::machineDocStep(MachineViewState& v) {
     v.fitPending = true;
 }
 
+bool EditorModule::machineUnsaved() const { return m_machineView && m_machineView->doc && m_machineView->doc->dirty(); }
+
+bool EditorModule::machineSave(std::string* message) {
+    MachineViewState& v = machineView();
+    std::string error;
+    bool ok = false;
+    if (v.doc) {
+        std::error_code ec;
+        khy::isolation::makeFolders(std::filesystem::path(v.docPath).parent_path(), ec);
+        ok = v.doc->save(v.docPath, error);
+        if (!ok && error.empty()) error = "could not save " + v.docPath;
+    } else {
+        error = "no saved machine is open";
+    }
+    v.docError = error;
+    const std::string said = ok ? "Saved the state machine to " + v.docPath : "State machine not saved: " + error;
+    log::get(name())->info("{}", said);
+    if (message) *message = said;
+    return ok;
+}
+
 void EditorModule::machineDocTick() { machineDocStep(machineView()); }
 
 void EditorModule::machineDocSide() {
@@ -1103,15 +1116,7 @@ void EditorModule::machineDocSide() {
         if (!error.empty()) log::get(name())->warn("State machine {}: {}", file, error);
     };
     if (ui::button(tb::DeviceFloppy, "Save", "Writes the machine to its file (animation/<name>.fsm.json in the game's folder). Ctrl+S while the panel has focus.")) {
-        std::error_code ec;
-        khy::isolation::makeFolders(std::filesystem::path(v.docPath).parent_path(), ec);
-        std::string error;
-        if (doc.save(v.docPath, error)) {
-            v.docError.clear();
-            log::get(name())->info("State machine saved: {}", v.docPath);
-        } else {
-            report(error);
-        }
+        machineSave(nullptr);
     }
     gui::sameLine();
     if (ui::button(tb::ArrowBackUp, "Revert", "Throws the changes away and reads the file again.")) {
