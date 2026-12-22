@@ -1130,7 +1130,7 @@ void ShowcaseModule::onNetEvent(uint16_t kind, uint8_t from, const std::vector<u
     }
     case kEventPush: {
         PushEvent e;
-        if (!host || !unpack(payload, e) || e.body == 0 || e.body > m_crates.size()) return;
+        if (!host || !unpack(payload, e) || e.body == 0 || e.body > m_crates.size() || glm::length(e.dir) < 0.5f) return;
         // Only near where the crate is (a stale or made-up push does nothing).
         const khy::RigidWorld::BodyId b = m_crates[e.body - 1].body;
         if (glm::length(m_rigid->world().position(b) - e.point) > 2.0f) return;

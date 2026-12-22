@@ -157,7 +157,11 @@ Pose fromState(const net::NetPlayerState& s) {
 }
 
 std::vector<uint8_t> encode(const Round& r) { return write(r); }
-std::optional<Round> decodeRound(const std::vector<uint8_t>& bytes) { return read<Round>(bytes); }
+std::optional<Round> decodeRound(const std::vector<uint8_t>& bytes) {
+    std::optional<Round> r = read<Round>(bytes);
+    if (r && r->seats.empty()) return std::nullopt; // a round without players can't be set up
+    return r;
+}
 std::vector<uint8_t> encode(const Phase& p) { return write(p); }
 std::optional<Phase> decodePhase(const std::vector<uint8_t>& bytes) { return read<Phase>(bytes); }
 std::vector<uint8_t> encode(const Result& r) { return write(r); }

@@ -458,6 +458,26 @@ TEST(TennisNet, PoseRoundTrip) {
     EXPECT_NEAR(net::fromState(net::toState(p)).swingT, -1.5f, 0.02f);
 }
 
+// The host's word is not enough: without someone on both sides, each in a place of their own, there is no server or
+// receiver to look up.
+TEST(TennisNet, AMatchThatCantBePlayedIsRefused) {
+    const auto seat = [](uint8_t player, uint8_t team, uint8_t slot) { return net::Seat{ player, team, slot, false, "P", glm::vec3(0.5f) }; };
+    net::Setup s;
+    s.match = 3;
+    EXPECT_FALSE(net::decodeSetup(net::encode(s)).has_value()) << "nobody";
+    s.seats = { seat(0, 0, 0) };
+    EXPECT_FALSE(net::decodeSetup(net::encode(s)).has_value()) << "one side only";
+    s.seats = { seat(0, 0, 0), seat(1, 1, 0) };
+    EXPECT_TRUE(net::decodeSetup(net::encode(s)).has_value());
+    s.seats = { seat(0, 0, 0), seat(1, 1, 0), seat(2, 1, 1) };
+    EXPECT_FALSE(net::decodeSetup(net::encode(s)).has_value()) << "two against one in singles";
+    s.teamSize = 2;
+    s.seats = { seat(0, 0, 0), seat(1, 0, 1), seat(2, 1, 0), seat(3, 1, 1) };
+    EXPECT_TRUE(net::decodeSetup(net::encode(s)).has_value());
+    s.seats[1].slot = 0;
+    EXPECT_FALSE(net::decodeSetup(net::encode(s)).has_value()) << "two in one place";
+}
+
 TEST(TennisNet, SportCenterRoundTrip) {
     // A late joiner's Setup replays the score.
     net::Setup s;
