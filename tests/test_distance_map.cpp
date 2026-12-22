@@ -278,7 +278,7 @@ TEST(DistanceMapBodies, AutomaticPicksByTheModel) {
 TEST(DistanceMapBodies, RingsComeToRestOnEachOtherWithoutSinkingIn) {
     const TriMesh r = ring(0.18f, 0.06f);
     khy::RigidWorld::Settings s = quiet();
-    s.maxBodies = 65536; // Jolt keeps room for a quarter as many contacts: 256 bodies silently dropped touches here
+    s.maxBodies = 65536; // the room for touches follows this
     s.stepsPerFrame = 2;
     s.contactMemory = 0.005f;
     s.overlapAllowed = 0.001f;
@@ -424,7 +424,7 @@ int hookedThrows(float speed, float spin, int steps, std::string& which, uint32_
         feel[k] = khy::DistanceMap::shellPoints(shapes[k].points, shapes[k].indices, 0.025f);
     }
     khy::RigidWorld::Settings s = quiet();
-    s.maxBodies = 65536; // the room for touches is a quarter of this
+    s.maxBodies = 65536; // the room for touches follows this
     s.stepsPerFrame = steps;
     s.contactMemory = 0.005f;
     s.overlapAllowed = 0.001f;

@@ -1328,6 +1328,44 @@ TEST(RigidWorld, SettingTheSameSurfaceAgainWakesNothing) {
     EXPECT_FLOAT_EQ(w.surface(crate).friction, 0.05f);
 }
 
+// Code review R16: a heap with more touches than a step had room for lost some without a word, and its bodies went through
+// the floor (of 20,000 packed boxes about 1,000 in 20 steps). Here a quarter as many boxes in a world for a quarter as many.
+TEST(RigidWorld, ABigPackedHeapLosesNoTouchesAndNothingGoesThroughTheFloor) {
+    khy::RigidWorld::Settings s = single();
+    s.threads = -1;
+    s.maxBodies = 16384;
+    khy::RigidWorld w(s);
+    ground(w);
+    khy::RigidWorld::BodyDesc d;
+    d.halfExtents = glm::vec3(0.1f);
+    std::vector<khy::RigidWorld::BodyId> boxes;
+    for (int y = 0; y < 8; ++y)
+        for (int x = 0; x < 25; ++x)
+            for (int z = 0; z < 25; ++z) {
+                d.position = glm::vec3(0.2f * float(x) - 2.5f, 0.1f + 0.2f * float(y), 0.2f * float(z) - 2.5f);
+                boxes.push_back(w.add(d));
+            }
+    for (int i = 0; i < 20; ++i) w.step(1.0f / 60.0f);
+    int sunk = 0;
+    for (const auto b : boxes) sunk += w.position(b).y < 0.05f ? 1 : 0;
+    EXPECT_EQ(sunk, 0);
+}
+
+// Code review R17: the step's scratch memory was 16 MB whatever maxBodies was; the contacts' share of it grows with maxBodies
+// and the program stopped at the first step.
+TEST(RigidWorld, AWorldForVeryManyBodiesHasTheMemoryForItsStep) {
+    khy::RigidWorld::Settings s = single();
+    s.maxBodies = 200000;
+    khy::RigidWorld w(s);
+    ground(w);
+    khy::RigidWorld::BodyDesc d;
+    d.halfExtents = glm::vec3(0.5f);
+    d.position = glm::vec3(0.0f, 0.6f, 0.0f);
+    const auto box = w.add(d);
+    for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f);
+    EXPECT_NEAR(w.position(box).y, 0.5f, 0.05f);
+}
+
 // Code review R15: a body deleted in the editor leaves the world but is kept for the undo. Its joints and its car went on
 // without it, and the next step stopped the program. They wait now, and go on when it is back.
 TEST(RigidWorld, ABodyTakenOutTakesItsJointWithItAndTheJointHoldsAgainWhenItIsBack) {

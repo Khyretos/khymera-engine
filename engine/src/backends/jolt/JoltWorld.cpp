@@ -241,7 +241,9 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     ObjectVsBroadPhase objectVsBroad;
     ObjectPairs objectPairs;
     int crumbsEnv = -1; // KHY_CRUMBS_TOUCH_CRUMBS: -1 not set, else 0/1 (wins over setCrumbsTouchCrumbs)
-    std::unique_ptr<JPH::TempAllocatorImpl> temp;
+    std::unique_ptr<JPH::TempAllocator> temp;
+    uint32_t roomPairs = 0, roomContacts = 0; // how many touching pairs and contacts a step can hold (Settings::maxBodies)
+    bool roomSaid = false;                    // that they ran out is said once a world
     std::unique_ptr<JPH::JobSystem> jobs;
     TimedJobSystem* timedJobs = nullptr; // jobs, when it is the thread pool (G823)
     JPH::PhysicsSystem system;
@@ -752,7 +754,21 @@ struct JoltWorld::Impl : public JPH::ContactListener {
 JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<Impl>()) {
     initJoltOnce();
     m->settings = settings;
-    m->temp = std::make_unique<JPH::TempAllocatorImpl>(16 * 1024 * 1024);
+    // Room for the touches of one step. What doesn't fit is dropped without a word and the body falls through: 20,000
+    // boxes packed tight have 60,000 contacts and 260,000 pairs, and with a quarter as many contacts as bodies about 1,000
+    // of them went through the floor (code review R16). A page costs memory only once it is written to, so the room is
+    // free until a heap uses it; a web page has a fixed amount of memory and keeps the smaller room.
+#ifdef __EMSCRIPTEN__
+    m->roomContacts = std::max<uint32_t>(settings.maxBodies / 4, 4);
+    m->roomPairs = std::max<uint32_t>(settings.maxBodies, 4);
+#else
+    m->roomContacts = std::clamp<uint32_t>(settings.maxBodies, 4096, JPH::PhysicsSystem::cMaxContactConstraintsLimit / 2);
+    m->roomPairs = static_cast<uint32_t>(std::min<uint64_t>(uint64_t(m->roomContacts) * 4, JPH::PhysicsSystem::cMaxBodyPairsLimit / 2));
+#endif
+    // The step's scratch memory: the contacts take a fixed share of it. 16 MB whatever maxBodies was stopped the program
+    // when it ran out (R17); now it follows the contacts, and what still doesn't fit comes from the heap.
+    m->temp = std::make_unique<JPH::TempAllocatorImplWithMallocFallback>(
+        JPH::uint(std::min<uint64_t>(16ull * 1024 * 1024 + uint64_t(m->roomContacts) * JPH::ContactConstraintManager::cMaxConstraintSize, 1ull << 30)));
     int threads = settings.threads;
     if (threads < 0) threads = std::max(1, static_cast<int>(platform::usableCpuCount()) - 1);
     if (threads == 0) m->jobs = std::make_unique<JPH::JobSystemSingleThreaded>(JPH::cMaxPhysicsJobs);
@@ -761,7 +777,7 @@ JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<
         m->timedJobs = pool.get();
         m->jobs = std::move(pool);
     }
-    m->system.Init(settings.maxBodies, 0, settings.maxBodies, settings.maxBodies / 4, m->broadLayers, m->objectVsBroad, m->objectPairs);
+    m->system.Init(settings.maxBodies, 0, m->roomPairs, m->roomContacts, m->broadLayers, m->objectVsBroad, m->objectPairs);
     m->system.SetGravity(toJ(settings.gravity));
     m->system.SetContactListener(m.get());
     m->system.SetSimShapeFilter(&m->mapLookAhead);
@@ -3174,7 +3190,11 @@ void JoltWorld::step(float dt) {
                 m->system.SetPhysicsSettings(ps);
             }
         }
-        m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
+        const JPH::EPhysicsUpdateError full = m->system.Update(dt, collisionSteps, m->temp.get(), m->jobs.get());
+        if (full != JPH::EPhysicsUpdateError::None && !std::exchange(m->roomSaid, true))
+            log::get("Physics")->warn("more bodies touch than a step has room for ({} pairs, {} contacts): touches are dropped and bodies can sink "
+                                      "into each other. {} of at most {} bodies are awake; a higher RigidWorld::Settings::maxBodies makes more room",
+                                      m->roomPairs, m->roomContacts, m->system.GetNumActiveBodies(JPH::EBodyType::RigidBody), m->settings.maxBodies);
         if (!m->loadWatch.empty()) m->loadsAfterStep(dt, collisionSteps);
         if (m->settings.pushOutSpeed > 0.0f) {
             // Pairs the cut has held for half a second in a row: the cut grows back toward Jolt's own (see clampedFor).

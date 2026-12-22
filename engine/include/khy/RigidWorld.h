@@ -162,7 +162,7 @@ public:
         // The physics backend by name (khy/PhysicsBackend.h); empty: KHY_PHYSICS, else the build's default.
         std::string backend;
         int threads = -1;                    // worker threads; -1 = cores - 1 (at least 1), 0 = none
-        uint32_t maxBodies = 65536;
+        uint32_t maxBodies = 65536;          // also the room for touches: as many contacts and four times as many pairs (web: a quarter)
         glm::vec3 gravity{0.0f, -9.81f, 0.0f};
         float contactReportSpeed = 0.5f;     // m/s: slower impacts aren't reported
         // Collision steps per 1/60 s of step(). 0 = one, as always. 2 keeps fast bodies from sinking centimetres into
