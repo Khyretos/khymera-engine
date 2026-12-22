@@ -1046,6 +1046,8 @@ private:
     bool propertyGrid(const std::vector<editor::Prop>& props, const std::string& what);
     void shortcuts();
     void bindLua();
+    // Where the thing placed under this key is now, whichever copy that is; as saved when it is not in the world, nothing when it is gone.
+    std::optional<PlacedOverride> placementNow(const std::string& key);
     void applyPlacement(const std::string& key, const PlacedOverride& p);
     // A group row of the Scene tree: its eye, padlock and move handle act on every model in it.
     bool groupAllHidden(const std::vector<uint32_t>& members) const;

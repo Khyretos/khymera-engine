@@ -1009,6 +1009,21 @@ bool EditorModule::groupGizmo(GizmoTarget& out) {
     return true;
 }
 
+std::optional<PlacedOverride> EditorModule::placementNow(const std::string& key) {
+    const auto* models = m_app->getModule<ModelModule>();
+    const auto* scripts = m_app->getModule<ScriptModule>();
+    if (!models || !scripts) return std::nullopt;
+    if (const ModelModule::InstanceId inst = scripts->placedInstance(key)) {
+        PlacedOverride p = decomposePlacement(models->transform(inst));
+        p.tint = models->instanceTint(inst);
+        p.visible = models->instanceVisible(inst);
+        return p;
+    }
+    const auto& kept = scripts->placedOverrides().models; // not in the world now (its script does not run): as it is saved
+    const auto it = kept.find(key);
+    return it == kept.end() ? std::nullopt : std::optional<PlacedOverride>(it->second);
+}
+
 void EditorModule::applyPlacement(const std::string& key, const PlacedOverride& p) {
     auto* models = m_app->getModule<ModelModule>();
     auto* scripts = m_app->getModule<ScriptModule>();

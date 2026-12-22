@@ -197,6 +197,85 @@ def part1(ed, log, seed):
             REPORT.append((name, "never had an effect to test (no pick or the editor ignored it)"))
 
 
+# ---------------------------------------------------------------- part 1b: steps that outlive what they changed
+def inspector_view(ed):
+    """(x over the names column, top, bottom) of the Inspector's visible part; asked before it is scrolled."""
+    inside = [i.rect for i in ed.frame().dedup() if i.visible and "inspector" in i.window.lower()]
+    return min(r[0] for r in inside) + 60, min(r[1] for r in inside) + 45, max(r[3] for r in inside)
+
+
+def inspector_click(ed, shown, view):
+    """Scrolls the Inspector until a control with this text is in view and clicks it."""
+    x, top, bottom = view
+    for turn in range(28):
+        for i in ed.frame().dedup():
+            if i.visible and "inspector" in i.window.lower() and i.shown == shown and top < i.centre[1] < bottom and ed.click(i)[0]:
+                settle(ed)
+                return True
+        ed.wheel(x, (top + bottom) / 2, -4 if turn < 14 else 5)  # down, then back up; over the names, not over a number box
+    return False
+
+
+def cube_state(ed):
+    """Where the cube is, and how many colliders and prefab parts it has (asked in Lua: the Inspector's numbers are not in the frame list)."""
+    out = ed.ask("lua", """for i = 1, 999 do
+  local ok, name = pcall(prefab.of, i)
+  if ok and name == "cube" then
+    local p = models.position(i)
+    print(("cube at %.2f %.2f %.2f, %d colliders, %d parts"):format(p.x, p.y, p.z,
+      #(interact.points(i, "body") or {}), #(prefab.parts(i) or {})))
+  end
+end""").get("output", [])
+    return next((line for line in out if line.startswith("cube at")), "no cube")
+
+
+def part_remade(ed, log, seed):
+    """Review R32: an Inspector change, Delete, then Ctrl+Z twice: the thing is back as it was before the change, not at 0,0,0.
+    Review R40: a second collider or prefab part, then Ctrl+Z: only that one goes."""
+    ed.ask("command", "workspace.scene")
+    ed.ask("add", "cube")
+    settle(ed)
+    start = cube_state(ed)
+    view = inspector_view(ed)
+    numbers = [i for i in ed.frame().dedup() if i.visible and "inspector" in i.window.lower() and i.label == "##c"]
+    if len(numbers) < 9:
+        fail(seed, "[test] the cube's Placement numbers are not in view")
+        return
+    x, y = numbers[6].centre  # Scale x
+    ed.drag(x, y, x + 60, y, steps=6)
+    settle(ed)
+    if "Scale" not in ed.ask("command", "workspace.scene").get("undo", ""):
+        fail(seed, "[test] dragging Scale changed nothing")
+        return
+    ed.ask("command", "edit.delete")
+    settle(ed)
+    for want, what in ((start, "Ctrl+Z after Delete"), (start, "Ctrl+Z twice after Delete")):
+        ed.ask("command", "edit.undo")
+        settle(ed)
+        now = cube_state(ed)
+        if now != want:
+            fail(seed, f"[editor bug] {what}: {now}, wanted {want}")
+            break
+    else:
+        REPORT.append(("change, delete, undo twice", "exact"))
+    for first, second in (("+ Sphere", "+ Capsule"), ("Light", "Origin")):
+        states = []
+        for step in (first, second):
+            if not inspector_click(ed, step, view):
+                fail(seed, f"[test] no '{step}' in the Inspector")
+                return
+            states.append(cube_state(ed))
+        ed.ask("command", "edit.undo")
+        settle(ed)
+        now = cube_state(ed)
+        if states[0] == states[1]:
+            fail(seed, f"[test] '{second}' added nothing: {now}")
+        elif now != states[0]:
+            fail(seed, f"[editor bug] {first}, {second}, Ctrl+Z: {now}, wanted {states[0]}")
+        else:
+            REPORT.append((f"{first}, {second}, undo", "exact"))
+
+
 # ---------------------------------------------------------------- part 2 and 3
 def part2(ed, log, seed, n_actions, pid):
     rng = random.Random(seed)
@@ -298,6 +377,7 @@ def run(sess, args):
                   "part 3: memory and history depth"])
     pid = sess.proc.pid if sess.proc else 0
     part1(ed, log, seed)
+    part_remade(ed, log, seed)
     extra = None
     if not FAILS:
         extra = part2(ed, log, seed, args.actions, pid)
