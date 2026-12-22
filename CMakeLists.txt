@@ -265,7 +265,7 @@ endif()
 
 if(KHY_ENABLE_COVERAGE)
     if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
-        message(WARNING "KHY_ENABLE_COVERAGE is most meaningful with -DCMAKE_BUILD_TYPE=Debug (no optimization skewing line counts).")
+        message(WARNING "KHY_ENABLE_COVERAGE is most meaningful with -DCMAKE_BUILD_TYPE=Debug (its checks on, little optimization).")
     endif()
     if(KHY_COVERAGE_TOOL STREQUAL "llvm")
         if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
@@ -276,7 +276,11 @@ if(KHY_ENABLE_COVERAGE)
         # profile runtime.
         add_link_options(-fprofile-instr-generate)
     elseif(KHY_COVERAGE_TOOL STREQUAL "gcov")
-        add_compile_options(--coverage -O0 -g)
+        # Counted below, where this project's own code starts (the report is
+        # of engine/src only). Third-party libraries are optimized instead:
+        # counting in the physics library made the tests take hours. (C at
+        # -Og: gcc 13 sees a warning in opus at -O2 that is none.)
+        add_compile_options($<IF:$<COMPILE_LANGUAGE:CXX>,-O2,-Og>)
         add_link_options(--coverage)
     else()
         message(FATAL_ERROR "KHY_COVERAGE_TOOL must be gcov or llvm, not '${KHY_COVERAGE_TOOL}'.")
@@ -2151,6 +2155,13 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 if(KHY_ENABLE_COVERAGE AND KHY_COVERAGE_TOOL STREQUAL "llvm")
     add_compile_options(-fprofile-instr-generate -fcoverage-mapping -O0 -g)
+elseif(KHY_ENABLE_COVERAGE)
+    # -fprofile-update=single: with -pthread gcc locks the memory bus for every
+    # single count, which made the cloth and physics tests on several threads
+    # 10 to 20 times slower. Without the lock two threads can lose a count now
+    # and then; the report asks whether a line ran, not how often. -O1 keeps a
+    # line a line and the tests faster than an unoptimized build without counts.
+    add_compile_options(--coverage -fprofile-update=single -O1)
 endif()
 
 include(build-setup/cmake/skies.cmake)
