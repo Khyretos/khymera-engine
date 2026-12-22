@@ -269,7 +269,12 @@ private:
     void createSyncObjects();
     void createCommandBuffers();
     void createQueryPools();
+    // Makes the swapchain again, or keeps the old one and tries again next frame while the window has no size (minimised).
     void recreateSwapChain();
+    // True when this frame has nothing to draw into (src/DrawSkip.h): the main window is minimised.
+    bool nothingToDrawInto() const;
+    // A frame that isn't drawn still finishes what earlier ones left: captures, and resources waiting to be destroyed.
+    void finishEarlierFrames();
     VkSemaphore renderFinished(uint32_t image);
     // The scale in use: the requested one, lowered so the picture stays within the pixel budget (never below the clamp).
     float effectiveScale() const;

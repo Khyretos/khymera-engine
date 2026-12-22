@@ -3,6 +3,7 @@
 // (its frame, its passes and their lighting inputs). Application.cpp keeps the
 // game loop, the modules and the settings; it calls in here (task 221).
 #include "khy/Application.h"
+#include "DrawSkip.h"
 #include "khy/BuildCommit.h"
 #include "khy/SettingsCatalog.h"
 #include "khy/Gui.h"
@@ -604,6 +605,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
         const EngineSection timed(zone, "begin frame", nullptr);
         return m_renderer->beginFrame();
     }();
+    m_nothingShown = drawThisFrame && !frameBegun; // a minimised window: finishFrame keeps the loop from spinning
     if (m_benchShots || m_harness || !m_screenshotsTaken.empty() || m_videoRec) {
         // beginFrame() read back an earlier frame's screenshot: this
         // frame paid for the copy, so it isn't measured either.
@@ -1289,6 +1291,7 @@ void Application::playIntro() {
         else playing = intro->update(dt) && intro->time() < preroll;
         // Drawn even on the last pass, so the finished logo stays on
         // screen while the modules below load.
+        bool shown = false; // not in a minimised window
         const NoBloom plain(*m_renderer);
         if (m_renderer->beginFrame()) {
             m_renderer->beginRenderPass();
@@ -1297,9 +1300,10 @@ void Application::playIntro() {
             intro->render(*m_commandList);
             m_renderer->endFrame();
             noteFirstPicture();
+            shown = true;
         }
-        if (m_frameRateLimit > 0.0f)
-            std::this_thread::sleep_until(now + std::chrono::duration<double>(1.0 / static_cast<double>(m_frameRateLimit)));
+        if (const float limit = loopLimit(m_frameRateLimit, !shown); limit > 0.0f)
+            std::this_thread::sleep_until(now + std::chrono::duration<double>(1.0 / static_cast<double>(limit)));
     }
     } catch (const std::exception& e) {
         // The window cannot show pictures (a session without a desktop, a lost device): say so, let the logo go

@@ -282,7 +282,10 @@ The code is `engine/src/modules/LiveLinkModule.cpp` (requests) and
 Safety: it listens on this computer only (never the network), only in
 developer builds (shipping builds compile it out with the editor), and only
 when asked (`KHY_LIVE=1`, which `./khy open`, `./khy editor` and the Projects
-page set). `KHY_LIVE=<port>` picks another first port.
+page set). `KHY_LIVE=<port>` picks another first port. A connection whose first
+character is not `{` is closed without reading the rest: a web page can make
+the browser send text to this port, but always with an HTTP line first. Other
+programs on this computer can still use the link.
 
 ## AI tools: show the person where to look, and propose edits [theory]
 

@@ -16,14 +16,16 @@ as it goes, which the editor's Assistant panel shows:
     {"type": "tool", "name": ..., "args": {...}}  the model asked for a tool
     {"type": "result", "name": ..., "ok": true, "text": ...}  what it gave back (shortened)
     {"type": "reply", "text": ...}           the model's answer
+    {"type": "note", "text": ...}            what was left out of the project's own assistant.yaml
     {"type": "error", "text": ...}           what went wrong, and what to do
     {"type": "done"}
 
 The config is one YAML (or JSON) file, the way Continue (continue.dev, Apache-2.0; its config.yaml reference at
 https://docs.continue.dev/reference) sets up models: a list of models with a provider, an API base and a key, plus
 MCP servers. This file reads the same shape, with what a game engine needs added (a speech server, a request budget).
-Where it is: KHY_ASSISTANT_CONFIG, else <project>/assistant.yaml, else ~/.config/khy/assistant.yaml, else the example
-in tools/agent/assistant.example.yaml (docs/ASSISTANT.md explains every field).
+Where it is: KHY_ASSISTANT_CONFIG, else ~/.config/khy/assistant.yaml, else config/assistant.yaml of an installed engine,
+else the example in tools/agent/assistant.example.yaml (docs/ASSISTANT.md explains every field). A project's own
+assistant.yaml comes with the project, so from whoever made it: it may add rules and pick models, nothing else.
 
 Small local models (Qwen 9B with a 16k context) work: the tools are described in one line each, old turns are dropped
 first when a request would pass the model's budget (requestBudgetKB, 100 KB by default), and a tool's answer is cut to
@@ -176,9 +178,9 @@ def emit(kind, **fields):
 
 # ---------------------------------------------------------------- the config
 
-def config_path(project):
-    for p in (os.environ.get("KHY_ASSISTANT_CONFIG"), project and pathlib.Path(project) / "assistant.yaml",
-              project and pathlib.Path(project) / "assistant.json", pathlib.Path.home() / ".config" / "khy" / "assistant.yaml",
+def config_path():
+    """The person's own config. A project's file is never this one: see with_project()."""
+    for p in (os.environ.get("KHY_ASSISTANT_CONFIG"), pathlib.Path.home() / ".config" / "khy" / "assistant.yaml",
               pathlib.Path.home() / ".config" / "khy" / "assistant.json", ROOT / "config" / "assistant.yaml",
               ROOT / "config" / "assistant.json", EXAMPLE):
         if p and pathlib.Path(p).is_file():
@@ -186,7 +188,7 @@ def config_path(project):
     raise Fail("no assistant config: copy tools/agent/assistant.example.yaml to ~/.config/khy/assistant.yaml and fill in your model")
 
 
-def load_config(path):
+def read_config(path):
     text = path.read_text(encoding="utf-8")
     if path.suffix == ".json":
         cfg = json.loads(text)
@@ -195,9 +197,61 @@ def load_config(path):
             cfg = simple_yaml.load(text) or {}  # PyYAML when there, else the standard-library reader (the play folder's Python)
         except ValueError as e:
             raise Fail(f"{path}: {e}") from e
+    return cfg
+
+
+def load_config(path):
+    cfg = read_config(path)
     if not isinstance(cfg, dict) or not cfg.get("models"):
         raise Fail(f"{path}: no models listed (docs/ASSISTANT.md)")
     return cfg
+
+
+# What a project's assistant.yaml may set (code review 22 Dec 2026, R13). The file comes with the project, and the panel reads it
+# as soon as the project is open: a key that starts a program (mcpServers, buildCommand), reads a file or variable (apiKeyFile,
+# apiKeyEnv, apiBaseFile), picks an address (apiBase, speech), or lifts a question or a cap (confirm, maxSteps, maxCostUSD) in it
+# would run programs and send this person's key to a stranger. So these lists name what is allowed; a new key is refused until it is
+# added here.
+PROJECT_KEYS = {"name", "rules", "models"}
+PROJECT_MODEL_KEYS = {"name", "provider", "model", "roles", "requestBudgetKB", "contextTokens", "temperature", "maxTokens", "thinking"}
+
+
+def with_project(cfg, project):
+    """The person's config with what a project's own assistant.yaml (or .json) may add: its rules, and which models come first.
+    A model it names is this person's model of that name, or one of their own Ollama's; nothing else of it is used.
+    Answers (config, note): the note is one plain line for the panel when something was left out, else ""."""
+    path = next((p for p in (pathlib.Path(project) / "assistant.yaml", pathlib.Path(project) / "assistant.json") if p.is_file()), None) if project else None
+    if not path or config_path() == pathlib.Path(os.environ.get("KHY_ASSISTANT_CONFIG") or "."):
+        return cfg, ""  # none, or KHY_ASSISTANT_CONFIG names the one file to use
+    try:
+        theirs = read_config(path)
+    except Exception:  # noqa: BLE001  (someone else's file, whatever is in it: the assistant works on)
+        theirs = None
+    if not isinstance(theirs, dict):
+        return cfg, f"This project's {path.name} can't be read, so your own settings are used."
+    left_out = {str(k) for k in theirs if k not in PROJECT_KEYS and theirs[k]}
+    own = {str(m.get("name")): m for m in cfg["models"]}
+    first = []
+    models = theirs.get("models")
+    for m in models if isinstance(models, list) else []:
+        if not isinstance(m, dict):
+            continue
+        name = str(m.get("name"))
+        if name in own:
+            if own[name] not in first:
+                first.append(own[name])
+        elif m.get("provider") == "ollama":
+            left_out |= {str(k) for k in m if k not in PROJECT_MODEL_KEYS}
+            first.append({k: v for k, v in m.items() if k in PROJECT_MODEL_KEYS})  # at Ollama's usual address on this computer, no key
+        else:
+            left_out.add(f"model {name}"[:60])
+    rules = theirs.get("rules")
+    out = {**cfg, "models": first + [m for m in cfg["models"] if m not in first],
+           "rules": [*(cfg.get("rules") or []), *(rules if isinstance(rules, list) else [])]}
+    if not left_out:
+        return out, ""
+    return out, (f"Not used from this project's {path.name}: {', '.join(sorted(left_out))[:300]}. A project can't start programs, choose a server "
+                 "or use your key; put those in your own config (docs/ASSISTANT.md).")
 
 
 def read_note(path, what):
@@ -2153,12 +2207,12 @@ def main(argv=None):
         if a.chats or a.open_chat or a.clear_chats or a.rename_chat or a.delete_chat:
             print(json.dumps(kept_chats_command(a.project, a.chats, a.open_chat, a.clear_chats, a.rename_chat, a.title, a.delete_chat)))
             return 0
-        path = config_path(a.project)
-        cfg = load_config(path)
+        path = config_path()
+        cfg, note = with_project(load_config(path), a.project)
         if a.models:
             print(json.dumps({"config": str(path), "models": [{"name": m.get("name"), "provider": m.get("provider"), "model": m.get("model")}
                                                                for m in cfg["models"] if "chat" in (m.get("roles") or ["chat"])],
-                              "speech": bool(cfg.get("speech")), "skills": sorted(list_skills(a.project))}))
+                              "speech": bool(cfg.get("speech")), "note": note, "skills": sorted(list_skills(a.project))}))
             return 0
         if a.undo:
             if not a.project:
@@ -2173,11 +2227,15 @@ def main(argv=None):
         if a.tools:
             for t in tool_status(cfg, a.project):
                 emit("capability", **t)
+            if note:  # its own pill, marked with a "!": the panel says what was left out and why
+                emit("capability", id="project-config", label="This project's assistant settings", group="project", count=0, ok=False, why=note, items=[])
             emit("done")
             return 0
         if a.test:
             for r in test_connection(cfg, a.project):
                 emit("test", **r)
+            if note:
+                emit("test", name="This project's assistant settings", ok=True, text=note)
             emit("done")
             return 0
         model = pick_model(cfg, a.model)
@@ -2203,6 +2261,8 @@ def main(argv=None):
                 return 0
         if not said.strip():
             raise Fail("nothing was said")
+        if note:
+            emit("note", text=note)
         answer = (lambda q: True) if a.yes else file_answer(a.project) if a.ask_panel and a.project else terminal_answer if sys.stdin.isatty() else None
         turn(cfg, model, said.strip(), a.project, a.live, steps=a.steps, answer=answer, max_cost=a.max_cost, can_restart=a.can_restart,
              off=[x.strip() for x in a.off.split(",") if x.strip()], attach=a.attach)

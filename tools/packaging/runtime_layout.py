@@ -8,7 +8,7 @@ while its programs run on this PC (screenshots, saves, settings, window layouts)
 
 FOLDER is a packaged download or an export (it holds runtime/). Allowed in runtime/: the folders the build fills
 (FOLDERS) and, in an export, its marker files (MARKERS) and sealed bundle (BUNDLE). Nothing else at its top. Nowhere in FOLDER: a save, a settings
-file, a window layout or a log (PERSONAL); Python's own files in python/ are not looked at.
+file, a window layout, a log or a project's assistant config with its key (PERSONAL); Python's own files in python/ are not looked at.
 """
 import re
 import shutil
@@ -22,7 +22,11 @@ MARKERS = {"isolated", "project", "debug-tools", "console"}  # tools/packaging/e
 BUNDLE = "assets.kkpack"  # an export's sealed art (khy/AssetBundle.h)
 # What a program writes for the person who ran it. The repository ships no file with such a name. A project's .khy/ holds
 # its marker (project.json, shipped with the demos) and its assistant's working folder (screenshots, notes): the KD playable shipped 31 of its screenshots (n110, n111).
-PERSONAL = re.compile(r"(^|/)(save|saves|logs)(/|$)|(^|/)\.khy/(?!(project\.json|\.gitignore)$)|(^|/)(settings\.json|imgui\.ini)$|(_save|_progress|_lobby)\.json$|\.(log|db)$", re.IGNORECASE)
+PERSONAL = re.compile(r"(^|/)(save|saves|logs)(/|$)|(^|/)\.khy/(?!(project\.json|\.gitignore)$)|(^|/)(settings\.json|imgui\.ini)$|(_save|_progress|_lobby)\.json$|\.(log|db)$"
+                      # A project's own assistant.yaml may hold an API key (code review 22 Dec 2026, R24); also its .bak and other copies.
+                      r"|(^|/)assistant\.(ya?ml|json)[^/]*$", re.IGNORECASE)
+# The engine's own download carries this one: the example, filled in on the person's PC (install_layout.py).
+ENGINES_ASSISTANT = re.compile(r"^(install/)?config/assistant\.(yaml|json)$")
 NOT_LOOKED_AT = {"python"}  # the carried Python's own files
 
 
@@ -52,7 +56,7 @@ def unwanted(folder):
         if top == "runtime" and rest:
             if not allowed(rest):
                 out.append(rel)
-        elif personal(rel):
+        elif personal(rel) and not ENGINES_ASSISTANT.match(rel):
             out.append(rel)
     return out
 

@@ -76,9 +76,10 @@ std::string ServerAccess::toJson() const {
 bool ServerAccess::fromJson(const std::string& text, std::vector<std::string>& errors) {
     const size_t before = errors.size();
     nlohmann::json j;
-    const bool parsed = datafile::parseAny(text, j);
+    std::string why;
+    const bool parsed = datafile::parseAny(text, j, &why);
     if (!parsed || !j.is_object()) {
-        errors.push_back("access.json: not a JSON or YAML object");
+        errors.push_back("access.json: not a JSON or YAML object" + (why.empty() ? why : ": " + why)); // with the line of a typing mistake
         return false;
     }
     auto names = [&](const char* key, std::vector<std::string>& out) {
@@ -101,6 +102,8 @@ bool ServerAccess::fromJson(const std::string& text, std::vector<std::string>& e
         else
             for (const auto& e : j["bans"]) {
                 auto field = [&](const char* key) { return e.is_object() && e.contains(key) && e[key].is_string() ? e[key].get<std::string>() : std::string(); };
+                for (const char* key : { "name", "address", "reason" })
+                    if (e.is_object() && e.contains(key) && !e[key].is_string()) errors.push_back(std::string("access.json \"bans\": a ban's \"") + key + "\" isn't a text");
                 Ban b{ field("name"), field("address"), field("reason") };
                 if (b.name.empty() && b.address.empty()) errors.push_back("access.json \"bans\": skipped a ban with neither a name nor an address");
                 else m_bans.push_back(std::move(b));

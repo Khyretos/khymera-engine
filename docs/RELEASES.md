@@ -208,3 +208,25 @@ desktop launcher, or a file manager's double-click all work.
   packages it).
 - Code signing: Windows SmartScreen warns on first start.
 - A bundled software Vulkan driver for machines without a GPU driver.
+
+### Symbols
+
+A crash report from a released program can only be turned into function names and lines with the symbols of exactly that
+build, so a release run keeps them: `tools/packaging/keep_symbols.sh` encrypts the `-symbols` archives and the run holds
+them as the artifacts `symbols-linux` and `symbols-windows`. They are not part of the release. Take them off the run
+before it drops its artifacts, and keep them with the version in the folder name. To open one:
+
+```bash
+tools/packaging/keep_symbols.sh --open khymera-engine-v0.1.0-alpha.1-linux-x86_64-symbols.tar.gz.enc <private key>
+```
+
+The private key is the maintainer's and not in the repository. A fork that makes its own releases puts its own public
+key in `tools/packaging/symbols_public.pem`:
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out symbols-private.pem
+```
+
+```bash
+openssl pkey -in symbols-private.pem -pubout -out tools/packaging/symbols_public.pem
+```

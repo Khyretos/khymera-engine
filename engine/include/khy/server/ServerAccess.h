@@ -50,7 +50,8 @@ public:
     // Keeps what it could read; "where: what" lines in `errors` for the rest.
     [[nodiscard]] bool fromJson(const std::string& text, std::vector<std::string>& errors);
     // A missing file is an empty list (true). Errors are reported, never thrown.
-    bool load(const std::string& path, std::vector<std::string>& errors);
+    // False when any of the file could not be read: saving then would lose that part, so the server doesn't start on it.
+    [[nodiscard]] bool load(const std::string& path, std::vector<std::string>& errors);
     // Writes the lists to `path` atomically (a .yml stays YAML); false and `error` when it can't.
     [[nodiscard]] bool save(const std::string& path, std::string* error = nullptr) const;
 

@@ -74,6 +74,8 @@ folders, so they stay right through that move.
 
 ## Opening a project
 
+Only open projects from people you trust: a project contains code, and that code runs on your computer.
+
 | In | How |
 |---|---|
 | the editor | `./khy editor` opens the showcase with the editor on top, and the Files view shows the open game's folder. A list of every project you double-click to open is the launcher, editor phase 5: not built yet |

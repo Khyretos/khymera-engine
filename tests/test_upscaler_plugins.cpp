@@ -5,6 +5,8 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <string>
 #include <system_error>
 
 // Task 129: the drop-in loader finds a vendor shim in the game's upscalers/ folder, says clearly why it skips one,
@@ -34,6 +36,21 @@ TEST(UpscalerPlugins, NoFolderOrNoFileChangesNothing) {
     const fs::path dir = freshDir("empty");
     std::ofstream(dir / "notes.txt") << "not a library";
     EXPECT_TRUE(khy::scanUpscalerPlugins(dir.string()).empty()) << "only .so/.dll/.dylib files are looked at";
+}
+
+// Code review 22 Dec 2026, R21: the Inspector scanned the open project's upscalers/ folder by itself, and loading a library runs its
+// code, so opening a stranger's project ran whatever it brought. Nothing may scan until a person asks for it.
+TEST(UpscalerPlugins, OpeningAProjectNeverLoadsItsLibraries) {
+    size_t read = 0;
+    for (const auto& e : fs::recursive_directory_iterator(fs::path(KHY_SOURCE_DIR) / "engine" / "src")) {
+        const std::string name = e.path().filename().string();
+        if (e.path().extension() != ".cpp" || name == "UpscalerPlugins.cpp" || name == "CodeCppApi.cpp") continue; // the loader, the API list
+        std::ifstream in(e.path(), std::ios::binary);
+        const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        ++read;
+        EXPECT_EQ(text.find("scanUpscalerPlugins"), std::string::npos) << e.path();
+    }
+    EXPECT_GT(read, 100u);
 }
 
 TEST(UpscalerPlugins, AShimDroppedInIsFoundAndNamed) {

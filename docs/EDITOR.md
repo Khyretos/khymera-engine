@@ -1983,7 +1983,12 @@ opens it, and the number on the icon is how many files changed. **New project** 
   editor closed" (and the icon counts them): **Open** puts the edits back in the Code view, still unsaved, so you can
   look and Save; **Discard** lets them go.
 
-It reads the project again every 15 seconds and after each action. Ideas from VS Code, GitHub Desktop and Theo's
+**Git waits until you open the panel.** A project's `.git` folder can hold settings that make Git start programs, so opening a
+project never runs Git on it: the branch and the counts show once you open Source Control on that project. File watchers, hooks
+and outside diff programs named by the project stay off after that too; a commit made here runs no hooks. The project's Git
+filters (Git LFS) do run, so open Source Control only on a project from someone you trust.
+
+It then reads the project again every 15 seconds and after each action. Ideas from VS Code, GitHub Desktop and Theo's
 T3 Code (not their code).
 
 ## The Motion Recorder: what code does to a pose

@@ -52,6 +52,27 @@ class Layout(unittest.TestCase):
         self.assertFalse((self.out / "docs" / "website").exists())
         self.assertTrue(os.access(self.out / "khy", os.X_OK))
 
+    def test_a_folder_with_the_persons_own_things_is_never_erased(self):  # R23
+        theirs = [self.out / d / "mine.txt" for d in ("bin", "docs", "tools", "kits", "photos")]
+        for f in theirs:
+            f.parent.mkdir(parents=True)
+            f.write_text("mine")
+        with self.assertRaises(SystemExit):
+            self.install()
+        for f in theirs:
+            self.assertEqual(f.read_text(), "mine")
+        self.assertEqual(len(list(self.out.iterdir())), len(theirs))  # and nothing was added
+
+    def test_an_update_keeps_the_persons_own_kit(self):
+        self.install()
+        kit = self.out / "kits" / "my_kit" / "kit.json"
+        kit.parent.mkdir()
+        kit.write_text("{}")
+        (self.out / ".khy-install").unlink()  # an install from before the mark is still known by its launcher
+        self.install()
+        self.assertTrue(kit.exists())
+        self.assertTrue((self.out / ".khy-install").exists())
+
     def test_without_the_manual_and_the_demos(self):
         self.install(manual=False, demos=False)
         self.assertFalse((self.out / "bin" / "runtime" / "manual").exists())

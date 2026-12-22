@@ -8,6 +8,7 @@
 #include "khy/DevTools.h"
 #include "khy/EngineSettings.h"
 #include "khy/Log.h"
+#include "khy/Platform.h"
 #include "khy/StallSampler.h"
 #include "khy/VulkanLibrary.h"
 
@@ -497,6 +498,12 @@ bool Window::pollEvents(const EventCallback& onEvent) {
 
 void Window::getFramebufferSize(int& width, int& height) const {
     SDL_GetWindowSizeInPixels(m_window, &width, &height);
+}
+
+void Window::surfaceSize(int& width, int& height) const {
+    width = height = 0;
+    // SDL keeps giving the size from before the window was minimised, so the system is asked too.
+    if (m_window && platform::windowHasArea(nativeWindow())) getFramebufferSize(width, height);
 }
 
 void Window::setFullscreen(bool fullscreen) {

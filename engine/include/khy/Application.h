@@ -1724,6 +1724,7 @@ private:
     bool m_runStable = false;
     UiProfile m_uiProfile = UiProfile::Desktop;
     float m_effectiveLimit = 0.0f;
+    bool m_nothingShown = false; // this frame drew nothing: the window is minimised (src/DrawSkip.h)
     std::string m_gameSettingsJson;   // the game.json "settings" overlay (GameManifest::settingsJson), read at startup
     bool m_dynamicResolution = false;
     DynamicResolution m_dynResolution;

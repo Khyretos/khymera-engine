@@ -325,10 +325,11 @@ struct WebSocketTransport::Impl {
         return true;
     }
 
-    // Reads what arrived. False when the peer closed or the socket broke.
+    // Reads what arrived, at most kMaxReadPerPoll (a peer that never stops sending would hold the program here). False when the peer closed or the socket broke.
     bool receive(Conn& c, std::vector<uint8_t>& got) {
         uint8_t buf[16384];
-        for (;;) {
+        const size_t before = got.size();
+        while (got.size() - before < kMaxReadPerPoll) {
             const auto n = ::recv(c.socket, reinterpret_cast<char*>(buf), sizeof buf, 0);
             if (n > 0) {
                 got.insert(got.end(), buf, buf + n);
@@ -338,6 +339,7 @@ struct WebSocketTransport::Impl {
             if (n < 0 && wouldBlock()) return true;
             return false;
         }
+        return true; // the rest at the next poll()
     }
 
     void reject(Socket s, const char* status) {
@@ -397,6 +399,7 @@ struct WebSocketTransport::Impl {
     }
 
     void handleMessages(PeerId id, Conn& c, const std::vector<ws::Message>& messages, std::vector<NetEvent>& out, double now) {
+        const ws::Message* ping = nullptr;
         for (const ws::Message& m : messages) {
             switch (m.op) {
             case ws::Opcode::Binary: {
@@ -407,7 +410,7 @@ struct WebSocketTransport::Impl {
                 break;
             }
             case ws::Opcode::Ping:
-                queueFrame(c, ws::Opcode::Pong, m.payload.data(), m.payload.size());
+                ping = &m; // only the newest is answered (RFC 6455 5.5.3)
                 break;
             case ws::Opcode::Pong:
                 if (m.payload.size() == sizeof(double)) {
@@ -426,6 +429,8 @@ struct WebSocketTransport::Impl {
                 break;
             }
         }
+        // A peer that pings without reading gets no pile of answers: none while its queue is backed up.
+        if (ping && c.state == State::Open && c.out.size() <= kMaxBacklog) queueFrame(c, ws::Opcode::Pong, ping->payload.data(), ping->payload.size());
     }
 };
 
@@ -550,6 +555,11 @@ void WebSocketTransport::send(PeerId peer, Channel channel, const uint8_t* data,
     const std::vector<uint8_t> m = wrap(channel, data, size);
     m_impl->queueFrame(c, ws::Opcode::Binary, m.data(), m.size());
     if (!m_impl->flush(c)) { /* poll() notices and reports the disconnect */ }
+    if (c.out.size() > kMaxWaiting) { // it stopped reading: hung up on, not kept waiting in this program's memory
+        std::vector<uint8_t>().swap(c.out);
+        c.state = Impl::State::Closing; // takes nothing more
+        c.closeBy = -1.0;               // poll() closes it and reports the disconnect
+    }
 }
 
 void WebSocketTransport::disconnect(PeerId peer) {

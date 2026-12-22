@@ -1,5 +1,6 @@
 // Credit: see khy/Smaa.h (SMAA); FXAA: see shaders/fxaa.comp.
 #include "VulkanPipeline.h"
+#include "DrawSkip.h"
 #include "VulkanRenderer.h"
 #include "VulkanCommandList.h"
 #include "QueueWait.h"
@@ -199,6 +200,11 @@ VkSemaphore VulkanRenderer::renderFinished(uint32_t image) {
 }
 
 void VulkanRenderer::recreateSwapChain() {
+    // A minimised window is 0 x 0 on Windows, and nothing can be made at that size: the old swapchain stays until there is one.
+    if (const VkExtent2D size = m_swapChain->surfaceSize(); !surfaceDrawable(size.width, size.height)) {
+        m_recreatePending = true;
+        return;
+    }
     m_swapChain->recreate();
     // A presentation on the old swapchain may still wait on a "rendering done" semaphore: the new images get new ones, and these go
     // when the device's deferred list says the old presentations are done (task 123: no stop of the GPU for a resize).
@@ -359,7 +365,30 @@ void VulkanRenderer::setVSync(bool vsync) {
 
 bool VulkanRenderer::vsync() const { return m_swapChain->vsync(); }
 
+bool VulkanRenderer::nothingToDrawInto() const {
+    const bool minimised = m_window.minimized();
+    int w = 0, h = 0;
+    m_window.surfaceSize(w, h); // empty on Windows while minimised and in the first frame after the restore
+    if (w <= 0 || h <= 0) return true;
+    if (!minimised && !m_recreatePending) return false; // the usual frame asks the driver nothing
+    const VkExtent2D size = m_swapChain->surfaceSize();
+    return skipDrawing(minimised, !m_captureRequests.empty() || headsetOutput() || canvasActive(), size.width, size.height);
+}
+
+void VulkanRenderer::finishEarlierFrames() {
+    KHY_PROFILE_SCOPE("wait: GPU frame fence");
+    vkWaitForFences(m_device->device(), static_cast<uint32_t>(m_inFlightFences.size()), m_inFlightFences.data(), VK_TRUE, UINT64_MAX);
+    m_device->sweepDeferred();
+    m_retired.releaseCompleted(m_recordedFrames); // every recorded frame is done
+    constexpr uint32_t slots = kMaxFramesInFlight;
+    for (uint32_t i = 0; i < slots; ++i) collectCapture((m_currentFrame + i) % slots); // oldest first
+}
+
 bool VulkanRenderer::beginFrame() {
+    if (nothingToDrawInto()) {
+        finishEarlierFrames();
+        return false;
+    }
     if (m_recreatePending) {
         m_recreatePending = false;
         recreateSwapChain();

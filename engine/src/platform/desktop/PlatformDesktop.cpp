@@ -218,6 +218,14 @@ double residentMemoryMb() {
 #endif
 }
 
+bool windowHasArea([[maybe_unused]] void* nativeWindow) {
+#if defined(_WIN32)
+    RECT area{};
+    if (nativeWindow && GetClientRect(static_cast<HWND>(nativeWindow), &area)) return area.right > 0 && area.bottom > 0;
+#endif
+    return true;
+}
+
 std::string osVersion() {
 #if defined(_WIN32)
     // GetVersionEx reports what the manifest claims to support, not the

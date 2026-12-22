@@ -30,4 +30,6 @@ and save, **Discard** lets them go.
 
 When you start a new project, **New project** has a **Use Git** switch.
 
+Git is not run when you open a project, only once you open Source Control. No branch in the status bar? Open the panel once.
+
 More detail for developers: [EDITOR.md](../EDITOR.md) "Source Control: history and Git (G151)".

@@ -82,6 +82,7 @@ struct Client {
     uint64_t id = 0;
     Socket socket = kBad;
     std::string in;
+    bool speaksJson = false; // its first line starts with '{' (pump())
 };
 
 } // namespace
@@ -206,7 +207,7 @@ void LiveServer::Impl::pump() {
             closeSocket(c);
             continue;
         }
-        mHere->clients.push_back({ mHere->nextId++, c, {} });
+        mHere->clients.push_back({ mHere->nextId++, c, {}, false });
     }
     for (Client& c : mHere->clients) {
         char buf[4096];
@@ -220,6 +221,16 @@ void LiveServer::Impl::pump() {
             closeSocket(c.socket); // 0: it closed; <0: an error
             c.socket = kBad;
             break;
+        }
+        // A web page can make the browser send any text to a port on this computer, but always with an HTTP line first ("POST /
+        // HTTP/1.1"). Refusing only that line would still run the JSON lines in the page's body, so the client is dropped at its
+        // first character and nothing it sent is read. The tools here all start with '{'.
+        if (!c.speaksJson && !c.in.empty()) {
+            c.speaksJson = c.in.front() == '{';
+            if (!c.speaksJson && c.socket != kBad) {
+                closeSocket(c.socket);
+                c.socket = kBad;
+            }
         }
         for (size_t nl; c.socket != kBad && (nl = c.in.find('\n')) != std::string::npos;) {
             std::string line = c.in.substr(0, nl);

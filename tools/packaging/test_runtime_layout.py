@@ -11,7 +11,8 @@ import runtime_layout as rt  # noqa: E402
 
 SHIPPED = ["runtime/shaders/model.frag.spv", "runtime/assets/fonts/NotoSans-Regular.ttf", "runtime/assets/sounds/sound_events.json",
            "runtime/games/crowd_demo/data/wildlife_shipped.json", "runtime/ui/shell.rml", "runtime/manual/index.html", "runtime/isolated",
-           "runtime/project", "runtime/assets.kkpack", "games/starter_game", "install/kits/blank/kit.json", "python/lib/python3.13/logging/__init__.py",
+           "runtime/project", "runtime/assets.kkpack", "games/starter_game", "install/kits/blank/kit.json", "install/config/assistant.yaml", "config/assistant.json",
+           "tools/agent/assistant.example.yaml", "python/lib/python3.13/logging/__init__.py",
            "python/lib/python3.13/site-packages/x/settings.json"]
 # What the batch 60 download shipped by mistake, and its kind elsewhere.
 LEFTOVERS = ["runtime/bp-before.png", "runtime/lod.png", "runtime/climb_race_progress.json", "runtime/horde_lobby.json",
@@ -20,7 +21,9 @@ LEFTOVERS = ["runtime/bp-before.png", "runtime/lod.png", "runtime/climb_race_pro
              "runtime/games/dungeon_demo/save/slot1.json", "runtime/scripts/dungeon_lobby.json", "games/logs/starter_game.log",
              "editor/settings.json", "runtime/new_folder/anything.json",
              # a project's assistant screenshots (KD playable n110, n111)
-             "runtime/games/kreative_destruction/.khy/assistant/shots/shot-1.png"]
+             "runtime/games/kreative_destruction/.khy/assistant/shots/shot-1.png",
+             # a project's assistant config: it may hold an API key
+             "runtime/games/my_game/assistant.yaml", "runtime/games/my_game/assistant.json.bak", "games/my_game/config/assistant.yaml"]
 
 
 class Layout(unittest.TestCase):
@@ -46,7 +49,7 @@ class Layout(unittest.TestCase):
         said = []
         rt.trim(self.folder, said.append)
         self.assertEqual(self.files(), sorted(SHIPPED))
-        self.assertIn("left out 18 file(s)", said[0])
+        self.assertIn("left out 21 file(s)", said[0])
         self.assertFalse((self.folder / "runtime" / "vf-take1").exists())
         self.assertEqual(rt.main(["x", "check", str(self.folder)]), 0)
 

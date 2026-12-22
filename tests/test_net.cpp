@@ -704,6 +704,78 @@ TEST(NetSession, ServerCorrectsImpossibleMovesAndAllowsARealTeleport) {
     EXPECT_NEAR(onHost[0].state.position.x, 200.0f, 0.01f);
 }
 
+// Code review 22 Dec 2026, R2: every state could claim a quarter second more than passed and got the slack again, so a client
+// that only sent more states went faster: 141 m/s at 30 a second, 282 m/s at 60, with a limit of 15 m/s and no correction.
+TEST(NetSession, SendingMoreStatesDoesNotBuySpeed) {
+    for (const int perSecond : { 30, 60 }) {
+        SCOPED_TRACE(perSecond);
+        Match m(1);
+        m.run(0.5);
+        ASSERT_EQ(m.clients[0]->status(), NetClient::Status::Connected);
+        const PeerId toServer = 1; // the one connection this transport made
+        PlayerStateMsg msg;
+        msg.timeMs = static_cast<uint32_t>(m.now * 1000.0);
+        auto send = [&] { m.clientT[0]->send(toServer, Channel::Unreliable, encode(MessageType::PlayerState, msg)); };
+        send();
+        m.run(0.1);
+        constexpr double kSeconds = 10.0;
+        const int every = 60 / perSecond;
+        for (int f = 0; f < static_cast<int>(kSeconds * 60.0); ++f) {
+            if (f % every == 0) {
+                // As far as one state may go, claiming a quarter second more than passed.
+                msg.timeMs += 250 + 1000u / static_cast<uint32_t>(perSecond);
+                msg.state.position.x += 4.7f;
+                send();
+            }
+            m.step();
+            // Refused: it starts again from the place it was put back to.
+            if (m.server.corrections() > 0) {
+                const auto seen = m.server.players(m.now);
+                if (!seen.empty() && msg.state.position.x - seen[0].state.position.x > 4.7f) msg.state.position.x = seen[0].state.position.x;
+            }
+        }
+        const auto seen = m.server.players(m.now);
+        ASSERT_EQ(seen.size(), 1u);
+        const double limit = static_cast<double>(m.server.limits.horizontalSpeed);
+        EXPECT_LE(static_cast<double>(seen[0].state.position.x), limit * (kSeconds + m.server.limits.budgetSeconds + 0.5));
+        EXPECT_GT(static_cast<double>(seen[0].state.position.x), limit * 1.0) << "it still moves, no faster than anyone may";
+        EXPECT_GE(m.server.corrections(), 1u);
+    }
+}
+
+// An honest player is never put back: at a sprint, with two seconds of states arriving at once after a stall, and thrown by a blast
+// a little faster than the limit for a moment.
+TEST(NetSession, AnHonestPlayerIsNotCorrectedAfterAStallOrAShove) {
+    Match m(1);
+    m.run(0.5);
+    ASSERT_EQ(m.clients[0]->status(), NetClient::Status::Connected);
+    const PeerId toServer = 1;
+    PlayerStateMsg msg;
+    std::vector<std::vector<uint8_t>> held;
+    auto go = [&](double seconds, float speed, bool stalled) {
+        for (int f = 0; f < static_cast<int>(seconds * 60.0); ++f) {
+            m.step();
+            msg.state.position.x += speed / 60.0f;
+            if (f % 2) continue; // 30 states a second
+            msg.timeMs = static_cast<uint32_t>(m.now * 1000.0);
+            held.push_back(encode(MessageType::PlayerState, msg));
+            if (stalled) continue;
+            for (const auto& data : held) m.clientT[0]->send(toServer, Channel::Unreliable, data);
+            held.clear();
+        }
+    };
+    go(5.0, 6.5f, false);
+    go(2.0, 6.5f, true);  // nothing gets through...
+    go(2.0, 6.5f, false); // ...then all of it at once
+    go(0.5, 20.0f, false);
+    go(3.0, 14.9f, false); // close to the limit for long
+    m.run(0.2);
+    EXPECT_EQ(m.server.corrections(), 0u);
+    const auto seen = m.server.players(m.now);
+    ASSERT_EQ(seen.size(), 1u);
+    EXPECT_NEAR(seen[0].state.position.x, msg.state.position.x, 0.7f);
+}
+
 TEST(NetSession, WrongVersionWrongGameAndFullServerAreTurnedAway) {
     NetConfig cfg;
     cfg.maxPlayers = 2; // the host + one

@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**688 headers, 14523 public declarations, 14522 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**688 headers, 14526 public declarations, 14525 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -177,7 +177,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Gen.h` | Credit: see khy/Wfc.h. | 71 | 71 |
 | `GeometryArena.h` | Shared vertex and index buffers that meshes are copied into on the GPU (ModelModule's GPU-culled meshes: a pass binds them once and draws r… | 14 | 14 |
 | `GestureSettings.h` | The numbers of a body's procedural gestures (the template's starter::Gestures, games/template/animation PlayerGestures.h): reach, pick up,… | 1 | 1 |
-| `GitRepo.h` | A project's Git, for the editor's Source Control panel (G151, docs/EDITOR.md "Source Control"). | 20 | 20 |
+| `GitRepo.h` | A project's Git, for the editor's Source Control panel (G151, docs/EDITOR.md "Source Control"). | 21 | 21 |
 | `GlFrame.h` | The GL tier's frame (docs/plans/rhi.md R2): what Application draws with when KHY_RENDERER=gl or gles. | 34 | 34 |
 | `GpuCulling.h` | Credit: culling the instances in a compute shader and writing the draw commands for indirect draws is the GPU-driven pipeline of Haar and A… | 13 | 13 |
 | `GpuParticleRing.h` | The slots of one kind's GPU particles (ENG-G18 part 4): a particle is written into a slot once, when it is born, and drawn from it until it… | 6 | 6 |
@@ -347,7 +347,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `PhysicsWorld.h` | Every physics engine at once (khy::IPhysicsWorld, issue #31). | 5 | 5 |
 | `Picking.h` | Mouse picking math: screen point -> world ray -> what it hits. | 12 | 12 |
 | `Pipeline.h` | Every knob a graphics pipeline in this engine might need to flip. | 5 | 5 |
-| `Platform.h` | The operating-system services the engine needs that SDL3 does not already cover, behind one small interface (docs/PLATFORMS.md). | 31 | 31 |
+| `Platform.h` | The operating-system services the engine needs that SDL3 does not already cover, behind one small interface (docs/PLATFORMS.md). | 32 | 32 |
 | `PlayBlocks.h` | Credit: original (no outside source): the Simple mode palette and the bat, from Kees's play-to-make design (docs/PLAY_TO_MAKE.md); pure log… | 34 | 34 |
 | `PlayScript.h` | The play blocks in Lua (docs/PLAY_TO_MAKE.md, "One set of building blocks"): the functions and events the Simple palette, the node graph an… | 39 | 39 |
 | `PoseCheck.h` | Credit: original (no outside source): the checks are written from Kees's request (D-51, 2026-11-18, quoted below); the numbers they test ar… | 9 | 9 |
@@ -560,7 +560,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `WfcModels.h` | The two ways to make Wave Function Collapse rules (khy/Wfc.h, docs/WFC.md), and the constraints beyond neighbour pairs. | 37 | 37 |
 | `WfcRecipe.h` | Credit: see khy/Wfc.h. | 14 | 14 |
 | `WindSway.h` | ENG-F79: the CPU mirror of engine/shaders/wind_sway.glsl (tests, and anything that must know where a swaying tip is): how far a vertex at `… | 1 | 1 |
-| `Window.h` | KHY_WINDOW=WIDTHxHEIGHT pins the window's size for a run: benchmarks, videos and screenshots, or a phone's shape on a PC (KHY_WINDOW=720x16… | 101 | 101 |
+| `Window.h` | KHY_WINDOW=WIDTHxHEIGHT pins the window's size for a run: benchmarks, videos and screenshots, or a phone's shape on a PC (KHY_WINDOW=720x16… | 102 | 102 |
 | `Wires.h` | Scene wires (task 77, docs/WIRES.md): Hammer's outputs and inputs. | 31 | 31 |
 | `WorldBlueprint.h` | The World Blueprint view's data (task 174, docs/EDITOR.md "World Blueprint"): one generated world seen three ways at once, all from the sam… | 15 | 15 |
 | `WorldButtons.h` | Buttons in the world: walk up to one and press interact (E, or Y on a controller) to use it. | 13 | 13 |

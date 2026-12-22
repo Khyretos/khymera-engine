@@ -88,10 +88,17 @@ jobs:
         run: ./build/bin/tests/khy_tests --gtest_brief=1
 
       - name: Package
-        # Two downloads (--split), as on the website; the symbols stay out: they are ours, for crash reports.
+        # Two downloads (--split), as on the website; the symbols stay out of the release, for crash reports.
         run: |
           tools/packaging/package.sh --bin build/bin --platform linux --version "$VERSION" --out dist --deps build/_deps --strip strip --split
-          rm -f dist/*-symbols.*
+          tools/packaging/keep_symbols.sh dist symbols
+
+      # Encrypted, and not part of the release (docs/RELEASES.md "Symbols").
+      - uses: actions/upload-artifact@v6
+        with:
+          name: symbols-linux
+          path: symbols/*
+          if-no-files-found: error
 
       # The packaged demos, unpacked somewhere else and started from an
       # unrelated folder: proves the package is complete and that games
@@ -175,10 +182,17 @@ jobs:
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Package
-        # Two downloads (--split), as on the website; the symbols stay out: they are ours, for crash reports.
+        # Two downloads (--split), as on the website; the symbols stay out of the release, for crash reports.
         run: |
           tools/packaging/package.sh --bin build/bin --platform windows --version "$VERSION" --out dist --deps build/_deps --strip x86_64-w64-mingw32-strip --split
-          rm -f dist/*-symbols.*
+          tools/packaging/keep_symbols.sh dist symbols
+
+      # Encrypted, and not part of the release (docs/RELEASES.md "Symbols").
+      - uses: actions/upload-artifact@v6
+        with:
+          name: symbols-windows
+          path: symbols/*
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v6
         with:

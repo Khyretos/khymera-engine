@@ -72,7 +72,7 @@ Open your game in the editor first, as in [Lesson 0](lesson-0-open-the-editor.md
 | You see | What to do |
 |---|---|
 | The plug is red, **Not connected** | Click the plug again and read its lines; the table in [the easy guide](../setup/assistant-frontier.md) says what each means. |
-| **No assistant config / no models listed** | The file must be at `.config/khy/assistant.yaml` (or in your project as `assistant.yaml`) and list at least one model; press reload. |
+| **No assistant config / no models listed** | The file must be at `.config/khy/assistant.yaml` and list at least one model; press reload. |
 | The answer says it could not mark a file | Ask again, naming the file (`scripts/player.lua`); then tell us: the mark should always open the file. |
 
 ## What was actually tried

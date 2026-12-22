@@ -107,7 +107,10 @@ game sees one list of players and nothing else changes (cross-play).
   byte the channel. WebSocket is TCP, so the unreliable channel arrives
   too, in order; when a slow link backs a socket up past 64 KB,
   unreliable messages are dropped instead of queued, as UDP would lose
-  them, so snapshots never wait behind old ones. Pings every second
+  them, so snapshots never wait behind old ones. A player who stops
+  reading is hung up on once 4 MB waits for them, only their newest ping
+  is answered, and at most 256 KB is read from one player per update, so
+  one connection can't fill the server's memory. Pings every second
   measure the round trip (on a host and server; a browser hides its
   pings, so a browser player's panel shows no round trip); 10 s of
   silence ends the connection. The
@@ -398,8 +401,10 @@ Two models for players, chosen by the host:
 - **Owner-predicted** (the default; co-op, sandbox, most games): your game
   moves your player and sends where it is; the host checks each move
   (above). Nothing to set up, nothing ever snaps back for an honest
-  player, and it catches the blatant cheats. Small ones (running a little
-  fast inside the slack) get through.
+  player, and it catches the blatant cheats. The speed limits hold over
+  time too: a player saves up at most a second of travel
+  (`MovementLimits::budgetSeconds`), whatever number of states it sends.
+  Small cheats (running, but under the limit) get through.
 - **Input replay** (competitive; tick **Input replay** next to Host, or
   `KHY_NET_REPLAY=1`): your game sends *inputs* (move direction, sprint,
   walk, crouch, jump, where you look) 60 times a second and the host runs
@@ -545,7 +550,7 @@ and a template for a menu-driven one:
 The Flying demo (demos/flying_demo/src/Net.cpp) does the same with planes,
 and raises the server's speed limits to a stunt plane's before hosting:
 `NetModule::movementLimits` (a `net::MovementLimits`: horizontal, rise
-and fall speed, slack, teleport cooldown) is what the host's server
+and fall speed, slack, teleport cooldown, saved-up travel time) is what the host's server
 checks every move against; set it before `host()`.
 
 Tennis (games/tennis/src/Net.cpp, NetTennis.h, events from 0x5400) shows a

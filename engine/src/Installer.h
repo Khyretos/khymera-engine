@@ -16,7 +16,7 @@
 namespace khy::installer {
 
 struct Options {
-    std::filesystem::path to;   // the install folder
+    std::filesystem::path to;   // the install folder (landingFolder of what the person picked)
     bool manual = true;         // the offline manual (bin/runtime/manual, docs/index.html)
     bool demos = true;          // the feature demos (bin/demos, demos/)
     bool shortcut = true;       // a menu entry (Linux .desktop, Windows Start menu)
@@ -43,6 +43,12 @@ bool perRunFile(const std::filesystem::path& file);
 bool canInstall();
 // True when `folder` already holds an install (it is updated, not installed fresh).
 bool isInstalled(const std::filesystem::path& folder);
+// True when an install may write in `folder`: it isn't there yet, is empty, or holds an earlier install. The programs, docs
+// and tools are replaced as whole folders, so anywhere else that would erase the person's own bin/, docs/ and tools/ (R23).
+bool mayInstallIn(const std::filesystem::path& folder);
+// Where an install goes when the person picks `picked`: that folder when mayInstallIn, else a new "Kreative Kompas" folder in
+// it. The screen shows it before Install, and Run refuses any other folder that has things in it.
+std::filesystem::path landingFolder(const std::filesystem::path& picked);
 // The rows of the screen's "what goes where" list, for these options.
 std::vector<Part> parts(const Options& options);
 

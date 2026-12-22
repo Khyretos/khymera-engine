@@ -1536,7 +1536,12 @@ TEST(ScriptBreakables, ASledgeBreakOutStaysTheCracksSize) {
 // conjugate gradients crawling to 0.2% of g. At 1% of g (RigidBreakables::stressTolerance) the same bonds break with
 // fewer iterations.
 TEST(ScriptBreakables, TheWeightSolveStopsAtOnePercentOfGravityAndBreaksTheSame) {
-    auto run = [](float tolerance, long& iterations) {
+    struct Step {
+        size_t broken = 0;
+        long iterations = 0;
+    };
+    constexpr size_t kStanding = 90; // steps before the blast
+    auto run = [](float tolerance) {
         khy::RigidWorld w(single());
         ground(w);
         khy::ScriptBreakables sb(w);
@@ -1544,25 +1549,34 @@ TEST(ScriptBreakables, TheWeightSolveStopsAtOnePercentOfGravityAndBreaksTheSame)
         khy::ScriptVM vm;
         sb.bind(vm);
         EXPECT_TRUE(vm.runString(kWideWall, "level.lua"));
-        iterations = 0;
+        std::vector<Step> steps;
         auto step = [&](int n) {
             for (int i = 0; i < n; ++i) {
                 w.step(1.0f / 60.0f);
                 sb.update(1.0f / 60.0f, w.takeContacts());
-                iterations += sb.rigid().stressIterationsLastStep();
+                steps.push_back({ sb.rigid().fracture(1)->brokenCount(), sb.rigid().stressIterationsLastStep() });
             }
         };
-        step(90);
+        step(int(kStanding));
         sb.rigid().blast({ { glm::vec3(-1.5f, 1.0f, -0.2f), 3e6f, 2.4f, 9.0f } }); // CB's C4 off the middle: the rest must hold
         step(240);
-        return sb.rigid().fracture(1)->brokenCount();
+        return steps;
     };
-    long exact = 0, loose = 0;
-    const size_t brokeExact = run(2e-3f, exact), brokeLoose = run(1e-2f, loose);
-    std::printf("[ weight tolerance ] 0.2%% of g: %zu bonds broken, %ld iterations; 1%%: %zu, %ld\n", brokeExact, exact, brokeLoose, loose);
+    const std::vector<Step> exact = run(2e-3f), loose = run(1e-2f);
+    // The work is compared on the standing wall, where both solve the same thing. Once it comes down a solve that stops sooner
+    // also breaks sooner, and every break starts the next solve: the total over the whole run went either way per computer.
+    long exactWork = 0, looseWork = 0;
+    for (size_t i = 0; i < kStanding; ++i) {
+        ASSERT_EQ(exact[i].broken, loose[i].broken) << "step " << i;
+        exactWork += exact[i].iterations;
+        looseWork += loose[i].iterations;
+    }
+    const size_t brokeExact = exact.back().broken, brokeLoose = loose.back().broken;
+    std::printf("[ weight tolerance ] 0.2%% of g: %zu bonds broken, %ld iterations while it stands; 1%%: %zu, %ld\n", brokeExact, exactWork, brokeLoose, looseWork);
     EXPECT_GT(brokeExact, 0u);
     EXPECT_NEAR(double(brokeLoose), double(brokeExact), 0.02 * double(brokeExact) + 2.0) << "the same wall comes down";
-    EXPECT_LT(loose, exact) << "with fewer iterations";
+    EXPECT_GT(looseWork, 0) << "the standing wall was solved";
+    EXPECT_LT(looseWork, exactWork) << "with fewer iterations";
 }
 
 // CB TOP BUG 1.36 (2026-11-25, cloud shot 58): walking into a C4 hole, the legs passed through the broken pieces

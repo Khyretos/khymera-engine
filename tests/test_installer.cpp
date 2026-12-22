@@ -152,6 +152,60 @@ TEST_F(Installer, AnUpdateKeepsWhatThePersonChanged) {
     EXPECT_FALSE(fs::exists(m_to / "tools" / "stale.py"));  // and the engine's tools
 }
 
+// R23 (code review 1222): picked with Browse, a folder in use (a home folder) lost its own bin/, docs/ and tools/: the installer
+// replaces those as whole folders and never looked what was there.
+TEST_F(Installer, AFolderWithThePersonsOwnThingsIsNeverErased) {
+    const fs::path home = m_root / "home";
+    const char* const theirs[] = { "bin/my_script.sh", "docs/letter.txt", "tools/saw.txt", "photos/cat.jpg", "README.md" };
+    for (const char* f : theirs) put(home / f, "mine");
+    auto untouched = [&](const char* when) {
+        for (const char* f : theirs) EXPECT_EQ(read(home / f), "mine") << f << ", " << when;
+    };
+    // Installing right into it is refused, and nothing is written.
+    EXPECT_FALSE(installer::mayInstallIn(home));
+    m_to = home;
+    EXPECT_NE(install({}), "");
+    untouched("refused");
+    EXPECT_FALSE(installer::isInstalled(home));
+    EXPECT_FALSE(fs::exists(home / "khy"));
+    // The screen sends it to a folder of its own in there.
+    m_to = installer::landingFolder(home);
+    EXPECT_EQ(m_to, home / "Kreative Kompas");
+    ASSERT_EQ(install({}), "");
+    EXPECT_TRUE(fs::exists(m_to / "bin" / "editor" / "khy_editor"));
+    untouched("installed");
+    // Picked again, the same folder is updated, and still nothing of theirs is touched.
+    EXPECT_EQ(installer::landingFolder(home), m_to);
+    ASSERT_EQ(install({}), "");
+    untouched("updated");
+    // Their own folder that happens to have the name is refused too.
+    const fs::path other = m_root / "other";
+    put(other / "notes.txt", "mine");
+    put(other / "Kreative Kompas" / "docs" / "notes.txt", "mine");
+    m_to = installer::landingFolder(other);
+    EXPECT_FALSE(installer::mayInstallIn(m_to));
+    EXPECT_NE(install({}), "");
+    EXPECT_EQ(read(other / "Kreative Kompas" / "docs" / "notes.txt"), "mine");
+}
+
+TEST_F(Installer, AnEmptyFolderANewOneAndAnInstallAreUsedAsPicked) {
+    EXPECT_EQ(installer::landingFolder(m_to), m_to); // not there yet
+    fs::create_directories(m_to);
+    EXPECT_EQ(installer::landingFolder(m_to), m_to); // empty
+    ASSERT_EQ(install({}), "");
+    EXPECT_EQ(installer::landingFolder(m_to), m_to); // an install: updated
+    EXPECT_FALSE(installer::mayInstallIn(m_to / "khy")); // a file is no folder
+}
+
+// An install that stopped half way (a full disk) can be run again over what it left.
+TEST_F(Installer, AnInstallThatStoppedHalfWayCanBeRunAgain) {
+    fs::create_directories(m_to);
+    put(m_to / ".khy-install", "{}"); // written before the first file
+    put(m_to / "bin" / "editor" / "khy_editor", "half");
+    ASSERT_EQ(install({}), "");
+    EXPECT_EQ(read(m_to / "bin" / "editor" / "khy_editor"), "editor");
+}
+
 TEST_F(Installer, RefusesTheFolderItRunsFrom) {
     m_to = m_root / "download";
     EXPECT_NE(install({}), "");

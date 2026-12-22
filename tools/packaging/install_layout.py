@@ -6,8 +6,8 @@ everything the editor's AI assistant, the agent tools and a person need, laid ou
     python3 tools/packaging/install_layout.py --payload BIN BIN/install     # the installer's payload, next to the programs
 
 BIN is a built bin/ folder (build/bin, or a download's folder); OUT the install folder. Run again over an existing
-install to update it: the programs, docs and tools are replaced, while games/, skills/ and config/ keep what the person
-changed (a file already there is never overwritten).
+install to update it: the programs, docs and tools are replaced, while games/, kits/, skills/ and config/ keep what the
+person changed (a file already there is never overwritten). A folder with other files in it is refused (R23).
 
     OUT/
       khy, khy.cmd           the launcher: ./khy editor (KHY_REPO and KHY_BIN point at this folder)
@@ -185,17 +185,35 @@ def config_as_json(text):
     return json.dumps({"_help": "docs/ASSISTANT.md says what each key does.", **yaml.safe_load(text)}, indent=2) + "\n"
 
 
+def may_install_in(out):
+    """An empty or new folder, or an earlier install: bin/, docs/ and tools/ are replaced as whole folders, so anywhere else
+    that would erase the person's own (R23; engine/src/Installer.cpp mayInstallIn)."""
+    if not out.exists() or (out / ".khy-install").is_file():
+        return True
+    if not out.is_dir():
+        return False
+    if not any(out.iterdir()):
+        return True
+    try:  # an install or payload this tool wrote before it left the mark
+        return "KHY_INSTALL=1" in (out / "khy").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
 def layout(bin_dir, out, manual=True, demos=True, log=print, payload=False, editor_only=False):
     """payload: write everything but bin/ (the installer's bin/install/ folder: the editor's installer screen copies
     the programs from its own folder and the rest from there, engine/src/Installer.cpp).
     editor_only: no example games or demos (they are downloads of their own): games/ holds the starter template only."""
     demos = demos and not editor_only
     out = pathlib.Path(out).resolve()
+    if not may_install_in(out):
+        raise SystemExit(f"install_layout: there are other files in {out}: name an empty folder or a new one")
     out.mkdir(parents=True, exist_ok=True)
     if not payload:
         bin_dir = pathlib.Path(bin_dir).resolve()
         if not (bin_dir / "editor").is_dir() or not (bin_dir / "runtime").is_dir():
             raise SystemExit(f"install_layout: {bin_dir} is not a built bin/ folder (no editor/ or runtime/)")
+        write(out / ".khy-install", json.dumps({"manual": manual, "demos": demos}) + "\n")  # what the installer's own run writes
         log("programs -> bin/")
         if (out / "bin").exists():
             shutil.rmtree(out / "bin")  # the programs are replaced as a whole on update
@@ -209,10 +227,10 @@ def layout(bin_dir, out, manual=True, demos=True, log=print, payload=False, edit
     else:
         log("games -> games/ (yours are kept)")
         copy_tree(ROOT / "games", out / "games", keep_existing=True, sources=True)
-    log("starter kits -> kits/")
-    if (out / "kits").exists():
-        shutil.rmtree(out / "kits")  # the engine's own: replaced on update
-    copy_tree(ROOT / "kits", out / "kits", sources=True, kits=True)
+    log("starter kits -> kits/ (yours are kept)")
+    if payload and (out / "kits").exists():
+        shutil.rmtree(out / "kits")
+    copy_tree(ROOT / "kits", out / "kits", keep_existing=True, sources=True, kits=True)
     if demos:
         log("demos -> demos/")
         copy_tree(ROOT / "demos", out / "demos", keep_existing=True, sources=True)

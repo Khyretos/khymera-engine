@@ -115,6 +115,18 @@ bool isInstalled(const fs::path& folder) {
     return fs::exists(folder / ".khy-install", ec);
 }
 
+bool mayInstallIn(const fs::path& folder) {
+    std::error_code ec;
+    if (!fs::exists(fs::symlink_status(folder, ec))) return !ec || ec == std::errc::no_such_file_or_directory;
+    if (isInstalled(folder)) return true;
+    const bool empty = fs::is_empty(folder, ec); // a file, or a folder that can't be read: not ours to touch
+    return !ec && empty && fs::is_directory(folder, ec);
+}
+
+fs::path landingFolder(const fs::path& picked) {
+    return picked.empty() || mayInstallIn(picked) ? picked : picked / "Kreative Kompas";
+}
+
 std::vector<Part> parts(const Options& o) {
     std::vector<Part> out = {
         { "khy", "Start here: khy editor opens the editor on your projects", false },
@@ -197,10 +209,20 @@ void Run::work() {
     if (to.empty()) return fail("pick a folder to install to");
     if (!canInstall()) return fail("this program has nothing to install (no install/ folder next to it)");
     if (inside(bin, to)) return fail("the installer runs from inside that folder: start it from the download instead");
+    // R23: the programs, docs and tools below replace whole folders. In a folder with the person's own things those would be
+    // their own bin/, docs/ and tools/, so only an empty folder or an earlier install is written to (landingFolder).
+    if (!mayInstallIn(to)) return fail("there are other files in " + to.string() + ": pick an empty folder, or a new one");
     fs::create_directories(to, ec);
     if (ec) return fail("can't make " + to.string() + ": " + ec.message());
     if (std::ofstream probe(to / ".khy-probe"); !probe) return fail("can't write in " + to.string());
     fs::remove(to / ".khy-probe", ec);
+    // The mark that says this folder is an install (an update reads it): from before the first file, so one that stopped
+    // half way can be run again over what it left.
+    auto writeMark = [&] {
+        std::ofstream(to / ".khy-install") << "{ \"manual\": " << (m_options.manual ? "true" : "false") << ", \"demos\": "
+                                           << (m_options.demos ? "true" : "false") << " }\n";
+    };
+    if (!isInstalled(to)) writeMark();
     stepDone(0);
 
     // 2. The programs, replaced as a whole.
@@ -281,9 +303,8 @@ void Run::work() {
 #endif
         stepDone(next++);
     }
-    // 6. The mark that says this folder holds an install (an update reads it).
-    std::ofstream(to / ".khy-install") << "{ \"manual\": " << (m_options.manual ? "true" : "false") << ", \"demos\": "
-                                       << (m_options.demos ? "true" : "false") << " }\n";
+    // 6. The mark, with this run's choices.
+    writeMark();
     stepDone(next);
     m_finished = true;
 }

@@ -103,6 +103,8 @@ def project_overlay(project, host):
     found = {}
 
     def add(path, rel):
+        if runtime_layout.personal(rel):  # saves, settings, logs and the assistant's config (it may hold a key) stay here
+            return
         found[f'{target}/{rel}'] = path
 
     for d in sorted(p for p in base.iterdir() if p.is_dir() and p.name not in PROJECT_SKIP_DIRS and not p.name.startswith('.')):

@@ -118,6 +118,12 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
     std::filesystem::create_directories(m_config.saveDir, ec);
     if (ec) errors.push_back("saveDir '" + m_config.saveDir + "': can't make it: " + ec.message());
 
+    // Owners edit the access list by hand. Running without the part that can't be read would let banned players in, and the next
+    // save would write the short list over the file: so not started, and the file stays as it is.
+    if (!m_access.load(accessPath(), errors)) {
+        errors.push_back("the bans, admins and allow list in " + accessPath() + " can't all be read: mend the file, or move it away to start with empty lists");
+        return false;
+    }
     {
         const std::string url = m_config.storage.empty() ? "sqlite:" + (std::filesystem::path(m_config.saveDir) / "server.db").string() : m_config.storage;
         std::string error;
@@ -129,7 +135,6 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
         }
     }
     std::vector<std::string> fileProblems;
-    m_access.load(accessPath(), fileProblems);
     if (m_config.hasRole("leaderboard") && m_store) {
         bool inStore = false;
         m_leaderboards.load(*m_store, fileProblems, &inStore);

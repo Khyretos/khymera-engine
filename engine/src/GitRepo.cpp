@@ -18,7 +18,9 @@ namespace fs = std::filesystem;
 
 Run run(const fs::path& folder, const std::vector<std::string>& args) {
     platform::ProcessSpec spec;
-    spec.args = { "git", "-C", folder.string() };
+    // The project's own .git/config may come from someone else, and it can name programs that a plain look then starts
+    // (CVE-2025-41390 in another program): the file watcher on `status`, hooks, the signature check on `log`. Off for every call.
+    spec.args = { "git", "-C", folder.string(), "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "log.showSignature=false" };
     spec.args.insert(spec.args.end(), args.begin(), args.end());
     spec.captureOutput = true;
     // Never a pager, a credential window or an editor: the panel waits for an answer, nobody types into git here.
@@ -51,6 +53,16 @@ Run run(const fs::path& folder, const std::vector<std::string>& args) {
 bool available() {
     static const bool there = run(fs::current_path(), { "--version" }).code == 0;
     return there;
+}
+
+bool hasRepo(const fs::path& folder) {
+    std::error_code ec;
+    fs::path at = fs::absolute(folder, ec);
+    if (ec) return false;
+    for (;; at = at.parent_path()) {
+        if (fs::exists(at / ".git", ec)) return true;
+        if (!at.has_relative_path() || at == at.parent_path()) return false;
+    }
 }
 
 bool isRepo(const fs::path& folder) {
@@ -197,7 +209,7 @@ State read(const fs::path& folder, int logCount) {
     parseStatus(st.out, s, s.prefix);
     // Line counts against the last commit (none yet: nothing to count against). New files count all their lines.
     if (run(folder, { "rev-parse", "--verify", "-q", "HEAD" }).code == 0)
-        parseNumstat(run(folder, { "diff", "--numstat", "-M", "--relative", "HEAD", "--", "." }).out, s);
+        parseNumstat(run(folder, { "diff", "--no-ext-diff", "--no-textconv", "--numstat", "-M", "--relative", "HEAD", "--", "." }).out, s);
     for (Change& c : s.changes) {
         if (c.kind != '?') continue;
         std::ifstream in(folder / c.path, std::ios::binary);
@@ -279,7 +291,8 @@ std::string diff(const fs::path& folder, const std::string& path) {
     const bool tracked = run(folder, { "ls-files", "--error-unmatch", "--", path }).code == 0;
     if (tracked) {
         const bool head = run(folder, { "rev-parse", "--verify", "-q", "HEAD" }).code == 0;
-        Run r = run(folder, head ? std::vector<std::string>{ "diff", "--relative", "HEAD", "--", path } : std::vector<std::string>{ "diff", "--cached", "--relative", "--", path });
+        Run r = run(folder, head ? std::vector<std::string>{ "diff", "--no-ext-diff", "--no-textconv", "--relative", "HEAD", "--", path }
+                                  : std::vector<std::string>{ "diff", "--no-ext-diff", "--no-textconv", "--cached", "--relative", "--", path });
         return r.out;
     }
     std::ifstream in(folder / path, std::ios::binary);

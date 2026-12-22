@@ -51,7 +51,10 @@ The installer is one screen in the editor's own look:
    dialog) and **Default** (Linux `~/.local/share/kreative-kompas`,
    Windows `%LOCALAPPDATA%\Programs\Kreative Kompas`). No administrator
    rights are needed. If Khymera Engine is in that folder already, it
-   says so, and **Install** becomes **Update**.
+   says so, and **Install** becomes **Update**. A folder with other files
+   in it is never written over: Khymera Engine goes in a new
+   `Kreative Kompas` folder inside it, and the screen shows that path
+   before you press Install.
 2. **What to install.** The offline manual, the feature demos, and a menu
    entry (Linux applications menu, Windows Start menu), each on or off.
 3. **What goes where.** The table above, with a lock on the parts an
@@ -90,6 +93,7 @@ folder ([Building](BUILDING.md)).
     python3 tools/packaging/install_layout.py build/bin "OUT" [--no-manual] [--no-demos]
 
 writes the folder above from a build. Run it again over an install to
-update it. The installer runs the same steps behind its screen.
+update it; a folder with other files in it is refused. The installer runs
+the same steps behind its screen.
 
 Tests: `tools/packaging/test_install_layout.py`.

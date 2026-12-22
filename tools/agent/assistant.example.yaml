@@ -1,6 +1,7 @@
 # The editor's AI assistant (task 227c): which models it talks to, how you speak to it, which tools it gets.
-# Copy this file to ~/.config/khy/assistant.yaml (every project) or to <project>/assistant.yaml (one project), then
-# fill in your own model. docs/ASSISTANT.md explains every field. The shape follows Continue's config.yaml
+# Copy this file to ~/.config/khy/assistant.yaml, then fill in your own model. (A project's own assistant.yaml may only
+# add rules and pick models: it comes with the project, so it can't start programs or use your key.)
+# docs/ASSISTANT.md explains every field. The shape follows Continue's config.yaml
 # (continue.dev, Apache-2.0, https://docs.continue.dev/reference): models with a provider, an API base and a key.
 name: My assistant
 

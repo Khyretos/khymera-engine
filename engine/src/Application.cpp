@@ -1,5 +1,6 @@
 // Credit: see khy/ToneMap.h.
 #include "khy/GameManifest.h"
+#include "DrawSkip.h"
 #include "khy/Application.h"
 #include "khy/CrashGuard.h"
 #include "khy/QuitWatchdog.h"
@@ -1431,6 +1432,7 @@ void Application::run() {
         const bool background = m_window.background() && !m_keepFullSpeed;
         if (background && m_budget.backgroundFrameRate > 0.0f)
             limit = limit > 0.0f ? std::min(limit, m_budget.backgroundFrameRate) : m_budget.backgroundFrameRate;
+        limit = loopLimit(limit, m_nothingShown); // a minimised window: no display to wait for
         m_effectiveLimit = limit;
         if (limit > 0.0f) {
             auto frameEnd = lastFrameTime + std::chrono::duration<double>(1.0 / static_cast<double>(limit));
@@ -2364,8 +2366,12 @@ void Application::startGlTier(bool es) {
 
 void Application::drawGlFrame(float time) {
     int width = 0, height = 0;
-    m_window.getFramebufferSize(width, height);
-    if (width <= 0 || height <= 0) return; // minimised
+    m_window.surfaceSize(width, height);
+    // A minimised window isn't drawn, except for a screenshot or a video, and those wait too while the window has no size
+    // (Windows): the copy to it crashes in Intel's driver there, also in the first frame after the restore (HD 4600).
+    m_nothingShown = skipDrawing(m_window.minimized(), !m_glShots.empty(), static_cast<uint32_t>(std::max(width, 0)),
+                                 static_cast<uint32_t>(std::max(height, 0)));
+    if (m_nothingShown) return;
     const Camera& c = m_camera;
     const float aspect = static_cast<float>(width) / static_cast<float>(height);
     const glm::mat4 view = glm::lookAt(c.position, c.target, c.up);

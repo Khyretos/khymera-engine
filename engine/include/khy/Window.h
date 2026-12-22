@@ -152,6 +152,9 @@ public:
 
     // The size of the drawing area, in pixels.
     void getFramebufferSize(int& width, int& height) const;
+    // The size that can really be drawn into now, in pixels: 0 x 0 on Windows while the window is minimised and until its
+    // restore is done, when getFramebufferSize() still gives the old size.
+    void surfaceSize(int& width, int& height) const;
     // True when the window changed size since the flag was cleared.
     bool wasResized() const { return m_resized; }
     // Clears the resized flag.

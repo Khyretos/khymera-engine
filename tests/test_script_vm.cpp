@@ -1262,6 +1262,7 @@ TEST(ScriptVMCollector, TheSwitchInTheEnvironmentWinsAndBothGiveTheSameAnswer) {
     }
     EXPECT_GT(answer[0], 0.0);
     EXPECT_EQ(answer[0], answer[1]);
+    if (!khy::dev::kEnabled) GTEST_SKIP() << "a shipping build has no developer switches";
     setLuaGcEnv("generational");
     khy::ScriptVM forced;
     EXPECT_EQ(forced.collector(), "generational");

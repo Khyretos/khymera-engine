@@ -44,9 +44,7 @@ sets up its models in its `config.yaml`
 an address and a key, plus MCP servers. Khymera adds two things to that
 shape: a speech server, and a request budget.
 
-1. Copy `tools/agent/assistant.example.yaml` to one of these places:
-   - `~/.config/khy/assistant.yaml`, for every project;
-   - `<project>/assistant.yaml`, for one project.
+1. Copy `tools/agent/assistant.example.yaml` to `~/.config/khy/assistant.yaml`.
 2. Fill in your model.
 3. Press the **reload** button in the panel.
 
@@ -56,11 +54,26 @@ Without your own file, the panel uses the example: Ollama on this PC with
 The config is looked up in this order, and the first one found is used:
 
 1. the file named by `KHY_ASSISTANT_CONFIG`;
-2. `<project>/assistant.yaml` (or `.json`);
-3. `~/.config/khy/assistant.yaml` (or `.json`);
+2. `~/.config/khy/assistant.yaml` (or `.json`);
+3. `config/assistant.yaml` (or `.json`) in an installed engine's folder;
 4. the example.
 
 The **gear** button in the panel opens the file in use in the Code view.
+
+A project may bring its own `<project>/assistant.yaml` (or `.json`). It is
+used on top of yours, unless `KHY_ASSISTANT_CONFIG` names a file. Whoever
+made the project wrote it, so it may only:
+
+- add `rules`;
+- put models first in the list: `models` with the `name` of one of yours,
+  or a model of the Ollama on this computer (`provider: ollama`, its
+  `name`, `model` and sizes).
+
+Everything else in it is ignored: `mcpServers`, `buildCommand`, `speech`,
+`confirm`, spending and step limits, and any address or key. A project you
+download can't start a program, choose a server or use your key. When
+something was left out, the panel shows a pill marked **!** that says what.
+Put those settings in your own file instead.
 
 ```yaml
 models:

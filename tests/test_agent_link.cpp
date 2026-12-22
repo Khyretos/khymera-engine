@@ -83,6 +83,12 @@ using Socket = int;
 using SendSize = size_t;
 void closeSocket(Socket s) { ::close(s); }
 #endif
+// Sending to a server that hung up is an error here, not a signal that ends the tests.
+#if defined(MSG_NOSIGNAL)
+constexpr int kNoSignal = MSG_NOSIGNAL;
+#else
+constexpr int kNoSignal = 0;
+#endif
 
 Socket connectTo(uint16_t port) {
     Socket s = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
@@ -593,6 +599,51 @@ TEST(LiveLink, ReadsLinesAndAnswersOnLocalhost) {
     }
     EXPECT_EQ(a.clients(), 0u); // it noticed the client left
     EXPECT_FALSE(a.reply(got[0].client, "late"));
+}
+
+// A web page can make the browser POST to 127.0.0.1: the HTTP lines are no requests, but the JSON lines in the page's body were
+// (code review 22 Dec 2026, R1). The connection must go at its first line, and a tool that connects next must still work.
+TEST(LiveLink, AWebPageCannotSendRequestsThroughTheBrowser) {
+    live::LiveServer server;
+    std::string error;
+    ASSERT_TRUE(server.listen(47377, 10, &error)) << error;
+    server.setEarlyPing([](double) { return std::string("{\"ok\":true}"); }); // it answers on the server's thread: not to a web page
+    const std::string body = "{\"what\":\"ping\"}\n{\"what\":\"lua\",\"arg\":\"print(1)\"}\n";
+    const std::string http = " / HTTP/1.1\r\nHost: 127.0.0.1:47377\r\nContent-Type: text/plain\r\nContent-Length: " + std::to_string(body.size()) + "\r\n\r\n" + body;
+    // Whole at once, in two pieces with the JSON arriving later, and with an empty line in front.
+    const std::vector<std::vector<std::string>> pages = { { "POST" + http }, { "P", "OST" + http }, { "\r\nPOST" + http } };
+    for (const std::vector<std::string>& pieces : pages) {
+        const Socket page = connectTo(server.port());
+        for (const std::string& piece : pieces) {
+            // The server may have hung up after the first piece: then this send fails, which is what the test wants.
+            (void)::send(page, piece.data(), static_cast<SendSize>(piece.size()), kNoSignal);
+            std::this_thread::sleep_for(std::chrono::milliseconds(60)); // the server's own thread reads it first, as in a program that is starting
+            for (int i = 0; i < 20; ++i) {
+                EXPECT_TRUE(server.poll().empty()) << "a web page's request was taken";
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+        }
+        EXPECT_EQ(server.clients(), 0u) << "the web page is still connected";
+        if (server.clients() == 0) { // hung up: the read below returns at once
+            char buf[64];
+            EXPECT_LE(static_cast<int>(::recv(page, buf, sizeof buf, 0)), 0) << "the web page got an answer";
+        }
+        closeSocket(page);
+    }
+    // A tool that connects and waits before it asks stays connected, and its request arrives.
+    const Socket tool = connectTo(server.port());
+    for (int i = 0; i < 200 && server.clients() == 0; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    EXPECT_EQ(server.clients(), 1u);
+    const std::string ask = "{\"what\":\"log\"}\n";
+    ASSERT_EQ(::send(tool, ask.data(), static_cast<SendSize>(ask.size()), kNoSignal), static_cast<int>(ask.size()));
+    std::vector<live::Request> got;
+    for (int i = 0; i < 200 && got.empty(); ++i) {
+        got = server.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    ASSERT_EQ(got.size(), 1u);
+    EXPECT_EQ(got[0].line, "{\"what\":\"log\"}");
+    closeSocket(tool);
 }
 
 TEST(LiveLink, BadRequestsGetAReasonNotACrash) {

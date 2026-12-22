@@ -23,8 +23,10 @@ public:
     SwapChain(const SwapChain&) = delete;
     SwapChain& operator=(const SwapChain&) = delete;
 
-    // Makes it again, for a new window size.
+    // Makes it again, for a new window size. Not while surfaceSize() is 0 x 0 (khy::surfaceDrawable).
     void recreate();
+    // The surface's size now, in pixels: 0 x 0 for a minimised window on Windows.
+    VkExtent2D surfaceSize() const;
 
     // true: FIFO (waits for the display's refresh — no tearing, capped
     // frame rate, least power). false: MAILBOX (no tearing, uncapped),

@@ -47,11 +47,14 @@ struct Run {
     std::string out;
 };
 
-// Runs `git -C folder args...` and waits.
+// Runs `git -C folder args...` and waits. The repository's own file watcher, hooks and signature program are off; its filters
+// (.gitattributes with filter.* in .git/config, as Git LFS uses) still run, so look at a project only after the person asked.
 Run run(const std::filesystem::path& folder, const std::vector<std::string>& args);
 // Is the git program there?
 bool available();
-// Does the folder (or one above it) hold a Git repository?
+// Is there a .git in the folder or one above it? Looks at the disk only and starts nothing: safe on a project from anyone.
+bool hasRepo(const std::filesystem::path& folder);
+// Does the folder (or one above it) hold a Git repository? Asks git.
 bool isRepo(const std::filesystem::path& folder);
 // Where the folder sits in its repository: "games/duel/" for a game inside the engine's repository, "" at its top.
 std::string prefixOf(const std::filesystem::path& folder);

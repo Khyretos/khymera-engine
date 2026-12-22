@@ -76,7 +76,7 @@ bool EditorModule::installerActive() {
         // presses Install.
         if (const char* to = std::getenv("KHY_INSTALLER_TO"); to && *to) s.folder = to;
         if (const char* go = std::getenv("KHY_INSTALLER_GO"); s.active && go && std::string(go) == "1") {
-            s.options.to = s.folder;
+            s.options.to = installer::landingFolder(s.folder);
             s.options.shortcut = false;
             s.run = std::make_unique<installer::Run>(s.options);
         }
@@ -145,7 +145,15 @@ bool EditorModule::installerScreen() {
             });
         gui::sameLine();
         if (ui::button(tb::ArrowBackUp, "Default", "Back to the usual place for programs of your own.")) s.folder = installer::defaultFolder().string();
-        if (installer::isInstalled(s.folder))
+        // A folder with the person's own things in it is never written over: the engine gets a folder of its own in it.
+        const fs::path landing = installer::landingFolder(s.folder);
+        const bool fits = installer::mayInstallIn(landing);
+        s.options.to = landing;
+        if (!fits)
+            ui::message(ui::Colour::Bad, ("There are other files in " + s.folder + " and in " + landing.string() + ". Pick an empty folder, or type a new one.").c_str());
+        else if (landing != fs::path(s.folder))
+            ui::message(ui::Colour::Info, ("There are other files in that folder, so Khymera Engine goes in a folder of its own: " + landing.string()).c_str());
+        if (fits && installer::isInstalled(landing))
             ui::message(ui::Colour::Info, "Khymera Engine is in this folder already: it is updated. Your games, skills and AI settings stay as they are.");
         gui::dummy(glm::vec2(0.0f, 0.6f * fs));
 
@@ -168,7 +176,6 @@ bool EditorModule::installerScreen() {
 
         // What goes where.
         ui::heading(tb::ListTree, "What goes where");
-        s.options.to = s.folder;
         if (gui::beginTable("##parts", 3, gui::TableFlags::RowBg | gui::TableFlags::BordersInnerH)) {
             gui::tableSetupColumn("Folder", gui::TableColumnFlags::WidthFixed, 12.0f * fs);
             gui::tableSetupColumn("What", gui::TableColumnFlags::WidthStretch);
@@ -178,10 +185,12 @@ bool EditorModule::installerScreen() {
         }
         gui::dummy(glm::vec2(0.0f, 1.0f * fs));
 
-        const bool update = installer::isInstalled(s.folder);
+        const bool update = installer::isInstalled(landing);
+        gui::beginDisabled(!fits);
         ui::pushIconTint(ui::colour(ui::Colour::Orange));
-        const bool go = ui::button(tb::Download, update ? "Update" : "Install", "Copy everything into the folder above.");
+        const bool go = ui::button(tb::Download, update ? "Update" : "Install", ("Copy everything into " + landing.string() + ".").c_str());
         ui::popIconTint();
+        gui::endDisabled();
         if (go && !s.folder.empty()) s.run = std::make_unique<installer::Run>(s.options);
     } else {
         // The steps as they run.

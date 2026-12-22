@@ -17,6 +17,7 @@
 #include <unistd.h>
 #endif
 
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <string>
@@ -285,6 +286,107 @@ TEST(WebSocketTransport, AWebProxysForwardedAddressNamesThePlayerAndPlainHttpIsR
     EXPECT_EQ(answer.rfind("HTTP/1.1 426", 0), 0u) << answer;
     EXPECT_EQ(count(ev[0], NetEvent::Type::Connected), 0u);
     ::close(plain);
+}
+#endif
+
+#if !defined(_WIN32)
+namespace {
+
+// A raw TCP client that finished its WebSocket handshake with `host` and doesn't read again unless the test does. Its peer id in `peer`.
+int stubbornPlayer(WebSocketTransport& host, PeerId& peer) {
+    const int s = ::socket(AF_INET, SOCK_STREAM, 0);
+    sockaddr_in a{};
+    a.sin_family = AF_INET;
+    a.sin_port = htons(host.port());
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    EXPECT_EQ(::connect(s, reinterpret_cast<sockaddr*>(&a), sizeof a), 0);
+    const std::string hello = "GET / HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                              "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n";
+    EXPECT_EQ(::send(s, hello.data(), hello.size(), 0), static_cast<ssize_t>(hello.size()));
+    std::vector<std::vector<NetEvent>> ev;
+    EXPECT_TRUE(pump({ &host }, ev, [&] { return count(ev[0], NetEvent::Type::Connected) == 1; }));
+    peer = ev[0].empty() ? kNoPeer : ev[0][0].peer;
+    return s;
+}
+
+} // namespace
+
+// Code review 22 Dec 2026, R3: every ping was answered into a queue without a limit, so one player who pings and never reads
+// took a server from 6 MB to 642 MB in a second, without joining.
+TEST(WebSocketTransport, APlayerWhoPingsAndNeverReadsGetsNoPileOfAnswers) {
+    WebSocketTransport host;
+    std::string err;
+    ASSERT_TRUE(host.host(0, 4, &err)) << err;
+    PeerId peer = kNoPeer;
+    const int s = stubbornPlayer(host, peer);
+    std::vector<uint8_t> pings;
+    const std::vector<uint8_t> payload(125, 7);
+    while (pings.size() < size_t{1024} * 1024) ws::encodeFrame(pings, ws::Opcode::Ping, payload.data(), payload.size(), true, 0x01020304);
+    constexpr size_t kFlood = size_t{32} * 1024 * 1024;
+    size_t sent = 0;
+    std::vector<NetEvent> events;
+    uint64_t mostInOnePoll = 0;
+    for (int polls = 0; sent < kFlood && polls < 20000; ++polls) {
+        for (;;) { // as much as the socket takes; a frame cut in two goes on where it stopped
+            const size_t at = sent % pings.size();
+            const ssize_t n = ::send(s, pings.data() + at, pings.size() - at, MSG_DONTWAIT);
+            if (n <= 0) break;
+            sent += static_cast<size_t>(n);
+        }
+        const uint64_t before = host.stats(peer).bytesReceived;
+        host.poll(events);
+        mostInOnePoll = std::max(mostInOnePoll, host.stats(peer).bytesReceived - before);
+    }
+    ASSERT_GE(sent, kFlood);
+    EXPECT_GT(mostInOnePoll, 0u);
+    EXPECT_LE(mostInOnePoll, WebSocketTransport::kMaxReadPerPoll + 16384);
+    // What the host kept for this player comes out when they read at last: a queue's worth, not an answer to every ping.
+    size_t answers = 0;
+    for (int quiet = 0; quiet < 20;) {
+        char buf[65536];
+        const ssize_t n = ::recv(s, buf, sizeof buf, MSG_DONTWAIT);
+        if (n > 0) {
+            answers += static_cast<size_t>(n);
+            quiet = 0;
+            continue;
+        }
+        ++quiet;
+        host.poll(events);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    EXPECT_GT(answers, 0u);
+    EXPECT_LT(answers, size_t{1024} * 1024) << "of " << sent << " bytes of pings";
+    EXPECT_EQ(count(events, NetEvent::Type::Disconnected), 0u); // pinging a lot isn't a fault
+    ::close(s);
+}
+
+TEST(WebSocketTransport, APlayerWhoStopsReadingIsHungUpOnBeforeTheQueueGrowsLarge) {
+    WebSocketTransport host;
+    std::string err;
+    ASSERT_TRUE(host.host(0, 4, &err)) << err;
+    PeerId stuck = kNoPeer, other = kNoPeer;
+    const int s = stubbornPlayer(host, stuck);
+    const int o = stubbornPlayer(host, other);
+    std::vector<NetEvent> events;
+    const std::vector<uint8_t> message(size_t{64} * 1024, 1);
+    // Less than the cap waits: they stay. (What the sockets themselves hold comes on top.)
+    for (int i = 0; i < 32; ++i) host.send(stuck, Channel::Reliable, message);
+    host.poll(events);
+    EXPECT_EQ(count(events, NetEvent::Type::Disconnected), 0u);
+    for (int i = 0; i < 512 && events.empty(); ++i) { // 32 MB: more than any socket holds
+        host.send(stuck, Channel::Reliable, message);
+        host.poll(events);
+    }
+    ASSERT_EQ(count(events, NetEvent::Type::Disconnected), 1u);
+    EXPECT_EQ(events.back().peer, stuck);
+    host.send(stuck, Channel::Reliable, message); // gone: nothing happens
+    // The other player doesn't notice.
+    host.send(other, Channel::Reliable, message);
+    events.clear();
+    host.poll(events);
+    EXPECT_TRUE(events.empty());
+    ::close(s);
+    ::close(o);
 }
 #endif
 

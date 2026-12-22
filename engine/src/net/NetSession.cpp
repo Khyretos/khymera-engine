@@ -508,15 +508,20 @@ void NetServer::handleState(Client& owner, const PlayerStateMsg& m) {
             c.placing = false; // its game doesn't take corrections: it starts where it is
         }
     }
+    // What the player may travel now: real time since the last accepted state plus what was saved up. The client chooses how many
+    // states it sends and what time each one claims, so neither can add to it.
+    double budget = c.budget + (c.hasState ? std::max(0.0, m_now - c.acceptedAt) : 0.0);
     if (c.hasState && moveAuthority == Authority::Checked && !placedNow) {
         const int32_t delta = static_cast<int32_t>(m.timeMs - c.acceptedTimeMs);
-        // The client's clock may not run faster than ours (+ slack): it
-        // can't buy itself more distance by claiming more time passed.
+        // One state: the client's clock may not run faster than ours (+ slack).
         const double dt = std::min(delta / 1000.0, (m_now - c.acceptedAt) + 0.25);
         const glm::vec3 d = s.position - c.accepted.position;
         const float horizontal = glm::length(glm::vec2(d.x, d.z));
+        // All states together: the time this distance takes at the limits, out of the budget.
+        auto seconds = [](float metres, float speed) { return metres > 0.0f && speed > 0.0f ? static_cast<double>(metres) / static_cast<double>(speed) : 0.0; };
+        const double spent = std::max({ seconds(horizontal, limits.horizontalSpeed), seconds(d.y, limits.riseSpeed), seconds(-d.y, limits.fallSpeed) });
         const bool teleport = (s.flags & kPlayerTeleported) != 0 && m_now - c.lastTeleport >= limits.teleportCooldown;
-        const bool ok = teleport || (static_cast<double>(horizontal) <= static_cast<double>(limits.horizontalSpeed) * dt + static_cast<double>(limits.slack) &&
+        const bool ok = teleport || (spent <= budget && static_cast<double>(horizontal) <= static_cast<double>(limits.horizontalSpeed) * dt + static_cast<double>(limits.slack) &&
                                      static_cast<double>(d.y) <= static_cast<double>(limits.riseSpeed) * dt + static_cast<double>(limits.slack) && static_cast<double>(-d.y) <= static_cast<double>(limits.fallSpeed) * dt + static_cast<double>(limits.slack));
         if (!ok) return correct(c);
         if (!teleport && checkMove && !checkMove(c.id, c.accepted, s, dt)) {
@@ -524,7 +529,9 @@ void NetServer::handleState(Client& owner, const PlayerStateMsg& m) {
             return correct(c);
         }
         if (teleport) c.lastTeleport = m_now;
+        else budget -= spent;
     }
+    c.budget = std::min(budget, limits.budgetSeconds);
     c.clock.observe(m.timeMs / 1000.0, m_now);
     c.states.push(m.timeMs / 1000.0, s);
     c.accepted = s;

@@ -57,6 +57,10 @@ double peakResidentMemoryMb();
 // enough for a few calls a second, not for every allocation.
 double residentMemoryMb();
 
+// Whether a window (Window::nativeWindow) has an area to draw into right now. False on Windows while it is minimised and
+// until its restore is done; true everywhere else and for a null window.
+bool windowHasArea(void* nativeWindow);
+
 // The operating system with its version, as a person would name it
 // ("Ubuntu 24.04.1 LTS (Linux 6.8.0-45-generic)", "Windows 10.0.22631"),
 // or SDL_GetPlatform() when nothing better is known.

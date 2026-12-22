@@ -116,6 +116,16 @@ bool SwapChain::screenTurned() const {
     return caps.currentTransform != m_surfaceTransform;
 }
 
+VkExtent2D SwapChain::surfaceSize() const {
+    VkSurfaceCapabilitiesKHR caps{};
+    if (vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_device.physicalDevice(), presentSurface(), &caps) == VK_SUCCESS &&
+        caps.currentExtent.width != std::numeric_limits<uint32_t>::max())
+        return caps.currentExtent;
+    int w = 0, h = 0; // the surface takes the window's size (Wayland)
+    m_window.framebufferSizeOf(m_windowId, w, h);
+    return { static_cast<uint32_t>(std::max(w, 0)), static_cast<uint32_t>(std::max(h, 0)) };
+}
+
 void SwapChain::create() {
     VkPhysicalDevice physical = m_device.physicalDevice();
     VkSurfaceKHR surface = presentSurface();

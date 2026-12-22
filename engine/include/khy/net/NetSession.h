@@ -107,13 +107,15 @@ struct NetConfig {
     FloodLimits flood;
 };
 
-// How far a player may move between two of its states (server check).
+// How far a player may move between two of its states (server check). The speeds also hold over many states together: each
+// player has a travel budget in seconds that grows with the server's clock, and every accepted move spends its distance / speed.
 struct MovementLimits {
     float horizontalSpeed = 15.0f;  // m/s (sprint is ~6.5)
     float riseSpeed = 12.0f;        // m/s up (jumps, climbs)
     float fallSpeed = 60.0f;        // m/s down
     float slack = 1.0f;             // metres of tolerance per check
     double teleportCooldown = 2.0;  // seconds between accepted teleports
+    double budgetSeconds = 1.0;     // most travel time a player can save up: covers late packets and short shoves over the speed
 };
 
 // What the game sees of another player.
@@ -413,6 +415,7 @@ private:
         NetPlayerState accepted;      // the last move that passed the checks
         uint32_t acceptedTimeMs = 0;
         double acceptedAt = 0.0;
+        double budget = 0.25;         // seconds of travel left at acceptedAt (MovementLimits::budgetSeconds)
         bool hasState = false;
         double lastTeleport = -1e9, lastCorrection = -1e9;
         bool placing = false;       // placePlayer(): waiting for the client to be there

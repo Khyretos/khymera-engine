@@ -576,6 +576,37 @@ TEST(DedicatedServer, AllSlotsAreForPlayersAndThePasswordIsChecked) {
     EXPECT_EQ(std::string(w.events[2][0].payload.begin(), w.events[2][0].payload.end()), "Welcome!");
 }
 
+// Owners edit access.json by hand. One missing comma used to start the server with no bans at all, and stopping it wrote the
+// empty lists over the file (code review 22 Dec 2026, R4).
+TEST(DedicatedServer, AMistakeInTheAccessFileStopsTheStartAndTheFileStays) {
+    const char* const broken[] = {
+        "{\n  \"admins\": [\"Kees\"]\n  \"bans\": [ { \"name\": \"Griefer\" } ]\n}\n",          // a missing comma
+        "{ \"admins\": [\"Kees\"], \"bans\": [ { \"nmae\": \"Griefer\" }, { \"name\": \"B\" } ] }", // one ban with a typing mistake
+        "{ \"bans\": [ { \"name\": \"Griefer\", \"address\": 5 } ] }",                              // half a ban
+        "{ \"allow\": \"Friend\" }",                                                                  // not a list: it would let everyone in
+        "",
+    };
+    for (const char* text : broken) {
+        SCOPED_TRACE(text);
+        const ServerConfig c = testConfig("dedicated_broken_access");
+        const std::string path = c.saveDir + "/access.json";
+        std::ofstream(path, std::ios::binary) << text;
+        std::vector<std::string> errors;
+        {
+            LoopbackNetwork net;
+            LoopbackTransport transport{ net };
+            DedicatedServer server(c, transport);
+            EXPECT_FALSE(server.start(errors));
+            server.stop();
+        }
+        std::string all;
+        for (const std::string& e : errors) all += e + "\n";
+        EXPECT_NE(all.find("access.json"), std::string::npos) << all;
+        std::ifstream in(path, std::ios::binary);
+        EXPECT_EQ(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()), text);
+    }
+}
+
 TEST(DedicatedServer, ConsoleKicksBansAndBansHold) {
     World w(testConfig("dedicated_console"));
     NetClient& g = w.join("Griefer");

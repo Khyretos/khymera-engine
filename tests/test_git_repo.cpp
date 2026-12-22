@@ -94,6 +94,60 @@ TEST(GitRepo, TurningGitOnCommitsTheProjectAndKeepsTheEnginesFolderOut) {
     khy_test::removeTree(dir);
 }
 
+#if !defined(_WIN32) // the programs are shell scripts here
+// Code review 22 Dec 2026, R22: a project that comes with its own .git can name programs in .git/config, and looking at it started them.
+TEST(GitRepo, AProjectsOwnGitSettingsStartNoPrograms) {
+    if (!git::available()) GTEST_SKIP() << "no git program here";
+    const fs::path dir = khy_test::tempRoot() / "khy_git_hostile_test", out = khy_test::tempRoot() / "khy_git_hostile_ran";
+    khy_test::removeTree(dir);
+    khy_test::removeTree(out);
+    fs::create_directories(dir);
+    fs::create_directories(out);
+    std::ofstream(dir / "main.lua") << "one\n";
+    std::string why;
+    ASSERT_TRUE(git::init(dir, &why)) << why;
+    // Each setting its own program, which leaves a file with the setting's name.
+    auto program = [&](const std::string& name) {
+        const fs::path p = dir / ".git" / ("run-" + name);
+        std::ofstream(p) << "#!/bin/sh\ntouch '" << (out / name).string() << "'\nexit 0\n";
+        fs::permissions(p, fs::perms::owner_all);
+        return p.string();
+    };
+    for (const char* hook : { "pre-commit", "post-commit", "post-checkout", "post-index-change", "commit-msg" }) {
+        fs::create_directories(dir / ".git" / "hooks");
+        fs::copy_file(program(hook), dir / ".git" / "hooks" / hook, fs::copy_options::overwrite_existing);
+    }
+    std::ofstream(dir / ".git" / "config", std::ios::app)
+        << "[core]\n\tfsmonitor = " << program("fsmonitor") << "\n[diff]\n\texternal = " << program("external") << "\n[diff \"mine\"]\n\ttextconv = "
+        << program("textconv") << "\n[log]\n\tshowSignature = true\n[gpg]\n\tprogram = " << program("gpg") << "\n";
+    std::ofstream(dir / ".gitattributes") << "*.lua diff=mine\n";
+    std::ofstream(dir / "main.lua", std::ios::app) << "two\n";
+    const git::State s = git::read(dir);
+    EXPECT_TRUE(s.repo);
+    EXPECT_EQ(s.changes.size(), 2u);
+    EXPECT_NE(git::diff(dir, "main.lua").find("+two"), std::string::npos);
+    EXPECT_TRUE(git::commitAll(dir, "Two", &why)) << why;
+    EXPECT_TRUE(git::newBranch(dir, "b", &why)) << why;
+    for (const auto& e : fs::directory_iterator(out)) ADD_FAILURE() << "git started the project's " << e.path().filename();
+    khy_test::removeTree(dir);
+    khy_test::removeTree(out);
+}
+#endif
+
+TEST(GitRepo, ARepositoryIsSeenOnTheDiskWithoutRunningGit) {
+    const fs::path dir = khy_test::tempRoot() / "khy_git_has_repo_test";
+    khy_test::removeTree(dir);
+    fs::create_directories(dir / "engine" / ".git");
+    fs::create_directories(dir / "engine" / "games" / "duel");
+    fs::create_directories(dir / "tree" / "game");
+    std::ofstream(dir / "tree" / ".git") << "gitdir: elsewhere\n"; // a worktree's .git is a file
+    EXPECT_TRUE(git::hasRepo(dir / "engine"));
+    EXPECT_TRUE(git::hasRepo(dir / "engine" / "games" / "duel"));
+    EXPECT_TRUE(git::hasRepo(dir / "tree" / "game"));
+    EXPECT_EQ(git::hasRepo(dir), git::hasRepo(dir.parent_path())); // only what is above it
+    khy_test::removeTree(dir);
+}
+
 TEST(GitRepo, StatusInsideABiggerRepositoryKeepsToTheFoldersOwnFiles) {
     git::State s;
     git::parseStatus("## main\n M games/duel/scripts/main.lua\n?? games/duel/new.lua\n M games/tennis/x.lua\n", s, "games/duel/");

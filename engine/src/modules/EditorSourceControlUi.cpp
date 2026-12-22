@@ -59,6 +59,7 @@ struct ScRead {
     std::vector<KeptFile> kept;
     git::State git;                          // repo: Git is on
     bool gitThere = false;                   // the git program is installed
+    bool gitWaits = false;                   // there is a .git, not looked at: Source Control was not opened on this project yet
     std::string point, pointTime;            // Git off: the newest restore point (its label and time)
     project::snapshots::PointDiff sincePoint; // Git off: what changed since it
     bool hasPoint = false;
@@ -69,6 +70,7 @@ struct ScState {
     std::future<ScRead> reading;
     ScRead last;
     bool haveLast = false;
+    bool mayAskGit = false;                  // the person opened Source Control on this project (its .git can start programs)
     double nextRead = 0.0;
     std::string message;                     // the commit message, or the restore point's name
     std::string branchName;                  // New branch
@@ -121,10 +123,15 @@ bool writeKept(const std::string& project, const std::vector<KeptFile>& kept) {
     return bool(out);
 }
 
-ScRead readNow(const std::string& folder) {
+ScRead readNow(const std::string& folder, bool mayAskGit) {
     ScRead r;
     r.folder = folder;
     r.kept = readKept(folder);
+    // Code review 22 Dec 2026, R22: a project's .git/config can name programs that git starts, so opening a project never runs git.
+    if (!mayAskGit && git::hasRepo(folder)) {
+        r.gitWaits = true;
+        return r;
+    }
     r.gitThere = git::available();
     std::error_code ec;
     // Its own .git, or a repository around it: a game or demo inside the engine's repository has full Git too, on its
@@ -170,8 +177,10 @@ void EditorModule::sourceControlTick() {
     ScState& s = sc();
     const std::string folder = projectFolder(m_app);
     if (folder != s.folder) {
+        m_showSourceControl = false; // another project: its Git waits until you open the panel again
         s.folder = folder;
         s.haveLast = false;
+        s.mayAskGit = false;
         s.nextRead = 0.0;
     }
     if (s.folder.empty()) return;
@@ -192,7 +201,7 @@ void EditorModule::sourceControlTick() {
     const double now = gui::time();
     if (!s.reading.valid() && now >= s.nextRead) {
         s.nextRead = now + 15.0;
-        s.reading = std::async(std::launch::async, [folderHere = s.folder] { return readNow(folderHere); });
+        s.reading = std::async(std::launch::async, [folderHere = s.folder, ask = s.mayAskGit] { return readNow(folderHere, ask); });
     }
 }
 
@@ -202,11 +211,12 @@ EditorModule::SourceSummary EditorModule::sourceControlSummary() const {
     const ScState& s = sc();
     SourceSummary out;
     if (!s.haveLast) return out;
+    out.kept = int(s.last.kept.size());
+    if (s.last.gitWaits) return out; // not known until Source Control was opened
     out.known = true;
     out.git = s.last.git.repo;
     out.branch = s.last.git.branch;
     out.hasPoint = s.last.hasPoint;
-    out.kept = int(s.last.kept.size());
     if (out.git) {
         out.files = int(s.last.git.changes.size());
         out.added = s.last.git.added;
@@ -233,7 +243,11 @@ void EditorModule::sourceControlPanel() {
         gui::end();
         return;
     }
-    if (!s.haveLast) {
+    if (!s.mayAskGit) {
+        s.mayAskGit = true;
+        s.nextRead = 0.0;
+    }
+    if (!s.haveLast || s.last.gitWaits) {
         gui::textDisabled("Reading the project's history...");
         gui::end();
         return;
@@ -520,7 +534,7 @@ void EditorModule::sourceControlOnClose() {
         }
     }
     // Git off: one restore point of the project as the session left it, so the next session can show and undo it.
-    if (s.haveLast && s.last.git.repo) return;
+    if (s.haveLast && (s.last.git.repo || s.last.gitWaits)) return;
     std::error_code ec;
     if (fs::exists(fs::path(s.folder) / ".git", ec)) return;
     // Nothing changed since the last restore point: no new one (the list stays short).

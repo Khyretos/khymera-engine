@@ -13,6 +13,8 @@
 //
 // Local only on purpose: whoever can reach the port can run Lua in the game,
 // so it never listens on another address, and only developer builds have it.
+// A client whose first character is not '{' is dropped unread: that is a web
+// page talking through the browser, which always sends an HTTP line first.
 
 #include <cstdint>
 #include <functional>

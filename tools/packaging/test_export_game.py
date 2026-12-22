@@ -487,6 +487,36 @@ elif sys.argv[1] == "--bundle":
         finally:
             shutil.rmtree(proj, ignore_errors=True)
 
+    def test_a_key_in_the_projects_assistant_config_never_leaves(self):
+        # Code review 22 Dec 2026, R24: the file was copied into the export like every .yaml at the project's top.
+        import runtime_layout  # noqa: PLC0415
+        import web_export  # noqa: PLC0415
+        base = Path(tempfile.mkdtemp())
+        names = ("assistant.yaml", "assistant.yml", "assistant.json", "Assistant.YAML", "assistant.yaml.bak", "data/assistant.json")
+        try:
+            proj = base / "my_game"
+            touch(proj / "game.json", '{"title": "Mine", "host": "starter_game"}')
+            touch(proj / "scripts" / "main.lua")
+            touch(proj / "data" / "npcs.json", "{}")
+            for name in names:
+                touch(proj / name, "models: [{apiKey: sk-made-up-key}]")
+            export_game.use_project_folder("my_game", proj)
+            folder = base / "out"
+            export_game.overlay_project_files(folder, "my_game", lambda m: None, runtime_game="starter_game", replace=True)
+            out = [p for p in folder.rglob("*") if p.is_file()]
+            self.assertIn("npcs.json", [p.name for p in out])
+            self.assertEqual([p.name for p in out if "sk-made-up-key" in p.read_text()], [])
+            web = web_export.project_overlay(proj, "starter_game")
+            self.assertIn("games/starter_game/data/npcs.json", web)
+            self.assertEqual([k for k, p in web.items() if "sk-made-up-key" in p.read_text()], [])
+            self.assertEqual([rel for _, rel in export_game.project_asset_files("my_game") if "ssistant" in rel], [], "the Export window lists what goes")
+            # The last check catches it when it got in another way.
+            touch(folder / "runtime" / "games" / "starter_game" / "assistant.yaml", "apiKey: sk-made-up-key")
+            self.assertEqual(runtime_layout.unwanted(folder), ["runtime/games/starter_game/assistant.yaml"])
+        finally:
+            export_game.PROJECT_FOLDERS.clear()
+            shutil.rmtree(base, ignore_errors=True)
+
     def test_material_lists_of_used_packs_are_cooked_with_the_art(self):
         base = Path(tempfile.mkdtemp()).resolve()
         try:

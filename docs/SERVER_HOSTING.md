@@ -501,7 +501,10 @@ Designed in from the first piece; hardened as the parts grow.
 - **Access file** (`saveDir/access.json`, like 7DTD's `serveradmin.xml`):
   admins, bans (by name and address), an optional allow list. The console
   edits it; it is written atomically (temp file + rename) so a crash
-  can't leave half a file.
+  can't leave half a file. Edit it by hand only while the server is stopped.
+  With a mistake in it (a missing comma, an entry that isn't a name) the
+  server doesn't start and says what is wrong: it never runs without your
+  bans, and never saves over a file it couldn't read.
 - **No remote admin by default**: the console is stdin. A remote admin
   channel, when it comes, is off unless given a password and, even then,
   listens on localhost unless told otherwise.
@@ -520,8 +523,9 @@ Designed in from the first piece; hardened as the parts grow.
   1200, so a spoofed query can't turn it into a traffic amplifier.
 - **Files**: the server never writes `server.json`; `access.json` is
   replaced atomically, the store is a database (a crash loses at most
-  the last moments, never the file). Damaged entries are skipped
-  and reported, the rest still counts.
+  the last moments, never the file). Damaged entries in
+  a leaderboard are skipped and reported, the rest still counts; a damaged
+  `access.json` stops the server from starting.
 - **The Docker image** runs as an unprivileged user and holds no asset
   packs.
 - **Encryption**: every connection, always (docs/NETWORKING.md

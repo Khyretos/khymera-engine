@@ -123,6 +123,10 @@ public:
 
     // Bytes queued for one peer above which unreliable messages are dropped.
     static constexpr size_t kMaxBacklog = size_t{64} * 1024;
+    // Bytes queued for one peer above which it is hung up on: it has stopped reading, and reliable messages can't be dropped.
+    static constexpr size_t kMaxWaiting = size_t{4} * 1024 * 1024;
+    // Bytes read from one peer in one poll(); the rest waits in the socket, so a flood is slowed down by TCP and not kept here.
+    static constexpr size_t kMaxReadPerPoll = size_t{256} * 1024;
     // Biggest message taken from a peer; a bigger one closes the connection.
     static constexpr size_t kMaxMessage = 1 << 20;
     // A peer that sends nothing (not even a pong) this long is gone.
