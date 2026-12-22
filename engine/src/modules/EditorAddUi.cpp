@@ -307,7 +307,7 @@ void EditorModule::changePrefab(prefab::Prefab before, const prefab::Prefab& aft
                               before.shape.hasColour != after.shape.hasColour || before.shape.colour != after.shape.colour;
     apply(after, shapeChanged);
     // Undo and redo pick the copy that was picked when it changed, so the Inspector shows it going back.
-    m_undo.push({ prefabName + ": " + what, [this, apply, before = std::move(before), shapeChanged, item = m_selected, had = m_hasSelection] { apply(before, shapeChanged); if (had) pickAgain(item); },
+    m_undo.push({ prefabName + ": " + what, [this, apply, was = std::move(before), shapeChanged, item = m_selected, had = m_hasSelection] { apply(was, shapeChanged); if (had) pickAgain(item); },
                   [this, apply, after, shapeChanged, item = m_selected, had = m_hasSelection] { apply(after, shapeChanged); if (had) pickAgain(item); } });
 }
 
