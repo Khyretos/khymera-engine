@@ -1475,6 +1475,7 @@ void EditorModule::clipSide() {
                 const bool hit = gui::invisibleButton(id, glm::vec2(toggleW, gui::textLineHeightWithSpacing()));
                 const bool hover = gui::isItemHovered();
                 if (hover) gui::setTooltip("%s", tip);
+                ui::hasTip();
                 const ui::Utf8 g = ui::utf8(icon);
                 dl.addText(glm::vec2(x + fs * 0.1f, y), ui::colour(hover ? ui::Colour::Neon : lit ? ui::Colour::Mist : ui::Colour::Muted), g.s);
                 return hit;

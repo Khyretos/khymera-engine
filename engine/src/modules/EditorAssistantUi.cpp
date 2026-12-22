@@ -1125,7 +1125,9 @@ void EditorModule::assistantPanel() {
         gui::textWrapped("No AI model answers: %s.", s.linkWhy.c_str());
         gui::popTextWrapPos();
         if (ui::button(tb::Refresh, "Retry##setupTop", "Read the config again and ask the model's server whether it is there now.")) setUp(s, m_app);
-        if (gui::treeNodeEx("How to set it up##assistantSetup", 0)) { // a section, not a tree list
+        const bool howTo = gui::treeNodeEx("How to set it up##assistantSetup", 0); // a section, not a tree list
+        ui::tip("The steps from nothing to an assistant that answers.");
+        if (howTo) {
             gui::pushTextWrapPos(0.0f);
             gui::textWrapped("1. Start a model server. The easiest is Ollama on this PC: install it from ollama.com, then run "
                              "\"ollama pull qwen3.5:9b-q8_0\" once. A server on another computer works too.");

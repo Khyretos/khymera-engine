@@ -115,7 +115,9 @@ void StatsModule::renderUiOverlay() {
 void StatsModule::stallSamplerUi() {
     StallSampler& sampler = StallSampler::get();
     if (!StallSampler::supported()) return;
-    if (!gui::collapsingHeader("What stalls the event pump", sampler.enabled() ? gui::TreeNodeFlags::DefaultOpen : 0)) return;
+    const bool open = gui::collapsingHeader("What stalls the event pump", sampler.enabled() ? gui::TreeNodeFlags::DefaultOpen : 0);
+    ui::tip("Which part of the system holds a frame up while the engine reads the window's events.");
+    if (!open) return;
     ui::hint("Takes stack samples when SDL's event pump (window system, D-Bus, udev) runs past the limit, and counts them per stack. Off when the limit is 0.");
     float limit = static_cast<float>(sampler.limitMs());
     if (gui::sliderFloat("Limit##stall", &limit, 0.0f, 10.0f, limit > 0.0f ? "%.1f ms" : "off")) sampler.setLimitMs(double(limit));

@@ -795,9 +795,14 @@ void colourChip(bool alpha) {
 int colourNotation() { return g_colourNotation; }
 void setColourNotation(int mode) { g_colourNotation = std::clamp(mode, 0, 2); }
 
+namespace {
+constexpr const char* kColourFieldTip = "The colour: type it, or click the swatch for the colour picker.";
+}
+
 bool colourEdit3(const char* id, float* rgb, int extraFlags) {
     gui::pushId(id);
     const bool changed = gui::colorEdit3("##field", rgb, fitColourFlags(notationFlags() | gui::ColorEditFlags::NoAlpha | gui::ColorEditFlags::NoOptions | extraFlags, 3));
+    tip(kColourFieldTip);
     colourChip(false);
     gui::popId();
     return changed;
@@ -806,6 +811,7 @@ bool colourEdit3(const char* id, float* rgb, int extraFlags) {
 bool colourEdit4(const char* id, float* rgba, int extraFlags) {
     gui::pushId(id);
     const bool changed = gui::colorEdit4("##field", rgba, fitColourFlags(notationFlags() | gui::ColorEditFlags::AlphaBar | gui::ColorEditFlags::AlphaPreviewHalf | gui::ColorEditFlags::NoOptions | extraFlags, 4));
+    tip(kColourFieldTip);
     colourChip(true);
     gui::popId();
     return changed;

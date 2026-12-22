@@ -1882,6 +1882,9 @@ private:
     int m_tipAuditStep = -1, m_tipAuditFrames = 0;
     std::vector<std::string> m_tipAuditWindows; // then every other docked panel in turn (a module's Performance, a demo's settings)
     void tipAuditStep();                  // walks every view, then writes the report (EditorModule.cpp)
+    bool tipAuditBegin();                 // asked for: listens from now on
+    void tipAuditStart();                 // the same for the project picker of an editor started on its own
+    void tipAuditReport();                // stops, writes the report and closes the program
     bool m_showHitboxes = false;          // hurt boxes and strike volumes drawn in the scene (158-15; EditorViewport.cpp)
     HitboxView m_hitboxView;
     bool m_workLight = false;             // a lamp at the camera, to see in a dark level (158-11; EditorViewport.cpp)

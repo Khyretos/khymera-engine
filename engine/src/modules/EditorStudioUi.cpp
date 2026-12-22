@@ -3053,6 +3053,7 @@ void EditorModule::studioPanel() {
     {
         gui::setNextItemWidth(-1.0f);
         gui::inputTextWithHint("##studiofilter", "Search files and clips", s.filter);
+        ui::tip("Shows only the files and clips with this in their name.");
         const std::string want = lower(s.filter);
         // The clips the game's scripts name (a slap's punches, a jump), played at the rate the script asks for.
         if (s.instance) {
@@ -3106,6 +3107,7 @@ void EditorModule::studioPanel() {
                         s.playing = true;
                         s.handedOff = false;
                     }
+                    ui::tip("Play this clip on the character.");
                 }
                 if (s.clips.empty()) gui::textDisabled("No clips yet: open a file below and pick one");
                 ui::endSection();
@@ -3146,9 +3148,8 @@ void EditorModule::studioPanel() {
                     if (!folder.empty()) {
                         if (!want.empty()) gui::setNextItemOpen(true);
                         const std::string head = std::string(ui::utf8(tb::Folder).s) + "  " + folder + "##folder";
-                        if (!gui::treeNodeEx(head.c_str(), gui::TreeNodeFlags::SpanAvailWidth | gui::TreeNodeFlags::DefaultOpen)) {
-                            folderClosed = true;
-                        }
+                        folderClosed = !gui::treeNodeEx(head.c_str(), gui::TreeNodeFlags::SpanAvailWidth | gui::TreeNodeFlags::DefaultOpen);
+                        ui::tip("A folder: click to show or hide its files.");
                     }
                 }
                 if (folderClosed) { --shownRows; continue; }
@@ -3159,6 +3160,7 @@ void EditorModule::studioPanel() {
                 const std::string rowLabel = std::string(ui::utf8(open ? tb::ChevronDown : tb::ChevronRight).s) + " " +
                                              ui::utf8(clipsOnly ? tb::Movie : tb::User).s + "  " + name;
                 const bool picked = gui::selectable(rowLabel.c_str(), open);
+                ui::tip(open ? "Click to hide its clips." : clipsOnly ? "An animation file: click to see its clips." : "A model: click to see its clips and to put it on the stage.");
                 gui::treeLeafItem(); // its folder's guide line reaches the file
                 if (picked) {
                     s.openFile = open ? std::string() : f.path;
@@ -3206,7 +3208,7 @@ void EditorModule::studioPanel() {
                                     }
                                 }
                                 gui::endDisabled();
-                                if (!s.instance) ui::tip("Put a character on the stage first.");
+                                ui::tip(s.instance ? "Play this clip on the character on the stage." : "Put a character on the stage first.");
                                 gui::popId();
                             }
                         }

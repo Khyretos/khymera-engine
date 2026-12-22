@@ -2154,7 +2154,10 @@ void EditorModule::renderUi() {
     playHint();
     if (installerScreen()) return; // a download's first start: only the installer (EditorInstallerUi.cpp)
     if (assistantWindow()) return; // the assistant popped out into its own window: only the chat (EditorAssistantUi.cpp)
-    if (startScreen()) return;     // started on its own: the projects to pick from (EditorStartUi.cpp)
+    if (startScreen()) {           // started on its own: the projects to pick from (EditorStartUi.cpp)
+        tipAuditStart();
+        return;
+    }
     if (!m_open) return;
     if (ui::colourNotation() != m_prefs.colourNotation) { // the chip beside a colour field switched them all: kept for the next run
         m_prefs.colourNotation = ui::colourNotation();
@@ -2289,12 +2292,7 @@ void EditorModule::renderUi() {
         // scene.blueprint TOGGLES a saved pref, so a run on a machine whose pref is already on switched it OFF (158-9's
         // pictures): this sets it either way, for this run only (not saved).
         if (const char* b = dev::env("KHY_EDITOR_BLUEPRINT"); b && (*b == '1' || *b == '0')) m_prefs.blueprint = (*b == '1');
-        if (const char* audit = dev::env("KHY_EDITOR_TIP_AUDIT"); audit && *audit) {
-            m_tipAuditPath = audit;
-            isolation::allowWritesIn(std::filesystem::absolute(audit).parent_path()); // asked for by name on the command line
-            m_tipAuditStep = 0;
-            tipaudit::start();
-        }
+        if (tipAuditBegin()) m_tipAuditStep = 0;
         if (const char* run = dev::env("KHY_EDITOR_RUN"); run && *run) {
             std::string list = run;
             size_t at = 0;
@@ -2586,7 +2584,25 @@ const std::vector<EditorModule::Item>& EditorModule::frameItems() const {
 
 // KHY_EDITOR_TIP_AUDIT=file (task 158-11): show every view in turn for a few
 // frames while the tooltip audit listens, then write which controls drawn had
-// no tooltip (khy/TooltipAudit.h; tools/editor/tip_audit.sh runs it per demo).
+// no tooltip (khy/TooltipAudit.h; tools/editor/tip_audit.sh runs it per demo) and close the program.
+bool EditorModule::tipAuditBegin() {
+    const char* audit = dev::env("KHY_EDITOR_TIP_AUDIT");
+    if (!audit || !*audit) return false;
+    m_tipAuditPath = audit;
+    isolation::allowWritesIn(std::filesystem::absolute(audit).parent_path()); // asked for by name on the command line
+    tipaudit::start();
+    return true;
+}
+
+// khy_editor on its own shows the project picker and none of the editor's views: that screen alone is looked at.
+void EditorModule::tipAuditStart() {
+    if (m_tipAuditFrames < 0) return; // done, the window is closing
+    if (m_tipAuditPath.empty() && !tipAuditBegin()) return;
+    if (++m_tipAuditFrames < 60) return;
+    m_tipAuditFrames = -1;
+    tipAuditReport();
+}
+
 void EditorModule::tipAuditStep() {
     static constexpr const char* kViews[] = { "view.scene", "view.files", "view.search", "view.systems", "view.problems", "view.output",
                                               "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels", "view.terrain", "view.timeline", "view.behaviour", "view.city",
@@ -2617,10 +2633,15 @@ void EditorModule::tipAuditStep() {
     }
     m_tipAuditWindows.clear();
     m_tipAuditStep = -1;
+    tipAuditReport();
+}
+
+void EditorModule::tipAuditReport() {
     tipaudit::stop();
     std::string summary;
     if (tipaudit::writeReport(m_tipAuditPath, &summary)) log::get(name())->info("Tooltip audit written to {}: {}", m_tipAuditPath, summary);
     else log::get(name())->error("KHY_EDITOR_TIP_AUDIT: could not write {}", m_tipAuditPath);
+    m_app->window().requestClose(); // the run was for the report: however many panels there are, it ends when all were seen
 }
 
 } // namespace khy
