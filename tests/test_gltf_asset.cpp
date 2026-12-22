@@ -448,3 +448,44 @@ TEST(GltfAsset, RejectsAFileThatIsNotGltf) {
     EXPECT_THROW(khy::loadModel((dir / "bad.glb").string()), std::runtime_error);
     EXPECT_THROW(khy::loadModel((dir / "missing.gltf").string()), std::runtime_error);
 }
+
+// A model is a file from another person. A list without bytes of its own (all zero, a few values given apart) may name any
+// length: one that wraps round when multiplied by its three numbers wrote past the end of memory, a merely huge one asked
+// for all of it. Both are refused with words; a real one, as long as its mesh, still loads.
+TEST(GltfAsset, AListLongerThanItsFileIsRefused) {
+    const fs::path dir = tempDir("khy_gltf_overflow");
+    auto write = [&](uint64_t count) {
+        std::vector<uint8_t> bin(16, 0); // one uint32 index (view 0) + one VEC3 value (view 1)
+        json d;
+        d["asset"] = { { "version", "2.0" } };
+        d["buffers"] = json::array({ { { "byteLength", bin.size() }, { "uri", "data:application/octet-stream;base64," + base64(bin) } } });
+        d["bufferViews"] = json::array({ { { "buffer", 0 }, { "byteOffset", 0 }, { "byteLength", 4 } },
+                                         { { "buffer", 0 }, { "byteOffset", 4 }, { "byteLength", 12 } } });
+        json list = { { "componentType", 5126 }, { "count", count }, { "type", "VEC3" } };
+        list["sparse"] = { { "count", 1 },
+                           { "indices", { { "bufferView", 0 }, { "byteOffset", 0 }, { "componentType", 5125 } } },
+                           { "values", { { "bufferView", 1 }, { "byteOffset", 0 } } } };
+        d["accessors"] = json::array({ list });
+        json prim;
+        prim["attributes"]["POSITION"] = 0;
+        json mesh;
+        mesh["primitives"] = json::array({ prim });
+        d["meshes"] = json::array({ mesh });
+        json node;
+        node["mesh"] = 0;
+        d["nodes"] = json::array({ node });
+        json scene;
+        scene["nodes"] = json::array({ 0 });
+        d["scenes"] = json::array({ scene });
+        const fs::path file = dir / ("list" + std::to_string(count) + ".gltf");
+        std::ofstream(file) << d.dump();
+        return file.string();
+    };
+    const std::string wraps = write(0x5555555555555556ull), huge = write(3'000'000'000ull), real = write(3);
+    EXPECT_THROW(khy::loadModel(wraps), std::runtime_error);
+    EXPECT_THROW(khy::loadModel(huge), std::runtime_error);
+    khy::ModelData model;
+    ASSERT_NO_THROW(model = khy::loadModel(real));
+    ASSERT_EQ(model.meshes.size(), 1u);
+    EXPECT_EQ(model.meshes[0].vertices.size(), 3u);
+}

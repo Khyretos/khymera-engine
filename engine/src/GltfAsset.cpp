@@ -98,8 +98,22 @@ void releaseFile(const cgltf_memory_options* memory, const cgltf_file_options*, 
     else std::free(data);
 }
 
+// cgltf checks a list against the bytes behind it, but a list without bytes of its own (all zero, a few values given apart:
+// how blend shapes are kept small) may name any length. A real one is as long as the mesh it belongs to, and that has at
+// least a byte per vertex in the file; a made-up one would ask for all memory there is.
+void checkListLengths(const std::string& path, const cgltf_data& data) {
+    cgltf_size bytes = 65536;
+    for (cgltf_size i = 0; i < data.buffers_count; ++i) bytes += data.buffers[i].size;
+    for (cgltf_size i = 0; i < data.accessors_count; ++i)
+        if (!data.accessors[i].buffer_view && data.accessors[i].count > bytes) fail(path, "one of its lists says it is longer than the whole file");
+}
+
 std::vector<float> unpackFloats(const cgltf_accessor* a) {
-    std::vector<float> out(a->count * cgltf_num_components(a->type));
+    const cgltf_size ncomp = cgltf_num_components(a->type);
+    // The product must not wrap round: the list would be far too short for what is written into it. Nothing that big gets
+    // here (checkListLengths), and an empty list would be read past its end by the callers.
+    if (ncomp == 0 || a->count > SIZE_MAX / ncomp) throw std::runtime_error("loadModel: a list in the glTF is longer than memory");
+    std::vector<float> out(a->count * ncomp);
     if (!out.empty()) cgltf_accessor_unpack_floats(a, out.data(), out.size());
     return out;
 }
@@ -780,6 +794,7 @@ ModelData loadGltfModel(const std::string& path, const ModelLoadOptions& options
     if (r != cgltf_result_success) fail(path, std::string("its buffers: ") + resultText(r));
     r = cgltf_validate(data);
     if (r != cgltf_result_success) fail(path, resultText(r));
+    checkListLengths(path, *data);
     return Importer(path, options, data).run();
 }
 
