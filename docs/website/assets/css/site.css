@@ -267,6 +267,7 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .page-hero.small { padding: 64px 0 30px; }
 .page-hero h1 { font-size: clamp(2.6rem, 6vw, 4rem); margin: 0 0 10px; font-weight: 800; }
 .page-hero .section-lead p { margin: 0; }
+.page-hero .section-lead p + p { margin-top: 12px; }
 .jump { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .jump a { --accent: var(--accent-brand); border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 7px 14px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; transition: border-color 0.2s, transform 0.2s; }
 .jump a i { color: var(--accent); }
@@ -324,6 +325,15 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .download-card dd { margin: 2px 0 0; color: var(--muted); overflow-wrap: anywhere; }
 .download-card dd ul { margin: 0; padding-left: 18px; }
 .download-card .btn { justify-content: center; }
+.download-card ul.points, .notice .points { margin: 4px 0 0; }
+.notice .points { color: var(--muted); }
+.notice .points strong { color: var(--text); }
+.download-card h3 { margin: 6px 0 0; font-size: 1.15rem; display: flex; gap: 8px; align-items: center; }
+.download-file .btn { width: 100%; }
+.download-file p { margin: 8px 0 0; }
+.download-file + .download-file { border-top: 1px solid var(--border); padding-top: 14px; }
+.download-card ol.points { list-style: decimal; padding-left: 22px; margin: 6px 0; }
+.download-card ol.points li { overflow-wrap: anywhere; }
 .download-card code { font-variant-ligatures: none; }
 .download-card li code, .sha code { overflow-wrap: anywhere; }
 .btn-disabled { border: 2px dashed var(--border); color: var(--muted); cursor: default; }

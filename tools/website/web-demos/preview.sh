@@ -2,11 +2,13 @@
 # preview.sh: build the website image khy-website:preview from the repository's HEAD, with the playground and every
 # demo that docs/website/data/demo_web.yaml offers (exports from build.sh), and serve it hardened on
 # $PREVIEW_BIND:$PREVIEW_PORT. DEMOS_FROM=IMAGE: no exports, but the playground and demos of an earlier site image, as they
-# are (what demo_web.yaml no longer offers is left out). Publishing is a separate step (docs/DEPLOY_WEB.md).
+# are (what demo_web.yaml no longer offers is left out). RELEASE=FILE: the released files for the Download page, from
+# release_files.py; without it that page says they are on their way. Publishing is a separate step (docs/DEPLOY_WEB.md).
 . "$(dirname "$0")/common.sh"
 : "${PREVIEW_PORT:?set PREVIEW_PORT}"; PREVIEW_BIND=${PREVIEW_BIND:-127.0.0.1}   # docker takes no name here
 CTX=$(mktemp -d); KEYDIR=$(mktemp -d); trap 'rm -rf "$CTX" "$KEYDIR"' EXIT
 git -C "$SRC" archive HEAD | tar -x -C "$CTX"
+[ -z "${RELEASE:-}" ] || python3 "$SRC/tools/website/release_files.py" --into "$CTX/docs/website" "$RELEASE"
 demo=$CTX/docs/website/demo
 # One key for this build's shared packs, outside the site's folders, removed afterwards.
 pack() { no_paid_art "$1" || exit 1; python3 "$SRC/tools/packaging/web/site_demo.py" "$1" "$2" --shared "$demo/p" --key "$KEYDIR/key"; }

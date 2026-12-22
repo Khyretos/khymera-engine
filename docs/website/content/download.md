@@ -1,5 +1,5 @@
 ---
 title: Download
-description: Khymera Engine for Windows and Linux, and exports to Android and the web. The 0.1.0 alpha is coming soon.
+description: Khymera Engine 0.1.0 alpha for Windows and Linux. The files and their SHA-256, how to start, and what is not in it.
 layout: download
 ---

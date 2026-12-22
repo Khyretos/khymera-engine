@@ -92,6 +92,18 @@ are, but for those `demo_web.yaml` no longer offers. A demo with `back: "after t
 is offline until then. **The alpha's site is made this way**, from the site of 22 December without the four demos above;
 the web builds are made again after the alpha.
 
+**The released files on the Download page** come from the files themselves, so the tagged code doesn't change after the
+tag. Its texts are in `docs/website/data/downloads.yaml`; the version, sizes, addresses and SHA-256 are in a file made here:
+
+```bash
+tools/website/release_files.py <tag> <folder with the packages> > "$WORK/release.json"   # or: <tag> --github
+RELEASE="$WORK/release.json" DEMOS_FROM=<image> PREVIEW_PORT=<port> tools/website/web-demos/preview.sh
+```
+
+It stops when a file is missing or isn't the one its `.sha256` names. The devlog post about the release gets the release day
+(`--date`, today by default) in its title and date. Without `RELEASE` the page says the downloads are on
+their way.
+
 ## 4. Publish (only when the owner says so)
 
 On the server, with the compose file made from

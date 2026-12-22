@@ -1,57 +1,85 @@
 {{ define "main" }}
+{{/* The texts: data/downloads.yaml. The released files: data/release.json, put in at build time (preview.sh, RELEASE). */}}
 {{ $d := hugo.Data.downloads }}
+{{ $r := hugo.Data.release }}
+{{ $version := $d.version }}{{ with $r }}{{ $version = .version }}{{ end }}
 <section class="page-hero">
   <div class="blobs" aria-hidden="true"></div>
   <div class="wrap">
     <h1 class="reveal"><span class="gradient-text">Download</span></h1>
     <div class="section-lead reveal">
-      {{ if $d.version }}<p>Version {{ $d.version }}{{ with $d.date }} · {{ . }}{{ end }}</p>{{ with $d.about }}<p>{{ .text }}</p>
-      <ul class="points">{{ range .points }}<li>{{ . }}</li>{{ end }}</ul>
-      {{ with .areas }}<p><a href="{{ . | relURL }}">What is in it, area by area</a></p>{{ end }}{{ end }}{{ else }}{{ with $d.upcoming }}<p>Coming soon: <strong>{{ .version }}</strong>. {{ .text }}</p>
-      <ul class="points">{{ range .points }}<li>{{ . }}</li>{{ end }}</ul>
-      {{ with .areas }}<p><a href="{{ . | relURL }}">What is in it, area by area</a></p>{{ end }}{{ else }}<p>The first Khymera Engine downloads are coming soon. Today you can play the demos in your browser.</p>{{ end }}
-      {{ with $d.older }}<p class="muted">On GitHub there is <a href="{{ site.Params.releases }}/tag/{{ .version }}">{{ .version }}</a> ({{ .date }}): {{ .note }}.</p>{{ end }}{{ end }}
+      <p><strong>{{ $version }}</strong>{{ with $r }} · {{ time.Format "2 January 2006" .date }}{{ end }}</p>
+      <p>{{ $d.about }}</p>
+      <p>{{ $d.alpha }}</p>
     </div>
     <div class="cta center reveal"><a class="btn btn-outline" href="{{ $d.changelog | relURL }}"><i class="ti ti-news"></i> What's new</a>
       <a class="btn btn-outline" href="{{ "known-issues/" | relURL }}"><i class="ti ti-alert-triangle"></i> Known issues</a>
-      <a class="btn btn-outline" href="{{ "docs/BUILDING.html" | relURL }}"><i class="ti ti-tools"></i> Build from source</a></div>
+      <a class="btn btn-outline" href="{{ "docs/" | relURL }}"><i class="ti ti-book"></i> Manual</a>
+      <a class="btn btn-outline" href="{{ $d.areas | relURL }}"><i class="ti ti-flag"></i> What it can do</a></div>
   </div>
 </section>
 <section class="section">
   <div class="wrap">
     <div class="download-grid">
-      {{ range $d.platforms }}
+      {{ range $p := $d.platforms }}
       <article class="download-card reveal" id="{{ .id }}">
         <h2><i class="{{ .icon }}"></i> {{ .name }}</h2>
-        <p class="version">{{ if .url }}Version {{ $d.version }} · {{ $d.date }}{{ else if .playNote }}{{ .playNote }}{{ else }}No download yet{{ end }}</p>
-        {{ if .url }}
-        <a class="btn btn-primary" href="{{ .url }}"><i class="ti ti-download"></i> Download for {{ .name }}{{ with .size }} ({{ . }}){{ end }}</a>
-        {{ with .more }}<ul class="points">{{ range . }}<li><a href="{{ .url }}">{{ .name }}</a>{{ with .size }} ({{ . }}){{ end }}: {{ .text }}<br>SHA-256: <code>{{ partial "checked-sha256.html" (dict "sha256" .sha256 "what" .url) }}</code></li>{{ end }}</ul>{{ end }}
-        {{ else if .play }}
-        <a class="btn btn-primary" href="{{ .play | relURL }}"><i class="ti ti-player-play"></i> {{ .playLabel }}</a>
-        {{ else }}
-        <span class="btn btn-disabled" aria-disabled="true"><i class="ti ti-clock"></i> Coming soon</span>
+        {{ with $r }}
+        {{ range $kind := slice "main" "extras" }}
+        {{ $found := where (where $r.files "platform" $p.id) "kind" $kind }}
+        {{ if ne (len $found) 1 }}{{ errorf "data/release.json needs one %s file for %s, it has %d" $kind $p.id (len $found) }}{{ end }}
+        {{ range $found }}
+        <div class="download-file">
+          <a class="btn {{ if eq $kind "main" }}btn-primary{{ else }}btn-outline{{ end }}" href="{{ .url }}"><i class="ti ti-download"></i> {{ if eq $kind "main" }}Download for {{ $p.name }}{{ else }}Demos and benchmark{{ end }} ({{ replace .size " " "&nbsp;" | safeHTML }})</a>
+          <p>{{ index $d.parts $kind }}</p>
+          <p class="sha"><code>{{ .name }}</code><br>SHA-256: <code>{{ partial "checked-sha256.html" (dict "sha256" .sha256 "what" .name) }}</code></p>
+        </div>
         {{ end }}
-        <dl>
-          {{ if not .play }}<dt>File</dt><dd><code>{{ .file }}</code></dd>
-          <dt>SHA-256</dt><dd>{{ if .url }}<code class="sha">{{ partial "checked-sha256.html" (dict "sha256" .sha256 "what" .url) }}</code>{{ else }}Published with the download{{ end }}</dd>{{ end }}
-          <dt>Needs</dt><dd><ul>{{ range .requirements }}<li>{{ . }}</li>{{ end }}</ul></dd>
-        </dl>
-        <p class="muted">{{ .note }}</p>
+        {{ end }}
+        {{ else }}
+        <span class="btn btn-disabled" aria-disabled="true"><i class="ti ti-clock"></i> On its way</span>
+        <p class="muted">The files, their sizes and their SHA-256 appear here with the release.</p>
+        {{ end }}
+        <h3>What you need</h3>
+        <ul class="points">{{ range .requirements }}<li>{{ . }}</li>{{ end }}</ul>
       </article>
       {{ end }}
     </div>
   </div>
 </section>
-<section class="section alt">
-  <div class="wrap narrow reveal">
-    <div class="notice" id="check">
+<section class="section alt" id="start">
+  <div class="wrap">
+    <h2 class="section-title reveal">How to start</h2>
+    <div class="download-grid">
+      {{ range $d.start }}
+      <article class="download-card reveal">
+        <h3><i class="{{ .icon }}"></i> {{ .title }}</h3>
+        <ol class="points">{{ range .steps }}<li>{{ . | safeHTML }}</li>{{ end }}</ol>
+      </article>
+      {{ end }}
+    </div>
+    <p class="center reveal">New here? <a href="{{ "docs/manual/lesson-0-open-the-editor.html" | relURL }}">The first lesson</a> starts in the editor you just opened.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap narrow">
+    <div class="notice reveal" id="check">
       <i class="ti ti-check"></i>
       <div><h3>Check your download</h3><p>Every file has a SHA-256 on this page. Work out the one of the file you got; if they differ, delete the file and download it again. On Windows, in PowerShell: <code>Get-FileHash FILE</code>. On Linux: <code>sha256sum FILE</code>. Capital or small letters make no difference.</p></div>
     </div>
-    <div class="notice">
+    <div class="notice reveal" id="missing">
+      <i class="ti ti-circle-off"></i>
+      <div><h3>{{ $d.missing.title }}</h3><ul class="points">{{ range $d.missing.points }}<li>{{ . | safeHTML }}</li>{{ end }}</ul></div>
+    </div>
+    {{ range $d.elsewhere }}
+    <div class="notice reveal">
+      <i class="{{ .icon }}"></i>
+      <div><h3>{{ .title }}</h3><p>{{ .text }} <a href="{{ .link | relURL }}">{{ .label }}</a></p></div>
+    </div>
+    {{ end }}
+    <div class="notice reveal">
       <i class="ti ti-license"></i>
-      <div><h3>Free and open source</h3><p>Khymera Engine is MIT-licensed. Games you make with it are yours. Third-party licences come in every download.</p></div>
+      <div><h3>Free and open source</h3><p>Khymera Engine is MIT-licensed. Games you make with it are yours. Third-party licences come in every download. You can also <a href="{{ "docs/BUILDING.html" | relURL }}">build it from the source</a>.</p></div>
     </div>
   </div>
 </section>
