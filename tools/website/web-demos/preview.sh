@@ -4,7 +4,7 @@
 # $PREVIEW_BIND:$PREVIEW_PORT. DEMOS_FROM=IMAGE: no exports, but the playground and demos of an earlier site image, as they
 # are (what demo_web.yaml no longer offers is left out). Publishing is a separate step (docs/DEPLOY_WEB.md).
 . "$(dirname "$0")/common.sh"
-: "${PREVIEW_PORT:?set PREVIEW_PORT}"; PREVIEW_BIND=${PREVIEW_BIND:-localhost}
+: "${PREVIEW_PORT:?set PREVIEW_PORT}"; PREVIEW_BIND=${PREVIEW_BIND:-127.0.0.1}   # docker takes no name here
 CTX=$(mktemp -d); KEYDIR=$(mktemp -d); trap 'rm -rf "$CTX" "$KEYDIR"' EXIT
 git -C "$SRC" archive HEAD | tar -x -C "$CTX"
 demo=$CTX/docs/website/demo
@@ -30,7 +30,7 @@ docker rm -f khy-preview >/dev/null 2>&1 || true
 docker run -d --name khy-preview --read-only --tmpfs /tmp:size=32m,mode=1777 --cap-drop ALL --security-opt no-new-privileges:true \
     --pids-limit 128 --memory 256m -p "$PREVIEW_BIND:$PREVIEW_PORT:8080" khy-website:preview >/dev/null
 sleep 2
-for p in / /demos/ /demos/physics-demo/ /editor/ /download/ /play/ /play/game/index.html /docs/; do
+for p in / /demos/ /demos/tennis/ /editor/ /download/ /play/ /play/game/index.html /docs/; do
     echo "$(curl -s -o /dev/null -w '%{http_code}' "http://$PREVIEW_BIND:$PREVIEW_PORT$p") $p"
 done
 python3 "$SRC/tools/website/check_demo_headers.py" "http://$PREVIEW_BIND:$PREVIEW_PORT"

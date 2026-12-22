@@ -17,7 +17,7 @@ again. The scripts are in [tools/website/web-demos/](../tools/website/web-demos/
 | `SRC` | the repository the script is in | what is built and published |
 | `CPUS`, `MEMORY`, `JOBS`, `LINK_JOBS` | 4, 16g, `CPUS`, 2 | how much of the machine a build takes (`LINK_JOBS`: programs linked at a time, which takes the memory) |
 | `EMSDK_IMAGE`, `NGINX_IMAGE`, `PLAYWRIGHT_IMAGE` | pinned in `common.sh` | the containers; `EMSDK_IMAGE=installed` builds with this machine's own Emscripten and `bwrap` instead (then `CPUS` and `MEMORY` hold nothing back) |
-| `PREVIEW_PORT`, `PREVIEW_BIND` | (required), `localhost` | where the preview answers |
+| `PREVIEW_PORT`, `PREVIEW_BIND` | (required), `127.0.0.1` | where the preview answers; an address, no name |
 | `SOUNDS` | none | a folder with a library of CC0 sounds for the demos to bring along ([WEB.md](WEB.md) "Sound") |
 | `PAID_ART` | none | a folder of paid art on this machine, such as `assets/synty`: every packed file is compared with it |
 | `PAID_DEMOS` | the four below | the demos that may bring paid art along, cooked; empty for none |
@@ -110,6 +110,8 @@ On the server, with the compose file made from
 Don't switch with `docker compose up` alone. The reverse proxy finds the site by a name on its network, and a name that is
 not in the compose file is gone when the container is made anew: then the whole site answers 502 (22 December 2026, 42
 seconds). The example compose file has the name `kke-website` for that; `publish.sh` also carries over every other one.
+It carries over networks too: one the new compose file dropped on purpose has to be left by hand afterwards
+(`docker network disconnect <network> <container>`).
 `tools/website/test_publish.sh` tries all this against a small proxy on your own machine.
 
 In the reverse proxy, for this site's address: send http on to https (Nginx Proxy Manager: "Force SSL"; the site also does
