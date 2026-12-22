@@ -435,6 +435,8 @@ struct JoltWorld::Impl : public JPH::ContactListener {
         float nominalLoad = 0.0f; // N per wheel with the car at rest
         float mass = 1.0f;
         bool parked = false; // setVehicleParked: asleep, its constraint off and out of the step listeners
+        bool out = false;    // its body is taken out of the world (setInWorld): the same
+        bool running = true; // whether its constraint is on and Jolt steps it (runVehicle)
         // G541 motorcycles (VehicleDesc::maxLeanDegrees > 0): arcade lean, fallen, standing back up.
         bool bike = false, arcade = false, fallen = false;
         float maxLean = 0.0f;      // rad
@@ -449,6 +451,8 @@ struct JoltWorld::Impl : public JPH::ContactListener {
     };
     // G541: an arcade bike's lean set for the coming step, a knock that tips it, uprightVehicle's turn back.
     void bikeBeforeStep(Vehicle& v, float dt);
+    void runVehicle(Vehicle& v); // on or off as its body is parked or taken out
+    void holdAttached(BodyId body, bool in);
     // An arcade car's grip (VehicleDesc::arcadeGrip): its sideways slide taken away and its turn held to what its wheels ask.
     void carBeforeStep(Vehicle& v, float dt);
     void updateTyres(Vehicle& v, float dt);
@@ -798,7 +802,7 @@ bool JoltWorld::supports(Feature) const { return true; }
 
 JoltWorld::~JoltWorld() {
     for (auto& [id, v] : m->vehicles) {
-        if (!v.parked) m->system.RemoveStepListener(v.constraint);
+        if (v.running) m->system.RemoveStepListener(v.constraint);
         m->system.RemoveConstraint(v.constraint);
     }
     m->vehicles.clear();
@@ -1247,30 +1251,53 @@ void JoltWorld::remove(BodyId body) {
     wakeIn(*m, around);
 }
 
+void JoltWorld::Impl::runVehicle(Vehicle& v) {
+    const bool run = !v.parked && !v.out;
+    if (run == v.running) return;
+    v.running = run;
+    v.constraint->SetEnabled(run); // off: the solver skips it, and it keeps nothing awake
+    if (run) system.AddStepListener(v.constraint);
+    else system.RemoveStepListener(v.constraint); // no wheel casts, engine or gearbox each step
+}
+
+// The joints and the vehicle of a body taken out of the world (setInWorld) wait, and go on when it is back.
+void JoltWorld::Impl::holdAttached(BodyId body, bool in) {
+    for (auto& [id, j] : joints)
+        if (j.a == body || j.b == body) j.c->SetEnabled(!takenOut.count(j.a) && !takenOut.count(j.b));
+    for (auto& [id, v] : vehicles)
+        if (v.body == body) {
+            v.out = !in;
+            runVehicle(v);
+        }
+}
+
 bool JoltWorld::setInWorld(BodyId body, bool in) {
     const JPH::BodyID id(body);
     if (body == kNoBody) return false;
     if (in) {
         if (!m->takenOut.erase(body)) return false;
         m->bodies().AddBody(id, JPH::EActivation::DontActivate);
+        m->holdAttached(body, true);
         wakeIn(*m, restedOn(*m, id));
         return true;
     }
     if (!m->bodies().IsAdded(id)) return false;
     const JPH::AABox around = restedOn(*m, id);
+    // What works on the body by itself stops with it: the step took a joint or a car whose body was out into Jolt's
+    // broad phase, where the body no longer is, and the program stopped (code review R15).
+    if (!m->loadedIn.empty() || !m->loads.empty()) m->forgetLoaded(id); // what it carried lies loose
+    m->kinematic.forget(body);
+    if (m->settings.stillPartsRest) m->letGoAround(id);
     m->bodies().RemoveBody(id);
     m->takenOut.insert(body);
+    m->holdAttached(body, false);
     wakeIn(*m, around);
     return true;
 }
 
 void JoltWorld::removeWithoutWaking(BodyId body) {
     JPH::BodyID id(body);
-    if (body != kNoBody && m->takenOut.erase(body)) {
-        m->bodies().DestroyBody(id);
-        return;
-    }
-    if (body == kNoBody || !m->bodies().IsAdded(id)) return;
+    if (body == kNoBody || (!m->takenOut.erase(body) && !m->bodies().IsAdded(id))) return;
     if (!m->loadedIn.empty() || !m->loads.empty()) m->forgetLoaded(id);
     if (!m->joints.empty()) m->removeJointsOf(body);
     m->kinematic.forget(body);
@@ -1288,8 +1315,8 @@ void JoltWorld::remove(std::span<const BodyId> bodies) {
     ids.reserve(bodies.size());
     for (BodyId body : bodies) {
         JPH::BodyID id(body);
-        if (body != kNoBody && m->takenOut.erase(body)) {
-            m->bodies().DestroyBody(id);
+        if (body != kNoBody && m->takenOut.count(body)) {
+            removeWithoutWaking(body); // out of the world nothing rests on it, but its joints go with it
             continue;
         }
         if (body == kNoBody || !m->bodies().IsAdded(id)) continue;
@@ -1439,12 +1466,14 @@ float JoltWorld::mass(BodyId body) const {
     return lock.Succeeded() ? massOf(lock.GetBody()) : 0.0f;
 }
 void JoltWorld::setVelocity(BodyId body, const glm::vec3& v) {
+    if (!exists(body)) return; // taken out (setInWorld), it would be woken without being in the world
     m->unhold(body);
     if (v != glm::vec3(0.0f)) m->noteWake(body, "setVelocity");
     m->bodies().SetLinearVelocity(JPH::BodyID(body), toJ(v));
 }
 glm::vec3 JoltWorld::angularVelocity(BodyId body) const { return toG(m->bodies().GetAngularVelocity(JPH::BodyID(body))); }
 void JoltWorld::setAngularVelocity(BodyId body, const glm::vec3& w) {
+    if (!exists(body)) return;
     m->unhold(body);
     if (w != glm::vec3(0.0f)) m->noteWake(body, "setAngularVelocity");
     m->bodies().SetAngularVelocity(JPH::BodyID(body), toJ(w));
@@ -1457,6 +1486,7 @@ void JoltWorld::sleep(BodyId body) {
     m->bodies().DeactivateBody(id);
 }
 void JoltWorld::addImpulse(BodyId body, const glm::vec3& impulse, const glm::vec3& point) {
+    if (!exists(body)) return;
     m->unhold(body);
     m->noteWake(body, "addImpulse");
     m->bodies().AddImpulse(JPH::BodyID(body), toJ(impulse), toJR(point));
@@ -3119,8 +3149,8 @@ void JoltWorld::step(float dt) {
         m->touching.store(0, std::memory_order_relaxed);
         if (m->settings.stillPartsRest) m->letGoAhead(dt);
         for (auto& [id, v] : m->vehicles)
-            if ((v.bike || v.uprightLeft > 0.0f) && !v.parked) m->bikeBeforeStep(v, dt);
-            else if (v.arcadeGrip > 0.0f && !v.parked) m->carBeforeStep(v, dt);
+            if ((v.bike || v.uprightLeft > 0.0f) && v.running) m->bikeBeforeStep(v, dt);
+            else if (v.arcadeGrip > 0.0f && v.running) m->carBeforeStep(v, dt);
         if (m->timedJobs) m->timedJobs->beginStep();
         if (!m->loadWatch.empty()) m->loadsBeforeStep();
         {
@@ -3173,6 +3203,7 @@ void JoltWorld::step(float dt) {
     {
         KHY_PROFILE_SCOPE("Jolt.vehicles");
         for (auto& [id, v] : m->vehicles) {
+            if (v.out) continue;
             if (v.parked) {
                 // Something woke the body during the step (a hit, a push, a call that moves it): it drives again.
                 if (!m->bodies().IsActive(JPH::BodyID(v.body))) continue;
@@ -3693,22 +3724,20 @@ void JoltWorld::Impl::park(Vehicle& v) {
     const JPH::BodyID body(v.body);
     bodies().SetLinearAndAngularVelocity(body, JPH::Vec3::sZero(), JPH::Vec3::sZero());
     bodies().DeactivateBody(body);
-    v.constraint->SetEnabled(false); // inactive: the solver skips it, and it keeps nothing awake
-    system.RemoveStepListener(v.constraint); // no wheel casts, engine or gearbox each step
     v.parked = true;
+    runVehicle(v);
 }
 
 void JoltWorld::Impl::unpark(VehicleId id, Vehicle& v) {
-    v.constraint->SetEnabled(true);
-    system.AddStepListener(v.constraint);
-    bodies().ActivateBody(JPH::BodyID(v.body));
     v.parked = false;
+    runVehicle(v);
+    bodies().ActivateBody(JPH::BodyID(v.body));
     wokenVehicles.push_back(id);
 }
 
 void JoltWorld::setVehicleParked(VehicleId id, bool parked) {
     auto it = m->vehicles.find(id);
-    if (it == m->vehicles.end() || it->second.parked == parked) return;
+    if (it == m->vehicles.end() || it->second.out || it->second.parked == parked) return;
     if (parked) {
         m->park(it->second);
     } else {
@@ -3727,7 +3756,7 @@ std::vector<RigidWorld::VehicleId> JoltWorld::takeWokenVehicles() { return std::
 void JoltWorld::removeVehicle(VehicleId id) {
     auto it = m->vehicles.find(id);
     if (it == m->vehicles.end()) return;
-    if (!it->second.parked) m->system.RemoveStepListener(it->second.constraint);
+    if (it->second.running) m->system.RemoveStepListener(it->second.constraint);
     m->system.RemoveConstraint(it->second.constraint);
     const BodyId body = it->second.body;
     m->vehicles.erase(it);
@@ -3743,7 +3772,7 @@ RigidWorld::BodyId JoltWorld::vehicleBody(VehicleId id) const {
 
 void JoltWorld::setVehicleInput(VehicleId id, const VehicleInput& in) {
     auto it = m->vehicles.find(id);
-    if (it == m->vehicles.end()) return;
+    if (it == m->vehicles.end() || it->second.out) return;
     Impl::Vehicle& v = it->second;
     if (v.parked) m->unpark(id, v); // a driver: it wakes (G451)
     // Jolt steers positive = right on the input (the wheels' angle is positive to the left).
@@ -3852,7 +3881,7 @@ void JoltWorld::Impl::carBeforeStep(Vehicle& v, float dt) {
 
 bool JoltWorld::uprightVehicle(VehicleId id, float seconds) {
     auto it = m->vehicles.find(id);
-    if (it == m->vehicles.end()) return false;
+    if (it == m->vehicles.end() || it->second.out) return false;
     Impl::Vehicle& v = it->second;
     if (v.parked) m->unpark(id, v);
     JPH::BodyInterface& bi = m->bodies();
@@ -3936,7 +3965,7 @@ void JoltWorld::setVehicleWheelGrip(VehicleId id, int wheel, float scale) {
 
 void JoltWorld::resetVehicle(VehicleId id) {
     auto it = m->vehicles.find(id);
-    if (it == m->vehicles.end()) return;
+    if (it == m->vehicles.end() || it->second.out) return;
     Impl::Vehicle& v = it->second;
     for (JPH::Wheel* w : v.constraint->GetWheels()) w->SetAngularVelocity(0.0f);
     v.controller->GetEngine().SetCurrentRPM(v.controller->GetEngine().mMinRPM);
@@ -4189,7 +4218,7 @@ void JoltWorld::Impl::loadsAfterStep(float dt, int collisionSteps) {
     // The impulses a vehicle's wheels gave its body over the step (what is not a contact's), and the wheels' loads.
     std::unordered_map<uint32_t, JPH::Vec3> wheelsGave;
     for (const auto& [vid, v] : vehicles) {
-        if (v.parked || !v.constraint) continue;
+        if (!v.running || !v.constraint) continue;
         JPH::Vec3 gave = JPH::Vec3::sZero();
         for (const JPH::Wheel* w : v.constraint->GetWheels()) {
             if (!w->HasContact()) continue;
