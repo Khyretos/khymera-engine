@@ -3,6 +3,7 @@
 // see its wave, and Save it as sounds/<name>.sound.json in the game's folder. Every edit is checked by
 // khy::sound::check() first; a problem is named and nothing changes.
 #include "khy/Parse.h"
+#include "EditorJsonStep.h"
 #include "khy/Isolation.h"
 #include "khy/modules/EditorModule.h"
 
@@ -44,6 +45,7 @@ struct SoundView {
     std::string path, error, picked;
     bool open = false, dirty = false;
     std::vector<json> undo, redo;
+    json kept; // editor::replaceKeepingOld
     uint32_t voice = 0;
     std::vector<float> wave; // peaks for the picture
     float seconds = 0;
@@ -111,9 +113,8 @@ bool apply(SoundView& v, const std::function<void(json&)>& edit) {
         v.error = e;
         return false;
     }
-    v.undo.push_back(v.graph);
+    editor::replaceKeepingOld(v.graph, std::move(next), true, v.undo, v.kept);
     v.redo.clear();
-    v.graph = std::move(next);
     v.error.clear();
     v.dirty = true;
     rebuildWave(v);
@@ -698,7 +699,7 @@ void EditorModule::soundGraphPanel() {
         }
         ui::endSection();
     }
-    const json* picked = nodeById(v.graph, v.picked);
+    const json* picked = nodeById(v.graph, v.picked); // stays valid through this frame's changes (editor::replaceKeepingOld)
     if (!picked) {
         ui::emptyState(tb::Point, "No node picked.", "Click a box on the canvas to edit its settings here.");
     } else {

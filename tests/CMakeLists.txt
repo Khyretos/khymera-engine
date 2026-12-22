@@ -18,6 +18,7 @@ add_executable(khy_tests
     test_sim_frames.cpp
     test_code_buffer.cpp
     test_code_check.cpp
+    test_editor_json_step.cpp
     test_game_manifest.cpp
     test_tet_mesh_asset.cpp
     test_marketplace_index.cpp
