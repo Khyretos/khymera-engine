@@ -133,7 +133,7 @@ jobs:
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Unit tests
-        run: ./build/bin/tests/khy_tests --gtest_brief=1
+        run: python3 tools/ci/run_test_parts.py build/bin/tests/khy_tests --jobs "$KHY_JOBS"
 
       - name: Package
         # Two downloads (--split), as on the website; the symbols stay out of the release, for crash reports.

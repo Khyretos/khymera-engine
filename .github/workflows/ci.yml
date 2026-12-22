@@ -211,7 +211,7 @@ jobs:
         run: cmake --build build-ship -j 4 --target khy_tests starter_game sandbox khy_seal
 
       - name: Run unit tests (shipping)
-        run: tools/ci/show_failures.sh "Unit tests" ./build-ship/bin/tests/khy_tests
+        run: tools/ci/show_failures.sh "Unit tests" python3 tools/ci/run_test_parts.py build-ship/bin/tests/khy_tests
 
       # G357: the games that ship hold no developer tool (console, live link, hitch log): fails the build if one does.
       - name: No developer tools in the shipping games
@@ -467,7 +467,7 @@ jobs:
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Unit tests (Release)
-        run: tools/ci/show_failures.sh "Unit tests" ./build/bin/tests/khy_tests --gtest_brief=1
+        run: tools/ci/show_failures.sh "Unit tests" python3 tools/ci/run_test_parts.py build/bin/tests/khy_tests
 
   # Every game built for Android (arm64, clang from the NDK: stricter than
   # GCC in places) and packed into the demos APK, with zero warnings. The

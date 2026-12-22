@@ -371,7 +371,7 @@ jobs:
         run: cmake --build build-ship -j "$KHY_JOBS" --target khy_tests starter_game sandbox khy_seal
 
       - name: Run unit tests (shipping)
-        run: ./build-ship/bin/tests/khy_tests
+        run: python3 tools/ci/run_test_parts.py build-ship/bin/tests/khy_tests --jobs "$KHY_JOBS"
 
   # Three jobs side by side, because a runner stops any job after 3 hours: one after another they were
   # stopped before the coverage build started (2026-12-22). build-test-and-coverage below is their one answer.
@@ -663,7 +663,7 @@ jobs:
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Unit tests (Release)
-        run: ./build/bin/tests/khy_tests --gtest_brief=1
+        run: python3 tools/ci/run_test_parts.py build/bin/tests/khy_tests --jobs "$KHY_JOBS"
 
   # The Renovate config must be one Renovate accepts: with a bad key it ignored the whole file
   # (docs/RENOVATE.md, task 102i).
