@@ -2,6 +2,7 @@
 #include "ProjectList.h"
 #include "khy/Parse.h"
 #include "khy/AssetCatalog.h"
+#include "khy/JsonRead.h"
 #include "khy/Platform.h"
 #include "khy/AssetIds.h"
 #include "khy/UserData.h"
@@ -775,9 +776,10 @@ std::vector<Kit> kits(const std::filesystem::path& repo) {
             k.name = it->path().filename().string();
             if (own && std::any_of(out.begin(), out.end(), [&](const Kit& e) { return e.name == k.name; })) continue;
             k.dir = it->path();
-            k.title = j.value("title", k.name);
-            k.description = j.value("description", std::string());
-            k.order = j.value("order", 100);
+            k.title = jsonread::text(j, "title", k.name);
+            k.description = jsonread::text(j, "description");
+            if (const auto order = j.find("order"); order != j.end() && order->is_number()) k.order = order->get<int>();
+            else k.order = 100;
             k.own = own;
             found.push_back(k);
         }

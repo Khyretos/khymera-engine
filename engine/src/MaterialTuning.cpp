@@ -1,4 +1,5 @@
 #include "khy/MaterialTuning.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -83,7 +84,7 @@ nlohmann::json MaterialTuning::toJson() const {
     return j;
 }
 
-bool MaterialTuning::fromJson(const nlohmann::json& in, MaterialTuning& out, std::string* error) {
+bool MaterialTuning::fromJson(const nlohmann::json& in, MaterialTuning& out, std::string* error) try {
     auto fail = [error](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -106,6 +107,8 @@ bool MaterialTuning::fromJson(const nlohmann::json& in, MaterialTuning& out, std
     }
     out = t;
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 } // namespace khy

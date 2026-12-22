@@ -1,6 +1,7 @@
 #include "khy/Wires.h"
 #include "khy/EditsFile.h"
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -32,7 +33,7 @@ std::string WireSet::toJson() const {
     return j.dump(2) + "\n";
 }
 
-bool WireSet::fromJson(const std::string& text, std::string* error) {
+bool WireSet::fromJson(const std::string& text, std::string* error) try {
     const json j = json::parse(text, nullptr, false);
     if (j.is_discarded() || !j.is_object()) {
         if (error) *error = "not JSON, or not an object";
@@ -55,6 +56,8 @@ bool WireSet::fromJson(const std::string& text, std::string* error) {
         }
     wires = std::move(read);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool WireSet::load(const std::string& file, std::string* error) {

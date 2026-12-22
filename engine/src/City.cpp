@@ -2,6 +2,7 @@
 
 #include "khy/City.h"
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 #include "khy/Steps.h"
 #include "khy/Random.h"
 
@@ -598,7 +599,7 @@ json City::toJson() const {
     return j;
 }
 
-bool City::fromJson(const json& j, City& out, std::string* error) {
+bool City::fromJson(const json& j, City& out, std::string* error) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -655,6 +656,8 @@ bool City::fromJson(const json& j, City& out, std::string* error) {
     c.rebuildBlocks();
     out = std::move(c);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool City::save(const std::filesystem::path& file, std::string* error) const {

@@ -1,5 +1,6 @@
 // Faces cut out of a material into their own (khy/ModelFaceCut.h): a car's painted-on windows made glass.
 #include "khy/ModelFaceCut.h"
+#include "khy/JsonRead.h"
 
 #include "AssetImage.h"
 
@@ -34,7 +35,7 @@ bool inside(glm::vec3 p, glm::vec3 lo, glm::vec3 hi) {
 }
 } // namespace
 
-bool ModelFaceCuts::fromJson(const nlohmann::json& j, std::string* error) {
+bool ModelFaceCuts::fromJson(const nlohmann::json& j, std::string* error) try {
     auto fail = [error](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -72,6 +73,8 @@ bool ModelFaceCuts::fromJson(const nlohmann::json& j, std::string* error) {
     }
     m_all = std::move(all);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 std::vector<ModelFaceCut> ModelFaceCuts::forModel(const std::string& model) const {

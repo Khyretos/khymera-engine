@@ -1,4 +1,5 @@
 #include "khy/StreetPlan.h"
+#include "khy/JsonRead.h"
 
 #include <algorithm>
 #include <chrono>
@@ -179,7 +180,7 @@ Town layout(const Params& params) {
 Town sampleTown(uint32_t seed) { return layout(sampleParams(seed)); }
 
 namespace {
-bool readLayout(const std::string& text, Town* town, std::string* why) {
+bool readLayout(const std::string& text, Town* town, std::string* why) try {
     auto fail = [&](const std::string& m) { if (why) *why = m; return false; };
     nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     if (j.is_discarded() || !j.is_object()) return fail("the layout is not a JSON object");
@@ -241,6 +242,8 @@ bool readLayout(const std::string& text, Town* town, std::string* why) {
     }
     *town = std::move(t);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(why, e);
 }
 } // namespace
 

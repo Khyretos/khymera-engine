@@ -1,5 +1,6 @@
 #include "khy/Interactions.h"
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 #include "khy/Uuid.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -344,7 +345,7 @@ bool inside(const glm::mat4& instance, const Shape& shape, const glm::vec3& worl
     return std::abs(q.x) <= h.x && std::abs(q.y) <= h.y && std::abs(q.z) <= h.z;
 }
 
-bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::string* error) {
+bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::string* error) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -577,6 +578,8 @@ bool fromJson(const std::string& text, std::map<std::string, Entry>& out, std::s
     }
     out = std::move(entries);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 const char* driveKindName(DriveKind kind) {

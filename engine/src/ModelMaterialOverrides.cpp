@@ -1,5 +1,6 @@
 // Credit: see khy/ModelMaterialOverrides.h.
 #include "khy/ModelMaterialOverrides.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -87,7 +88,7 @@ std::vector<std::string> ModelMaterialOverrides::models() const {
     return out;
 }
 
-bool ModelMaterialOverrides::fromJson(const nlohmann::json& j, std::string* error) {
+bool ModelMaterialOverrides::fromJson(const nlohmann::json& j, std::string* error) try {
     auto fail = [error](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -127,6 +128,8 @@ bool ModelMaterialOverrides::fromJson(const nlohmann::json& j, std::string* erro
     }
     m_all = std::move(all);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 nlohmann::json ModelMaterialOverrides::toJson() const {

@@ -75,7 +75,7 @@ std::string toJson(const DedicatedServer::PlayerRecord& r) {
     return j.dump();
 }
 
-std::optional<DedicatedServer::PlayerRecord> playerFromJson(const std::string& text) {
+std::optional<DedicatedServer::PlayerRecord> playerFromJson(const std::string& text) try {
     const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     if (j.is_discarded() || !j.is_object()) return std::nullopt;
     DedicatedServer::PlayerRecord r;
@@ -90,6 +90,8 @@ std::optional<DedicatedServer::PlayerRecord> playerFromJson(const std::string& t
         r.hasPosition = true;
     }
     return r;
+} catch (const nlohmann::json::exception&) {
+    return std::nullopt; // a damaged save, as one that isn't JSON
 }
 
 std::vector<uint8_t> text(const std::string& s) {

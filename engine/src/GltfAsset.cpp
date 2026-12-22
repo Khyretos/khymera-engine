@@ -609,6 +609,13 @@ private:
         for (int i = 0; i < width; ++i) out[i] = a[i] + (b[i] - a[i]) * u;
     }
 
+    // Keys a clip can be sampled at: every time a number, each after the last.
+    static bool goodTimes(const std::vector<float>& times) {
+        for (size_t i = 0; i < times.size(); ++i)
+            if (!std::isfinite(times[i]) || (i > 0 && times[i] < times[i - 1])) return false;
+        return true;
+    }
+
     void readAnimations() {
         for (cgltf_size ai = 0; ai < m_data->animations_count; ++ai) {
             const cgltf_animation& src = m_data->animations[ai];
@@ -630,7 +637,7 @@ private:
                     wt.channel.times = unpackFloats(ch.sampler->input);
                     wt.channel.values = unpackFloats(ch.sampler->output);
                     const size_t stride = ch.sampler->interpolation == cgltf_interpolation_type_cubic_spline ? 3u : 1u;
-                    if (count == 0 || wt.channel.times.empty() || wt.channel.values.size() < wt.channel.times.size() * stride * count) continue;
+                    if (count == 0 || wt.channel.times.empty() || !goodTimes(wt.channel.times) || wt.channel.values.size() < wt.channel.times.size() * stride * count) continue;
                     const std::vector<std::string> primNames = primitiveTargetNames(mesh, mesh.primitives[0]);
                     for (cgltf_size t = 0; t < count; ++t) wt.names.push_back(morphTargetName(mesh, primNames, t));
                     begin = any ? std::min(begin, wt.channel.times.front()) : wt.channel.times.front();
@@ -652,7 +659,7 @@ private:
                 dst->values = unpackFloats(ch.sampler->output);
                 const size_t width = ch.target_path == cgltf_animation_path_type_rotation ? 4u : 3u;
                 const size_t stride = ch.sampler->interpolation == cgltf_interpolation_type_cubic_spline ? 3u : 1u;
-                if (dst->times.empty() || dst->values.size() < dst->times.size() * stride * width) {
+                if (dst->times.empty() || !goodTimes(dst->times) || dst->values.size() < dst->times.size() * stride * width) {
                     *dst = Channel{};
                     continue;
                 }
@@ -665,6 +672,8 @@ private:
             anim.name = src.name ? src.name : "animation" + std::to_string(ai);
             anim.sampleRate = m_options.animationSampleRate;
             anim.duration = end - begin;
+            // A damaged time asks for more frames than there is memory for.
+            if (!(anim.duration <= kLongestClip)) fail(m_path, "animation " + anim.name + " is " + std::to_string(anim.duration) + " s long (at most " + std::to_string(int(kLongestClip)) + ")");
             const int frameCount = std::max(1, static_cast<int>(std::lround(anim.duration * anim.sampleRate)) + 1);
             anim.frames.resize(static_cast<size_t>(frameCount));
             for (const WeightTrack& wt : weightTracks)
@@ -733,6 +742,7 @@ private:
     std::vector<fs::path> m_dirs;
     ModelData m_model;
     static constexpr uint32_t kNone = ~0u;
+    static constexpr float kLongestClip = 4.0f * 3600.0f; // s
     uint32_t m_defaultMaterial = kNone;
     std::vector<const cgltf_node*> m_roots;
     std::unordered_map<const cgltf_node*, int> m_boneIndex;

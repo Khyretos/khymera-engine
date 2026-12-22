@@ -4,6 +4,7 @@
 #include "khy/AnimRig.h"
 #include "khy/Animator.h"
 #include "khy/Index.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -84,7 +85,7 @@ float WarpTrack::peak() const {
     return top;
 }
 
-bool WarpTrack::fromJson(const std::string& text, std::string* error) {
+bool WarpTrack::fromJson(const std::string& text, std::string* error) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -146,6 +147,8 @@ bool WarpTrack::fromJson(const std::string& text, std::string* error) {
     }
     *this = std::move(out);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 std::string WarpTrack::toJson() const {

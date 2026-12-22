@@ -1,5 +1,6 @@
 // Paint slots and their JSON (G448, khy/Paint.h).
 #include "khy/Paint.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -42,7 +43,7 @@ nlohmann::json paintToJson(const Paint& paint) {
     return j;
 }
 
-bool paintFromJson(const nlohmann::json& j, Paint& out, std::string* error) {
+bool paintFromJson(const nlohmann::json& j, Paint& out, std::string* error) try {
     const auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -68,6 +69,8 @@ bool paintFromJson(const nlohmann::json& j, Paint& out, std::string* error) {
     }
     out = std::move(p);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 } // namespace khy

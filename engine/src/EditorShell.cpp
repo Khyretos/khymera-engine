@@ -2,6 +2,7 @@
 #include "khy/Isolation.h"
 #include "khy/AssetIds.h"
 #include "khy/EditorShell.h"
+#include "khy/JsonRead.h"
 #include "khy/UserData.h"
 
 #include "khy/Log.h"
@@ -142,7 +143,7 @@ ui::IconOverrides iconOverridesFrom(const Prefs& prefs, std::vector<std::string>
     return out;
 }
 
-bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
+bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) try {
     const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     if (j.is_discarded() || !j.is_object()) {
         if (error) *error = "not a JSON object";
@@ -240,6 +241,8 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     p.activity = std::clamp(p.activity, 0, 15);
     out = std::move(p);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool tooSmallToLayOut(float width, float height, float fontSize) {

@@ -1,4 +1,5 @@
 #include "khy/DepScene.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -217,7 +218,7 @@ nlohmann::json PlayOrder::toJson() const {
     return nlohmann::json{ { "name", name }, { "steps", steps } };
 }
 
-bool PlayOrder::fromJson(const nlohmann::json& data, std::string* error) {
+bool PlayOrder::fromJson(const nlohmann::json& data, std::string* error) try {
     if (!data.is_object() || !data.contains("steps") || !data["steps"].is_array()) {
         if (error) *error = "a play order is { \"name\": ..., \"steps\": [ node ids ] }";
         return false;
@@ -232,6 +233,8 @@ bool PlayOrder::fromJson(const nlohmann::json& data, std::string* error) {
         steps.push_back(s.get<std::string>());
     }
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 std::string replay(const Graph& g, const PlayOrder& order) {

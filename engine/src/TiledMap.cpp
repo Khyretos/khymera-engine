@@ -1,4 +1,5 @@
 #include "khy/TiledMap.h"
+#include "khy/JsonRead.h"
 
 #include "khy/Concat.h"
 
@@ -362,24 +363,33 @@ struct Chunk {
     std::vector<uint32_t> gids;
 };
 
-void assemble(TiledLayer& layer, const std::vector<Chunk>& chunks) {
-    if (chunks.empty()) return;
-    int x0 = INT_MAX, y0 = INT_MAX, x1 = INT_MIN, y1 = INT_MIN;
+// The most tiles one layer may have.
+constexpr size_t kMaxTiles = size_t(1) << 26;
+
+bool assemble(TiledLayer& layer, const std::vector<Chunk>& chunks, std::string& error) {
+    if (chunks.empty()) return true;
+    int64_t x0 = INT64_MAX, y0 = INT64_MAX, x1 = INT64_MIN, y1 = INT64_MIN;
     for (const Chunk& c : chunks) {
-        x0 = std::min(x0, c.x);
-        y0 = std::min(y0, c.y);
-        x1 = std::max(x1, c.x + c.w);
-        y1 = std::max(y1, c.y + c.h);
+        x0 = std::min(x0, int64_t(c.x));
+        y0 = std::min(y0, int64_t(c.y));
+        x1 = std::max(x1, int64_t(c.x) + c.w);
+        y1 = std::max(y1, int64_t(c.y) + c.h);
     }
-    layer.x = x0;
-    layer.y = y0;
-    layer.width = x1 - x0;
-    layer.height = y1 - y0;
+    // Two chunks far apart: everything between them is the layer's too.
+    if (uint64_t(x1 - x0) * uint64_t(y1 - y0) > kMaxTiles) {
+        error = "layer '" + layer.name + "' has chunks too far apart (" + std::to_string(x1 - x0) + " x " + std::to_string(y1 - y0) + " tiles)";
+        return false;
+    }
+    layer.x = int(x0);
+    layer.y = int(y0);
+    layer.width = int(x1 - x0);
+    layer.height = int(y1 - y0);
     layer.gids.assign(size_t(layer.width) * size_t(layer.height), 0u);
     for (const Chunk& c : chunks)
         for (int j = 0; j < c.h; ++j)
             for (int i = 0; i < c.w; ++i)
                 layer.gids[size_t(c.y - y0 + j) * size_t(layer.width) + size_t(c.x - x0 + i)] = c.gids[size_t(j) * size_t(c.w) + size_t(i)];
+    return true;
 }
 
 // What groups pass down to their layers.
@@ -542,11 +552,11 @@ bool xmlLayers(const XmlNode& parent, const Inherit& in, const std::filesystem::
                     chunks.push_back(std::move(ch));
                 }
             if (infinite || !chunks.empty()) {
-                assemble(l, chunks);
+                if (!assemble(l, chunks, error)) return false;
             } else {
                 l.width = n.integer("width");
                 l.height = n.integer("height");
-                if (l.width <= 0 || l.height <= 0 || l.width > 65536 || l.height > 65536 || size_t(l.width) * size_t(l.height) > (size_t(1) << 26)) {
+                if (l.width <= 0 || l.height <= 0 || l.width > 65536 || l.height > 65536 || size_t(l.width) * size_t(l.height) > kMaxTiles) {
                     error = "layer '" + l.name + "' has a bad size";
                     return false;
                 }
@@ -632,9 +642,9 @@ void jsonProperties(const Json& j, TiledProperties& out) {
     for (const Json& p : *it) {
         if (!p.is_object()) continue;
         TiledProperty prop;
-        prop.type = p.value("type", std::string("string"));
+        prop.type = jsonread::text(p, "type", "string");
         if (p.contains("value")) prop.value = jsonText(p["value"]);
-        out[p.value("name", std::string())] = std::move(prop);
+        out[jsonread::text(p, "name")] = std::move(prop);
     }
 }
 
@@ -644,7 +654,11 @@ float jnum(const Json& j, const char* key, float fallback = 0.0f) {
 }
 int jint(const Json& j, const char* key, int fallback = 0) {
     const auto it = j.find(key);
-    return it != j.end() && it->is_number() ? int(it->get<double>()) : fallback;
+    return it != j.end() && it->is_number() ? int(std::clamp(it->get<double>(), double(INT_MIN), double(INT_MAX))) : fallback;
+}
+bool jbool(const Json& j, const char* key) { // (value() throws at a field of another kind)
+    const auto it = j.find(key);
+    return it != j.end() && it->is_boolean() && it->get<bool>();
 }
 std::string jstr(const Json& j, const char* key) {
     const auto it = j.find(key);
@@ -757,13 +771,13 @@ bool jsonLayers(const Json& list, const Inherit& in, const std::filesystem::path
                     }
                     chunks.push_back(std::move(k));
                 }
-                assemble(l, chunks);
+                if (!assemble(l, chunks, error)) return false;
             } else {
                 l.x = jint(n, "x");
                 l.y = jint(n, "y");
                 l.width = jint(n, "width");
                 l.height = jint(n, "height");
-                if (l.width <= 0 || l.height <= 0 || l.width > 65536 || l.height > 65536 || size_t(l.width) * size_t(l.height) > (size_t(1) << 26)) {
+                if (l.width <= 0 || l.height <= 0 || l.width > 65536 || l.height > 65536 || size_t(l.width) * size_t(l.height) > kMaxTiles) {
                     error = "layer '" + l.name + "' has a bad size";
                     return false;
                 }
@@ -788,8 +802,8 @@ bool jsonLayers(const Json& list, const Inherit& in, const std::filesystem::path
                     ob.rotation = jnum(o, "rotation");
                     ob.gid = o.contains("gid") && o["gid"].is_number() ? uint32_t(o["gid"].get<double>()) : 0u;
                     ob.visible = !o.contains("visible") || !o["visible"].is_boolean() || o["visible"].get<bool>();
-                    ob.point = o.value("point", false);
-                    ob.ellipse = o.value("ellipse", false);
+                    ob.point = jbool(o, "point");
+                    ob.ellipse = jbool(o, "ellipse");
                     if (o.contains("polygon")) ob.polygon = jsonPoints(o["polygon"]);
                     if (o.contains("polyline")) ob.polyline = jsonPoints(o["polyline"]);
                     if (const auto t = o.find("text"); t != o.end() && t->is_object()) ob.text = jstr(*t, "text");
@@ -823,7 +837,7 @@ bool loadTmj(const std::string& text, const std::filesystem::path& file, const T
     map.height = jint(root, "height");
     map.tileWidth = jint(root, "tilewidth");
     map.tileHeight = jint(root, "tileheight");
-    map.infinite = root.value("infinite", false);
+    map.infinite = jbool(root, "infinite");
     map.background = parseTiledColor(jstr(root, "backgroundcolor"));
     jsonProperties(root, map.properties);
     if (const auto ts = root.find("tilesets"); ts != root.end() && ts->is_array())

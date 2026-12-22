@@ -77,6 +77,8 @@ private:
 };
 
 std::vector<uint8_t> inflate(const uint8_t* data, size_t size, uint32_t rawSize, const std::string& what) {
+    // Packed data unpacks to at most about 1030 times its size: more is a damaged number, not one to make room for.
+    if (rawSize > size * 1040) throw std::runtime_error(what + ": the morph targets don't unpack");
     std::vector<uint8_t> out(rawSize);
     const int got = stbi_zlib_decode_buffer(reinterpret_cast<char*>(out.data()), static_cast<int>(rawSize),
                                             reinterpret_cast<const char*>(data), static_cast<int>(size));
@@ -148,6 +150,7 @@ HumanPack HumanPack::parse(const std::vector<uint8_t>& bytes, const std::string&
             const std::vector<uint8_t> raw = inflate(payload + 4, length - 4, rawSize, name);
             Reader t(raw.data(), raw.size(), name + " targets");
             const uint32_t count = t.get<uint32_t>();
+            t.need(size_t{ count } * 6); // each has a name's length and a size at least
             std::vector<uint32_t> sizes(count);
             pack.m_targets.resize(count);
             size_t total = 0;

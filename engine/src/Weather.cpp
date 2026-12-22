@@ -1,6 +1,7 @@
 #include "khy/Weather.h"
 
 #include "khy/Concat.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -124,7 +125,7 @@ std::vector<std::string> Weather::typeNames() const {
     return out;
 }
 
-bool Weather::fromJson(const json& j, std::string* error) {
+bool Weather::fromJson(const json& j, std::string* error) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -173,6 +174,8 @@ bool Weather::fromJson(const json& j, std::string* error) {
         }
     }
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 void Weather::setTransitions(const std::string& from, const std::map<std::string, float>& next) { m_transitions[from] = next; }

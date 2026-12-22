@@ -6,6 +6,7 @@
 
 #include "khy/AnimRig.h"
 #include "khy/Animator.h"
+#include "khy/JsonRead.h"
 #include "khy/ModelAsset.h"
 
 #include <nlohmann/json.hpp>
@@ -299,7 +300,7 @@ json writeAsset(const MantleAsset& a) {
 
 } // namespace
 
-bool MantleSet::fromJson(const std::string& text, std::string* error) {
+bool MantleSet::fromJson(const std::string& text, std::string* error) try {
     std::string err;
     const json doc = json::parse(text, nullptr, false);
     MantleSet out = *this;
@@ -332,6 +333,8 @@ bool MantleSet::fromJson(const std::string& text, std::string* error) {
     }
     *this = std::move(out);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 std::string MantleSet::toJson() const {

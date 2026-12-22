@@ -1,5 +1,6 @@
 #include "khy/Level.h"
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 #include "khy/ModelAsset.h"
 #include "khy/Text.h"
 #include "khy/Uuid.h"
@@ -291,7 +292,7 @@ std::string Level::toJson() const {
     return j.dump(2) + "\n";
 }
 
-bool Level::fromJson(const std::string& text, std::string* error) {
+bool Level::fromJson(const std::string& text, std::string* error) try {
     const json j = json::parse(text, nullptr, false);
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
@@ -342,6 +343,8 @@ bool Level::fromJson(const std::string& text, std::string* error) {
     }
     *this = std::move(read);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool Level::load(const std::string& file, std::string* error) {

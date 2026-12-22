@@ -2,6 +2,7 @@
 #include "khy/MissionGrammar.h"
 
 #include "khy/DungeonRules.h"
+#include "khy/JsonRead.h"
 #include "khy/Log.h"
 #include "khy/Random.h"
 
@@ -106,7 +107,7 @@ bool Grammar::nonTerminal(const std::string& symbol) const {
     return false;
 }
 
-bool fromJson(const nlohmann::json& d, Grammar& out, std::string* error) {
+bool fromJson(const nlohmann::json& d, Grammar& out, std::string* error) try {
     auto fail = [&](const std::string& why) { if (error) *error = why; return false; };
     if (!d.is_object()) return fail("a grammar is an object {start, terminals, rules}");
     Grammar g;
@@ -174,6 +175,8 @@ bool fromJson(const nlohmann::json& d, Grammar& out, std::string* error) {
     }
     out = std::move(g);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 nlohmann::json toJson(const Grammar& g) {

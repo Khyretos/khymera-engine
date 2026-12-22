@@ -1,4 +1,5 @@
 #include "khy/Parts.h"
+#include "khy/JsonRead.h"
 #include "khy/Log.h"
 #include "khy/Isolation.h"
 
@@ -413,7 +414,7 @@ void Store::clearThings() {
     m_next = 1;
 }
 
-bool Store::fromJson(const std::string& text, std::string* error) {
+bool Store::fromJson(const std::string& text, std::string* error) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         lastProblem = why;
@@ -470,6 +471,8 @@ bool Store::fromJson(const std::string& text, std::string* error) {
         }
     }
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool Store::load(const std::string& file, std::string* error) {

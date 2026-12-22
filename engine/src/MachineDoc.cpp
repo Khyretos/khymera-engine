@@ -1,4 +1,5 @@
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 #include "khy/MachineDoc.h"
 
 #include <algorithm>
@@ -80,7 +81,7 @@ MachineDoc MachineDoc::blank(const std::string& name) {
     return d;
 }
 
-bool MachineDoc::parse(const std::string& text, MachineDoc& out, std::string& error) {
+bool MachineDoc::parse(const std::string& text, MachineDoc& out, std::string& error) try {
     json spec = json::parse(text, nullptr, false);
     if (spec.is_discarded()) {
         error = "not valid JSON";
@@ -93,6 +94,8 @@ bool MachineDoc::parse(const std::string& text, MachineDoc& out, std::string& er
     d.m_name = d.m_spec.value("name", std::string());
     out = std::move(d);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(&error, e);
 }
 
 bool MachineDoc::load(const std::string& path, MachineDoc& out, std::string& error) {

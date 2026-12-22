@@ -1,5 +1,6 @@
 #include "khy/Prefab.h"
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
@@ -120,7 +121,7 @@ bool colliderFromName(const std::string& n, ColliderShape& out) { return byName(
 const char* roleName(Role r) { return r < Role::Count ? kRoleNames[size_t(r)] : "?"; }
 bool roleFromName(const std::string& n, Role& out) { return byName(kRoleNames, n, out); }
 
-bool fromJson(const std::string& text, Prefab& out, std::string* error) {
+bool fromJson(const std::string& text, Prefab& out, std::string* error) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -274,6 +275,8 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
     }
     out = std::move(p);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 std::string toJson(const Prefab& prefab) {

@@ -1,5 +1,6 @@
 #include "khy/AutoTile.h"
 #include "khy/Index.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -49,7 +50,7 @@ int applyAll(const Tilemap& source, Tilemap& out, std::span<const Rule> rules) {
     return apply(source, out, rules, Rect{ 0, 0, source.width(), source.height() });
 }
 
-bool rulesFromJson(const std::string& text, std::vector<Rule>& out, std::string* error) {
+bool rulesFromJson(const std::string& text, std::vector<Rule>& out, std::string* error) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -72,6 +73,8 @@ bool rulesFromJson(const std::string& text, std::vector<Rule>& out, std::string*
     }
     out = std::move(rules);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 std::string rulesToJson(std::span<const Rule> rules) {

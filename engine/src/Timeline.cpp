@@ -1,4 +1,5 @@
 #include "khy/Timeline.h"
+#include "khy/JsonRead.h"
 #include "khy/Text.h"
 
 #include <nlohmann/json.hpp>
@@ -788,7 +789,7 @@ struct Reader {
 
 } // namespace
 
-bool Timeline::fromJson(const json& j, Timeline& out, std::string* error) {
+bool Timeline::fromJson(const json& j, Timeline& out, std::string* error) try {
     if (error) error->clear();
     std::string scratch;
     Reader r{ error ? error : &scratch };
@@ -796,6 +797,8 @@ bool Timeline::fromJson(const json& j, Timeline& out, std::string* error) {
     if (!r.timeline(j, t, "timeline", 0)) return false;
     out = std::move(t);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 } // namespace khy

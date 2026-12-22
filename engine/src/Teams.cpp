@@ -1,4 +1,5 @@
 #include "khy/Teams.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -27,7 +28,7 @@ Teams::Teams() {
     for (int i = 0; i < 8; ++i) m_teams.push_back({ ids[i], i, 9 });
 }
 
-bool Teams::load(const nlohmann::json& j, std::string* why) {
+bool Teams::load(const nlohmann::json& j, std::string* why) try {
     auto fail = [&](const std::string& w) {
         if (why) *why = w;
         return false;
@@ -66,6 +67,8 @@ bool Teams::load(const nlohmann::json& j, std::string* why) {
     m_palette = std::move(palette);
     m_teams = std::move(teams);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(why, e);
 }
 
 int Teams::colourIndex(std::string_view name) const {

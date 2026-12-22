@@ -2,6 +2,7 @@
 #include "khy/DungeonTheme.h"
 
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 #include "khy/Kit.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/Wfc.h"
@@ -125,7 +126,7 @@ std::vector<CorridorCell> classify(const Layout& layout, const IsRoom& isRoom) {
 
 // ---------------------------------------------------------------- theme files
 
-bool parse(const std::string& json, Theme& out, std::string* why) {
+bool parse(const std::string& json, Theme& out, std::string* why) try {
     auto fail = [&](const std::string& m) {
         if (why) *why = m;
         return false;
@@ -189,6 +190,8 @@ bool parse(const std::string& json, Theme& out, std::string* why) {
     }
     out = std::move(t);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(why, e);
 }
 
 bool load(const std::string& name, Theme& out, std::string* why) {

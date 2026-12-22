@@ -1,6 +1,7 @@
 #include "khy/License.h"
 
 #include "khy/DataFile.h"
+#include "khy/JsonRead.h"
 #include "khy/Platform.h"
 
 #include <monocypher.h>
@@ -101,7 +102,7 @@ std::string toJson(const License& l) {
     return j.dump(2) + "\n";
 }
 
-bool fromJson(const std::string& text, License& out, std::string* error) {
+bool fromJson(const std::string& text, License& out, std::string* error) try {
     out = License{};
     nlohmann::json j;
     const bool parsed = datafile::parseAny(text, j); // JSON or YAML: the signature covers the fields, not the text
@@ -173,6 +174,8 @@ bool fromJson(const std::string& text, License& out, std::string* error) {
         out.signature = sig;
     }
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool save(const License& l, const std::filesystem::path& file, std::string* error) {

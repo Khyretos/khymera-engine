@@ -7,6 +7,7 @@
 #include "khy/AnimEdits.h"
 
 #include "khy/AnimRig.h"
+#include "khy/JsonRead.h"
 #include "khy/ModelAsset.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -203,7 +204,7 @@ std::string AnimEdits::toJson() const {
     return doc.dump(2) + "\n";
 }
 
-bool AnimEdits::fromJson(const std::string& text, std::string* error) {
+bool AnimEdits::fromJson(const std::string& text, std::string* error) try {
     const nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
     if (!doc.is_object()) {
         if (error) *error = "not a JSON object";
@@ -284,6 +285,8 @@ bool AnimEdits::fromJson(const std::string& text, std::string* error) {
         }
     *this = std::move(out);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool AnimEdits::load(const std::filesystem::path& file, std::string* error) {

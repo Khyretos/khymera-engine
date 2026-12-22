@@ -1,5 +1,6 @@
 // A surf spot's waves (G369): see khy/SurfWave.h.
 #include "khy/SurfWave.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -89,7 +90,7 @@ std::string SurfSpot::toJson() const {
     return j.dump(1);
 }
 
-bool SurfSpot::fromJson(const std::string& text, std::string* why) {
+bool SurfSpot::fromJson(const std::string& text, std::string* why) try {
     const json j = json::parse(text, nullptr, false);
     auto fail = [&](const char* m) {
         if (why) *why = m;
@@ -156,6 +157,8 @@ bool SurfSpot::fromJson(const std::string& text, std::string* why) {
     }
     *this = std::move(s);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(why, e);
 }
 
 bool SurfSpot::loadJson(const std::string& path, std::string* why) {

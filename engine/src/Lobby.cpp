@@ -605,8 +605,9 @@ void Lobby::load(const nlohmann::json& j) {
     };
     if (const auto seats = j.find("seats"); seats != j.end() && seats->is_array())
         for (size_t s = 0; s < seats->size() && s < m_seats.size(); ++s) {
-            const nlohmann::json& look = (*seats)[s].value("look", nlohmann::json::object());
-            if (!look.is_object()) continue;
+            const nlohmann::json& seat = (*seats)[s];
+            if (!seat.is_object() || !seat.contains("look") || !seat["look"].is_object()) continue;
+            const nlohmann::json& look = seat["look"];
             for (size_t f = 0; f < m_looks.size(); ++f)
                 if (const auto v = look.find(m_looks[f].id); v != look.end())
                     if (const int c = indexOf(m_looks[f].choices, *v); c >= 0) m_seats[s].look[f] = c;

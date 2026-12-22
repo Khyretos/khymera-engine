@@ -1,6 +1,7 @@
 #include "khy/Zones.h"
 #include "khy/EditsFile.h"
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -59,7 +60,7 @@ std::string ZoneEdits::toJson() const {
     return j.dump(2) + "\n";
 }
 
-bool ZoneEdits::fromJson(const std::string& text, std::string* error) {
+bool ZoneEdits::fromJson(const std::string& text, std::string* error) try {
     const json j = json::parse(text, nullptr, false);
     if (j.is_discarded() || !j.is_object()) {
         if (error) *error = "not JSON, or not an object";
@@ -80,6 +81,8 @@ bool ZoneEdits::fromJson(const std::string& text, std::string* error) {
     added = std::move(a);
     changed = std::move(c);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool ZoneEdits::load(const std::string& file, std::string* error) {

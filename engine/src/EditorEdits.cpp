@@ -4,6 +4,7 @@
 #include "khy/EditorEdits.h"
 #include "khy/Application.h"
 
+#include "khy/JsonRead.h"
 #include "khy/Uuid.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -145,7 +146,7 @@ void LightOverride::applyTo(Light& light) const {
     }
 }
 
-bool EditorOverrides::load(const std::filesystem::path& file, std::string* error) {
+bool EditorOverrides::load(const std::filesystem::path& file, std::string* error) try {
     models.clear();
     lights.clear();
     hasWires = false;
@@ -414,6 +415,8 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
         models[key] = p;
     }
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool EditorOverrides::save(const std::filesystem::path& file, std::string* error) const {

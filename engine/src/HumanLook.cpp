@@ -1,5 +1,6 @@
 // Credit: see khy/Random.h.
 #include "khy/HumanLook.h"
+#include "khy/JsonRead.h"
 #include "khy/Parse.h"
 #include "khy/Bytes.h"
 #include "khy/Index.h"
@@ -108,7 +109,7 @@ std::string lookToJson(const HumanLook& look) {
     return j.dump(2) + "\n";
 }
 
-bool lookFromJson(const std::string& text, HumanLook& look, std::string* error) {
+bool lookFromJson(const std::string& text, HumanLook& look, std::string* error) try {
     const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     auto fail = [&](const char* why) {
         if (error) *error = why;
@@ -138,6 +139,8 @@ bool lookFromJson(const std::string& text, HumanLook& look, std::string* error) 
         }
     look = std::move(out);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 HumanLook lookFromMhm(const std::string& mhm) {

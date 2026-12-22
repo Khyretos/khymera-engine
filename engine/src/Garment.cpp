@@ -3,6 +3,7 @@
 //   Delaunay tessellation with application to Voronoi polytopes" (The Computer Journal 24(2)): the incremental Delaunay triangulation.
 #include "khy/Garment.h"
 #include "khy/AnimRig.h"
+#include "khy/JsonRead.h"
 #include "khy/Steps.h"
 
 #include "khy/ModelAsset.h"
@@ -864,7 +865,7 @@ std::string garmentPatternToJson(const GarmentPattern& pattern) {
     return j.dump(2);
 }
 
-bool garmentPatternFromJson(const std::string& text, GarmentPattern& out, std::string* error) {
+bool garmentPatternFromJson(const std::string& text, GarmentPattern& out, std::string* error) try {
     const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
@@ -928,6 +929,8 @@ bool garmentPatternFromJson(const std::string& text, GarmentPattern& out, std::s
     }
     out = std::move(g);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 std::vector<uint8_t> coveredTriangles(const std::vector<glm::vec3>& underPositions, const std::vector<uint32_t>& underIndices,

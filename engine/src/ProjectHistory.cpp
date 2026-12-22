@@ -1,4 +1,5 @@
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 #include "khy/ProjectHistory.h"
 
 #include "khy/AssetIds.h"
@@ -124,12 +125,12 @@ std::vector<Version> readIndex(const fs::path& dir) {
     while (std::getline(in, line)) {
         const json j = json::parse(line, nullptr, false);
         if (!j.is_object()) continue;
-        Version v;
-        v.time = j.value("t", std::string());
-        v.path = j.value("path", std::string());
-        v.hash = j.value("hash", std::string());
-        v.size = j.value("size", uintmax_t(0));
-        v.why = j.value("why", std::string());
+        Version v; // a damaged line has no path or hash: skipped
+        v.time = jsonread::text(j, "t");
+        v.path = jsonread::text(j, "path");
+        v.hash = jsonread::text(j, "hash");
+        if (const auto size = j.find("size"); size != j.end() && size->is_number_unsigned()) v.size = size->get<uintmax_t>();
+        v.why = jsonread::text(j, "why");
         if (!v.path.empty() && v.hash.size() == 32) out.push_back(std::move(v));
     }
     return out;
@@ -259,7 +260,7 @@ std::vector<LostPart> changedParts(const fs::path& dir, const std::string& relat
     return out;
 }
 
-bool restorePart(const fs::path& dir, const std::string& relative, const std::string& pointer, std::string* error, const std::string& fromTime) {
+bool restorePart(const fs::path& dir, const std::string& relative, const std::string& pointer, std::string* error, const std::string& fromTime) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -294,6 +295,8 @@ bool restorePart(const fs::path& dir, const std::string& relative, const std::st
         return true;
     }
     return fail("no kept version of " + relative + " has " + pointer);
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 std::string takePoint(const fs::path& dir, const std::string& label) {
@@ -333,9 +336,9 @@ std::vector<Point> points(const fs::path& dir) {
         const json j = json::parse(in, nullptr, false);
         if (!j.is_object() || !j.contains("files") || !j["files"].is_object()) continue;
         Point p;
-        p.id = j.value("id", std::string());
-        p.time = j.value("time", std::string());
-        p.label = j.value("label", std::string());
+        p.id = jsonread::text(j, "id");
+        p.time = jsonread::text(j, "time");
+        p.label = jsonread::text(j, "label");
         p.files = j["files"].size();
         if (!p.id.empty()) out.push_back(std::move(p));
     }
@@ -355,11 +358,16 @@ bool loadPoint(const fs::path& dir, const std::string& id, json& out, std::strin
         if (error) *error = "no point " + id + " (khy history points lists them)";
         return false;
     }
+    for (const auto& [rel, hash] : out["files"].items())
+        if (!hash.is_string()) {
+            if (error) *error = "point " + id + " is damaged at " + rel;
+            return false;
+        }
     return true;
 }
 } // namespace
 
-bool diffPoint(const fs::path& dir, const std::string& pointId, PointDiff& out, std::string* error) {
+bool diffPoint(const fs::path& dir, const std::string& pointId, PointDiff& out, std::string* error) try {
     json p;
     if (!loadPoint(dir, pointId, p, error)) return false;
     out = {};
@@ -382,6 +390,8 @@ bool diffPoint(const fs::path& dir, const std::string& pointId, PointDiff& out, 
     }
     std::sort(out.added.begin(), out.added.end());
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 int restorePoint(const fs::path& dir, const std::string& pointId, std::string* error) {
@@ -395,7 +405,7 @@ int restorePoint(const fs::path& dir, const std::string& pointId, std::string* e
             Version v;
             v.path = rel;
             v.hash = p["files"][rel].get<std::string>();
-            v.time = p.value("time", std::string());
+            v.time = jsonread::text(p, "time");
             std::string why;
             if (restore(dir, v, &why)) ++back;
             else if (error && error->empty()) *error = why;

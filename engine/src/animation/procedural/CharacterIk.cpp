@@ -9,6 +9,7 @@
 #include "Balance.h"
 #include "khy/AnimEdits.h"
 #include "khy/AnimRig.h"
+#include "khy/JsonRead.h"
 #include "khy/Log.h"
 #include "khy/ModelAsset.h"
 
@@ -2169,7 +2170,7 @@ std::string CharacterIk::settingsToJson(const Settings& settings) {
     return j.dump(2) + "\n";
 }
 
-bool CharacterIk::settingsFromJson(const std::string& text, Settings& s, std::string* why) {
+bool CharacterIk::settingsFromJson(const std::string& text, Settings& s, std::string* why) try {
     const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     if (!j.is_object()) {
         if (why) *why = j.is_discarded() ? "not JSON" : "not a JSON object of settings";
@@ -2189,6 +2190,8 @@ bool CharacterIk::settingsFromJson(const std::string& text, Settings& s, std::st
     }
     if (why) *why = skipped.empty() ? std::string() : "skipped (unknown or the wrong kind of value): " + skipped;
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(why, e);
 }
 
 } // namespace khy

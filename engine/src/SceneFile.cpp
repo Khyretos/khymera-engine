@@ -4,6 +4,7 @@
 #include "khy/Concat.h"
 #include "khy/DataFile.h"
 #include "khy/Hash.h"
+#include "khy/JsonRead.h"
 #include "khy/Log.h"
 #include "khy/Uuid.h"
 
@@ -88,13 +89,15 @@ std::string SceneObject::lookJson() const {
     return j.empty() ? std::string() : j.dump();
 }
 
-bool SceneObject::lookFromJson(const std::string& text, std::string* why) {
+bool SceneObject::lookFromJson(const std::string& text, std::string* why) try {
     const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     if (!j.is_object()) {
         if (why) *why = "its look is not a JSON object";
         return false;
     }
     return readLook(j, *this, why);
+} catch (const std::exception& e) {
+    return jsonread::refused(why, e);
 }
 
 SceneFile SceneFile::parse(const std::string& text, const std::string& sourceName) {

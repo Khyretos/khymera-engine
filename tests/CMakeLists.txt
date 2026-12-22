@@ -104,6 +104,7 @@ add_executable(khy_tests
     test_level_collision.cpp
     test_voronoi_fracture.cpp
     test_break_graph.cpp
+    test_broken_files.cpp
     test_anim_events.cpp
     test_anim_player.cpp
     test_mantle.cpp
