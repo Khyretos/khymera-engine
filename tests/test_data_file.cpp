@@ -419,7 +419,7 @@ TEST(DataFile, YamlScannerInputsAreRefusedNotCrashed) {
     std::string pad;
     for (int i = 0; i < 3000; ++i) {
         deep += pad + "a:\n";
-        pad += " ";
+        pad += ' ';
     }
     deep += pad + "1\n";
     EXPECT_FALSE(datafile::parse(deep, Format::Yaml, out, &error));
