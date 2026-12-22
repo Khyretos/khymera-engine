@@ -16,7 +16,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Work,
     [Parameter(Mandatory = $true)][string]$Results,
     [switch]$Quick,
-    [int]$TestsTimeout = 1200,
+    [int]$TestsTimeout = 7200, # one after another, beside other jobs on a 4-core PC
     [int]$BenchTimeout = 5400
 )
 $ErrorActionPreference = 'Stop'

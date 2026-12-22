@@ -174,9 +174,8 @@ TEST(ScriptVoxels, FarGroundIsCoarserAndComesBack) {
     auto settle = [&] {
         for (int i = 0; i < 60; ++i) {
             f.voxels.update(0.3f);
-            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            f.voxels.finish(); // waits for the meshes just started, however busy the machine is
         }
-        f.voxels.finish();
     };
     f.voxels.setCamera(glm::vec3(0.0f, 20.0f, 0.0f));
     settle();

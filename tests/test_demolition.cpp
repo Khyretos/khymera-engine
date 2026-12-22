@@ -438,7 +438,8 @@ TEST(Demolition, TheRubbleGoesQuietWhicheverWayItFalls) {
         }
         std::printf("threads %d, outer charges %.2f s later: quiet %.0f s after the charges (loudest second after 2 s: %zu contacts; %zu settles, %zu forced), %zu bodies awake at the end\n",
                     way.threads, double(way.delay), double(quietFrom), loudest, s.breakables.rigid().settles(), s.breakables.rigid().forcedSettles(), s.world.lastStepParts().awakeBodies);
-        EXPECT_LE(quietFrom, 10.0f) << "threads " << way.threads << ", outer delay " << way.delay;
+        // Whole seconds, added up in floats: 10 s reads 10.00002.
+        EXPECT_LE(quietFrom, 10.5f) << "threads " << way.threads << ", outer delay " << way.delay;
         EXPECT_LT(s.world.lastStepParts().awakeBodies, 20u);
         worst = std::max(worst, quietFrom);
         results.emplace_back(quietFrom, loudest);
