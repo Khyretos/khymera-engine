@@ -746,7 +746,7 @@ endforeach()
 FetchContent_Declare(
     libwebp
     GIT_REPOSITORY https://github.com/webmproject/libwebp.git
-    GIT_TAG        v1.5.0
+    GIT_TAG        v1.6.0
     GIT_SHALLOW    TRUE
 )
 FetchContent_MakeAvailable(libwebp)
