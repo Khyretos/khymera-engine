@@ -455,6 +455,7 @@ void EditorModule::machinePanel() {
     // keys do). The pass of 2026-11-29 found Ctrl+Z undoing the scene while a state just added stayed.
     if (v.doc && !gui::wantTextInput()) {
         editor::MachineDoc& doc = *v.doc;
+        if (gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows)) claimEditKeys(EditKeys::All);
         if (gui::shortcut(khy::Key::Z, gui::Mod::Ctrl, false) && doc.canUndo()) doc.undo();
         if ((gui::shortcut(khy::Key::Y, gui::Mod::Ctrl, false) || gui::shortcut(khy::Key::Z, gui::Mod::Ctrl | gui::Mod::Shift, false)) && doc.canRedo())
             doc.redo();

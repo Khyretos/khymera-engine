@@ -730,6 +730,7 @@ void EditorModule::processPanel() {
 
     // Keys while the window has focus.
     if (gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows) && !gui::wantTextInput()) {
+        claimEditKeys(EditKeys::All);
         const bool ctrl = gui::keyCtrl();
         if (ctrl && gui::isKeyPressed(khy::Key::Z)) v.edit.undo();
         if (ctrl && gui::isKeyPressed(khy::Key::Y)) v.edit.redo();

@@ -1039,6 +1039,7 @@ void EditorModule::levelPanel() {
                     v.selEntity = int(level.entities.size()) - 1;
                     v.sel = -1;
                 });
+                lookShapes(); // this view draws the new entity below (R33: with the first one it read past an empty list)
                 v.note = "Placed " + asset + " as a prop entity (its model value; scripts read it with blockout.read)";
             }
             gui::endDragDropTarget();

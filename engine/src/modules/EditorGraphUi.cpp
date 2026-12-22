@@ -1233,7 +1233,10 @@ void EditorModule::graphCanvas() {
     }
 
     // ---- keys (the mouse is over the canvas or it has focus, nothing is being typed)
-    if (focused || hovered) claimFrameKey();
+    if (focused || hovered) {
+        claimFrameKey();
+        claimEditKeys(EditKeys::Things); // its undo steps are in the scene's list, and Ctrl+S saves by the view
+    }
     if ((focused || hovered) && !gui::wantTextInput() && !gui::isPopupOpen("", gui::PopupFlags::AnyPopupId)) {
         if ((gui::isKeyPressed(khy::Key::Delete) || (gui::isKeyPressed(khy::Key::Backspace) && !g.selected.empty())) && !g.selected.empty()) {
             const std::string before = graph.toJson();

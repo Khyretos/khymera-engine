@@ -1185,6 +1185,17 @@ private:
     // The frame a panel's canvas (State Machine, Graph, Builder) last had the mouse or focus: F then fits that canvas
     // instead of flying the scene camera to the pick (pass 2026-11-29: the scene view took every F).
     int m_frameKeyClaimed = -10;
+    // The scene's edit keys work whatever panel is up. A panel that answers one of them itself says so each frame while it
+    // has the keyboard (or the mouse is over its canvas), and the scene leaves that key alone: one press of Delete in the
+    // Node Graph also deleted the thing still picked in the scene (code review R34).
+    struct EditKeys {
+        static constexpr unsigned Delete = 1, Undo = 2, Save = 4, Copies = 8; // Undo: and redo; Copies: duplicate, cut, copy, paste
+        static constexpr unsigned Things = Delete | Copies, All = Delete | Undo | Save | Copies;
+    };
+    unsigned m_editKeysClaimed = 0;
+    int m_editKeysFrame = -10;
+    void claimEditKeys(unsigned keys);             // EditKeys::..., for this frame
+    bool editKeysClaimed(unsigned keys) const;     // a panel took one of them this frame or the last
     void claimFrameKey();
     float m_statusSeenUntil = -1.0f; // m_statusUntil as noteStatus() last saw it: a change is a new note
     std::string m_statusSeenText;

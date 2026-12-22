@@ -1835,7 +1835,7 @@ void EditorModule::codePage() {
         gui::textUnformatted(valid ? (fs::path(c.files[size_t(idx)].path).filename().string() + " has edits that are not saved.").c_str() : "");
         if (ui::button(tb::DeviceFloppy, "Save and close", "Write the file, then close its tab.") && valid) {
             c.current = idx;
-            if (saveCode()) { // not written (deleted, or a full disk): the tab stays, with its text
+            if (saveCode()) { // not saved: the tab stays, with what was typed, and the status line says why (R35)
                 if (c.files[size_t(idx)].server >= 0) c.servers[c.files[size_t(idx)].server].close(c.files[size_t(idx)].path);
                 c.files.erase(c.files.begin() + idx);
                 c.current = std::min(c.current, int(c.files.size()) - 1);

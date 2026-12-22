@@ -626,7 +626,8 @@ void EditorModule::timelinePanel() {
         if (!active) m_tlScrub = false;
     }
     gui::endChild();
-    if (gui::isItemHovered() || gui::isWindowHovered(gui::HoveredFlags::ChildWindows))
+    if (gui::isItemHovered() || gui::isWindowHovered(gui::HoveredFlags::ChildWindows) || gui::isWindowFocused(gui::FocusedFlags::ChildWindows)) {
+        claimEditKeys(EditKeys::Things);
         if (gui::isKeyPressed(khy::Key::Delete) && m_tlSel != SelNone && !gui::wantTextInput()) {
             if (m_tlSel == SelKey) tl->removeKey(m_tlTrack, m_tlIndex);
             else if (m_tlSel == SelEvent) tl->removeEvent(m_tlIndex);
@@ -637,6 +638,7 @@ void EditorModule::timelinePanel() {
             changed = true;
             m_tlLabel = "delete";
         }
+    }
 
     // The selected thing's fields.
     // A field was edited: one undo step once the widget is let go (a drag is one step, a checkbox is one).

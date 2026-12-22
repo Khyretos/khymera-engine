@@ -1502,9 +1502,10 @@ void EditorModule::shortcuts() {
     const bool inFilter = std::exchange(m_filterTyping, false) && gui::keyCtrl() && !gui::keyAlt();
     const bool filterUndo = inFilter && !gui::keyShift() && gui::isKeyPressed(khy::Key::Z);
     const bool filterRedo = inFilter && (gui::isKeyPressed(khy::Key::Y) || (gui::keyShift() && gui::isKeyPressed(khy::Key::Z)));
-    if (chord(gui::Mod::Ctrl, khy::Key::Z) || filterUndo) runCommand("edit.undo"); // as Edit > Undo: the status bar says what came back (G931)
-    if (chord(gui::Mod::Ctrl, khy::Key::Y) || chord(gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::Z) || filterRedo) runCommand("edit.redo");
-    if (chord(gui::Mod::Ctrl, khy::Key::S)) saveFront();
+    const bool ownUndo = editKeysClaimed(EditKeys::Undo); // a panel with a history of its own has the keyboard (R34)
+    if ((chord(gui::Mod::Ctrl, khy::Key::Z) && !ownUndo) || filterUndo) runCommand("edit.undo"); // as Edit > Undo: the status bar says what came back (G931)
+    if (((chord(gui::Mod::Ctrl, khy::Key::Y) || chord(gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::Z)) && !ownUndo) || filterRedo) runCommand("edit.redo");
+    if (chord(gui::Mod::Ctrl, khy::Key::S) && !editKeysClaimed(EditKeys::Save)) saveFront();
     if (chord(gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::U)) m_tab = Tab::Ui;
     // Shift twice, quickly, outside a text field: Search Everything (IntelliJ's Search Everywhere).
     if (gui::isKeyPressed(khy::Key::LeftShift, false) || gui::isKeyPressed(khy::Key::RightShift, false)) {
@@ -1520,6 +1521,7 @@ void EditorModule::shortcuts() {
         int mods;
         khy::Key key;
         const char* command;
+        unsigned edit = 0; // EditKeys: left to a panel that answers it itself
     };
     static constexpr Key keys[] = {
         { gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::P, "palette.open" },
@@ -1539,11 +1541,11 @@ void EditorModule::shortcuts() {
         { 0, khy::Key::F1, "docs.help" }, // row 62 (Windows PC): the menu said F1, no key ran it
         { gui::Mod::Shift, khy::Key::F1, "help.manual" },
         { gui::Mod::Ctrl | gui::Mod::Alt, khy::Key::I, "view.assistant" },
-        { gui::Mod::Ctrl, khy::Key::D, "edit.duplicate" },
-        { gui::Mod::Ctrl, khy::Key::C, "edit.copy" },
-        { gui::Mod::Ctrl, khy::Key::X, "edit.cut" },
-        { gui::Mod::Ctrl, khy::Key::V, "edit.paste" },
-        { 0, khy::Key::Delete, "edit.delete" },
+        { gui::Mod::Ctrl, khy::Key::D, "edit.duplicate", EditKeys::Copies },
+        { gui::Mod::Ctrl, khy::Key::C, "edit.copy", EditKeys::Copies },
+        { gui::Mod::Ctrl, khy::Key::X, "edit.cut", EditKeys::Copies },
+        { gui::Mod::Ctrl, khy::Key::V, "edit.paste", EditKeys::Copies },
+        { 0, khy::Key::Delete, "edit.delete", EditKeys::Delete },
         { 0, khy::Key::End, "edit.dropToSurface" },
         { gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::A, "view.assets" },
         { gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::Num4, "scene.blueprint" },
@@ -1557,7 +1559,7 @@ void EditorModule::shortcuts() {
         if (clip && (gui::wantTextInput() || (k.key == khy::Key::C && m_outputSelFrom))) continue;
         // In the Code view's text, Ctrl+J puts the lines in the chat (task 236) instead of hiding the bottom panel.
         if (k.key == khy::Key::J && m_tab == Tab::Code && gui::wantTextInput()) continue;
-        if (chord(k.mods, k.key)) runCommand(k.command);
+        if (chord(k.mods, k.key) && !editKeysClaimed(k.edit)) runCommand(k.command);
     }
 }
 
@@ -4299,6 +4301,7 @@ void EditorModule::filesView() {
         m_filePopup = "renameFile";
     }
     // Del on a picked file asks to delete it (G100), as the right-click menu's Delete... does.
+    if (m_filesFocused || m_fileInspectorFocused) claimEditKeys(EditKeys::Delete);
     if (std::error_code delEc; (m_filesFocused || m_fileInspectorFocused) && !gui::wantTextInput() && !m_fileSelected.empty() && std::filesystem::is_regular_file(m_fileSelected, delEc) &&
                                gui::isKeyPressed(khy::Key::Delete)) {
         m_fileDelete = m_fileSelected;

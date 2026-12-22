@@ -1117,6 +1117,7 @@ void EditorModule::dependenciesPanel() {
 
     // Keys while the window has focus.
     if (gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows) && !gui::wantTextInput()) {
+        claimEditKeys(EditKeys::All);
         const bool ctrl = gui::keyCtrl();
         if (ctrl && gui::isKeyPressed(khy::Key::Z)) restore(v, v.undo, v.redo);
         if (ctrl && gui::isKeyPressed(khy::Key::Y)) restore(v, v.redo, v.undo);

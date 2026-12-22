@@ -700,6 +700,14 @@ bool EditorModule::groundAt(float x, float y, glm::vec3& at) {
 
 void EditorModule::claimFrameKey() { m_frameKeyClaimed = gui::frameCount(); }
 
+void EditorModule::claimEditKeys(unsigned keys) {
+    const int now = gui::frameCount();
+    m_editKeysClaimed = m_editKeysFrame == now ? m_editKeysClaimed | keys : keys;
+    m_editKeysFrame = now;
+}
+
+bool EditorModule::editKeysClaimed(unsigned keys) const { return m_editKeysFrame >= gui::frameCount() - 1 && (m_editKeysClaimed & keys) != 0; }
+
 bool EditorModule::isolateKeeps(const Item& item) const {
     switch (item.kind) {
     case Kind::Model: return m_isolateModels.count(item.id) > 0;

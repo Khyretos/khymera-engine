@@ -369,6 +369,7 @@ void EditorModule::materialsPanel() {
         gui::endTabBar();
     }
     // Ctrl+S while this panel has the keys saves the materials (the panel's route wins over the editor's scene save).
+    if (gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows)) claimEditKeys(EditKeys::Save);
     if (!gui::wantTextInput() && gui::shortcut(khy::Key::S, gui::Mod::Ctrl, false)) {
         std::string why;
         if (!materialsUnsaved()) {
