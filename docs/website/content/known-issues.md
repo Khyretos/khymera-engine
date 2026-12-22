@@ -22,6 +22,15 @@ Git or make a copy of the folder now and then.
 - Playing an animation backwards bends the pose wrongly.
 - Generated dungeon: taking the treasure in a hidden room ends the whole dungeon.
 - Dungeon demo online with the sparring partner: a friend who loses can't fight any more. Leaving and joining again helps.
+- Party, Red Light, Green Light: at the start of the first round the camera is inside the wall and the screen is brown. Move
+  the right stick once.
+- Sea demo: moving the camera up can put it under water, and it stays there. Restart
+  the demo to get it back.
+- Biomes demo: the picture stops for about a second when you change to another biome.
+- Duel: in a corner of the ring the camera can look straight down, and a fallen fighter can lie partly outside the picture.
+- Racing: it turns to night while you choose a car. Start the race soon, or the cars are hard to see.
+- Sandbox: it opens with an empty floor when you have no asset packs. Press Build and pick a folder with your own models.
+- Flying demo: in the cockpit camera the plane made of boxes hides most of the view. Use one of the other cameras.
 - A server doesn't use a saved player, world or leaderboard with a fault in it. It keeps what was in there and says so
   in its log: repair it and start the server again.
 
