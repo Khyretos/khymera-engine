@@ -357,7 +357,7 @@ def new_lua_only(name):
     j = json.loads(manifest.read_text(encoding="utf-8"))
     j.update({"id": "local." + name, "title": " ".join(w.capitalize() for w in name.split("_")), "host": "starter_game"})
     manifest.write_text(json.dumps(j, indent=2) + "\n", encoding="utf-8")
-    return {"created": f"games/{name}", "next": [f"./khy open {name}", f"./khy run {name}"], "output": "Lua-only game (no compiler here)"}
+    return {"created": f"games/{name}", "next": [f"./khy open {name}", f"./khy run {name}"], "output": f"Lua-only game (no compiler here), in {dest}"}
 
 
 def op_new(a):

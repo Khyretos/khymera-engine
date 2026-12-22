@@ -93,7 +93,8 @@ run() {
 	exec "$exe" "$@"
 }
 
-# The engine's source folder: KHY_REPO, else the folder above this one (bin/.. in a build, play/.. in the play folder).
+# The folder with games/, demos/, docs/ and the agent tools: KHY_REPO, else the engine's source folder above this one (bin/.. in a
+# build, play/.. in the play folder), else an unpacked download's own install/ (as the editor finds it, ProjectList.cpp findRepo).
 repo() {
 	local r="${KHY_REPO:-}"
 	if [ -z "$r" ]; then
@@ -105,7 +106,8 @@ repo() {
 			r="$(head -n1 "$here/.source-dir")"
 			[ -d "$r/engine/include/khy" ] || r=/
 		fi
-		[ "$r" != / ] || die "the engine's source folder was not found above $here: set KHY_REPO to it"
+		if [ "$r" = / ] && [ -d "$here/install/games" ] && [ -f "$here/install/AGENT-RULES.md" ]; then r="$here/install"; fi
+		[ "$r" != / ] || die "no install/ folder beside $here/khy (unpack the download again), and no source folder above it: set KHY_REPO to one"
 	fi
 	printf '%s\n' "$r"
 }

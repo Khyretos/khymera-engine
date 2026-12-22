@@ -79,6 +79,13 @@ than stopping the install half done.
 The Windows setup .exe is `tools/packaging/windows_setup.nsi` (NSIS, zlib
 licence): it only carries the files and starts the same screen.
 
+## Using a download without installing it
+
+A download that is only unpacked works too: `./khy editor`, `./khy new
+my_game` and the rest use the `install/` folder beside the programs. A new
+game goes in its `install/games/`, where the editor lists it, and
+installing from that folder takes the game along.
+
 ## Making games in an install
 
 An install has no C++ compiler, so a new game (the **+** on the Projects

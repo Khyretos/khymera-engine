@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """package.sh on a small made-up bin/ (G1025): programs stripped with their debug info in a symbols download, a
-program no target makes left out, and --split's main and extras downloads. Needs gcc, objcopy and strip; skipped
+program no target makes left out, --split's main and extras downloads, and the khy commands run from an unpacked one. Needs gcc, objcopy and strip; skipped
 without them. Run: python3 tools/packaging/test_package_sh.py"""
+import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -37,6 +39,8 @@ class PackageSh(unittest.TestCase):
         for dest, src in {"editor/khy_editor": big, "games/khy_demo": big, "games/starter_game": big, "games/starter_game179": small,
                           "demos/walk_demo": big, "benchmark/khy_benchmark": small, "tools/khy_server": small, "tools/khy_assets": small}.items():
             shutil.copy2(src, b / dest)
+        shutil.copy2(HERE.parent / "launcher" / "khy.sh", b / "khy")  # as the build does
+        (b / "khy").chmod(0o755)
         (b / "benchmark/benchmark_suite.yaml").write_text("a: 1\n")
         (b / "runtime/shaders/a.spv").write_text("x")
         (b / "runtime/games/walk_demo/scene.json").write_text("{}")
@@ -53,6 +57,34 @@ class PackageSh(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
+
+    def khy(self, *args):
+        """./khy in the unpacked main download, as someone without the engine's source types it, in a folder with a space."""
+        top = self.unpacked / "My programs" / NAME
+        if not top.exists():
+            shutil.copytree(self.unpacked / "-main" / NAME, top, symlinks=True)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("KHY_") and k != "PYTHONPATH"}
+        return top, subprocess.run([str(top / "khy"), *args], cwd=self.unpacked, env=env, capture_output=True, text=True, timeout=120)
+
+    def test_the_khy_commands_work_in_an_unpacked_download(self):
+        """./khy new said "source folder was not found, set KHY_REPO": its tools are in install/ there (22 Dec 2026)."""
+        self.assertEqual(self.made.returncode, 0, self.made.stderr[-600:])
+        top, new = self.khy("new", "my_first", "--json")
+        self.assertEqual(new.returncode, 0, new.stdout + new.stderr)
+        game = top / "install" / "games" / "my_first"
+        self.assertIn(str(game), json.loads(new.stdout)["output"])
+        self.assertTrue((game / "scripts" / "game.lua").is_file())
+        for args, says in ((("projects",), "my_first"), (("project", "my_first"), "My First"), (("files", "my_first"), "game.lua"),
+                           (("read", "games/my_first/game.json"), "starter_game"), (("get", "games/my_first/game.json", "title"), "My First"),
+                           (("set", "games/my_first/game.json", "title", "Second"), "Second"),
+                           (("docs", "scripting"), "SCRIPTING.md"), (("lessons", "camera"), "docs/lessons"), (("list",), "starter_game"),
+                           (("open", "my_first"), "my_first"), (("editor", "my_first"), "")):
+            with self.subTest(command=" ".join(args)):
+                _, r = self.khy(*args)
+                self.assertEqual(r.returncode, 0, r.stdout[-600:] + r.stderr[-600:])
+                self.assertIn(says, r.stdout)
+        _, missing = self.khy("editor", "no_such_game")
+        self.assertIn("no game folder or game named 'no_such_game'", missing.stderr)
 
     def files(self, part):
         top = self.unpacked / part / NAME
