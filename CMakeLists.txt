@@ -722,10 +722,10 @@ set(INSTALL_PROJECT OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
     miniz
     GIT_REPOSITORY https://github.com/richgel999/miniz.git
-    GIT_TAG        3.0.2
+    GIT_TAG        3.1.2
     GIT_SHALLOW    TRUE
 )
-khy_quiet_old_cmake(miniz) # miniz 3.0.2 still asks for CMake 3.4
+khy_quiet_old_cmake(miniz) # miniz 3.1.2 asks for CMake 3.5
 set_target_properties(miniz PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(ANDROID)
     # Android's C library has the 64-bit file calls (fopen64, ftello64, stat64; API 24 on, we need 28) but doesn't set glibc's
