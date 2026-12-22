@@ -1,6 +1,7 @@
 # The Download page (/download/). A platform shows "Coming soon" until it has a url: put the release file's address,
-# its version, date and SHA-256 here once a build is approved for release (docs/RELEASES.md). A platform with `play`
-# links to something usable today instead.
+# its version, date and SHA-256 here once a build is approved for release (docs/RELEASES.md). Every file needs its
+# SHA-256, also each one under `more` (name, url, size, text, sha256): the build stops when one is missing. A
+# platform with `play` links to something usable today instead.
 version: ""
 date: ""
 changelog: /devlog/
@@ -13,11 +14,6 @@ upcoming:
     - "A demo that can use a pack you own says which one, and where to put it."
     - "It is an alpha: expect rough edges, and tell us what breaks."
   areas: areas/
-# An earlier public build, mentioned until the first Khymera release (remove it then).
-older:
-  version: v0.1.0-alpha
-  date: September 2026
-  note: "an early alpha under the engine's old name, Kreative Kompas Engine, far behind today's engine"
 platforms:
   - id: windows
     name: Windows

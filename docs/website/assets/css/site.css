@@ -246,6 +246,7 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .notice > i { font-size: 2rem; color: var(--accent-brand); margin-top: 4px; }
 .notice h3 { margin: 0 0 6px; }
 .notice p { margin: 0; color: var(--muted); }
+.notice + .notice { margin-top: 18px; }
 
 /* Devlog */
 .post-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; margin-top: 30px; }
@@ -324,6 +325,7 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .download-card dd ul { margin: 0; padding-left: 18px; }
 .download-card .btn { justify-content: center; }
 .download-card code { font-variant-ligatures: none; }
+.download-card li code, .sha code { overflow-wrap: anywhere; }
 .btn-disabled { border: 2px dashed var(--border); color: var(--muted); cursor: default; }
 .btn-disabled:hover { transform: none; }
 

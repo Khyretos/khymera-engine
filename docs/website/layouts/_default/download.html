@@ -26,7 +26,7 @@
         <p class="version">{{ if .url }}Version {{ $d.version }} · {{ $d.date }}{{ else if .playNote }}{{ .playNote }}{{ else }}No download yet{{ end }}</p>
         {{ if .url }}
         <a class="btn btn-primary" href="{{ .url }}"><i class="ti ti-download"></i> Download for {{ .name }}{{ with .size }} ({{ . }}){{ end }}</a>
-        {{ with .more }}<ul class="points">{{ range . }}<li><a href="{{ .url }}">{{ .name }}</a>{{ with .size }} ({{ . }}){{ end }}: {{ .text }}</li>{{ end }}</ul>{{ end }}
+        {{ with .more }}<ul class="points">{{ range . }}<li><a href="{{ .url }}">{{ .name }}</a>{{ with .size }} ({{ . }}){{ end }}: {{ .text }}<br>SHA-256: <code>{{ partial "checked-sha256.html" (dict "sha256" .sha256 "what" .url) }}</code></li>{{ end }}</ul>{{ end }}
         {{ else if .play }}
         <a class="btn btn-primary" href="{{ .play | relURL }}"><i class="ti ti-player-play"></i> {{ .playLabel }}</a>
         {{ else }}
@@ -34,7 +34,7 @@
         {{ end }}
         <dl>
           {{ if not .play }}<dt>File</dt><dd><code>{{ .file }}</code></dd>
-          <dt>SHA-256</dt><dd>{{ if .sha256 }}<code class="sha">{{ .sha256 }}</code>{{ else }}Published with the download{{ end }}</dd>{{ end }}
+          <dt>SHA-256</dt><dd>{{ if .url }}<code class="sha">{{ partial "checked-sha256.html" (dict "sha256" .sha256 "what" .url) }}</code>{{ else }}Published with the download{{ end }}</dd>{{ end }}
           <dt>Needs</dt><dd><ul>{{ range .requirements }}<li>{{ . }}</li>{{ end }}</ul></dd>
         </dl>
         <p class="muted">{{ .note }}</p>
@@ -45,6 +45,10 @@
 </section>
 <section class="section alt">
   <div class="wrap narrow reveal">
+    <div class="notice" id="check">
+      <i class="ti ti-check"></i>
+      <div><h3>Check your download</h3><p>Every file has a SHA-256 on this page. Work out the one of the file you got; if they differ, delete the file and download it again. On Windows, in PowerShell: <code>Get-FileHash FILE</code>. On Linux: <code>sha256sum FILE</code>. Capital or small letters make no difference.</p></div>
+    </div>
     <div class="notice">
       <i class="ti ti-license"></i>
       <div><h3>Free and open source</h3><p>Khymera Engine is MIT-licensed. Games you make with it are yours. Third-party licences come in every download.</p></div>
