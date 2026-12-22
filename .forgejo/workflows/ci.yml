@@ -590,7 +590,8 @@ jobs:
           rm -f build-coverage/bin/runtime/imgui.ini
           # Each run quits by itself after a few seconds of frames, so its counters are written. A run that
           # crashes is listed, but does not stop the report: the smoke tests above are what fail on a crash.
-          DISPLAY=:99 SDL_VIDEODRIVER=x11 python3 tools/coverage/run_scenes.py build-coverage --seconds 4 || true
+          # Three at a time: 62 runs of up to 200 s each took over three hours one after another.
+          DISPLAY=:99 SDL_VIDEODRIVER=x11 python3 tools/coverage/run_scenes.py build-coverage --seconds 4 --jobs 3 || true
 
       - name: Generate coverage report
         run: |
