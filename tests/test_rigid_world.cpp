@@ -631,6 +631,31 @@ TEST(RigidWorld, StaticTrianglesAreTheLevelsCollision) {
     EXPECT_EQ(w.staticTriangles(v, idx, 5), 5u);
 }
 
+TEST(RigidWorld, AStaticBallAndCapsuleHaveNoHoles) {
+    // GCC 16 for Windows gave many of a ball's triangles wrong corners at -O3 (the root CMakeLists.txt has the switch
+    // against it). In a closed surface every triangle's edge is also its neighbour's, the other way round.
+    for (const khy::RigidWorld::Shape shape : { khy::RigidWorld::Shape::Sphere, khy::RigidWorld::Shape::Capsule }) {
+        khy::RigidWorld w(single());
+        khy::RigidWorld::BodyDesc d;
+        d.shape = shape;
+        d.motion = khy::RigidWorld::Motion::Static;
+        d.radius = 0.45f;
+        w.add(d);
+        std::vector<glm::vec3> v;
+        std::vector<uint32_t> idx;
+        ASSERT_GT(w.staticTriangles(v, idx), 100u);
+        auto same = [&](size_t a, size_t b) { return glm::length(v[idx[a]] - v[idx[b]]) < 1e-3f; };
+        auto next = [](size_t corner) { return corner % 3 == 2 ? corner - 2 : corner + 1; };
+        size_t open = 0;
+        for (size_t a = 0; a < idx.size(); ++a) {
+            size_t neighbours = 0;
+            for (size_t b = 0; b < idx.size(); ++b) neighbours += same(a, next(b)) && same(next(a), b);
+            open += neighbours != 1;
+        }
+        EXPECT_EQ(open, 0u) << "of " << idx.size() << " edges, " << (shape == khy::RigidWorld::Shape::Sphere ? "ball" : "capsule");
+    }
+}
+
 TEST(RigidWorld, StaticTrianglesOfACompoundBodyAreItsPartsTriangles) {
     // Chaos Buddies' walls are compound statics; asking a compound shape for triangles directly asserts in Jolt.
     khy::RigidWorld w(single());

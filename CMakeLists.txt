@@ -10,6 +10,13 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # 166 format warnings without it: %zu unknown to msvcrt).
 if(MINGW)
     add_compile_definitions(__USE_MINGW_ANSI_STDIO=1)
+    # GCC 16 for Windows (16.1 and 16.2 tried; 13, 14 and 15 are fine) builds this wrong at -O3: a function that takes a
+    # vector by value and calls itself in its last line writes the next call's values over its caller's. Jolt makes its
+    # balls that way, so they had holes that rays went through (RigidWorld.AStaticBallAndCapsuleHaveNoHoles). Any struct of
+    # more than 8 bytes can be hit, a glm::vec3 too, so the switch is for everything built here, the libraries included.
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 16)
+        add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:-fno-optimize-sibling-calls>)
+    endif()
 endif()
 
 if(NOT CMAKE_BUILD_TYPE)
