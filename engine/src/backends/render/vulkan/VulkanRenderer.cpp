@@ -396,7 +396,11 @@ bool VulkanRenderer::beginFrame() {
     {
         // Split out of "engine: begin frame" so a capture says which wait is long (the frame slot's GPU work, or the present).
         KHY_PROFILE_SCOPE("wait: GPU frame fence");
-        vkWaitForFences(m_device->device(), 1, &m_inFlightFences[m_currentFrame], VK_TRUE, UINT64_MAX);
+        // After a frame that was given up (the window changed size) every slot: the deferred list counts frames begun, and one that
+        // submitted nothing gave the GPU no time.
+        if (m_frameGivenUp) vkWaitForFences(m_device->device(), static_cast<uint32_t>(m_inFlightFences.size()), m_inFlightFences.data(), VK_TRUE, UINT64_MAX);
+        else vkWaitForFences(m_device->device(), 1, &m_inFlightFences[m_currentFrame], VK_TRUE, UINT64_MAX);
+        m_frameGivenUp = false;
     }
     m_device->sweepDeferred(); // views and images dropped a few frames ago, now unused
     m_occlusionReadThisFrame = false; // this slot's depth map is finished now: occlusionMap() reads it
@@ -430,6 +434,7 @@ bool VulkanRenderer::beginFrame() {
 
     if (result == VK_ERROR_OUT_OF_DATE_KHR) {
         recreateSwapChain();
+        m_frameGivenUp = true;
         return false;
     }
     if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) {

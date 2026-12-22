@@ -31,7 +31,8 @@ struct BufferDesc {
     Memory memory = Memory::Upload;
 };
 
-// A GPU buffer made by the Device; a draw names it by ref().
+// A GPU buffer made by the Device; a draw names it by ref(). Dropping one that a frame in flight still draws with is fine: the
+// device keeps it until that frame is done.
 class Buffer {
 public:
     virtual ~Buffer() = default;
@@ -156,7 +157,7 @@ public:
     virtual BindGroup createBindGroup(const BindGroupLayout& layout) = 0;
     // Points the group's bindings at buffers and textures (each binding's type from the layout).
     virtual void writeBindGroup(BindGroup group, const BindGroupLayout& layout, std::span<const BindingWrite> writes) = 0;
-    // Gives a group back, once the GPU is done with it (its owner going away).
+    // Gives a group back. Frames in flight may still have it bound: the device keeps it until they are done.
     virtual void releaseBindGroup(BindGroup group) = 0;
     // `pixels`: every level of desc, level 0 first.
     virtual std::unique_ptr<Texture> createTexture(const TextureDesc& desc, const void* pixels) = 0;

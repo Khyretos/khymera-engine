@@ -51,6 +51,8 @@ public:
 
     // The Vulkan buffer.
     VkBuffer handle() const { return m_buffer; }
+    // The device it was made on.
+    VulkanDevice& device() const { return m_device; }
     // The size in bytes.
     VkDeviceSize size() const { return m_size; }
     // Its GPU address (needs VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT and a

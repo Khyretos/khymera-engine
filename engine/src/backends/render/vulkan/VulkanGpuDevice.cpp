@@ -32,6 +32,12 @@ VkBufferUsageFlags VulkanGpuDevice::usageFlags(uint32_t usage) {
     return flags;
 }
 
+VulkanBuffer::~VulkanBuffer() {
+    if (!m_buffer.handle()) return; // moved out
+    VulkanDevice& device = m_buffer.device();
+    device.retire(std::make_unique<khy::Buffer>(std::move(m_buffer)));
+}
+
 std::unique_ptr<Buffer> VulkanGpuDevice::createBuffer(const BufferDesc& desc, const void* initial, VkBufferUsageFlags extra) {
     VkBufferUsageFlags flags = usageFlags(desc.usage) | extra;
     // Ray geometry (kRayInput): read by address, and built into acceleration structures with ray query.
@@ -168,8 +174,10 @@ void VulkanGpuDevice::writeBindGroup(BindGroup group, const BindGroupLayout& lay
 void VulkanGpuDevice::releaseBindGroup(BindGroup group) {
     auto it = m_poolOf.find(group.handle);
     if (it == m_poolOf.end()) return;
-    VkDescriptorSet vkSet = set(group);
-    vkFreeDescriptorSets(m_device.device(), it->second, 1, &vkSet);
+    // A frame in flight, or the one being recorded, may have it bound: it goes a few frames on, or with its pool.
+    m_device.deferDestroy([alive = std::weak_ptr<bool>(m_poolsAlive), dev = m_device.device(), pool = it->second, vkSet = set(group)] {
+        if (!alive.expired()) vkFreeDescriptorSets(dev, pool, 1, &vkSet);
+    });
     m_poolOf.erase(it);
 }
 

@@ -23,6 +23,9 @@ namespace khy::rhi {
 class VulkanBuffer final : public Buffer {
 public:
     VulkanBuffer(khy::Buffer buffer, uint64_t size) : m_buffer(std::move(buffer)), m_size(size) {}
+    ~VulkanBuffer() override; // the Vulkan buffer goes to the device's deferred list: a frame in flight may still read it (R55)
+    VulkanBuffer(const VulkanBuffer&) = delete;
+    VulkanBuffer& operator=(const VulkanBuffer&) = delete;
     BufferRef ref() const override { return VulkanCommandList::buffer(m_buffer.handle()); }
     uint64_t size() const override { return m_size; }
     void upload(const void* data, uint64_t bytes, uint64_t offset = 0) override { m_buffer.uploadAt(offset, data, bytes); }
@@ -222,6 +225,7 @@ private:
     khy::VulkanDevice& m_device;
     std::vector<VkDescriptorPool> m_pools; // bind groups come from the last; a full one gets a successor
     std::unordered_map<uint64_t, VkDescriptorPool> m_poolOf; // each live group's pool, to give it back
+    std::shared_ptr<bool> m_poolsAlive = std::make_shared<bool>(true); // a group given back late looks here: its pool may be gone
 };
 
 } // namespace khy::rhi
