@@ -13,7 +13,7 @@ namespace khy {
 // toJson().
 template <class Edits, class File>
 [[nodiscard]] bool saveEditsFile(const Edits& edits, const File& file, std::string* error) {
-    const std::filesystem::path path(file);
+    const std::filesystem::path& path = file;
     std::error_code ec;
     if (std::filesystem::is_regular_file(path, ec) && std::filesystem::file_size(path, ec) > 0) {
         Edits there;

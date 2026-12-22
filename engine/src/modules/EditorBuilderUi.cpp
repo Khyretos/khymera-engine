@@ -512,13 +512,12 @@ std::vector<EditorModule::Item> EditorModule::copyPicked() {
     // Everything picked goes along (R37: only the last picked one did, and Cut then took all of them away).
     std::vector<Item> copied;
     size_t inCode = 0;
-    if (scripts && models)
-        for (const Item& it : all) {
-            if (it.kind != Kind::Model) continue;
-            if (scripts->assetOf(it.id).empty()) ++inCode;
-            else copied.push_back(it);
-        }
-    if (copied.empty()) {
+    for (const Item& it : all) {
+        if (!scripts || !models || it.kind != Kind::Model) continue;
+        if (scripts->assetOf(it.id).empty()) ++inCode;
+        else copied.push_back(it);
+    }
+    if (!scripts || !models || copied.empty()) {
         m_builderNote = inCode ? "This model was made in code (no file to load again), so it can't be copied."
                                : "Copy works on a model (pick one in the scene or the tree).";
         return copied;
@@ -555,7 +554,7 @@ bool EditorModule::cutSelection() {
     // would make it again), as Delete does. Either way one Ctrl+Z undoes it. What can't be copied stays where it is.
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const std::vector<Item> all = pickedAll(), copied = copyPicked();
-    if (copied.empty()) return false;
+    if (!scripts || copied.empty()) return false;
     const bool one = copied.size() == 1;
     const std::string label = one ? copied.front().label : std::to_string(copied.size()) + " models";
     bool placedHere = true;

@@ -10101,7 +10101,6 @@ constexpr ApiEntry kEntries[] = {
     { "pasteClipboard", "bool pasteClipboard(const glm::vec3* at = nullptr)", "Pastes the clipboard's models (see above); with `at`, the first lands there and the rest keep their places around it (the scene view's right-click on empty g...", "khy/modules/EditorModule.h" },
     { "Patch", "struct khy::Patch", "A small piece of surface the probes' rays hit: where, which way, its colour and glow, and its shadow points.", "khy/ProbeTransfer.h" },
     { "patches", "size_t patches() const { return m_patches.size(); }", "Numbers for probes.info() and the docs.", "khy/ProbeTransfer.h" },
-    { "path", "const std::filesystem::path path(file)", "", "khy/EditsFile.h" },
     { "path", "const std::string& path() const { return m_path; }", "The input file.", "khy/modules/InputModule.h" },
     { "path", "const std::vector<std::string>& path() const { return m_path; }", "The nodes the tokens have been on, in the order they were first entered (the path travelled).", "khy/ProcessRun.h" },
     { "Path", "struct khy::ai::Path", "Corners of the shortest path (start and end included, snapped to the mesh).", "khy/ai/NavMesh.h" },

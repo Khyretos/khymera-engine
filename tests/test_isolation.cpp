@@ -423,7 +423,7 @@ TEST(Isolation, SavingEditsNeverReplacesAFileThatHasAFault) {
         std::ifstream in(file, std::ios::binary);
         EXPECT_EQ(std::string(std::istreambuf_iterator<char>(in), {}), typo) << name << " was written over";
         in.close();
-        std::ofstream(file, std::ios::binary | std::ios::trunc); // emptied by hand: nothing to lose, so the save goes through
+        { const std::ofstream emptied(file, std::ios::binary | std::ios::trunc); } // emptied by hand: nothing to lose, so the save goes through
         if constexpr (requires { edits.save(file, &why); }) saved = edits.save(file, &why);
         else saved = edits.save(file.string(), &why);
         EXPECT_TRUE(saved) << name << ": " << why;

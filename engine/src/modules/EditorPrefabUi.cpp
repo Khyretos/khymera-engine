@@ -32,6 +32,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace khy {
@@ -227,20 +228,20 @@ void EditorModule::prefabInspector(const Item& item) {
     gui::textWrapped("%s", p->model.c_str());
 
     // One change to the prefab: kept with one undo step, the copies follow.
-    auto change = [this, scripts, prefabName](const prefab::Prefab& beforeIn, const prefab::Prefab& afterIn, const std::string& what, bool remake) {
-        const prefab::Prefab before = beforeIn, after = afterIn; // copies first: `before` is often the library's own, written over below (R40)
+    auto change = [this, scripts, prefabName](prefab::Prefab before, prefab::Prefab after, const std::string& what, bool remake) {
+        // Copies, not references: `before` is often the library's own, written over here (R40).
         scripts->prefabs().put(after);
         remake ? scripts->prefabChanged(prefabName) : scripts->prefabPlacesChanged(prefabName);
         m_prefabsDirty.insert(prefabName);
         m_undo.push({ prefabName + ": " + what,
-                      [this, before, prefabName] {
+                      [this, before = std::move(before), prefabName] {
                           if (auto* s = m_app->getModule<ScriptModule>()) {
                               s->prefabs().put(before);
                               s->prefabChanged(prefabName);
                               m_prefabsDirty.insert(prefabName);
                           }
                       },
-                      [this, after, prefabName] {
+                      [this, after = std::move(after), prefabName] {
                           if (auto* s = m_app->getModule<ScriptModule>()) {
                               s->prefabs().put(after);
                               s->prefabChanged(prefabName);

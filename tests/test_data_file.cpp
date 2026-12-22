@@ -368,8 +368,8 @@ TEST(DataFile, RefusesDeeplyNestedJson) {
     std::string text;
     text.reserve(static_cast<size_t>(depth) * 6 + 16);
     for (int i = 0; i < depth; ++i) text += "{\"a\":";
-    text += "1";
-    for (int i = 0; i < depth; ++i) text += "}";
+    text += '1';
+    for (int i = 0; i < depth; ++i) text += '}';
 
     json out;
     std::string error;
@@ -389,9 +389,9 @@ TEST(DataFile, ParseJsonSafeRefusesDeepAndBad) {
     const int depth = 200000;
     std::string deep;
     deep.reserve(static_cast<size_t>(depth) * 6 + 16);
-    for (int i = 0; i < depth; ++i) deep += "[";
-    deep += "1";
-    for (int i = 0; i < depth; ++i) deep += "]";
+    for (int i = 0; i < depth; ++i) deep += '[';
+    deep += '1';
+    for (int i = 0; i < depth; ++i) deep += ']';
     EXPECT_TRUE(datafile::parseJsonSafe(deep).is_discarded());
 
     EXPECT_TRUE(datafile::parseJsonSafe("{not json").is_discarded());

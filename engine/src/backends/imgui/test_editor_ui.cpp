@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <exception>
 #include <filesystem>
 #include <stdexcept>
 #include <string>
@@ -648,7 +649,7 @@ TEST(EditorUi, AnErrorInAPanelLeavesTheOthersDrawing) {
         const float alpha = ImGui::GetStyle().Alpha;
         EXPECT_EQ(khy::gui::guarded(bad), "yaw is text");
         EXPECT_EQ(ImGui::GetStyle().Alpha, alpha);
-        EXPECT_EQ(khy::gui::guarded([] { throw 3; }), "an error without a text");
+        EXPECT_EQ(khy::gui::guarded([] { std::rethrow_exception(std::make_exception_ptr(3)); }), "an error without a text");
         bool drawn = false;
         EXPECT_EQ(khy::gui::guarded([&] {
             ImGui::Begin("Good");

@@ -4,6 +4,7 @@
 
 #include "khy/Gui.h"
 #include "khy/EditorUi.h"
+#include "khy/Log.h"
 #include "khy/PanelEdges.h"
 #include "khy/UiProbe.h"
 
@@ -317,15 +318,15 @@ Id dockSpaceOverViewport(Id id, int flags) { return ImGui::DockSpaceOverViewport
 std::string guarded(const std::function<void()>& draw) {
     ImGuiErrorRecoveryState before;
     ImGui::ErrorRecoveryStoreState(&before);
-    std::string why;
+    std::string why = "an error without a text";
     try {
         draw();
-        return why;
+        return {};
     } catch (const std::exception& e) {
-        why = e.what();
+        if (e.what()[0] != '\0') why = e.what();
     } catch (...) {
+        log::get("Editor")->debug("a panel threw something that is no std::exception");
     }
-    if (why.empty()) why = "an error without a text";
     // The recovery says once per window left open that its End() is missing: here that is known.
     ImGuiIO& io = ImGui::GetIO();
     const bool asserts = std::exchange(io.ConfigErrorRecoveryEnableAssert, false);
