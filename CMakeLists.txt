@@ -16,6 +16,15 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug)
 endif()
 
+# How many programs Ninja links at the same time. A link needs far more memory than a compile (3 GB and more), so
+# KHY_JOBS alone does not protect a small CI worker. The worker sets KHY_LINK_JOBS in its own environment (its runner's
+# config); without it nothing changes. Before any target: CMAKE_JOB_POOL_LINK only reaches targets made after it.
+if("$ENV{KHY_LINK_JOBS}" MATCHES "^[1-9][0-9]*$")
+    set_property(GLOBAL APPEND PROPERTY JOB_POOLS khy_link=$ENV{KHY_LINK_JOBS})
+    set(CMAKE_JOB_POOL_LINK khy_link)
+    message(STATUS "KHY_LINK_JOBS: at most $ENV{KHY_LINK_JOBS} link(s) at the same time")
+endif()
+
 # Debug info (the default build type is Debug) made every program ~700 MB and the
 # whole bin/ ~28 GB (task 218-11, Kees 2026-11-16: "the demos ballooned to 800 MB").
 # Compressed DWARF is half the size or less and gdb/lldb read it as it is; a
