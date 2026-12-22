@@ -1,5 +1,6 @@
 // The Code tab's LSP client (EditorLsp.h).
 #include "EditorLsp.h"
+#include "khy/Log.h"
 
 #include <nlohmann/json.hpp>
 
@@ -31,6 +32,12 @@ namespace khy::lsp {
 
 namespace fs = std::filesystem;
 using nlohmann::json;
+
+namespace {
+// JSON as text. A byte that isn't UTF-8 (an old file saved with one \xE9 in a comment) becomes the replacement character:
+// dump() alone throws there, which switched the whole editor off with its unsaved work (R48).
+std::string jsonText(const json& j) { return j.dump(-1, ' ', false, json::error_handler_t::replace); }
+} // namespace
 
 std::string frame(const std::string& body) { return "Content-Length: " + std::to_string(body.size()) + "\r\n\r\n" + body; }
 
@@ -125,7 +132,7 @@ std::vector<Diagnostic> diagnosticsFrom(const std::string& paramsJson, const std
         case 3: x.severity = Severity::Info; break;
         default: x.severity = Severity::Hint; break;
         }
-        if (d.contains("code")) x.code = d["code"].is_string() ? d["code"].get<std::string>() : d["code"].dump();
+        if (d.contains("code")) x.code = d["code"].is_string() ? d["code"].get<std::string>() : jsonText(d["code"]);
         x.message = d.value("message", std::string());
         if (const size_t nl = x.message.find('\n'); nl != std::string::npos) x.message.resize(nl);
         out.push_back(std::move(x));
@@ -311,7 +318,7 @@ bool Client::start(const std::string& name, const std::string& program, const st
                             { "completion", { { "completionItem", { { "snippetSupport", false } } } } },
                             { "hover", { { "contentFormat", { "plaintext", "markdown" } } } } } } } },
                     { "initializationOptions", json::object() } };
-    request("initialize", params.dump(), m_initId);
+    request("initialize", jsonText(params), m_initId);
     return true;
 }
 
@@ -346,7 +353,7 @@ std::string configurationResult(const std::string& settingsJson, const std::stri
             const std::string section = item.is_object() ? item.value("section", std::string()) : std::string();
             out.push_back(settings.is_object() && !section.empty() && settings.contains(section) ? settings[section] : json(nullptr));
         }
-    return out.dump();
+    return jsonText(out);
 }
 
 void Client::stop() {
@@ -428,32 +435,32 @@ void Client::notify(const std::string& method, const std::string& paramsJson) {
 void Client::open(const std::string& path, const std::string& languageId, const std::string& text) {
     if (!m_running) return;
     m_versions[path] = 1;
-    notify("textDocument/didOpen", json{ { "textDocument", { { "uri", fileUri(path) }, { "languageId", languageId }, { "version", 1 }, { "text", text } } } }.dump());
+    notify("textDocument/didOpen", jsonText(json{ { "textDocument", { { "uri", fileUri(path) }, { "languageId", languageId }, { "version", 1 }, { "text", text } } } }));
 }
 
 void Client::change(const std::string& path, const std::string& text) {
     if (!m_running) return;
     const int v = ++m_versions[path];
     notify("textDocument/didChange",
-           json{ { "textDocument", { { "uri", fileUri(path) }, { "version", v } } }, { "contentChanges", json::array({ { { "text", text } } }) } }.dump());
+           jsonText(json{ { "textDocument", { { "uri", fileUri(path) }, { "version", v } } }, { "contentChanges", json::array({ { { "text", text } } }) } }));
 }
 
 void Client::close(const std::string& path) {
     if (!m_running) return;
     m_versions.erase(path);
     m_diagnostics.erase(path);
-    notify("textDocument/didClose", json{ { "textDocument", { { "uri", fileUri(path) } } } }.dump());
+    notify("textDocument/didClose", jsonText(json{ { "textDocument", { { "uri", fileUri(path) } } } }));
 }
 
 void Client::requestCompletion(const std::string& path, int line, int col) {
     if (!m_running) return;
-    request("textDocument/completion", json{ { "textDocument", { { "uri", fileUri(path) } } }, { "position", { { "line", line }, { "character", col } } } }.dump(),
+    request("textDocument/completion", jsonText(json{ { "textDocument", { { "uri", fileUri(path) } } }, { "position", { { "line", line }, { "character", col } } } }),
             m_completionId);
 }
 
 void Client::requestHover(const std::string& path, int line, int col) {
     if (!m_running) return;
-    request("textDocument/hover", json{ { "textDocument", { { "uri", fileUri(path) } } }, { "position", { { "line", line }, { "character", col } } } }.dump(), m_hoverId);
+    request("textDocument/hover", jsonText(json{ { "textDocument", { { "uri", fileUri(path) } } }, { "position", { { "line", line }, { "character", col } } } }), m_hoverId);
 }
 
 void Client::poll() {
@@ -488,7 +495,13 @@ void Client::poll() {
         m_in.append(buf, got);
     }
 #endif
-    for (const std::string& m : unframe(m_in)) handle(m);
+    for (const std::string& m : unframe(m_in)) {
+        try {
+            handle(m);
+        } catch (const json::exception& e) { // an answer with a field of another type than the protocol's: skipped
+            log::get("Editor")->warn("Code: {} sent an answer the editor can't read ({})", m_name, e.what());
+        }
+    }
 }
 
 void Client::handle(const std::string& message) {
@@ -498,14 +511,14 @@ void Client::handle(const std::string& message) {
         // A request from the server (workspace/configuration, window/workDoneProgress/create ...): answer with nothing.
         json reply = { { "jsonrpc", "2.0" }, { "id", m["id"] }, { "result", nullptr } };
         if (m["method"] == "workspace/configuration" && m.contains("params"))
-            reply["result"] = json::parse(configurationResult(m_settings, m["params"].dump()), nullptr, false);
-        send(reply.dump());
+            reply["result"] = json::parse(configurationResult(m_settings, jsonText(m["params"])), nullptr, false);
+        send(jsonText(reply));
         return;
     }
     if (m.contains("method")) {
         if (m["method"] == "$/progress" && m.contains("params") && m["params"].is_object()) {
             const json& p = m["params"];
-            const std::string token = p.contains("token") ? p["token"].dump() : std::string();
+            const std::string token = p.contains("token") ? jsonText(p["token"]) : std::string();
             const json v = p.value("value", json::object());
             const std::string kind = v.is_object() ? v.value("kind", std::string()) : std::string();
             // clangd's background index of the whole project ("indexing", minutes) is not loading this file: not waited for.
@@ -524,7 +537,7 @@ void Client::handle(const std::string& message) {
         if (m["method"] == "textDocument/publishDiagnostics" && m.contains("params")) {
             m_sawDiagnostics = true;
             std::string path;
-            auto list = diagnosticsFrom(m["params"].dump(), m_name, path);
+            auto list = diagnosticsFrom(jsonText(m["params"]), m_name, path);
             // Store under the path as the editor opened it.
             for (const auto& [open, v] : m_versions)
                 if (fileUri(open) == m["params"].value("uri", std::string())) path = open;
@@ -539,13 +552,13 @@ void Client::handle(const std::string& message) {
         m_status = m_name + " running";
         send(R"({"jsonrpc":"2.0","method":"initialized","params":{}})");
         if (m_settings != "{}") // the settings pushed too: some servers read them only this way
-            send(json{ { "jsonrpc", "2.0" }, { "method", "workspace/didChangeConfiguration" },
-                       { "params", { { "settings", json::parse(m_settings, nullptr, false) } } } }.dump());
+            send(jsonText(json{ { "jsonrpc", "2.0" }, { "method", "workspace/didChangeConfiguration" },
+                       { "params", { { "settings", json::parse(m_settings, nullptr, false) } } } }));
         for (const std::string& q : m_queued) send(q);
         m_queued.clear();
         return;
     }
-    const std::string result = m.contains("result") ? m["result"].dump() : "null";
+    const std::string result = m.contains("result") ? jsonText(m["result"]) : "null";
     if (id == m_completionId) {
         m_completions = completionWords(result, 12);
         ++m_completionSeq;
