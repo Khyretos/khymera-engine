@@ -4,11 +4,11 @@ steps:
   - title: "Now: the 0.1.0 alpha"
     text: "The first public alpha. Early and rough in places, free, and everything in it runs from the download. Area by area on What is in the alpha."
     items:
-      - { name: Rendering, status: shipped, text: "Vulkan with physically based light, sky and weather, water, terrain, upscaling, and an OpenGL ES path.", link: "areas/rendering/" }
+      - { name: Rendering, status: shipped, text: "Vulkan with physically based light, sky and weather, water, terrain, upscaling, optional ray-traced reflections and shadows, and an OpenGL path for older PCs and the web.", link: "areas/rendering/" }
       - { name: Physics and destruction, status: shipped, text: "Jolt bodies and vehicles, real fracture, supports and collapse, cloth, ropes, liquids and soft bodies.", link: "areas/physics-destruction/" }
       - { name: Characters and animation, status: shipped, text: "Parkour movement, a character creator, retargeting, procedural animation and ragdolls.", link: "areas/characters-animation/" }
       - { name: The editor, status: shipped, text: "One window: change the game while it runs, Lua with completion, animation tools, terrain and export.", link: "areas/editor/" }
-      - { name: Networking, status: shipped, text: "Host, join, LAN discovery, server-authoritative physics; 1,000 players measured on one machine.", link: "areas/networking/" }
+      - { name: Networking, status: shipped, text: "Host, join, join codes, LAN discovery, server-authoritative physics, voice, rollback for fighting games; 1,000 players measured on one machine (four servers of 250).", link: "areas/networking/" }
       - { name: Phones and small machines, status: shipped, text: "Android export with touch controls, handheld profiles, and drawing without a graphics card.", link: "areas/phone/" }
       - { name: Tools, status: shipped, text: "Hot-reloading Lua, a cookbook, lessons, profiling, export and a command line.", link: "areas/tools/" }
       - { name: Linux and Windows downloads, status: building, text: "The engine, its editor and the demos, with only free art.", link: "download/" }
@@ -18,6 +18,7 @@ steps:
       - { name: Kreative Destruction, status: building, text: "Break houses, carry the pieces to the skip, get paid.", link: "demos/kreative-destruction/" }
       - { name: Chaos Buddies, status: building, text: "A base-destruction party game.", link: "demos/chaos-buddies/" }
       - { name: The editor, feature complete, status: building, text: "Every piece of a level placed, changed and saved in the editor, not in scripts.", link: "editor/" }
+      - { name: Better people in the character creator, status: building, text: "New free base bodies to start from, one realistic and one anime. Today's creator, with about 300 sliders, is in the alpha." }
       - { name: Demos brought up to date, status: building, text: "The older demos get the newer sky, terrain and models, one pass at a time." }
   - title: "After the alpha: started, then set aside"
     text: "Started, and set aside until after the alpha: some after three tries that need a fresh approach, some because they are bigger topics. The work so far stays in the engine."
@@ -34,6 +35,7 @@ steps:
     text: "Started, not finished."
     items:
       - { name: Web browser, status: building, text: "A playground and a few demos play in a browser; many demos draw their own parts only on a PC for now.", link: "play/" }
+      - { name: Direct3D 12 on Windows, status: building, text: "A second renderer beside Vulkan. Not in the alpha; it will start switched off." }
       - { name: Android, status: building, text: "App packages build automatically, with touch controls." }
       - { name: macOS, status: building, text: "Builds and tests pass on a build machine; waiting for a run on a real Mac." }
       - { name: iPhone and iPad, status: building, text: "Builds as an app on a Mac; not run on a device yet." }
@@ -46,5 +48,6 @@ steps:
       - { name: Xbox, status: licence, text: "Apply to ID@Xbox with a game (the programme is free, kits go to approved developers); needs a Direct3D 12 renderer.", link: "https://www.xbox.com/en-US/developers/id" }
       - { name: PlayStation, status: licence, text: "A registered company, then PlayStation Partners; development kits are bought; needs its own renderer.", link: "https://partners.playstation.net/" }
       - { name: Nintendo Switch and Switch 2, status: licence, text: "Register and apply with a game; development kits are bought.", link: "https://developer.nintendo.com/" }
-      - { name: Console basics, status: planned, text: "A renderer layer for Direct3D 12 and others, console-style saves, suspend and resume, a certification checklist." }
+      - { name: Console basics, status: planned, text: "Console-style saves, suspend and resume, a certification checklist." }
+      - { name: Virtual geometry, status: planned, text: "Very detailed models drawn only as finely as the screen can show." }
       - { name: More upscalers and an own one, status: planned, text: "Further down the task list." }

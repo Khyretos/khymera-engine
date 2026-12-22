@@ -30,4 +30,5 @@ weight: 10
 
 - Some effects are early: the lake water on phones still shows a regular pattern, and particle effects are still being tuned.
 - The OpenGL path leaves out some desktop features, the editor among them.
-- No ray-traced lighting, no virtual geometry yet. Both are on the [roadmap](/roadmap/).
+- Ray-traced reflections and shadows are optional and need a graphics card with ray queries; bounced light is screen-space or from light probes.
+- Direct3D 12 and virtual geometry are not there yet. Both are on the [roadmap](/roadmap/).

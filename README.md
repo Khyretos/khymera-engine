@@ -33,11 +33,12 @@ make with it are yours.
   supports comes down.
 - **Physics:** rigid bodies and vehicles ([Jolt](https://github.com/jrouwe/JoltPhysics)), soft bodies
   ([our FEMFX fork](third_party/FEMFX/KHY_FORK.md)), ropes, cloth, liquids, melting, ocean.
-- **Rendering:** Vulkan with physically based light, sky, weather, water and terrain; an OpenGL / WebGL2 path for
-  older machines and the web.
+- **Rendering:** Vulkan with physically based light, sky, weather, water and terrain, optional ray-traced reflections
+  and shadows; an OpenGL / WebGL2 path for older machines and the web.
 - **Characters:** parkour movement, motion matching, retargeting, ragdolls, a character creator with about 300 sliders.
 - **Editor:** scene, code with Lua checks, animation studio, node graphs, materials, terrain and export in one window.
-- **Online:** host, join and LAN discovery with server-authoritative physics; 1,000 players measured on one machine.
+- **Online:** host, join, join codes and LAN discovery with server-authoritative physics, rollback for fighting games;
+  1,000 players measured on one machine (four servers of 250).
 - **Sound, input and UI:** 3D sound with occlusion, HTML-like menus, keyboard, mouse, gamepads, flight sticks, split
   screen for four.
 
@@ -48,7 +49,7 @@ make with it are yours.
 | | |
 |---|---|
 | **Works** | Linux and Windows, the editor, more than 40 games and demos, over 5,000 automated tests |
-| **In progress** | Web, Android, macOS and iOS; an editor that does everything without scripts; our own games Kreative Destruction and Chaos Buddies |
+| **In progress** | Web, Android, macOS and iOS; Direct3D 12 (not in the alpha); an editor that does everything without scripts; better bodies for the character creator; our own games Kreative Destruction and Chaos Buddies |
 | **Set aside for after the alpha** | Stairs, layered clothes, sword fights, faces, servers beyond 1,000 players |
 
 What comes next: the [roadmap](https://engine.kreative-kompas.com/roadmap/). Known defects: [docs/BUGS.md](docs/BUGS.md).
