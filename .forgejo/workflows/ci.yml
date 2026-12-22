@@ -292,7 +292,7 @@ jobs:
         run: cmake --build build-clang -j "$KHY_JOBS"
 
       - name: Strict warnings (0 allowed)
-        run: python3 -W error tools/quality/strict_warnings.py build-clang -j "$KHY_JOBS"
+        run: python3 -W error tools/quality/strict_warnings.py build-clang -j "$KHY_JOBS" --list
 
       - name: clang-tidy (0 findings allowed)
         run: >
