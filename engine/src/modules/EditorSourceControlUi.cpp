@@ -28,8 +28,6 @@
 #include "EditorCode.h"
 #include "EditorWindows.h"
 
-#include <nlohmann/json.hpp>
-
 #include <algorithm>
 #include <chrono>
 #include <ctime>
@@ -50,12 +48,7 @@ namespace fs = std::filesystem;
 namespace {
 
 // What the panel shows, read off the UI thread.
-// A code file whose unsaved edits the editor kept when it closed (G151): the text is in .khy/unsaved/<file>.
-struct KeptFile {
-    std::string path;   // the file it belongs to
-    std::string file;   // the kept copy's name in .khy/unsaved
-    std::string when;   // "2026-11-28 15:40"
-};
+using KeptFile = project::unsaved::Kept; // a code file whose unsaved edits the editor kept when it closed (G151)
 
 struct ScRead {
     std::string folder;
@@ -103,38 +96,10 @@ std::string projectFolder(Application* app) {
     return scripts ? scripts->projectFolder() : std::string();
 }
 
-fs::path keptFolder(const std::string& project) { return fs::path(project) / ".khy" / "unsaved"; }
-
-std::vector<KeptFile> readKept(const std::string& project) {
-    std::vector<KeptFile> out;
-    std::ifstream in(keptFolder(project) / "unsaved.json");
-    if (!in) return out;
-    const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
-    if (!j.is_array()) return out;
-    for (const auto& e : j)
-        if (e.is_object() && e.value("path", "") != "" && e.value("file", "") != "") out.push_back({ e.value("path", ""), e.value("file", ""), e.value("when", "") });
-    return out;
-}
-
-bool writeKept(const std::string& project, const std::vector<KeptFile>& kept) {
-    std::error_code ec;
-    const fs::path folder = keptFolder(project);
-    if (kept.empty()) {
-        fs::remove(folder / "unsaved.json", ec);
-        return true;
-    }
-    if (!isolation::makeFolders(folder, ec)) return false;
-    nlohmann::json j = nlohmann::json::array();
-    for (const KeptFile& k : kept) j.push_back({ { "path", k.path }, { "file", k.file }, { "when", k.when } });
-    isolation::ofstream out(folder / "unsaved.json", std::ios::binary);
-    out << j.dump(2) << "\n";
-    return bool(out);
-}
-
 ScRead readNow(const std::string& folder, bool mayAskGit) {
     ScRead r;
     r.folder = folder;
-    r.kept = readKept(folder);
+    r.kept = project::unsaved::read(folder);
     // Code review 22 Dec 2026, R22: a project's .git/config can name programs that git starts, so opening a project never runs git.
     if (!mayAskGit && git::hasRepo(folder)) {
         r.gitWaits = true;
@@ -228,16 +193,11 @@ void EditorModule::sourceControlTick() {
                 ++it;
                 continue;
             }
-            std::error_code ec;
-            for (const KeptFile& k : rest)
-                if (k.path == path) fs::remove(keptFolder(s.folder) / k.file, ec);
-            std::erase_if(rest, [&](const KeptFile& k) { return k.path == path; });
+            for (size_t k = rest.size(); k-- > 0;)
+                if (rest[k].path == path) rest = project::unsaved::drop(s.folder, std::move(rest), k); // takes its text away and writes the list
             it = s.opened.erase(it);
         }
-        if (rest.size() != s.last.kept.size()) {
-            writeKept(s.folder, rest);
-            s.last.kept = std::move(rest);
-        }
+        s.last.kept = std::move(rest);
     }
     // Every 15 seconds while the editor is open (T3 Code's pace), at once after an action or a save.
     const double now = gui::time();
@@ -372,8 +332,7 @@ void EditorModule::sourceControlPanel() {
         }
         if (handled >= 0) {
             const KeptFile k = r.kept[size_t(handled)];
-            std::error_code ec;
-            const fs::path copy = keptFolder(s.folder) / k.file;
+            const fs::path copy = project::unsaved::folder(s.folder) / k.file;
             bool ok = true;
             if (!discard) {
                 std::ifstream in(copy, std::ios::binary);
@@ -386,13 +345,7 @@ void EditorModule::sourceControlPanel() {
                 s.noteBad = !ok;
                 if (ok) s.opened.insert(k.path); // the copy stays until the tab is saved (sourceControlTick)
             }
-            if (ok && discard) {
-                std::vector<KeptFile> rest = r.kept;
-                rest.erase(rest.begin() + handled);
-                writeKept(s.folder, rest);
-                fs::remove(copy, ec);
-                s.last.kept = rest;
-            }
+            if (ok && discard) s.last.kept = project::unsaved::drop(s.folder, r.kept, size_t(handled));
         }
         ui::endSection();
     }
@@ -618,9 +571,9 @@ void EditorModule::sourceControlOnClose() {
     // Code edits not saved: kept beside the project (never written into the files), shown on the next open.
     if (m_code) {
         const auto unsaved = codeUnsaved(*m_code);
-        std::vector<KeptFile> kept = readKept(s.folder);
+        std::vector<KeptFile> kept = project::unsaved::read(s.folder);
         std::error_code ec;
-        const fs::path folder = keptFolder(s.folder);
+        const fs::path folder = project::unsaved::folder(s.folder);
         char when[32] = {};
         const std::time_t t = std::time(nullptr); // determinism: ok (the date shown with a kept file)
         if (const std::tm* tm = std::localtime(&t)) std::strftime(when, sizeof when, "%Y-%m-%d %H:%M", tm);
@@ -629,13 +582,14 @@ void EditorModule::sourceControlOnClose() {
             if (fs::relative(path, s.folder, ec).generic_string().rfind("..", 0) == 0 || ec) continue; // outside the project
             if (!isolation::makeFolders(folder, ec)) break;
             kept.erase(std::remove_if(kept.begin(), kept.end(), [&](const KeptFile& k) { return k.path == path; }), kept.end());
-            const std::string file = std::to_string(std::time(nullptr)) + "-" + std::to_string(n++) + "-" + fs::path(path).filename().string(); // determinism: ok (a kept file's name)
+            std::string file = std::to_string(std::time(nullptr)) + "-" + std::to_string(n++) + "-" + fs::path(path).filename().string(); // determinism: ok (a kept file's name)
+            std::replace_if(file.begin(), file.end(), [](char c) { return c == ':' || c == '\\'; }, '_'); // a name every system reads as one
             isolation::ofstream out(folder / file, std::ios::binary);
             out << text;
             if (out) kept.push_back({ path, file, when });
         }
         if (!unsaved.empty()) {
-            writeKept(s.folder, kept);
+            project::unsaved::write(s.folder, kept);
             log::get("Editor")->info("source control: kept unsaved edits of {} file(s) for the next open", unsaved.size());
         }
     }

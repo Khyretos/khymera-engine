@@ -3,14 +3,17 @@
 
 #include "khy/AssetIds.h"
 #include "khy/Hash.h"
+#include "khy/Log.h"
 #include "khy/ProjectRegistry.h"
 
 #include <nlohmann/json.hpp>
 
 #include <cctype>
 #include <algorithm>
+#include <cstddef>
 #include <cstdio>
 #include <fstream>
+#include <mutex>
 #include <set>
 #include <sstream>
 #include <system_error>
@@ -415,5 +418,76 @@ int restorePoint(const fs::path& dir, const std::string& pointId, std::string* e
 }
 
 } // namespace snapshots
+
+namespace unsaved {
+
+namespace {
+
+// A plain file name on every system: no folder, no drive, not "." or "..".
+bool plainName(const std::string& file) {
+    return !file.empty() && file != "." && file != ".." && file.find_first_of("/\\:") == std::string::npos;
+}
+
+bool inside(const fs::path& projectDir, const fs::path& file) {
+    std::error_code ec;
+    const fs::path rel = fs::relative(file, projectDir, ec);
+    return !ec && !rel.empty() && rel != "." && *rel.begin() != "..";
+}
+
+std::string textOf(const json& j, const char* key) {
+    const auto it = j.find(key);
+    return it != j.end() && it->is_string() ? it->get<std::string>() : std::string();
+}
+
+} // namespace
+
+fs::path folder(const fs::path& projectDir) { return projectDir / ".khy" / "unsaved"; }
+
+std::vector<Kept> read(const fs::path& projectDir) {
+    std::vector<Kept> out;
+    std::string text;
+    if (!readAll(folder(projectDir) / "unsaved.json", text)) return out;
+    const json j = json::parse(text, nullptr, false);
+    if (!j.is_array()) return out;
+    for (const json& e : j) {
+        if (!e.is_object()) continue;
+        Kept k{ textOf(e, "path"), textOf(e, "file"), textOf(e, "when") };
+        if (k.path.empty() || k.file.empty()) continue;
+        if (!plainName(k.file) || !inside(projectDir, k.path)) {
+            static std::mutex mutex;
+            static std::set<std::string> said; // the panel reads the list every few seconds: each one said once
+            const std::lock_guard lock(mutex);
+            if (said.insert(k.path + "\n" + k.file).second)
+                log::get("Project")->warn("unsaved.json: an entry for '{}' is left out: it points outside the project ({}, in .khy/unsaved)", k.path, k.file);
+            continue;
+        }
+        out.push_back(std::move(k));
+    }
+    return out;
+}
+
+bool write(const fs::path& projectDir, const std::vector<Kept>& kept) {
+    const fs::path list = folder(projectDir) / "unsaved.json";
+    if (kept.empty()) {
+        std::error_code ec;
+        fs::remove(list, ec);
+        return !ec;
+    }
+    json j = json::array();
+    for (const Kept& k : kept) j.push_back({ { "path", k.path }, { "file", k.file }, { "when", k.when } });
+    return writeAtomic(list, j.dump(2, ' ', false, json::error_handler_t::replace) + "\n");
+}
+
+std::vector<Kept> drop(const fs::path& projectDir, std::vector<Kept> kept, size_t which) {
+    if (which >= kept.size()) return kept;
+    const std::string file = kept[which].file;
+    kept.erase(kept.begin() + std::ptrdiff_t(which));
+    write(projectDir, kept);
+    std::error_code ec;
+    if (plainName(file)) fs::remove(folder(projectDir) / file, ec);
+    return kept;
+}
+
+} // namespace unsaved
 
 } // namespace khy::project
