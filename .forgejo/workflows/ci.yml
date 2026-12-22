@@ -132,7 +132,7 @@ jobs:
   # with its licence, in docs/DEPENDENCIES.md: this fails when one is added
   # without its row.
   dependencies:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     container:
       image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
@@ -252,7 +252,7 @@ jobs:
   # docs/EXAMPLES.md): every Lua function described, no drafts, tips short enough,
   # documented return counts matching the bindings, and both files up to date.
   api-docs:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     container:
       image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
@@ -268,7 +268,7 @@ jobs:
   # still pulls many headers in through others; GCC 15/16 (Arch, Fedora)
   # don't, so a missing #include <algorithm> builds here and fails there.
   std-includes:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     container:
       image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
@@ -296,7 +296,7 @@ jobs:
   # In parts, because a runner stops any job after 3 hours: all of it in one job needed about 7 on a busy
   # day (2026-12-22), so it was stopped before its findings failed anything.
   strict-warnings:
-    runs-on: linux-big # a heavy build: not the small WSL VM, where these pass the 3 hours a job gets
+    runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
     if: inputs.release
     env:
       KHY_JOBS: "5"
@@ -320,7 +320,7 @@ jobs:
   # clang-tidy 18, and the 23 that clangd in VS Code runs: newer, with more
   # checks; "VS Code shows zero hints" needs that one at 0 too.
   clang-tidy:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     if: inputs.release
     strategy:
       fail-fast: false # every part's findings in one run
@@ -356,7 +356,7 @@ jobs:
 
   # One answer for all of them.
   static-analysis:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     needs: [strict-warnings, clang-tidy]
     if: always() && inputs.release
     container:
@@ -370,7 +370,7 @@ jobs:
   # The same three checks over what changed since the last release (tools/quality/changed_sources.py), without a build:
   # the clang that checks a file compiles it. When everything runs, the jobs above do it.
   changed-files:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     if: ${{ !inputs.release && github.event_name != 'pull_request' }}
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM)
@@ -410,7 +410,7 @@ jobs:
   # warnings and its tests passing (DevTools.* checks the debug switches
   # really are ignored).
   shipping-build:
-    runs-on: linux-big # a heavy build: not the small WSL VM, where these pass the 3 hours a job gets
+    runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
     if: inputs.release || github.event_name == 'pull_request'
     env:
       KHY_JOBS: "5"
@@ -431,7 +431,7 @@ jobs:
   # Three jobs side by side, because a runner stops any job after 3 hours: one after another they were
   # stopped before the coverage build started (2026-12-22). build-test-and-coverage below is their one answer.
   build-and-test:
-    runs-on: linux-big # a heavy build: not the small WSL VM, where these pass the 3 hours a job gets
+    runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
     env:
       KHY_JOBS: "5"
     container:
@@ -459,7 +459,7 @@ jobs:
         run: ./build/bin/tools/khy_lua_check --strict --globals view,player,VOLUME games demos docs/cookbook/recipes docs/tutorials
 
   demos:
-    runs-on: linux-big # a heavy build: not the small WSL VM, where these pass the 3 hours a job gets
+    runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
     if: inputs.release || github.event_name == 'pull_request'
     env:
       KHY_JOBS: "5"
@@ -617,7 +617,7 @@ jobs:
   # A build of its own: mixing instrumented and non-instrumented objects
   # corrupts gcov data.
   coverage:
-    runs-on: linux-big # a heavy build: not the small WSL VM, where these pass the 3 hours a job gets
+    runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
     if: inputs.release || github.event_name == 'pull_request'
     env:
       KHY_JOBS: "5"
@@ -680,7 +680,7 @@ jobs:
 
   # The name main's branch protection asks for.
   build-test-and-coverage:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     needs: [build-and-test, demos, coverage]
     if: always()
     container:
@@ -701,7 +701,7 @@ jobs:
   # configure or build log, whoever's code it is in. The Release workflow
   # (release.yml) packages this same configuration.
   release-build:
-    runs-on: linux-big # a heavy build: not the small WSL VM, where these pass the 3 hours a job gets
+    runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
     if: inputs.release || github.event_name == 'pull_request'
     env:
       KHY_JOBS: "5"
@@ -730,7 +730,7 @@ jobs:
   # The Renovate config must be one Renovate accepts: with a bad key it ignored the whole file
   # (docs/RENOVATE.md, task 102i).
   renovate-config:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     container:
       image: node:24-trixie-slim
     steps:
@@ -743,7 +743,9 @@ jobs:
   # (docs/RENOVATE.md, task 102h).
   pinned-libraries:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
+    container: # soucouyant's own image has Node and no Python
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
       - uses: actions/checkout@v4
       - name: Which pinned libraries are behind upstream
@@ -753,7 +755,7 @@ jobs:
   # GCC in places) and packed into the demos APK, with zero warnings. The
   # APK is kept as a run artifact for trying on a phone (docs/ANDROID.md).
   android:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     if: inputs.release || github.event_name == 'pull_request'
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory

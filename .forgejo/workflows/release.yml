@@ -105,7 +105,7 @@ env:
 
 jobs:
   linux:
-    runs-on: linux-big # a heavy build: not the small WSL VM, where it passes the 3 hours a job gets
+    runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
     env:
       KHY_JOBS: "5"
     container:
@@ -194,7 +194,7 @@ jobs:
           if-no-files-found: error
 
   windows:
-    runs-on: linux-big # a heavy build: not the small WSL VM, where it passes the 3 hours a job gets
+    runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
     env:
       KHY_JOBS: "5"
     container:
@@ -253,7 +253,7 @@ jobs:
   # (docs/ANDROID.md), signed with the
   # project key when the repository has it (ANDROID_KEYSTORE_* secrets).
   android:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:

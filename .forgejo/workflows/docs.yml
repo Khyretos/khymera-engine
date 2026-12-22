@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   site:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     container:
       image: python:3.14-trixie
     steps:

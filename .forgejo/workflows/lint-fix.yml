@@ -15,7 +15,7 @@ on:
 
 jobs:
   fix:
-    runs-on: kireserver # MegaLinter's images are 7-11 GB: kireserver only, as in the other repos
+    runs-on: soucouyant # for now, was kireserver (docs/RELEASE_CHECKLIST.md "Which PC builds")
     container:
       image: ghcr.io/oxsecurity/megalinter-c_cpp:v10
     env:

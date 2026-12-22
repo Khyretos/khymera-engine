@@ -76,7 +76,7 @@ jobs:
   # RNNoise pick their path at run time and are skipped). Task 107b. The test plants an AVX2
   # instruction and checks the script fails on it.
   low-end-build:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
@@ -106,7 +106,7 @@ jobs:
   # The free build (task 58, docs/BUILDING.md "Two ways to build"): configured with the cc0 preset, so no licensed or
   # non-free pack is ever looked for, and checked: git tracks no paid pack file and the build folder holds none.
   cc0-build:
-    runs-on: linux-big # a heavy build: not the small WSL VM, where these pass the 3 hours a job gets
+    runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
     env:
       KHY_JOBS: "5"
     container:

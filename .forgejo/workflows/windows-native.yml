@@ -88,7 +88,7 @@ env:
 
 jobs:
   build:
-    runs-on: linux-big # a heavy build: not the small WSL VM, where these pass the 3 hours a job gets
+    runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
     env:
       KHY_JOBS: "5"
     timeout-minutes: 170
@@ -166,7 +166,7 @@ jobs:
   publish:
     needs: test
     if: always() && needs.test.result != 'skipped' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     timeout-minutes: 15
     container:
       image: git.kreative-kompas.com/khyretos/khy-ci:3

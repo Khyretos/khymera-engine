@@ -100,3 +100,10 @@ renamed from a pack matches no pack name.
 - A game with licensed art, exported sealed (the default, [EXPORT.md](EXPORT.md) "One sealed file"), gives ordinary
   tools no picture, model or sound: `python3 tools/packaging/extract_probe.py <export folder>` exits 0.
 - Never publish an export made with **Include assets**.
+
+## Which PC builds
+
+Since 2026-12-23 (Kees) every Forgejo job of the engine runs on soucouyant, so that the other PCs are free for the other
+projects. Only the tests on real Windows need the Windows PC, and macOS needs a Mac. It is for now: to let every PC take jobs again,
+revert the commit "CI: every engine job runs on soucouyant for now", or put back the name each `runs-on` line
+in `.forgejo/workflows/` says it was.
