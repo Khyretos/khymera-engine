@@ -22,7 +22,8 @@ on:
 
 concurrency:
   group: windows-native-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Started by hand: only the newest commit counts, older runs that wait or run stop.
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 env:
   # Dependencies come from pull mirrors on this Forgejo (khyretos/mirror-<name>,
