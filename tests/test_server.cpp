@@ -24,6 +24,7 @@
 #include "khy/net/Transport.h"
 #include "khy/server/DedicatedServer.h"
 #include "khy/server/DirectoryNet.h"
+#include "khy/storage/MemoryStore.h"
 #include "khy/net/WebSocketTransport.h"
 #endif
 
@@ -1261,3 +1262,45 @@ TEST(Directory, TheBrowsersFlagTravelsAndOldServersSayNo) {
 }
 
 #endif
+
+// A store that could not be read at the start (busy, locked) must not get empty boards over the ones it holds (code review R5).
+TEST(Leaderboard, BoardsThatCouldNotBeReadAreNotSavedOver) {
+    struct Busy final : khy::storage::MemoryStore {
+        bool busy = true, asideFails = false;
+        std::optional<std::string> get(const std::string& collection, const std::string& key) override {
+            if (!busy) return MemoryStore::get(collection, key);
+            setError("the database is locked");
+            return std::nullopt;
+        }
+        bool put(const std::string& collection, const std::string& key, const std::string& value) override {
+            if (!asideFails || collection != "server.bad") return MemoryStore::put(collection, key, value);
+            setError("the disk is full");
+            return false;
+        }
+    };
+    Busy store;
+    Leaderboard old;
+    old.submit("race", "Ann", 42, 1);
+    std::string error;
+    ASSERT_TRUE(old.save(store, &error)) << error;
+    Leaderboard board;
+    std::vector<std::string> errors;
+    EXPECT_FALSE(board.load(store, errors));
+    ASSERT_FALSE(errors.empty());
+    board.submit("race", "Bob", 7, 2);
+    EXPECT_FALSE(board.save(store, &error)) << "the boards that could not be read were written over";
+    EXPECT_NE(error.find("locked"), std::string::npos) << error;
+    store.busy = false;
+    errors.clear();
+    Leaderboard again; // the next start
+    ASSERT_TRUE(again.load(store, errors));
+    ASSERT_EQ(again.top("race", 1).size(), 1u);
+    EXPECT_EQ(again.top("race", 1)[0].name, "Ann");
+    EXPECT_TRUE(again.save(store, &error)) << error;
+    // Damaged ones that can't be put aside stay where they are too.
+    ASSERT_TRUE(store.put("server", "leaderboards", "{ damaged"));
+    store.asideFails = true;
+    EXPECT_FALSE(again.load(store, errors));
+    EXPECT_FALSE(again.save(store, &error));
+    EXPECT_EQ(store.get("server", "leaderboards").value_or(""), "{ damaged");
+}

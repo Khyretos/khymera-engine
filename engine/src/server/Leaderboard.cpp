@@ -174,14 +174,29 @@ bool Leaderboard::save(const std::string& path, std::string* error) {
 bool Leaderboard::load(storage::Store& store, std::vector<std::string>& errors, bool* exists) {
     const std::optional<std::string> text = store.get("server", "leaderboards");
     if (exists) *exists = text.has_value();
+    m_held.clear();
     if (!text) {
-        if (!store.lastError().empty()) errors.push_back("leaderboards: can't read them from the store: " + store.lastError());
+        if (!store.lastError().empty()) {
+            m_held = "the store could not read them at the start (" + store.lastError() + ")";
+            errors.push_back("leaderboards: " + m_held + ": nothing is saved over them until the next start");
+        }
         return false;
     }
-    return fromJson(*text, errors);
+    if (fromJson(*text, errors)) return true;
+    if (store.setAside("server", "leaderboards", *text)) {
+        errors.push_back("leaderboards: the ones that didn't load whole are kept in the store as server.bad / leaderboards");
+    } else {
+        m_held = "the damaged ones could not be set aside (" + store.lastError() + ")";
+        errors.push_back("leaderboards: " + m_held + ": nothing is saved over them until the next start");
+    }
+    return false;
 }
 
 bool Leaderboard::save(storage::Store& store, std::string* error) {
+    if (!m_held.empty()) {
+        if (error) *error = "leaderboards: not saved, " + m_held;
+        return false;
+    }
     if (!store.put("server", "leaderboards", toJson())) {
         if (error) *error = "leaderboards: " + store.lastError();
         return false;

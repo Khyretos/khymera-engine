@@ -316,11 +316,18 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
         m_scripts = std::make_unique<ServerScripts>(m_config.scripts, *m_net, std::move(sv));
         m_scripts->log = [this](const std::string& s) { info(s); };
         m_scripts->warn = [this](const std::string& s) { warning(s); };
-        if (m_config.worldSave && m_store)
-            if (const std::optional<std::string> saved = m_store->get("world", "scripts")) {
-                std::string why;
-                if (!m_scripts->restoreWorld(*saved, &why)) warning("world save not used: " + why);
+        if (m_config.worldSave && m_store) {
+            const std::optional<std::string> saved = m_store->get("world", "scripts");
+            std::string why;
+            if (!saved && !m_store->lastError().empty()) {
+                m_worldHeld = true;
+                warning("world save not read: " + m_store->lastError() + ". The world is not saved this run, so the save stays as it is");
+            } else if (saved && !m_scripts->restoreWorld(*saved, &why)) {
+                m_worldHeld = !m_store->setAside("world", "scripts", *saved);
+                warning("world save not used: " + why + (m_worldHeld ? ". The world is not saved this run, so the save stays as it is"
+                                                                     : ". It is kept in the store as world.bad / scripts"));
             }
+        }
         std::string error;
         if (!m_scripts->load(&error)) {
             errors.push_back(error);
@@ -510,13 +517,32 @@ std::optional<DedicatedServer::PlayerRecord> DedicatedServer::playerRecord(const
     return v ? playerFromJson(*v) : std::nullopt;
 }
 
+std::optional<DedicatedServer::PlayerRecord> DedicatedServer::playerToChange(const std::string& name) {
+    const std::string key = foldName(name);
+    const std::optional<std::string> v = m_store->get("players", key);
+    if (!v) {
+        if (m_store->lastError().empty()) return PlayerRecord{};
+        warning("players: " + name + ": " + m_store->lastError());
+        return std::nullopt;
+    }
+    if (std::optional<PlayerRecord> r = playerFromJson(*v)) return r;
+    if (m_store->setAside("players", key, *v)) {
+        warning("players: the damaged record of " + name + " is kept in the store as players.bad / " + key);
+        return PlayerRecord{};
+    }
+    warning("players: the record of " + name + " is damaged and could not be set aside: " + m_store->lastError());
+    return std::nullopt;
+}
+
 void DedicatedServer::seePlayer(uint8_t id) {
     std::string name;
     for (const net::RemotePlayer& p : m_net->players(m_now))
         if (p.id == id) name = p.name;
     m_present[id] = Present{ name, m_now };
     if (!m_store || !storage::Store::validKey(foldName(name))) return;
-    PlayerRecord r = playerRecord(name).value_or(PlayerRecord{});
+    const std::optional<PlayerRecord> known = playerToChange(name);
+    if (!known) return;
+    PlayerRecord r = *known;
     const uint64_t t = unixTime();
     if (r.visits == 0) r.firstSeen = t;
     r.name = name;
@@ -696,8 +722,8 @@ void DedicatedServer::savePlayer(uint8_t id, bool leaving) {
     auto it = m_present.find(id);
     if (it == m_present.end()) return;
     Present& p = it->second;
-    if (m_store && storage::Store::validKey(foldName(p.name))) {
-        PlayerRecord r = playerRecord(p.name).value_or(PlayerRecord{});
+    if (std::optional<PlayerRecord> known; m_store && storage::Store::validKey(foldName(p.name)) && (known = playerToChange(p.name))) {
+        PlayerRecord r = *known;
         r.name = p.name;
         r.lastSeen = unixTime();
         if (r.firstSeen == 0) r.firstSeen = r.lastSeen;
@@ -1008,7 +1034,7 @@ bool DedicatedServer::save(std::string* error) {
 // What the scripts spawned, in the store (worldSave). True when there was nothing to save.
 bool DedicatedServer::saveWorld() {
 #if KHY_ENABLE_LUA
-    if (!m_config.worldSave || !m_scripts || !m_store || m_worldReset) return true;
+    if (!m_config.worldSave || !m_scripts || !m_store || m_worldReset || m_worldHeld) return true;
     if (!m_store->put("world", "scripts", m_scripts->saveWorld())) {
         warning("world save: " + m_store->lastError());
         return false;

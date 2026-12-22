@@ -16,6 +16,7 @@
 #include "khy/net/Transport.h"
 #include "khy/server/DedicatedServer.h"
 #include "khy/server/ServerScripts.h"
+#include "khy/storage/Store.h"
 
 #include <gtest/gtest.h>
 
@@ -1131,3 +1132,45 @@ TEST(ServerScripts, ABodyChangesColourAndSizeForEveryPlayer) {
     EXPECT_TRUE(lateBox);
 }
 #endif
+
+// A saved world, leaderboards or player that couldn't be used was only warned about, and the next save wrote an empty one over it
+// (code review R5). The damaged one is kept beside it now.
+TEST(ServerScripts, ADamagedSaveIsKeptAndNotWrittenOver) {
+    const std::string dir = tempDir("damaged_save");
+    ServerConfig c = scriptsConfig(dir);
+    write(c.scripts + "/sv_rules.lua", "server.score('laps', 'Kees', 50)");
+    std::filesystem::create_directories(c.saveDir);
+    const std::string url = "sqlite:" + c.saveDir + "/server.db";
+    const std::string world = "{ \"version\": 2, \"objects\": \"from a newer server\" }";
+    const std::string boards = "{ \"race\": { \"entries\": [ { \"name\": \"Ann\", \"score\": 42 ";
+    const std::string player = "{ \"name\": \"Ann\", \"visits\": 12, ";
+    {
+        std::string error;
+        const auto store = khy::storage::openStore(url, &error);
+        ASSERT_TRUE(store) << error;
+        ASSERT_TRUE(store->put("world", "scripts", world));
+        ASSERT_TRUE(store->put("server", "leaderboards", boards));
+        ASSERT_TRUE(store->put("players", "ann", player));
+    }
+    const auto warned = [](const Game& g, const std::string& text) {
+        return std::any_of(g.warnings.begin(), g.warnings.end(), [&](const std::string& w) { return w.find(text) != std::string::npos; });
+    };
+    {
+        Game g(c);
+        g.join("Ann");
+        g.run(1.0);
+        std::string error;
+        EXPECT_TRUE(g.server->save(&error)) << error;
+        EXPECT_TRUE(warned(g, "world.bad"));
+        EXPECT_TRUE(warned(g, "server.bad"));
+        EXPECT_TRUE(warned(g, "players.bad"));
+        g.server->stop();
+    }
+    std::string error;
+    const auto store = khy::storage::openStore(url, &error);
+    ASSERT_TRUE(store) << error;
+    EXPECT_EQ(store->get("world.bad", "scripts").value_or(""), world);
+    EXPECT_EQ(store->get("server.bad", "leaderboards").value_or(""), boards);
+    EXPECT_EQ(store->get("players.bad", "ann").value_or(""), player);
+    EXPECT_NE(store->get("server", "leaderboards").value_or("").find("laps"), std::string::npos) << "the new scores are saved as before";
+}

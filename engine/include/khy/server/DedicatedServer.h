@@ -89,6 +89,7 @@ public:
     };
     // The record of a player by name, if one exists.
     [[nodiscard]] std::optional<PlayerRecord> playerRecord(const std::string& name);
+    std::optional<PlayerRecord> playerToChange(const std::string& name); // the record or a new one; nullopt: it can't be read, so don't write it
 
     std::function<void(const std::string& line)> log;  // info
     std::function<void(const std::string& line)> warn; // something to look at
@@ -178,6 +179,7 @@ private:
     Leaderboard m_leaderboards;
     std::unique_ptr<DirectoryService> m_directory;
     std::unique_ptr<storage::Store> m_store;
+    bool m_worldHeld = false;  // the saved world could not be read or set aside: it is not saved over this run (review R5)
     std::unique_ptr<DirectoryPublisher> m_publisher;
     std::unique_ptr<RigidWorld> m_world;
     std::unique_ptr<net::WorldMoveCheck> m_moveCheck;
