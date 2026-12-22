@@ -21,8 +21,8 @@ input.define("lamp_settings", "Lamp settings", "O")
 
 local colours = { warm = Vec(1, 0.8, 0.55), cold = Vec(0.6, 0.8, 1), green = Vec(0.4, 1, 0.5) }
 
-physics.box { pos = Vec(0, 1.5, 6), size = Vec(0.6, 3, 0.6), color = Vec(0.9, 0.9, 0.9), static = true }
-local lamp = light.point { pos = Vec(0, 4.5, 6), color = colours.warm, intensity = 1.5, range = 9 }
+physics.box { pos = Vec(0, 1.5, 0), size = Vec(0.6, 3, 0.6), color = Vec(0.9, 0.9, 0.9), static = true }
+local lamp = light.point { pos = Vec(0, 4.5, 0), color = colours.warm, intensity = 1.5, range = 9 }
 
 -- The lamp as the settings say. settings.get gives true/false, a number or the choice's value.
 local function follow()
