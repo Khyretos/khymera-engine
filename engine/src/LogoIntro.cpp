@@ -151,6 +151,8 @@ void LogoIntro::loadPicture(Art& art, const unsigned char* png, std::size_t size
     stbi_image_free(pixels);
 }
 
+int LogoIntro::fontStart(const std::vector<unsigned char>& font) { return font.size() < 12 ? -1 : stbtt_GetFontOffsetForIndex(font.data(), 0); }
+
 void LogoIntro::makeLine(Art& art, const char* fontPath, const char* text, float pixelHeight, float tracking, bool capitals) {
     std::vector<unsigned char> font;
     if (!readFile(fontPath, font)) {
@@ -158,7 +160,8 @@ void LogoIntro::makeLine(Art& art, const char* fontPath, const char* text, float
         return;
     }
     stbtt_fontinfo info;
-    if (!stbtt_InitFont(&info, font.data(), stbtt_GetFontOffsetForIndex(font.data(), 0))) {
+    const int start = fontStart(font);
+    if (start < 0 || !stbtt_InitFont(&info, font.data(), start)) {
         log::get("Intro")->warn("'{}' is not a usable TrueType font; the intro plays without its lines", fontPath);
         return;
     }

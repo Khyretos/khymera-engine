@@ -292,12 +292,13 @@ void SeaDemoModule::onNetEvent(const khy::net::GameEventMsg& e) {
         b.pos = r.vec();
         b.vel = r.vec();
         b.mass = std::clamp(r.f32(), 0.5f, 20.0f);
-        if (!r.ok || glm::length(b.vel) > 400.0f) return;
+        const float speed = glm::length(b.vel);
+        if (!r.ok || !(speed > 0.01f && speed <= 400.0f)) return; // a ball that stands still has no direction
         b.live = false;
         b.life = 9.0f;
         b.team = -1;
         m_balls.push_back(b);
-        muzzle(b.pos, glm::normalize(b.vel), glm::vec3(0.0f));
+        muzzle(b.pos, b.vel / speed, glm::vec3(0.0f));
         return;
     }
     const uint8_t victim = r.u8();
