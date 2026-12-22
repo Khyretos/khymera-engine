@@ -241,6 +241,16 @@ cd build/bin
 ./tools/khy_physics_benchmark   # needs KHY_ENABLE_FEMFX=ON (the default now) -- measures the real multithreading speedup on YOUR hardware
 ```
 
+The whole test suite side by side, one part per processor (what CI does with
+its two unoptimized builds):
+
+```bash
+python3 tools/ci/run_test_parts.py build/bin/tests/khy_tests
+```
+
+A test that fails there runs once more by itself, since a few tests measure
+time; failing twice, or a part that crashes, fails the run.
+
 `khy_tetrahedralizer` (needs `KHY_ENABLE_TETRAHEDRALIZER=ON`) is a
 command-line tool, not an interactive demo:
 

@@ -87,6 +87,8 @@ jobs:
         run: python3 -W error tools/ci/test_check_test_temp.py
       - name: A patch that makes a head file as new, or rewrites over half of one, is refused (G699, Known mistake 30)
         run: python3 -W error tools/ci/test_check_patch_new_files.py
+      - name: Tests run in parts all run, and a failed test or a crashed part fails the run
+        run: python3 -W error tools/ci/test_run_test_parts.py
       - name: The row check finds a row inside a range or list and none for a free row (G700)
         run: python3 -W error tools/ops/test_row_done_check.py
       - name: Every pin the check reads is still found, and a library behind on purpose is reported (task 102h)
@@ -247,8 +249,10 @@ jobs:
       - name: Build (plain)
         run: cmake --build build -j 4
 
+      # In parts side by side: one after another these unoptimized tests take two hours, and with the coverage build's run as
+      # well this job passed GitHub's six hours and was stopped.
       - name: Run unit tests (plain)
-        run: tools/ci/show_failures.sh "Unit tests" ./build/bin/tests/khy_tests
+        run: tools/ci/show_failures.sh "Unit tests" python3 tools/ci/run_test_parts.py build/bin/tests/khy_tests
 
       - name: Headless smoke tests — do the demos actually run?
         run: |
@@ -336,7 +340,7 @@ jobs:
         run: cmake --build build-coverage -j 4
 
       - name: Run unit tests (coverage)
-        run: tools/ci/show_failures.sh "Unit tests" ./build-coverage/bin/tests/khy_tests
+        run: tools/ci/show_failures.sh "Unit tests" python3 tools/ci/run_test_parts.py build-coverage/bin/tests/khy_tests
 
       - name: The scene list names real programs and settings (task 57)
         run: python3 -W error tools/coverage/test_scenes.py
