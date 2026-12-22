@@ -602,6 +602,17 @@ bool FolderList::look() {
     return any;
 }
 
+std::string freeStem(const std::filesystem::path& folder, const std::string& stem, const std::string& ending, bool another) {
+    std::error_code ec;
+    const auto taken = [&](const std::string& s) { return std::filesystem::exists(folder / (s + ending), ec); };
+    if (!another && !taken(stem)) return stem;
+    std::string base = stem;
+    const size_t digits = stem.find_last_not_of("0123456789");
+    if (digits != std::string::npos && digits > 0 && digits + 1 < stem.size() && stem[digits] == '_') base = stem.substr(0, digits);
+    for (int n = 2;; ++n)
+        if (const std::string s = base + "_" + std::to_string(n); s != stem && !taken(s)) return s;
+}
+
 std::filesystem::path moveToTrash(const std::filesystem::path& project, const std::filesystem::path& file, const std::string& stamp, std::string* why) {
     namespace fs = std::filesystem;
     auto fail = [&](const std::string& w) {

@@ -578,13 +578,14 @@ void EditorModule::soundGraphPanel() {
     gui::setNextItemWidth(fs * 8.0f);
     gui::inputTextWithHint("##newname", "new name", v.name, sizeof v.name);
     gui::sameLine();
-    if (ui::button(tb::FilePlus, "New", "Starts a new sound (a plucked tone) with the name beside it.") && !folder.empty()) {
+    if (ui::button(tb::FilePlus, "New", "Starts a new sound (a plucked tone) with the name beside it, or that name and a number when the game has such a sound.") && !folder.empty()) {
         if (v.dirty) {
             v.error = "Save or revert before starting another.";
         } else {
             std::string stem = v.name[0] ? v.name : "sound";
             for (char& c : stem)
                 if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_' && c != '-') c = '_';
+            stem = editor::freeStem(folder, stem, ".sound.json"); // a sound saved with that name stays as it is
             openSoundDoc(v, sound::newGraph(stem), (folder / (stem + ".sound.json")).string(), true);
         }
     }

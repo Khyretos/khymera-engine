@@ -334,6 +334,9 @@ std::filesystem::path moveToTrash(const std::filesystem::path& project, const st
                                   std::string* why = nullptr);
 // Puts a file (or folder) moveToTrash moved back at `file`; false and why when something else is there now or the copy is gone.
 bool restoreFromTrash(const std::filesystem::path& trashed, const std::filesystem::path& file, std::string* why = nullptr);
+// A name for a new file in `folder` that no file there has: `stem`, or when <stem><ending> is there stem_2, stem_3... ("noon_2"
+// counts on to "noon_3"). `another`: never the stem itself, for a copy of it.
+std::string freeStem(const std::filesystem::path& folder, const std::string& stem, const std::string& ending, bool another = false);
 
 // Rename in the Files list, and its undo and redo: the file (or folder) with its .meta note. False and why when something
 // has the new name already: nothing is ever moved over another file (R49).

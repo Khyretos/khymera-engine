@@ -477,6 +477,29 @@ TEST(EditorShell, FilesListShowsNewFilesWithoutRefresh) {
 }
 
 // G100: Delete in the Files list moves the file to the game's bin, and undo puts it back; nothing outside the game goes.
+// Review R43: Save as a new mood and New sound offered a name that was taken, and wrote over that file.
+TEST(EditorShell, ANewFileGetsANameNoOtherHas) {
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_free_stem_test";
+    std::filesystem::remove_all(dir);
+    EXPECT_EQ(editor::freeStem(dir, "sound", ".sound.json"), "sound") << "no folder yet";
+    std::filesystem::create_directories(dir);
+    const auto put = [&](const char* name) { std::ofstream(dir / name) << "x"; };
+    put("sound.sound.json");
+    EXPECT_EQ(editor::freeStem(dir, "sound", ".sound.json"), "sound_2");
+    put("sound_2.sound.json");
+    EXPECT_EQ(editor::freeStem(dir, "sound", ".sound.json"), "sound_3");
+    EXPECT_EQ(editor::freeStem(dir, "sound_2", ".sound.json"), "sound_3") << "not sound_2_2";
+    EXPECT_EQ(editor::freeStem(dir, "bang", ".sound.json"), "bang");
+    // A copy never has the name of what it is a copy of, also when that file is not in this folder (a mood of the engine's).
+    EXPECT_EQ(editor::freeStem(dir, "noon", ".yaml", true), "noon_2");
+    put("noon_2.yaml");
+    EXPECT_EQ(editor::freeStem(dir, "noon", ".yaml", true), "noon_3");
+    EXPECT_EQ(editor::freeStem(dir, "noon_2", ".yaml", true), "noon_3");
+    EXPECT_EQ(editor::freeStem(dir, "7", ".yaml", true), "7_2");
+    EXPECT_EQ(editor::freeStem(dir, "_7", ".yaml", true), "_7_2");
+    std::filesystem::remove_all(dir);
+}
+
 TEST(EditorShell, DeleteMovesAFileOrFolderToTheBinAndUndoPutsItBack) {
     namespace fs = std::filesystem;
     const fs::path game = khy_test::tempRoot() / "khy_trash_test" / "game";

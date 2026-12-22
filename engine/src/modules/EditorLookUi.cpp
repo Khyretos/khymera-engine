@@ -536,7 +536,7 @@ void EditorModule::lookMoodView() {
         if (ui::iconButton(tb::FileExport, "##looksaveas", "Save as a new mood",
                            "Keeps the mood as it is now under a new name in the game's moods folder, and switches to it. The one it came from stays as "
                            "it was.")) {
-            std::snprintf(c.newName, sizeof c.newName, "%s_2", mood.name.c_str());
+            std::snprintf(c.newName, sizeof c.newName, "%s", editor::freeStem(gameMoodFolder(), mood.name, ".yaml", true).c_str());
             std::snprintf(c.newTitle, sizeof c.newTitle, "%s (2)", (mood.title.empty() ? mood.name : mood.title).c_str());
             gui::openPopup("##lookas");
         }
@@ -554,8 +554,11 @@ void EditorModule::lookMoodView() {
             std::string name = c.newName;
             for (char& ch : name)
                 if (!std::isalnum(static_cast<unsigned char>(ch))) ch = '_';
-            const bool can = !name.empty() && !gameMoodFolder().empty();
+            std::error_code ec;
+            const bool taken = !name.empty() && !gameMoodFolder().empty() && std::filesystem::exists(gameMoodFolder() / (name + ".yaml"), ec);
+            const bool can = !name.empty() && !gameMoodFolder().empty() && !taken;
             if (gameMoodFolder().empty()) ui::message(ui::Colour::Warn, "This game has no moods folder (it runs no scripts).");
+            if (taken) ui::message(ui::Colour::Warn, ("The game has a mood called " + name + " already: give this one another name.").c_str());
             gui::beginDisabled(!can);
             if (ui::button(tb::DeviceFloppy, "Save and use it", "Writes it and switches the scene to it.")) {
                 Mood m = mood;
