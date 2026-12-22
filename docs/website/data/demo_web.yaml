@@ -1,8 +1,7 @@
 # Which demos run in a browser, written by tools/website/web-demos/demo_web.py from the web builds. url: playable
 # on the page; blocked: why not. The games ship as downloads, not here.
-anim-demo:
-  url: "play/game/all/anim-demo/index.html"
-  size: "29.9 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
+# By hand since 2026-12-22, until demo_web.py runs on the next web builds: back (offline until then) and the note of
+# character-creator (fixed in the engine, not yet in its web build).
 audio-demo:
   url: "play/game/all/audio-demo/index.html"
   size: "30.8 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
@@ -12,6 +11,7 @@ biomes:
 character-creator:
   url: "play/game/all/character-creator/index.html"
   size: "101.0 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
+  note: "It is very slow in the browser for now, about 2 frames a second. The next web version fixes that."
 climb-race:
   url: "play/game/all/climb-race/index.html"
   size: "31.1 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
@@ -43,14 +43,10 @@ first-lua-game:
   size: "36.0 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
   note: "To start a round, press E at the green stand in front of you (on a phone, tap the button there)."
 flying-demo:
-  url: "play/game/all/flying-demo/index.html"
-  size: "30.5 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
+  back: "after the alpha"
 goblin-horde:
   url: "play/game/all/goblin-horde/index.html"
   size: "31.2 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
-imgui-demo:
-  url: "play/game/all/imgui-demo/index.html"
-  size: "28.4 MB to start, then about 67 MB of fonts, sounds and skies (shared by all the demos) while it runs"
 jiggle-demo:
   url: "play/game/all/jiggle-demo/index.html"
   size: "33.0 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
@@ -64,11 +60,7 @@ party:
   url: "play/game/all/party/index.html"
   size: "33.8 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
 pet-companion:
-  url: "play/game/all/pet-companion/index.html"
-  size: "32.5 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
-physics-demo:
-  url: "play/game/all/physics-demo/index.html"
-  size: "31.4 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
+  back: "after the alpha"
 platoon:
   url: "play/game/all/platoon/index.html"
   size: "32.4 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
@@ -76,8 +68,7 @@ procedural-demo:
   url: "play/game/all/procedural-demo/index.html"
   size: "30.7 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
 racing:
-  url: "play/game/all/racing/index.html"
-  size: "31.3 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
+  back: "after the alpha"
 ragdoll-demo:
   url: "play/game/all/ragdoll-demo/index.html"
   size: "32.6 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
@@ -85,16 +76,12 @@ retarget-proof:
   url: "play/game/all/retarget-proof/index.html"
   size: "32.1 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
   note: "Only the free (CC0) animations and bodies are here, so there are fewer figures than on a PC with the art."
-rmlui-demo:
-  url: "play/game/all/rmlui-demo/index.html"
-  size: "29.9 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
 rollback-fight:
   url: "play/game/all/rollback-fight/index.html"
   size: "30.2 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
   note: "Online matches need the desktop version; the bot, two players and the rollback test work."
 sandbox:
-  url: "play/game/all/sandbox/index.html"
-  size: "31.4 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
+  back: "after the alpha"
 scribble-dungeon:
   blocked: "there is no game in it yet, only its project folder."
 sea-demo:
@@ -113,10 +100,6 @@ tennis:
 two-d-demo:
   url: "play/game/all/two-d-demo/index.html"
   size: "32.9 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
-unity-import-demo:
-  url: "play/game/all/unity-import-demo/index.html"
-  size: "30.1 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"
-  note: "It imports paid Unity Asset Store packs, which stay out: only the mannequin and an explanation show."
 voxel-demo:
   url: "play/game/all/voxel-demo/index.html"
   size: "32.9 MB to start, then about 77 MB of fonts, sounds and skies (shared by all the demos) while it runs"

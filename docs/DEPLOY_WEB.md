@@ -15,10 +15,12 @@ again. The scripts are in [tools/website/web-demos/](../tools/website/web-demos/
 |---|---|---|
 | `WORK` | (required) | builds, exports, logs and results |
 | `SRC` | the repository the script is in | what is built and published |
-| `CPUS`, `MEMORY`, `JOBS` | 4, 16g, `CPUS` | how much of the machine a build takes |
-| `EMSDK_IMAGE`, `NGINX_IMAGE`, `PLAYWRIGHT_IMAGE` | pinned in `common.sh` | the containers |
+| `CPUS`, `MEMORY`, `JOBS`, `LINK_JOBS` | 4, 16g, `CPUS`, 2 | how much of the machine a build takes (`LINK_JOBS`: programs linked at a time, which takes the memory) |
+| `EMSDK_IMAGE`, `NGINX_IMAGE`, `PLAYWRIGHT_IMAGE` | pinned in `common.sh` | the containers; `EMSDK_IMAGE=installed` builds with this machine's own Emscripten and `bwrap` instead (then `CPUS` and `MEMORY` hold nothing back) |
 | `PREVIEW_PORT`, `PREVIEW_BIND` | (required), `localhost` | where the preview answers |
 | `SOUNDS` | none | a folder with a library of CC0 sounds for the demos to bring along ([WEB.md](WEB.md) "Sound") |
+| `PAID_ART` | none | a folder of paid art on this machine, such as `assets/synty`: every packed file is compared with it |
+| `PAID_DEMOS` | the four below | the demos that may bring paid art along, cooked; empty for none |
 
 ## 1. Build the web demos
 
@@ -29,6 +31,25 @@ tools/website/web-demos/build.sh melt_demo       # or only some
 
 `$WORK/results/build.txt` says for each whether it built (with the number of warnings outside third-party code) and
 exported. `starter_game` also makes the playground (the starter game running `docs/website/demo-level`).
+
+**Public demos hold only truly free art, but for four.** The owner chose on 22 December 2026 that Racing, Pet companion,
+Sandbox and Flying bring their paid art along, cooked, packed and encrypted (`PAID_DEMOS` in `common.sh`). For those,
+put the art cooked with this tree's key in `$WORK/cooked/<target>/` ([COOKED_ART.md](COOKED_ART.md)); that folder is the
+one way paid art gets into an export, so no other demo has one. `build.sh` then opens every finished export with
+[check_demo_art.py](../tools/website/web-demos/check_demo_art.py) and moves one with a paid file to `$WORK/refused/`: any
+paid file in the other demos, a raw one in these four. `preview.sh` checks again and stops. A new free file the
+repository doesn't hold is refused too, until that script and [DEPENDENCIES.md](DEPENDENCIES.md) name it. The script
+also reads a demo's folder as a site serves it, by names only.
+
+For a release, build from the tagged commit, with this machine's Emscripten and few jobs:
+
+```bash
+export WORK=/path/to/new-webwork SRC=/path/to/checkout-of-the-tag SOUNDS=/path/to/cc0-sounds PAID_ART=/path/to/assets/synty
+EMSDK_IMAGE=installed JOBS=4 LINK_JOBS=1 tools/website/web-demos/build.sh
+grep -E 'failed|REFUSED' "$WORK/results/build.txt"     # must print nothing
+```
+
+Keep `$SRC/build-web` and `$WORK/emcache`: a next build in the same folder compiles only what changed.
 
 ## 2. Start them in a browser
 
@@ -65,6 +86,11 @@ tools/website/web-demos/play.sh http://localhost:<port>      # presses every Pla
 `preview.sh` builds `khy-website:preview` from the repository's HEAD (commit your changes first), with the playground
 and every demo `demo_web.yaml` offers, runs it read-only and without privileges, and checks the headers
 (`tools/website/check_demo_headers.py`).
+
+Without new web builds: `DEMOS_FROM=<image of an earlier site>` takes the playground and the demos from that image as they
+are, but for those `demo_web.yaml` no longer offers. A demo with `back: "after the alpha"` there shows on its page that it
+is offline until then. **The alpha's site is made this way**, from the site of 22 December without the four demos above;
+the web builds are made again after the alpha.
 
 ## 4. Publish (only when the owner says so)
 

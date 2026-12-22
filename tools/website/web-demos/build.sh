@@ -4,7 +4,7 @@
 # $WORK/cooked/TARGET/: art cooked with this tree's key (docs/COOKED_ART.md), which that demo's export brings along.
 # SOUNDS=DIR: the recorded sounds the demos bring along, a library of CC0 packs (tools/sounds/map_sounds.py, docs/WEB.md).
 # Before each target the build's runtime assets, games and marketplace folders are emptied, so an export holds only
-# what that game copies. Results: $WORK/results/build.txt (docs/DEPLOY_WEB.md).
+# what that game copies. A finished export with paid art in it goes to $WORK/refused/, unless PAID_DEMOS allows it. Results: $WORK/results/build.txt (docs/DEPLOY_WEB.md).
 . "$(dirname "$0")/common.sh"
 TARGETS=${*:-"starter_game destruction_demo walk_demo voxel_demo wfc_demo worlds_demo dungeon_demo
 particles_demo jiggle_demo cloth_demo melt_demo water_demo sea_demo ragdoll_demo procedural_demo retarget_proof
@@ -16,7 +16,7 @@ R=$WORK/results/build.txt; : > "$R"
 JOBS=${JOBS:-$CPUS}
 B=build-web
 sounds=${SOUNDS:+--sounds /work/sounds}
-in_emsdk "emcmake cmake --preset web -B $B -DKHY_ENABLE_FEMFX=ON -DCMAKE_JOB_POOLS=link=2 -DCMAKE_JOB_POOL_LINK=link" > "$WORK/logs/configure.log" 2>&1 \
+in_emsdk "emcmake cmake --preset web -B $B -DKHY_ENABLE_FEMFX=ON -DCMAKE_JOB_POOLS=link=$LINK_JOBS -DCMAKE_JOB_POOL_LINK=link" > "$WORK/logs/configure.log" 2>&1 \
     || { echo "configure failed (see $WORK/logs/configure.log)" | tee -a "$R"; exit 1; }
 for t in $TARGETS; do
     # A project of scripts only runs inside another demo's program (its game.json "host"): build that, pack the project.
@@ -30,7 +30,12 @@ for t in $TARGETS; do
     rm -rf "$WORK/dist/$t"
     art=; [ ! -d "$WORK/cooked/$t" ] || art="--cooked /work/out/cooked/$t"
     if in_emsdk "python3 tools/packaging/web_export.py --build $B --game $host ${project:+--project $project --name $t} $sounds $art --out /work/out/dist && rm -f /work/out/dist/$t.zip" > "$WORK/logs/$t.export.log" 2>&1; then
-        echo "$t exported" >> "$R"
+        if no_paid_art "$WORK/dist/$t" > "$WORK/logs/$t.art.log" 2>&1; then
+            echo "$t exported, art checked" >> "$R"
+        else
+            mkdir -p "$WORK/refused"; rm -rf "$WORK/refused/$t"; mv "$WORK/dist/$t" "$WORK/refused/$t"
+            echo "$t REFUSED, not published: files that are not free (see $WORK/logs/$t.art.log)" >> "$R"; continue
+        fi
     else
         echo "$t export failed" >> "$R"; continue
     fi
