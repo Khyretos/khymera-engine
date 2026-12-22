@@ -1,5 +1,8 @@
-// The limit of a timing test: written for an optimised build, loosened for an unoptimised (Debug) one, which runs the same code about ten
-// times slower (the cloud runs Debug). It still catches a slowdown of several times, not the build type.
+// The limit of a timing test: written for an optimised build, loosened for an unoptimised (Debug) one, which runs the same code much
+// slower (the cloud runs Debug). It still catches a slowdown of several times, not the build type.
+//
+// How much slower, measured on one machine (kireserver, 22 December 2026): the reference loop 7.4x (0.130 ms, Debug 0.96 ms), a frame of
+// surf breakers 27x (0.172 ms, Debug 4.6 ms), a dent in a box 22x (0.19 ms, Debug 4.3 ms): plain arithmetic loses little without the optimiser, code full of small calls a lot.
 #pragma once
 
 #include <algorithm>
@@ -7,6 +10,14 @@
 #include <cmath>
 
 namespace khy_test {
+
+#ifdef NDEBUG
+inline constexpr double kDebugLoop = 1.0;
+inline constexpr double kDebugCode = 1.0;
+#else
+inline constexpr double kDebugLoop = 7.5;  // the reference loop: decides when a machine counts as slow or loaded
+inline constexpr double kDebugCode = 20.0; // the code under test (12 before: less than the breakers need on a quiet machine)
+#endif
 
 // How long a fixed reference workload (float multiply-adds, polynomial sin and sqrt, a little libm) takes on this machine, ms, best of
 // five runs. Pure libm read 10x slower on the Windows gate than here while the surf code was 3 to 4x slower, pure arithmetic only 1.3x:
@@ -38,11 +49,7 @@ inline double referenceLoopMs() {
 // machine in this build type. The limit of a timing test is then `releaseMs * machineSlowness(...)`: a slower CPU gets room, a
 // 2x slowdown of the code under test on any CPU still fails (the loop is measured on the same machine, just before).
 // The reference loop's time on the machine the surf limits were written on (the cloud test machine, an optimised build), ms.
-#ifdef NDEBUG
-inline constexpr double kReferenceLoopMs = 0.255;
-#else
-inline constexpr double kReferenceLoopMs = 0.255 * 12.0; // an unoptimised build runs about 12x slower (timingLimitMs)
-#endif
+inline constexpr double kReferenceLoopMs = 0.255 * kDebugLoop;
 
 // 5 in an optimised build: the code under test gets at most five times the room.
 #ifdef NDEBUG
@@ -72,13 +79,7 @@ double fastestRun(int runs, F&& once) {
     return best;
 }
 
-// `releaseMs` in an optimised build; twelve times as much in Debug.
-constexpr double timingLimitMs(double releaseMs) {
-#ifdef NDEBUG
-    return releaseMs;
-#else
-    return releaseMs * 12.0;
-#endif
-}
+// `releaseMs` in an optimised build; twenty times as much in Debug.
+constexpr double timingLimitMs(double releaseMs) { return releaseMs * kDebugCode; }
 
 } // namespace khy_test

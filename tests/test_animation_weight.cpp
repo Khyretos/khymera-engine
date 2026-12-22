@@ -468,15 +468,9 @@ TEST(AnimationWeight, PlantedFeetStayPutOnAWalkStopTurnAndRun) {
     // knee about 30 degrees between some key frames: that one is the clip's).
     EXPECT_EQ(on.added, 0u);
     // Cheap: well under a tenth of a millisecond against a 16.7 ms frame in an
-    // optimised build. An unoptimised (Debug) build runs the same code about
-    // ten times slower (1.1 to 1.3 ms in the cloud), so it gets its own limit:
-    // it still catches a slowdown of several times, not the build type.
-#ifdef NDEBUG
-    constexpr double kMaxMs = 0.5;
-#else
-    constexpr double kMaxMs = 4.0;
-#endif
-    EXPECT_LT(on.ms, kMaxMs * khy_test::machineSlownessNow(khy_test::kReferenceLoopMs)); // room on a loaded machine
+    // optimised build (0.02 ms measured). An unoptimised (Debug) build gets more
+    // room, like every timing test (TimingBudget.h).
+    EXPECT_LT(on.ms, khy_test::timingLimitMs(0.5) * khy_test::machineSlownessNow(khy_test::kReferenceLoopMs)); // room on a loaded machine
 }
 
 // G119 (Kees 2026-11-26: "if you try to spin around very fast, you see the legs ... crossing and sticking or staying

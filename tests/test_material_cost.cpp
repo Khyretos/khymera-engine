@@ -158,5 +158,6 @@ TEST(MaterialCost, Benchmark) {
     std::printf("[ cost ] cardboard box (%zu corners): a dent + fold %.1f us, its model made again for drawing %.1f us; "
                 "MaterialInfo::impact %.1f ns (%g)\n",
                 boxModel(0.6f)->corners.size(), dentUs, redrawUs, ruleNs, double(sink > 0.0f));
-    EXPECT_LT(dentUs, 5000.0 * khy_test::machineSlownessNow(khy_test::kReferenceLoopMs)); // room on a loaded machine
+    // 0.19 ms in an optimised build, 4.3 ms in an unoptimised one (kireserver, 22 December 2026).
+    EXPECT_LT(dentUs, khy_test::timingLimitMs(1000.0) * khy_test::machineSlownessNow(khy_test::kReferenceLoopMs)); // room on a loaded machine
 }

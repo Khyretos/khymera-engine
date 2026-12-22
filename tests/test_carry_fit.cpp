@@ -138,7 +138,7 @@ TEST(CarryFit, OneGripCostsLittle) {
     for (int i = 0; i < n; ++i) sum += khy::fitGrip(plank, at({0.0f, 1.02f + 0.0001f * float(i), 0.25f}), body).score;
     const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count() / n;
     std::printf("[carry fit] one grip, 6 capsules, plank: %.1f us (sum %.1f)\n", us, double(sum));
-    // The claim is "far below a frame": about 45 us in an optimised build, twelve times the room in an unoptimised one, where
+    // The claim is "far below a frame": about 45 us in an optimised build, more room (TimingBudget.h) in an unoptimised one, where
     // GitHub's machine took 2.7 ms (run 50967720503) against the 2 ms this limit was for every build.
     EXPECT_LT(us, khy_test::timingLimitMs(500.0) * khy_test::machineSlownessNow(khy_test::kReferenceLoopMs));
 }

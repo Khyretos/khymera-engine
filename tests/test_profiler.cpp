@@ -5,6 +5,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -508,11 +509,14 @@ TEST(Profiler, CountingCostsLittle) {
         }
         return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     };
-    alloc::setTracking(false);
-    run();
-    const double off = run();
-    alloc::setTracking(true);
-    const double on = run();
+    // The fastest of eight rounds, taken in turns: a busy machine can only make a round slower (CI 2026-12-22: 13 ms once).
+    double off = 1e9, on = 1e9;
+    for (int round = 0; round < 8; ++round) {
+        alloc::setTracking(false);
+        off = std::min(off, run());
+        alloc::setTracking(true);
+        on = std::min(on, run());
+    }
     alloc::setTracking(was);
     std::printf("200k new/delete: tracking off %.2f ms, on %.2f ms\n", off, on);
     EXPECT_LT(on, off * 4.0 + 5.0);
