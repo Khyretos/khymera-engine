@@ -1,0 +1,129 @@
+=== Khymera benchmark: stress ===
+
+System
+  os                 Windows
+  os_version         Windows 10.0.19044
+  platform_backend   desktop
+  hardware_target    desktop
+  host               DESKTOP-387PPHP
+  cpu                Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz
+  cpu_logical_cores  4
+  cpu_usable_cores   4
+  ram_mb             16312
+  display            1920x1080 @ 60 Hz
+  engine_version     windows-native
+  engine_commit      2d65d88aed
+  build_type         Release
+  compiler           gcc 13-posix
+
+Config
+  script               showcase stress test: walk (autopilot, animation + IK, shadows), crates (300 Jolt boxes rain), impacts (FEMFX iron balls breaking glass/wood/stone)
+  phases_s             warmup 2 (not recorded), walk 10, crates 12, impacts 12
+  resolution           1478x832
+  render_resolution    1478x832
+  render_scale         1.000000
+  vsync_and_frame_cap  off during the test (measures the machine, not the cap)
+  worker_threads       3
+  usable_cores         4
+  use_everything       no
+  character            UAL mannequin
+  femfx                on
+  modules              Settings, Input, RigidBodies, Network, Models, UI, GameShell, Audio, Voice, SoundVisualizer, Physics, PhysicsBridge, Callout, Interaction, Showcase, Scripts, DebugControl, Stats, DroneCamera, DevConsole
+  vram_budget_mb       none (whole GPU)
+
+Results
+  fps_avg                 13.409
+  fps_1pct_low            1.076
+  frame_avg_ms            74.575
+  frame_p50_ms            67.358
+  frame_p95_ms            89.857
+  frame_p99_ms            199.411
+  frame_max_ms            3025.537
+  gpu_avg_ms              -1
+  physics_avg_ms          5.869
+  physics_max_ms          51.020
+  bodies_max              741
+  frames                  482
+  seconds                 35.945
+  walk.fps_avg            9.649
+  walk.fps_1pct_low       0.331
+  walk.frame_avg_ms       103.640
+  walk.frame_p50_ms       71.038
+  walk.frame_p95_ms       183.678
+  walk.frame_p99_ms       244.516
+  walk.frame_max_ms       3025.537
+  walk.gpu_avg_ms         -1
+  walk.physics_avg_ms     6.868
+  walk.physics_max_ms     51.020
+  walk.bodies_max         349
+  walk.frames             115
+  walk.seconds            11.919
+  crates.fps_avg          14.999
+  crates.fps_1pct_low     6.448
+  crates.frame_avg_ms     66.672
+  crates.frame_p50_ms     66.294
+  crates.frame_p95_ms     85.399
+  crates.frame_p99_ms     95.462
+  crates.frame_max_ms     155.091
+  crates.gpu_avg_ms       -1
+  crates.physics_avg_ms   1.433
+  crates.physics_max_ms   16.703
+  crates.bodies_max       649
+  crates.frames           180
+  crates.seconds          12.001
+  impacts.fps_avg         15.550
+  impacts.fps_1pct_low    5.831
+  impacts.frame_avg_ms    64.307
+  impacts.frame_p50_ms    63.139
+  impacts.frame_p95_ms    90.196
+  impacts.frame_p99_ms    145.560
+  impacts.frame_max_ms    171.486
+  impacts.gpu_avg_ms      -1
+  impacts.physics_avg_ms  9.526
+  impacts.physics_max_ms  24.521
+  impacts.bodies_max      741
+  impacts.frames          187
+  impacts.seconds         12.025
+  peak_rss_mb             594.172
+
+Samples
+  t_s	phase	fps	frame_avg_ms	frame_max_ms	gpu_avg_ms	physics_avg_ms	bodies	
+  3.026	0	0.331	3025.537	3025.537	-1	44.073	349	
+  4.027	0	5.993	166.875	244.516	-1	50.311	349	
+  5.076	0	13.345	74.933	140.696	-1	20.131	349	
+  6.118	0	14.389	69.495	80.667	-1	7.284	349	
+  7.122	0	11.956	83.640	199.411	-1	1.629	349	
+  8.129	0	13.900	71.945	86.941	-1	1.490	349	
+  9.183	0	13.282	75.287	87.618	-1	0.253	349	
+  10.245	0	14.126	70.793	84.143	-1	0.247	349	
+  11.285	0	14.420	69.349	74.016	-1	0.212	349	
+  11.919	0	14.212	70.363	78.302	-1	0.218	349	
+  12.947	1	16.538	60.468	71.700	-1	0.263	377	
+  13.965	1	16.699	59.884	69.956	-1	0.327	408	
+  15.015	1	16.189	61.770	67.752	-1	0.440	439	
+  16.033	1	15.718	63.620	72.385	-1	0.497	470	
+  17.077	1	15.322	65.265	77.250	-1	0.650	501	
+  18.094	1	13.764	72.655	155.091	-1	1.694	531	
+  19.098	1	14.935	66.959	83.473	-1	1.678	562	
+  20.155	1	14.196	70.444	86.937	-1	1.967	593	
+  21.191	1	14.483	69.046	90.569	-1	1.923	624	
+  22.210	1	13.735	72.808	95.462	-1	3.003	649	
+  23.264	1	14.229	70.280	79.132	-1	1.888	649	
+  23.920	1	13.734	72.815	86.347	-1	4.933	649	
+  24.968	2	14.301	69.924	171.486	-1	4.134	685	
+  26.060	2	14.652	68.250	145.560	-1	7.142	702	
+  27.109	2	16.210	61.689	90.196	-1	7.880	706	
+  28.118	2	15.857	63.062	86.364	-1	9.095	710	
+  29.186	2	15.926	62.789	99.732	-1	8.437	714	
+  30.224	2	16.373	61.076	80.775	-1	10.174	718	
+  31.231	2	15.882	62.966	81.575	-1	9.182	722	
+  32.296	2	15.032	66.527	75.569	-1	9.846	727	
+  33.356	2	16.031	62.378	88.709	-1	11.146	731	
+  34.398	2	15.355	65.126	86.042	-1	12.716	735	
+  35.428	2	15.535	64.370	84.875	-1	13.249	739	
+  35.945	2	15.478	64.608	96.889	-1	12.470	741	
+
+Note: Verdict: too slow (by the 1% low fps). Per phase: walk: too slow, crates: too slow, impacts: too slow.
+Note: Verdicts: smooth = 1% low >= 55 fps, playable >= 30, struggles >= 15, too slow below.
+Note: fps_1pct_low = frames per second over the slowest 1% of frames (the stutter you feel); gpu_avg_ms = GPU time of the frame's passes (-1 = the driver doesn't report it).
+Note: Sample column 'phase': 0 = walk, 1 = crates, 2 = impacts.

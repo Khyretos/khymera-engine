@@ -1,0 +1,8 @@
+Loaded font face 'Noto Sans' [regular] from '/workspace/khyretos/khymera-engine/assets/fonts/NotoSans-Regular.ttf'.
+Malformed protocol identifier found in URL ab:/x; expected ab://, found ab:/x.
+
+Error [GENERAL |  | OpenXR-Loader] : failed to open /nonexistent/openxr_runtime.json.  Does it exist?
+Error [GENERAL | xrEnumerateInstanceExtensionProperties | OpenXR-Loader] : RuntimeInterface::LoadRuntimes - failed to load a runtime
+Error [GENERAL | xrEnumerateInstanceExtensionProperties | OpenXR-Loader] : Failed to find default runtime with RuntimeInterface::LoadRuntime()
+Error [GENERAL | xrEnumerateInstanceExtensionProperties | OpenXR-Loader] : Failed querying extension properties
+[flame] tip moves side to side 0.024 m without waver, 0.075 m with waver 0.18

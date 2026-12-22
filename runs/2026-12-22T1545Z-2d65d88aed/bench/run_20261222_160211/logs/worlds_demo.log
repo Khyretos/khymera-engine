@@ -1,0 +1,515 @@
+[2026-12-22 16:25:30.495][engine][Application][Khymera Engine - World Algorithms][info]: 7 language(s) from C:\forgejo-runner\work\b9c6fd8381396c5e\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-22 16:25:30.496][engine][Application][Khymera Engine - World Algorithms][info]: language: en
+[2026-12-22 16:25:30.503][engine][Application][Khymera Engine - World Algorithms][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-22 16:25:30.504][engine][Application][Khymera Engine - World Algorithms][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-22 16:25:30.504][engine][Application][Khymera Engine - World Algorithms][info]: UI profile: desktop
+[2026-12-22 16:25:30.504][engine][Governor][Khymera Engine - World Algorithms][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-22 16:25:30.517][engine][VulkanDevice][Khymera Engine - World Algorithms][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-22 16:25:30.517][engine][VulkanDevice][Khymera Engine - World Algorithms][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-22 16:25:30.517][engine][VulkanDevice][Khymera Engine - World Algorithms][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-22 16:25:30.517][engine][VulkanDevice][Khymera Engine - World Algorithms][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-22 16:25:30.659][engine][PipelineCache][Khymera Engine - World Algorithms][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-22 16:25:30.660][engine][SwapChain][Khymera Engine - World Algorithms][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-22 16:25:30.660][engine][SwapChain][Khymera Engine - World Algorithms][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-22 16:25:32.365][engine][Application][Khymera Engine - World Algorithms][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-22 16:25:32.398][engine][Application][Khymera Engine - World Algorithms][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-22 16:25:32.398][engine][Application][Khymera Engine - World Algorithms][info]: Renderer: OpenGL (automatic)
+[2026-12-22 16:25:32.535][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:25:32.554][engine][Application][Khymera Engine - World Algorithms][info]: program: C:\forgejo-runner\work\b9c6fd8381396c5e\tmp\khy-run\pkg\runtime\
+[2026-12-22 16:25:32.554][engine][Application][Khymera Engine - World Algorithms][info]: build 2d65d88aed (no build-stamp.txt next to the program)
+[2026-12-22 16:25:32.556][engine][Application][Khymera Engine - World Algorithms][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-22 16:25:32.556][engine][Benchmark][Khymera Engine - World Algorithms][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-22 16:25:32.556][engine][Benchmark][Khymera Engine - World Algorithms][info]: benchmark: 3 s warm-up, then 160 s measured, uncapped (no vsync, no frame cap)
+[2026-12-22 16:25:32.594][engine][Models][Khymera Engine - World Algorithms][info]: prefetching 2 model(s) of the last start on 2 thread(s) (KHY_MODEL_PREFETCH=0: off)
+[2026-12-22 16:25:32.595][engine][Settings][Khymera Engine - World Algorithms][info]: loaded settings from 'C:/forgejo-runner/work/b9c6fd8381396c5e/tmp/khy-run/pkg/runtime/settings.json'
+[2026-12-22 16:25:32.596][engine][Governor][Khymera Engine - World Algorithms][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-22 16:25:32.596][engine][Fps][Khymera Engine - World Algorithms][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-22 16:25:32.673][engine][RigidBodies][Khymera Engine - World Algorithms][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-22 16:25:32.673][engine][RigidBodies][Khymera Engine - World Algorithms][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-22 16:25:34.946][engine][UI][Khymera Engine - World Algorithms][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-22 16:25:35.025][engine][UI][Khymera Engine - World Algorithms][info]: fonts loaded in 74 ms: Noto Sans 3 ms, emoji 9 ms, 14 world/language faces 45 ms
+[2026-12-22 16:25:35.111][engine][Audio][Khymera Engine - World Algorithms][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-22 16:25:35.240][engine][Audio][Khymera Engine - World Algorithms][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-22 16:25:35.264][engine][random][Khymera Engine - World Algorithms][info]: Session seed 9343883159649039122 (KHY_SEED=9343883159649039122 repeats this run)
+[2026-12-22 16:25:35.763][engine][scripts][Khymera Engine - World Algorithms][info]: breakable pieces: drawn as pieces with their own matrices (G472)
+[2026-12-22 16:25:35.956][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\forgejo-runner\work\b9c6fd8381396c5e\tmp\khy-run\pkg\runtime\assets\animations\UAL1_Standard.fbx': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-22 16:25:35.962][engine][Player][Khymera Engine - World Algorithms][info]: C:\forgejo-runner\work\b9c6fd8381396c5e\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 1 clips
+[2026-12-22 16:25:35.962][engine][Player][Khymera Engine - World Algorithms][info]: C:\forgejo-runner\work\b9c6fd8381396c5e\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 0 clips
+[2026-12-22 16:25:35.962][engine][Player][Khymera Engine - World Algorithms][info]: clip files: mannequin 64 ms here; volume 2 13 ms (UAL2_Starter_RM.fbx) and 0 ms (the same file, parsed once) beside it, kept clips only, 88 ms in all
+[2026-12-22 16:25:35.964][engine][Player][Khymera Engine - World Algorithms][info]: no Mixamo hang clips (assets/animations/mixamo/, docs/LOCOMOTION_ALS.md): hanging uses the stand-in pose
+[2026-12-22 16:25:36.009][engine][Player][Khymera Engine - World Algorithms][info]: mantle low: Armature|ClimbUp_1m rises 1.03 m, in 0.00 m, 0.67 s, follows its hands and feet (2 holds)
+[2026-12-22 16:25:36.013][engine][Player][Khymera Engine - World Algorithms][info]: stride match on: the walk's stride covers 0.98 m/s, the jog's 5.89, the sprint's 8.99 (played at 1.6 / 3.6 / 6.2)
+[2026-12-22 16:25:36.015][engine][Player][Khymera Engine - World Algorithms][info]: crouch: the crouch walk's stride covers 0.72 m/s (played at 1.4)
+[2026-12-22 16:25:36.285][engine][Scripts][Khymera Engine - World Algorithms][info]: 0 picture(s) of breakable pieces loaded behind the load screen
+[2026-12-22 16:25:36.285][engine][Scripts][Khymera Engine - World Algorithms][info]: 13 script(s) from '/workspace/khyretos/khymera-engine/demos/worlds_demo/scripts'
+[2026-12-22 16:25:36.286][engine][Scripts][Khymera Engine - World Algorithms][info]: scripts started in 212 ms: running files 167 (16 counted per script), load screen frames 0, the rest 44; slowest (ms): worlds.lua 16, scene_06_wfc_tiled.lua 0, scene_01_land.lua 0, scene_09_dungeon.lua 0, scene_10_city.lua 0, scene_12_one_world.lua 0, scene_08_kits.lua 0, scene_07_wfc_sample.lua 0, scene_03_marching.lua 0, scene_05_farland.lua 0
+[2026-12-22 16:25:36.286][engine][Scripts][Khymera Engine - World Algorithms][info]: scripts started: engine calls took 16 ms; slowest (ms): store.load 13 (1x), ui.open 2 (1x), khy.option 0 (5x), models.limit 0 (1x), audio.materials 0 (1x), player.steer 0 (1x)
+[2026-12-22 16:25:36.287][engine][Loading][Khymera Engine - World Algorithms][info]: started in 3693 ms (the modules' init and afterInit): modules 3693 ms (slowest: Models 2206, Scripts 814, Player 210, Audio 182, UI 179, Input 64), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-22 16:25:36.287][engine][PipelineCache][Khymera Engine - World Algorithms][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-22 16:25:36.287][engine][Governor][Khymera Engine - World Algorithms][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-22 16:25:36.291][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, pause, button camera.toggle
+[2026-12-22 16:25:36.322][engine][Application][Khymera Engine - World Algorithms][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-22 16:25:36.322][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: 38 demos, 4 s each
+[2026-12-22 16:25:36.324][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:25:36.324][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'music.desert' (no sound library): silent
+[2026-12-22 16:25:36.343][engine][Scripts][Khymera Engine - World Algorithms][info]: script: asset catalog: 0 assets (no packs installed)
+[2026-12-22 16:25:36.351][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'ambience.meadow_day' (no sound library): silent
+[2026-12-22 16:25:36.351][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'ambience.wind_soft' (no sound library): silent
+[2026-12-22 16:25:36.358][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: land / noise hills (seed 165)
+[2026-12-22 16:25:36.358][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: Synty pieces not found (plain shapes stand in): POLYGON_NatureBiomes_MeadowForest/SM_Env_Tree_Birch_01, POLYGON_NatureBiomes_MeadowForest/SM_Env_Tree_Birch_02, POLYGON_NatureBiomes_MeadowForest/SM_Env_Tree_Meadow_01, POLYGON_Nature/SM_Tree_01, POLYGON_Nature/SM_Tree_02, POLYGON_Nature/SM_Tree_Pine_01, POLYGON_Nature/SM_Rock_01, POLYGON_Nature/SM_Rock_02, POLYGON_Nature/SM_Rock_Small_01
+[2026-12-22 16:25:36.359][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: land / noise hills
+[2026-12-22 16:25:37.918][engine][Player][Khymera Engine - World Algorithms][info]: first person: eyes at bone 'Head' of the mannequin
+[2026-12-22 16:25:37.921][engine][Loading][Khymera Engine - World Algorithms][info]: game frame 1: updates 1623 ms (slowest: Scripts 1595, Models 12, Audio 11, Player 5), 1634 ms after the load screen ended
+[2026-12-22 16:25:37.999][engine][Sky][Khymera Engine - World Algorithms][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-22 16:25:38.360][engine][Render][Khymera Engine - World Algorithms][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 0.45)
+[2026-12-22 16:25:41.292][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, pause, button camera.toggle
+[2026-12-22 16:25:41.295][engine][Application][Khymera Engine - World Algorithms][info]: time: game 0.07 s in 5.01 s wall = 0.01x at 0.4 fps; fixed mode, catch-up 4 (2.00 ticks a frame, 1 frames short); ticks 0.83 ms a frame
+[2026-12-22 16:25:41.312][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action roughness
+[2026-12-22 16:25:41.315][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:25:42.213][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: land / ridges worn by rain (seed 165)
+[2026-12-22 16:25:42.213][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: land / ridges worn by rain
+[2026-12-22 16:25:43.763][engine][Loading][Khymera Engine - World Algorithms][info]: game frame 2: updates 2468 ms (slowest: Scripts 2468, Player 0, Audio 0, DevConsole 0), 7476 ms after the load screen ended
+[2026-12-22 16:25:45.074][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button use, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:25:45.757][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action rain again
+[2026-12-22 16:25:45.837][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:25:46.644][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'ambience.water' (no sound library): silent
+[2026-12-22 16:25:46.649][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (6.00, 26.25, -60.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:25:46.649][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: land / island and river (seed 165)
+[2026-12-22 16:25:46.649][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: land / island and river
+[2026-12-22 16:25:49.792][engine][Application][Khymera Engine - World Algorithms][info]: time: game 0.20 s in 8.50 s wall = 0.02x at 0.4 fps; fixed mode, catch-up 4 (4.00 ticks a frame, 3 frames short); ticks 0.52 ms a frame
+[2026-12-22 16:25:49.895][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:25:49.901][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:25:50.366][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: land / biomes (seed 165)
+[2026-12-22 16:25:50.366][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: land / biomes
+[2026-12-22 16:25:51.732][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'footstep.default' (no sound library): silent
+[2026-12-22 16:25:52.715][engine][Models][Khymera Engine - World Algorithms][info]: prefetch: 0 of 2 model(s) were read and parsed ahead; the loads waited 0 ms on the workers
+[2026-12-22 16:25:52.715][engine][Models][Khymera Engine - World Algorithms][info]: model loads of the start, main thread: parse 72 ms, materials 1 ms, textures 0 ms, meshes 0 ms
+[2026-12-22 16:25:53.933][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:25:54.026][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 18.00, 0.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:25:54.026][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: voxels / dig and build (seed 165)
+[2026-12-22 16:25:54.026][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: voxels / dig and build
+[2026-12-22 16:25:54.299][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button use, button fire, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:25:54.853][engine][Application][Khymera Engine - World Algorithms][info]: time: game 1.58 s in 5.06 s wall = 0.31x at 5.5 fps; fixed mode, catch-up 4 (3.39 ticks a frame, 20 frames short); ticks 0.96 ms a frame
+[2026-12-22 16:25:54.863][engine][voxels][Khymera Engine - World Algorithms][info]: hills: 32 chunks (32 with the surface), cell 0.50 m, smooth: filled in 159.3 ms, meshed in 12.6 ms of worker time, ready after 929.8 ms; 79694 triangles, field 1024 KB, meshes 2738 KB
+[2026-12-22 16:25:55.965][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'explosion' (no sound library): silent
+[2026-12-22 16:25:55.965][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action crater
+[2026-12-22 16:25:57.359][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'footstep.stone' (no sound library): silent
+[2026-12-22 16:25:57.962][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:25:57.967][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 16.00, 0.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:25:57.967][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: voxels / blocks (seed 165)
+[2026-12-22 16:25:57.968][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: voxels / blocks
+[2026-12-22 16:25:59.193][engine][voxels][Khymera Engine - World Algorithms][info]: block plot: 18 chunks (18 with the surface), cell 0.50 m, blocks: filled in 555.4 ms, meshed in 12.4 ms of worker time, ready after 1230.3 ms; 10006 triangles, field 576 KB, meshes 977 KB
+[2026-12-22 16:25:59.861][engine][Application][Khymera Engine - World Algorithms][info]: time: game 2.65 s in 5.01 s wall = 0.53x at 10.4 fps; fixed mode, catch-up 4 (3.06 ticks a frame, 27 frames short); ticks 0.72 ms a frame
+[2026-12-22 16:25:59.967][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'impact.stone' (no sound library): silent
+[2026-12-22 16:25:59.967][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action tower
+[2026-12-22 16:26:00.593][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'footstep.grass' (no sound library): silent
+[2026-12-22 16:26:01.987][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:01.987][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 22.00, 0.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:26:01.987][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: voxels / chunks (seed 165)
+[2026-12-22 16:26:01.988][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: voxels / chunks
+[2026-12-22 16:26:04.079][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'impact.dirt' (no sound library): silent
+[2026-12-22 16:26:04.079][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action dig on a border
+[2026-12-22 16:26:04.485][engine][voxels][Khymera Engine - World Algorithms][info]: chunked: 98 chunks (98 with the surface), cell 0.50 m, smooth: filled in 393.1 ms, meshed in 41.2 ms of worker time, ready after 2498.1 ms; 253104 triangles, field 4673 KB, meshes 8688 KB
+[2026-12-22 16:26:04.965][engine][Application][Khymera Engine - World Algorithms][info]: time: game 3.15 s in 5.10 s wall = 0.62x at 12.1 fps; fixed mode, catch-up 4 (3.05 ticks a frame, 37 frames short); ticks 0.51 ms a frame
+[2026-12-22 16:26:06.054][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:06.058][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 2.00, 14.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:26:06.058][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: voxels / 0.5 m vs 0.25 m (seed 165)
+[2026-12-22 16:26:06.059][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: voxels / 0.5 m vs 0.25 m
+[2026-12-22 16:26:06.305][engine][voxels][Khymera Engine - World Algorithms][info]: 0.5 m: 4 chunks (4 with the surface), cell 0.50 m, smooth: filled in 137.9 ms, meshed in 1.8 ms of worker time, ready after 250.1 ms; 16620 triangles, field 256 KB, meshes 566 KB
+[2026-12-22 16:26:06.667][engine][voxels][Khymera Engine - World Algorithms][info]: 0.25 m: 18 chunks (18 with the surface), cell 0.25 m, smooth: filled in 137.0 ms, meshed in 6.1 ms of worker time, ready after 609.3 ms; 45570 triangles, field 832 KB, meshes 1559 KB
+[2026-12-22 16:26:08.144][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action dig both
+[2026-12-22 16:26:10.003][engine][Application][Khymera Engine - World Algorithms][info]: time: game 3.57 s in 5.04 s wall = 0.71x at 13.7 fps; fixed mode, catch-up 4 (3.10 ticks a frame, 38 frames short); ticks 1.23 ms a frame
+[2026-12-22 16:26:10.223][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:10.228][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: marching / blobs (seed 165)
+[2026-12-22 16:26:10.238][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: marching / blobs
+[2026-12-22 16:26:10.304][engine][voxels][Khymera Engine - World Algorithms][info]: blobs: 8 chunks (0 with the surface), cell 0.50 m, smooth: filled in 15.2 ms, meshed in 0.0 ms of worker time, ready after 80.7 ms; 0 triangles, field 0 KB, meshes 0 KB
+[2026-12-22 16:26:12.223][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action another blob
+[2026-12-22 16:26:14.242][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:14.262][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'ambience.cave_drips' (no sound library): silent
+[2026-12-22 16:26:14.262][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 20.00, 0.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:26:14.263][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: marching / caves (seed 165)
+[2026-12-22 16:26:14.276][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: marching / caves
+[2026-12-22 16:26:15.021][engine][Application][Khymera Engine - World Algorithms][info]: time: game 3.23 s in 5.02 s wall = 0.64x at 13.0 fps; fixed mode, catch-up 4 (2.98 ticks a frame, 40 frames short); ticks 0.88 ms a frame
+[2026-12-22 16:26:15.187][engine][voxels][Khymera Engine - World Algorithms][info]: caves: 32 chunks (32 with the surface), cell 0.50 m, smooth: filled in 263.7 ms, meshed in 12.8 ms of worker time, ready after 944.1 ms; 77542 triangles, field 1600 KB, meshes 2657 KB
+[2026-12-22 16:26:16.286][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action more caves
+[2026-12-22 16:26:16.904][engine][voxels][Khymera Engine - World Algorithms][info]: caves: 32 chunks (32 with the surface), cell 0.50 m, smooth: filled in 93.5 ms, meshed in 16.0 ms of worker time, ready after 618.5 ms; 77542 triangles, field 1600 KB, meshes 2657 KB
+[2026-12-22 16:26:18.346][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:18.353][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: marching / four meshers (seed 165)
+[2026-12-22 16:26:18.353][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: Synty pieces not found (plain shapes stand in): POLYGON_Dungeon/SM_Prop_Torch_Ornate_01
+[2026-12-22 16:26:18.354][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: marching / four meshers
+[2026-12-22 16:26:18.418][engine][voxels][Khymera Engine - World Algorithms][info]: smooth: 1 chunks (1 with the surface), cell 0.50 m, smooth: filled in 7.8 ms, meshed in 0.6 ms of worker time, ready after 72.6 ms; 6142 triangles, field 64 KB, meshes 209 KB
+[2026-12-22 16:26:18.435][engine][voxels][Khymera Engine - World Algorithms][info]: nets: 1 chunks (1 with the surface), cell 0.50 m, nets: filled in 7.8 ms, meshed in 1.6 ms of worker time, ready after 89.5 ms; 5862 triangles, field 64 KB, meshes 198 KB
+[2026-12-22 16:26:18.576][engine][voxels][Khymera Engine - World Algorithms][info]: sharp: 1 chunks (1 with the surface), cell 0.50 m, sharp: filled in 84.8 ms, meshed in 1.2 ms of worker time, ready after 225.0 ms; 6120 triangles, field 64 KB, meshes 205 KB
+[2026-12-22 16:26:18.578][engine][voxels][Khymera Engine - World Algorithms][info]: blocks: 1 chunks (1 with the surface), cell 0.50 m, blocks: filled in 83.8 ms, meshed in 0.8 ms of worker time, ready after 225.2 ms; 2118 triangles, field 64 KB, meshes 206 KB
+[2026-12-22 16:26:20.046][engine][Application][Khymera Engine - World Algorithms][info]: time: game 3.35 s in 5.03 s wall = 0.67x at 13.1 fps; fixed mode, catch-up 4 (3.05 ticks a frame, 39 frames short); ticks 0.82 ms a frame
+[2026-12-22 16:26:20.345][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action turn meshers
+[2026-12-22 16:26:22.445][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:22.450][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: dual / sharp vs smooth (seed 165)
+[2026-12-22 16:26:22.450][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: dual / sharp vs smooth
+[2026-12-22 16:26:22.650][engine][voxels][Khymera Engine - World Algorithms][info]: dual contouring: 1 chunks (1 with the surface), cell 0.50 m, sharp: filled in 5.4 ms, meshed in 1.0 ms of worker time, ready after 205.3 ms; 2856 triangles, field 64 KB, meshes 340 KB
+[2026-12-22 16:26:22.654][engine][voxels][Khymera Engine - World Algorithms][info]: marching cubes: 1 chunks (1 with the surface), cell 0.50 m, smooth: filled in 6.3 ms, meshed in 0.4 ms of worker time, ready after 208.5 ms; 2860 triangles, field 64 KB, meshes 94 KB
+[2026-12-22 16:26:22.812][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button fire, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:26:25.189][engine][Application][Khymera Engine - World Algorithms][info]: time: game 2.62 s in 5.07 s wall = 0.52x at 8.5 fps; fixed mode, catch-up 4 (3.65 ticks a frame, 37 frames short); ticks 4.09 ms a frame
+[2026-12-22 16:26:26.617][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:26.635][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: dual / the bias (seed 165)
+[2026-12-22 16:26:26.635][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: dual / the bias
+[2026-12-22 16:26:27.022][engine][voxels][Khymera Engine - World Algorithms][info]: bias 0.00: 1 chunks (1 with the surface), cell 0.50 m, sharp: filled in 17.6 ms, meshed in 0.9 ms of worker time, ready after 404.2 ms; 2928 triangles, field 64 KB, meshes 348 KB
+[2026-12-22 16:26:27.035][engine][voxels][Khymera Engine - World Algorithms][info]: bias 0.05: 1 chunks (1 with the surface), cell 0.50 m, sharp: filled in 12.9 ms, meshed in 1.0 ms of worker time, ready after 412.1 ms; 2928 triangles, field 64 KB, meshes 348 KB
+[2026-12-22 16:26:27.216][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:26:27.326][engine][voxels][Khymera Engine - World Algorithms][info]: bias 0.60: 1 chunks (1 with the surface), cell 0.50 m, sharp: filled in 411.7 ms, meshed in 0.9 ms of worker time, ready after 702.4 ms; 2928 triangles, field 64 KB, meshes 348 KB
+[2026-12-22 16:26:30.340][engine][Application][Khymera Engine - World Algorithms][info]: time: game 2.32 s in 5.19 s wall = 0.45x at 7.5 fps; fixed mode, catch-up 4 (3.56 ticks a frame, 31 frames short); ticks 2.84 ms a frame
+[2026-12-22 16:26:30.728][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:30.740][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 14.00, 12.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:26:30.740][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: dual / stone on soft ground (seed 165)
+[2026-12-22 16:26:30.765][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: dual / stone on soft ground
+[2026-12-22 16:26:30.983][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button fire, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:26:31.138][engine][voxels][Khymera Engine - World Algorithms][info]: hills (smooth): 18 chunks (18 with the surface), cell 0.50 m, smooth: filled in 36.5 ms, meshed in 7.8 ms of worker time, ready after 409.6 ms; 33894 triangles, field 576 KB, meshes 1165 KB
+[2026-12-22 16:26:31.391][engine][voxels][Khymera Engine - World Algorithms][info]: ruin (sharp): 1 chunks (1 with the surface), cell 0.50 m, sharp: filled in 102.7 ms, meshed in 2.1 ms of worker time, ready after 143.6 ms; 2856 triangles, field 64 KB, meshes 340 KB
+[2026-12-22 16:26:34.785][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:34.814][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'ambience.wind_strong' (no sound library): silent
+[2026-12-22 16:26:34.814][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 150.00, 0.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:26:34.814][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: farland / tiles round the camera (seed 165)
+[2026-12-22 16:26:34.815][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: farland / tiles round the camera
+[2026-12-22 16:26:35.113][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:26:35.311][engine][Application][Khymera Engine - World Algorithms][info]: time: game 3.45 s in 5.00 s wall = 0.69x at 13.6 fps; fixed mode, catch-up 4 (3.04 ticks a frame, 33 frames short); ticks 0.96 ms a frame
+[2026-12-22 16:26:38.938][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:38.957][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (-5000.00, 300.00, 0.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:26:38.958][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: farland / flying 10 km (seed 165)
+[2026-12-22 16:26:38.958][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: farland / flying 10 km
+[2026-12-22 16:26:40.418][engine][Application][Khymera Engine - World Algorithms][info]: time: game 2.32 s in 5.11 s wall = 0.45x at 7.4 fps; fixed mode, catch-up 4 (3.66 ticks a frame, 32 frames short); ticks 0.75 ms a frame
+[2026-12-22 16:26:42.992][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:42.999][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 500.00, 0.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:26:43.000][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: farland / ridged mountains (seed 165)
+[2026-12-22 16:26:43.000][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: farland / ridged mountains
+[2026-12-22 16:26:45.440][engine][Application][Khymera Engine - World Algorithms][info]: time: game 3.18 s in 5.02 s wall = 0.63x at 12.3 fps; fixed mode, catch-up 4 (3.08 ticks a frame, 33 frames short); ticks 0.66 ms a frame
+[2026-12-22 16:26:47.013][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:47.025][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: wfc tiled / corridors (seed 165)
+[2026-12-22 16:26:47.026][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: wfc tiled / corridors
+[2026-12-22 16:26:47.093][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button use, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:26:48.983][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action pick rule
+[2026-12-22 16:26:49.022][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:49.032][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: wfc tiled / corridors (seed 165)
+[2026-12-22 16:26:50.447][engine][Application][Khymera Engine - World Algorithms][info]: time: game 3.97 s in 5.01 s wall = 0.79x at 17.2 fps; fixed mode, catch-up 4 (2.77 ticks a frame, 4 frames short); ticks 0.43 ms a frame
+[2026-12-22 16:26:51.019][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:51.024][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 4.00, 30.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:26:51.024][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: wfc tiled / watch it fill (seed 165)
+[2026-12-22 16:26:51.025][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: wfc tiled / watch it fill
+[2026-12-22 16:26:51.091][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:26:55.029][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:55.030][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 4.00, 32.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:26:55.030][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: wfc tiled / hex (seed 165)
+[2026-12-22 16:26:55.030][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: wfc tiled / hex
+[2026-12-22 16:26:55.479][engine][Application][Khymera Engine - World Algorithms][info]: time: game 4.98 s in 5.03 s wall = 0.99x at 24.8 fps; fixed mode, catch-up 4 (2.39 ticks a frame, 1 frames short); ticks 0.57 ms a frame
+[2026-12-22 16:26:59.050][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:26:59.050][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: wfc tiled / 3D (seed 165)
+[2026-12-22 16:26:59.051][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: wfc tiled / 3D
+[2026-12-22 16:27:00.506][engine][Application][Khymera Engine - World Algorithms][info]: time: game 5.03 s in 5.03 s wall = 1.00x at 26.1 fps; fixed mode, catch-up 4 (2.31 ticks a frame, 0 frames short); ticks 0.37 ms a frame
+[2026-12-22 16:27:03.083][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:03.084][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: wfc sample / rooms (seed 165)
+[2026-12-22 16:27:03.084][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: wfc sample / rooms
+[2026-12-22 16:27:03.155][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button use, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:27:05.101][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action N = 4
+[2026-12-22 16:27:05.150][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:05.153][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: wfc sample / rooms (seed 165)
+[2026-12-22 16:27:05.528][engine][Application][Khymera Engine - World Algorithms][info]: time: game 5.00 s in 5.02 s wall = 1.00x at 25.3 fps; fixed mode, catch-up 4 (2.36 ticks a frame, 2 frames short); ticks 0.49 ms a frame
+[2026-12-22 16:27:07.124][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:07.128][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: wfc sample / N 2 vs 3 (seed 165)
+[2026-12-22 16:27:07.129][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: wfc sample / N 2 vs 3
+[2026-12-22 16:27:07.200][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:27:10.537][engine][Application][Khymera Engine - World Algorithms][info]: time: game 5.00 s in 5.01 s wall = 1.00x at 24.8 fps; fixed mode, catch-up 4 (2.42 ticks a frame, 1 frames short); ticks 0.43 ms a frame
+[2026-12-22 16:27:11.153][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:11.155][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: wfc sample / as drawn or turned (seed 165)
+[2026-12-22 16:27:11.156][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: wfc sample / as drawn or turned
+[2026-12-22 16:27:15.186][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:15.193][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 4.00, 22.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:27:15.193][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: kits / noise corners (seed 165)
+[2026-12-22 16:27:15.193][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: Synty pieces not found (plain shapes stand in): POLYGON_NatureBiomes_MeadowForest/SM_Env_Bush_01, POLYGON_Nature/SM_Bush_01
+[2026-12-22 16:27:15.194][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: kits / noise corners
+[2026-12-22 16:27:15.261][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button use, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:27:15.549][engine][Application][Khymera Engine - World Algorithms][info]: time: game 4.98 s in 5.01 s wall = 0.99x at 25.3 fps; fixed mode, catch-up 4 (2.35 ticks a frame, 1 frames short); ticks 0.43 ms a frame
+[2026-12-22 16:27:17.186][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action threshold
+[2026-12-22 16:27:17.235][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:17.237][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 4.00, 22.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:27:17.237][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: kits / noise corners (seed 165)
+[2026-12-22 16:27:19.204][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:19.205][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: kits / paint corners (seed 165)
+[2026-12-22 16:27:19.205][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: kits / paint corners
+[2026-12-22 16:27:20.557][engine][Application][Khymera Engine - World Algorithms][info]: time: game 4.98 s in 5.01 s wall = 0.99x at 23.8 fps; fixed mode, catch-up 4 (2.51 ticks a frame, 2 frames short); ticks 0.53 ms a frame
+[2026-12-22 16:27:21.228][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action flip a corner
+[2026-12-22 16:27:21.273][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:21.274][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: kits / paint corners (seed 165)
+[2026-12-22 16:27:23.207][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:23.210][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 6.00, 18.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:27:23.210][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: kits / terraces (seed 165)
+[2026-12-22 16:27:23.210][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: kits / terraces
+[2026-12-22 16:27:23.278][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:27:25.570][engine][Application][Khymera Engine - World Algorithms][info]: time: game 5.02 s in 5.01 s wall = 1.00x at 24.1 fps; fixed mode, catch-up 4 (2.49 ticks a frame, 0 frames short); ticks 0.29 ms a frame
+[2026-12-22 16:27:27.228][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:27.228][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'music.dungeon' (no sound library): silent
+[2026-12-22 16:27:27.500][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 3.00, 0.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:27:27.501][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: dungeon / stage by stage (seed 165)
+[2026-12-22 16:27:27.501][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: dungeon / stage by stage
+[2026-12-22 16:27:27.556][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button use, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:27:29.261][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action next stage
+[2026-12-22 16:27:29.299][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:29.311][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 3.00, 0.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:27:29.311][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: dungeon / stage by stage (seed 165)
+[2026-12-22 16:27:30.616][engine][Application][Khymera Engine - World Algorithms][info]: time: game 4.80 s in 5.04 s wall = 0.95x at 21.4 fps; fixed mode, catch-up 4 (2.67 ticks a frame, 3 frames short); ticks 0.51 ms a frame
+[2026-12-22 16:27:31.249][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:31.262][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'fire.torch' (no sound library): silent
+[2026-12-22 16:27:31.263][engine][LightProbes][Khymera Engine - World Algorithms][info]: baking 51x1x38 light probes, 256 rays, 2 bounce(s); 0 triangles of meshes (0 copies of models with 0 triangles together), 10 lamp(s)
+[2026-12-22 16:27:31.263][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: dungeon / dressed (seed 165)
+[2026-12-22 16:27:31.263][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: Synty pieces not found (plain shapes stand in): POLYGON_Dungeon/SM_Env_Wall_01
+[2026-12-22 16:27:31.271][engine][Application][Khymera Engine - World Algorithms][info]: mood 'worlds_dungeon_above' (/workspace/khyretos/khymera-engine/demos/worlds_demo/moods/worlds_dungeon_above.yaml)
+[2026-12-22 16:27:31.271][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: dungeon / dressed
+[2026-12-22 16:27:31.274][engine][Sky][Khymera Engine - World Algorithms][info]: sky rebuild #2: sky changed; fog changed; 
+[2026-12-22 16:27:31.591][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:27:35.268][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:35.294][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 3.00, 0.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:27:35.295][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: dungeon / loops 0 vs 1 (seed 165)
+[2026-12-22 16:27:35.295][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: Synty pieces not found (plain shapes stand in): POLYGON_Dungeon/SM_Env_Tiles_01, POLYGON_Dungeon/SM_Env_Gem_Large_01, POLYGON_Dungeon/SM_Item_Chr_Bags_01, POLYGON_Dungeon/SM_Env_Flowers_01, POLYGON_Dungeon/SM_Prop_Brazier_01
+[2026-12-22 16:27:35.295][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: dungeon / loops 0 vs 1
+[2026-12-22 16:27:35.302][engine][Sky][Khymera Engine - World Algorithms][info]: sky rebuild #3: sky changed; fog changed; 
+[2026-12-22 16:27:35.631][engine][Application][Khymera Engine - World Algorithms][info]: time: game 4.23 s in 5.02 s wall = 0.84x at 15.7 fps; fixed mode, catch-up 4 (3.22 ticks a frame, 30 frames short); ticks 1.19 ms a frame
+[2026-12-22 16:27:39.268][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:39.290][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: dungeon / WFC dungeon (seed 165)
+[2026-12-22 16:27:39.291][engine][Application][Khymera Engine - World Algorithms][info]: mood 'worlds_dungeon_above' (/workspace/khyretos/khymera-engine/demos/worlds_demo/moods/worlds_dungeon_above.yaml)
+[2026-12-22 16:27:39.292][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: dungeon / WFC dungeon
+[2026-12-22 16:27:39.293][engine][Sky][Khymera Engine - World Algorithms][info]: sky rebuild #4: sky changed; fog changed; 
+[2026-12-22 16:27:39.523][engine][Application][Khymera Engine - World Algorithms][info]: mood 'worlds_dungeon_above' (/workspace/khyretos/khymera-engine/demos/worlds_demo/moods/worlds_dungeon_above.yaml)
+[2026-12-22 16:27:40.657][engine][Application][Khymera Engine - World Algorithms][info]: time: game 4.83 s in 5.02 s wall = 0.96x at 23.1 fps; fixed mode, catch-up 4 (2.50 ticks a frame, 3 frames short); ticks 0.32 ms a frame
+[2026-12-22 16:27:43.319][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:43.331][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'ambience.town_day' (no sound library): silent
+[2026-12-22 16:27:43.331][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: city / floor plans (seed 165)
+[2026-12-22 16:27:43.331][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: Synty pieces not found (plain shapes stand in): POLYGON_Dungeon/SM_Prop_Chest_01
+[2026-12-22 16:27:43.331][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: city / floor plans
+[2026-12-22 16:27:43.333][engine][Sky][Khymera Engine - World Algorithms][info]: sky rebuild #5: sky changed; fog changed; 
+[2026-12-22 16:27:43.764][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: floor not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:43.766][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_floor_0': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,-0.02,0.00)..(2.50,0.00,2.50)
+[2026-12-22 16:27:43.766][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: window not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:43.768][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_window_0': 2 mesh part(s), 72 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.12)..(2.50,3.01,0.12)
+[2026-12-22 16:27:43.769][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_stair_4': 1 mesh part(s), 252 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (0.15,0.00,0.15)..(2.35,3.95,2.50)
+[2026-12-22 16:27:43.769][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: wall not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:43.772][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_wall_0': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.11)..(2.50,3.01,0.11)
+[2026-12-22 16:27:43.772][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: wide window not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:43.774][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_wide window_0': 2 mesh part(s), 72 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.12)..(2.50,3.01,0.12)
+[2026-12-22 16:27:43.774][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: door not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:43.775][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_door_0': 2 mesh part(s), 60 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.12)..(2.50,3.01,0.12)
+[2026-12-22 16:27:43.775][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: pillar not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:43.776][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_pillar_0': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.20,0.00,-0.20)..(0.20,3.01,0.20)
+[2026-12-22 16:27:43.778][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_lawn_0': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,0.00)..(1.00,1.00,1.00)
+[2026-12-22 16:27:43.779][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_lawn_1': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,0.00)..(1.00,1.00,1.00)
+[2026-12-22 16:27:43.779][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: fence not in POLYGON_Town (a plain stand-in is drawn)
+[2026-12-22 16:27:43.780][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_fence_1': 1 mesh part(s), 144 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.03)..(2.50,0.95,0.03)
+[2026-12-22 16:27:43.780][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: hedge not in POLYGON_Town (a plain stand-in is drawn)
+[2026-12-22 16:27:43.809][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_hedge_1': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.35)..(2.50,1.15,0.35)
+[2026-12-22 16:27:43.809][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: inside wall not in POLYGON_Town (a plain stand-in is drawn)
+[2026-12-22 16:27:43.811][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_inside wall_1': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.05)..(2.50,2.95,0.05)
+[2026-12-22 16:27:43.811][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: inside door not in POLYGON_Town (a plain stand-in is drawn)
+[2026-12-22 16:27:43.812][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_inside door_1': 2 mesh part(s), 72 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.06)..(2.50,2.95,0.06)
+[2026-12-22 16:27:43.812][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: inside wall not in POLYGON_Town (a plain stand-in is drawn)
+[2026-12-22 16:27:43.813][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_inside wall_2': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.05)..(2.50,2.95,0.05)
+[2026-12-22 16:27:43.813][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: inside door not in POLYGON_Town (a plain stand-in is drawn)
+[2026-12-22 16:27:43.815][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_inside door_2': 2 mesh part(s), 72 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.06)..(2.50,2.95,0.06)
+[2026-12-22 16:27:43.815][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: fence not in POLYGON_Town (a plain stand-in is drawn)
+[2026-12-22 16:27:43.816][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_fence_0': 1 mesh part(s), 144 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.03)..(2.50,0.95,0.03)
+[2026-12-22 16:27:43.816][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: hedge not in POLYGON_Town (a plain stand-in is drawn)
+[2026-12-22 16:27:43.817][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_hedge_0': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.35)..(2.50,1.15,0.35)
+[2026-12-22 16:27:43.817][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: inside wall not in POLYGON_Town (a plain stand-in is drawn)
+[2026-12-22 16:27:43.819][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_inside wall_0': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.05)..(2.50,2.95,0.05)
+[2026-12-22 16:27:43.819][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: inside door not in POLYGON_Town (a plain stand-in is drawn)
+[2026-12-22 16:27:43.821][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_inside door_0': 2 mesh part(s), 72 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.06)..(2.50,2.95,0.06)
+[2026-12-22 16:27:43.821][engine][WorldsCity][Khymera Engine - World Algorithms][info]: city kit: 526 pieces (0 kinds from the packs, 0 of them POLYGON Office walls; 18 plain stand-ins)
+[2026-12-22 16:27:44.145][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (-51.00, 2.73, 18.50): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:27:45.697][engine][Application][Khymera Engine - World Algorithms][info]: time: game 4.30 s in 5.04 s wall = 0.85x at 21.4 fps; fixed mode, catch-up 4 (2.39 ticks a frame, 3 frames short); ticks 0.50 ms a frame
+[2026-12-22 16:27:47.299][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:47.299][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: city / facades (seed 165)
+[2026-12-22 16:27:47.299][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: Synty pieces not found (plain shapes stand in): POLYGON_City/SM_Env_Road_Bare_01, POLYGON_Town/SM_Env_Road_Bare_01, POLYGON_City/SM_Env_Road_01, POLYGON_Town/SM_Env_Road_01, POLYGON_City/SM_Env_Sidewalk_01, POLYGON_Town/SM_Env_Sidewalk_01, POLYGON_City/SM_Env_Road_Crossing_01, POLYGON_Town/SM_Env_Road_Crossing_01, POLYGON_City/SM_Prop_LightPole_Base_01, POLYGON_Town/SM_Prop_LightPole_Base_01, POLYGON_City/SM_Env_Tree_02, POLYGON_Town/SM_Env_Tree_02, POLYGON_City/SM_Prop_Trashbin_01, POLYGON_Town/SM_Prop_Trashbin_01, POLYGON_City/SM_Prop_Hydrant_01, POLYGON_Town/SM_Prop_Hydrant_01, POLYGON_City/SM_Env_Tree_01, POLYGON_Town/SM_Env_Tree_01, POLYGON_City/SM_Prop_LightPole_Base_02, POLYGON_Town/SM_Prop_LightPole_Base_02, POLYGON_City/SM_Prop_LightPole_CrossLights_01, POLYGON_Town/SM_Prop_LightPole_CrossLights_01, POLYGON_City/SM_Prop_Mailbox_01, POLYGON_Town/SM_Prop_Mailbox_01, POLYGON_City/SM_Prop_Trashbin_02, POLYGON_Town/SM_Prop_Trashbin_02, POLYGON_City/SM_Env_Gardenbox_Single_01, POLYGON_Town/SM_Env_Gardenbox_Single_01, POLYGON_City/SM_Prop_Flowers_01, POLYGON_Town/SM_Prop_Flowers_01, POLYGON_City/SM_Prop_Couch_01, POLYGON_Town/SM_Prop_Couch_01, POLYGON_City/SM_Prop_LampStanding_01, POLYGON_Town/SM_Prop_LampStanding_01, POLYGON_City/SM_Prop_PotPlant_02, POLYGON_Town/SM_Prop_PotPlant_02, POLYGON_City/SM_Prop_Drawers_01, POLYGON_Town/SM_Prop_Drawers_01, POLYGON_City/SM_Prop_Rug_02, POLYGON_Town/SM_Prop_Rug_02, POLYGON_City/SM_Prop_Kitchen_CounterSink_01, POLYGON_Town/SM_Prop_Kitchen_CounterSink_01, POLYGON_Town/SM_Prop_Oven_01, POLYGON_City/SM_Prop_Oven_01, POLYGON_City/SM_Prop_PotPlant_03, POLYGON_Town/SM_Prop_PotPlant_03, POLYGON_City/SM_Prop_Flamingo_01, POLYGON_Town/SM_Prop_Flamingo_01, POLYGON_City/SM_Prop_Deckchair_01, POLYGON_Town/SM_Prop_Deckchair_01, POLYGON_Town/SM_Prop_Bath_01, POLYGON_City/SM_Prop_Bath_01, POLYGON_City/SM_Prop_BathroomRug_01, POLYGON_Town/SM_Prop_BathroomRug_01, POLYGON_City/SM_Env_Tree_03, POLYGON_Town/SM_Env_Tree_03, POLYGON_City/SM_Prop_HoseReel_01, POLYGON_Town/SM_Prop_HoseReel_01, POLYGON_Town/SM_Prop_Bed_Single_01, POLYGON_City/SM_Prop_Bed_Single_01, POLYGON_City/SM_Prop_Flowers_02, POLYGON_Town/SM_Prop_Flowers_02, POLYGON_City/SM_Prop_RubbishBin_Small_01, POLYGON_Town/SM_Prop_RubbishBin_Small_01, POLYGON_City/SM_Prop_BirdBath_01, POLYGON_Town/SM_Prop_BirdBath_01, POLYGON_City/SM_Prop_Barbeque_01, POLYGON_Town/SM_Prop_Barbeque_01, POLYGON_City/SM_Prop_Rug_01, POLYGON_Town/SM_Prop_Rug_01, POLYGON_City/SM_Prop_ParkBench_01, POLYGON_Town/SM_Prop_ParkBench_01, POLYGON_City/SM_Prop_BusStop_01, POLYGON_Town/SM_Prop_BusStop_01, POLYGON_City/SM_Prop_HotdogStand_01, POLYGON_Town/SM_Prop_HotdogStand_01, POLYGON_City/SM_Prop_PicnicTable_01, POLYGON_Town/SM_Prop_PicnicTable_01, POLYGON_City/SM_Prop_Cafe_Parasol_01, POLYGON_Town/SM_Prop_Cafe_Parasol_01, POLYGON_City/SM_Prop_Planter_02, POLYGON_Town/SM_Prop_Planter_02, POLYGON_City/SM_Prop_PotPlant_01, POLYGON_Town/SM_Prop_PotPlant_01, POLYGON_City/SM_Bld_CityHall_01, POLYGON_Town/SM_Bld_CityHall_01, POLYGON_City/SM_Bld_OfficeOld_Large_01, POLYGON_Town/SM_Bld_OfficeOld_Large_01, POLYGON_City/SM_Prop_Planter_01, POLYGON_Town/SM_Prop_Planter_01, POLYGON_City/SM_Bld_OfficeSquare_01, POLYGON_Town/SM_Bld_OfficeSquare_01
+[2026-12-22 16:27:47.300][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: city / facades
+[2026-12-22 16:27:47.506][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: ceiling not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:47.507][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_ceiling_0': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,0.00)..(2.50,0.02,2.50)
+[2026-12-22 16:27:47.509][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_gable roof_750x500x188_1': 1 mesh part(s), 20 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.35,-0.26,-0.35)..(7.85,2.00,5.35)
+[2026-12-22 16:27:47.510][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_gable end_750x500x188_0': 1 mesh part(s), 2 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.13,0.00,-0.13)..(7.63,1.88,5.13)
+[2026-12-22 16:27:47.512][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_gable roof_500x500x188_2': 1 mesh part(s), 20 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.35,-0.26,-0.35)..(5.35,2.00,5.35)
+[2026-12-22 16:27:47.513][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_gable end_500x500x188_0': 1 mesh part(s), 2 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.13,0.00,-0.13)..(5.13,1.88,5.13)
+[2026-12-22 16:27:47.514][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_gable roof_750x500x188_0': 1 mesh part(s), 20 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.35,-0.26,-0.35)..(7.85,2.00,5.35)
+[2026-12-22 16:27:47.516][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_gable roof_500x500x188_1': 1 mesh part(s), 20 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.35,-0.26,-0.35)..(5.35,2.00,5.35)
+[2026-12-22 16:27:47.517][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_gable roof_500x500x188_0': 1 mesh part(s), 20 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.35,-0.26,-0.35)..(5.35,2.00,5.35)
+[2026-12-22 16:27:47.519][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_gable roof_750x500x188_2': 1 mesh part(s), 20 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.35,-0.26,-0.35)..(7.85,2.00,5.35)
+[2026-12-22 16:27:47.519][engine][WorldsCity][Khymera Engine - World Algorithms][info]: city kit: 750 pieces (0 kinds from the packs, 0 of them POLYGON Office walls; 19 plain stand-ins)
+[2026-12-22 16:27:47.524][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (-51.00, 2.73, 18.50): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:27:50.727][engine][Application][Khymera Engine - World Algorithms][info]: time: game 5.02 s in 5.03 s wall = 1.00x at 27.8 fps; fixed mode, catch-up 4 (2.15 ticks a frame, 1 frames short); ticks 0.21 ms a frame
+[2026-12-22 16:27:51.331][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:51.331][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: city / the town (seed 165)
+[2026-12-22 16:27:51.331][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: city / the town
+[2026-12-22 16:27:52.631][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: awning not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:52.632][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_awning_4': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.05,2.30,0.11)..(2.45,2.40,0.90)
+[2026-12-22 16:27:52.632][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: shop door not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:52.634][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_shop door_0': 2 mesh part(s), 60 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.12)..(2.50,3.01,0.12)
+[2026-12-22 16:27:52.634][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: shop window not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:52.635][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_shop window_0': 2 mesh part(s), 72 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.12)..(2.50,3.01,0.12)
+[2026-12-22 16:27:52.635][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: awning not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:52.636][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_awning_3': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.05,2.30,0.11)..(2.45,2.40,0.90)
+[2026-12-22 16:27:52.638][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_stair_2': 1 mesh part(s), 216 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (0.15,0.00,-0.00)..(2.35,3.00,2.35)
+[2026-12-22 16:27:52.639][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_stair_3': 1 mesh part(s), 216 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,0.15)..(2.35,3.00,2.35)
+[2026-12-22 16:27:52.639][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: awning not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:52.641][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_awning_0': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.05,2.30,0.11)..(2.45,2.40,0.90)
+[2026-12-22 16:27:52.642][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_stair_1': 1 mesh part(s), 216 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (0.15,0.00,0.15)..(2.50,3.00,2.35)
+[2026-12-22 16:27:52.642][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: awning not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:52.644][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_awning_1': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.05,2.30,0.11)..(2.45,2.40,0.90)
+[2026-12-22 16:27:52.646][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_stair_0': 1 mesh part(s), 216 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (0.15,0.00,0.15)..(2.35,3.00,2.50)
+[2026-12-22 16:27:52.647][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: cornice not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:52.648][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_cornice_0': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,0.11)..(2.50,0.23,0.19)
+[2026-12-22 16:27:52.649][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_stair_7': 1 mesh part(s), 252 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,0.15)..(2.35,3.95,2.35)
+[2026-12-22 16:27:52.651][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_stair_5': 1 mesh part(s), 252 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (0.15,0.00,0.15)..(2.50,3.95,2.35)
+[2026-12-22 16:27:52.653][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_stair_6': 1 mesh part(s), 252 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (0.15,0.00,-0.00)..(2.35,3.95,2.35)
+[2026-12-22 16:27:52.680][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (-71.00, 2.73, -1.50): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:27:52.682][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: roof edge not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:52.685][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_roof edge_0': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,-0.15)..(2.50,0.25,0.15)
+[2026-12-22 16:27:52.686][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_roof_0': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.00,0.00,0.00)..(2.50,0.20,2.50)
+[2026-12-22 16:27:52.687][engine][WorldsCity][Khymera Engine - World Algorithms][info]: kit: awning not in POLYGON_Shops (a plain stand-in is drawn)
+[2026-12-22 16:27:52.688][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'crowd_kit_box_awning_2': 1 mesh part(s), 12 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (0.05,2.30,0.11)..(2.45,2.40,0.90)
+[2026-12-22 16:27:52.742][engine][WorldsCity][Khymera Engine - World Algorithms][info]: city kit: 4763 pieces (0 kinds from the packs, 0 of them POLYGON Office walls; 29 plain stand-ins)
+[2026-12-22 16:27:55.340][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:55.340][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: bad spawn: player 'Player' at (0.00, 12.00, 8.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:27:55.340][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: deform / dig zones (seed 165)
+[2026-12-22 16:27:55.340][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: Synty pieces not found (plain shapes stand in): POLYGON_Town/SM_Prop_Bed_Double_01, POLYGON_City/SM_Prop_Bed_Double_01, POLYGON_City/SM_Prop_BedsideTable_01, POLYGON_Town/SM_Prop_BedsideTable_01, POLYGON_City/SM_Prop_Dresser_01, POLYGON_Town/SM_Prop_Dresser_01, POLYGON_City/SM_Prop_Clock_01, POLYGON_Town/SM_Prop_Clock_01, POLYGON_City/SM_Prop_PetBowl_01, POLYGON_Town/SM_Prop_PetBowl_01, POLYGON_City/SM_Prop_ShopShelf_01, POLYGON_Town/SM_Prop_ShopShelf_01, POLYGON_City/SM_Prop_ShopCounter_01, POLYGON_Town/SM_Prop_ShopCounter_01, POLYGON_City/SM_Bld_Ceiling_Panel_Light_01, POLYGON_Town/SM_Bld_Ceiling_Panel_Light_01, POLYGON_City/SM_Prop_Bookshelf_01, POLYGON_Town/SM_Prop_Bookshelf_01, POLYGON_City/SM_Prop_Stereo_Speaker_Tall_01, POLYGON_Town/SM_Prop_Stereo_Speaker_Tall_01, POLYGON_City/SM_Prop_Art_01, POLYGON_Town/SM_Prop_Art_01, POLYGON_City/SM_Prop_Plant_02, POLYGON_Town/SM_Prop_Plant_02, POLYGON_City/SM_Prop_Art_06, POLYGON_Town/SM_Prop_Art_06, POLYGON_City/SM_Prop_Art_05, POLYGON_Town/SM_Prop_Art_05, POLYGON_City/SM_Prop_Art_02, POLYGON_Town/SM_Prop_Art_02, POLYGON_City/SM_Prop_Art_03, POLYGON_Town/SM_Prop_Art_03, POLYGON_City/SM_Prop_Heater_01, POLYGON_Town/SM_Prop_Heater_01, POLYGON_City/SM_Prop_Art_04, POLYGON_Town/SM_Prop_Art_04, POLYGON_City/SM_Prop_Cake_01, POLYGON_Town/SM_Prop_Cake_01, POLYGON_City/SM_Prop_BreadBin_01, POLYGON_Town/SM_Prop_BreadBin_01
+[2026-12-22 16:27:55.341][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: deform / dig zones
+[2026-12-22 16:27:55.406][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button use, button fire, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:27:55.470][engine][voxels][Khymera Engine - World Algorithms][info]: zoned ground: 12 chunks (12 with the surface), cell 0.50 m, smooth: filled in 35.7 ms, meshed in 4.3 ms of worker time, ready after 130.2 ms; 23608 triangles, field 384 KB, meshes 812 KB
+[2026-12-22 16:27:55.736][engine][Application][Khymera Engine - World Algorithms][info]: time: game 4.80 s in 5.01 s wall = 0.96x at 26.7 fps; fixed mode, catch-up 4 (2.15 ticks a frame, 3 frames short); ticks 0.54 ms a frame
+[2026-12-22 16:27:57.350][engine][Application][Khymera Engine - World Algorithms][info]: decals need the Vulkan renderer: none are drawn on this one
+[2026-12-22 16:27:57.352][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action crater row
+[2026-12-22 16:27:59.400][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:27:59.579][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: deform / brittle pieces (seed 165)
+[2026-12-22 16:27:59.588][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: deform / brittle pieces
+[2026-12-22 16:28:00.042][engine][Input][Khymera Engine - World Algorithms][info]: touch controls: stick left, look look.rate, button use, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-22 16:28:00.081][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'impact.grass' (no sound library): silent
+[2026-12-22 16:28:00.081][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'impact.default' (no sound library): silent
+[2026-12-22 16:28:00.117][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: glass (breakable 2, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and glass (breakable 2, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 6 cm inside each other at (1.30, 0.62, 0.13): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:00.117][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: glass (breakable 2, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and glass (breakable 2, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 7 cm inside each other at (1.29, 0.75, -0.04): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:00.117][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: glass (breakable 2, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and glass (breakable 2, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 4 cm inside each other at (1.35, 0.07, -0.15): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:00.117][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 5 cm inside each other at (-7.66, 0.35, 0.06): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:00.117][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 8 cm inside each other at (-7.73, 0.28, -0.12): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:00.117][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 10 cm inside each other at (-7.53, 0.41, -0.10): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:00.117][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 4 cm inside each other at (-7.82, 0.72, 0.15): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:00.117][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 8 cm inside each other at (-7.78, 0.85, 0.03): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:00.117][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 7 cm inside each other at (-7.74, 0.28, -0.11): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:00.117][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: wood (breakable 3, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and wood (breakable 3, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 9 cm inside each other at (7.39, 0.33, -0.00): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:00.117][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: wood (breakable 3, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and wood (breakable 3, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 7 cm inside each other at (7.58, 0.09, 0.08): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:00.741][engine][Application][Khymera Engine - World Algorithms][info]: time: game 4.40 s in 5.00 s wall = 0.88x at 21.4 fps; fixed mode, catch-up 4 (2.47 ticks a frame, 2 frames short); ticks 0.35 ms a frame
+[2026-12-22 16:28:01.390][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'gun.rifle' (no sound library): silent
+[2026-12-22 16:28:01.390][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action throw at a wall
+[2026-12-22 16:28:01.681][engine][Audio][Khymera Engine - World Algorithms][info]: No sound for 'impact.metal' (no sound library): silent
+[2026-12-22 16:28:01.718][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 3 cm inside each other at (-5.69, 0.61, 0.06): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:01.718][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 4 cm inside each other at (-6.02, 0.01, -0.02): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:01.718][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 6 cm inside each other at (-5.59, 0.17, -0.05): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:01.718][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 4 cm inside each other at (-6.12, 2.08, -0.15): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:01.718][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 5 cm inside each other at (-5.45, 1.68, -0.07): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:01.718][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 4 cm inside each other at (-6.02, 1.04, 0.07): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:01.718][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 4 cm inside each other at (-5.24, 1.70, -0.18): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:01.718][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 5 cm inside each other at (-5.64, 1.19, -0.05): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:01.718][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 4 cm inside each other at (-6.05, 1.15, 0.10): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:01.718][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 4 cm inside each other at (-6.21, 1.93, -0.09): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:01.718][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 5 cm inside each other at (-6.29, 1.79, 0.02): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:01.718][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 4 cm inside each other at (-5.27, 1.86, 0.06): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:01.718][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) and stone (breakable 1, /workspace/khyretos/khymera-engine/demos/worlds_demo/scripts/worlds.lua) start 3 cm inside each other at (-6.23, 1.56, -0.02): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-22 16:28:01.718][engine][RigidBodies][Khymera Engine - World Algorithms][warning]: more things start inside each other: only the first 24 pairs are named (the editor's view marks the newest)
+[2026-12-22 16:28:03.387][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:28:04.029][engine][Breakables][Khymera Engine - World Algorithms][info]: structure: 12 part(s) in 642 ms (0 kept from before, 12 cut)
+[2026-12-22 16:28:04.278][engine][Breakables][Khymera Engine - World Algorithms][info]: structure: 12 part(s) built in 891 ms, of that bonds between the parts 175 ms
+[2026-12-22 16:28:04.282][engine][Breakables][Khymera Engine - World Algorithms][info]: structure: 48 piece(s) into the world in 3 ms (12 parts: looks 0 ms, cut 891 ms; 0 part cut(s) kept from before, bonds found)
+[2026-12-22 16:28:04.282][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: deform / held up (seed 165)
+[2026-12-22 16:28:04.282][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: deform / held up
+[2026-12-22 16:28:05.455][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: action blast a leg
+[2026-12-22 16:28:05.769][engine][Application][Khymera Engine - World Algorithms][info]: time: game 3.67 s in 5.03 s wall = 0.73x at 20.9 fps; fixed mode, catch-up 4 (2.10 ticks a frame, 4 frames short); ticks 1.90 ms a frame
+[2026-12-22 16:28:07.389][engine][Application][Khymera Engine - World Algorithms][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:28:07.767][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: one world: land 378 ms: 321 x 321 heights, eroded
+[2026-12-22 16:28:08.047][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: one world: water 280 ms: a river of 81 points from (78, -84), filled
+[2026-12-22 16:28:10.057][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: one world: paint 2010 ms: rock over 33 degrees; the town's pad at (-0, 8) (24 buildings on 105 m streets fit)
+[2026-12-22 16:28:10.371][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4190149796.obj': 5 mesh part(s), 1874 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(18.30,10.23,21.02)
+[2026-12-22 16:28:10.680][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4190371545.obj': 5 mesh part(s), 1874 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(18.00,10.23,21.02)
+[2026-12-22 16:28:10.990][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\semi2_4190328849.obj': 5 mesh part(s), 1736 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-11.02,-0.25,-0.53)..(11.02,10.73,21.62)
+[2026-12-22 16:28:11.268][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4190288461.obj': 5 mesh part(s), 1874 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(19.05,10.28,21.12)
+[2026-12-22 16:28:11.621][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\villa1_4190247813.obj': 5 mesh part(s), 1539 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-7.85,-0.25,-8.30)..(22.75,10.37,30.90)
+[2026-12-22 16:28:11.929][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4190467504.obj': 5 mesh part(s), 1864 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(18.30,10.38,21.32)
+[2026-12-22 16:28:12.246][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4190427130.obj': 5 mesh part(s), 1878 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(18.60,10.48,21.52)
+[2026-12-22 16:28:12.536][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4190384428.obj': 5 mesh part(s), 1875 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(18.00,10.21,20.97)
+[2026-12-22 16:28:12.910][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\semi2_4190606162.obj': 5 mesh part(s), 1732 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-10.97,-0.25,-0.53)..(10.97,10.66,21.47)
+[2026-12-22 16:28:13.378][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4190571672.obj': 5 mesh part(s), 1878 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(19.35,10.43,21.42)
+[2026-12-22 16:28:13.858][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\villa1_4190531267.obj': 5 mesh part(s), 1538 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-8.55,-0.25,-8.30)..(22.05,10.09,30.10)
+[2026-12-22 16:28:14.266][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4190750739.obj': 5 mesh part(s), 1883 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(19.50,10.43,21.42)
+[2026-12-22 16:28:14.697][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4190710315.obj': 5 mesh part(s), 1860 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(18.75,10.36,21.27)
+[2026-12-22 16:28:15.189][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4190667875.obj': 5 mesh part(s), 1897 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(19.50,10.88,22.32)
+[2026-12-22 16:28:15.634][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\semi2_4190889404.obj': 5 mesh part(s), 1749 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-10.22,-0.25,-0.53)..(10.22,11.16,22.47)
+[2026-12-22 16:28:16.183][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4190848970.obj': 5 mesh part(s), 1896 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(19.50,10.73,22.02)
+[2026-12-22 16:28:16.712][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\villa1_4190806272.obj': 5 mesh part(s), 1524 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-8.45,-0.25,-8.30)..(22.15,9.82,29.35)
+[2026-12-22 16:28:17.106][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4190765914.obj': 5 mesh part(s), 1851 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(17.85,10.33,21.22)
+[2026-12-22 16:28:17.531][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4190993565.obj': 5 mesh part(s), 1874 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(18.15,10.23,21.02)
+[2026-12-22 16:28:17.943][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4190953121.obj': 5 mesh part(s), 1880 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(19.20,10.46,21.47)
+[2026-12-22 16:28:18.329][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\semi2_4190910697.obj': 5 mesh part(s), 1744 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-10.82,-0.25,-0.53)..(10.82,11.13,22.42)
+[2026-12-22 16:28:18.806][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4191132213.obj': 5 mesh part(s), 1856 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(18.00,10.33,21.22)
+[2026-12-22 16:28:19.312][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\villa1_4191089790.obj': 5 mesh part(s), 1539 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-7.88,-0.25,-8.30)..(22.73,10.59,31.55)
+[2026-12-22 16:28:19.776][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'C:\workspace\khyretos\khymera-engine\demos\worlds_demo\models\one_world\row3_4191049096.obj': 5 mesh part(s), 1892 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-2.40,-0.25,-0.53)..(18.90,10.81,22.17)
+[2026-12-22 16:28:19.776][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: one world: town 9720 ms: 24 buildings, 60 homes, 24 livable, 0 overlaps
+[2026-12-22 16:28:19.777][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: one world: caves 1 ms: a voxel world in the hill, 27 m from below its lowest ground to over the peak (built when drawn): the terrain gives way over it, its walls wear the terrain's layers
+[2026-12-22 16:28:19.784][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'khy:treekit:0:166:1400:-1.000,-1.000,-1.000:-1.000,-1.000,-1.000': 3 mesh part(s), 1020 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-2.81,-0.00,-2.98)..(3.01,7.22,2.58)
+[2026-12-22 16:28:19.794][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'khy:treekit:2:167:1400:-1.000,-1.000,-1.000:-1.000,-1.000,-1.000': 3 mesh part(s), 780 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.67,-0.00,-1.68)..(2.10,6.70,2.09)
+[2026-12-22 16:28:19.804][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'khy:treekit:1:168:1400:-1.000,-1.000,-1.000:-1.000,-1.000,-1.000': 3 mesh part(s), 920 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-3.61,-0.00,-2.97)..(3.44,11.04,3.17)
+[2026-12-22 16:28:19.808][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'khy:treekit:6:169:1400:-1.000,-1.000,-1.000:-1.000,-1.000,-1.000': 3 mesh part(s), 740 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.57,-0.01,-1.60)..(1.94,2.84,2.00)
+[2026-12-22 16:28:19.811][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'khy:bushkit:0:166:900:1.000:-1': 4 mesh part(s), 694 triangles, 4 material(s), 0 bone(s), 0 animation(s), bounds (-0.96,-0.07,-0.98)..(0.94,1.27,0.95)
+[2026-12-22 16:28:19.814][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'khy:bushkit:2:167:900:1.000:-1': 5 mesh part(s), 750 triangles, 5 material(s), 0 bone(s), 0 animation(s), bounds (-0.81,-0.07,-0.77)..(0.88,1.25,0.85)
+[2026-12-22 16:28:19.837][engine][Models][Khymera Engine - World Algorithms][info]: loaded 'khy:bushkit:3:168:900:1.000:-1': 4 mesh part(s), 662 triangles, 4 material(s), 0 bone(s), 0 animation(s), bounds (-0.77,-0.06,-0.77)..(0.87,1.70,0.73)
+[2026-12-22 16:28:19.837][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: one world: plants 60 ms: 130 trees, 260 bushes on the grass only
+[2026-12-22 16:28:19.837][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: one world: life 0 ms: bonfire, fireflies, ground_fog
+[2026-12-22 16:28:19.848][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds: one world / one world (seed 165)
+[2026-12-22 16:28:19.848][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: one world / one world
+[2026-12-22 16:28:25.581][engine][Application][Khymera Engine - World Algorithms][info]: time: game 1.68 s in 19.81 s wall = 0.08x at 2.3 fps; fixed mode, catch-up 4 (2.24 ticks a frame, 1 frames short); ticks 1.69 ms a frame
+[2026-12-22 16:28:25.592][engine][Scripts][Khymera Engine - World Algorithms][info]: worlds.lua: worlds tour: done
+[2026-12-22 16:28:25.890][engine][Engine][Khymera Engine - World Algorithms][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-22 16:28:25.898][engine][Benchmark][Khymera Engine - World Algorithms][info]: benchmark: 2497 frames, 15.2 fps avg, 0.6 fps 1% low, 91 hitch(es), verdict too slow; report C:\forgejo-runner\work\b9c6fd8381396c5e\hostexecutor\results\bench\run_20261222_160211\reports\worlds_demo.json
+[2026-12-22 16:28:25.899][engine][Benchmark][Khymera Engine - World Algorithms][info]: benchmark: frame 65.79 ms avg, 129.41 ms p95, 1% low 0.6 fps (1579.78 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-22 16:28:25.899][engine][SpawnGuard][Khymera Engine - World Algorithms][error]: spawn guard: 22 of 43 spawn(s) bad, the run fails (exit 3):
+  player 'Player' at (6.00, 26.25, -60.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 18.00, 0.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 16.00, 0.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 22.00, 0.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 2.00, 14.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 20.00, 0.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 14.00, 12.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 150.00, 0.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (-5000.00, 300.00, 0.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 500.00, 0.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 4.00, 30.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 4.00, 32.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 4.00, 22.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 4.00, 22.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 6.00, 18.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 3.00, 0.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 3.00, 0.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 3.00, 0.00): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (-51.00, 2.73, 18.50): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (-51.00, 2.73, 18.50): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (-71.00, 2.73, -1.50): no ground under it within 2.0 m (it would fall)
+  player 'Player' at (0.00, 12.00, 8.00): no ground under it within 2.0 m (it would fall)
+[2026-12-22 16:28:25.955][engine][Audio][Khymera Engine - World Algorithms][info]: Audio: 87 impacts played, 477 skipped (cooldown/cap), 14 breaks, 0 footsteps, voices dropped 0 stolen 0; room RT60 1.61 s wet 0.00
+[2026-12-22 16:28:26.023][engine][PipelineCache][Khymera Engine - World Algorithms][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)

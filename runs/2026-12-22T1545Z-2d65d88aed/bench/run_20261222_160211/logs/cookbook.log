@@ -1,0 +1,88 @@
+[2026-12-22 16:21:01.341][engine][Application][Khymera Cookbook][info]: 7 language(s) from C:\forgejo-runner\work\b9c6fd8381396c5e\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-22 16:21:01.342][engine][Application][Khymera Cookbook][info]: language: en
+[2026-12-22 16:21:01.349][engine][Application][Khymera Cookbook][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-22 16:21:01.349][engine][Application][Khymera Cookbook][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-22 16:21:01.353][engine][Application][Khymera Cookbook][info]: UI profile: desktop
+[2026-12-22 16:21:01.354][engine][Governor][Khymera Cookbook][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-22 16:21:01.373][engine][VulkanDevice][Khymera Cookbook][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-22 16:21:01.373][engine][VulkanDevice][Khymera Cookbook][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-22 16:21:01.373][engine][VulkanDevice][Khymera Cookbook][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-22 16:21:01.373][engine][VulkanDevice][Khymera Cookbook][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-22 16:21:01.579][engine][PipelineCache][Khymera Cookbook][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-22 16:21:01.581][engine][SwapChain][Khymera Cookbook][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-22 16:21:01.581][engine][SwapChain][Khymera Cookbook][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-22 16:21:03.586][engine][Application][Khymera Cookbook][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-22 16:21:03.666][engine][Application][Khymera Cookbook][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-22 16:21:03.666][engine][Application][Khymera Cookbook][info]: Renderer: OpenGL (automatic)
+[2026-12-22 16:21:03.828][engine][Application][Khymera Cookbook][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:21:03.843][engine][Application][Khymera Cookbook][info]: program: C:\forgejo-runner\work\b9c6fd8381396c5e\tmp\khy-run\pkg\runtime\
+[2026-12-22 16:21:03.843][engine][Application][Khymera Cookbook][info]: build 2d65d88aed (no build-stamp.txt next to the program)
+[2026-12-22 16:21:03.845][engine][Application][Khymera Cookbook][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-22 16:21:03.845][engine][Benchmark][Khymera Cookbook][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-22 16:21:03.845][engine][Benchmark][Khymera Cookbook][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-22 16:21:03.919][engine][Models][Khymera Cookbook][info]: prefetching 2 model(s) of the last start on 2 thread(s) (KHY_MODEL_PREFETCH=0: off)
+[2026-12-22 16:21:03.920][engine][Settings][Khymera Cookbook][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-22 16:21:03.920][engine][Governor][Khymera Cookbook][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-22 16:21:03.920][engine][Fps][Khymera Cookbook][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-22 16:21:04.094][engine][Input][Khymera Cookbook][info]: attached KHY virtual gamepad (virtual)
+[2026-12-22 16:21:04.108][engine][RigidBodies][Khymera Cookbook][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-22 16:21:04.108][engine][RigidBodies][Khymera Cookbook][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-22 16:21:06.596][engine][UI][Khymera Cookbook][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-22 16:21:06.937][engine][UI][Khymera Cookbook][info]: fonts loaded in 332 ms: Noto Sans 8 ms, emoji 104 ms, 14 world/language faces 188 ms
+[2026-12-22 16:21:07.067][engine][Audio][Khymera Cookbook][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-22 16:21:07.146][engine][Audio][Khymera Cookbook][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-22 16:21:07.209][engine][random][Khymera Cookbook][info]: Session seed 12226051654689005378 (KHY_SEED=12226051654689005378 repeats this run)
+[2026-12-22 16:21:07.639][engine][scripts][Khymera Cookbook][info]: breakable pieces: drawn as pieces with their own matrices (G472)
+[2026-12-22 16:21:07.813][engine][Models][Khymera Cookbook][info]: loaded 'C:\forgejo-runner\work\b9c6fd8381396c5e\tmp\khy-run\pkg\runtime\assets\animations\UAL1_Standard.fbx': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-22 16:21:07.915][engine][Player][Khymera Cookbook][info]: C:\forgejo-runner\work\b9c6fd8381396c5e\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 1 clips
+[2026-12-22 16:21:07.915][engine][Player][Khymera Cookbook][info]: C:\forgejo-runner\work\b9c6fd8381396c5e\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 0 clips
+[2026-12-22 16:21:07.915][engine][Player][Khymera Cookbook][info]: clip files: mannequin 0 ms here; volume 2 24 ms (UAL2_Starter_RM.fbx) and 0 ms (the same file, parsed once) beside it, kept clips only, 35 ms in all
+[2026-12-22 16:21:07.917][engine][Player][Khymera Cookbook][info]: no Mixamo hang clips (assets/animations/mixamo/, docs/LOCOMOTION_ALS.md): hanging uses the stand-in pose
+[2026-12-22 16:21:07.970][engine][Player][Khymera Cookbook][info]: mantle low: Armature|ClimbUp_1m rises 1.03 m, in 0.00 m, 0.67 s, follows its hands and feet (2 holds)
+[2026-12-22 16:21:07.973][engine][Player][Khymera Cookbook][info]: stride match on: the walk's stride covers 0.98 m/s, the jog's 5.89, the sprint's 8.99 (played at 1.6 / 3.6 / 6.2)
+[2026-12-22 16:21:07.975][engine][Player][Khymera Cookbook][info]: crouch: the crouch walk's stride covers 0.72 m/s (played at 1.4)
+[2026-12-22 16:21:08.025][engine][Application][Khymera Cookbook][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-22 16:21:08.055][engine][Scripts][Khymera Cookbook][info]: 0 picture(s) of breakable pieces loaded behind the load screen
+[2026-12-22 16:21:08.056][engine][Scripts][Khymera Cookbook][info]: 4 script(s) from '/workspace/khyretos/khymera-engine/games/cookbook/scripts'
+[2026-12-22 16:21:08.056][engine][Scripts][Khymera Cookbook][info]: scripts started in 53 ms: running files 46 (7 counted per script), load screen frames 0, the rest 8; slowest (ms): guide.lua 4, level.lua 3, daynight.lua 0, cameras.lua 0
+[2026-12-22 16:21:08.056][engine][Scripts][Khymera Cookbook][info]: scripts started: engine calls took 7 ms; slowest (ms): ui.open 4 (1x), physics.box 2 (21x), clock.start 0 (1x), input.define 0 (11x), sky.life 0 (1x), audio.materials 0 (1x), clock.moonLight 0 (1x), clock.moonSky 0 (1x)
+[2026-12-22 16:21:08.056][engine][Loading][Khymera Cookbook][info]: started in 4136 ms (the modules' init and afterInit): modules 4136 ms (slowest: Models 2417, Scripts 583, UI 455, Input 174, Audio 167, Mannequin 165), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-22 16:21:08.056][engine][PipelineCache][Khymera Cookbook][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-22 16:21:08.056][engine][Governor][Khymera Cookbook][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-22 16:21:08.056][engine][Input][Khymera Cookbook][info]: connected KHY virtual gamepad (28de:1302/n:KHY virtual gamepad)
+[2026-12-22 16:21:08.057][engine][Input][Khymera Cookbook][info]: touch controls: stick left, look look.rate, button jump, button crouch, button interact, button fire, button zoom, button aim, pause
+[2026-12-22 16:21:08.138][engine][Scripts][Khymera Cookbook][info]: cameras.lua: Cameras: 1-8 pick one, Tab or d-pad right cycles, P or d-pad up plays a camera path, K or d-pad left shakes.
+[2026-12-22 16:21:08.159][engine][Loading][Khymera Cookbook][info]: game frame 1: updates 97 ms (slowest: Models 38, Audio 37, Scripts 19, CookbookPlayer 2), 104 ms after the load screen ended
+[2026-12-22 16:21:08.228][engine][Sky][Khymera Cookbook][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-22 16:21:08.523][engine][Render][Khymera Cookbook][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 1.00)
+[2026-12-22 16:21:10.308][engine][Loading][Khymera Cookbook][info]: game frame 2: updates 4 ms (slowest: Scripts 3, CookbookPlayer 0, Audio 0, Mannequin 0), 2252 ms after the load screen ended
+[2026-12-22 16:21:13.138][engine][Application][Khymera Cookbook][info]: time: game 1.93 s in 5.08 s wall = 0.38x at 7.5 fps; fixed mode, catch-up 4 (3.05 ticks a frame, 25 frames short); ticks 1.21 ms a frame
+[2026-12-22 16:21:18.199][engine][Application][Khymera Cookbook][info]: time: game 3.57 s in 5.06 s wall = 0.70x at 14.8 fps; fixed mode, catch-up 4 (2.85 ticks a frame, 45 frames short); ticks 0.70 ms a frame
+[2026-12-22 16:21:23.202][engine][Application][Khymera Cookbook][info]: time: game 3.47 s in 5.00 s wall = 0.69x at 15.2 fps; fixed mode, catch-up 4 (2.74 ticks a frame, 41 frames short); ticks 0.39 ms a frame
+[2026-12-22 16:21:23.973][engine][Models][Khymera Cookbook][info]: prefetch: 0 of 2 model(s) were read and parsed ahead; the loads waited 0 ms on the workers
+[2026-12-22 16:21:23.973][engine][Models][Khymera Cookbook][info]: model loads of the start, main thread: parse 128 ms, materials 1 ms, textures 0 ms, meshes 0 ms
+[2026-12-22 16:21:28.281][engine][Application][Khymera Cookbook][info]: time: game 3.60 s in 5.08 s wall = 0.71x at 15.4 fps; fixed mode, catch-up 4 (2.77 ticks a frame, 46 frames short); ticks 0.43 ms a frame
+[2026-12-22 16:21:31.089][engine][Engine][Khymera Cookbook][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-22 16:21:31.093][engine][Benchmark][Khymera Cookbook][info]: benchmark: 296 frames, 14.8 fps avg, 6.0 fps 1% low, 2 hitch(es), verdict too slow; report C:\forgejo-runner\work\b9c6fd8381396c5e\hostexecutor\results\bench\run_20261222_160211\reports\cookbook.json
+[2026-12-22 16:21:31.093][engine][Benchmark][Khymera Cookbook][info]: benchmark: frame 67.64 ms avg, 128.92 ms p95, 1% low 6.0 fps (167.11 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-22 16:21:31.093][engine][SpawnGuard][Khymera Cookbook][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-22 16:21:31.241][engine][PipelineCache][Khymera Cookbook][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)

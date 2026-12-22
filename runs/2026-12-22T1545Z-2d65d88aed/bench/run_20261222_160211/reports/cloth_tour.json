@@ -1,0 +1,4300 @@
+{
+ "broken_modules": [],
+ "config": {
+  "clock": "wall",
+  "fixed_update_hz": "60",
+  "frame_cap": "none",
+  "game": "Khymera Engine - Cloth Demo",
+  "hitch_rule": "frame > 2.00 x median of the last 61 frames and > median + 8 ms",
+  "measure_s": 96.0,
+  "mood": "studio",
+  "render_resolution": "1478x832",
+  "renderer": "gl: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600",
+  "step_threads": "4",
+  "suite_item": "cloth_tour",
+  "uncapped": true,
+  "warmup_s": 2.0,
+  "worker_threads": "3"
+ },
+ "counts": [],
+ "events": [
+  {
+   "t_s": -2.0,
+   "what": "cloth scene Fabrics, protection Full"
+  },
+  {
+   "t_s": -2.0,
+   "what": "pipelines 0 built in 0 ms, 0 KB from disk"
+  },
+  {
+   "t_s": -2.0,
+   "what": "window resized to 1478x832"
+  },
+  {
+   "t_s": -2.0,
+   "what": "window resized to 1478x832"
+  }
+ ],
+ "events_not_listed": 0,
+ "format": "khy-benchmark-game/1",
+ "gpu_passes": [],
+ "hitches": [
+  {
+   "cause": "present took 1142.2 ms (usually 121.9 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 1203.6,
+   "gpu_ms": null,
+   "median_ms": 150.103,
+   "rss_delta_mb": 1.055,
+   "rss_mb": 404.152,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.04,
+    "gpu_wait": 0.0,
+    "idle": 0.024,
+    "present": 1142.218,
+    "record": 0.0,
+    "simulate": 55.11,
+    "update": 6.209
+   },
+   "t_s": 4.199,
+   "time": "2026-12-22 16:11:07.336",
+   "top_calls": [
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 478.959
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 352.482
+    },
+    {
+     "call": "render",
+     "module": "ClothDemo",
+     "ms": 209.629
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 473.5 ms (usually 69.1 ms), mostly ClothDemo fixedUpdate() 473.0 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 570.231,
+   "gpu_ms": null,
+   "median_ms": 148.467,
+   "rss_delta_mb": 0.27,
+   "rss_mb": 407.059,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.078,
+    "gpu_wait": 0.0,
+    "idle": 0.023,
+    "present": 90.357,
+    "record": 0.0,
+    "simulate": 473.479,
+    "update": 6.294
+   },
+   "t_s": 6.522,
+   "time": "2026-12-22 16:11:09.658",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 473.021
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 6.151
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.635
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 492.4 ms (usually 81.7 ms), mostly ClothDemo fixedUpdate() 491.8 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 576.358,
+   "gpu_ms": null,
+   "median_ms": 148.467,
+   "rss_delta_mb": 0.012,
+   "rss_mb": 407.07,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.229,
+    "gpu_wait": 0.0,
+    "idle": 0.022,
+    "present": 76.796,
+    "record": 0.0,
+    "simulate": 492.438,
+    "update": 6.873
+   },
+   "t_s": 7.092,
+   "time": "2026-12-22 16:11:10.229",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 491.776
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 6.747
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.959
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 374.9 ms (usually 94.2 ms), mostly ClothDemo fixedUpdate() 374.1 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 388.384,
+   "gpu_ms": null,
+   "median_ms": 150.103,
+   "rss_delta_mb": 0.027,
+   "rss_mb": 407.098,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.098,
+    "gpu_wait": 0.0,
+    "idle": 0.029,
+    "present": 7.412,
+    "record": 0.0,
+    "simulate": 374.862,
+    "update": 5.983
+   },
+   "t_s": 7.668,
+   "time": "2026-12-22 16:11:10.805",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 374.053
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 5.713
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.88
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 324.0 ms (usually 102.4 ms), mostly ClothDemo fixedUpdate() 323.4 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 337.361,
+   "gpu_ms": null,
+   "median_ms": 150.103,
+   "rss_delta_mb": 0.121,
+   "rss_mb": 407.219,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.039,
+    "gpu_wait": 0.0,
+    "idle": 0.025,
+    "present": 6.443,
+    "record": 0.0,
+    "simulate": 323.978,
+    "update": 6.876
+   },
+   "t_s": 8.057,
+   "time": "2026-12-22 16:11:11.193",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 323.357
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 6.747
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.832
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 449.2 ms (usually 108.8 ms), mostly ClothDemo fixedUpdate() 448.6 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 462.791,
+   "gpu_ms": null,
+   "median_ms": 152.615,
+   "rss_delta_mb": 0.047,
+   "rss_mb": 407.266,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.046,
+    "gpu_wait": 0.0,
+    "idle": 0.028,
+    "present": 6.674,
+    "record": 0.0,
+    "simulate": 449.169,
+    "update": 6.874
+   },
+   "t_s": 8.394,
+   "time": "2026-12-22 16:11:11.531",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 448.602
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 6.735
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.867
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 406.8 ms (usually 118.2 ms), mostly ClothDemo fixedUpdate() 406.2 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 468.504,
+   "gpu_ms": null,
+   "median_ms": 152.615,
+   "rss_delta_mb": 1.027,
+   "rss_mb": 408.293,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.081,
+    "gpu_wait": 0.0,
+    "idle": 0.022,
+    "present": 54.933,
+    "record": 0.0,
+    "simulate": 406.762,
+    "update": 6.707
+   },
+   "t_s": 8.857,
+   "time": "2026-12-22 16:11:11.994",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 406.194
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 6.567
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 2.133
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 550.1 ms (usually 126.0 ms), mostly ClothDemo fixedUpdate() 534.0 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 562.329,
+   "gpu_ms": null,
+   "median_ms": 156.062,
+   "rss_delta_mb": 0.012,
+   "rss_mb": 408.305,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.044,
+    "gpu_wait": 0.0,
+    "idle": 0.027,
+    "present": 6.08,
+    "record": 0.0,
+    "simulate": 550.056,
+    "update": 6.122
+   },
+   "t_s": 9.325,
+   "time": "2026-12-22 16:11:12.462",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 534.001
+    },
+    {
+     "call": "frameStart",
+     "module": "DemoPanel",
+     "ms": 15.723
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 5.977
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 487.0 ms (usually 137.2 ms), mostly ClothDemo fixedUpdate() 486.3 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 499.884,
+   "gpu_ms": null,
+   "median_ms": 156.062,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 408.305,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.058,
+    "gpu_wait": 0.0,
+    "idle": 0.034,
+    "present": 6.955,
+    "record": 0.0,
+    "simulate": 487.003,
+    "update": 5.834
+   },
+   "t_s": 9.888,
+   "time": "2026-12-22 16:11:13.024",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 486.324
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 5.699
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.843
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 451.3 ms (usually 146.2 ms), mostly ClothDemo fixedUpdate() 450.4 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 469.492,
+   "gpu_ms": null,
+   "median_ms": 166.127,
+   "rss_delta_mb": 0.281,
+   "rss_mb": 408.586,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.043,
+    "gpu_wait": 0.0,
+    "idle": 0.03,
+    "present": 7.058,
+    "record": 0.0,
+    "simulate": 451.275,
+    "update": 11.087
+   },
+   "t_s": 10.387,
+   "time": "2026-12-22 16:11:13.524",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 450.418
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 10.938
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.9
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 416.1 ms (usually 153.8 ms), mostly ClothDemo fixedUpdate() 415.4 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 428.836,
+   "gpu_ms": null,
+   "median_ms": 166.127,
+   "rss_delta_mb": -0.496,
+   "rss_mb": 408.09,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.044,
+    "gpu_wait": 0.0,
+    "idle": 0.029,
+    "present": 6.623,
+    "record": 0.0,
+    "simulate": 416.119,
+    "update": 6.021
+   },
+   "t_s": 10.857,
+   "time": "2026-12-22 16:11:13.994",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 415.399
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 5.89
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 2.022
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 389.8 ms (usually 160.2 ms), mostly ClothDemo fixedUpdate() 389.3 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 402.444,
+   "gpu_ms": null,
+   "median_ms": 167.829,
+   "rss_delta_mb": -0.43,
+   "rss_mb": 407.66,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.037,
+    "gpu_wait": 0.0,
+    "idle": 0.028,
+    "present": 6.376,
+    "record": 0.0,
+    "simulate": 389.833,
+    "update": 6.17
+   },
+   "t_s": 11.286,
+   "time": "2026-12-22 16:11:14.423",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 389.293
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 6.036
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.859
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 363.6 ms (usually 165.6 ms), mostly ClothDemo fixedUpdate() 361.8 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 411.248,
+   "gpu_ms": null,
+   "median_ms": 167.829,
+   "rss_delta_mb": 0.004,
+   "rss_mb": 407.664,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.076,
+    "gpu_wait": 0.0,
+    "idle": 0.021,
+    "present": 41.602,
+    "record": 0.0,
+    "simulate": 363.645,
+    "update": 5.905
+   },
+   "t_s": 11.688,
+   "time": "2026-12-22 16:11:14.825",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 361.813
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 5.716
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 2.151
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 563.6 ms (usually 170.3 ms), mostly ClothDemo fixedUpdate() 563.1 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 578.003,
+   "gpu_ms": null,
+   "median_ms": 168.244,
+   "rss_delta_mb": 0.184,
+   "rss_mb": 407.848,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.033,
+    "gpu_wait": 0.0,
+    "idle": 0.028,
+    "present": 7.319,
+    "record": 0.0,
+    "simulate": 563.554,
+    "update": 7.069
+   },
+   "t_s": 12.099,
+   "time": "2026-12-22 16:11:15.236",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 563.11
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 6.922
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.923
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 476.5 ms (usually 179.2 ms), mostly ClothDemo fixedUpdate() 475.9 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 489.292,
+   "gpu_ms": null,
+   "median_ms": 168.244,
+   "rss_delta_mb": 0.031,
+   "rss_mb": 407.879,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.201,
+    "gpu_wait": 0.0,
+    "idle": 0.026,
+    "present": 6.189,
+    "record": 0.0,
+    "simulate": 476.494,
+    "update": 6.383
+   },
+   "t_s": 12.677,
+   "time": "2026-12-22 16:11:15.814",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 475.883
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 6.251
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.829
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 508.6 ms (usually 185.8 ms), mostly ClothDemo fixedUpdate() 508.1 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 592.207,
+   "gpu_ms": null,
+   "median_ms": 171.215,
+   "rss_delta_mb": 0.008,
+   "rss_mb": 407.887,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.041,
+    "gpu_wait": 0.0,
+    "idle": 0.022,
+    "present": 77.379,
+    "record": 0.0,
+    "simulate": 508.64,
+    "update": 6.125
+   },
+   "t_s": 13.167,
+   "time": "2026-12-22 16:11:16.304",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 508.073
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 5.997
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 2.314
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 469.8 ms (usually 192.8 ms), mostly ClothDemo fixedUpdate() 469.1 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 482.441,
+   "gpu_ms": null,
+   "median_ms": 171.215,
+   "rss_delta_mb": -0.488,
+   "rss_mb": 407.398,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.087,
+    "gpu_wait": 0.0,
+    "idle": 0.027,
+    "present": 6.666,
+    "record": 0.0,
+    "simulate": 469.778,
+    "update": 5.883
+   },
+   "t_s": 13.759,
+   "time": "2026-12-22 16:11:16.896",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 469.145
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 5.743
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.945
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 513.5 ms (usually 198.7 ms), mostly ClothDemo fixedUpdate() 513.0 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 609.737,
+   "gpu_ms": null,
+   "median_ms": 174.357,
+   "rss_delta_mb": -1.531,
+   "rss_mb": 405.867,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.049,
+    "gpu_wait": 0.0,
+    "idle": 0.031,
+    "present": 89.373,
+    "record": 0.0,
+    "simulate": 513.516,
+    "update": 6.769
+   },
+   "t_s": 14.241,
+   "time": "2026-12-22 16:11:17.378",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 512.954
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 6.609
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 2.099
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 468.7 ms (usually 205.3 ms), mostly ClothDemo fixedUpdate() 467.5 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 480.713,
+   "gpu_ms": null,
+   "median_ms": 174.357,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 405.867,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.057,
+    "gpu_wait": 0.0,
+    "idle": 0.023,
+    "present": 6.135,
+    "record": 0.0,
+    "simulate": 468.738,
+    "update": 5.76
+   },
+   "t_s": 14.851,
+   "time": "2026-12-22 16:11:17.988",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 467.487
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 5.603
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.872
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 464.1 ms (usually 210.6 ms), mostly ClothDemo fixedUpdate() 442.7 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 546.462,
+   "gpu_ms": null,
+   "median_ms": 181.994,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 405.867,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.043,
+    "gpu_wait": 0.0,
+    "idle": 0.03,
+    "present": 74.851,
+    "record": 0.0,
+    "simulate": 464.101,
+    "update": 7.436
+   },
+   "t_s": 15.332,
+   "time": "2026-12-22 16:11:18.469",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 442.714
+    },
+    {
+     "call": "frameStart",
+     "module": "DemoPanel",
+     "ms": 20.755
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 11.51
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 458.6 ms (usually 215.7 ms), mostly ClothDemo fixedUpdate() 436.9 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 578.945,
+   "gpu_ms": null,
+   "median_ms": 181.994,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 405.867,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.043,
+    "gpu_wait": 0.0,
+    "idle": 0.024,
+    "present": 114.345,
+    "record": 0.0,
+    "simulate": 458.601,
+    "update": 5.933
+   },
+   "t_s": 15.878,
+   "time": "2026-12-22 16:11:19.015",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 436.855
+    },
+    {
+     "call": "frameStart",
+     "module": "Input",
+     "ms": 21.274
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 5.79
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 452.6 ms (usually 220.5 ms), mostly ClothDemo fixedUpdate() 451.4 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 536.659,
+   "gpu_ms": null,
+   "median_ms": 183.943,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 405.867,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.047,
+    "gpu_wait": 0.0,
+    "idle": 0.023,
+    "present": 76.59,
+    "record": 0.0,
+    "simulate": 452.599,
+    "update": 7.401
+   },
+   "t_s": 16.457,
+   "time": "2026-12-22 16:11:19.594",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 451.439
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 7.246
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 2.001
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 376.6 ms (usually 224.9 ms), mostly ClothDemo fixedUpdate() 375.4 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 390.284,
+   "gpu_ms": null,
+   "median_ms": 183.943,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 405.867,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.055,
+    "gpu_wait": 0.0,
+    "idle": 0.031,
+    "present": 7.016,
+    "record": 0.0,
+    "simulate": 376.638,
+    "update": 6.544
+   },
+   "t_s": 16.994,
+   "time": "2026-12-22 16:11:20.131",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 375.435
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 6.402
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 2.027
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 406.6 ms (usually 227.8 ms), mostly ClothDemo fixedUpdate() 405.9 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 508.258,
+   "gpu_ms": null,
+   "median_ms": 214.113,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 405.867,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.049,
+    "gpu_wait": 0.0,
+    "idle": 0.026,
+    "present": 95.392,
+    "record": 0.0,
+    "simulate": 406.624,
+    "update": 6.167
+   },
+   "t_s": 17.384,
+   "time": "2026-12-22 16:11:20.521",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 405.921
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 6.015
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.849
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 712.7 ms (usually 265.7 ms), mostly ClothDemo fixedUpdate() 712.0 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 854.772,
+   "gpu_ms": null,
+   "median_ms": 402.444,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 406.133,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.106,
+    "gpu_wait": 0.0,
+    "idle": 0.024,
+    "present": 129.895,
+    "record": 0.0,
+    "simulate": 712.69,
+    "update": 12.058
+   },
+   "t_s": 25.483,
+   "time": "2026-12-22 16:11:28.620",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 712.046
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 11.914
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.991
+    }
+   ]
+  },
+  {
+   "cause": "present took 297.7 ms (usually 70.3 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 413.78,
+   "gpu_ms": null,
+   "median_ms": 185.43,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 411.586,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.095,
+    "gpu_wait": 0.0,
+    "idle": 0.022,
+    "present": 297.704,
+    "record": 0.0,
+    "simulate": 108.881,
+    "update": 7.078
+   },
+   "t_s": 42.73,
+   "time": "2026-12-22 16:11:45.867",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 108.007
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 6.921
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.922
+    }
+   ]
+  },
+  {
+   "cause": "present took 126.1 ms (usually 67.1 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 247.903,
+   "gpu_ms": null,
+   "median_ms": 120.148,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 411.586,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.295,
+    "gpu_wait": 0.0,
+    "idle": 0.026,
+    "present": 126.051,
+    "record": 0.0,
+    "simulate": 112.853,
+    "update": 8.679
+   },
+   "t_s": 46.063,
+   "time": "2026-12-22 16:11:49.200",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 112.308
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 8.509
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.959
+    }
+   ]
+  },
+  {
+   "cause": "present took 117.7 ms (usually 66.1 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 287.738,
+   "gpu_ms": null,
+   "median_ms": 137.178,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 412.793,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.056,
+    "gpu_wait": 0.0,
+    "idle": 0.044,
+    "present": 117.704,
+    "record": 0.0,
+    "simulate": 133.336,
+    "update": 36.598
+   },
+   "t_s": 48.527,
+   "time": "2026-12-22 16:11:51.664",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 132.912
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 36.434
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 2.883
+    }
+   ]
+  },
+  {
+   "cause": "present took 109.7 ms (usually 64.5 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 238.695,
+   "gpu_ms": null,
+   "median_ms": 117.17,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 412.574,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.033,
+    "gpu_wait": 0.0,
+    "idle": 3.827,
+    "present": 109.698,
+    "record": 0.0,
+    "simulate": 81.753,
+    "update": 43.384
+   },
+   "t_s": 51.274,
+   "time": "2026-12-22 16:11:54.411",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 80.941
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 43.212
+    },
+    {
+     "call": "frameEnd",
+     "module": "Input",
+     "ms": 3.797
+    }
+   ]
+  },
+  {
+   "cause": "present took 378.7 ms (usually 64.1 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 495.988,
+   "gpu_ms": null,
+   "median_ms": 117.17,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 412.551,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.127,
+    "gpu_wait": 0.0,
+    "idle": 0.022,
+    "present": 378.657,
+    "record": 0.0,
+    "simulate": 108.363,
+    "update": 8.819
+   },
+   "t_s": 51.782,
+   "time": "2026-12-22 16:11:54.918",
+   "top_calls": [
+    {
+     "call": "render",
+     "module": "ClothDemo",
+     "ms": 184.948
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 107.623
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 80.971
+    }
+   ]
+  },
+  {
+   "cause": "present took 83.9 ms (usually 57.4 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 186.513,
+   "gpu_ms": null,
+   "median_ms": 90.588,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 416.418,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.056,
+    "gpu_wait": 0.0,
+    "idle": 0.039,
+    "present": 83.853,
+    "record": 0.0,
+    "simulate": 94.936,
+    "update": 7.629
+   },
+   "t_s": 66.892,
+   "time": "2026-12-22 16:12:10.028",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 94.418
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 7.436
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.848
+    }
+   ]
+  },
+  {
+   "cause": "present took 170.5 ms (usually 55.2 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 236.73,
+   "gpu_ms": null,
+   "median_ms": 84.756,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 416.418,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.06,
+    "gpu_wait": 0.0,
+    "idle": 0.048,
+    "present": 170.479,
+    "record": 0.0,
+    "simulate": 61.075,
+    "update": 5.068
+   },
+   "t_s": 68.575,
+   "time": "2026-12-22 16:12:11.712",
+   "top_calls": [
+    {
+     "call": "render",
+     "module": "ClothDemo",
+     "ms": 101.815
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 60.546
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 4.897
+    }
+   ]
+  },
+  {
+   "cause": "present took 102.8 ms (usually 55.0 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 199.117,
+   "gpu_ms": null,
+   "median_ms": 84.756,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 416.418,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.063,
+    "gpu_wait": 0.0,
+    "idle": 0.055,
+    "present": 102.795,
+    "record": 0.0,
+    "simulate": 91.694,
+    "update": 4.51
+   },
+   "t_s": 69.076,
+   "time": "2026-12-22 16:12:12.213",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 91.26
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 4.342
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 3.722
+    }
+   ]
+  },
+  {
+   "cause": "present took 107.6 ms (usually 55.0 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 169.487,
+   "gpu_ms": null,
+   "median_ms": 83.049,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 416.418,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.064,
+    "gpu_wait": 0.0,
+    "idle": 0.04,
+    "present": 107.623,
+    "record": 0.0,
+    "simulate": 53.644,
+    "update": 8.116
+   },
+   "t_s": 69.322,
+   "time": "2026-12-22 16:12:12.459",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 53.27
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 7.939
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.331
+    }
+   ]
+  },
+  {
+   "cause": "present took 82.7 ms (usually 54.5 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 172.045,
+   "gpu_ms": null,
+   "median_ms": 84.756,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 416.418,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.04,
+    "gpu_wait": 0.0,
+    "idle": 0.023,
+    "present": 82.659,
+    "record": 0.0,
+    "simulate": 85.57,
+    "update": 3.754
+   },
+   "t_s": 70.814,
+   "time": "2026-12-22 16:12:13.951",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 84.917
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 3.568
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.006
+    }
+   ]
+  },
+  {
+   "cause": "present took 112.3 ms (usually 54.1 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 196.14,
+   "gpu_ms": null,
+   "median_ms": 82.512,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 416.418,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.061,
+    "gpu_wait": 0.0,
+    "idle": 0.054,
+    "present": 112.253,
+    "record": 0.0,
+    "simulate": 78.829,
+    "update": 4.944
+   },
+   "t_s": 71.472,
+   "time": "2026-12-22 16:12:14.609",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 78.347
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 7.788
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 4.779
+    }
+   ]
+  },
+  {
+   "cause": "present took 98.6 ms (usually 54.2 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 175.852,
+   "gpu_ms": null,
+   "median_ms": 83.049,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 416.418,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.058,
+    "gpu_wait": 0.0,
+    "idle": 0.039,
+    "present": 98.642,
+    "record": 0.0,
+    "simulate": 73.15,
+    "update": 3.964
+   },
+   "t_s": 71.905,
+   "time": "2026-12-22 16:12:15.041",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 72.49
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 3.711
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.475
+    }
+   ]
+  },
+  {
+   "cause": "present took 97.6 ms (usually 54.3 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 173.456,
+   "gpu_ms": null,
+   "median_ms": 84.756,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 416.418,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.042,
+    "gpu_wait": 0.0,
+    "idle": 0.024,
+    "present": 97.635,
+    "record": 0.0,
+    "simulate": 72.434,
+    "update": 3.323
+   },
+   "t_s": 72.08,
+   "time": "2026-12-22 16:12:15.218",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 71.082
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 3.161
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 1.412
+    }
+   ]
+  },
+  {
+   "cause": "present took 78.1 ms (usually 54.3 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 183.835,
+   "gpu_ms": null,
+   "median_ms": 84.756,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 416.418,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.06,
+    "gpu_wait": 0.0,
+    "idle": 0.058,
+    "present": 78.102,
+    "record": 0.0,
+    "simulate": 102.207,
+    "update": 3.408
+   },
+   "t_s": 72.33,
+   "time": "2026-12-22 16:12:15.467",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 101.483
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 3.24
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 1.529
+    }
+   ]
+  },
+  {
+   "cause": "present took 87.5 ms (usually 54.4 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 178.201,
+   "gpu_ms": null,
+   "median_ms": 85.441,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 416.418,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.038,
+    "gpu_wait": 0.0,
+    "idle": 0.021,
+    "present": 87.457,
+    "record": 0.0,
+    "simulate": 87.119,
+    "update": 3.566
+   },
+   "t_s": 72.64,
+   "time": "2026-12-22 16:12:15.777",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 85.309
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 3.403
+    },
+    {
+     "call": "renderUi",
+     "module": "UI",
+     "ms": 1.629
+    }
+   ]
+  },
+  {
+   "cause": "present took 57.3 ms (usually 53.2 ms)",
+   "events": [],
+   "fixed_steps": 2,
+   "frame_ms": 171.057,
+   "gpu_ms": null,
+   "median_ms": 80.869,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 416.418,
+   "severity": "major",
+   "stages_ms": {
+    "events": 3.063,
+    "gpu_wait": 0.0,
+    "idle": 0.086,
+    "present": 57.342,
+    "record": 0.0,
+    "simulate": 106.186,
+    "update": 4.379
+   },
+   "t_s": 74.21,
+   "time": "2026-12-22 16:12:17.347",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 92.646
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 10.472
+    },
+    {
+     "call": "render",
+     "module": "ClothDemo",
+     "ms": 4.521
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 149.0 ms (usually 118.2 ms), mostly ClothDemo fixedUpdate() 148.5 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 211.976,
+   "gpu_ms": null,
+   "median_ms": 80.869,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.668,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.074,
+    "gpu_wait": 0.0,
+    "idle": 0.043,
+    "present": 58.122,
+    "record": 0.0,
+    "simulate": 149.045,
+    "update": 4.693
+   },
+   "t_s": 75.662,
+   "time": "2026-12-22 16:12:18.798",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 148.481
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 4.489
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 1.413
+    }
+   ]
+  },
+  {
+   "cause": "present took 105.2 ms (usually 52.2 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 201.073,
+   "gpu_ms": null,
+   "median_ms": 80.869,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.668,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.066,
+    "gpu_wait": 0.0,
+    "idle": 0.021,
+    "present": 105.227,
+    "record": 0.0,
+    "simulate": 90.813,
+    "update": 4.947
+   },
+   "t_s": 76.023,
+   "time": "2026-12-22 16:12:19.160",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 90.285
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 4.782
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 1.634
+    }
+   ]
+  },
+  {
+   "cause": "present took 91.9 ms (usually 52.3 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 190.531,
+   "gpu_ms": null,
+   "median_ms": 80.869,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.668,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.256,
+    "gpu_wait": 0.0,
+    "idle": 0.055,
+    "present": 91.862,
+    "record": 0.0,
+    "simulate": 94.563,
+    "update": 3.794
+   },
+   "t_s": 76.224,
+   "time": "2026-12-22 16:12:19.361",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 93.98
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 3.642
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 1.213
+    }
+   ]
+  },
+  {
+   "cause": "present took 53.0 ms (usually 52.4 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 170.637,
+   "gpu_ms": null,
+   "median_ms": 80.869,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.668,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.097,
+    "gpu_wait": 0.0,
+    "idle": 0.033,
+    "present": 52.971,
+    "record": 0.0,
+    "simulate": 113.816,
+    "update": 3.721
+   },
+   "t_s": 76.415,
+   "time": "2026-12-22 16:12:19.552",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 86.296
+    },
+    {
+     "call": "frameStart",
+     "module": "DemoPanel",
+     "ms": 23.743
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 3.569
+    }
+   ]
+  },
+  {
+   "cause": "present took 97.5 ms (usually 52.4 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 176.666,
+   "gpu_ms": null,
+   "median_ms": 81.214,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.668,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.048,
+    "gpu_wait": 0.0,
+    "idle": 0.026,
+    "present": 97.462,
+    "record": 0.0,
+    "simulate": 69.238,
+    "update": 9.892
+   },
+   "t_s": 76.681,
+   "time": "2026-12-22 16:12:19.818",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 68.338
+    },
+    {
+     "call": "update",
+     "module": "DevConsole",
+     "ms": 5.117
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 4.734
+    }
+   ]
+  },
+  {
+   "cause": "present took 94.6 ms (usually 52.6 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 164.029,
+   "gpu_ms": null,
+   "median_ms": 81.214,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.668,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.066,
+    "gpu_wait": 0.0,
+    "idle": 0.053,
+    "present": 94.576,
+    "record": 0.0,
+    "simulate": 65.207,
+    "update": 4.128
+   },
+   "t_s": 77.014,
+   "time": "2026-12-22 16:12:20.151",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 64.505
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 5.549
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 3.741
+    }
+   ]
+  },
+  {
+   "cause": "present took 105.4 ms (usually 52.7 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 208.958,
+   "gpu_ms": null,
+   "median_ms": 86.471,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.668,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.156,
+    "gpu_wait": 0.0,
+    "idle": 0.024,
+    "present": 105.415,
+    "record": 0.0,
+    "simulate": 78.077,
+    "update": 25.287
+   },
+   "t_s": 77.178,
+   "time": "2026-12-22 16:12:20.315",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 77.148
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 25.122
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 1.977
+    }
+   ]
+  },
+  {
+   "cause": "present took 190.5 ms (usually 52.6 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 257.932,
+   "gpu_ms": null,
+   "median_ms": 89.675,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.668,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.03,
+    "gpu_wait": 0.0,
+    "idle": 0.023,
+    "present": 190.548,
+    "record": 0.0,
+    "simulate": 60.211,
+    "update": 7.119
+   },
+   "t_s": 77.99,
+   "time": "2026-12-22 16:12:21.127",
+   "top_calls": [
+    {
+     "call": "render",
+     "module": "ClothDemo",
+     "ms": 122.639
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 59.719
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 6.901
+    }
+   ]
+  },
+  {
+   "cause": "present took 100.2 ms (usually 52.9 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 182.027,
+   "gpu_ms": null,
+   "median_ms": 89.675,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.668,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.089,
+    "gpu_wait": 0.0,
+    "idle": 0.022,
+    "present": 100.226,
+    "record": 0.0,
+    "simulate": 78.267,
+    "update": 3.423
+   },
+   "t_s": 78.248,
+   "time": "2026-12-22 16:12:21.385",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 77.389
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 3.259
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 1.485
+    }
+   ]
+  },
+  {
+   "cause": "present took 136.5 ms (usually 52.9 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 178.339,
+   "gpu_ms": null,
+   "median_ms": 88.339,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.668,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.089,
+    "gpu_wait": 0.0,
+    "idle": 0.034,
+    "present": 136.492,
+    "record": 0.0,
+    "simulate": 36.25,
+    "update": 5.474
+   },
+   "t_s": 78.491,
+   "time": "2026-12-22 16:12:21.628",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 35.727
+    },
+    {
+     "call": "renderShadow",
+     "module": "ClothDemo",
+     "ms": 25.801
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 5.175
+    }
+   ]
+  },
+  {
+   "cause": "present took 130.0 ms (usually 53.1 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 214.389,
+   "gpu_ms": null,
+   "median_ms": 89.675,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.668,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.044,
+    "gpu_wait": 0.0,
+    "idle": 0.021,
+    "present": 130.007,
+    "record": 0.0,
+    "simulate": 79.515,
+    "update": 4.801
+   },
+   "t_s": 78.669,
+   "time": "2026-12-22 16:12:21.806",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 78.722
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 4.539
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 1.236
+    }
+   ]
+  },
+  {
+   "cause": "present took 108.3 ms (usually 53.3 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 181.071,
+   "gpu_ms": null,
+   "median_ms": 89.675,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.668,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.03,
+    "gpu_wait": 0.0,
+    "idle": 0.022,
+    "present": 108.251,
+    "record": 0.0,
+    "simulate": 68.794,
+    "update": 3.974
+   },
+   "t_s": 78.883,
+   "time": "2026-12-22 16:12:22.020",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 68.132
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 3.777
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 1.023
+    }
+   ]
+  },
+  {
+   "cause": "simulate took 216.5 ms (usually 107.3 ms), mostly ClothDemo fixedUpdate() 210.3 ms",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 226.247,
+   "gpu_ms": null,
+   "median_ms": 109.98,
+   "rss_delta_mb": 0.004,
+   "rss_mb": 413.852,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.113,
+    "gpu_wait": 0.0,
+    "idle": 0.038,
+    "present": 4.548,
+    "record": 0.0,
+    "simulate": 216.545,
+    "update": 5.004
+   },
+   "t_s": 90.293,
+   "time": "2026-12-22 16:12:33.430",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 210.269
+    },
+    {
+     "call": "fixedUpdate",
+     "module": "DebugControl",
+     "ms": 5.857
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 4.834
+    }
+   ]
+  },
+  {
+   "cause": "present took 95.1 ms (usually 51.2 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 237.98,
+   "gpu_ms": null,
+   "median_ms": 106.048,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.32,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.059,
+    "gpu_wait": 0.0,
+    "idle": 0.027,
+    "present": 95.064,
+    "record": 0.0,
+    "simulate": 139.052,
+    "update": 3.777
+   },
+   "t_s": 92.467,
+   "time": "2026-12-22 16:12:35.604",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 138.627
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 3.631
+    },
+    {
+     "call": "render",
+     "module": "ClothDemo",
+     "ms": 1.991
+    }
+   ]
+  },
+  {
+   "cause": "present took 124.6 ms (usually 51.3 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 227.157,
+   "gpu_ms": null,
+   "median_ms": 106.048,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.32,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.042,
+    "gpu_wait": 0.0,
+    "idle": 0.026,
+    "present": 124.647,
+    "record": 0.0,
+    "simulate": 99.115,
+    "update": 3.328
+   },
+   "t_s": 93.483,
+   "time": "2026-12-22 16:12:36.620",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 98.486
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 3.172
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 1.431
+    }
+   ]
+  },
+  {
+   "cause": "present took 352.9 ms (usually 51.3 ms)",
+   "events": [],
+   "fixed_steps": 1,
+   "frame_ms": 444.008,
+   "gpu_ms": null,
+   "median_ms": 115.491,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 414.32,
+   "severity": "freeze",
+   "stages_ms": {
+    "events": 0.025,
+    "gpu_wait": 0.0,
+    "idle": 0.023,
+    "present": 352.872,
+    "record": 0.0,
+    "simulate": 87.988,
+    "update": 3.101
+   },
+   "t_s": 94.946,
+   "time": "2026-12-22 16:12:38.083",
+   "top_calls": [
+    {
+     "call": "fixedUpdate",
+     "module": "ClothDemo",
+     "ms": 87.168
+    },
+    {
+     "call": "update",
+     "module": "ClothDemo",
+     "ms": 2.963
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 1.147
+    }
+   ]
+  }
+ ],
+ "hitches_not_listed": 0,
+ "load_s": 4.012,
+ "modules": [
+  {
+   "avg_ms_per_frame": 118.169,
+   "calls": {
+    "fixedUpdate": 104.012,
+    "frameEnd": 0.0,
+    "frameStart": 0.001,
+    "prepass": 0.0,
+    "render": 1.78,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 5.527,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.0,
+    "renderUiOverlay": 0.0,
+    "update": 6.846
+   },
+   "init_ms": 1635.826,
+   "name": "ClothDemo",
+   "worst_call": "fixedUpdate",
+   "worst_call_ms": 712.046,
+   "worst_frame_ms": 1103.561
+  },
+  {
+   "avg_ms_per_frame": 2.974,
+   "calls": {
+    "fixedUpdate": 0.001,
+    "frameEnd": 0.0,
+    "frameStart": 0.057,
+    "prepass": 0.0,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 2.547,
+    "renderShadow": 0.003,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.365,
+    "renderUiOverlay": 0.001,
+    "update": 0.0
+   },
+   "init_ms": 490.444,
+   "name": "UI",
+   "worst_call": "renderOverlay",
+   "worst_call_ms": 407.284,
+   "worst_frame_ms": 409.028
+  },
+  {
+   "avg_ms_per_frame": 0.393,
+   "calls": {
+    "fixedUpdate": 0.0,
+    "frameEnd": 0.0,
+    "frameStart": 0.388,
+    "prepass": 0.0,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.001,
+    "renderUiOverlay": 0.0,
+    "update": 0.0
+   },
+   "init_ms": 4.485,
+   "name": "DemoPanel",
+   "worst_call": "frameStart",
+   "worst_call_ms": 23.743,
+   "worst_frame_ms": 23.747
+  },
+  {
+   "avg_ms_per_frame": 0.319,
+   "calls": {
+    "fixedUpdate": 0.0,
+    "frameEnd": 0.0,
+    "frameStart": 0.315,
+    "prepass": 0.0,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.001,
+    "renderUiOverlay": 0.0,
+    "update": 0.0
+   },
+   "init_ms": 1.536,
+   "name": "DemoControls",
+   "worst_call": "frameStart",
+   "worst_call_ms": 18.224,
+   "worst_frame_ms": 18.227
+  },
+  {
+   "avg_ms_per_frame": 0.275,
+   "calls": {
+    "fixedUpdate": 0.001,
+    "frameEnd": 0.008,
+    "frameStart": 0.262,
+    "prepass": 0.0,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.0,
+    "renderUiOverlay": 0.0,
+    "update": 0.0
+   },
+   "init_ms": 79.286,
+   "name": "Input",
+   "worst_call": "frameStart",
+   "worst_call_ms": 36.179,
+   "worst_frame_ms": 36.187
+  },
+  {
+   "avg_ms_per_frame": 0.167,
+   "calls": {
+    "fixedUpdate": 0.0,
+    "frameEnd": 0.0,
+    "frameStart": 0.0,
+    "prepass": 0.006,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.001,
+    "renderUiOverlay": 0.0,
+    "update": 0.157
+   },
+   "init_ms": 0.029,
+   "name": "DevConsole",
+   "worst_call": "update",
+   "worst_call_ms": 5.117,
+   "worst_frame_ms": 5.121
+  },
+  {
+   "avg_ms_per_frame": 0.028,
+   "calls": {
+    "fixedUpdate": 0.001,
+    "frameEnd": 0.0,
+    "frameStart": 0.001,
+    "prepass": 0.0,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.017,
+    "renderUiOverlay": 0.0,
+    "update": 0.007
+   },
+   "init_ms": 0.028,
+   "name": "OrbitCamera",
+   "worst_call": "update",
+   "worst_call_ms": 0.213,
+   "worst_frame_ms": 0.234
+  },
+  {
+   "avg_ms_per_frame": 0.024,
+   "calls": {
+    "fixedUpdate": 0.001,
+    "frameEnd": 0.004,
+    "frameStart": 0.001,
+    "prepass": 0.0,
+    "render": 0.001,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.0,
+    "renderUiOverlay": 0.0,
+    "update": 0.013
+   },
+   "init_ms": 2.044,
+   "name": "DayNight",
+   "worst_call": "update",
+   "worst_call_ms": 0.35,
+   "worst_frame_ms": 0.358
+  },
+  {
+   "avg_ms_per_frame": 0.02,
+   "calls": {
+    "fixedUpdate": 0.011,
+    "frameEnd": 0.0,
+    "frameStart": 0.001,
+    "prepass": 0.0,
+    "render": 0.001,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.002,
+    "renderTranslucent": 0.0,
+    "renderUiOverlay": 0.0,
+    "update": 0.002
+   },
+   "init_ms": 0.009,
+   "name": "DebugControl",
+   "worst_call": "fixedUpdate",
+   "worst_call_ms": 5.857,
+   "worst_frame_ms": 5.865
+  },
+  {
+   "avg_ms_per_frame": 0.014,
+   "calls": {
+    "fixedUpdate": 0.0,
+    "frameEnd": 0.001,
+    "frameStart": 0.007,
+    "prepass": 0.003,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.0,
+    "renderUiOverlay": 0.0,
+    "update": 0.0
+   },
+   "init_ms": 53.059,
+   "name": "GameShell",
+   "worst_call": "prepass",
+   "worst_call_ms": 1.32,
+   "worst_frame_ms": 1.329
+  },
+  {
+   "avg_ms_per_frame": 0.006,
+   "calls": {
+    "fixedUpdate": 0.0,
+    "frameEnd": 0.001,
+    "frameStart": 0.0,
+    "prepass": 0.0,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.001,
+    "renderUiOverlay": 0.0,
+    "update": 0.001
+   },
+   "init_ms": 0.006,
+   "name": "Stats",
+   "worst_call": "renderOverDisplay",
+   "worst_call_ms": 0.074,
+   "worst_frame_ms": 0.081
+  },
+  {
+   "avg_ms_per_frame": 0.006,
+   "calls": {
+    "fixedUpdate": 0.0,
+    "frameEnd": 0.0,
+    "frameStart": 0.002,
+    "prepass": 0.0,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.0,
+    "renderUiOverlay": 0.0,
+    "update": 0.0
+   },
+   "init_ms": 0.147,
+   "name": "DroneCamera",
+   "worst_call": "frameStart",
+   "worst_call_ms": 0.08,
+   "worst_frame_ms": 0.085
+  }
+ ],
+ "parts": [
+  {
+   "ms_per_frame": {
+    "avg": 60.867,
+    "max": 443.834,
+    "p50": 44.818,
+    "p95": 218.108,
+    "p99": 307.016
+   },
+   "name": "Cloth: solve"
+  },
+  {
+   "ms_per_frame": {
+    "avg": 0.97,
+    "max": 11.669,
+    "p50": 0.578,
+    "p95": 4.277,
+    "p99": 5.503
+   },
+   "name": "Cloth: air"
+  },
+  {
+   "ms_per_frame": {
+    "avg": 0.0,
+    "max": 0.015,
+    "p50": 0.0,
+    "p95": 0.001,
+    "p99": 0.001
+   },
+   "name": "Cloth: hair"
+  },
+  {
+   "ms_per_frame": {
+    "avg": 0.325,
+    "max": 16.411,
+    "p50": 0.15,
+    "p95": 0.924,
+    "p99": 3.292
+   },
+   "name": "Cloth: setup"
+  },
+  {
+   "ms_per_frame": {
+    "avg": 20.276,
+    "max": 226.421,
+    "p50": 4.644,
+    "p95": 98.008,
+    "p99": 144.564
+   },
+   "name": "Cloth: broad"
+  },
+  {
+   "ms_per_frame": {
+    "avg": 7.304,
+    "max": 111.525,
+    "p50": 2.457,
+    "p95": 34.271,
+    "p99": 73.918
+   },
+   "name": "Cloth: search"
+  },
+  {
+   "ms_per_frame": {
+    "avg": 3.838,
+    "max": 90.621,
+    "p50": 0.893,
+    "p95": 21.455,
+    "p99": 50.958
+   },
+   "name": "Cloth: narrow"
+  },
+  {
+   "ms_per_frame": {
+    "avg": 5.204,
+    "max": 92.767,
+    "p50": 0.0,
+    "p95": 27.531,
+    "p99": 48.377
+   },
+   "name": "Cloth: untangle"
+  },
+  {
+   "ms_per_frame": {
+    "avg": 1.668,
+    "max": 111.346,
+    "p50": 0.167,
+    "p95": 2.862,
+    "p99": 45.486
+   },
+   "name": "Cloth: after"
+  },
+  {
+   "ms_per_frame": {
+    "avg": 3.537,
+    "max": 68.631,
+    "p50": 0.394,
+    "p95": 24.718,
+    "p99": 40.373
+   },
+   "name": "Cloth: corners"
+  }
+ ],
+ "per_second": {
+  "columns": [
+   "t_s",
+   "fps",
+   "frame_avg_ms",
+   "frame_max_ms",
+   "gpu_avg_ms",
+   "events_avg_ms",
+   "simulate_avg_ms",
+   "update_avg_ms",
+   "gpu_wait_avg_ms",
+   "record_avg_ms",
+   "present_avg_ms",
+   "idle_avg_ms",
+   "rss_mb",
+   "hitches"
+  ],
+  "rows": [
+   [
+    0.0,
+    1.996,
+    500.955,
+    1184.001,
+    null,
+    0.043,
+    77.957,
+    14.536,
+    0.0,
+    0.0,
+    408.393,
+    0.026,
+    400.055,
+    0
+   ],
+   [
+    2.0,
+    6.722,
+    148.767,
+    183.943,
+    null,
+    0.069,
+    67.904,
+    8.709,
+    0.0,
+    0.0,
+    72.058,
+    0.027,
+    400.703,
+    0
+   ],
+   [
+    3.0,
+    8.45,
+    118.337,
+    214.113,
+    null,
+    0.055,
+    66.075,
+    8.272,
+    0.0,
+    0.0,
+    43.9,
+    0.034,
+    403.063,
+    0
+   ],
+   [
+    4.0,
+    1.547,
+    646.379,
+    1203.6,
+    null,
+    0.042,
+    55.204,
+    6.38,
+    0.0,
+    0.0,
+    584.728,
+    0.025,
+    404.152,
+    1
+   ],
+   [
+    5.0,
+    7.647,
+    130.767,
+    181.994,
+    null,
+    0.267,
+    62.639,
+    6.933,
+    0.0,
+    0.0,
+    60.896,
+    0.032,
+    405.188,
+    0
+   ],
+   [
+    6.0,
+    4.831,
+    206.999,
+    570.231,
+    null,
+    0.062,
+    162.056,
+    6.585,
+    0.0,
+    0.0,
+    38.267,
+    0.029,
+    407.059,
+    1
+   ],
+   [
+    7.0,
+    2.073,
+    482.371,
+    576.358,
+    null,
+    0.163,
+    433.65,
+    6.428,
+    0.0,
+    0.0,
+    42.104,
+    0.026,
+    407.098,
+    2
+   ],
+   [
+    8.0,
+    2.365,
+    422.885,
+    468.504,
+    null,
+    0.055,
+    393.303,
+    6.819,
+    0.0,
+    0.0,
+    22.683,
+    0.025,
+    408.293,
+    3
+   ],
+   [
+    9.0,
+    1.883,
+    531.107,
+    562.329,
+    null,
+    0.051,
+    518.529,
+    5.978,
+    0.0,
+    0.0,
+    6.518,
+    0.03,
+    408.305,
+    2
+   ],
+   [
+    10.0,
+    2.226,
+    449.164,
+    469.492,
+    null,
+    0.044,
+    433.697,
+    8.554,
+    0.0,
+    0.0,
+    6.84,
+    0.029,
+    408.09,
+    2
+   ],
+   [
+    11.0,
+    2.458,
+    406.846,
+    411.248,
+    null,
+    0.057,
+    376.739,
+    6.037,
+    0.0,
+    0.0,
+    23.989,
+    0.025,
+    407.664,
+    2
+   ],
+   [
+    12.0,
+    1.874,
+    533.648,
+    578.003,
+    null,
+    0.117,
+    520.024,
+    6.726,
+    0.0,
+    0.0,
+    6.754,
+    0.027,
+    407.879,
+    2
+   ],
+   [
+    13.0,
+    1.861,
+    537.324,
+    592.207,
+    null,
+    0.064,
+    489.209,
+    6.004,
+    0.0,
+    0.0,
+    42.022,
+    0.025,
+    407.398,
+    2
+   ],
+   [
+    14.0,
+    1.834,
+    545.225,
+    609.737,
+    null,
+    0.053,
+    491.127,
+    6.264,
+    0.0,
+    0.0,
+    47.754,
+    0.027,
+    405.867,
+    2
+   ],
+   [
+    15.0,
+    1.777,
+    562.704,
+    578.945,
+    null,
+    0.043,
+    461.351,
+    6.684,
+    0.0,
+    0.0,
+    94.598,
+    0.027,
+    405.867,
+    2
+   ],
+   [
+    16.0,
+    2.158,
+    463.472,
+    536.659,
+    null,
+    0.051,
+    414.618,
+    6.972,
+    0.0,
+    0.0,
+    41.803,
+    0.027,
+    405.867,
+    2
+   ],
+   [
+    17.0,
+    2.356,
+    424.499,
+    508.258,
+    null,
+    0.078,
+    367.21,
+    6.062,
+    0.0,
+    0.0,
+    51.114,
+    0.036,
+    405.867,
+    1
+   ],
+   [
+    18.0,
+    2.163,
+    462.281,
+    536.881,
+    null,
+    0.059,
+    394.77,
+    5.983,
+    0.0,
+    0.0,
+    61.445,
+    0.024,
+    405.867,
+    0
+   ],
+   [
+    19.0,
+    2.801,
+    357.001,
+    458.804,
+    null,
+    0.056,
+    319.363,
+    7.606,
+    0.0,
+    0.0,
+    29.942,
+    0.034,
+    406.129,
+    0
+   ],
+   [
+    20.0,
+    2.343,
+    426.724,
+    481.217,
+    null,
+    0.041,
+    337.58,
+    7.68,
+    0.0,
+    0.0,
+    81.392,
+    0.031,
+    406.129,
+    0
+   ],
+   [
+    21.0,
+    2.455,
+    407.403,
+    476.086,
+    null,
+    0.061,
+    350.678,
+    6.558,
+    0.0,
+    0.0,
+    50.081,
+    0.024,
+    406.133,
+    0
+   ],
+   [
+    22.0,
+    2.371,
+    421.751,
+    443.359,
+    null,
+    0.065,
+    409.026,
+    5.805,
+    0.0,
+    0.0,
+    6.827,
+    0.028,
+    406.133,
+    0
+   ],
+   [
+    23.0,
+    2.101,
+    476.019,
+    509.422,
+    null,
+    0.036,
+    406.314,
+    5.993,
+    0.0,
+    0.0,
+    63.647,
+    0.028,
+    406.133,
+    0
+   ],
+   [
+    24.0,
+    2.168,
+    461.148,
+    554.864,
+    null,
+    0.322,
+    405.333,
+    8.637,
+    0.0,
+    0.0,
+    46.829,
+    0.028,
+    406.133,
+    0
+   ],
+   [
+    25.0,
+    1.17,
+    854.772,
+    854.772,
+    null,
+    0.106,
+    712.69,
+    12.058,
+    0.0,
+    0.0,
+    129.895,
+    0.024,
+    406.133,
+    1
+   ],
+   [
+    26.0,
+    2.267,
+    441.174,
+    537.693,
+    null,
+    0.062,
+    427.613,
+    6.504,
+    0.0,
+    0.0,
+    6.969,
+    0.027,
+    406.133,
+    0
+   ],
+   [
+    27.0,
+    2.058,
+    485.818,
+    543.501,
+    null,
+    0.082,
+    404.452,
+    7.185,
+    0.0,
+    0.0,
+    74.077,
+    0.022,
+    406.133,
+    0
+   ],
+   [
+    28.0,
+    2.054,
+    486.951,
+    597.464,
+    null,
+    0.071,
+    472.407,
+    7.596,
+    0.0,
+    0.0,
+    6.815,
+    0.062,
+    406.133,
+    0
+   ],
+   [
+    29.0,
+    2.912,
+    343.41,
+    490.846,
+    null,
+    0.073,
+    308.938,
+    6.3,
+    0.0,
+    0.0,
+    28.074,
+    0.024,
+    406.137,
+    0
+   ],
+   [
+    30.0,
+    2.027,
+    493.286,
+    543.459,
+    null,
+    0.112,
+    447.779,
+    6.165,
+    0.0,
+    0.0,
+    39.179,
+    0.05,
+    405.887,
+    0
+   ],
+   [
+    31.0,
+    2.151,
+    464.881,
+    483.144,
+    null,
+    0.039,
+    452.699,
+    6.054,
+    0.0,
+    0.0,
+    6.065,
+    0.025,
+    405.891,
+    0
+   ],
+   [
+    32.0,
+    1.869,
+    535.035,
+    610.202,
+    null,
+    0.071,
+    467.498,
+    6.094,
+    0.0,
+    0.0,
+    61.348,
+    0.023,
+    405.891,
+    0
+   ],
+   [
+    33.0,
+    1.503,
+    665.289,
+    735.769,
+    null,
+    0.342,
+    486.59,
+    10.12,
+    0.0,
+    0.0,
+    168.214,
+    0.023,
+    405.891,
+    0
+   ],
+   [
+    34.0,
+    6.584,
+    151.888,
+    205.71,
+    null,
+    0.037,
+    103.514,
+    6.627,
+    0.0,
+    0.0,
+    41.685,
+    0.025,
+    405.891,
+    0
+   ],
+   [
+    35.0,
+    4.839,
+    206.636,
+    426.991,
+    null,
+    0.052,
+    111.085,
+    24.187,
+    0.0,
+    0.0,
+    71.287,
+    0.025,
+    408.625,
+    0
+   ],
+   [
+    36.0,
+    2.698,
+    370.59,
+    430.765,
+    null,
+    0.042,
+    158.939,
+    6.71,
+    0.0,
+    0.0,
+    204.876,
+    0.022,
+    408.625,
+    0
+   ],
+   [
+    37.0,
+    6.378,
+    156.779,
+    387.723,
+    null,
+    0.045,
+    114.116,
+    7.94,
+    0.0,
+    0.0,
+    34.651,
+    0.028,
+    408.625,
+    0
+   ],
+   [
+    38.0,
+    6.778,
+    147.534,
+    224.698,
+    null,
+    0.069,
+    69.987,
+    10.261,
+    0.0,
+    0.0,
+    67.19,
+    0.028,
+    411.574,
+    0
+   ],
+   [
+    39.0,
+    7.709,
+    129.726,
+    218.526,
+    null,
+    0.047,
+    73.078,
+    7.662,
+    0.0,
+    0.0,
+    48.909,
+    0.029,
+    411.574,
+    0
+   ],
+   [
+    40.0,
+    5.699,
+    175.471,
+    250.844,
+    null,
+    0.048,
+    86.917,
+    12.881,
+    0.0,
+    0.0,
+    75.598,
+    0.027,
+    411.586,
+    0
+   ],
+   [
+    41.0,
+    4.832,
+    206.946,
+    282.311,
+    null,
+    0.062,
+    115.0,
+    7.647,
+    0.0,
+    0.0,
+    84.214,
+    0.022,
+    411.586,
+    0
+   ],
+   [
+    42.0,
+    6.634,
+    150.737,
+    413.78,
+    null,
+    0.067,
+    83.265,
+    8.328,
+    0.0,
+    0.0,
+    59.048,
+    0.029,
+    411.586,
+    1
+   ],
+   [
+    43.0,
+    8.613,
+    116.102,
+    183.706,
+    null,
+    0.047,
+    59.204,
+    7.47,
+    0.0,
+    0.0,
+    49.356,
+    0.026,
+    411.586,
+    0
+   ],
+   [
+    44.0,
+    9.218,
+    108.483,
+    170.466,
+    null,
+    0.045,
+    68.884,
+    9.967,
+    0.0,
+    0.0,
+    29.56,
+    0.026,
+    411.586,
+    0
+   ],
+   [
+    45.0,
+    7.886,
+    126.806,
+    226.303,
+    null,
+    0.106,
+    69.772,
+    14.232,
+    0.0,
+    0.0,
+    42.662,
+    0.034,
+    411.586,
+    0
+   ],
+   [
+    46.0,
+    6.3,
+    158.742,
+    247.903,
+    null,
+    0.077,
+    79.62,
+    12.513,
+    0.0,
+    0.0,
+    66.508,
+    0.024,
+    411.586,
+    1
+   ],
+   [
+    47.0,
+    8.212,
+    121.772,
+    196.878,
+    null,
+    0.052,
+    64.391,
+    9.387,
+    0.0,
+    0.0,
+    47.911,
+    0.031,
+    411.59,
+    0
+   ],
+   [
+    48.0,
+    6.983,
+    143.207,
+    287.738,
+    null,
+    0.054,
+    81.332,
+    12.687,
+    0.0,
+    0.0,
+    49.104,
+    0.029,
+    412.793,
+    1
+   ],
+   [
+    49.0,
+    8.799,
+    113.648,
+    199.473,
+    null,
+    0.054,
+    70.892,
+    6.646,
+    0.0,
+    0.0,
+    36.031,
+    0.025,
+    412.793,
+    0
+   ],
+   [
+    50.0,
+    6.813,
+    146.771,
+    217.368,
+    null,
+    0.051,
+    67.238,
+    12.79,
+    0.0,
+    0.0,
+    66.661,
+    0.032,
+    412.574,
+    0
+   ],
+   [
+    51.0,
+    5.009,
+    199.647,
+    495.988,
+    null,
+    0.084,
+    77.476,
+    13.561,
+    0.0,
+    0.0,
+    107.867,
+    0.658,
+    412.551,
+    2
+   ],
+   [
+    52.0,
+    6.329,
+    158.011,
+    231.482,
+    null,
+    0.043,
+    72.777,
+    9.045,
+    0.0,
+    0.0,
+    76.119,
+    0.027,
+    412.496,
+    0
+   ],
+   [
+    53.0,
+    7.281,
+    137.337,
+    213.874,
+    null,
+    0.053,
+    74.878,
+    12.166,
+    0.0,
+    0.0,
+    50.212,
+    0.027,
+    412.496,
+    0
+   ],
+   [
+    54.0,
+    6.819,
+    146.657,
+    247.854,
+    null,
+    0.046,
+    78.228,
+    6.587,
+    0.0,
+    0.0,
+    61.767,
+    0.028,
+    412.496,
+    0
+   ],
+   [
+    55.0,
+    8.508,
+    117.539,
+    197.641,
+    null,
+    0.049,
+    83.087,
+    9.075,
+    0.0,
+    0.0,
+    25.3,
+    0.029,
+    412.496,
+    0
+   ],
+   [
+    56.0,
+    6.559,
+    152.453,
+    179.285,
+    null,
+    0.054,
+    81.407,
+    9.105,
+    0.0,
+    0.0,
+    61.864,
+    0.024,
+    412.496,
+    0
+   ],
+   [
+    57.0,
+    7.161,
+    139.639,
+    228.006,
+    null,
+    0.055,
+    80.865,
+    6.601,
+    0.0,
+    0.0,
+    52.09,
+    0.028,
+    412.496,
+    0
+   ],
+   [
+    58.0,
+    9.55,
+    104.715,
+    216.212,
+    null,
+    0.057,
+    57.752,
+    12.382,
+    0.0,
+    0.0,
+    34.486,
+    0.037,
+    411.277,
+    0
+   ],
+   [
+    59.0,
+    7.835,
+    127.63,
+    213.391,
+    null,
+    0.058,
+    61.773,
+    6.478,
+    0.0,
+    0.0,
+    59.291,
+    0.03,
+    414.387,
+    0
+   ],
+   [
+    60.0,
+    7.564,
+    132.209,
+    238.251,
+    null,
+    0.065,
+    70.721,
+    5.854,
+    0.0,
+    0.0,
+    55.539,
+    0.029,
+    414.387,
+    0
+   ],
+   [
+    61.0,
+    9.484,
+    105.438,
+    178.564,
+    null,
+    0.067,
+    55.062,
+    5.147,
+    0.0,
+    0.0,
+    45.125,
+    0.036,
+    416.418,
+    0
+   ],
+   [
+    62.0,
+    9.912,
+    100.887,
+    177.152,
+    null,
+    0.054,
+    53.627,
+    5.352,
+    0.0,
+    0.0,
+    41.817,
+    0.036,
+    416.418,
+    0
+   ],
+   [
+    63.0,
+    7.021,
+    142.438,
+    183.273,
+    null,
+    4.4,
+    73.046,
+    5.819,
+    0.0,
+    0.0,
+    59.135,
+    0.038,
+    416.418,
+    0
+   ],
+   [
+    64.0,
+    10.021,
+    99.793,
+    184.495,
+    null,
+    0.054,
+    65.533,
+    6.485,
+    0.0,
+    0.0,
+    27.687,
+    0.034,
+    416.418,
+    0
+   ],
+   [
+    65.0,
+    10.073,
+    99.271,
+    158.797,
+    null,
+    0.059,
+    71.258,
+    5.598,
+    0.0,
+    0.0,
+    22.322,
+    0.034,
+    416.418,
+    0
+   ],
+   [
+    66.0,
+    10.285,
+    97.234,
+    186.513,
+    null,
+    0.053,
+    61.229,
+    5.443,
+    0.0,
+    0.0,
+    30.477,
+    0.033,
+    416.418,
+    1
+   ],
+   [
+    67.0,
+    10.486,
+    95.363,
+    172.1,
+    null,
+    0.052,
+    72.551,
+    4.503,
+    0.0,
+    0.0,
+    18.227,
+    0.031,
+    416.418,
+    0
+   ],
+   [
+    68.0,
+    12.023,
+    83.174,
+    236.73,
+    null,
+    0.058,
+    57.901,
+    4.203,
+    0.0,
+    0.0,
+    20.967,
+    0.046,
+    416.418,
+    1
+   ],
+   [
+    69.0,
+    9.906,
+    100.944,
+    199.117,
+    null,
+    0.058,
+    55.325,
+    4.485,
+    0.0,
+    0.0,
+    41.035,
+    0.041,
+    416.418,
+    2
+   ],
+   [
+    70.0,
+    8.783,
+    113.86,
+    172.045,
+    null,
+    0.053,
+    67.998,
+    4.088,
+    0.0,
+    0.0,
+    41.693,
+    0.029,
+    416.418,
+    1
+   ],
+   [
+    71.0,
+    8.743,
+    114.381,
+    196.14,
+    null,
+    0.06,
+    60.242,
+    3.844,
+    0.0,
+    0.0,
+    50.198,
+    0.037,
+    416.418,
+    2
+   ],
+   [
+    72.0,
+    7.058,
+    141.689,
+    183.835,
+    null,
+    0.053,
+    72.66,
+    3.598,
+    0.0,
+    0.0,
+    65.343,
+    0.034,
+    416.418,
+    3
+   ],
+   [
+    73.0,
+    15.524,
+    64.418,
+    126.432,
+    null,
+    1.583,
+    31.629,
+    6.126,
+    0.0,
+    0.0,
+    25.043,
+    0.036,
+    416.418,
+    0
+   ],
+   [
+    74.0,
+    11.677,
+    85.638,
+    171.057,
+    null,
+    0.303,
+    46.638,
+    5.446,
+    0.0,
+    0.0,
+    33.212,
+    0.038,
+    414.668,
+    1
+   ],
+   [
+    75.0,
+    11.492,
+    87.014,
+    211.976,
+    null,
+    0.053,
+    54.854,
+    5.23,
+    0.0,
+    0.0,
+    26.846,
+    0.031,
+    414.668,
+    1
+   ],
+   [
+    76.0,
+    6.059,
+    165.053,
+    201.073,
+    null,
+    0.124,
+    77.247,
+    5.811,
+    0.0,
+    0.0,
+    81.841,
+    0.031,
+    414.668,
+    4
+   ],
+   [
+    77.0,
+    7.293,
+    137.125,
+    257.932,
+    null,
+    0.063,
+    60.62,
+    7.527,
+    0.0,
+    0.0,
+    68.879,
+    0.037,
+    414.668,
+    3
+   ],
+   [
+    78.0,
+    6.122,
+    163.335,
+    214.389,
+    null,
+    0.057,
+    63.055,
+    4.332,
+    0.0,
+    0.0,
+    95.865,
+    0.025,
+    414.668,
+    4
+   ],
+   [
+    79.0,
+    9.566,
+    104.537,
+    152.47,
+    null,
+    0.074,
+    63.807,
+    4.58,
+    0.0,
+    0.0,
+    36.051,
+    0.026,
+    413.668,
+    0
+   ],
+   [
+    80.0,
+    7.854,
+    127.317,
+    176.827,
+    null,
+    0.046,
+    83.509,
+    7.567,
+    0.0,
+    0.0,
+    36.156,
+    0.039,
+    413.668,
+    0
+   ],
+   [
+    81.0,
+    8.514,
+    117.458,
+    169.676,
+    null,
+    0.107,
+    57.754,
+    4.102,
+    0.0,
+    0.0,
+    55.406,
+    0.088,
+    413.668,
+    0
+   ],
+   [
+    82.0,
+    8.21,
+    121.804,
+    194.858,
+    null,
+    0.054,
+    70.896,
+    4.828,
+    0.0,
+    0.0,
+    45.994,
+    0.031,
+    413.668,
+    0
+   ],
+   [
+    83.0,
+    7.685,
+    130.126,
+    215.385,
+    null,
+    0.06,
+    65.094,
+    5.089,
+    0.0,
+    0.0,
+    59.839,
+    0.044,
+    413.668,
+    0
+   ],
+   [
+    84.0,
+    9.492,
+    105.347,
+    175.912,
+    null,
+    1.902,
+    54.597,
+    9.414,
+    0.0,
+    0.0,
+    39.392,
+    0.041,
+    413.699,
+    0
+   ],
+   [
+    85.0,
+    6.095,
+    164.064,
+    208.466,
+    null,
+    0.063,
+    92.756,
+    3.857,
+    0.0,
+    0.0,
+    67.355,
+    0.033,
+    413.699,
+    0
+   ],
+   [
+    86.0,
+    10.413,
+    96.032,
+    170.491,
+    null,
+    0.057,
+    67.899,
+    4.565,
+    0.0,
+    0.0,
+    23.479,
+    0.033,
+    413.84,
+    0
+   ],
+   [
+    87.0,
+    7.57,
+    132.103,
+    185.167,
+    null,
+    0.054,
+    75.653,
+    5.093,
+    0.0,
+    0.0,
+    51.275,
+    0.027,
+    413.848,
+    0
+   ],
+   [
+    88.0,
+    11.416,
+    87.599,
+    162.923,
+    null,
+    0.046,
+    63.231,
+    5.067,
+    0.0,
+    0.0,
+    19.221,
+    0.035,
+    413.848,
+    0
+   ],
+   [
+    89.0,
+    7.383,
+    135.444,
+    217.55,
+    null,
+    0.054,
+    70.46,
+    4.359,
+    0.0,
+    0.0,
+    60.544,
+    0.027,
+    413.848,
+    0
+   ],
+   [
+    90.0,
+    9.455,
+    105.762,
+    226.247,
+    null,
+    0.058,
+    81.112,
+    4.591,
+    0.0,
+    0.0,
+    19.972,
+    0.029,
+    414.32,
+    1
+   ],
+   [
+    91.0,
+    6.045,
+    165.418,
+    178.771,
+    null,
+    0.054,
+    75.457,
+    4.515,
+    0.0,
+    0.0,
+    85.363,
+    0.029,
+    414.32,
+    0
+   ],
+   [
+    92.0,
+    8.43,
+    118.63,
+    237.98,
+    null,
+    0.046,
+    75.643,
+    4.273,
+    0.0,
+    0.0,
+    38.631,
+    0.037,
+    414.32,
+    1
+   ],
+   [
+    93.0,
+    6.329,
+    158.012,
+    227.157,
+    null,
+    0.053,
+    79.54,
+    4.561,
+    0.0,
+    0.0,
+    73.83,
+    0.028,
+    414.32,
+    1
+   ],
+   [
+    94.0,
+    6.906,
+    144.801,
+    444.008,
+    null,
+    0.081,
+    75.657,
+    4.209,
+    0.0,
+    0.0,
+    64.824,
+    0.03,
+    414.32,
+    1
+   ],
+   [
+    95.0,
+    7.702,
+    129.829,
+    193.983,
+    null,
+    0.049,
+    74.795,
+    4.378,
+    0.0,
+    0.0,
+    50.577,
+    0.03,
+    414.32,
+    0
+   ]
+  ]
+ },
+ "screenshots": [],
+ "sections": [
+  {
+   "avg_ms_per_frame": 0.132,
+   "frames": 585,
+   "name": "events: system",
+   "worst_frame_ms": 25.942
+  },
+  {
+   "avg_ms_per_frame": 0.006,
+   "frames": 585,
+   "name": "events: pads",
+   "worst_frame_ms": 0.33
+  },
+  {
+   "avg_ms_per_frame": 0.0,
+   "frames": 0,
+   "name": "events: pad lock",
+   "worst_frame_ms": 0.0
+  },
+  {
+   "avg_ms_per_frame": 0.0,
+   "frames": 0,
+   "name": "events: handling",
+   "worst_frame_ms": 0.0
+  }
+ ],
+ "stages_ms": {
+  "events": {
+   "avg": 0.177,
+   "max": 25.983,
+   "p50": 0.046,
+   "p95": 0.149,
+   "p99": 0.885
+  },
+  "gpu_wait": {
+   "avg": 0.0,
+   "max": 0.0,
+   "p50": 0.0,
+   "p95": 0.0,
+   "p99": 0.0
+  },
+  "idle": {
+   "avg": 0.039,
+   "max": 3.827,
+   "p50": 0.027,
+   "p95": 0.054,
+   "p99": 0.117
+  },
+  "present": {
+   "avg": 51.777,
+   "max": 1142.218,
+   "p50": 30.593,
+   "p95": 121.497,
+   "p99": 297.704
+  },
+  "record": {
+   "avg": 0.0,
+   "max": 0.0,
+   "p50": 0.0,
+   "p95": 0.0,
+   "p99": 0.0
+  },
+  "simulate": {
+   "avg": 105.133,
+   "max": 712.69,
+   "p50": 68.248,
+   "p95": 429.759,
+   "p99": 524.923
+  },
+  "update": {
+   "avg": 7.044,
+   "max": 86.854,
+   "p50": 5.824,
+   "p95": 14.686,
+   "p99": 41.905
+  }
+ },
+ "summary": {
+  "fps_0_1pct_low": 0.831,
+  "fps_1pct_low": 1.086,
+  "fps_avg": 6.091,
+  "frame_ms": {
+   "avg": 164.17,
+   "max": 1203.6,
+   "p50": 126.134,
+   "p95": 482.441,
+   "p99": 610.202
+  },
+  "frames": 585,
+  "gpu_ms": null,
+  "hitches": {
+   "count": 57,
+   "freeze": 30,
+   "major": 27,
+   "minor": 0,
+   "per_minute": 35.61,
+   "time_lost_ms": 13156.857
+  },
+  "memory_mb": {
+   "end": 414.32,
+   "peak": 416.418,
+   "start": 394.539
+  },
+  "screenshot_frames": 0,
+  "seconds": 96.04,
+  "sim_behind_frames": 582,
+  "verdict": "too slow"
+ },
+ "system": {
+  "build_type": "Release",
+  "compiler": "gcc 13-posix",
+  "cpu": "Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz",
+  "cpu_logical_cores": "4",
+  "cpu_usable_cores": "4",
+  "display": "1920x1080 @ 60 Hz",
+  "engine_commit": "2d65d88aed",
+  "engine_version": "windows-native",
+  "hardware_target": "desktop",
+  "host": "DESKTOP-387PPHP",
+  "os": "Windows",
+  "os_version": "Windows 10.0.19044",
+  "platform_backend": "desktop",
+  "ram_mb": "16312"
+ }
+}

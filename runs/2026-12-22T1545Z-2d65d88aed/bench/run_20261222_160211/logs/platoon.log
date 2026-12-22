@@ -1,0 +1,117 @@
+[2026-12-22 16:14:28.154][engine][Application][Platoon][info]: 7 language(s) from C:\forgejo-runner\work\b9c6fd8381396c5e\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-22 16:14:28.155][engine][Application][Platoon][info]: language: en
+[2026-12-22 16:14:28.201][engine][Application][Platoon][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-22 16:14:28.201][engine][Application][Platoon][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-22 16:14:28.201][engine][Application][Platoon][info]: UI profile: desktop
+[2026-12-22 16:14:28.202][engine][Governor][Platoon][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-22 16:14:28.220][engine][VulkanDevice][Platoon][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-22 16:14:28.221][engine][VulkanDevice][Platoon][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-22 16:14:28.221][engine][VulkanDevice][Platoon][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-22 16:14:28.221][engine][VulkanDevice][Platoon][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-22 16:14:28.390][engine][PipelineCache][Platoon][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-22 16:14:28.391][engine][SwapChain][Platoon][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-22 16:14:28.391][engine][SwapChain][Platoon][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-22 16:14:30.114][engine][Application][Platoon][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-22 16:14:30.160][engine][Application][Platoon][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-22 16:14:30.160][engine][Application][Platoon][info]: Renderer: OpenGL (automatic)
+[2026-12-22 16:14:30.282][engine][Application][Platoon][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-22 16:14:30.296][engine][Application][Platoon][info]: program: C:\forgejo-runner\work\b9c6fd8381396c5e\tmp\khy-run\pkg\runtime\
+[2026-12-22 16:14:30.296][engine][Application][Platoon][info]: build 2d65d88aed (no build-stamp.txt next to the program)
+[2026-12-22 16:14:30.297][engine][Application][Platoon][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-22 16:14:30.298][engine][Benchmark][Platoon][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-22 16:14:30.298][engine][Benchmark][Platoon][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-22 16:14:30.310][engine][Models][Platoon][info]: prefetching 1 model(s) of the last start on 1 thread(s) (KHY_MODEL_PREFETCH=0: off)
+[2026-12-22 16:14:30.311][engine][Settings][Platoon][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-22 16:14:30.311][engine][Governor][Platoon][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-22 16:14:30.311][engine][Fps][Platoon][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-22 16:14:30.430][engine][RigidBodies][Platoon][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-22 16:14:30.430][engine][RigidBodies][Platoon][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-22 16:14:32.564][engine][UI][Platoon][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-22 16:14:32.630][engine][UI][Platoon][info]: fonts loaded in 60 ms: Noto Sans 10 ms, emoji 6 ms, 14 world/language faces 17 ms
+[2026-12-22 16:14:32.693][engine][Audio][Platoon][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-22 16:14:32.827][engine][Audio][Platoon][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-22 16:14:32.879][engine][random][Platoon][info]: Session seed 17152990295236393671 (KHY_SEED=17152990295236393671 repeats this run)
+[2026-12-22 16:14:33.246][engine][scripts][Platoon][info]: breakable pieces: drawn as pieces with their own matrices (G472)
+[2026-12-22 16:14:33.328][engine][Scenery][Platoon][info]: no asset packs found (assets/synty or KHY_ASSETS_DIR): the scene is blocks
+[2026-12-22 16:14:33.388][engine][Models][Platoon][info]: loaded 'C:\forgejo-runner\work\b9c6fd8381396c5e\tmp\khy-run\pkg\runtime\assets\animations\UAL1_Standard.fbx': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-22 16:14:33.463][engine][Platoon][Platoon][info]: the field is ready: 6 soldiers, 5 enemies, 11 things to take cover behind
+[2026-12-22 16:14:33.486][engine][Application][Platoon][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-22 16:14:33.496][engine][Scripts][Platoon][info]: 0 picture(s) of breakable pieces loaded behind the load screen
+[2026-12-22 16:14:33.497][engine][Scripts][Platoon][info]: 2 script(s) from '/workspace/khyretos/khymera-engine/games/platoon/scripts'
+[2026-12-22 16:14:33.497][engine][Scripts][Platoon][info]: scripts started in 20 ms: running files 16 (1 counted per script), load screen frames 0, the rest 4; slowest (ms): daynight.lua 1, platoon.lua 0
+[2026-12-22 16:14:33.497][engine][Scripts][Platoon][info]: scripts started: engine calls took 0 ms; slowest (ms): clock.start 0 (1x), sky.life 0 (1x), clock.moonLight 0 (1x), clock.moonSky 0 (1x)
+[2026-12-22 16:14:33.497][engine][Loading][Platoon][info]: started in 3187 ms (the modules' init and afterInit): modules 3187 ms (slowest: Models 2108, Scripts 516, Audio 182, Platoon 136, UI 107, Input 106), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-22 16:14:33.497][engine][PipelineCache][Platoon][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-22 16:14:33.497][engine][Governor][Platoon][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-22 16:14:33.498][engine][Input][Platoon][info]: touch controls: stick left, stick right, button rts.select, button rts.hold, button cmd.cancel, button rts.cover, pause
+[2026-12-22 16:14:33.544][engine][Loading][Platoon][info]: game frame 1: updates 30 ms (slowest: Audio 11, Models 10, Scripts 8, Platoon 1), 47 ms after the load screen ended
+[2026-12-22 16:14:33.628][engine][Sky][Platoon][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-22 16:14:33.821][engine][Render][Platoon][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 1.00)
+[2026-12-22 16:14:37.065][engine][Input][Platoon][info]: touch keep-clear: bar top 711 px, controls bottom 704 px, margin 7 px: PASS
+[2026-12-22 16:14:37.072][engine][Loading][Platoon][info]: game frame 2: updates 4 ms (slowest: Models 2, Scripts 1, Platoon 0, Audio 0), 3575 ms after the load screen ended
+[2026-12-22 16:14:38.550][engine][Application][Platoon][info]: time: game 0.98 s in 5.05 s wall = 0.19x at 4.6 fps; fixed mode, catch-up 4 (2.57 ticks a frame, 8 frames short); ticks 0.13 ms a frame
+[2026-12-22 16:14:39.295][engine][Platoon][Platoon][info]: Alpha 1: move
+[2026-12-22 16:14:39.295][engine][Platoon][Platoon][info]: Alpha 2: move
+[2026-12-22 16:14:39.295][engine][Platoon][Platoon][info]: Alpha 3: move
+[2026-12-22 16:14:39.295][engine][Platoon][Platoon][info]: Bravo 1: move
+[2026-12-22 16:14:39.295][engine][Platoon][Platoon][info]: Bravo 2: move
+[2026-12-22 16:14:39.295][engine][Platoon][Platoon][info]: Bravo 3: move
+[2026-12-22 16:14:39.295][engine][Platoon][Platoon][info]: demo: everyone: go there, in a wedge (1.5 s)
+[2026-12-22 16:14:40.718][engine][Scripts][Platoon][info]: platoon.lua: soldier 6 in position
+[2026-12-22 16:14:41.057][engine][Scripts][Platoon][info]: platoon.lua: soldier 5 in position
+[2026-12-22 16:14:41.071][engine][Scripts][Platoon][info]: platoon.lua: soldier 1 in position
+[2026-12-22 16:14:41.662][engine][Scripts][Platoon][info]: platoon.lua: soldier 2 in position
+[2026-12-22 16:14:41.737][engine][Scripts][Platoon][info]: platoon.lua: soldier 4 in position
+[2026-12-22 16:14:41.920][engine][Scripts][Platoon][info]: platoon.lua: soldier 3 in position
+[2026-12-22 16:14:41.977][engine][Platoon][Platoon][info]: demo: arrived in formation, closest two 1.99 m apart (2.1 s)
+[2026-12-22 16:14:41.977][engine][Platoon][Platoon][info]: Alpha 3: stay
+[2026-12-22 16:14:41.977][engine][Platoon][Platoon][info]: Alpha 2: stay
+[2026-12-22 16:14:41.977][engine][Platoon][Platoon][info]: Bravo 1: stay
+[2026-12-22 16:14:41.977][engine][Platoon][Platoon][info]: Alpha 1: stay
+[2026-12-22 16:14:41.977][engine][Platoon][Platoon][info]: Bravo 2: stay
+[2026-12-22 16:14:41.977][engine][Platoon][Platoon][info]: Bravo 3: stay
+[2026-12-22 16:14:41.977][engine][Platoon][Platoon][info]: demo: everyone: take cover (0.0 s)
+[2026-12-22 16:14:43.609][engine][Application][Platoon][info]: time: game 4.50 s in 5.06 s wall = 0.89x at 20.8 fps; fixed mode, catch-up 4 (2.57 ticks a frame, 39 frames short); ticks 0.14 ms a frame
+[2026-12-22 16:14:46.841][engine][Platoon][Platoon][info]: demo: 6 of 6 behind cover (3.8 s)
+[2026-12-22 16:14:46.841][engine][Platoon][Platoon][info]: Alpha 1: attack
+[2026-12-22 16:14:48.667][engine][Application][Platoon][info]: time: game 4.37 s in 5.06 s wall = 0.86x at 19.0 fps; fixed mode, catch-up 4 (2.73 ticks a frame, 42 frames short); ticks 0.07 ms a frame
+[2026-12-22 16:14:50.341][engine][Models][Platoon][info]: prefetch: 0 of 1 model(s) were read and parsed ahead; the loads waited 0 ms on the workers
+[2026-12-22 16:14:50.341][engine][Models][Platoon][info]: model loads of the start, main thread: parse 49 ms, materials 1 ms, textures 0 ms, meshes 0 ms
+[2026-12-22 16:14:53.671][engine][Application][Platoon][info]: time: game 4.15 s in 5.00 s wall = 0.83x at 17.4 fps; fixed mode, catch-up 4 (2.86 ticks a frame, 42 frames short); ticks 0.13 ms a frame
+[2026-12-22 16:14:55.270][engine][Platoon][Platoon][info]: Alpha 1: focus
+[2026-12-22 16:14:55.270][engine][Platoon][Platoon][info]: Alpha 2: focus
+[2026-12-22 16:14:55.270][engine][Platoon][Platoon][info]: Alpha 3: focus
+[2026-12-22 16:14:55.270][engine][Platoon][Platoon][info]: Bravo 1: focus
+[2026-12-22 16:14:55.270][engine][Platoon][Platoon][info]: Bravo 2: focus
+[2026-12-22 16:14:55.270][engine][Platoon][Platoon][info]: Bravo 3: focus
+[2026-12-22 16:14:55.270][engine][Platoon][Platoon][info]: demo: Alpha 1 went alone; now everyone: focus fire on Enemy 3 (6.0 s)
+[2026-12-22 16:14:55.270][engine][Scripts][Platoon][info]: platoon.lua: soldier 1: focus fire on 102
+[2026-12-22 16:14:55.270][engine][Scripts][Platoon][info]: platoon.lua: soldier 2: focus fire on 102
+[2026-12-22 16:14:55.270][engine][Scripts][Platoon][info]: platoon.lua: soldier 3: focus fire on 102
+[2026-12-22 16:14:55.270][engine][Scripts][Platoon][info]: platoon.lua: soldier 4: focus fire on 102
+[2026-12-22 16:14:55.271][engine][Scripts][Platoon][info]: platoon.lua: soldier 5: focus fire on 102
+[2026-12-22 16:14:55.271][engine][Scripts][Platoon][info]: platoon.lua: soldier 6: focus fire on 102
+[2026-12-22 16:14:57.179][engine][Engine][Platoon][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-22 16:14:57.181][engine][Benchmark][Platoon][info]: benchmark: 378 frames, 18.9 fps avg, 4.0 fps 1% low, 5 hitch(es), verdict too slow; report C:\forgejo-runner\work\b9c6fd8381396c5e\hostexecutor\results\bench\run_20261222_160211\reports\platoon.json
+[2026-12-22 16:14:57.182][engine][Benchmark][Platoon][info]: benchmark: frame 53.04 ms avg, 95.56 ms p95, 1% low 4.0 fps (249.07 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-22 16:14:57.182][engine][SpawnGuard][Platoon][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-22 16:14:57.255][engine][PipelineCache][Platoon][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)
