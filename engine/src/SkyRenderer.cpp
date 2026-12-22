@@ -11,6 +11,7 @@
 
 #include <array>
 #include <cstdlib>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -18,6 +19,16 @@ namespace khy {
 
 namespace {
 struct SkyPush { glm::mat4 invViewProj; glm::vec4 debug; };
+
+// A bind group no frame gets any more, given back once the frames that have it are done (Application::retire).
+struct OldGroup {
+    OldGroup(rhi::Device& device, rhi::BindGroup bindGroup) : gpu(device), group(bindGroup) {}
+    OldGroup(const OldGroup&) = delete;
+    OldGroup& operator=(const OldGroup&) = delete;
+    ~OldGroup() { gpu.releaseBindGroup(group); }
+    rhi::Device& gpu;
+    rhi::BindGroup group;
+};
 } // namespace
 
 SkyRenderer::SkyRenderer(Application& app) : m_app(app) {
@@ -28,7 +39,6 @@ SkyRenderer::SkyRenderer(Application& app) : m_app(app) {
     // Set 1: the sky image (R1i: a bind group the device makes).
     const rhi::BindingLayout binding{ 0, rhi::BindingType::Texture, rhi::kFragment };
     m_layout = app.gpu().createBindGroupLayout({ &binding, 1 });
-    m_group = app.gpu().createBindGroup(*m_layout);
 
     const std::array<uint16_t, 4> black{ glm::packHalf1x16(0.0f), glm::packHalf1x16(0.0f), glm::packHalf1x16(0.0f), glm::packHalf1x16(1.0f) };
     m_placeholder = std::make_unique<Texture>(app.gpu(), black.data(), 1, 1, Texture::HalfFloatSky{});
@@ -49,7 +59,10 @@ SkyRenderer::~SkyRenderer() {
     if (m_group.handle) m_app.gpu().releaseBindGroup(m_group);
 }
 
+// A group of its own for each image: a frame in flight may still read the one before.
 void SkyRenderer::bindImage(const Texture& texture) {
+    if (m_group.handle) m_app.retire(std::make_shared<OldGroup>(m_app.gpu(), m_group));
+    m_group = m_app.gpu().createBindGroup(*m_layout);
     rhi::BindingWrite write;
     write.binding = 0;
     write.texture = texture.ref();
@@ -66,9 +79,8 @@ const SkyEnvironment& SkyRenderer::prepare(const Sky& sky, const Fog& fog, const
     m_env = &env;
     const std::shared_ptr<const SkyImage> wanted = env.kind == Sky::Kind::Image ? env.image : nullptr;
     if (wanted != m_imageSource) {
-        // The old image (or the descriptor pointing at it) may still be in
-        // use by a frame in flight.
-        m_app.gpu().waitIdle();
+        // The old image and its bind group may still be in use by a frame in flight: they go after it, with no
+        // wait for the GPU (a race started over changes the sky while you play).
         if (wanted) {
             // Full sphere at the image's own width; the GPU does the
             // normalising (SkyEnvironment::imageScale), so this upload is
@@ -76,10 +88,11 @@ const SkyEnvironment& SkyRenderer::prepare(const Sky& sky, const Fog& fog, const
             const std::vector<uint16_t> half = wanted->toHalfRgba(1.0f);
             auto tex = std::make_unique<Texture>(m_app.gpu(), half.data(), wanted->width(), wanted->fullHeight(), Texture::HalfFloatSky{});
             bindImage(*tex);
+            m_app.retire(std::move(m_image));
             m_image = std::move(tex);
         } else {
             bindImage(*m_placeholder);
-            m_image.reset();
+            m_app.retire(std::move(m_image));
         }
         m_imageSource = wanted;
     }
