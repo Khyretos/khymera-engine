@@ -5,6 +5,7 @@
 // made-up world seen through the ray function.
 
 #include "PlayerGestures.h"
+#include "TimingBudget.h"
 
 #include "khy/AnimRig.h"
 #include "khy/Animator.h"
@@ -520,7 +521,8 @@ TEST(PlayerGestures, CostPerFrame) {
     }
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / frames;
     std::printf("PlayerGestures: %.3f ms a frame (squeezing, 66 bones)\n", ms);
-    EXPECT_LT(ms, 1.0);
+    // 1 ms was the limit of every build, and an unoptimised one took 0.85 ms on GitHub's machine: the coverage build is slower still.
+    EXPECT_LT(ms, khy_test::timingLimitMs(0.5) * khy_test::machineSlownessNow(khy_test::kReferenceLoopMs));
 }
 
 // Task 122d (Kees: "when picking something up, mostly you look at it ...

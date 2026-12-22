@@ -1,6 +1,7 @@
 // khy::carryFit (khy/CarryFit.h): which grip lets a carried thing sit best. The tests are the claims: a plank lying
 // flush on both forearms and palms rests on four spots and does not clip; a plank through a forearm clips and
 // loses; a plank held at one end hangs over; the hull way and the map way agree.
+#include "TimingBudget.h"
 #include "khy/CarryFit.h"
 
 #include <gtest/gtest.h>
@@ -137,7 +138,9 @@ TEST(CarryFit, OneGripCostsLittle) {
     for (int i = 0; i < n; ++i) sum += khy::fitGrip(plank, at({0.0f, 1.02f + 0.0001f * float(i), 0.25f}), body).score;
     const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count() / n;
     std::printf("[carry fit] one grip, 6 capsules, plank: %.1f us (sum %.1f)\n", us, double(sum));
-    EXPECT_LT(us, 2000.0); // generous: the claim is "far below a frame", the number is printed
+    // The claim is "far below a frame": about 45 us in an optimised build, twelve times the room in an unoptimised one, where
+    // GitHub's machine took 2.7 ms (run 50967720503) against the 2 ms this limit was for every build.
+    EXPECT_LT(us, khy_test::timingLimitMs(500.0) * khy_test::machineSlownessNow(khy_test::kReferenceLoopMs));
 }
 
 } // namespace
