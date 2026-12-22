@@ -724,9 +724,9 @@ void PlayerModule::applyJumpFeel() {
 }
 
 // Spawn guard (khy/SpawnGuard.h): in a test run, ground under the feet, the body in no wall, on the map, and no wall
-// right in front of the way it faces.
+// right in front of the way it faces. Not when the script said it may fall (player.mayFall), as with vehicle.spawn's mayFall.
 void PlayerModule::guardSpawn(const glm::vec3& feet, const glm::vec3& facing) {
-    if (!khy::spawnguard::enabled() || !m_rigid) return;
+    if (!khy::spawnguard::enabled() || !m_rigid || m_scriptMayFall) return;
     const khy::RigidWorld::CharacterDesc body; // the capsule addCharacter made (its size: the desc's defaults)
     khy::SpawnShape shape;
     shape.what = "player";
@@ -888,8 +888,8 @@ void PlayerModule::registerLua() {
         lua_pushboolean(L, 1);
         return 1;
     });
-    // player.mayFall(true): a scripted fall (off a roof into nothing, a test of the respawn): the test-run fall guard leaves
-    // the player alone until player.mayFall(false) (khy/SpawnGuard.h).
+    // player.mayFall(true): a scripted fall (off a roof into nothing, a test of the respawn): the test-run fall guard,
+    // and the check of where a teleport puts it, leave the player alone until player.mayFall(false) (khy/SpawnGuard.h).
     vm.registerFunction("player", "mayFall", [this](lua_State* L) {
         m_scriptMayFall = lua_isnoneornil(L, 1) || lua_toboolean(L, 1);
         khy::spawnguard::allowFall(m_fallWatch, m_scriptMayFall || m_parked); // parked: stays allowed until it comes back

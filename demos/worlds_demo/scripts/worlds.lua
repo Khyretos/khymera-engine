@@ -380,6 +380,9 @@ local function build()
   if cur.start and player then
     -- (row 163 r3: a start on ground the demo just flattened had no collision under it yet, spawn guard exit 3)
     if terrain and terrain.settle and made.terrain then terrain.settle() end
+    -- Many demos start in the air on purpose and build the world under it (voxels, tiles that stream in, jobs on a
+    -- worker); whoever falls past it all comes back to the start (below). So a test run's spawn guard has nothing to say.
+    player.mayFall(true)
     player.teleport(cur.start[1])
   end
   store.save("worlds.scene", s.name)

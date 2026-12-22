@@ -9,6 +9,7 @@
 #include "khy/GlFrame.h"
 #include "khy/Mesh.h"
 #include "khy/Pipeline.h"
+#include "khy/RuntimeFolder.h"
 #include "ShaderFile.h"
 #include "khy/rhi/GlDevice.h"
 
@@ -24,12 +25,25 @@
 #include <regex>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 
 namespace {
 
-std::string shader(const char* name) { return std::string(KHY_SHADER_DIR) + "/" + name + ".spv"; }
+// The build's compiled shaders; on another machine than the one that built this (the Windows runners), the ones the
+// program finds itself, in the package it was unpacked into.
+const std::filesystem::path& shaderDir() {
+    static const std::filesystem::path dir = [] {
+        std::filesystem::path built(KHY_SHADER_DIR);
+        if (std::error_code ec; std::filesystem::is_directory(built, ec)) return built;
+        const char* base = khy::runtimeBasePath();
+        return base ? std::filesystem::path(base) / "shaders" : built;
+    }();
+    return dir;
+}
+
+std::string shader(const char* name) { return (shaderDir() / (std::string(name) + ".spv")).string(); }
 
 bool contains(const std::string& text, const char* what) { return text.find(what) != std::string::npos; }
 
@@ -86,7 +100,7 @@ TEST(GlShaderCross, FragmentConstantsAreSet) {
 // a function that does nothing is dead weight: no GL-tier shader (every *.gl.frag / *.gl.vert the build makes) may hold
 // one now, in GLSL 330 or ES 300.
 TEST(GlShaderCross, NoGlTierShaderHoldsAFunctionThatDoesNothing) {
-    const std::filesystem::path dir(KHY_SHADER_DIR);
+    const std::filesystem::path& dir = shaderDir();
     const std::regex function(R"(\n(?:void|float|int|uint|bool|[iu]?vec[234]|mat[234]) (\w+)\(([^)]*)\)\n\{\n([\s\S]*?)\n\}\n)");
     const std::regex nothing(R"(\s*(if \(\w+\)\s*\{\s*return;\s*\}\s*)?(return;\s*)?)");
     int programs = 0;

@@ -656,6 +656,9 @@ target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)
 
 # Task 129: stand-in vendor shims for test_upscaler_plugins.cpp (a good one, one built for another ABI, one without Vulkan).
 set(KHY_UPSCALER_FIXTURES ${CMAKE_CURRENT_BINARY_DIR}/upscaler_fixture)
+if(KHY_BIN_BY_KIND)
+    set(KHY_UPSCALER_FIXTURES ${KHY_BIN_DIR}/tests) # travels with khy_tests to the Windows runners
+endif()
 foreach(variant good:KHY_UPSCALER_ABI_VERSION:KHY_UPSCALER_API_VULKAN abi2:2:KHY_UPSCALER_API_VULKAN d3d12:KHY_UPSCALER_ABI_VERSION:KHY_UPSCALER_API_D3D12)
     string(REPLACE ":" ";" parts ${variant})
     list(GET parts 0 vname)
