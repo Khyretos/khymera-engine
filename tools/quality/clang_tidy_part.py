@@ -4,6 +4,7 @@
     tools/quality/clang_tidy_part.py build-clang                      # everything
     tools/quality/clang_tidy_part.py build-clang --part 2/3 -j 3      # the second of three parts (CI)
     tools/quality/clang_tidy_part.py build-clang --tidy /tmp/tidy23/bin/clang-tidy
+    tools/quality/clang_tidy_part.py build-clang --changed        # only what changed since the last release
 
 One run over all files takes longer than the 3 hours a CI job gets, so CI runs parts next to each other. Every file is in
 exactly one part. The folder only has to be configured with clang: the headers the build makes are built first, nothing
@@ -21,6 +22,9 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from changed_sources import changed_sources  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OURS = r"(engine/(include|src)|games|demos|tests|tools)/"
@@ -56,6 +60,7 @@ def main():
     ap.add_argument("--tidy", default="clang-tidy-18", help="the clang-tidy program (default: clang-tidy-18)")
     ap.add_argument("--runner", default="run-clang-tidy-18", help="the run-clang-tidy script (default: run-clang-tidy-18)")
     ap.add_argument("-j", type=int, default=0, help="files at the same time (default: one per processor)")
+    ap.add_argument("--changed", action="store_true", help="only what changed since the last release (changed_sources.py)")
     args = ap.parse_args()
     index, count = (int(n) for n in args.part.split("/"))
     if not 1 <= index <= count:
@@ -64,7 +69,14 @@ def main():
     made = generated((args.build / "build.ninja").read_text(encoding="utf-8"))
     if made:
         subprocess.run(["ninja", "-C", str(args.build), *(["-j", str(args.j)] if args.j else []), *made], check=True)
-    files = part_of(sources(json.loads((args.build / "compile_commands.json").read_text(encoding="utf-8")), ROOT), index, count)
+    files = sources(json.loads((args.build / "compile_commands.json").read_text(encoding="utf-8")), ROOT)
+    if args.changed and files:
+        wanted = set(changed_sources())
+        files = [f for f in files if f in wanted]
+        if not files:
+            print("nothing to check: no source changed since the last release")
+            return 0
+    files = part_of(files, index, count)
     if not files:
         print("no file to check: is this the build folder of this source tree?")
         return 1

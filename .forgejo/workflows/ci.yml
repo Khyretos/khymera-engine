@@ -3,7 +3,7 @@
 # while this folder exists.
 #
 # Differences from the GitHub version:
-# - Runs nightly on main and by hand.
+# - Runs nightly on main and by hand; the heavy half only for a release (`release` below).
 # - Jobs run on any free worker (ubuntu-latest) inside the CI
 #   toolchain image built from build-setup/docker/ci.Dockerfile, which already has the
 #   compilers, Vulkan, Xvfb, lcov and the Android SDK with its NDK (r29
@@ -38,7 +38,16 @@ on:
   # so building every push only produced cancelled runs.
   schedule:
     - cron: "0 1 * * *"
+  # By hand, and at night: the quick checks, one full build with all its tests, and the code checkers over what changed
+  # since the last release. With `release` ticked everything runs: the shipping, Release and Android builds, the demos,
+  # coverage, and the checkers over every file. Do that before each alpha, beta or release (docs/RELEASE_CHECKLIST.md).
+  # GitHub runs those builds, the demos and coverage at every push to main, on its own machines (Kees, 2026-12-23).
   workflow_dispatch:
+    inputs:
+      release:
+        description: Everything a release needs (hours of work for the PCs)
+        type: boolean
+        default: false
   # Every PR builds too: main's branch protection requires these jobs, so a PR
   # merges only after the full suite passed on it (Kees, 2026-10-18).
   pull_request:
@@ -168,6 +177,8 @@ jobs:
         run: python3 -W error tools/ci/check_cc0_build.py
       - name: The paid-pack check finds a licensed pack file and a build that is not CC0-only
         run: python3 -W error tools/ci/test_check_cc0_build.py
+      - name: The code checkers look at every changed file, and a header is seen from a file that includes it
+        run: python3 -W error tools/quality/test_changed_sources.py
       - name: Every borrowed idea names its source, and docs/CREDITS.md is current (release blocker)
         run: python3 -W error tools/ci/check_credits.py
       - name: No private network address in a workflow or config file (task 102f)
@@ -280,12 +291,13 @@ jobs:
   # docs/QUALITY.md: clang builds with -Werror, then the strict warnings and
   # clang-tidy (.clang-tidy) over every engine, game, tool and test source.
   # Each must find nothing: a new finding fails the job. Slow (clang-tidy
-  # takes about 15 s a file), so it runs nightly and by hand, not on PRs.
+  # takes about 15 s a file, all of it about eight hours), so these check
+  # every file before a release only; changed-files below does the rest.
   # In parts, because a runner stops any job after 3 hours: all of it in one job needed about 7 on a busy
   # day (2026-12-22), so it was stopped before its findings failed anything.
   strict-warnings:
     runs-on: linux-big # a heavy build: not the small WSL VM, where these pass the 3 hours a job gets
-    if: github.event_name != 'pull_request'
+    if: inputs.release
     env:
       KHY_JOBS: "5"
     container:
@@ -309,7 +321,7 @@ jobs:
   # checks; "VS Code shows zero hints" needs that one at 0 too.
   clang-tidy:
     runs-on: ubuntu-latest
-    if: github.event_name != 'pull_request'
+    if: inputs.release
     strategy:
       fail-fast: false # every part's findings in one run
       matrix:
@@ -346,7 +358,7 @@ jobs:
   static-analysis:
     runs-on: ubuntu-latest
     needs: [strict-warnings, clang-tidy]
-    if: always() && github.event_name != 'pull_request'
+    if: always() && inputs.release
     container:
       image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
@@ -355,12 +367,51 @@ jobs:
           RESULTS: ${{ needs.strict-warnings.result }} ${{ needs.clang-tidy.result }}
         run: echo "$RESULTS" && [ "$RESULTS" = "success success" ]
 
+  # The same three checks over what changed since the last release (tools/quality/changed_sources.py), without a build:
+  # the clang that checks a file compiles it. When everything runs, the jobs above do it.
+  changed-files:
+    runs-on: ubuntu-latest
+    if: ${{ !inputs.release && github.event_name != 'pull_request' }}
+    env:
+      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM)
+    container:
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # back to the last release
+          filter: blob:none
+
+      - name: Configure (clang)
+        run: >
+          cmake -B build-clang -G Ninja -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_C_COMPILER=clang-18 -DCMAKE_CXX_COMPILER=clang++-18
+          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DKHY_WARNINGS_AS_ERRORS=ON
+
+      - name: clang-tidy 18 (0 findings allowed)
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          python3 -W error tools/quality/clang_tidy_part.py build-clang --changed -j "$KHY_JOBS"
+
+      - name: clang-tidy 23 (0 findings allowed)
+        if: always()
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends python3-venv # not in the khy-ci image
+          python3 -m venv /tmp/tidy23
+          /tmp/tidy23/bin/pip install clang-tidy==23.1.6
+          python3 -W error tools/quality/clang_tidy_part.py build-clang --changed -j "$KHY_JOBS" --tidy /tmp/tidy23/bin/clang-tidy
+
+      - name: Strict warnings (0 allowed)
+        if: always()
+        run: python3 -W error tools/quality/strict_warnings.py build-clang --changed -j "$KHY_JOBS" --list
+
   # Shipping builds (-DKHY_SHIPPING=ON, docs/ANTI_CHEAT.md) compile the
   # developer tools out: this keeps that configuration building with zero
   # warnings and its tests passing (DevTools.* checks the debug switches
   # really are ignored).
   shipping-build:
     runs-on: linux-big # a heavy build: not the small WSL VM, where these pass the 3 hours a job gets
+    if: inputs.release || github.event_name == 'pull_request'
     env:
       KHY_JOBS: "5"
     container:
@@ -409,6 +460,7 @@ jobs:
 
   demos:
     runs-on: linux-big # a heavy build: not the small WSL VM, where these pass the 3 hours a job gets
+    if: inputs.release || github.event_name == 'pull_request'
     env:
       KHY_JOBS: "5"
     container:
@@ -566,6 +618,7 @@ jobs:
   # corrupts gcov data.
   coverage:
     runs-on: linux-big # a heavy build: not the small WSL VM, where these pass the 3 hours a job gets
+    if: inputs.release || github.event_name == 'pull_request'
     env:
       KHY_JOBS: "5"
     container:
@@ -636,7 +689,11 @@ jobs:
       - name: Tests, demos and coverage all passed
         env:
           RESULTS: ${{ needs.build-and-test.result }} ${{ needs.demos.result }} ${{ needs.coverage.result }}
-        run: echo "$RESULTS" && [ "$RESULTS" = "success success success" ]
+          # Not asked for: an ordinary run plays no demos and measures no coverage (GitHub does).
+          SKIPPED_IS_FINE: ${{ !inputs.release && github.event_name != 'pull_request' }}
+        run: |
+          echo "build-and-test, demos, coverage: $RESULTS"
+          [ "$RESULTS" = "success success success" ] || { [ "$SKIPPED_IS_FINE" = true ] && [ "$RESULTS" = "success skipped skipped" ]; }
 
   # Optimized builds warn where Debug doesn't (GCC's -Warray-bounds and
   # friends only run with the optimizer), and third-party code is outside
@@ -645,6 +702,7 @@ jobs:
   # (release.yml) packages this same configuration.
   release-build:
     runs-on: linux-big # a heavy build: not the small WSL VM, where these pass the 3 hours a job gets
+    if: inputs.release || github.event_name == 'pull_request'
     env:
       KHY_JOBS: "5"
     container:
@@ -696,6 +754,7 @@ jobs:
   # APK is kept as a run artifact for trying on a phone (docs/ANDROID.md).
   android:
     runs-on: ubuntu-latest
+    if: inputs.release || github.event_name == 'pull_request'
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:

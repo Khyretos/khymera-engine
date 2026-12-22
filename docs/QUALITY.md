@@ -5,8 +5,8 @@ Every check the engine runs on its own code, what each one catches, and where it
 | check | catches | command | runs in |
 |---|---|---|---|
 | Compiler warnings | the usual C++ slips | `-Wall -Wextra`, `-Werror` in CI (`KHY_WARNINGS_AS_ERRORS=ON`) | every build |
-| Strict warnings | shadowed names, missing `override`, fall-through, unreachable code, maybe-uninitialised values | `tools/quality/strict_warnings.py build` | CI's nightly `strict-warnings` job |
-| Static analysis | bugs a compiler can't see: null dereferences, use after move, wrong rounding, overflow before a widening cast, slow copies | `tools/quality/clang_tidy_part.py build` (the checks are in `.clang-tidy`; headers included) | CI's nightly `clang-tidy` jobs, in parts |
+| Strict warnings | shadowed names, missing `override`, fall-through, unreachable code, maybe-uninitialised values | `tools/quality/strict_warnings.py build` | CI's `changed-files` job over what changed since the last release; `strict-warnings` over everything before a release |
+| Static analysis | bugs a compiler can't see: null dereferences, use after move, wrong rounding, overflow before a widening cast, slow copies | `tools/quality/clang_tidy_part.py build` (the checks are in `.clang-tidy`; headers included) | the same `changed-files` job; the `clang-tidy` jobs over everything, in parts, before a release |
 | Sync validation | a missing Vulkan barrier (invisible on PCs, garbage on phone GPUs) | the validation layer in the smoke runs; `khy_sync_canary` proves it runs | CI (smoke tests); by hand on a PC ([below](#sync-validation)) |
 | The GL tier | a Vulkan-only path reached on a PC with no Vulkan driver | every demo with `KHY_RENDERER=gl` | CI (smoke tests) |
 | Unit tests | wrong behaviour | `build/bin/tests/khy_tests` | every build |
@@ -43,7 +43,7 @@ What the round fixed: three wrong API docs (twod camera, atlas and gravity give 
 
 The conversion flags found 1,020 places where a value changed type without the code saying so (an `int` index into a vector, a `float` made a `double` for `printf`). Each one now says so: a `static_cast` where the conversion is meant, `khy::toIndex` for an index, `khy::bytes(text)` (khy/Bytes.h) for a string's bytes.
 
-The count is 0 and stays 0: the nightly job fails on one.
+The count is 0 and stays 0: CI fails on one.
 
 The script checks only what the build directory compiles. FEMFX is off by default, so `PhysicsModule.cpp`, `physics_demo`, `khy_physics_lab` and `khy_physics_benchmark` are checked only in a build configured with `-DKHY_ENABLE_FEMFX=ON`; that build is at 0 too (930 files). A file that stops at a compile error is listed and fails the run, because clang gives up on it before it has looked for warnings and it would otherwise count as clean.
 
@@ -78,10 +78,11 @@ Third-party code is never checked (the header filter and the file list leave out
 
 ```sh
 tools/quality/clang_tidy_part.py build -j 8                    # every file, headers included
+tools/quality/clang_tidy_part.py build -j 8 --changed          # only what changed since the last release
 clang-tidy-18 -p build engine/src/Terrain.cpp                  # one file
 ```
 
-It reads `compile_commands.json`, so any configured clang build directory works. It is slow (about 20 seconds a file at -O0; the analyser checks alone took an hour over all 804 files on 4 cores), so it runs nightly in CI's `clang-tidy` jobs, in parts because a runner stops a job after 3 hours (image `khy-ci:3`, which adds clang-18 and clang-tidy-18) rather than on every change.
+It reads `compile_commands.json`, so any configured clang build directory works. It is slow (about 20 seconds a file at -O0; the analyser checks alone took an hour over all 804 files on 4 cores), so an ordinary CI run checks only what changed since the last release (`tools/quality/changed_sources.py` says which files), and a release run checks every file, in parts because a runner stops a job after 3 hours (image `khy-ci:3`, which adds clang-18 and clang-tidy-18).
 
 ### Checks that are off
 
@@ -121,7 +122,7 @@ run it again after fixing.
 
 ## Newer clang-tidy
 
-CI uses clang-tidy 18. The editor's clangd (and the PC run) use clang-tidy 23, which has newer checks (`inefficient-vector-operation` on more shapes, `use-std-move`, `faster-string-find`, `unchecked-optional-access` in more places). Both read the same `.clang-tidy`. The goal is that VS Code shows zero hints, so the 23 run counts too: CI's nightly `clang-tidy` jobs run both (tidy 18 from the image, tidy 23 from a pip wheel). To run 23 yourself: `/tmp/ctvenv`-style `pip install clang-tidy` wheel, then the `run-clang-tidy` line above with `-clang-tidy-binary` pointing at it.
+CI uses clang-tidy 18. The editor's clangd (and the PC run) use clang-tidy 23, which has newer checks (`inefficient-vector-operation` on more shapes, `use-std-move`, `faster-string-find`, `unchecked-optional-access` in more places). Both read the same `.clang-tidy`. The goal is that VS Code shows zero hints, so the 23 run counts too: CI's `changed-files` and `clang-tidy` jobs run both (tidy 18 from the image, tidy 23 from a pip wheel). To run 23 yourself: `/tmp/ctvenv`-style `pip install clang-tidy` wheel, then the `run-clang-tidy` line above with `-clang-tidy-binary` pointing at it.
 
 ## Sync validation
 

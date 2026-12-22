@@ -88,6 +88,9 @@ renamed from a pack matches no pack name.
 - Sound packs marked `check` in the sound library ([AUDIO.md](AUDIO.md) "Licences and credits"): say which store each came
   from, or swap it out.
 - Downloads and exports carry `THIRD_PARTY_LICENSES.txt`.
+- **Before each alpha, beta or release:** start CI on Forgejo by hand with `release` ticked, on the commit that gets the tag.
+  Then the shipping, Release and Android builds, the demos, coverage and the checkers over every file run too; an
+  ordinary run leaves them to GitHub.
 - **Before the beta:** start the workflow "Beta builds" by hand on Forgejo and on GitHub, and let it end green. It holds the
   low-end build and the free (CC0) build, which don't run at every push since 2026-12-23.
 
