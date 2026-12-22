@@ -48,7 +48,7 @@ Save often, and keep your project in Git or make a copy of the folder now and th
 - Dungeon demo online with the sparring partner: a friend who loses can't fight any more. Leaving and joining again helps.
 - A server that has run for 49 days without a restart: players stop moving. Restart it now and then.
 - A server doesn't keep leaderboards or worlds from a file with a typing mistake in it. Keep a copy.
-- The Windows download doesn't work with screen readers such as Narrator and NVDA yet.
+- The Windows and Linux downloads don't work with screen readers yet.
 
 ## Safety
 
