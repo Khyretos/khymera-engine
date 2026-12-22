@@ -3,6 +3,7 @@
 .ti { font-family: "tabler-icons" !important; speak: never; font-style: normal; font-weight: normal; font-variant: normal;
   text-transform: none; line-height: 1; -webkit-font-smoothing: antialiased; }
 .ti-adjustments::before { content: "\ea03"; }
+.ti-alert-triangle::before { content: "\ea06"; }
 .ti-app-window::before { content: "\efe6"; }
 .ti-arrow-down::before { content: "\ea16"; }
 .ti-arrow-left::before { content: "\ea19"; }
@@ -32,6 +33,7 @@
 .ti-download::before { content: "\ea96"; }
 .ti-flag::before { content: "\eaa6"; }
 .ti-flag-3::before { content: "\ee8d"; }
+.ti-flask::before { content: "\ebd2"; }
 .ti-glass-champagne::before { content: "\fd9c"; }
 .ti-help::before { content: "\eabf"; }
 .ti-history::before { content: "\ebea"; }

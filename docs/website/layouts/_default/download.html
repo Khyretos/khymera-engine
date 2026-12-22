@@ -13,6 +13,7 @@
       {{ with $d.older }}<p class="muted">On GitHub there is <a href="{{ site.Params.releases }}/tag/{{ .version }}">{{ .version }}</a> ({{ .date }}): {{ .note }}.</p>{{ end }}{{ end }}
     </div>
     <div class="cta center reveal"><a class="btn btn-outline" href="{{ $d.changelog | relURL }}"><i class="ti ti-news"></i> What's new</a>
+      <a class="btn btn-outline" href="{{ "known-issues/" | relURL }}"><i class="ti ti-alert-triangle"></i> Known issues</a>
       <a class="btn btn-outline" href="{{ "docs/BUILDING.html" | relURL }}"><i class="ti ti-tools"></i> Build from source</a></div>
   </div>
 </section>
