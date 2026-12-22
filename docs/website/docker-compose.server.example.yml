@@ -16,6 +16,8 @@ services:
       - no-new-privileges:true
     pids_limit: 128
     mem_limit: 256m
+    # No volumes on purpose: everything under a mounted downloads folder is public, linked or not
+    # (docs/DEPLOY_WEB.md "Downloads").
     # The proxy's upstream is http://khy-website:8080.
     networks:
       - proxy

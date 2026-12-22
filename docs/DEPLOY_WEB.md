@@ -101,6 +101,11 @@ random key each time.
 Files offered beside the site, such as a game's .apk (`docs/website/data/android.yaml`), are not built into the
 image. Mount the one folder that holds them, read-only, at `/usr/share/nginx/html/downloads` (in the compose file:
 `- /path/to/releases:/usr/share/nginx/html/downloads:ro`, with the .apk files in its `android/` folder), so there is
-one copy of each. Everyone who can open the site can fetch what is mounted there: check each build's art licences
-first. `tools/friends` builds carry paid art and are for friends only.
+one copy of each. Everyone who can open the site can fetch what is mounted there, also when no page links to it: hiding
+a button (`freeArtOnly` in `hugo.toml`) does not take the file away. Check each build's art licences first. `tools/friends`
+builds carry paid art and are for friends only.
+
+**The alpha site mounts no downloads folder.** Its own files are on the release page, and the two Android apps of
+2026-11-30 have paid art in them. After publishing, their addresses must answer 404:
+`curl -sI <address>/downloads/android/<name>.apk`.
 
