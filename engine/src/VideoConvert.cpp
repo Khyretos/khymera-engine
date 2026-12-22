@@ -1,6 +1,7 @@
 // Making any video into AV1 WebM with FFmpeg (khy/Video.h): the editor's import runs FFmpeg as a program of its own
 // (an LGPL build; it is never linked and never shipped in a game) and follows its -progress file.
 
+#include "khy/Parse.h"
 #include "khy/DevTools.h"
 #include "khy/Platform.h"
 #include "khy/Video.h"
@@ -79,7 +80,7 @@ double durationIn(const std::string& log) {
     if (at == std::string::npos) return 0.0;
     int h = 0, m = 0;
     double s = 0.0;
-    if (std::sscanf(log.c_str() + at + 10, "%d:%d:%lf", &h, &m, &s) != 3) return 0.0;
+    if (readNumbers(std::string_view(log).substr(at + 10), ':', h, m, s) != 3) return 0.0;
     return h * 3600.0 + m * 60.0 + s;
 }
 
@@ -87,7 +88,7 @@ double durationIn(const std::string& log) {
 double progressIn(const std::string& text) {
     const size_t at = text.rfind("out_time_us=");
     if (at == std::string::npos) return 0.0;
-    return std::atof(text.c_str() + at + 12) * 1e-6;
+    return khy::toDouble(text.c_str() + at + 12) * 1e-6;
 }
 
 // The last few lines FFmpeg printed: what went wrong.
@@ -183,7 +184,7 @@ Details describe(const fs::path& file) {
             if (end != std::string::npos) d.container = text.substr(at + 10, end - at - 10);
         }
         d.seconds = durationIn(text);
-        if (size_t at = text.find("bitrate: "); at != std::string::npos) d.bitrateKbps = std::atoi(text.c_str() + at + 9);
+        if (size_t at = text.find("bitrate: "); at != std::string::npos) d.bitrateKbps = khy::toInt(text.c_str() + at + 9);
         std::istringstream lines(text);
         for (std::string l; std::getline(lines, l);) {
             if (const size_t v = l.find("Video: "); v != std::string::npos && d.videoCodec.empty()) {
@@ -207,10 +208,10 @@ Details describe(const fs::path& file) {
                     part.erase(0, part.find_first_not_of(' '));
                     int w = 0, h = 0;
                     double f = 0.0;
-                    if (d.width == 0 && std::sscanf(part.c_str(), "%dx%d", &w, &h) == 2 && w > 0 && h > 0) {
+                    if (d.width == 0 && readNumbers(part, 'x', w, h) == 2 && w > 0 && h > 0) {
                         d.width = w;
                         d.height = h;
-                    } else if (part.find(" fps") != std::string::npos && std::sscanf(part.c_str(), "%lf", &f) == 1) {
+                    } else if (part.find(" fps") != std::string::npos && readNumbers(part, ' ', f) == 1) {
                         d.fps = f;
                     }
                 }

@@ -126,7 +126,7 @@ Depths runStyle(const char* style) {
     for (int i = 0; i < 30; ++i) frame(); // the guard
     for (const khy::SwingFrom from : sides) {
         form.start(from, 0.3f, 0.12f, 0.36f);
-        for (float at = 0.0f; at < 0.3f + 0.12f + 0.36f + 0.4f; at += kDt) frame();
+        for (int atStep = 0; float(atStep) * kDt < 0.3f + 0.12f + 0.36f + 0.4f; ++atStep) frame();
     }
     out.usPerFrame = seconds / std::max(out.frames, 1) * 1e6;
     std::printf("[body contact] %-22s deepest an arm is inside the body: %.1f cm as placed (%d of %d frames), %.1f cm with body contact (%d frames); "

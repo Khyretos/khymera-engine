@@ -20,6 +20,7 @@
 #include "khy/Log.h"
 #include "khy/modules/ModelModule.h"
 
+#include <utility>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -88,7 +89,7 @@ void restInfo(const ModelData& model, RewindState& s) {
         if (c == "foot_l" || c == "foot_r") s.feet.push_back(int(i));
         if (c == "hand_l" || c == "hand_r") hands.push_back(int(i));
     }
-    if (s.feet.empty()) s.feet = hands;
+    if (s.feet.empty()) s.feet = std::move(hands);
 }
 
 // How far the bones are pulled out of their own length in this pose.

@@ -1,6 +1,7 @@
 // The editor's Surf spot view (G369): a game's surf spot (khy/SurfWave.h) edited live while the game runs, saved to
 // <game>/surf/<name>.surf.json, with a side view and a top view of the breakers at a time you pick (or the game's
 // shared clock).
+#include "khy/Parse.h"
 #include "khy/modules/EditorModule.h"
 #include "EditorWindows.h"
 #include "khy/Application.h"
@@ -154,7 +155,7 @@ void EditorModule::surfPanel() {
     static const char* fixedTime = dev::env("KHY_EDITOR_SURF_TIME");
     if (fixedTime && *fixedTime) {
         v.follow = v.play = false;
-        v.time = std::atof(fixedTime);
+        v.time = khy::toDouble(fixedTime);
         fixedTime = nullptr;
     }
     // The game's spot when it loaded one and we have not picked another.

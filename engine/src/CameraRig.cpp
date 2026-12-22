@@ -166,10 +166,12 @@ void CameraRig::update(float dt, const glm::vec3& focus, const RayFn& ray, Camer
                 float best = flat * 1.25f, bestCost = 1e9f;
                 bool found = false;
                 const float swingMax = std::max(0.0f, settings.swingMaxDegrees);
-                for (float sw = 0.0f; sw <= swingMax + 1e-3f && !found; sw += 35.0f) {
+                for (int swStep = 0; float(swStep) * 35.0f <= swingMax + 1e-3f && !found; ++swStep) {
+                    const float sw = float(swStep) * 35.0f;
                     for (float side : { 1.0f, -1.0f }) {
                         if (sw == 0.0f && side < 0.0f) continue;
-                        for (float d = sw == 0.0f ? 10.0f : 0.0f; d <= settings.liftMaxDegrees + 1e-3f; d += 10.0f) {
+                        for (int dStep = 0; (sw == 0.0f ? 10.0f : 0.0f) + float(dStep) * 10.0f <= settings.liftMaxDegrees + 1e-3f; ++dStep) {
+                            const float d = (sw == 0.0f ? 10.0f : 0.0f) + float(dStep) * 10.0f;
                             const float len = clearArm(pivot, swung(lifted(d), sw * side), armLength, settings.probeRadius, settings.probeRays, ray);
                             const float cost = d + sw * 1.2f; // swinging round turns the view more than lifting
                             if (len >= enough) {

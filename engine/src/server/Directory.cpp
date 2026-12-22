@@ -1,3 +1,4 @@
+#include "khy/Parse.h"
 #include "khy/server/Directory.h"
 
 #include <nlohmann/json.hpp>
@@ -103,8 +104,8 @@ bool DirectoryRegistry::isPrivateAddress(const std::string& a) {
                lower.rfind("fea", 0) == 0 || lower.rfind("feb", 0) == 0;
     }
     unsigned o[4] = { 0, 0, 0, 0 };
-    char end = 0;
-    if (std::sscanf(a.c_str(), "%u.%u.%u.%u%c", &o[0], &o[1], &o[2], &o[3], &end) != 4) return false;
+    if (a.find_first_not_of("0123456789.") != std::string::npos || std::count(a.begin(), a.end(), '.') != 3 || a.back() == '.') return false;
+    if (readNumbers(a, '.', o[0], o[1], o[2], o[3]) != 4) return false;
     for (unsigned v : o)
         if (v > 255) return false;
     return o[0] == 127 || o[0] == 10 || (o[0] == 172 && o[1] >= 16 && o[1] <= 31) || (o[0] == 192 && o[1] == 168) ||

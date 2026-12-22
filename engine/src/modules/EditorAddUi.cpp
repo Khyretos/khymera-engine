@@ -48,6 +48,7 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <utility>
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -284,11 +285,10 @@ void EditorModule::addButton() {
 
 // ---------------------------------------------------------------- components
 
-void EditorModule::changePrefab(const prefab::Prefab& beforeRef, const prefab::Prefab& after, const std::string& what) {
+void EditorModule::changePrefab(prefab::Prefab before, const prefab::Prefab& after, const std::string& what) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!scripts) return;
-    // A copy first: callers pass the library's own prefab, which apply(after) replaces (undoing + Add component did nothing).
-    const prefab::Prefab before = beforeRef;
+    // `before` is a copy: callers pass the library's own prefab, which apply(after) replaces (undoing + Add component did nothing).
     // Nothing really changed (Make collider from mesh again gave the same parts): no undo step, no save.
     if (prefab::toJson(before) == prefab::toJson(after)) return;
     const std::string prefabName = after.name;
@@ -307,7 +307,7 @@ void EditorModule::changePrefab(const prefab::Prefab& beforeRef, const prefab::P
                               before.shape.hasColour != after.shape.hasColour || before.shape.colour != after.shape.colour;
     apply(after, shapeChanged);
     // Undo and redo pick the copy that was picked when it changed, so the Inspector shows it going back.
-    m_undo.push({ prefabName + ": " + what, [this, apply, before, shapeChanged, item = m_selected, had = m_hasSelection] { apply(before, shapeChanged); if (had) pickAgain(item); },
+    m_undo.push({ prefabName + ": " + what, [this, apply, before = std::move(before), shapeChanged, item = m_selected, had = m_hasSelection] { apply(before, shapeChanged); if (had) pickAgain(item); },
                   [this, apply, after, shapeChanged, item = m_selected, had = m_hasSelection] { apply(after, shapeChanged); if (had) pickAgain(item); } });
 }
 

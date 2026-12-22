@@ -128,7 +128,8 @@ TEST(LoadingTips, APhoneTakesTurnsWithItsOwnTipsOnly) {
 TEST(LoadingTips, TheEnginesTipsOnAPhoneNameNoKeys) {
     LoadingTips phone;
     phone.profile = khy::UiProfile::Phone;
-    for (float clock = 0.0f; clock < 4.0f * static_cast<float>(LoadingTips::engineTips().size()); clock += 4.0f) {
+    for (int clockStep = 0; float(clockStep) * 4.0f < 4.0f * static_cast<float>(LoadingTips::engineTips().size()); ++clockStep) {
+        const float clock = float(clockStep) * 4.0f;
         const std::string tip = phone.at(clock);
         EXPECT_EQ(tip.find("F2"), std::string::npos) << tip;
         EXPECT_EQ(tip.find("F4"), std::string::npos) << tip;

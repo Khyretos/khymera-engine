@@ -43,8 +43,10 @@ TEST(Callout, PanelFlipsLeftNearTheRightEdgeAndStaysInside) {
 TEST(Callout, PanelNeverCoversTheThing) {
     // A dot anywhere around the panel's usual place: the panel moves off it, stays
     // in the view and off the crosshair.
-    for (float ax = 970.0f; ax <= 1280.0f; ax += 5.0f)
-        for (float ay = 545.0f; ay <= 680.0f; ay += 5.0f) {
+    for (int axStep = 0; 970.0f + float(axStep) * 5.0f <= 1280.0f; ++axStep) {
+        const float ax = 970.0f + float(axStep) * 5.0f;
+        for (int ayStep = 0; 545.0f + float(ayStep) * 5.0f <= 680.0f; ++ayStep) {
+            const float ay = 545.0f + float(ayStep) * 5.0f;
             const khy::CalloutLayout l = khy::layoutCallout({ ax, ay }, true, kCross, kMin, kMax, kPanel, 46.0f, 1.0f);
             const bool under = ax > l.panelMin.x - 10.0f && ax < l.panelMax.x + 10.0f && ay > l.panelMin.y - 10.0f && ay < l.panelMax.y + 10.0f;
             const bool onCross = kCross.x > l.panelMin.x && kCross.x < l.panelMax.x && kCross.y > l.panelMin.y && kCross.y < l.panelMax.y;
@@ -53,6 +55,7 @@ TEST(Callout, PanelNeverCoversTheThing) {
             EXPECT_LE(l.panelMax.x, kMax.x);
             EXPECT_LE(l.panelMax.y, kMax.y);
         }
+    }
 }
 
 TEST(Callout, OffScreenOrBehindHasNoDotAndNoLine) {

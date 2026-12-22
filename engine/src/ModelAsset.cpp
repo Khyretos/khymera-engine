@@ -1032,7 +1032,7 @@ bool fromKey(const std::string& key, std::string& path, ModelLoadOptions& o) {
     path = key.substr(0, tab);
     int anim = 1, noMesh = 0, unit = 1, inPlace = 1, foliage = 0, list = 1;
     float rate = 30.0f, tiny = 0.1f;
-    if (std::sscanf(key.c_str() + tab + 1, "%d %d %f %d %f %d %d %d", &anim, &noMesh, &rate, &unit, &tiny, &inPlace, &foliage, &list) != 8)
+    if (readNumbers(std::string_view(key).substr(tab + 1), ' ', anim, noMesh, rate, unit, tiny, inPlace, foliage, list) != 8)
         return false;
     o.loadAnimations = anim != 0;
     o.allowNoMeshes = noMesh != 0;
@@ -1098,7 +1098,7 @@ void workerLoop() {
 
 int workerCount() {
     const char* v = std::getenv("KHY_MODEL_PREFETCH");
-    if (v && *v) return std::max(0, std::atoi(v));
+    if (v && *v) return std::max(0, khy::toInt(v));
     return std::max(1, static_cast<int>(std::thread::hardware_concurrency()) / 2);
 }
 

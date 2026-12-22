@@ -212,7 +212,7 @@ std::string htmlToMarkdown(const std::string& html) {
                 newline(2);
             } else if ((name == "td" || name == "th") && inRow) {
                 if (!close) {
-                    row += " ";
+                    row += ' ';
                     headerRow = headerRow || name == "th";
                 } else {
                     row += " |";

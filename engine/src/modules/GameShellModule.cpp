@@ -990,7 +990,7 @@ void GameShellModule::init(Application& app) {
         m_openTouchEdit = true;
     } else if (const char* hv = dev::env("KHY_MAIN_MENU"); hv && (std::strcmp(hv, "hud") == 0 || std::strncmp(hv, "hud:", 4) == 0)) {
         // KHY_MAIN_MENU=hud (or hud:<seconds>, once the game's HUD has something in it): the HUD layout editor (screenshots).
-        m_openAt = hv[3] == ':' ? std::max(0.1f, static_cast<float>(std::atof(hv + 4))) : 1.5f;
+        m_openAt = hv[3] == ':' ? std::max(0.1f, khy::toFloat(hv + 4)) : 1.5f;
         m_openPage = Page::Settings;
         m_openHudEdit = true;
     } else if (envIs("online")) {

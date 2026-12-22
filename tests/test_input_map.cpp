@@ -482,9 +482,11 @@ int ticksThatSawThePress(int frames, double fps, bool inTickReader) {
     for (int f = 0; f < int(fps); ++f) { // one second
         r.state.set(SourceKind::Key, 44, f >= 5 && f < 5 + frames ? 1.0f : 0.0f);
         r.step(dt);
-        for (owed += dt; owed >= tick; owed -= tick) {
+        owed += dt;
+        while (owed >= tick) {
             seen += inTickReader ? r.map.pressedInTick("jump") : r.map.pressed("jump");
             r.map.endTick();
+            owed -= tick;
         }
     }
     return seen;

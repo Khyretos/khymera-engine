@@ -154,14 +154,19 @@ TEST(EventBatch, DentsGiveTheSameMapInAnyOrder) {
     const khy::DistanceMap a = pressed({0, 1, 2, 3, 4, 5}), b = pressed({5, 3, 1, 4, 0, 2}), c = pressed({2, 4, 0, 5, 1, 3});
     int differ = 0, checked = 0;
     const float step = a.cellSize() * 0.37f; // between the cells too
-    for (float x = a.boxMin().x; x <= a.boxMax().x; x += step)
-        for (float y = a.boxMin().y; y <= a.boxMax().y; y += step)
-            for (float z = a.boxMin().z; z <= a.boxMax().z; z += step) {
+    for (int xStep = 0; a.boxMin().x + float(xStep) * step <= a.boxMax().x; ++xStep) {
+        const float x = a.boxMin().x + float(xStep) * step;
+        for (int yStep = 0; a.boxMin().y + float(yStep) * step <= a.boxMax().y; ++yStep) {
+            const float y = a.boxMin().y + float(yStep) * step;
+            for (int zStep = 0; a.boxMin().z + float(zStep) * step <= a.boxMax().z; ++zStep) {
+                const float z = a.boxMin().z + float(zStep) * step;
                 float da = 0.0f, db = 0.0f, dc = 0.0f;
                 if (!a.sample({x, y, z}, da) || !b.sample({x, y, z}, db) || !c.sample({x, y, z}, dc)) continue;
                 ++checked;
                 if (da != db || da != dc) ++differ;
             }
+        }
+    }
     EXPECT_GT(checked, 1000);
     EXPECT_EQ(differ, 0) << "bit for bit the same map";
     EXPECT_EQ(a.deepest(), b.deepest());

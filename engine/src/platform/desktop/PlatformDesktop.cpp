@@ -1,6 +1,7 @@
 // The public khy::platform backend (khy/Platform.h): Windows, macOS,
 // Linux, and the parts of Android and iOS that follow the POSIX branch.
 // A console backend replaces this whole folder; see backend.cmake.
+#include "khy/Parse.h"
 #include "khy/Platform.h"
 
 #include <SDL3/SDL.h>
@@ -540,13 +541,13 @@ std::string bundledFilesDir(std::string* note) {
 
 unsigned cgroupCpuLimit(const std::string& text) {
     unsigned long long quota = 0, period = 0;
-    if (text.rfind("max", 0) == 0 || std::sscanf(text.c_str(), "%llu %llu", &quota, &period) != 2 || quota == 0 || period == 0) return 0;
+    if (text.rfind("max", 0) == 0 || readNumbers(text, ' ', quota, period) != 2 || quota == 0 || period == 0) return 0;
     return static_cast<unsigned>((quota + period - 1) / period);
 }
 
 int cgroupMemoryLimitMb(const std::string& text) {
     unsigned long long bytes = 0;
-    if (text.rfind("max", 0) == 0 || std::sscanf(text.c_str(), "%llu", &bytes) != 1 || bytes == 0) return 0;
+    if (text.rfind("max", 0) == 0 || readNumbers(text, ' ', bytes) != 1 || bytes == 0) return 0;
     return static_cast<int>(std::min<unsigned long long>(bytes / (1024ull * 1024ull), 0x7fffffffull));
 }
 

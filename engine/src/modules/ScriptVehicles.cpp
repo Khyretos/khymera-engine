@@ -4,6 +4,7 @@
 //
 // Learned from (idea only, nothing copied): Godot's VehicleBody3D, where a script sets throttle, brake and steering and
 // seats the character itself (https://docs.godotengine.org/en/stable/classes/class_vehiclebody3d.html).
+#include "khy/Parse.h"
 #include "khy/modules/ScriptModule.h"
 
 #include "khy/DataFile.h"
@@ -444,7 +445,7 @@ void ScriptModule::updateVehicles(float dt) {
 glm::mat4 ScriptModule::drawTyre(ScriptVehicle& v, size_t wheel, const VehicleWheelState& ws, const glm::mat4& wheelAt, const glm::mat4& tickToDrawn) {
     static const float kFlex = [] {
         const char* e = std::getenv("KHY_TYRE_FLEX");
-        return e && *e ? std::max(0.0f, float(std::atof(e))) : 1.0f;
+        return e && *e ? std::max(0.0f, khy::toFloat(e)) : 1.0f;
     }();
     auto* models = m_app->getModule<ModelModule>();
     if (!models || wheel >= v.wheels.size()) return glm::mat4(1.0f);

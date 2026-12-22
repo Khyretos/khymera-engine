@@ -56,7 +56,7 @@ TEST(SimFrames, ChargesPlacedBeforeTheDetonationStayBeforeIt) {
     for (double fps : { 30.0, 60.0, 190.0, 240.0 }) {
         SimFrames f;
         int shots = 0, shotsAtBoom = -1;
-        for (double t = 0.0; t < 3.0; t += 1.0 / fps) {
+        for (int tStep = 0; double(tStep) * (1.0 / fps) < 3.0; ++tStep) {
             f.advance(1.0 / fps);
             if (f.every(30)) ++shots;
             if (f.reached(120)) shotsAtBoom = shots;

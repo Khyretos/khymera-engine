@@ -1,6 +1,7 @@
 // Headless locomotion scenarios for the verifier (khy/MotionVerifier.h runLocomotionScenario):
 // the starter player's layers (CharacterIk, stand tall, the stair gait) over the UAL clips, the
 // ground a kerb or a flight of stairs, every frame checked. Credit: original.
+#include "khy/Parse.h"
 #include "khy/AnimPlayer.h"
 #include "khy/MotionVerifier.h"
 
@@ -43,7 +44,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
         ik.settings().feet.soleSnap = 0.03f;
         if (pelvis >= 0) ik.settings().tall.height = computeRestPose(rig)[static_cast<size_t>(pelvis)][3].y;
     }
-    if (const char* e = std::getenv("KHY_STAIR_GAIT")) { if (std::atoi(e) == 0) ik.settings().stairs.on = false; } // (as the games' switch: the walk clip's feet on the stairs)
+    if (const char* e = std::getenv("KHY_STAIR_GAIT")) { if (khy::toInt(e) == 0) ik.settings().stairs.on = false; } // (as the games' switch: the walk clip's feet on the stairs)
     MotionVerifier verify(rig, &rig);
     if (limits) verify.limits() = *limits;
     const glm::vec3 fwd = modelForward(rig);
@@ -66,7 +67,7 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
     // KHY_VERIFY_DUMP=1: every frame with a violation, where the body was and what broke.
     // KHY_VERIFY_DUMP=2: every frame, the ankles drawn and in the clip.
     const char* dumpEnv = std::getenv("KHY_VERIFY_DUMP");
-    const int dump = dumpEnv ? std::atoi(dumpEnv) : 0;
+    const int dump = dumpEnv ? khy::toInt(dumpEnv) : 0;
     int footL = -1, footR = -1, calfL = -1, calfR = -1;
     for (size_t b = 0; b < rig.bones.size(); ++b) {
         const std::string n = canonicalBoneName(rig.bones[b].name);
@@ -100,7 +101,10 @@ bool runLocomotionScenario(const ModelData& rig, const LocomotionScenario& sc, M
     }
     if (dump == 3) {
         std::printf("[ verify joints ] %s ground", sc.name.c_str());
-        for (float z = -3.0f; z <= 6.0f; z += 0.02f) std::printf(" %.2f:%.3f", double(z), double(groundY(z)));
+        for (int zStep = 0; -3.0f + float(zStep) * 0.02f <= 6.0f; ++zStep) {
+            const float z = -3.0f + float(zStep) * 0.02f;
+            std::printf(" %.2f:%.3f", double(z), double(groundY(z)));
+        }
         std::printf("\n");
     }
     double askedSum = 0.0, gotSum = 0.0;

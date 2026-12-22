@@ -8,7 +8,7 @@ namespace {
 
 khy::ChargeState holdFor(khy::ChargedStrike& c, float seconds) {
     const float dt = 1.0f / 60.0f;
-    for (float t = 0.0f; t < seconds - 1e-4f; t += dt) c.update(dt, true);
+    for (int tStep = 0; float(tStep) * dt < seconds - 1e-4f; ++tStep) c.update(dt, true);
     c.update(dt, false);
     return c.state();
 }

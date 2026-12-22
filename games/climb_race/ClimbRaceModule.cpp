@@ -299,7 +299,7 @@ void ClimbRaceModule::buildScenery() {
             gs.radius = prop(e, "radius", 55.0f);
             gs.seed = 249;
             float sx = 260.0f, sz = 120.0f;
-            if (const auto it = e.props.find("size"); it != e.props.end()) std::sscanf(it->second.c_str(), "%f %f", &sx, &sz);
+            if (const auto it = e.props.find("size"); it != e.props.end()) khy::readNumbers(it->second, ' ', sx, sz);
             const glm::vec3 centre = e.position;
             const float clear = prop(e, "strip_clear", 7.5f);
             m_grass = std::make_unique<khy::GrassField>(*m_app, gs, [centre, sx, sz, clear](float x, float z) {

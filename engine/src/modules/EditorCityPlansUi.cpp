@@ -9,6 +9,7 @@
 // removefirst (the first wall of the first building), rebuild, walk (the walk check on), walkscene (its grid in the scene too).
 
 #include "EditorWindows.h"
+#include "khy/Parse.h"
 #include "khy/Application.h"
 #include "khy/BlueprintHost.h"
 #include "khy/DevTools.h"
@@ -165,10 +166,10 @@ void EditorModule::cityPlansStep(const std::string& cmd) {
     if (cmd == "fit") {
         st.fitted = false;
     } else if (f[0] == "storey" && f.size() > 1) {
-        st.storey = std::atoi(f[1].c_str());
+        st.storey = khy::toInt(f[1].c_str());
     } else if ((f[0] == "remove" || f[0] == "door" || f[0] == "restore") && f.size() > 2) {
         const blueprint::Change c = f[0] == "remove" ? blueprint::Change::Remove : f[0] == "door" ? blueprint::Change::Door : blueprint::Change::Restore;
-        cityPlansChange(std::atoi(f[1].c_str()), keyOf(2), c);
+        cityPlansChange(khy::toInt(f[1].c_str()), keyOf(2), c);
     } else if (cmd == "removefirst") {
         for (const BlueprintBuilding& b : host->blueprintBuildings())
             for (const blueprint::Edge& e : b.doc.edges)

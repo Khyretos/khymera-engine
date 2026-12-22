@@ -2,6 +2,7 @@
 
 #include "TheoryBench.h"
 
+#include "khy/Parse.h"
 #include "khy/Application.h"
 #include "khy/ConvexPieces.h"
 #include "khy/DemoControls.h"
@@ -156,7 +157,7 @@ void PhysicsTheoryModule::init(khy::Application& app) {
 
     // For films and screenshots from a script: KHY_THEORY_SCENE=pile, KHY_THEORY_COUNT=<bodies>, KHY_THEORY_SEEN=1.
     if (const char* e = std::getenv("KHY_THEORY_SCENE"); e && e[0] == 'p') m_sceneIndex = 1;
-    if (const char* e = std::getenv("KHY_THEORY_COUNT")) m_count = std::clamp(std::atoi(e), 10, 600);
+    if (const char* e = std::getenv("KHY_THEORY_COUNT")) m_count = std::clamp(khy::toInt(e), 10, 600);
     if (const char* e = std::getenv("KHY_THEORY_SEEN")) m_showSeen = e[0] == '1';
     if (const char* e = std::getenv("KHY_THEORY_CLOSE")) m_closeUp = e[0] == '1'; // the camera close to the real-faces pane
 

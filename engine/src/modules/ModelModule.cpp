@@ -223,7 +223,7 @@ void ModelModule::init(Application& app) {
         if (extra > 0) m_skinWorkers = std::make_unique<SkinWorkers>(std::min(extra, 15));
     }
     if (const char* minTexels = std::getenv("KHY_SHADOW_MIN_TEXELS")) // PF6, A/B runs: 0 = every caster in every cascade
-        m_shadowMinTexels = std::max(0.0f, static_cast<float>(std::atof(minTexels)));
+        m_shadowMinTexels = std::max(0.0f, khy::toFloat(minTexels));
     {
         // ENG-G08: skinning on the GPU (engine/shaders/skin.comp) unless
         // KHY_CPU_SKINNING=1 (the CPU path, for comparisons).
@@ -354,7 +354,7 @@ void ModelModule::init(Application& app) {
     }
     {
         int threads = gl ? 1 : static_cast<int>(std::max(1u, platform::usableCpuCount()));
-        if (const char* v = dev::env("KHY_PIPELINE_THREADS"); v && *v) threads = std::max(1, std::atoi(v));
+        if (const char* v = dev::env("KHY_PIPELINE_THREADS"); v && *v) threads = std::max(1, khy::toInt(v));
         pipelines.start(threads);
     }
     // Whatever happens below, the threads finish before init returns or throws: ~JobBatch waits for them.
@@ -1924,7 +1924,7 @@ void ModelModule::update(const UpdateContext& ctx) {
     // the next frames; a model still waiting is drawn at full detail meanwhile, so nothing looks different.
     static const int lodBuildsPerFrame = [] {
         const char* v = dev::env("KHY_LOD_BUILDS_PER_FRAME");
-        return v && *v ? std::max(0, std::atoi(v)) : 1;
+        return v && *v ? std::max(0, khy::toInt(v)) : 1;
     }();
     if (m_autoLod && !m_lodSwitch.empty()) {
         const Camera& cam = m_app->camera();

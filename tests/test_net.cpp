@@ -1320,6 +1320,7 @@ TEST(NetEnet, AClientPortGoesRoundTheRangeAndAvoidsTheOneAFailedTryUsed) {
     constexpr uint16_t first = 38460, last = 38463;
     for (uint32_t start : { 0u, 1u, 3u, 4u, 1001u }) {
         std::vector<uint16_t> seen;
+        seen.reserve(4);
         for (uint32_t i = 0; i < 4; ++i) seen.push_back(khy::net::clientDiscoveryPort(first, last, start, i));
         EXPECT_EQ(seen.front(), first + start % 4u) << "start " << start;
         std::sort(seen.begin(), seen.end());

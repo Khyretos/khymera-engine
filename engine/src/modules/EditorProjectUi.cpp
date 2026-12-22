@@ -4,6 +4,7 @@
 // file on its line. History is time travel for one file: every version the editor kept when it saved
 // ("before save"), with a button that puts the file back as it was. Restoring is one undo step (Edit > Undo
 // puts the newer text back), and the panel says in plain words that git stays the real backup.
+#include "khy/Parse.h"
 #include "khy/Isolation.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/modules/EditorModule.h"
@@ -510,26 +511,26 @@ bool EditorModule::projectStep(const std::string& id) {
     if (id.rfind("history.restorepoint=", 0) == 0) { // 0 = the newest point
         std::vector<project::snapshots::Point> p = project::snapshots::points(folder);
         std::reverse(p.begin(), p.end());
-        const size_t n = size_t(std::atoi(id.c_str() + 21));
+        const size_t n = size_t(khy::toInt(id.c_str() + 21));
         history().dirtyList = true;
         return n < p.size() && restoreProjectPoint(p[n].id);
     }
     if (id.rfind("history.bringback=", 0) == 0) { // 0 = the first thing the picked file lost
         const std::vector<project::snapshots::LostPart> l = project::snapshots::lostParts(folder, history().file);
-        const size_t n = size_t(std::atoi(id.c_str() + 18));
+        const size_t n = size_t(khy::toInt(id.c_str() + 18));
         history().dirtyList = true;
         return n < l.size() && restoreThing(history().file, l[n].pointer);
     }
     if (id.rfind("history.putback=", 0) == 0) { // 0 = the first thing the picked file changed
         const std::vector<project::snapshots::LostPart> c = project::snapshots::changedParts(folder, history().file);
-        const size_t n = size_t(std::atoi(id.c_str() + 16));
+        const size_t n = size_t(khy::toInt(id.c_str() + 16));
         history().dirtyList = true;
         return n < c.size() && restoreThing(history().file, c[n].pointer, c[n].time);
     }
     if (id.rfind("history.restore=", 0) == 0) {
         std::vector<project::snapshots::Version> v = project::snapshots::versions(folder, history().file);
         std::reverse(v.begin(), v.end());
-        const size_t n = size_t(std::atoi(id.c_str() + 16));
+        const size_t n = size_t(khy::toInt(id.c_str() + 16));
         if (n >= v.size()) return false;
         history().dirtyList = true;
         return restoreVersion(v[n]);

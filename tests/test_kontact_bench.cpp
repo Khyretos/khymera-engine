@@ -3,6 +3,7 @@
 // drops 200 trays of each kind into a heap and prints ms per step, memory, how many are still awake and how many fell through.
 // KHY_BENCH_KONTACT_COUNT (200), KHY_BENCH_KONTACT_THREADS (0 = one thread, as khy_bench and a phone's physics core; -1 = cores - 1).
 #include "KontactHeap.h"
+#include "khy/Parse.h"
 #include "khy/Platform.h"
 
 #include <gtest/gtest.h>
@@ -41,7 +42,7 @@ float ballIn(Kind k) {
 
 int envInt(const char* name, int fallback) {
     const char* v = std::getenv(name);
-    return v && *v ? std::atoi(v) : fallback;
+    return v && *v ? khy::toInt(v) : fallback;
 }
 
 } // namespace

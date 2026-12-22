@@ -2,6 +2,7 @@
 
 #include "TheoryShapes.h"
 
+#include "khy/Parse.h"
 #include "khy/Cloth.h"
 #include "khy/DistanceMap.h"
 #include "khy/Hair.h"
@@ -409,7 +410,7 @@ std::vector<std::string> runRaidBench(const std::function<void(const std::string
     }
     const char* names[] = {"bare (no shirts, no hair)", "usual (capsules, wraps)", "Kontact (real faces)", "Kontact + early rest"};
     for (int way = 0; way < 4; ++way) {
-        if (const char* only = std::getenv("KHY_RAID_WAY"); only && std::atoi(only) != way) continue;
+        if (const char* only = std::getenv("KHY_RAID_WAY"); only && khy::toInt(only) != way) continue;
         RaidResult best, first;
         best.ms = 1e12;
         bool twice = false;

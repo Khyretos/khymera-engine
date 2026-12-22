@@ -1671,7 +1671,7 @@ TEST(NodeLesson, TheDungeonRulesWorkInTheLuaItBecomes) {
         EXPECT_NEAR(st.z, 2.5, 1e-9) << "the hero starts at the near end";
         st.x = sideways; // stand to one side of the line of coins, or on it
         st.axisY = 1.0;  // W held: forward is along minus, 3 metres a second
-        for (double s = 0; s < forwardSeconds; s += 0.05) vm.callHook("Think", 0.05);
+        for (int sStep = 0; double(sStep) * 0.05 < forwardSeconds; ++sStep) vm.callHook("Think", 0.05);
         st.axisY = 0.0;
         st.pressE = pressE;
         vm.callHook("Think", 0.05);

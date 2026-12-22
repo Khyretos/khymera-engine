@@ -3,6 +3,7 @@
 // layout is Microsoft's PE/COFF specification. Our own code.
 #include "khy/HotPe.h"
 
+#include <utility>
 #include <algorithm>
 #include <cstring>
 
@@ -138,7 +139,7 @@ bool fixHotModuleCopy(std::vector<uint8_t>& image, std::string_view hostName, st
         write(pdbAt, pdbRoom, pdbName);
         found.pdbChanged = true;
     }
-    if (fix) *fix = found;
+    if (fix) *fix = std::move(found);
     return true;
 }
 

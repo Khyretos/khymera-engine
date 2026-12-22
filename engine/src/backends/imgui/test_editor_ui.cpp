@@ -601,7 +601,8 @@ TEST(EditorUi, AScreenRingTurnSnappedTo15DegreesLandsOn90Exactly) {
     // of the way round. Before the fix, starts at 26.8, 56.4, 63.8 and 67.5 degrees gave 89.9802, 90.0280, 89.9721 and
     // 89.9802.
     float worst = 0.0f;
-    for (float start = 12.0f; start < 80.0f; start += 3.7f) {
+    for (int startStep = 0; 12.0f + float(startStep) * 3.7f < 80.0f; ++startStep) {
+        const float start = 12.0f + float(startStep) * 3.7f;
         m = glm::mat4(1.0f);
         used = false;
         frame(start, false);

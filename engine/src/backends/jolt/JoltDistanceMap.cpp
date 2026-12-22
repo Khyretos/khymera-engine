@@ -878,9 +878,11 @@ bool walkPoint(const DistanceMap& map, const glm::vec3& from, const glm::vec3& p
     };
     if (!read(from)) { // starts outside the map's box: in by a cell at a time
         const float cell = map.cellSize() / length;
-        for (t = cell; t < before; t += cell)
+        for (int cells = 1;; ++cells) {
+            t = cell * float(cells);
+            if (t >= before) return false;
             if (read(from + path * t)) break;
-        if (t >= before) return false;
+        }
     } else if (distance <= kTouch) {
         return false;
     }

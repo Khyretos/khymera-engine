@@ -396,7 +396,8 @@ TEST(FootFloor, OnTheMannequinABlendStaysOutOfTheFloorAndCostsLittle) {
             if (bones[k] < 0 && canonicalBoneName(model.bones[i].name) == names[k]) bones[k] = int(i); // the first, as FootFloor
     for (int bone : bones) ASSERT_GE(bone, 0);
     int calls = 0;
-    for (float t = 0.0f; t < 2.0f; t += 1.0f / 60.0f) {
+    for (int tStep = 0; float(tStep) * (1.0f / 60.0f) < 2.0f; ++tStep) {
+        const float t = float(tStep) * (1.0f / 60.0f);
         set.sample(jog, t, true, a);
         set.sample(sprint, t, true, b);
         blendPoses(a, b, 0.5f, mixed);

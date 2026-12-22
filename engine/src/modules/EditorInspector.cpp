@@ -708,7 +708,7 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
                                              self->m_statusUntil = float(gui::time()) + 6.0f;
                                          },
                                          kPlacedKept);
-                        held.choices = choices;
+                        held.choices = std::move(choices);
                         out.push_back(std::move(held));
                     }
                 }

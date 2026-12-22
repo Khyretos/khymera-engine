@@ -1,11 +1,13 @@
 // Material graph (task 220b, khy/MaterialGraph.h, docs/MATERIAL_GRAPH.md): node types, check, bake, files.
 // Credit: see khy/MaterialGraph.h (Learned from: Perlin 2002, Worley 1996, Quilez, Jarzynski & Olano 2020, Sobel 1968).
+#include "khy/Parse.h"
 #include "khy/Isolation.h"
 #include "khy/MaterialGraph.h"
 
 #include <nlohmann/json.hpp>
 #include <stb_image_write.h>
 
+#include <utility>
 #include <algorithm>
 #include <array>
 #include <system_error>
@@ -236,8 +238,8 @@ bool parseNumber(const std::string& text, float& out) {
 
 bool parseColor(const std::string& text, V& out) {
     if (!text.empty() && text[0] == '#' && text.size() == 7) {
-        unsigned r = 0, g = 0, b = 0;
-        if (std::sscanf(text.c_str() + 1, "%02x%02x%02x", &r, &g, &b) != 3) return false;
+        int r = 0, g = 0, b = 0;
+        if (!parseHexColor(text, r, g, b)) return false;
         out = V(float(r), float(g), float(b)) / 255.0f;
         return true;
     }
@@ -702,7 +704,7 @@ bool writeMaps(const Maps& maps, const std::filesystem::path& folder, const std:
     mtl << "newmtl " << name << "\nKd 1 1 1\nmap_Kd albedo.png\nnorm normal.png\nPr 1\nmap_Pr roughness.png\nPm 1\nmap_Pm metallic.png\n";
     if (maps.emits) mtl << "Ke 1 1 1\nmap_Ke emission.png\n";
     if (!writeText(f.mtl, mtl.str(), error) || !writeText(f.preview, previewObj(name), error)) return false;
-    if (files) *files = f;
+    if (files) *files = std::move(f);
     return true;
 }
 

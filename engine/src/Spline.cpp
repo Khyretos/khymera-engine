@@ -757,8 +757,10 @@ std::vector<SplinePlace> splinePropPlaces(const Spline& spline, const SplineProp
     std::vector<int> sides;
     if (props.side != "right") sides.push_back(-1);
     if (props.side != "left") sides.push_back(1);
-    size_t k = 0, index = 0;
-    for (float d = std::max(0.0f, props.startAt); d <= total + 1e-3f; d += props.spacing, ++index) {
+    size_t k = 0;
+    const float start = std::max(0.0f, props.startAt);
+    for (size_t index = 0; start + float(index) * props.spacing <= total + 1e-3f; ++index) {
+        const float d = start + float(index) * props.spacing;
         while (k + 2 < samples.size() && samples[k + 1].distance < d) ++k;
         const SplineSample &a = samples[k], &b = samples[k + 1];
         const float span = std::max(b.distance - a.distance, 1e-6f), t = std::clamp((d - a.distance) / span, 0.0f, 1.0f);

@@ -93,6 +93,7 @@ void flat(Builder& b, std::initializer_list<glm::vec3> corners, const glm::vec3&
     if (glm::dot(glm::cross(c[1] - c[0], c[2] - c[0]), n) < 0.0f) std::reverse(c.begin(), c.end());
     const glm::vec2 uv[4] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
     std::vector<uint32_t> at;
+    at.reserve(c.size());
     for (size_t i = 0; i < c.size(); ++i) at.push_back(b.add(c[i], n, c.size() == 3 && i == 2 ? glm::vec2(0.5f, 1.0f) : uv[i % 4]));
     for (size_t i = 1; i + 1 < at.size(); ++i) b.tri(at[0], at[i], at[i + 1]);
 }

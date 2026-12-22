@@ -1099,7 +1099,8 @@ TEST(HairCards, StrandsThenCardsThenShellWithNoGap) {
     const float steepest = 1.5f * step / std::min(shellBand, halfCardBand) + 1e-4f;
     EXPECT_LT(steepest, 0.11f); // still a gentle fade, never a jump
     khy::HairLodMix last = khy::hairLodMix(lod, 300.0f);
-    for (float px = 300.0f - step; px >= 1.0f; px -= step) {
+    for (int pxStep = 0; 300.0f - step - float(pxStep) * step >= 1.0f; ++pxStep) {
+        const float px = 300.0f - step - float(pxStep) * step;
         const khy::HairLodMix m = khy::hairLodMix(lod, px);
         EXPECT_FLOAT_EQ(std::max(m.strands, m.cards), 1.0f) << px; // never a size with neither
         EXPECT_LE(m.strands, last.strands + 1e-6f) << px;

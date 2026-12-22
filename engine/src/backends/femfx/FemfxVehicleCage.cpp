@@ -3,6 +3,7 @@
 // (khy/VehicleCage.h, task 200 step 2); the scene set-up follows FemfxTissue.cpp.
 
 #include "FemfxHandles.h"
+#include "khy/Parse.h"
 #include "khy/VehicleCage.h"
 
 #if KHY_ENABLE_FEMFX
@@ -39,7 +40,7 @@ void markEvent(AMD::FmSyncEvent* e) { *reinterpret_cast<int*>(e) = 1; }
 // A number from the environment, or `fallback` (tuning runs: KHY_VEHICLE_CAGE_E, KHY_VEHICLE_CAGE_YIELD).
 float envNumber(const char* name, float fallback) {
     const char* e = std::getenv(name);
-    const float v = e ? static_cast<float>(std::atof(e)) : 0.0f;
+    const float v = e ? khy::toFloat(e) : 0.0f;
     return v > 0.0f ? v : fallback;
 }
 

@@ -1,6 +1,7 @@
 // Project tilemaps (ScriptTwoDProject.cpp): the 2D panel's Tile picture and New tilemap, kept in twod_project.json.
 
 #include "TestEnv.h"
+#include "khy/Parse.h"
 #include "khy/ScriptTwoD.h"
 #include "khy/ScriptVM.h"
 #include "khy/modules/EditorModule.h"
@@ -786,8 +787,8 @@ TEST(TwoDFixtures, WriteAProjectForThePictures) {
     ASSERT_TRUE(t.addProjectAtlas("tiles", image ? image : "assets/kenney/tilesheet.png", 64, &err)) << err;
     khy::ScriptTwoD::ProjectDungeon d;
     d.view = view ? view : "top-down";
-    d.floorTile = floorTile ? std::atoi(floorTile) : 1;
-    d.wallTile = wallTile ? std::atoi(wallTile) : 7;
+    d.floorTile = floorTile ? khy::toInt(floorTile) : 1;
+    d.wallTile = wallTile ? khy::toInt(wallTile) : 7;
     ASSERT_TRUE(t.makeProjectDungeon(d, &err)) << err;
     ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
 }

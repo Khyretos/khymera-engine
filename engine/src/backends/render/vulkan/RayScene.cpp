@@ -4,6 +4,7 @@
 
 #include "SoftwareRayScene.h"
 #include "SubmitNow.h"
+#include "khy/Parse.h"
 #include "khy/DevTools.h"
 #include "khy/Hash.h"
 #include "khy/Profiler.h"
@@ -47,7 +48,7 @@ RayScene::RayScene(VulkanDevice& device, Mode mode) : m_device(device) {
     vkGetPhysicalDeviceProperties2(device.physicalDevice(), &props);
     m_scratchAlign = std::max<VkDeviceSize>(1, as.minAccelerationStructureScratchOffsetAlignment);
     if (const char* v = dev::env("KHY_RAY_SPLIT"); v && *v) m_splitOn = std::string(v) != "0";
-    if (const char* v = dev::env("KHY_RAY_SPLIT_SETTLE"); v && *v) m_splitter.settleFrames = static_cast<uint32_t>(std::max(0, std::atoi(v)));
+    if (const char* v = dev::env("KHY_RAY_SPLIT_SETTLE"); v && *v) m_splitter.settleFrames = static_cast<uint32_t>(std::max(0, khy::toInt(v)));
     // 126c holes stay off until the PC numbers say so: on lavapipe the town's still part was rebuilt 0 times instead
     // of 23 in 100 frames, but the people left in the moving part made the frame ~6% slower on average.
     const char* refit = dev::env("KHY_RAY_SPLIT_REFIT");

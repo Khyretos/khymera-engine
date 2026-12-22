@@ -1,4 +1,5 @@
 // Credit: see khy/Wfc.h.
+#include "khy/Parse.h"
 #include "khy/CameraFadeEase.h"
 #include "khy/Text.h"
 #include "khy/Profiler.h"
@@ -2754,7 +2755,7 @@ struct SlowScriptFrame {
     explicit SlowScriptFrame(const ScriptVM* v) {
         static const double limit = [] {
             const char* e = dev::env("KHY_LUA_SLOW_MS");
-            return e && *e ? std::atof(e) : 0.0;
+            return e && *e ? khy::toDouble(e) : 0.0;
         }();
         if (!v || limit <= 0.0) return;
         vm = v;
@@ -3672,7 +3673,7 @@ void ScriptModule::render(const RenderContext& ctx) {
     // turns it off for A/B runs. Front culling (the old mode 2, a winding check) is gone: the pieces wind the usual way, so
     // it drew their insides (the far house wall dark and flat in all three runs); any value but 0 is back culling.
     // See-through pieces are never culled: the cut wall shows their inside.
-    static const int pieceCull = [] { const char* e = std::getenv("KHY_PIECE_CULL"); return e && *e && std::atoi(e) == 0 ? 0 : 1; }();
+    static const int pieceCull = [] { const char* e = std::getenv("KHY_PIECE_CULL"); return e && *e && khy::toInt(e) == 0 ? 0 : 1; }();
     part("pieces", [&] {
         for (const auto& [key, b] : m_pieces) {
             if (b.list == 2 || !b.indices || !seen(b.box)) continue;

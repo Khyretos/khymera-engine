@@ -337,8 +337,8 @@ void ClothDemoModule::addSolidTub(const glm::vec3& foot, float outer, float inne
     m_solids.push_back(std::move(s));
     khy::RigidWorld::BodyDesc b;
     b.shape = khy::RigidWorld::Shape::DistanceMap;
-    b.points = points;
-    b.indices = faces;
+    b.points = std::move(points);
+    b.indices = std::move(faces);
     b.position = foot;
     b.density = 4000.0f; // heavy: it stands where it is drawn
     m_world->add(b);
@@ -1460,7 +1460,7 @@ void ClothDemoModule::stepRaid(float dt) {
     // KHY_CLOTH_RAID_TRACE=from:to: each player's count every sign update between those steps (finding a spike).
     static const std::pair<int, int> trace = [] {
         int a = 0, b = -1;
-        if (const char* e = khy::dev::env("KHY_CLOTH_RAID_TRACE")) std::sscanf(e, "%d:%d", &a, &b);
+        if (const char* e = khy::dev::env("KHY_CLOTH_RAID_TRACE")) khy::readNumbers(e, ':', a, b);
         return std::pair<int, int>(a, b);
     }();
     if (m_raidStep >= trace.first && m_raidStep <= trace.second) {

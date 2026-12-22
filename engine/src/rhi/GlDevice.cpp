@@ -413,7 +413,7 @@ GlDevice::GlDevice(void* (*getProc)(const char* name), bool es) : m(std::make_un
         m->caps.maxAnisotropy = std::max(1.0f, m->caps.maxAnisotropy);
         // KHY_GL_ANISOTROPY=<1..16>: at most that much anisotropic filtering (1 = none), for timing weak GPUs (task 205).
         if (const char* vHere = dev::env("KHY_GL_ANISOTROPY"); vHere && *vHere)
-            m->caps.maxAnisotropy = std::clamp(float(std::atof(vHere)), 1.0f, m->caps.maxAnisotropy);
+            m->caps.maxAnisotropy = std::clamp(khy::toFloat(vHere), 1.0f, m->caps.maxAnisotropy);
     }
     m->caps.storageBuffers = es ? (m->caps.major > 3 || (m->caps.major == 3 && m->caps.minor >= 1))
                                 : (m->caps.major > 4 || (m->caps.major == 4 && m->caps.minor >= 3));

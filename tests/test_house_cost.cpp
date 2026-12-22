@@ -68,7 +68,10 @@ struct House {
         const float h = 2.6f, stud = 0.05f, depth = 0.1f, sheetW = 1.2f;
         std::vector<khy::StructurePart> parts;
         std::vector<float> studX;
-        for (float x = 0.0f; x <= length - stud + 1e-3f; x += 0.4f) studX.push_back(x + stud * 0.5f);
+        for (int xStep = 0; float(xStep) * 0.4f <= length - stud + 1e-3f; ++xStep) {
+            const float x = float(xStep) * 0.4f;
+            studX.push_back(x + stud * 0.5f);
+        }
         for (float x : studX) {
             khy::StructurePart p;
             p.centre = glm::vec3(x, h * 0.5f, 0.0f);
@@ -86,7 +89,8 @@ struct House {
         }
         std::vector<std::pair<size_t, Layer>> sheetParts;
         for (const Layer& l : layers)
-            for (float x0 = 0.0f; x0 < length - 1e-3f; x0 += sheetW) {
+            for (int x0Step = 0; float(x0Step) * sheetW < length - 1e-3f; ++x0Step) {
+                const float x0 = float(x0Step) * sheetW;
                 const float x1 = std::min(length, x0 + sheetW);
                 khy::StructurePart p;
                 p.centre = glm::vec3((x0 + x1) * 0.5f, h * 0.5f, l.z);
@@ -122,7 +126,8 @@ struct House {
             const glm::vec3 inward(0.0f, 0.0f, l.z > 0.0f ? -1.0f : 1.0f);
             for (float x : studX) {
                 if (x < x0 || x > x1) continue;
-                for (float y = 0.15f; y < h - 0.1f; y += 0.3f) {
+                for (int yStep = 0; 0.15f + float(yStep) * 0.3f < h - 0.1f; ++yStep) {
+                    const float y = 0.15f + float(yStep) * 0.3f;
                     khy::FastenerDesc d;
                     d.kind = khy::FastenerKind::Screw;
                     d.position = at + turn * glm::vec3(x, y, face);

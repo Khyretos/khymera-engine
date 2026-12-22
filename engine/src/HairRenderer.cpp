@@ -1,3 +1,4 @@
+#include "khy/Parse.h"
 #include "khy/HairRenderer.h"
 
 #include "khy/Application.h"
@@ -482,7 +483,7 @@ bool HairRenderer::shadowWorthDrawing(const glm::mat4& lightViewProj, uint32_t t
     // KHY_SHADOW_MIN_TEXELS=0 (A/B runs, as ModelModule's): every hair casts in every cascade.
     static const bool all = [] {
         const char* v = std::getenv("KHY_SHADOW_MIN_TEXELS");
-        return v && std::atof(v) <= 0.0;
+        return v && khy::toDouble(v) <= 0.0;
     }();
     return all || 2.0f * radius * ShadowMap::texelsPerMetre(lightViewProj, tileResolution) >= kMinShadowTexels;
 }
@@ -559,7 +560,7 @@ void HairRenderer::drawShadow(const ShadowRenderContext& ctx, const glm::vec3& t
         // KHY_HAIR_SHADOW_LOD=0/1/2 (A/B runs): Full, Balanced or Fast whatever the setting says.
         static const int forced = [] {
             const char* v = std::getenv("KHY_HAIR_SHADOW_LOD");
-            return v && *v ? std::clamp(std::atoi(v), 0, 2) : -1;
+            return v && *v ? std::clamp(khy::toInt(v), 0, 2) : -1;
         }();
         const HairStyle& st = m_strands.style();
         ShadowLodInput in;

@@ -1416,7 +1416,7 @@ private:
     void bodyInspectorExtras(const Item& item);
     bool prefabFromBody(uint32_t body, std::string* message = nullptr); // Save as prefab: a prefab file from that body
     void componentOverlay(gui::DrawList dl, const glm::mat4& viewProj, const glm::vec4& rect); // draws the picked copy's collider and trigger outlines
-    void changePrefab(const prefab::Prefab& before, const prefab::Prefab& after, const std::string& what); // one undo step for a prefab change
+    void changePrefab(prefab::Prefab before, const prefab::Prefab& after, const std::string& what); // one undo step for a prefab change
     void componentEdit(const prefab::Prefab& now, const prefab::Prefab& next, const std::string& what, bool changed); // applies a component edit (undo, save, live copies)
     void collisionLayersSettings(); // the game's page: the layers' names in game.json
     void loadingScreenSettings(const std::string& folder); // the game's page: the load screen's tips in game.json

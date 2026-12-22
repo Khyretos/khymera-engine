@@ -5,6 +5,7 @@
 // its type's colour. A click on a piece shows only that piece's joints; a click on a marker picks the joint, and the
 // Inspector shows what it is, what holds it and the motion that undoes it. The joint types themselves are edited in
 // Level > Joint types (EditorJointsUi.cpp); the joints come from khy::RigidBreakables (joints, jointAnchor).
+#include "khy/Parse.h"
 #include "khy/modules/EditorModule.h"
 
 #include "khy/Application.h"
@@ -159,7 +160,7 @@ void EditorModule::jointOverlay(gui::DrawList dl, const glm::mat4& viewProj, con
     if (!autoPicked && !joints.empty())
         if (const char* want = dev::env("KHY_EDITOR_JOINT"); want && *want) {
             autoPicked = true;
-            const size_t n = size_t(std::max(1, std::atoi(want)));
+            const size_t n = size_t(std::max(1, khy::toInt(want)));
             if (n <= joints.size()) m_pickedJoint = joints[n - 1].id;
         }
     if (m_pickedJoint && std::none_of(joints.begin(), joints.end(), [&](const auto& j) { return j.id == m_pickedJoint; })) m_pickedJoint = 0;
@@ -179,7 +180,7 @@ void EditorModule::jointOverlay(gui::DrawList dl, const glm::mat4& viewProj, con
                 for (size_t at = c1 + 1; at < spec.size();) {
                     const size_t next = std::min(spec.find(':', at), spec.size());
                     glm::vec3 p(0.0f);
-                    if (std::sscanf(spec.substr(at, next - at).c_str(), "%f,%f,%f", &p.x, &p.y, &p.z) == 3) addAt.push_back(p);
+                    if (readNumbers(std::string_view(spec).substr(at, next - at), ',', p.x, p.y, p.z) == 3) addAt.push_back(p);
                     at = next + 1;
                 }
             }

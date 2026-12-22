@@ -260,8 +260,10 @@ TEST(ProjectRegistry, TheProjectKeepsItsOwnId) {
     EXPECT_TRUE(fs::exists(p.dir / ".khy/project.json"));
     EXPECT_TRUE(fs::exists(p.dir / ".khy/.gitignore"));
     EXPECT_EQ(project::idOf(p.dir, false), info->id);
-    EXPECT_EQ(project::ensureInfo(p.dir)->id, info->id) << "never replaced";
-    EXPECT_EQ(project::readInfo(p.dir)->created, info->created);
+    const auto again = project::ensureInfo(p.dir), read = project::readInfo(p.dir);
+    if (!again || !read) FAIL() << "nothing there the second time";
+    EXPECT_EQ(again->id, info->id) << "never replaced";
+    EXPECT_EQ(read->created, info->created);
     put(p.dir / ".khy/project.json", "garbage");
     EXPECT_FALSE(project::readInfo(p.dir));
 }

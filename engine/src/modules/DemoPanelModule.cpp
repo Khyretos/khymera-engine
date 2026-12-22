@@ -1,4 +1,5 @@
 #include <chrono>
+#include "khy/Parse.h"
 #include "khy/Text.h"
 #include "khy/modules/DemoPanelModule.h"
 #include "khy/InputEvent.h"
@@ -948,7 +949,7 @@ void DemoPanelModule::refresh() {
         page = pb.height;
         viewTop = pb.y;
         viewBottom = pb.y + pb.height;
-        static const size_t minRows = [] { const char* v = std::getenv("KHY_PANEL_CULL_ROWS"); return v && *v ? size_t(std::max(0, std::atoi(v))) : size_t(24); }();
+        static const size_t minRows = [] { const char* v = std::getenv("KHY_PANEL_CULL_ROWS"); return v && *v ? size_t(std::max(0, khy::toInt(v))) : size_t(24); }();
         cull = page > 1.0f && m_rows.size() > minRows; // short panels are cheap whole (KHY_PANEL_CULL_ROWS=<n> to try it on a short one)
     }
     // The live text's clip box: the panel's scrolled view (its padding box), in the small document over it.

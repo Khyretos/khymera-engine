@@ -108,7 +108,8 @@ TEST(LowGap, AWallIsNotARoof) {
 
 TEST(LowGap, EveryRoomFromCrawlToStandHasACapsuleThatFits) {
     const khy::LowGapSettings s;
-    for (float room = s.crawlCapsule + s.margin; room < 2.0f; room += 0.01f) {
+    for (int roomStep = 0; s.crawlCapsule + s.margin + float(roomStep) * 0.01f < 2.0f; ++roomStep) {
+        const float room = s.crawlCapsule + s.margin + float(roomStep) * 0.01f;
         const float h = khy::postureCapsule(khy::choosePosture(room, s), room, s);
         EXPECT_LE(h, room < s.standRoom ? room - s.margin + 1e-4f : s.height) << room;
         EXPECT_GE(h, s.crawlCapsule) << room;
@@ -287,7 +288,8 @@ TEST(LowGap, AGapTooLowToCrawlIsLainUnderFlatAndALowerOneIsRefused) {
     EXPECT_TRUE(khy::lowGapPasses(s.crawlCapsule + s.margin, s));
     // Every room between the flat capsule's least and the crawl's has a capsule that fits and that the physics can make
     // (a capsule is never lower than twice its radius).
-    for (float room = s.proneCapsule + s.margin; room < s.crawlCapsule + s.margin; room += 0.01f) {
+    for (int roomStep = 0; s.proneCapsule + s.margin + float(roomStep) * 0.01f < s.crawlCapsule + s.margin; ++roomStep) {
+        const float room = s.proneCapsule + s.margin + float(roomStep) * 0.01f;
         const khy::LowGapPosture q = khy::choosePosture(room, s);
         ASSERT_EQ(q, khy::LowGapPosture::Prone) << room;
         const float h = khy::postureCapsule(q, room, s);

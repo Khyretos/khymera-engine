@@ -1047,7 +1047,7 @@ std::string toJson(const std::map<std::string, Entry>& entries) {
                 out += oneLine(it.value());
                 continue;
             }
-            out += "[";
+            out += '[';
             for (size_t i = 0; i < it.value().size(); ++i) out += std::string(i ? ",\n" : "\n") + "      " + oneLine(it.value()[i]);
             out += "\n    ]";
         }

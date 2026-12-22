@@ -512,7 +512,7 @@ std::vector<SoftLock> softLocks(const Map& map, const Book& book, const Analysis
         } else if (!fixBack.empty()) {
             lock.cause += ": you can't get back the way you came";
         }
-        lock.cause += ".";
+        lock.cause += '.';
         const bool bombMove = last.kind == Analysis::StepKind::Open;
         for (auto* group : bombMove ? std::vector<std::vector<std::string>*>{ &fixBomb, &fixBack, &fixKey, &fixItem }
                                     : std::vector<std::vector<std::string>*>{ &fixBack, &fixKey, &fixItem, &fixBomb })

@@ -52,6 +52,7 @@ TEST(Paint, JsonRoundTripKeepsOnlyWhatIsSet) {
     Paint back;
     std::string why;
     ASSERT_TRUE(khy::paintFromJson(j, back, &why)) << why;
+    if (!back.main) FAIL() << "no main colour";
     EXPECT_NEAR(back.main->g, 0.123f, 1e-6f);
     EXPECT_EQ(back.secondary, glm::vec3(1.0f));
     EXPECT_FALSE(back.tertiary.has_value());

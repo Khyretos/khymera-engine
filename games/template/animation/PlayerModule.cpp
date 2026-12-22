@@ -1,5 +1,6 @@
 #include "PlayerModule.h"
 
+#include "khy/Parse.h"
 #include "khy/SpawnGuard.h"
 #include "khy/Mesh.h"
 #include "khy/CameraCutout.h"
@@ -412,8 +413,8 @@ void PlayerModule::start(const glm::vec3& at, float yaw) {
     cd.passMass = rubblePassMass;
     cd.passHeight = rubblePassHeight;
     cd.passKick = rubblePassKick;
-    if (const char* e = std::getenv("KHY_RUBBLE_KICK"); e && *e) cd.passKick = std::max(0.0f, static_cast<float>(std::atof(e)));
-    if (const char* e = std::getenv("KHY_RUBBLE_PASS"); e && *e) cd.passMass = std::max(0.0f, static_cast<float>(std::atof(e)));
+    if (const char* e = std::getenv("KHY_RUBBLE_KICK"); e && *e) cd.passKick = std::max(0.0f, khy::toFloat(e));
+    if (const char* e = std::getenv("KHY_RUBBLE_PASS"); e && *e) cd.passMass = std::max(0.0f, khy::toFloat(e));
     m_player = m_rigid->world().addCharacter(cd);
     // Fall guard (khy/SpawnGuard.h, test runs): the player is watched for falling out of the level; player.mayFall(true)
     // for a scripted fall.
@@ -3792,7 +3793,7 @@ void PlayerModule::registerGesturesLua() {
             }
         };
         walk(1, "");
-        json += "}";
+        json += '}';
         std::string skipped;
         const bool ok = tune(json, &skipped);
         const int missed = skipped.empty() ? 0 : static_cast<int>(std::count(skipped.begin(), skipped.end(), ',')) + 1; // (keys have no commas)

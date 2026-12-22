@@ -121,7 +121,7 @@ TEST(WeaponForm, AnAttackGoesWhereItIsAimed) {
     auto strikeAt = [&](khy::SwingFrom from, float yaw, float pitch) {
         khy::WeaponForm f(std::make_shared<const khy::WeaponFormData>(d));
         f.start(from, 0.3f, 0.12f, 0.36f, yaw, pitch);
-        for (float t = 0.0f; t < 0.42f - 1e-4f; t += kDt) f.update(kDt);
+        for (int tStep = 0; float(tStep) * kDt < 0.42f - 1e-4f; ++tStep) f.update(kDt);
         return f.now().key;
     };
     const khy::WeaponFormKey ahead = strikeAt(khy::SwingFrom::Thrust, 0, 0), right = strikeAt(khy::SwingFrom::Thrust, 30, 0),
@@ -168,7 +168,8 @@ TEST(WeaponForm, OnABodyBothHandsHoldTheFeetStandApartAndTheEdgeLeads) {
             if (d.attack(a.from).step == khy::FormStep::Pass) ++passes;
             glm::vec3 bladeWas(0.0f);
             bool have = false;
-            for (float t = 0.0f; t < windup + active + recovery + 0.2f; t += kDt) {
+            for (int tStep = 0; float(tStep) * kDt < windup + active + recovery + 0.2f; ++tStep) {
+                const float t = float(tStep) * kDt;
                 form.update(kDt);
                 const float adv = form.takeAdvance() * stance;
                 rootZ += adv;
@@ -218,7 +219,8 @@ TEST(WeaponForm, TheHandsAreAsFarApartAsTheStyleSaysWhateverTheModelsUnits) {
             khy::WeaponForm form(std::make_shared<const khy::WeaponFormData>(d));
             for (const khy::SwingFrom from : { khy::SwingFrom::Thrust, khy::SwingFrom::Top, khy::SwingFrom::Left, khy::SwingFrom::Right }) {
                 form.start(from, 0.3f, 0.12f, 0.36f);
-                for (float t = 0.0f; t < 1.0f; t += kDt) {
+                for (int tStep = 0; float(tStep) * kDt < 1.0f; ++tStep) {
+                    const float t = float(tStep) * kDt;
                     form.update(kDt);
                     std::vector<glm::mat4> bones = khy::poseToModel(rig, restOf(rig));
                     const khy::WeaponFormResult r = khy::applyWeaponForm(rig, bones, parts, d, form.now(), glm::vec3(0, 0, 1), glm::vec3(0, -1, 0), false, 1.0f, size);
@@ -273,7 +275,7 @@ TEST(WeaponForm, ChangingStyleGoesFromWhereTheBladeIsToTheNewGuard) {
     EXPECT_EQ(form.data().name, "longsword_plough");
     // The next attack is the new style's.
     form.start(khy::SwingFrom::Right, 0.3f, 0.12f, 0.36f);
-    for (float t = 0.0f; t < 0.3f - 1e-4f; t += kDt) form.update(kDt);
+    for (int tStep = 0; float(tStep) * kDt < 0.3f - 1e-4f; ++tStep) form.update(kDt);
     EXPECT_LT(form.now().key.tip.y, -0.3f) << "the plough's cut from the right starts with the blade hanging low behind (a rising cut)";
 }
 
@@ -295,7 +297,8 @@ TEST(WeaponForm, OneHandTheFreeHandGoesWhereTheStyleKeepsItAndAChainedLungeDoesN
         // A thrust, and a cut chained onto it while the lunging foot is still out.
         const float times[2] = { 0.0f, 0.45f };
         int next = 0;
-        for (float t = 0.0f; t < 1.6f; t += kDt) {
+        for (int tStep = 0; float(tStep) * kDt < 1.6f; ++tStep) {
+            const float t = float(tStep) * kDt;
             if (next < 2 && t >= times[next]) {
                 form.start(next == 0 ? khy::SwingFrom::Thrust : khy::SwingFrom::Right, 0.26f, 0.12f, 0.34f);
                 ++next;
@@ -348,7 +351,8 @@ TEST(WeaponForm, WalkingInTheGuardTheFeetStayOnTheFloorStepOneAtATimeAndNeverCro
             float worstSlide = 0.0f, worstBalance = 0.0f, worstOff = 0.0f;
             int slidFrames = 0;
             for (const Leg& l : legsOfIt) {
-                for (float t = 0.0f; t < l.seconds; t += kDt) {
+                for (int tStep = 0; float(tStep) * kDt < l.seconds; ++tStep) {
+                    const float t = float(tStep) * kDt;
                     // The body's frame in the world (the model faces +Z, its left is +X): turned right by `facing`.
                     const glm::vec3 F(-std::sin(facing), 0.0f, std::cos(facing)), R(-std::cos(facing), 0.0f, -std::sin(facing));
                     at += (F * l.ahead + R * l.right) * kDt;

@@ -845,6 +845,7 @@ TEST(ScriptBreakables, AChargeOnAWallBlowsItsPiecesOut) {
     const khy::RigidFracture* f = sb.rigid().fracture(id);
     ASSERT_NE(f, nullptr);
     std::vector<glm::vec3> before;
+    before.reserve(f->chunks.size());
     for (uint32_t c = 0; c < f->chunks.size(); ++c)
         before.push_back(glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
     const glm::vec3 charge(0.0f, 1.3f, -0.2f); // stuck on the face, the side at -z
@@ -927,6 +928,7 @@ TEST(ScriptBreakables, AChargeOnAWallBurstsItsWholeCore) {
         const uint32_t id = 1;
         const khy::RigidFracture* f = sb.rigid().fracture(id);
         std::vector<glm::vec3> before;
+        before.reserve(f->chunks.size());
         for (uint32_t c = 0; c < f->chunks.size(); ++c)
             before.push_back(glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
         const glm::vec3 charge(0.0f, 1.3f, -0.2f);
@@ -1083,7 +1085,9 @@ TEST(ScriptBreakables, AChargeHoleIsCentredOnTheCharge) {
         // A ball of the charge's rim round it, cut off by the ground: its centre of volume.
         const double r = double(std::max(sb.rigid().chargeCore, sb.rigid().chargeRim)) * 2.4;
         double bv = 0.0, by = 0.0;
-        for (double q = std::max(-r, -double(height)); q < r; q += 0.001) {
+        const double lowest = std::max(-r, -double(height));
+        for (int slice = 0; lowest + slice * 0.001 < r; ++slice) {
+            const double q = lowest + slice * 0.001;
             const double a = r * r - q * q;
             bv += a;
             by += a * (double(height) + q);
@@ -1115,6 +1119,7 @@ TEST(ScriptBreakables, AChargeOnTheGroundByAWallStillBurstsIt) {
         const uint32_t id = 1;
         const khy::RigidFracture* f = sb.rigid().fracture(id);
         std::vector<glm::vec3> before;
+        before.reserve(f->chunks.size());
         for (uint32_t c = 0; c < f->chunks.size(); ++c)
             before.push_back(glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
         // On the ground 1.3 m in front of the wall's face side (-z), as a C4 that missed the wall lands.
@@ -1162,6 +1167,7 @@ TEST(ScriptBreakables, ACrackedWallIsSolidAndABlastInsideItThrowsItsPiecesOut) {
         ASSERT_NE(f, nullptr);
         const glm::vec3 charge(0.0f, 1.5f, 0.0f);
         std::vector<glm::vec3> before;
+        before.reserve(f->chunks.size());
         for (uint32_t c = 0; c < f->chunks.size(); ++c)
             before.push_back(glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
         char lua[160];
@@ -1240,6 +1246,7 @@ TEST(ScriptBreakables, HammerHitsCrackThenBurstAlongTheSwing) {
     int flyingEarly = 0, freed = 0, alongSwing = 0;
     size_t cracked = 0;
     std::vector<glm::vec3> start;
+    start.reserve(f->chunks.size());
     for (uint32_t c = 0; c < f->chunks.size(); ++c)
         start.push_back(glm::vec3(sb.rigid().chunkTransform(id, c) * glm::vec4(f->chunks[c].centre, 1.0f)));
     const glm::vec3 hitAt(0.2f, 1.3f, -0.16f);

@@ -132,7 +132,10 @@ bool Database::build(const AnimationSet& set, const ModelData& model, const Data
         const bool drifts = !rooted && glm::length(flat(end.hips - start.hips)) > 0.2f * duration;
         if (!rooted && !drifts) {
             std::vector<Sample> frames;
-            for (float t = 0.0f; t <= duration; t += h) frames.push_back(measure(clip, t, false));
+            for (int tStep = 0; float(tStep) * h <= duration; ++tStep) {
+                const float t = float(tStep) * h;
+                frames.push_back(measure(clip, t, false));
+            }
             auto lower = [](const Sample& f) { return f.contact[0].y < f.contact[1].y ? 0 : 1; };
             float lowest = 1e9f;
             for (const Sample& f : frames) lowest = std::min(lowest, f.contact[lower(f)].y);

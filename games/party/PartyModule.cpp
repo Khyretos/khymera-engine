@@ -103,7 +103,7 @@ void PartyModule::init(khy::Application& app) {
         const char* net = khy::dev::env("KHY_NET");
         if (net && *net && m_net) {
             m_deferStart = true;
-            if (const char* w = khy::dev::env("KHY_PARTY_WAIT")) m_waitPlayers = std::max(0, std::atoi(w));
+            if (const char* w = khy::dev::env("KHY_PARTY_WAIT")) m_waitPlayers = std::max(0, khy::toInt(w));
         } else startParty();
     } else m_app->setMood(m_mood = "sunset");
 }

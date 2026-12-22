@@ -32,13 +32,16 @@ TEST(SurfWave, TwoPlayersWithTheSameSpotSeeTheSameWaves) {
     ASSERT_TRUE(other.fromJson(spot.toJson())) << "the file the other player loads";
     const khy::SurfWaves a(spot), b(other);
     for (double t : { 0.0, 13.25, 401.5, 86399.9 })
-        for (float x = -80.0f; x <= 80.0f; x += 7.3f)
-            for (float z = -120.0f; z <= 40.0f; z += 9.1f) {
+        for (int xStep = 0; -80.0f + float(xStep) * 7.3f <= 80.0f; ++xStep) {
+            const float x = -80.0f + float(xStep) * 7.3f;
+            for (int zStep = 0; -120.0f + float(zStep) * 9.1f <= 40.0f; ++zStep) {
+                const float z = -120.0f + float(zStep) * 9.1f;
                 ASSERT_FLOAT_EQ(a.height({ x, z }, t), b.height({ x, z }, t)) << x << "," << z << " at " << t;
                 const khy::SurfFace fa = a.face({ x, z }, t), fb = b.face({ x, z }, t);
                 ASSERT_EQ(fa.wave, fb.wave);
                 ASSERT_FLOAT_EQ(fa.toPeel, fb.toPeel);
             }
+        }
 }
 
 TEST(SurfWave, WavesComeInSetsWithALullBetween) {
@@ -90,7 +93,10 @@ TEST(SurfWave, ItStandsUpAndPeelsAlongTheCrestAtItsPeelSpeed) {
     // The steepest the face gets on a line across the wave there.
     auto steepest = [&](const khy::SurfCrest& cr, float x, double at) {
         float most = 0.0f;
-        for (float u = -b.width; u <= b.width; u += 0.1f) most = std::max(most, w.face(atCrest(w, cr, x) + dir * u, at).steepness);
+        for (int uStep = 0; -b.width + float(uStep) * 0.1f <= b.width; ++uStep) {
+            const float u = -b.width + float(uStep) * 0.1f;
+            most = std::max(most, w.face(atCrest(w, cr, x) + dir * u, at).steepness);
+        }
         return most;
     };
     const float nearPeel = steepest(c, 3.0f * peel + 2.0f, t);

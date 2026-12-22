@@ -3,6 +3,7 @@
 // forces, trails and what it spawns when a particle dies. The fields come from khy/EffectFields.h, every edit is checked
 // by the engine's own loader first (a wrong value is refused and named), the effect changes live everywhere it plays,
 // Play shows it in the scene, Undo goes back, Save writes editor_effects.json next to the game's scripts.
+#include "khy/Parse.h"
 #include "khy/Isolation.h"
 #include "khy/modules/EditorModule.h"
 
@@ -261,7 +262,7 @@ void EditorModule::effectsTick() {
     const std::string step = left.substr(0, comma);
     left = comma == std::string::npos ? std::string() : left.substr(comma + 1);
     if (step.rfind("layer:", 0) == 0) {
-        v.layer = std::atoi(step.c_str() + 6);
+        v.layer = khy::toInt(step.c_str() + 6);
     } else if (step.rfind("set:", 0) == 0) { // set:key=json
         const std::string rest = step.substr(4);
         const size_t eq = rest.find('=');

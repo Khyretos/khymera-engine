@@ -562,7 +562,9 @@ TEST(Interactions, CarryAndWornAreKeptWithTheThingOnlyWhereSet) {
     EXPECT_EQ(again["claw_hammer"].worn, e.worn);
     // Out of range numbers are kept in range; a wrong slot or hand is refused with the reason.
     ASSERT_TRUE(interact::fromJson(R"({ "a": { "carry": { "rest_tilt": 400 } } })", all, &why)) << why;
-    EXPECT_NEAR(*all["a"].carry.restTilt, 170.0f, 1e-5f);
+    const std::optional<float> tilt = all["a"].carry.restTilt;
+    if (!tilt) FAIL() << "no rest tilt";
+    EXPECT_NEAR(*tilt, 170.0f, 1e-5f);
     EXPECT_FALSE(interact::fromJson(R"({ "a": { "worn": { "slot": "pocket" } } })", all, &why));
     EXPECT_NE(why.find("slot"), std::string::npos);
     EXPECT_FALSE(interact::fromJson(R"({ "a": { "carry": { "hand": "middle" } } })", all, &why));

@@ -370,19 +370,19 @@ std::string writeFaceTake(const FaceTake& take) {
     for (const char* n : kNames) out += std::string(",") + n;
     const bool conf = take.confidence.size() == take.frames.size() && !take.frames.empty();
     if (conf) out += ",confLower,confUpperL,confUpperR";
-    out += "\n";
+    out += '\n';
     for (size_t f = 0; f < take.frames.size(); ++f) {
         appendNumber(out, float(f) / take.rate);
         for (const float v : take.frames[f]) {
-            out += ",";
+            out += ',';
             appendNumber(out, v);
         }
         if (conf)
             for (const float v : take.confidence[f]) {
-                out += ",";
+                out += ',';
                 appendNumber(out, v);
             }
-        out += "\n";
+        out += '\n';
     }
     return out;
 }
@@ -548,14 +548,14 @@ std::string writeFaceClip(const ModelAnimation& clip) {
     appendNumber(out, clip.sampleRate);
     out += "\ntime";
     for (const std::string& n : clip.morphNames) out += "," + n;
-    out += "\n";
+    out += '\n';
     for (size_t f = 0; f < clip.morphFrames.size(); ++f) {
         appendNumber(out, float(f) / clip.sampleRate);
         for (const float v : clip.morphFrames[f]) {
-            out += ",";
+            out += ',';
             appendNumber(out, v);
         }
-        out += "\n";
+        out += '\n';
     }
     return out;
 }

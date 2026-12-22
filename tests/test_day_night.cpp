@@ -339,7 +339,8 @@ TEST(DayNight, TheLookNeverJumpsBetweenFrames) {
         const float step = 0.00044f;
         DayNight::Look prev = c.lookAt(0.0f);
         float worstKey = 0, worstExp = 0, worstSky = 0, worstDir = 0, at = 0;
-        for (float h = step; h < 24.0f; h += step) {
+        for (int hStep = 0; step + float(hStep) * step < 24.0f; ++hStep) {
+            const float h = step + float(hStep) * step;
             const DayNight::Look l = c.lookAt(h);
             const float key = std::fabs(l.keyIntensity - prev.keyIntensity);
             const float exp = std::fabs(l.exposure - prev.exposure);

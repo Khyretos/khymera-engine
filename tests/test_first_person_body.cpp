@@ -322,6 +322,8 @@ TEST(FirstPersonBody, LookingDownShowsTheLegsAndFeetIfInstalled) {
     EXPECT_GT(at80.legsSeen, man.look(old, idle, -80.0f).legsSeen + 0.05f) << "better than before at -80";
     for (const char* clip : { "Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop" })
         for (size_t f : { size_t(0), size_t(8), size_t(16) })
-            for (float p = 0.0f; p >= -90.0f; p -= 10.0f)
+            for (int pStep = 0; -float(pStep) * 10.0f >= -90.0f; ++pStep) {
+                const float p = -float(pStep) * 10.0f;
                 EXPECT_FALSE(man.look(fp, man.pose(clip, f), p).inside) << clip << " frame " << f << " pitch " << p;
+            }
 }

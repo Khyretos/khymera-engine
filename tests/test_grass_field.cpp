@@ -24,7 +24,8 @@ TEST(GrassField, KeepFallsFromAllToASixteenth) {
     EXPECT_NEAR(khy::GrassField::keepAt(s, 30.0f), 0.25f, 1e-5f);
     EXPECT_NEAR(khy::GrassField::keepAt(s, 50.0f), 1.0f / 16.0f, 1e-6f);
     float last = 1.0f;
-    for (float d = 0.0f; d <= 60.0f; d += 0.5f) {
+    for (int dStep = 0; float(dStep) * 0.5f <= 60.0f; ++dStep) {
+        const float d = float(dStep) * 0.5f;
         const float k = khy::GrassField::keepAt(s, d);
         EXPECT_LE(k, last + 1e-6f) << d;
         last = k;

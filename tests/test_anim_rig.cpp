@@ -1031,7 +1031,8 @@ TEST(AnimRig, HumanArmForearmDoesNotFlipWhenTheHandTurnsThroughAHalfTurn) {
     glm::quat last(1, 0, 0, 0);
     bool have = false;
     float worst = 0.0f;
-    for (float turn = 120.0f; turn <= 240.0f; turn += 1.0f) { // through 180 (the same as -180)
+    for (int turnStep = 0; 120.0f + float(turnStep) <= 240.0f; ++turnStep) { // through 180 (the same as -180)
+        const float turn = 120.0f + float(turnStep);
         goal.handRotation = glm::angleAxis(glm::radians(turn), glm::vec3(-1, 0, 0)) * neutral;
         Pose p = restPose(m);
         khy::solveHumanArm(m, p, arm, goal);
@@ -1082,7 +1083,8 @@ TEST(AnimRig, HumanArmElbowFromClipDoesNotSpinWhereTheArmHangsStraight) {
     for (int fromClip = 0; fromClip < 2; ++fromClip) {
         glm::vec3 last(0.0f);
         bool have = false;
-        for (float dx = -0.12f; dx <= 0.12f; dx += 0.01f) { // the hand passes through the arm's natural hanging line, half a metre from the shoulder
+        for (int dxStep = 0; -0.12f + float(dxStep) * 0.01f <= 0.12f; ++dxStep) { // the hand passes through the arm's natural hanging line, half a metre from the shoulder
+            const float dx = -0.12f + float(dxStep) * 0.01f;
             khy::ArmGoal goal;
             goal.hand = glm::vec3(-0.36f + dx, 0.94f, -0.07f); // along the natural elbow direction (down, a little out and back) at dx = 0
             goal.elbowFromClip = fromClip == 1;

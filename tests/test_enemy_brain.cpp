@@ -20,7 +20,7 @@ Senses seen(float dist) {
 // Runs the brain for `seconds` with the same senses.
 Decision run(Brain& b, const Senses& s, float seconds, AttackTokens* t = nullptr, CombatantId id = 1) {
     Decision d;
-    for (float x = 0.0f; x < seconds; x += 0.05f) d = b.think(s, 0.05f, t, id);
+    for (int xStep = 0; float(xStep) * 0.05f < seconds; ++xStep) d = b.think(s, 0.05f, t, id);
     return d;
 }
 

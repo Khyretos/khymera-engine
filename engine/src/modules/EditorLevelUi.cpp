@@ -2,6 +2,7 @@
 // in four views (top, front, side and a 3D one), with grid snapping, shapes to place, a problems list that finds leaks
 // and missing things, .map import and save to <game>/levels/<name>.level.json. Cuts (158-39) carve a brush's shape out
 // of the ones before it; the 3D view shows the baked solid and Bake mesh writes it as <game>/levels/<name>.obj.
+#include "khy/Parse.h"
 #include "khy/modules/EditorModule.h"
 #include "khy/Steps.h"
 #include "khy/ProjectHistory.h"
@@ -591,7 +592,7 @@ void EditorModule::levelStep(LevelViewState& v) {
     } else if (s == "save") {
         saveLevel();
     } else if (s.rfind("entity:", 0) == 0) { // pick entity N (0-based), as a click would
-        const int n = std::atoi(s.c_str() + 7);
+        const int n = khy::toInt(s.c_str() + 7);
         if (n >= 0 && size_t(n) < v.level.entities.size()) {
             v.selEntity = n;
             v.sel = -1;

@@ -3,6 +3,7 @@
 // the usual ones for a group (folder, tree, home...). Used for a group's icon and for any model's own icon and colour,
 // from the Scene tree's right-click > Icon and from the Inspector (its Icon row, or a right-click on its icon).
 
+#include "khy/Parse.h"
 #include "khy/modules/EditorModule.h"
 #include "khy/EditorIconNames.h"
 #include "khy/EditorIcons.h"
@@ -66,8 +67,8 @@ const std::vector<ui::NamedIcon>& found(const std::string& search) {
 } // namespace
 
 bool EditorModule::parseHexColour(const std::string& hex, glm::vec3& out) {
-    unsigned r = 0, g = 0, b = 0;
-    if (hex.size() != 7 || hex[0] != '#' || std::sscanf(hex.c_str() + 1, "%02x%02x%02x", &r, &g, &b) != 3) return false;
+    int r = 0, g = 0, b = 0;
+    if (!parseHexColor(hex, r, g, b)) return false;
     out = glm::vec3(float(r), float(g), float(b)) / 255.0f;
     return true;
 }

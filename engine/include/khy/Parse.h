@@ -11,6 +11,7 @@
 #include <optional>
 #include <system_error>
 #include <string_view>
+#include <type_traits>
 
 namespace khy {
 
@@ -60,6 +61,30 @@ inline int parseFloats(const char* text, float* out, int count, char separator =
         if (!value) break;
         out[read++] = *value;
     }
+    return read;
+}
+
+// Reads one number per `out` from the front of `text`, separated by `separator` (' ' is any number of spaces and tabs):
+// readNumbers("640x480", 'x', w, h) is 2. Returns how many it read; the ones after that keep their value.
+template <class... T>
+int readNumbers(std::string_view text, char separator, T&... out) {
+    int read = 0;
+    bool more = true;
+    const auto one = [&](auto& value) {
+        if (!more) return;
+        if (read > 0 && separator != ' ' && !takeChar(text, separator)) {
+            more = false;
+            return;
+        }
+        const auto number = takeNumber<std::remove_reference_t<decltype(value)>>(text);
+        if (!number) {
+            more = false;
+            return;
+        }
+        value = *number;
+        ++read;
+    };
+    (one(out), ...);
     return read;
 }
 

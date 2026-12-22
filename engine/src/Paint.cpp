@@ -66,7 +66,7 @@ bool paintFromJson(const nlohmann::json& j, Paint& out, std::string* error) {
         if (!j["decal"].is_string()) return fail("decal is not a file name");
         p.decal = j["decal"].get<std::string>();
     }
-    out = p;
+    out = std::move(p);
     return true;
 }
 

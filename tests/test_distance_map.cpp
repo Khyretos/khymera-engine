@@ -2,6 +2,7 @@
 // real faces. The tests are the claims: a ring keeps its hole (a ball falls through it; with a hull it lands on an
 // invisible lid), rings come to rest on each other without sinking in, a ray goes through the hole, and a model's
 // map knows inside from outside.
+#include "khy/Parse.h"
 #include "khy/Cloth.h"
 #include "khy/DistanceMap.h"
 #include "khy/RigidWorld.h"
@@ -35,7 +36,7 @@ struct TriMesh {
 void jitterUlps(std::vector<glm::vec3>& points, unsigned salt) {
     const char* seed = std::getenv("KHY_TEST_ULP_SEED");
     if (!seed || !*seed) return;
-    uint32_t state = uint32_t(std::atoi(seed)) * 2654435761u + salt * 40503u + 12345u;
+    uint32_t state = uint32_t(khy::toInt(seed)) * 2654435761u + salt * 40503u + 12345u;
     auto next = [&state] { state = state * 1664525u + 1013904223u; return float((state >> 8) & 0xffff) / 32768.0f - 1.0f; };
     for (glm::vec3& p : points)
         for (int k = 0; k < 3; ++k) p[k] += p[k] * 1.19e-7f * next();

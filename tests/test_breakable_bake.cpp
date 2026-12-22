@@ -1,6 +1,7 @@
 // A baked wreck (G331, khy/BreakableBake.h): breakable.save keeps a broken structure and its crumbs as they lie, and
 // breakable.load in a fresh world puts back every piece where it was, the same bonds broken, the joints still holding,
 // all asleep; with a position the whole wreck moves there. KD: the meteorite house was simulated at every start.
+#include "khy/Parse.h"
 #include "khy/BreakableBake.h"
 #include "khy/MaterialLibrary.h"
 #include "khy/RigidWorld.h"
@@ -307,8 +308,8 @@ TEST(BreakableBake, BakeStaticWritesTheWreckAsDrawnAsOneObj) {
     float top = -1e9f;
     while (std::getline(in, line)) {
         if (line.rfind("f ", 0) == 0) ++faces;
-        float x, y, z;
-        if (line.rfind("v ", 0) == 0 && std::sscanf(line.c_str(), "v %f %f %f", &x, &y, &z) == 3) top = std::max(top, y);
+        float x = 0.0f, y = 0.0f, z = 0.0f;
+        if (line.rfind("v ", 0) == 0 && khy::readNumbers(std::string_view(line).substr(2), ' ', x, y, z) == 3) top = std::max(top, y);
     }
     EXPECT_EQ(faces, drawn);
     EXPECT_LT(top, 3.5f) << "no vertex above the wall's top (3.25 m)";

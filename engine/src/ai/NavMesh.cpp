@@ -1,4 +1,5 @@
 // Credit: see khy/ai/NavMesh.h.
+#include "khy/Parse.h"
 #include "khy/ai/NavMesh.h"
 
 #include <DetourCommon.h>
@@ -430,7 +431,7 @@ namespace {
 template <class Fn>
 void forEachTile(size_t n, Fn&& fn) {
     const size_t hw = std::max(1u, std::thread::hardware_concurrency());
-    static const size_t most = [] { const char* v = std::getenv("KHY_NAV_THREADS"); return v && *v ? size_t(std::max(1, std::atoi(v))) : size_t(8); }();
+    static const size_t most = [] { const char* v = std::getenv("KHY_NAV_THREADS"); return v && *v ? size_t(std::max(1, khy::toInt(v))) : size_t(8); }();
     const size_t threads = std::min<size_t>({ n / 4, hw > 1 ? hw - 1 : 1, most });
     if (threads <= 1) {
         for (size_t i = 0; i < n; ++i) fn(i);

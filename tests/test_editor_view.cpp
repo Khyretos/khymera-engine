@@ -33,7 +33,8 @@ TEST(EditorView, MarkersFadeOutBetweenNearAndFar) {
     EXPECT_FLOAT_EQ(markerFade(kMarkerFar), 0.0f);
     EXPECT_FLOAT_EQ(markerFade(1000.0f), 0.0f);
     float last = 1.0f; // never brighter further away
-    for (float m = 0.0f; m < 60.0f; m += 0.5f) {
+    for (int mStep = 0; float(mStep) * 0.5f < 60.0f; ++mStep) {
+        const float m = float(mStep) * 0.5f;
         EXPECT_LE(markerFade(m), last);
         last = markerFade(m);
     }

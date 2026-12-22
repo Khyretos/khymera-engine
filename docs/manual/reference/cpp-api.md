@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**688 headers, 14526 public declarations, 14525 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**688 headers, 14529 public declarations, 14528 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -28,7 +28,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `AssetCatalog.h` | Which part of a plant a mesh is: leaves or trunk (khy/ModelAsset.h). | 30 | 30 |
 | `AssetIds.h` | AssetIds: a UUID for every asset file of a project (task 234, docs/UUIDS.md). | 17 | 17 |
 | `AssetImport.h` | Importing a file into a game (task 66, docs/EDITOR.md "Import"): any file from anywhere on the computer is copied into the game's own folde… | 13 | 13 |
-| `AssetWarnings.h` | Missing assets that change what a game looks like (task 46c): a stand-in pose for a missing animation file, a block for a missing model. | 4 | 4 |
+| `AssetWarnings.h` | Missing assets that change what a game looks like (task 46c): a stand-in pose for a missing animation file, a block for a missing model. | 6 | 6 |
 | `AudioBackend.h` | The audio library behind the engine: three small jobs, one backend folder (docs/BACKENDS.md). | 20 | 20 |
 | `AudioDiffraction.h` | Sound bending round edges (ENG-F41, docs/AUDIO.md "Diffraction"): a sound hidden behind a pillar, a car or a corner without a door is heard… | 5 | 5 |
 | `AudioMixer.h` | Mono PCM, float -1..1. | 73 | 73 |
@@ -331,7 +331,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `PadPointer.h` | A pointer a controller's stick moves (task 230: the in-game editors on a pad). | 3 | 3 |
 | `Paint.h` | Paint (G448): a model copy's own three colours and a decal, for vehicles and anything else a player or a game customises (a company's truck… | 7 | 7 |
 | `PanelEdges.h` | One look for every panel's scrolled parts (19 Dec, Kees: "Why is the margin of the scroll bar of the project and the scene viewer so far to… | 7 | 7 |
-| `Parse.h` | Reading numbers from text that may be wrong: an environment variable, a command line, a field in a file. | 9 | 9 |
+| `Parse.h` | Reading numbers from text that may be wrong: an environment variable, a command line, a field in a file. | 10 | 10 |
 | `PartSync.h` | PartSync (task 100, docs/PARTS.md "Online"): the field descriptions of khy/Parts.h also say what is sent over the network and in how many b… | 7 | 7 |
 | `ParticleEffects.h` | Smoke, sparks, fire, flakes and rings: tyre smoke from a burnout, a cloud from a wrecked engine, dust, sparks off metal scraping a wall, fl… | 19 | 19 |
 | `ParticleFluid.h` | The fluid's settings: particle size, density, gravity and the solver. | 29 | 29 |

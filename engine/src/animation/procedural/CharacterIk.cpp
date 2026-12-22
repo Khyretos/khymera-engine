@@ -3,6 +3,7 @@
 // Learned from, written anew (nothing copied):
 // - Holden 2021, "Spring-It-On: The Game Developer's Spring-Roll-Call" (https://theorangeduck.com/page/spring-roll-call):
 //   the critically damped spring in its half-life form.
+#include "khy/Parse.h"
 #include "khy/CharacterIk.h"
 
 #include "Balance.h"
@@ -488,7 +489,7 @@ void CharacterIk::apply(const ModelData& rig, Pose& pose, const glm::mat4& toWor
         static const char* const cadenceEnv = std::getenv("KHY_STAIR_CADENCE");
         if (cadenceEnv) {
             if (std::string(cadenceEnv) == "clip") st.cadenceFromClip = true;
-            else if (const float c = static_cast<float>(std::atof(cadenceEnv)); c > 0.0f) st.cadence = c;
+            else if (const float c = khy::toFloat(cadenceEnv); c > 0.0f) st.cadence = c;
         }
         if (st.cadenceFromClip && m_clipStepRate > 0.0f) st.cadence = std::clamp(m_clipStepRate, 1.2f, 3.5f);
         m_stair.settings() = st;
@@ -677,7 +678,7 @@ float CharacterIk::turnTo(float facingYawDegrees, float dt, bool trail) {
     // G119 round 5: the spine's and chest's part eased (TurnOrder::twistHalfLife; KHY_TWIST_EASE overrides it, 0 = before).
     static const float easeEnv = [] {
         const char* e = std::getenv("KHY_TWIST_EASE");
-        return e && *e ? std::max(0.0f, float(std::atof(e))) : -1.0f;
+        return e && *e ? std::max(0.0f, khy::toFloat(e)) : -1.0f;
     }();
     const float halfLife = easeEnv >= 0.0f ? easeEnv : t.twistHalfLife;
     if (halfLife > 1e-4f && dt > 0.0f) {
@@ -859,7 +860,7 @@ void CharacterIk::lockFeet(const ModelData& rig, Pose& pose, const glm::mat4& to
     // clip says (KHY_LEG_SIDE_FLOOR overrides it, 0 = before; KHY_LEG_SIDE_LOG=1 logs each frame it moved a foot).
     static const float sideFloorEnv = [] {
         const char* e = std::getenv("KHY_LEG_SIDE_FLOOR");
-        return e && *e ? std::max(0.0f, float(std::atof(e))) : -1.0f;
+        return e && *e ? std::max(0.0f, khy::toFloat(e)) : -1.0f;
     }();
     static const bool sideLog = std::getenv("KHY_LEG_SIDE_LOG") && std::getenv("KHY_LEG_SIDE_LOG")[0] == '1';
     const float sideFloor = sideFloorEnv >= 0.0f ? sideFloorEnv : f.sideFloor;
@@ -1476,7 +1477,7 @@ void CharacterIk::standTall(const ModelData& rig, Pose& pose, const glm::mat4& t
 }
 
 bool CharacterIk::stairDropFadeOn() const {
-    static const int env = [] { const char* e = std::getenv("KHY_STAIR_DROP_FADE"); return e && *e ? (std::atoi(e) != 0 ? 1 : 0) : -1; }();
+    static const int env = [] { const char* e = std::getenv("KHY_STAIR_DROP_FADE"); return e && *e ? (khy::toInt(e) != 0 ? 1 : 0) : -1; }();
     return env >= 0 ? env == 1 : m_s.stairDropFade;
 }
 

@@ -40,11 +40,13 @@ inline float carryKneeTurn(const glm::mat4& box, const glm::vec3& half, const gl
     };
     // The first whole degree out, then halved down to a tenth of one.
     float out = -1.0f;
-    for (float d = 1.0f; d <= most + 1e-3f; d += 1.0f)
+    for (int dStep = 0; 1.0f + float(dStep) <= most + 1e-3f; ++dStep) {
+        const float d = 1.0f + float(dStep);
         if (!inAt(d)) {
             out = d;
             break;
         }
+    }
     if (out < 0.0f) return most;
     float in = out - 1.0f;
     while (out - in > 0.1f) {

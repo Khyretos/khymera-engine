@@ -2,6 +2,7 @@
 // its settings (a number, or a link to another node that moves it), add and remove nodes, press Play to hear it,
 // see its wave, and Save it as sounds/<name>.sound.json in the game's folder. Every edit is checked by
 // khy::sound::check() first; a problem is named and nothing changes.
+#include "khy/Parse.h"
 #include "khy/Isolation.h"
 #include "khy/modules/EditorModule.h"
 
@@ -430,8 +431,8 @@ void EditorModule::soundGraphTick() {
         const size_t eq = rest.find('='), c = rest.find(',', eq == std::string::npos ? 0 : eq);
         if (eq != std::string::npos && c != std::string::npos)
             if (json* n = nodeById(v.graph, rest.substr(0, eq))) {
-                (*n)["x"] = std::atof(rest.c_str() + eq + 1);
-                (*n)["y"] = std::atof(rest.c_str() + c + 1);
+                (*n)["x"] = khy::toDouble(rest.c_str() + eq + 1);
+                (*n)["y"] = khy::toDouble(rest.c_str() + c + 1);
                 v.dirty = true;
             }
     } else if (step.rfind("link:", 0) == 0) { // link:from>node.key  (key: in, or a setting)

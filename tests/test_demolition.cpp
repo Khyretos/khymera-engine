@@ -4,6 +4,7 @@
 // a pile on its footprint, not standing a storey lower.
 #include "Demolition.h"
 
+#include "khy/Parse.h"
 #include "khy/BulletDamage.h"
 #include "khy/Profiler.h"
 #include "khy/RigidBreakables.h"
@@ -774,8 +775,8 @@ TEST(Demolition, BenchCostByAwakePieces) {
     const char* th = std::getenv("KHY_BENCH_AWAKE_THREADS");
     const char* hs = std::getenv("KHY_BENCH_AWAKE_HOUSES");
     khy::RigidWorld::Settings settings;
-    settings.threads = th ? std::atoi(th) : 3;
-    const int houses = hs ? std::max(1, std::atoi(hs)) : 4;
+    settings.threads = th ? khy::toInt(th) : 3;
+    const int houses = hs ? std::max(1, khy::toInt(hs)) : 4;
     const char* meshEnv = std::getenv("KHY_BENCH_AWAKE_MESH");
     const std::string mesh = meshEnv && *meshEnv ? meshEnv : "buckets";
     khy::RigidWorld world(settings);
@@ -992,7 +993,7 @@ TEST(Demolition, BenchStressSolve) {
     std::printf("G616 stress bench: %zu nodes, %zu bonds, tolerance %.1e\n", armed->nodes.size(), armed->bonds.size(), double(tolerance));
     std::printf("  case                     cut  iterations   ms (best of 5)  over 1\n");
     const char* regionsEnv = std::getenv("KHY_BENCH_STRESS_REGIONS"); // StressSolver::coarseRegions (default as shipped)
-    const int regions = regionsEnv && *regionsEnv ? std::atoi(regionsEnv) : armed->coarseRegions;
+    const int regions = regionsEnv && *regionsEnv ? khy::toInt(regionsEnv) : armed->coarseRegions;
     std::printf("  coarse regions %d\n", regions);
     khy::StressSolver standing = *armed;
     standing.coarseRegions = regions;

@@ -3219,7 +3219,7 @@ void ScriptModule::bindAudio() {
             std::snprintf(one, sizeof one, " %.3f", v);
             key += one;
         }
-        key += ">";
+        key += '>';
         if (auto it = m_soundIds.find(key); it != m_soundIds.end()) {
             lua_pushinteger(L, it->second);
             return 1;

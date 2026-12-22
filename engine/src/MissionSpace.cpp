@@ -5,6 +5,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <utility>
 #include <algorithm>
 #include <cstdlib>
 #include <map>
@@ -117,7 +118,7 @@ struct Builder {
             const int layer = m.report.layer.empty() ? 0 : m.report.layer[static_cast<size_t>(p)];
             if (layer > bestLayer) { bestLayer = layer; best = it->second; bestLocks = crossed; }
         }
-        locks = bestLocks;
+        locks = std::move(bestLocks);
         return best;
     }
 

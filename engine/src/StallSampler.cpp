@@ -1,3 +1,4 @@
+#include "khy/Parse.h"
 #include "khy/StallSampler.h"
 
 #include "khy/Log.h"
@@ -199,7 +200,7 @@ StallSampler& StallSampler::get() {
 
 StallSampler::StallSampler() {
     const std::string env = platform::environment("KHY_STALL_SAMPLE");
-    if (!env.empty()) setLimitMs(std::atof(env.c_str()));
+    if (!env.empty()) setLimitMs(khy::toDouble(env.c_str()));
 }
 
 StallSampler::~StallSampler() {
@@ -304,7 +305,7 @@ void StallSampler::sampleOthers(std::vector<ThreadSample>& out) {
     if (!dir) return;
     std::vector<long> tids;
     while (const dirent* e = readdir(dir)) {
-        const long tid = std::atol(e->d_name);
+        const long tid = static_cast<long>(khy::toInt64(e->d_name));
         if (tid > 0 && tid != self && tid != m_targetTid) tids.push_back(tid);
     }
     closedir(dir);
@@ -424,7 +425,7 @@ std::string StallSampler::summary(size_t count) const {
         out += head;
         if (!s.thread.empty()) out += "[meanwhile in thread '" + s.thread + "'] ";
         for (size_t i = 0; i < s.frames.size(); ++i) out += (i ? " <- " : "") + s.frames[i];
-        out += "\n";
+        out += '\n';
     }
     return out;
 }

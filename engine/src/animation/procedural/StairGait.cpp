@@ -1,4 +1,5 @@
 // Credit: see khy/StairGait.h.
+#include "khy/Parse.h"
 #include "khy/StairGait.h"
 #include "khy/Index.h"
 
@@ -9,7 +10,7 @@
 namespace khy {
 
 float StairGait::downHold() const {
-    static const float env = [] { const char* e = std::getenv("KHY_STAIR_DOWN_HOLD"); return e && *e ? std::max(0.0f, static_cast<float>(std::atof(e))) : -1.0f; }();
+    static const float env = [] { const char* e = std::getenv("KHY_STAIR_DOWN_HOLD"); return e && *e ? std::max(0.0f, khy::toFloat(e)) : -1.0f; }();
     return env >= 0.0f ? env : m_s.downHold;
 }
 

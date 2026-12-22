@@ -1,3 +1,4 @@
+#include "khy/Parse.h"
 #include "khy/GitRepo.h"
 
 #include "khy/Isolation.h"
@@ -124,7 +125,7 @@ void parseStatus(const std::string& out, State& state, const std::string& prefix
             state.branch = b;
             auto number = [&](const char* word) {
                 const size_t at = counts.find(word);
-                return at == std::string::npos ? 0 : std::atoi(counts.c_str() + at + std::char_traits<char>::length(word));
+                return at == std::string::npos ? 0 : khy::toInt(counts.c_str() + at + std::char_traits<char>::length(word));
             };
             state.ahead = number("ahead ");
             state.behind = number("behind ");
@@ -167,8 +168,8 @@ void parseNumstat(const std::string& out, State& state) {
         const bool binary = a == "-" || r == "-";
         for (Change& c : state.changes)
             if (c.path == path) {
-                c.added = binary ? -1 : std::atoi(a.c_str());
-                c.removed = binary ? -1 : std::atoi(r.c_str());
+                c.added = binary ? -1 : khy::toInt(a.c_str());
+                c.removed = binary ? -1 : khy::toInt(r.c_str());
                 if (!binary) {
                     state.added += c.added;
                     state.removed += c.removed;

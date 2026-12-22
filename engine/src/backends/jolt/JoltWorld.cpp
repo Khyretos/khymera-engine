@@ -779,7 +779,7 @@ JoltWorld::JoltWorld(const RigidWorld::Settings& settings) : m(std::make_unique<
         // The rounds the solver takes a step (Settings::solverSpeedRounds, solverPushRounds); to try values without
         // a rebuild KHY_SOLVER_ROUNDS="speed,push" (say "10,6") overrides both.
         int speed = settings.solverSpeedRounds, push = settings.solverPushRounds;
-        if (const char* asked = std::getenv("KHY_SOLVER_ROUNDS")) std::sscanf(asked, "%d,%d", &speed, &push);
+        if (const char* asked = std::getenv("KHY_SOLVER_ROUNDS")) readNumbers(asked, ',', speed, push);
         setSolverRounds(speed, push);
     }
     if (settings.contactMemory != RigidWorld::Settings{}.contactMemory) {

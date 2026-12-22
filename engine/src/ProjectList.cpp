@@ -1,5 +1,6 @@
 // Projects (ProjectList.h).
 #include "ProjectList.h"
+#include "khy/Parse.h"
 #include "khy/AssetCatalog.h"
 #include "khy/Platform.h"
 #include "khy/AssetIds.h"
@@ -15,6 +16,7 @@
 #endif
 #include <nlohmann/json.hpp>
 
+#include <utility>
 #include <algorithm>
 #include <cctype>
 #include <chrono>
@@ -261,7 +263,7 @@ std::optional<Project> projectAt(const fs::path& folder, const fs::path& program
     // A file in a project (its game.json, a script) opens the project it is in.
     for (fs::path up = d; !up.empty(); up = up.parent_path()) {
         if (fs::exists(up / "game.json", ec)) {
-            d = up;
+            d = std::move(up);
             break;
         }
         if (up == up.root_path()) break;
@@ -545,7 +547,7 @@ bool open(const Project& project, std::string* error) {
     // The live link: the port this program was asked for (KHY_LIVE=<port>, a test or ./khy live driving the launcher) is
     // handed on, so the project answers on it once the launcher has closed (LiveLinkModule waits for the port); else any.
     std::string live = "1";
-    if (const char* asked = std::getenv("KHY_LIVE"); asked && std::atoi(asked) > 1) live = asked;
+    if (const char* asked = std::getenv("KHY_LIVE"); asked && khy::toInt(asked) > 1) live = asked;
     spec.setEnvironment = { { "KHY_EDITOR", "1" }, { "KHY_LIVE", live }, { "KHY_PROJECT_DIR", project.dir.string() } };
     if (const fs::path scripts = scriptsToRun(project); !scripts.empty()) spec.setEnvironment.emplace_back("KHY_SCRIPTS_DIR", scripts.string());
     // What the project prints (the log library, a crash at the end) goes to <project>/logs/editor-run.log, the run before kept as
@@ -620,7 +622,7 @@ bool openLauncher(std::string* error) {
     {
         std::filesystem::path editor = self.parent_path().parent_path() / "editor" / "khy_editor";
         editor.replace_extension(self.extension()); // ".exe" on Windows
-        if (std::filesystem::is_regular_file(editor, ec)) self = editor;
+        if (std::filesystem::is_regular_file(editor, ec)) self = std::move(editor);
     }
     platform::ProcessSpec spec;
     spec.args = { self.string() };

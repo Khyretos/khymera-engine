@@ -1,5 +1,6 @@
 // Ragdolls on Jolt (RigidWorld::addRagdoll, issue #31): limits, limb
 // self-collision, settling, cleanup.
+#include "khy/Parse.h"
 #include "khy/PoweredRagdoll.h"
 #include "khy/ProceduralAnim.h"
 #include "khy/Ragdoll.h"
@@ -27,7 +28,7 @@ void ground(khy::RigidWorld& w) {
     g.motion = khy::RigidWorld::Motion::Static;
     g.halfExtents = glm::vec3(50.0f, 0.5f, 50.0f);
     g.position = glm::vec3(0.0f, -0.5f, 0.0f);
-    if (const char* f = std::getenv("KHY_GROUND_FRICTION")) g.friction = static_cast<float>(std::atof(f));
+    if (const char* f = std::getenv("KHY_GROUND_FRICTION")) g.friction = khy::toFloat(f);
     ASSERT_NE(w.add(g), khy::RigidWorld::kNoBody);
 }
 

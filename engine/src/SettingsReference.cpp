@@ -127,7 +127,7 @@ std::string settingsReferenceMarkdown() {
                     const std::string n = k < i.optionNeeds.size() ? settingNeedText(i.optionNeeds[k]) : std::string();
                     md += "| `" + cell(v) + "` | " + cell(i.options[k]) + " | " + (n.empty() ? std::string("-") : cell(n)) + " |\n";
                 }
-                md += "\n";
+                md += '\n';
             }
         }
     }

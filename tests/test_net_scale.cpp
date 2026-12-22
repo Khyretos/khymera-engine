@@ -338,6 +338,7 @@ TEST(NetScale, PresentPlayersKeepWhatTheClientHeldAndUnlistedOnesAreHidden) {
 TEST(NetScale, DamagedOrUnknownPlayerDeltasAreRefusedAndChangeNothing) {
     PlayerDeltaWriter w;
     std::vector<SnapshotMsg::Player> players;
+    players.reserve(30);
     for (uint8_t id = 0; id < 30; ++id) players.push_back({ id, running(1.0, float(id) * 4.0f, 0.0f, 5.0f) });
     const std::vector<uint8_t> one = w.write(1, players, {});
     w.ack(1);

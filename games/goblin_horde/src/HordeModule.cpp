@@ -87,7 +87,7 @@ void HordeModule::init(khy::Application& app) {
     if (const char* b = std::getenv("KHY_HORDE_BOT"); b && *b == '1') m_bot = true;
     if (const char* post = std::getenv("KHY_HORDE_BOT_POST"); post && *post) { // "x,z" in metres
         float x = 0.0f, z = 0.0f;
-        if (std::sscanf(post, "%f,%f", &x, &z) == 2) m_botPost = { x, 0.0f, z };
+        if (khy::readNumbers(post, ',', x, z) == 2) m_botPost = { x, 0.0f, z };
     }
     m_quitAfter = envFloat("KHY_HORDE_QUIT", -1.0f);
     m_maxAlive = std::max(1, static_cast<int>(envFloat("KHY_HORDE_MAX", 60.0f)));
@@ -409,7 +409,7 @@ void HordeModule::placeFort(bool& hideWalls, bool& hidePines, bool& hideProps) {
             const auto id = m_art->prop({ text(e, "pack"), text(e, "file"), "", "" });
             if (!id) continue;
             glm::vec3 to = e.position;
-            if (const auto it = e.props.find("to"); it != e.props.end()) std::sscanf(it->second.c_str(), "%f %f %f", &to.x, &to.y, &to.z);
+            if (const auto it = e.props.find("to"); it != e.props.end()) khy::readNumbers(it->second, ' ', to.x, to.y, to.z);
             const glm::vec3 d = to - e.position;
             const float dist = std::sqrt(d.x * d.x + d.z * d.z);
             const glm::vec3 size = m_art->propSize(id);
@@ -454,7 +454,7 @@ void HordeModule::placeFort(bool& hideWalls, bool& hidePines, bool& hideProps) {
             gs.radius = num(e, "radius", 50.0f);
             gs.seed = 251;
             float sx = 120.0f, sz = 120.0f;
-            if (const auto it = e.props.find("size"); it != e.props.end()) std::sscanf(it->second.c_str(), "%f %f", &sx, &sz);
+            if (const auto it = e.props.find("size"); it != e.props.end()) khy::readNumbers(it->second, ' ', sx, sz);
             const glm::vec3 c = e.position;
             m_grass = std::make_unique<khy::GrassField>(*m_app, gs, [c, sx, sz](float x, float z) {
                 khy::GrassGround g;

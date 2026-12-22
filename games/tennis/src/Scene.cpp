@@ -3,6 +3,7 @@
 // and roof that keep each court's ball in, and the cameras.
 
 #include "TennisModule.h"
+#include "khy/Parse.h"
 #include "khy/Steps.h"
 
 #include "khy/Lightmap.h"
@@ -323,7 +324,7 @@ void TennisModule::lightmapPark(Verts& court, Indices& courtIndices, Verts& stan
     const std::string file = fileSetting && *fileSetting ? fileSetting : "lightmaps/tennis-park.png";
     const char* texels = std::getenv("KHY_TENNIS_LIGHTMAP_TEXELS");
     khy::LightmapLayoutOptions options;
-    options.texelsPerMeter = texels && *texels ? std::clamp(static_cast<float>(std::atof(texels)), 0.25f, 32.0f) : 4.0f;
+    options.texelsPerMeter = texels && *texels ? std::clamp(khy::toFloat(texels), 0.25f, 32.0f) : 4.0f;
     // The ground and the stands (walls, benches): still, and what shades the courts. The wires are too thin to bake
     // (their shadow stays live), the fences are see-through.
     const std::vector<khy::LightmapMesh> meshes = { khy::lightmapMesh(court, courtIndices), khy::lightmapMesh(stands, standIndices) };

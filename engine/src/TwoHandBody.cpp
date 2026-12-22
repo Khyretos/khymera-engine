@@ -194,7 +194,8 @@ float leanToReach(glm::vec3 ankles, glm::vec3 shoulder, glm::vec3 grip, float re
     if (glm::dot(right, right) <= 1e-8f || maxDegrees <= 0.0f) return 0.0f;
     const glm::vec3 axis = glm::normalize(-right);
     float best = 0.0f, bestGap = 1e9f;
-    for (float d = 0.0f; d <= maxDegrees + 1e-4f; d += 0.25f) {
+    for (int dStep = 0; float(dStep) * 0.25f <= maxDegrees + 1e-4f; ++dStep) {
+        const float d = float(dStep) * 0.25f;
         const glm::vec3 s = ankles + glm::angleAxis(glm::radians(d), axis) * (shoulder - ankles);
         const float gap = glm::length(grip - s) - reach;
         if (gap <= 0.0f) return d;

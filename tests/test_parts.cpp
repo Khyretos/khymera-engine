@@ -369,6 +369,7 @@ TEST(EngineKinds, TheCameraMoodPortalAndMaterialAreReadAndWrittenByTheirDescript
     everyFieldRoundTrips(moodKind(), mood, moodValue, setMoodValue);
     if (!mood.sunElevationDegrees) FAIL() << "nothing there"; // set by a write: the mood keeps it
     EXPECT_TRUE(setMoodValue(mood, "sunColor", glm::vec3(6.0f, 2.0f, -1.0f))); // the sun's colour may pass 1, up to 4
+    if (!mood.sunColor) FAIL() << "no sun colour";
     EXPECT_EQ(*mood.sunColor, glm::vec3(4.0f, 2.0f, 0.0f));
     EXPECT_TRUE(setMoodValue(mood, "fogColor", glm::vec3(2.0f))); // the fog's colour stays a colour
     EXPECT_EQ(mood.fog.color, glm::vec3(1.0f));
@@ -517,6 +518,7 @@ TEST(EngineKinds, TheScenesToneAndAmbientAreDescribedAndChangeTheLighting) {
     EXPECT_FLOAT_EQ(exposure.min, 0.05f);
     EXPECT_FLOAT_EQ(exposure.max, 8.0f);
     EXPECT_FLOAT_EQ(exposure.speed, 0.01f);
+    if (!exposure.reset) FAIL() << "nothing to reset to";
     EXPECT_FLOAT_EQ(std::get<float>(*exposure.reset), 1.0f);
     const khy::editor::Prop ambient = khy::editor::fieldProp(k.fields[size_t(k.find("ambient"))], "x", [] { return khy::editor::PropValue(glm::vec3(0.15f)); },
                                                              [](const khy::editor::PropValue&) {}, "");

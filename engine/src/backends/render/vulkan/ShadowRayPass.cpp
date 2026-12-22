@@ -2,6 +2,7 @@
 #include "QueueWait.h"
 
 #include "ReflectionPass.h"
+#include "khy/Parse.h"
 #include "khy/Log.h"
 #include "PipelineCache.h"
 #include "RayScene.h"
@@ -23,7 +24,7 @@ namespace {
 float pointLampRadius() {
     static const float r = [] {
         const char* v = std::getenv("KHY_POINT_SHADOW_SOFT");
-        return v && *v ? std::max(0.0f, static_cast<float>(std::atof(v))) : 0.08f;
+        return v && *v ? std::max(0.0f, khy::toFloat(v)) : 0.08f;
     }();
     return r;
 }

@@ -1,6 +1,7 @@
 // Credit: see khy/VoronoiFracture.h. Wood grain learned from Pfaff, Narain, de Joya and O'Brien 2014, "Adaptive Tearing and
 // Cracking of Thin Sheets" (ACM TOG 33(4)): anisotropy, cracks weighted along a direction; idea only.
 // Structures made of boxes (khy::makeStructure, khy/RigidFracture.h).
+#include "khy/Parse.h"
 #include "khy/RigidFracture.h"
 #include "khy/BuildCommit.h"
 #include "khy/DevTools.h"
@@ -415,7 +416,7 @@ constexpr uint32_t kPartsVersion = 1; // bump when the pieces a PartKey makes ch
 size_t keptPartsBytes() {
     static const size_t bytes = [] {
         const char* v = dev::env("KHY_STRUCTURE_KEEP_MB");
-        const long mb = v && *v ? std::max(16L, std::atol(v)) : 256L;
+        const long mb = v && *v ? std::max(16L, static_cast<long>(khy::toInt64(v))) : 256L;
         return size_t(mb) << 20;
     }();
     return bytes;
@@ -806,7 +807,7 @@ void keepBonds(uint64_t key, const std::vector<RigidFracture::Bond>& bonds) {
 template <class Fn>
 void forEachPart(size_t n, Fn&& fn) {
     const size_t hw = std::max(1u, std::thread::hardware_concurrency());
-    static const size_t most = [] { const char* v = dev::env("KHY_STRUCTURE_THREADS"); return v && *v ? size_t(std::max(1, std::atoi(v))) : size_t(8); }();
+    static const size_t most = [] { const char* v = dev::env("KHY_STRUCTURE_THREADS"); return v && *v ? size_t(std::max(1, khy::toInt(v))) : size_t(8); }();
     const size_t threads = std::min<size_t>({ n / 4, hw > 1 ? hw - 1 : 1, most });
     if (threads <= 1) {
         for (size_t i = 0; i < n; ++i) fn(i);

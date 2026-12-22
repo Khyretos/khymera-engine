@@ -7,6 +7,7 @@
 // interactions.json (khy/Interactions.h): every copy of that asset shares it.
 // A shape picked there is what the gizmo moves; the scene view draws the
 // shapes of the picked model, a grab point as a ghost hand closing round it.
+#include "khy/Parse.h"
 #include "khy/modules/EditorModule.h"
 
 #include "khy/AnimRig.h"
@@ -236,7 +237,7 @@ namespace {
 int blockIndexOf(const std::string& name) {
     if (name.rfind("block:", 0) != 0) return -1;
     const std::string n = name.substr(6);
-    return !n.empty() && std::all_of(n.begin(), n.end(), [](char c) { return c >= '0' && c <= '9'; }) ? std::atoi(n.c_str()) : -1;
+    return !n.empty() && std::all_of(n.begin(), n.end(), [](char c) { return c >= '0' && c <= '9'; }) ? khy::toInt(n.c_str()) : -1;
 }
 } // namespace
 

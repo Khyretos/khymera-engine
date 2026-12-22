@@ -16,13 +16,18 @@ TEST(StuckWatch, TryingAndNotGettingAMetreInASecondIsStuck) {
     StuckWatch w;
     const StuckWatch::Settings s; // 1 m in 1 s
     bool stuck = false;
-    double t = 0.0;
-    for (; t < 0.99; t += 0.1) stuck = stuck || w.update({ float(t) * 0.5f, 0, 0 }, true, t, s); // 0.5 m/s: too slow
+    for (int step = 0; step < 10; ++step) { // 0.0 to 0.9 s at 0.5 m/s: too slow
+        const double t = step * 0.1;
+        stuck = stuck || w.update({ float(t) * 0.5f, 0, 0 }, true, t, s);
+    }
     EXPECT_FALSE(stuck) << "not a whole second yet";
     EXPECT_TRUE(w.update({ 0.55f, 0, 0 }, true, 1.1, s));
     EXPECT_EQ(w.times(), 1);
     int told = 0;
-    for (double u = 1.2; u < 2.05; u += 0.1) told += w.update({ 0.55f, 0, 0 }, true, u, s);
+    for (int uStep = 0; 1.2 + double(uStep) * 0.1 < 2.05; ++uStep) {
+        const double u = 1.2 + double(uStep) * 0.1;
+        told += w.update({ 0.55f, 0, 0 }, true, u, s);
+    }
     EXPECT_EQ(told, 0) << "starts over: told again a second later, not every frame";
     EXPECT_TRUE(w.update({ 0.55f, 0, 0 }, true, 2.15, s));
     EXPECT_EQ(w.times(), 2);
@@ -31,24 +36,39 @@ TEST(StuckWatch, TryingAndNotGettingAMetreInASecondIsStuck) {
 TEST(StuckWatch, WalkingOrStandingByChoiceIsNotStuck) {
     StuckWatch w;
     const StuckWatch::Settings s;
-    for (double t = 0.0; t < 5.0; t += 0.1) EXPECT_FALSE(w.update({ float(t) * 2.0f, 0, 0 }, true, t, s)) << "2 m/s walks on";
+    for (int tStep = 0; double(tStep) * 0.1 < 5.0; ++tStep) {
+        const double t = double(tStep) * 0.1;
+        EXPECT_FALSE(w.update({ float(t) * 2.0f, 0, 0 }, true, t, s)) << "2 m/s walks on";
+    }
     StuckWatch idle;
-    for (double t = 0.0; t < 5.0; t += 0.1) EXPECT_FALSE(idle.update({ 0, 0, 0 }, false, t, s)) << "not trying: waiting is fine";
+    for (int tStep = 0; double(tStep) * 0.1 < 5.0; ++tStep) {
+        const double t = double(tStep) * 0.1;
+        EXPECT_FALSE(idle.update({ 0, 0, 0 }, false, t, s)) << "not trying: waiting is fine";
+    }
     // up and down (a hop in place) is not getting anywhere
     StuckWatch hop;
     bool stuck = false;
-    for (double t = 0.0; t < 1.5; t += 0.1) stuck = stuck || hop.update({ 0, float(t) * 3.0f, 0 }, true, t, s);
+    for (int tStep = 0; double(tStep) * 0.1 < 1.5; ++tStep) {
+        const double t = double(tStep) * 0.1;
+        stuck = stuck || hop.update({ 0, float(t) * 3.0f, 0 }, true, t, s);
+    }
     EXPECT_TRUE(stuck);
     // its own metres and seconds
     StuckWatch slow;
     const StuckWatch::Settings loose{ 0.2f, 2.0f };
-    for (double t = 0.0; t < 3.0; t += 0.1) EXPECT_FALSE(slow.update({ float(t) * 0.15f, 0, 0 }, true, t, loose)) << "0.15 m/s gets 0.2 m in 2 s";
+    for (int tStep = 0; double(tStep) * 0.1 < 3.0; ++tStep) {
+        const double t = double(tStep) * 0.1;
+        EXPECT_FALSE(slow.update({ float(t) * 0.15f, 0, 0 }, true, t, loose)) << "0.15 m/s gets 0.2 m in 2 s";
+    }
     // left alone (stunned, no path) and back 3 s later at the same spot: a new window, not stuck at once
     StuckWatch gap;
     EXPECT_FALSE(gap.update({ 0, 0, 0 }, true, 0.0, s));
     EXPECT_FALSE(gap.update({ 0, 0, 0 }, true, 3.0, s));
     bool later = false;
-    for (double u = 3.1; u < 3.95; u += 0.1) later = later || gap.update({ 0, 0, 0 }, true, u, s);
+    for (int uStep = 0; 3.1 + double(uStep) * 0.1 < 3.95; ++uStep) {
+        const double u = 3.1 + double(uStep) * 0.1;
+        later = later || gap.update({ 0, 0, 0 }, true, u, s);
+    }
     EXPECT_FALSE(later);
     EXPECT_TRUE(gap.update({ 0, 0, 0 }, true, 4.05, s)) << "then a whole second there is stuck";
 }

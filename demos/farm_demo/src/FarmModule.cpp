@@ -1,4 +1,5 @@
 #include "FarmModule.h"
+#include "khy/Parse.h"
 #include "khy/RuntimeFolder.h"
 
 #include "khy/Application.h"
@@ -216,13 +217,13 @@ void FarmModule::loadMud() {
             Mud m;
             m.centre = { e.position.x, e.position.z };
             if (!prop("radius").empty()) m.radius = std::stof(prop("radius"));
-            else if (!prop("half").empty()) std::sscanf(prop("half").c_str(), "%f %f", &m.half.x, &m.half.y);
+            else if (!prop("half").empty()) khy::readNumbers(prop("half"), ' ', m.half.x, m.half.y);
             m_mud.push_back(m);
         } else if (e.classname == "dirt_rules") {
             if (!prop("dirty_per_second").empty()) m_dirtyRate = std::stof(prop("dirty_per_second"));
             if (!prop("clean_per_second").empty()) m_cleanRate = std::stof(prop("clean_per_second"));
             if (!prop("most").empty()) m_dirtMost = std::clamp(std::stof(prop("most")), 0.0f, 1.0f);
-            if (!prop("color").empty()) std::sscanf(prop("color").c_str(), "%f %f %f", &m_mudColour.x, &m_mudColour.y, &m_mudColour.z);
+            if (!prop("color").empty()) khy::readNumbers(prop("color"), ' ', m_mudColour.x, m_mudColour.y, m_mudColour.z);
         }
     }
 }

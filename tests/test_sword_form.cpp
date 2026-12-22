@@ -28,7 +28,7 @@ TEST(SwordForm, ACutGoesOneWayAndTheNextStartsWhereItEnded) {
     khy::SwordForm f;
     const float dt = 1.0f / 60.0f;
     auto run = [&](float seconds, std::vector<khy::SwordKey>& out) {
-        for (float t = 0.0f; t < seconds; t += dt) {
+        for (int tStep = 0; float(tStep) * dt < seconds; ++tStep) {
             f.update(dt);
             out.push_back(f.now());
         }

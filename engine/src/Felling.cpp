@@ -160,7 +160,8 @@ Trunk fitTrunk(const std::vector<glm::vec3>& trunkPoints, const std::vector<glm:
     t.crownMass = wood.crownShare * t.trunkMass;
     // The trunk's own centre of mass: each slice's wood at its height.
     float moment = 0.0f, volume = 0.0f;
-    for (float h = 0.025f; h < t.height; h += 0.05f) {
+    for (int hStep = 0; 0.025f + float(hStep) * 0.05f < t.height; ++hStep) {
+        const float h = 0.025f + float(hStep) * 0.05f;
         const float r = t.radiusAt(h), v = kPi * r * r * 0.05f;
         moment += v * h;
         volume += v;

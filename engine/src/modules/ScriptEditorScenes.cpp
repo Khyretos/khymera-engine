@@ -7,6 +7,7 @@
 //
 // Learned from, written anew (nothing copied): Godot's scene files and SceneTree.change_scene_to_file
 // (https://docs.godotengine.org, "Change scenes manually") and Unity's SceneManager.LoadScene (https://docs.unity3d.com).
+#include "khy/Parse.h"
 #include "khy/modules/ScriptModule.h"
 
 #include "khy/Application.h"
@@ -57,7 +58,7 @@ void splitAsset(const std::string& asset, SceneObject& o) {
 
 std::string joinAsset(const SceneObject& o) { return o.pack.empty() ? o.asset : o.pack + "/" + o.asset; }
 
-int keyNumber(const std::string& key) { return std::atoi(key.c_str() + 7); } // "editor#12" -> 12
+int keyNumber(const std::string& key) { return khy::toInt(key.c_str() + 7); } // "editor#12" -> 12
 
 } // namespace
 

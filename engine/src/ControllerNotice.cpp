@@ -2,6 +2,7 @@
 
 #include "khy/ButtonPrompts.h"
 
+#include <utility>
 #include <algorithm>
 #include <cstdio>
 
@@ -116,7 +117,7 @@ void ControllerNotice::update(const std::vector<InputDevices::Device>& devices, 
             m_queue.push_back({ c, -1.0 });
         }
     }
-    m_seen = in;
+    m_seen = std::move(in);
     m_started = true;
     (void)now;
 }

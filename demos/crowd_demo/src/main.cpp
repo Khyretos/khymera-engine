@@ -1,3 +1,4 @@
+#include "khy/Parse.h"
 #include "khy/Application.h"
 #include "khy/RuntimeFolder.h"
 #include "khy/modules/BigCrowdModule.h"
@@ -36,7 +37,7 @@ int main(int argc, char** argv) {
         for (int i = 1; i < argc; ++i) {
             const std::string a = argv[i];
             if (a == "--benchmark") benchSeconds = 60.0;
-            else if (a.rfind("--benchmark=", 0) == 0) benchSeconds = std::clamp(std::atof(a.c_str() + 12), 10.0, 600.0);
+            else if (a.rfind("--benchmark=", 0) == 0) benchSeconds = std::clamp(khy::toDouble(a.c_str() + 12), 10.0, 600.0);
         }
         if (benchSeconds > 0.0) khy::setEnvironment("KHY_CROWD_BENCHMARK", std::to_string(static_cast<int>(benchSeconds)));
         khy::Application app("Khymera Engine - Crowds", 1280, 720);

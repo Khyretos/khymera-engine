@@ -179,7 +179,8 @@ TEST(Dormancy, TownOneAsOneBodyAHouseAgainstAllItsPieces) {
     Dormancy d({ 8.0f, 16.0f, 2.0f });
     for (size_t i = 0; i < centres.size(); ++i) d.add(centres[i], radii[i]);
     size_t mostAwake = 0;
-    for (float x = 0.0f; x <= 100.0f; x += 0.5f) {
+    for (int xStep = 0; float(xStep) * 0.5f <= 100.0f; ++xStep) {
+        const float x = float(xStep) * 0.5f;
         const glm::vec3 v(x, 1.7f, 0.0f);
         d.update({ &v, 1 }, 0.25f);
         mostAwake = std::max(mostAwake, d.awakeCount());

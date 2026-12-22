@@ -1,4 +1,5 @@
 // Credit: see khy/MediaInfo.h.
+#include "khy/Parse.h"
 #include "khy/MediaInfo.h"
 
 #include <algorithm>
@@ -427,9 +428,11 @@ ImageFileInfo readHdr(const Bytes& b) {
     if (!blank) return imageFail("a Radiance HDR file without its size line");
     std::string line;
     for (size_t k = lineStart; k < b.size() && b[k] != '\n' && line.size() < 64; ++k) line.push_back(char(b[k]));
-    char ya = 0, yd = 0, xa = 0, xd = 0;
     int h = 0, w = 0;
-    if (std::sscanf(line.c_str(), "%c%c %d %c%c %d", &ya, &yd, &h, &xa, &xd, &w) != 6) return imageFail("a Radiance HDR file with an odd size line");
+    const size_t across = line.find_last_of("+-"); // "-Y 512 +X 1024"
+    if (across == std::string::npos || across < 3 || line.size() < across + 3 || readNumbers(std::string_view(line).substr(2), ' ', h) != 1 ||
+        readNumbers(std::string_view(line).substr(across + 2), ' ', w) != 1)
+        return imageFail("a Radiance HDR file with an odd size line");
     i.width = w;
     i.height = h;
     i.channels = 3;

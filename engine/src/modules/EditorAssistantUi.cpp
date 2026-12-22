@@ -4,6 +4,7 @@
 // for people, the editor and agents); this panel types or records what you say, runs it and shows what it does.
 // The set-up is one YAML file listing your models, speech server and MCP servers, the way Continue (continue.dev,
 // Apache-2.0) sets up its models; Copilot Chat's side panel in VS Code is the layout idea.
+#include "khy/Parse.h"
 #include "khy/Isolation.h"
 #include "khy/modules/EditorModule.h"
 
@@ -695,7 +696,7 @@ bool EditorModule::assistantWindow() {
     AssistantState& s = state();
     if (!s.alone) {
         s.alone = true;
-        if (const char* port = std::getenv("KHY_ASSISTANT_EDITOR"); port && *port) s.editorPort = uint16_t(std::clamp(std::atoi(port), 0, 65535));
+        if (const char* port = std::getenv("KHY_ASSISTANT_EDITOR"); port && *port) s.editorPort = uint16_t(std::clamp(khy::toInt(port), 0, 65535));
     }
     m_prefs.showAssistant = true;
     assistantPanel();

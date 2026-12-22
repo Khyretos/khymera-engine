@@ -2,6 +2,7 @@
 // of each storey drawn from above (rooms, walls with their doors and windows, stairs, fixtures, the plot and the walk the
 // livable check found), the check's report, and the parameters saved to <project>/houses/<name>.house.json, which
 // house.plan{file = "<name>"} builds in the game.
+#include "khy/Parse.h"
 #include "khy/modules/EditorModule.h"
 #include "EditorWindows.h"
 #include "khy/DevTools.h"
@@ -119,7 +120,10 @@ void drawPlan(HouseViewState& v) {
         for (const housekit::Rect& low : { housekit::Rect{ f.min, { f.max.x, std::min(f.max.y, f.min.y + in) } },
                                            housekit::Rect{ { f.min.x, std::max(f.min.y, f.max.y - in) }, f.max } }) {
             R(low, ui::colour(ui::Colour::Night, 0.55f), true);
-            for (float x = low.min.x; x < low.max.x; x += 0.5f) dl.addLine(P({ x, low.min.y }), P({ std::min(low.max.x, x + (low.max.y - low.min.y)), std::min(low.max.y, low.min.y + (low.max.x - x)) }), ui::colour(ui::Colour::Muted, 0.5f), 1.0f);
+            for (int xStep = 0; low.min.x + float(xStep) * 0.5f < low.max.x; ++xStep) {
+                const float x = low.min.x + float(xStep) * 0.5f;
+                dl.addLine(P({ x, low.min.y }), P({ std::min(low.max.x, x + (low.max.y - low.min.y)), std::min(low.max.y, low.min.y + (low.max.x - x)) }), ui::colour(ui::Colour::Muted, 0.5f), 1.0f);
+            }
         }
     }
     // An attic's own walls are the roof and the gables: each home's outline stands for them.
@@ -319,7 +323,7 @@ bool EditorModule::houseStep(const std::string& id) {
     if (id.rfind("house.pick=", 0) == 0) {
         const size_t c1 = arg.find(':'), c2 = c1 == std::string::npos ? c1 : arg.find(':', c1 + 1);
         if (c1 == std::string::npos) return false;
-        v.pickStorey = std::atoi(arg.substr(0, c1).c_str());
+        v.pickStorey = khy::toInt(arg.substr(0, c1).c_str());
         v.pickA = arg.substr(c1 + 1, c2 == std::string::npos ? std::string::npos : c2 - c1 - 1);
         v.pickB = c2 == std::string::npos ? std::string() : arg.substr(c2 + 1);
         v.storey = std::clamp(v.pickStorey, 0, v.house.levels() - 1);
@@ -399,7 +403,7 @@ void EditorModule::housePanel() {
     if (pick && *pick) {
         const std::string s(pick);
         housekit::typeFromName(s.substr(0, s.find(':')), &v.params.type);
-        if (s.find(':') != std::string::npos) v.storey = std::atoi(s.c_str() + s.find(':') + 1);
+        if (s.find(':') != std::string::npos) v.storey = khy::toInt(s.c_str() + s.find(':') + 1);
         if (const size_t r = s.find(':', s.find(':') + 1); s.find(':') != std::string::npos && r != std::string::npos) {
             const size_t g = s.find(':', r + 1);
             housekit::roofFromName(s.substr(r + 1, g == std::string::npos ? std::string::npos : g - r - 1), &v.params.roof);

@@ -65,8 +65,13 @@ TEST(ShapePrebuild, AShapeBuiltOnAWorkerThreadIsTheShapeAddWouldHaveBuilt) {
     EXPECT_EQ(prebuilt.sharedShapeCount(), 1u);
 
     float worst = 0.0f;
-    for (float x = 0.3f; x < 11.5f; x += 0.37f)
-        for (float z = 0.2f; z < 11.5f; z += 0.41f) worst = std::max(worst, std::fabs(groundBelow(inline_, x, z) - groundBelow(prebuilt, x, z)));
+    for (int xStep = 0; 0.3f + float(xStep) * 0.37f < 11.5f; ++xStep) {
+        const float x = 0.3f + float(xStep) * 0.37f;
+        for (int zStep = 0; 0.2f + float(zStep) * 0.41f < 11.5f; ++zStep) {
+            const float z = 0.2f + float(zStep) * 0.41f;
+            worst = std::max(worst, std::fabs(groundBelow(inline_, x, z) - groundBelow(prebuilt, x, z)));
+        }
+    }
     EXPECT_LT(worst, 1e-4f) << "the two worlds' ground differs by this much";
 }
 
@@ -80,6 +85,7 @@ TEST(ShapePrebuild, SeveralShapesBuildAtOnceAndOnlyTheMainThreadPaysForAdding) {
     std::vector<std::shared_ptr<const void>> shapes(descs.size());
     const auto t0 = std::chrono::steady_clock::now();
     std::vector<std::thread> threads;
+    threads.reserve(descs.size());
     for (size_t i = 0; i < descs.size(); ++i) threads.emplace_back([&, i] { shapes[i] = w.buildShape(descs[i]); });
     for (std::thread& t : threads) t.join();
     const double builtMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();

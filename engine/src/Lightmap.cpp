@@ -267,6 +267,7 @@ template <typename F> void everyTexel(uint32_t width, uint32_t height, int threa
         return;
     }
     std::vector<std::thread> pool;
+    pool.reserve(threads);
     for (unsigned k = 0; k < threads; ++k) pool.emplace_back(work);
     for (std::thread& t : pool) t.join();
 }

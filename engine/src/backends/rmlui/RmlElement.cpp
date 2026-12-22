@@ -1,5 +1,6 @@
 // khy::ui::Element and khy::ui::Document on RmlUi (docs/BACKENDS.md "UI"). Handles hold the library's pointers as void*;
 // only this folder turns them back.
+#include "khy/Parse.h"
 #include "khy/ui/Element.h"
 #include "khy/ui/Ring.h"
 
@@ -185,7 +186,7 @@ protected:
             colour("mark-color", look.mark);
             colour("mark-fill", look.markFill);
             const Rml::String mark = GetAttribute<Rml::String>("mark", "");
-            if (std::sscanf(mark.c_str(), "%f %f", &look.markFrom, &look.markTo) != 2) look.markFrom = look.markTo = -1.0f;
+            if (readNumbers(mark, ' ', look.markFrom, look.markTo) != 2) look.markFrom = look.markTo = -1.0f;
             const float radius = 0.5f * std::min(size.x, size.y);
             look.thickness = GetAttribute<float>("thickness", 0.0f) * dp;
             if (!(look.thickness > 0.0f)) look.thickness = std::max(2.0f, radius * 0.22f);

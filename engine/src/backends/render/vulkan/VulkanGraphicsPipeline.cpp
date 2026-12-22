@@ -1,4 +1,5 @@
 #include <algorithm>
+#include "khy/Parse.h"
 #include <cstdlib>
 #include "VulkanGpuDevice.h"
 #include "QueueWait.h"
@@ -86,17 +87,18 @@ std::unique_ptr<GraphicsPipeline> VulkanGpuDevice::createGraphicsPipeline(const 
     // that declares `layout(constant_id = 255) const int kSamples` knows how many samples a pixel has (SPIR-V has no
     // gl_NumSamples); one that does not has the entry ignored.
     std::vector<VkSpecializationMapEntry> specEntries;
+    specEntries.reserve(desc.fragmentConstants.size() + 3);
     std::vector<uint32_t> specData(desc.fragmentConstants.begin(), desc.fragmentConstants.end());
     for (uint32_t i = 0; i < desc.fragmentConstants.size(); ++i) specEntries.push_back({ i, static_cast<uint32_t>(i * sizeof(uint32_t)), sizeof(uint32_t) });
     specEntries.push_back({ 255u, static_cast<uint32_t>(specData.size() * sizeof(uint32_t)), sizeof(uint32_t) });
     specData.push_back(std::max<uint32_t>(1u, static_cast<uint32_t>(desc.samples)));
     // Constant id 254: KHY_MODEL_DEBUG (bits for the model shader's speckle bisect; 0 unset).
-    static const uint32_t envBits = [] { const char* e = std::getenv("KHY_MODEL_DEBUG"); return e && *e ? static_cast<uint32_t>(std::atoi(e)) : 0u; }();
+    static const uint32_t envBits = [] { const char* e = std::getenv("KHY_MODEL_DEBUG"); return e && *e ? static_cast<uint32_t>(khy::toInt(e)) : 0u; }();
     const uint32_t debugBits = envBits | (g_hashedAlpha ? 8u : 0u);
     specEntries.push_back({ 254u, static_cast<uint32_t>(specData.size() * sizeof(uint32_t)), sizeof(uint32_t) });
     specData.push_back(debugBits);
     // Constant id 253: KHY_LITE_DEBUG (bits that leave one part of the lighting out, engine/shaders/lighting_ubo.glsl; 0 unset).
-    static const uint32_t liteBits = [] { const char* e = std::getenv("KHY_LITE_DEBUG"); return e && *e ? static_cast<uint32_t>(std::atoi(e)) : 0u; }();
+    static const uint32_t liteBits = [] { const char* e = std::getenv("KHY_LITE_DEBUG"); return e && *e ? static_cast<uint32_t>(khy::toInt(e)) : 0u; }();
     specEntries.push_back({ 253u, static_cast<uint32_t>(specData.size() * sizeof(uint32_t)), sizeof(uint32_t) });
     specData.push_back(liteBits | g_liteBits);
     VkSpecializationInfo specInfo{};

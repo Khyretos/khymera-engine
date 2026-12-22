@@ -68,7 +68,7 @@ float hash01(int a, int b) {
 
 glm::vec3 vec3Prop(const khy::LevelEntity& e, const char* key, const glm::vec3& fallback) {
     glm::vec3 c = fallback;
-    if (const auto it = e.props.find(key); it != e.props.end()) std::sscanf(it->second.c_str(), "%f %f %f", &c.x, &c.y, &c.z);
+    if (const auto it = e.props.find(key); it != e.props.end()) khy::readNumbers(it->second, ' ', c.x, c.y, c.z);
     return c;
 }
 
@@ -381,7 +381,7 @@ void DuelModule::buildAmbience(std::vector<khy::Vertex>& v, std::vector<uint32_t
             m_lamps.push_back(l);
         } else if (e.classname == "banner") {
             glm::vec2 size(9.0f, 2.2f);
-            if (const auto it = e.props.find("size"); it != e.props.end()) std::sscanf(it->second.c_str(), "%f %f", &size.x, &size.y);
+            if (const auto it = e.props.find("size"); it != e.props.end()) khy::readNumbers(it->second, ' ', size.x, size.y);
             appendBoxAt(e.position, e.yaw, { 0.0f, 0.0f, 0.0f }, { size.x * 0.5f, size.y * 0.5f, 0.03f }, vec3Prop(e, "color", { 0.75f, 0.12f, 0.1f }), v, idx);
             appendBoxAt(e.position, e.yaw, { 0.0f, 0.0f, 0.04f }, { size.x * 0.4f, size.y * 0.12f, 0.01f }, vec3Prop(e, "text_bar", { 0.95f, 0.85f, 0.3f }), v, idx);
             appendBoxAt(e.position, e.yaw, { 0.0f, size.y * 0.25f, 0.04f }, { size.x * 0.4f, size.y * 0.04f, 0.01f }, vec3Prop(e, "text_bar", { 0.95f, 0.85f, 0.3f }), v, idx);

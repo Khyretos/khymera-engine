@@ -4,6 +4,7 @@
 // (Kees 19 Dec: only terrain comes from scripts; roads are editor scene content). Level the ground under it is a terrain
 // edit (one undo step, kept by Save). The paths themselves are kept beside the scene (paths/<scene>.paths.json, khy/Spline.h)
 // and scripts read them (spline.path): a car can follow the road that was drawn.
+#include "khy/Parse.h"
 #include "khy/modules/EditorModule.h"
 
 #include "EditorWindows.h"
@@ -32,6 +33,7 @@
 #include <glm/glm.hpp>
 
 #include <algorithm>
+#include <sstream>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
@@ -622,7 +624,7 @@ void EditorModule::pathsStepRun(PathsViewState& v) {
         pathsStep("New path", before);
     } else if (s.rfind("add:", 0) == 0 && p) {
         glm::vec3 at(0.0f);
-        if (std::sscanf(s.c_str() + 4, "%f %f %f", &at.x, &at.y, &at.z) == 3) {
+        if (readNumbers(std::string_view(s).substr(4), ' ', at.x, at.y, at.z) == 3) {
             if (auto* rb = m_app->getModule<RigidBodyModule>())
                 if (const RigidWorld::RayHit h = rb->world().raycast(at + glm::vec3(0.0f, 50.0f, 0.0f), glm::vec3(0.0f, -1.0f, 0.0f), 200.0f); h.hit) at = h.point;
             const std::string before = pathsText(v);
@@ -635,7 +637,7 @@ void EditorModule::pathsStepRun(PathsViewState& v) {
         }
     } else if (s.rfind("width:", 0) == 0 && p) {
         const std::string before = pathsText(v);
-        const float w = std::clamp(float(std::atof(s.c_str() + 6)), 0.2f, 200.0f);
+        const float w = std::clamp(khy::toFloat(s.c_str() + 6), 0.2f, 200.0f);
         for (SplinePoint& pt : p->spline.points) pt.width = w;
         pathsStep("Width of " + p->name, before);
     } else if (s == "loop" && p) {
@@ -643,7 +645,7 @@ void EditorModule::pathsStepRun(PathsViewState& v) {
         p->spline.closed = p->spline.points.size() >= 3;
         pathsStep("Loop " + p->name, before);
     } else if (s.rfind("pick:", 0) == 0) {
-        const int n = std::atoi(s.c_str() + 5) - 1;
+        const int n = khy::toInt(s.c_str() + 5) - 1;
         if (n >= 0 && n < int(v.paths.size())) v.picked = n;
     } else if (s == "bake" && v.picked >= 0) {
         bakePathRoad(size_t(v.picked), &msg);
@@ -661,9 +663,14 @@ void EditorModule::pathsStepRun(PathsViewState& v) {
         p->spline.tags = splineTagsFromText(s.substr(5));
         pathsStep("Tags of " + p->name, before);
     } else if (s.rfind("props:", 0) == 0 && p) { // props:<asset>[ <spacing>[ <side>]]: a row placed along the picked path
-        char asset[256] = {}, side[16] = "both";
+        std::istringstream words(s.substr(6));
+        std::string asset, side = "both";
         float spacing = 12.0f;
-        if (std::sscanf(s.c_str() + 6, "%255s %f %15s", asset, &spacing, side) >= 1) {
+        if (words >> asset) {
+            if (float metres = 0.0f; words >> metres) {
+                spacing = metres;
+                if (std::string way; words >> way) side = way;
+            }
             const std::string before = pathsText(v);
             SplineProps row;
             row.asset = asset;

@@ -1,5 +1,6 @@
 // Credit: see khy/BigCrowd.h.
 
+#include "khy/Parse.h"
 #include "khy/BigCrowd.h"
 
 #include "khy/AnimRig.h"
@@ -156,8 +157,8 @@ bool crowdPalette(const std::string& albedo, std::vector<uint8_t>& rgba, uint32_
     if (albedo.rfind(prefix, 0) != 0) return false;
     std::vector<std::array<uint8_t, 3>> colours;
     for (size_t at = prefix.size(); at < albedo.size(); at += 7) { // "rrggbb," each
-        unsigned r = 0, g = 0, b = 0;
-        if (at + 6 > albedo.size() || std::sscanf(albedo.c_str() + at, "%2x%2x%2x", &r, &g, &b) != 3) return false;
+        int r = 0, g = 0, b = 0;
+        if (!parseHexColor("#" + albedo.substr(at, 6), r, g, b)) return false;
         colours.push_back({ static_cast<uint8_t>(r), static_cast<uint8_t>(g), static_cast<uint8_t>(b) });
     }
     if (colours.empty() || colours.size() > kMaxPaletteColours) return false;

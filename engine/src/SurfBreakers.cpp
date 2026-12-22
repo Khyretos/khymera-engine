@@ -176,7 +176,8 @@ void surfSpray(const SurfWaves& waves, double t, float dt, const glm::vec3& came
         s0 = std::max(s0, camLocal.y - reach);
         s1 = std::min(s1, camLocal.y + reach);
         const float step = 2.0f * std::max(0.5f, set.column);
-        for (float side = s0; side <= s1 && out.size() < budget; side += step) {
+        for (int sideStep = 0; s0 + float(sideStep) * step <= s1 && out.size() < budget; ++sideStep) {
+            const float side = s0 + float(sideStep) * step;
             float stage = 0.0f, lip = 0.0f;
             const float h = waves.crestProfile(c, crestAt, side, t, &stage, nullptr, &lip);
             // Off the lip as it throws (a fine mist off its edge), and a burst where it lands (the first 0.6 s after

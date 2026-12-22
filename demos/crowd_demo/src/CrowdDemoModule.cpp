@@ -3051,7 +3051,8 @@ void CrowdDemoModule::pickAt(const glm::vec2& at) {
     const bool sight = !(old && (std::string(old) == "off" || std::string(old) == "0"));
     float ground = 1e30f;
     if (sight && m_island)
-        for (float t = 0.5f; t < 800.0f; t += 0.5f) {
+        for (int tStep = 0; 0.5f + float(tStep) * 0.5f < 800.0f; ++tStep) {
+            const float t = 0.5f + float(tStep) * 0.5f;
             const glm::vec3 q = ray.origin + ray.direction * t;
             if (q.y < groundAt(q.x, q.z)) {
                 ground = t;

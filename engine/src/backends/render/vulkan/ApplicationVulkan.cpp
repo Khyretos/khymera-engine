@@ -182,7 +182,7 @@ bool Application::startVulkan(const std::string& title) {
         TargetChoice refined = refineForSoftwareGpu(m_target, m_renderer->device().isSoftwareRasterizer(), props.deviceName);
         refined = refineForIntegratedGpu(refined, props.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU, props.deviceName);
         if (refined.target != m_target.target) {
-            m_target = refined;
+            m_target = std::move(refined);
             log::get("Application")->info("Hardware target: {} ({})", m_target.target->name, m_target.reason);
             setBuildStampNote("target " + m_target.target->name + (std::filesystem::exists("settings.json") ? ", settings: saved file" : ""));
             EngineSettings defaults = targetDefaultSettings();

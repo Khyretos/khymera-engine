@@ -1,4 +1,5 @@
 // Credit: original (two-bone IK is the law of cosines on two limb lengths; no source needed).
+#include "khy/Parse.h"
 #include "khy/AnimRig.h"
 #include "khy/Index.h"
 
@@ -747,7 +748,7 @@ int boneOfKey(const ModelData& rig, const std::string& key) {
     if (const size_t hash = key.rfind('#'); hash != std::string::npos && hash + 1 < key.size() &&
                                             key.find_first_not_of("0123456789", hash + 1) == std::string::npos) {
         base = key.substr(0, hash);
-        nth = std::max(1, std::atoi(key.c_str() + hash + 1));
+        nth = std::max(1, khy::toInt(key.c_str() + hash + 1));
     }
     int seen = 0;
     for (size_t i = 0; i < rig.bones.size(); ++i)

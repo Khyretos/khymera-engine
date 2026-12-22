@@ -1,5 +1,6 @@
 // The spawn guard: see khy/SpawnGuard.h.
 
+#include "khy/Parse.h"
 #include "khy/SpawnGuard.h"
 
 #include "khy/DevTools.h"
@@ -214,7 +215,7 @@ SpawnGuardSettings& settings() {
         // KHY_SPAWN_BOUNDS="x0,z0,x1,z1": the map's bounds, metres.
         if (const char* v = dev::env("KHY_SPAWN_BOUNDS"); v && *v) {
             float a = 0, b = 0, c = 0, d = 0;
-            if (std::sscanf(v, "%f,%f,%f,%f", &a, &b, &c, &d) == 4) {
+            if (readNumbers(v, ',', a, b, c, d) == 4) {
                 g.haveBounds = true;
                 g.boundsMin = glm::vec2(std::min(a, c), std::min(b, d));
                 g.boundsMax = glm::vec2(std::max(a, c), std::max(b, d));
@@ -309,7 +310,7 @@ void checkFalls(const RigidWorld& world, uint64_t step, float stepSeconds) {
     if (!fallGuardOn() || step % 6 != 0) return; // ten looks a second at 60 Hz: a fall of 5 m takes a second
     static const SpawnGuardSettings use = [] {
         SpawnGuardSettings g = settings();
-        if (const char* v = dev::env("KHY_FALL_FLOOR"); v && *v) g.fallFloor = static_cast<float>(std::atof(v)); // a level built lower
+        if (const char* v = dev::env("KHY_FALL_FLOOR"); v && *v) g.fallFloor = khy::toFloat(v); // a level built lower
         return g;
     }();
     std::lock_guard<std::mutex> hold(g_lock);

@@ -384,7 +384,8 @@ struct TwoHandSwing {
             p[0] = k.grip;
             p[1] = k.grip - k.handle * gap;
         };
-        for (float x = when - window; x <= when + window + 1e-4f; x += h) {
+        for (int xStep = 0; when - window + float(xStep) * h <= when + window + 1e-4f; ++xStep) {
+            const float x = when - window + float(xStep) * h;
             glm::vec3 a[2], b[2], c[2];
             hands(x - h, a);
             hands(x, b);

@@ -436,7 +436,7 @@ std::atomic<uint64_t> g_heartbeatEvents{ 0 };
 
 void heartbeat(bool paused) {
     static const double every = [] {
-        if (const char* v = dev::env("KHY_HEARTBEAT"); v && *v) return std::max(0.0, std::atof(v));
+        if (const char* v = dev::env("KHY_HEARTBEAT"); v && *v) return std::max(0.0, khy::toDouble(v));
 #if defined(__ANDROID__)
         return 10.0;
 #else
@@ -1347,11 +1347,11 @@ void Application::run() {
     if (const char* rec = dev::env("KHY_VIDEO_RECORD"); rec && *rec) {
         auto num = [](const char* name, int fallback) {
             const char* v = dev::env(name);
-            return v && *v ? std::atoi(v) : fallback;
+            return v && *v ? khy::toInt(v) : fallback;
         };
         std::string why;
         if (startVideoRecording(rec, num("KHY_VIDEO_RECORD_FPS", 30), num("KHY_VIDEO_RECORD_QUALITY", 30), num("KHY_VIDEO_RECORD_SPEED", 8), &why)) {
-            if (const char* s = dev::env("KHY_VIDEO_RECORD_SECONDS"); s && *s) m_videoRec->stopAt = std::atof(s);
+            if (const char* s = dev::env("KHY_VIDEO_RECORD_SECONDS"); s && *s) m_videoRec->stopAt = khy::toDouble(s);
         }
     }
     auto startTime = std::chrono::high_resolution_clock::now();

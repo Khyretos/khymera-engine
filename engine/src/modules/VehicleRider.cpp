@@ -9,6 +9,7 @@
 #include "khy/RiderPose.h"
 #include "khy/modules/ScriptModule.h"
 
+#include <utility>
 #include <algorithm>
 #include <cstdlib>
 #include <set>
@@ -49,7 +50,7 @@ bool VehicleRider::start(ScriptModule& scripts, ModelModule& models, int vehicle
     m_seated = std::make_shared<Seated>();
     m_seated->rig = std::make_unique<RiderRig>(*data, points.clip, points.standing);
     m_seated->data = data;
-    m_seated->points = points;
+    m_seated->points = std::move(points);
     models.setPoseModifier(m_rider, [state = m_seated](std::vector<glm::mat4>& bones, float dt) {
         state->time += dt;
         std::vector<glm::mat4> posed = state->rig->bones(state->points, state->time);
@@ -88,7 +89,7 @@ bool VehicleRider::startRig(ScriptModule& scripts, ModelModule& models, ModelMod
     m_seated = std::make_shared<Seated>();
     m_seated->rig = std::make_unique<RiderRig>(*data, points.clip, points.standing);
     m_seated->data = data;
-    m_seated->points = points;
+    m_seated->points = std::move(points);
     (void)m_seated->fp.attach(*data); // a body with no head bone just keeps its head
     models.setPoseModifier(m_rider, [state = m_seated](std::vector<glm::mat4>& bones, float dt) {
         state->time += dt;

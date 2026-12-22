@@ -3,6 +3,7 @@
 // Kees 2026-11-15: "from the entrance of the building, you should be able to enter into any apartment ... the roof
 // should be accessible". Many seeds report none; a building with a cut-off room, a flat torn apart or a stair onto
 // a bedroom is named.
+#include <utility>
 #include <cstdio>
 #include "../demos/crowd_demo/src/FloorPlan.h"
 #include "../demos/crowd_demo/src/TownGrammar.h"
@@ -43,7 +44,7 @@ bool findCase(Case& out, Pick pick) {
             khy::Rng planRng(seed * 131u + u);
             std::vector<StoreyPlan> plans = planUnit(plan, u, &block[u], planRng);
             if (pick(plan.units[u], plans)) {
-                out.plan = plan;
+                out.plan = std::move(plan);
                 out.unit = u;
                 out.plans = std::move(plans);
                 return true;

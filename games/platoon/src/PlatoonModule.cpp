@@ -349,7 +349,7 @@ bool PlatoonModule::loadCoverLevel() {
         const auto m = e.props.find("model");
         const auto pk = e.props.find("pack");
         glm::vec3 half(0.75f);
-        if (const auto h = e.props.find("half"); h != e.props.end()) std::sscanf(h->second.c_str(), "%f %f %f", &half.x, &half.y, &half.z);
+        if (const auto h = e.props.find("half"); h != e.props.end()) khy::readNumbers(h->second, ' ', half.x, half.y, half.z);
         addCover(m != e.props.end() ? m->second.c_str() : "SM_Prop_Crate_01", e.position, e.yaw, half, pk != e.props.end() ? pk->second : std::string(),
                  cover);
         if (cover) ++n;

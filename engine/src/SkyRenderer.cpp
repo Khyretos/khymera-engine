@@ -1,5 +1,6 @@
 #include "SkyRenderer.h"
 
+#include "khy/Parse.h"
 #include "khy/Application.h"
 #include "khy/Profiler.h"
 #include "khy/EnvMap.h"
@@ -21,8 +22,8 @@ struct SkyPush { glm::mat4 invViewProj; glm::vec4 debug; };
 
 SkyRenderer::SkyRenderer(Application& app) : m_app(app) {
     // KHY_SKY_UPLOAD_WAIT=1: the clock's reflection maps uploaded the old way, waiting for the GPU (A/B, task 148).
-    if (const char* d = std::getenv("KHY_SKY_DEBUG"); d && *d) m_debug = static_cast<float>(std::atoi(d));
-    if (const char* d = std::getenv("KHY_SKY_FOG_DISTANCE"); d && *d) m_skyFogDistance = std::max(0.0f, static_cast<float>(std::atof(d)));
+    if (const char* d = std::getenv("KHY_SKY_DEBUG"); d && *d) m_debug = static_cast<float>(khy::toInt(d));
+    if (const char* d = std::getenv("KHY_SKY_FOG_DISTANCE"); d && *d) m_skyFogDistance = std::max(0.0f, khy::toFloat(d));
     if (const char* v = std::getenv("KHY_SKY_UPLOAD_WAIT"); v && std::string(v) == "1") m_asyncUploads = false;
     // Set 1: the sky image (R1i: a bind group the device makes).
     const rhi::BindingLayout binding{ 0, rhi::BindingType::Texture, rhi::kFragment };

@@ -130,7 +130,7 @@ Tunable& ScriptTune::declare(Tunable t) {
         const double now = old->value;
         const std::string nowText = old->text;
         if (t.source.empty()) t.source = old->source;
-        *old = t;
+        *old = std::move(t);
         if (kept) {
             old->saved = true;
             if (old->kind == Tunable::Kind::Text) old->text = allowedText(*old, nowText);

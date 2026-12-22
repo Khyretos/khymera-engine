@@ -386,8 +386,9 @@ void CarryModule::update(const khy::UpdateContext& ctx) {
     m_heldChunks.clear();
     m_heldObject = 0;
     if (m_held != RigidWorld::kNoBody)
-        if (khy::RigidBreakables* rb = breakables(); rb && (m_heldObject = rb->ownerOf(m_held))) {
-            const khy::RigidFracture* f = rb->fracture(m_heldObject);
+        if (khy::RigidBreakables* rb = breakables()) {
+            m_heldObject = rb->ownerOf(m_held);
+            const khy::RigidFracture* f = m_heldObject ? rb->fracture(m_heldObject) : nullptr;
             for (uint32_t c = 0; f && c < f->chunks.size(); ++c)
                 if (rb->bodyOf(m_heldObject, c) == m_held) m_heldChunks.push_back(c);
         }

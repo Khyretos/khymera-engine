@@ -8,6 +8,7 @@
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <utility>
 #include <algorithm>
 #include <cstdio>
 #include <cmath>
@@ -702,7 +703,7 @@ bool paramsFromJson(const std::string& text, Params* out, std::string* why) {
             p.edits.push_back(std::move(e));
         }
     }
-    *out = p;
+    *out = std::move(p);
     return true;
 }
 
@@ -971,7 +972,8 @@ void windowsOf(House& h) {
             o.at = at;
             w.openings.push_back(o);
         };
-        for (float s = 0.05f; s <= L; s += 0.1f) {
+        for (int sStep = 0; 0.05f + float(sStep) * 0.1f <= L; ++sStep) {
+            const float s = 0.05f + float(sStep) * 0.1f;
             const glm::vec2 p = w.a + d * s + inward;
             const int r = roomAt(h.rooms, w.storey, p);
             if (r != cur) {
@@ -1658,7 +1660,8 @@ std::vector<Piece> buildPieces(const House& h, float* mass) {
             const auto& layers = layersOf(kind, h.params.type);
             const float T2 = total(layers);
             const int outsideSign = kind == Wall::Kind::Outer ? (std::abs(x - f.min.x) < kEps ? -1 : 1) : 0;
-            for (float y0 = 0.0f; y0 < ridge - 0.05f; y0 += step) {
+            for (int y0Step = 0; float(y0Step) * step < ridge - 0.05f; ++y0Step) {
+                const float y0 = float(y0Step) * step;
                 const float y1 = std::min(ridge, y0 + step);
                 const float wz = span - 2.0f * (0.5f * (y0 + y1)) / std::tan(p);
                 if (wz < 0.2f) break;

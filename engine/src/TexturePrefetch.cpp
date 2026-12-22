@@ -1,4 +1,5 @@
 // Texture prefetch (khy/TexturePrefetch.h): the last start's textures read and decoded on workers.
+#include "khy/Parse.h"
 #include "khy/TexturePrefetch.h"
 #include "khy/CookedFile.h"
 #include "khy/Hash.h"
@@ -114,7 +115,7 @@ void workerLoop() {
 
 int workerCount() {
     const char* v = std::getenv("KHY_TEXTURE_PREFETCH");
-    if (v && *v) return std::max(0, std::atoi(v));
+    if (v && *v) return std::max(0, khy::toInt(v));
     return std::max(1, static_cast<int>(std::thread::hardware_concurrency()) / 2);
 }
 

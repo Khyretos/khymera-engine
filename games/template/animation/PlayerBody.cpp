@@ -5021,7 +5021,7 @@ void PlayerBody::pose(const khy::Locomotion& loco, khy::RigidWorld& world, khy::
             // spine to the stand pose kept the run's forward hip tilt and he hunched over the board.
             static const float chestK = [] {
                 const char* e = std::getenv("KHY_CARRY_CHEST");
-                return e ? std::clamp(float(std::atof(e)), 0.0f, 1.0f) : 0.85f;
+                return e ? std::clamp(khy::toFloat(e), 0.0f, 1.0f) : 0.85f;
             }();
             static const int spine1 = boneNamed(m_rig, "spine_01"), chest = boneNamed(m_rig, "spine_03");
             const float wc = chestK * m_carryStill * m_carryStill * (3.0f - 2.0f * m_carryStill);

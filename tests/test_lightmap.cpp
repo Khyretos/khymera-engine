@@ -535,6 +535,7 @@ TEST(Lightmap, AMissingCopyIsLaidOutFromItsPlaceAndTheOthersKeepTheirSpots) {
     const std::vector<glm::mat4> where = { glm::mat4(1.0f), glm::translate(glm::mat4(1.0f), { 2.0f, 0.0f, 1.0f }),
                                            glm::rotate(glm::translate(glm::mat4(1.0f), { -2.0f, 0.0f, -1.0f }), 0.7f, glm::vec3(0, 1, 0)) };
     std::vector<khy::LightmapCopyPlace> places;
+    places.reserve(3);
     for (size_t k = 0; k < 3; ++k) places.push_back({ "level.lua#" + std::to_string(k + 1), k ? "models/crate.obj" : "models/floor.obj", where[k] });
     const std::string text = khy::lightmapRecordJson(r, places);
     khy::LightmapRecord back;

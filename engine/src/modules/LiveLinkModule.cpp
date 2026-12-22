@@ -375,7 +375,7 @@ Where parseWhere(std::string s) {
     auto tail = [&](int* out) {
         const size_t c = s.rfind(':');
         if (c == std::string::npos || c + 1 >= s.size() || !std::all_of(s.begin() + long(c) + 1, s.end(), [](char ch) { return std::isdigit(static_cast<unsigned char>(ch)) || ch == '-'; })) return false;
-        *out = std::atoi(s.c_str() + c + 1);
+        *out = khy::toInt(s.c_str() + c + 1);
         s.resize(c);
         return true;
     };
@@ -386,8 +386,8 @@ Where parseWhere(std::string s) {
     if (range) {
         const std::string r = s.substr(last + 1);
         const size_t d = r.find('-');
-        w.line = std::max(std::atoi(r.substr(0, d).c_str()), 1);
-        w.endLine = std::atoi(r.c_str() + d + 1);
+        w.line = std::max(khy::toInt(r.substr(0, d).c_str()), 1);
+        w.endLine = khy::toInt(r.c_str() + d + 1);
         s.resize(last);
     } else if (tail(&a)) {
         if (tail(&b)) { w.line = b; w.col = a; } // path:line:col
@@ -481,7 +481,7 @@ std::string LiveLinkModule::aiTool(const std::string& what, const std::string& a
         }
         if (arg.empty() || part[0].empty()) return fail("give the control in \"arg\": its id from ui_items or its name, then |seconds (1-3) and |a note: Play|2|Press this");
         const bool numeric = std::all_of(part[0].begin(), part[0].end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)); });
-        const double seconds = part.size() > 1 && !part[1].empty() ? std::atof(part[1].c_str()) : 2.0;
+        const double seconds = part.size() > 1 && !part[1].empty() ? khy::toDouble(part[1].c_str()) : 2.0;
         const std::string note = part.size() > 2 ? part[2] : std::string();
         ui::watchControls();
         if (!numeric) {
@@ -519,7 +519,7 @@ std::string LiveLinkModule::aiTool(const std::string& what, const std::string& a
         return json{ { "ok", true }, { "suggestions", list } }.dump();
     }
     // accept / reject: the person's click calls aitools the same way (applySuggestion + codeSetFileText)
-    const int id = std::atoi(arg.c_str());
+    const int id = khy::toInt(arg.c_str());
     const aitools::Suggestion* s = id > 0 ? aitools::findSuggestion(id) : nullptr;
     if (!s) return fail("give the suggestion's id in \"arg\" (suggestions lists them)");
     if (what == "reject") {

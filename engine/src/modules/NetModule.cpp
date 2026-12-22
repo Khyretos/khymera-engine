@@ -156,9 +156,9 @@ void NetModule::init(Application& app) {
     if (const char* r = std::getenv("KHY_NET_REPLAY"); r && *r && *r != '0') inputReplay = true;
     // The Kontact lanes (G807): bodies as deltas, event batches at 30 or 60 a second, hits and dents from the host's contacts.
     if (const char* d = std::getenv("KHY_NET_DELTAS"); d && *d) m_config.bodyDeltas = *d != '0';
-    if (const char* hz = std::getenv("KHY_NET_EVENT_HZ"); hz && *hz) m_config.eventHz = static_cast<uint16_t>(std::clamp(std::atoi(hz), 1, 120));
+    if (const char* hz = std::getenv("KHY_NET_EVENT_HZ"); hz && *hz) m_config.eventHz = static_cast<uint16_t>(std::clamp(khy::toInt(hz), 1, 120));
     if (const char* h = std::getenv("KHY_NET_HITS"); h && *h) m_netHits = *h != '0';
-    if (const char* e = std::getenv("KHY_NET_DENT_EVERY"); e && *e) m_dentEvery = std::max(0, std::atoi(e));
+    if (const char* e = std::getenv("KHY_NET_DENT_EVERY"); e && *e) m_dentEvery = std::max(0, khy::toInt(e));
     if (const char* l = std::getenv("KHY_NET_LANES"); l && *l) m_lanesLog = *l != '0';
     if (const char* s = std::getenv("KHY_NET_SAME_SHAPES"); s && *s) m_config.sameShapes = *s != '0'; // G813: turn away other shapes
     std::snprintf(m_nameInput, sizeof(m_nameInput), "%s", playerName.c_str());

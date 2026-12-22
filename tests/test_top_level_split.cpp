@@ -66,6 +66,7 @@ TEST(TopLevelSplit, MovingInstancesStayInTheMovingPart) {
     split.promoteAt = 1;
     for (int frame = 0; frame < 8; ++frame) {
         std::vector<uint64_t> keys;
+        keys.reserve(25);
         for (uint64_t h = 0; h < 20; ++h) keys.push_back(h);                               // houses
         for (uint64_t p = 0; p < 5; ++p) keys.push_back(1000000 + 1000 * p + uint64_t(frame)); // people: a new key each frame
         const TopLevelSplit::Result& r = split.sort(keys);
@@ -206,6 +207,7 @@ TEST(TopLevelSplit, ManyInstancesTakenOutAheadDoNotRebuildTheStillPart) {
     uint64_t next = 1;
     auto frameKeys = [&](size_t movers) {
         std::vector<uint64_t> keys;
+        keys.reserve(movers + still.size());
         for (size_t m = 0; m < movers; ++m) keys.push_back(next++); // a new key every frame: moving
         keys.insert(keys.end(), still.begin(), still.end());
         return keys;

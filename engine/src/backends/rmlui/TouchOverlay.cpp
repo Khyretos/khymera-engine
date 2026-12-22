@@ -298,7 +298,7 @@ void TouchOverlay::update(float originX, float originY) {
                               top >= static_cast<float>(ctxH) ? " (all UNDER it: Render() culled it)" : bottom > static_cast<float>(ctxH) ? " (partly under it)" : "");
                 words += where;
             }
-            words += ";";
+            words += ';';
         }
         log::get("Input")->info("touch buttons' words:{}", words);
     }

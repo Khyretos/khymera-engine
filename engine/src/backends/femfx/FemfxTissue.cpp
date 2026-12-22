@@ -3,6 +3,7 @@
 // original (khy/JiggleTissue.h, G262 r2).
 
 #include "FemfxHandles.h"
+#include "khy/Parse.h"
 #include "khy/JiggleTissue.h"
 
 #if KHY_ENABLE_FEMFX
@@ -49,7 +50,7 @@ constexpr float kFemfxSoft = 1.0f;
 float femfxSoftness() {
     static const float s = [] {
         const char* e = std::getenv("KHY_TISSUE_FEMFX_SOFT");
-        const float v = e ? static_cast<float>(std::atof(e)) : 0.0f;
+        const float v = e ? khy::toFloat(e) : 0.0f;
         return v > 0.0f ? std::clamp(v, 0.01f, 1.0f) : kFemfxSoft;
     }();
     return s;

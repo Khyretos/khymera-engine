@@ -78,8 +78,10 @@ TEST(Impostor, TheBlendOfThreeFramesHoldsTheNearestAndCountsItFullyAtItsOwnDirec
             EXPECT_NEAR(own, 1.0f, 1e-3f) << "frame " << i << "," << j;
         }
     // Between frames: every weight 0..1, and the frame impostorFrameFor picks is one of the three.
-    for (float a = 0.05f; a < 6.28f; a += 0.37f)
-        for (float e = 0.05f; e < 1.55f; e += 0.29f) {
+    for (int aStep = 0; 0.05f + float(aStep) * 0.37f < 6.28f; ++aStep) {
+        const float a = 0.05f + float(aStep) * 0.37f;
+        for (int eStep = 0; 0.05f + float(eStep) * 0.29f < 1.55f; ++eStep) {
+            const float e = 0.05f + float(eStep) * 0.29f;
             const glm::vec3 d(std::cos(a) * std::cos(e), std::sin(e), std::sin(a) * std::cos(e));
             const khy::ImpostorBlend b = khy::impostorBlendFor(d, n);
             EXPECT_NEAR(b.weight.x + b.weight.y + b.weight.z, 1.0f, 1e-5f);
@@ -91,6 +93,7 @@ TEST(Impostor, TheBlendOfThreeFramesHoldsTheNearestAndCountsItFullyAtItsOwnDirec
             }
             EXPECT_TRUE(nearest) << "angle " << a << " elevation " << e;
         }
+    }
 }
 
 TEST(Impostor, AFrameShowsTheSideFacingItsCamera) {

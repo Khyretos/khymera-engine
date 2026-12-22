@@ -296,7 +296,8 @@ TEST(PartyNet, AClientsPlayClockCatchesTheHostAndABeanOnAPlatformIsDrawnWhereItI
 
     // A bean riding a platform that slides x = 3 sin(1.4 t): the pose is 0.1 s old, the platform is not.
     float stale = 0.0f, fixedUp = 0.0f;
-    for (float t = 0.5f; t < 6.0f; t += 0.05f) {
+    for (int tStep = 0; 0.5f + float(tStep) * 0.05f < 6.0f; ++tStep) {
+        const float t = 0.5f + float(tStep) * 0.05f;
         const float then = t - netparty::kPoseDelay;
         const glm::vec3 feet(3.0f * std::sin(1.4f * then), 0.0f, 0.0f), v(3.0f * 1.4f * std::cos(1.4f * then), 0.0f, 0.0f);
         const float platform = 3.0f * std::sin(1.4f * t);
