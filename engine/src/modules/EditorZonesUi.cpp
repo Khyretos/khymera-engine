@@ -20,7 +20,9 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace khy {
@@ -41,6 +43,8 @@ struct ZonesViewState {
     size_t stepNext = 0;
     int stepWait = 0;
     bool stepsRead = false;
+    std::optional<ScriptZones::State> before; // a change is going on: the zones as they were, for its undo step
+    std::string label;
 };
 
 ZonesViewState& EditorModule::zonesView() const {
@@ -56,6 +60,32 @@ void EditorModule::showZones(const std::string& name) {
     zonesView().want = name.empty() ? "*" : name;
     zonesView().focusFrames = 30;
     focusWindow(kZones);
+}
+
+void EditorModule::zonesTouch(const char* label) {
+    ZonesViewState& v = zonesView();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || v.before) return;
+    v.before = scripts->zones().state();
+    v.label = label;
+}
+
+void EditorModule::zonesFlush() {
+    ZonesViewState& v = zonesView();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || !v.before) return;
+    auto before = std::make_shared<const ScriptZones::State>(std::move(*v.before));
+    auto after = std::make_shared<const ScriptZones::State>(scripts->zones().state());
+    v.before.reset();
+    const auto put = [this](const std::shared_ptr<const ScriptZones::State>& to, const std::shared_ptr<const ScriptZones::State>& from) {
+        return [this, to, from] {
+            auto* now = m_app->getModule<ScriptModule>();
+            if (!now) return;
+            now->zones().put(*to, *from);
+            zonesView().dirty = true;
+        };
+    };
+    m_undo.push({ v.label, put(before, after), put(after, before) });
 }
 
 bool EditorModule::saveZones(std::string* message) {
@@ -161,6 +191,7 @@ void EditorModule::zonesStep(ZonesViewState& v, ScriptModule& scripts) {
         d.size = glm::vec3(3.0f, 2.0f, 3.0f);
         d.radius = 1.5f;
         d.height = 3.0f;
+        zonesTouch("Add zone");
         if (const int id = scripts.zones().addEditorZone(d)) {
             v.picked = id;
             v.dirty = true;
@@ -184,6 +215,7 @@ void EditorModule::zonesStep(ZonesViewState& v, ScriptModule& scripts) {
                 n.radius *= 1.5f;
                 n.height *= 1.5f;
             }
+            zonesTouch(s == "move" ? "Move zone" : "Resize zone");
             if (scripts.zones().changeZone(v.picked, n)) v.dirty = true;
         }
     } else if (s == "save") {
@@ -195,6 +227,7 @@ void EditorModule::zonesStep(ZonesViewState& v, ScriptModule& scripts) {
 
 void EditorModule::zonesPanel() {
     ZonesViewState& v = zonesView();
+    if (v.before && !gui::isAnyItemActive()) zonesFlush(); // the drag or the typing is over
     if (v.focusFrames > 0 && m_showZones) {
         --v.focusFrames;
         focusWindow(kZones);
@@ -249,6 +282,7 @@ void EditorModule::zonesPanel() {
         d.size = glm::vec3(3.0f, 2.0f, 3.0f);
         d.radius = 1.5f;
         d.height = 3.0f;
+        zonesTouch("Add zone");
         if (const int id = scripts->zones().addEditorZone(d)) {
             v.picked = id;
             v.dirty = true;
@@ -320,6 +354,7 @@ void EditorModule::zonesPanel() {
         }
         if (changed) {
             d.radius = std::max(d.radius, 0.05f);
+            zonesTouch("Change zone");
             if (scripts->zones().changeZone(v.picked, d)) v.dirty = true;
         }
         const auto in = set->inside(v.picked);
@@ -333,6 +368,7 @@ void EditorModule::zonesPanel() {
         if (mine) {
             gui::spacing();
             if (ui::button(tb::Trash, "Delete##zone", "Takes this zone away (it is saved gone with Save).")) {
+                zonesTouch("Delete zone");
                 scripts->zones().removeZone(v.picked);
                 v.picked = 0;
                 v.dirty = true;

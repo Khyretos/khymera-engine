@@ -650,3 +650,38 @@ TEST(EditorShell, ADockSpaceTooSmallIsNotLaidOut) {
     EXPECT_FALSE(khy::editor::tooSmallToLayOut(1280.0f, 720.0f, 16.0f));
     EXPECT_TRUE(khy::editor::tooSmallToLayOut(1280.0f, 720.0f, 48.0f)); // 300% text: 1440 x 960 at the least
 }
+
+// R49: undoing a rename moved the file over whatever had the old name by then (a code tab had saved it again), on Linux
+// without a word: the newer text was gone.
+TEST(EditorShell, ARenameAndItsUndoNeverMoveOverAnotherFile) {
+    namespace fs = std::filesystem;
+    const fs::path dir = khy_test::tempRoot() / "khy_rename_note";
+    fs::remove_all(dir);
+    fs::create_directories(dir / "scripts");
+    const fs::path a = dir / "scripts" / "door.lua", b = dir / "scripts" / "gate.lua";
+    const auto text = [](const fs::path& f) {
+        std::ifstream in(f);
+        std::string s;
+        std::getline(in, s);
+        return s;
+    };
+    std::ofstream(a) << "old";
+    std::ofstream(a.string() + ".meta") << "id";
+    std::string why;
+    ASSERT_TRUE(editor::moveWithNote(a, b, &why)) << why;
+    EXPECT_FALSE(fs::exists(a));
+    EXPECT_TRUE(fs::exists(b.string() + ".meta")) << "its note goes along";
+    std::ofstream(a) << "newer";
+    EXPECT_FALSE(editor::moveWithNote(b, a, &why));
+    EXPECT_NE(why.find("door.lua"), std::string::npos) << why;
+    EXPECT_EQ(text(a), "newer");
+    EXPECT_EQ(text(b), "old");
+    fs::remove_all(dir);
+}
+
+TEST(EditorShell, AnOpenTabFollowsARenamedFileOrFolder) {
+    EXPECT_EQ(editor::movedPath("/g/scripts/door.lua", "/g/scripts/door.lua", "/g/scripts/gate.lua"), std::filesystem::path("/g/scripts/gate.lua").string());
+    EXPECT_EQ(editor::movedPath("/g/scripts/house/door.lua", "/g/scripts/house", "/g/scripts/shed"), (std::filesystem::path("/g/scripts/shed") / "door.lua").string());
+    EXPECT_EQ(editor::movedPath("/g/scripts/house2/door.lua", "/g/scripts/house", "/g/scripts/shed"), "/g/scripts/house2/door.lua");
+    EXPECT_EQ(editor::movedPath("/g/main.lua", "/g/scripts", "/g/code"), "/g/main.lua");
+}

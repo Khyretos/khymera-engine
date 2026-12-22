@@ -2151,6 +2151,11 @@ bool EditorModule::save(std::string* message) {
             ok = saveZones(&zonesMsg);
             msg += "; " + zonesMsg;
         }
+        if (ok && tableDirty()) { // the Table window (EditorMediaUi.cpp)
+            std::string tableMsg;
+            ok = saveTable(&tableMsg);
+            msg += "; " + tableMsg;
+        }
         if (ok) m_undo.markSaved();
     } else {
         msg = "Not saved: " + error;

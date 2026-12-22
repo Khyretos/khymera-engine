@@ -335,6 +335,7 @@ void ScriptWorld::bind(ScriptVM& vm) {
         lua_pop(L, 1);
         m_streamer = std::move(fresh);
         m_streamer.setBackend(m_backend.get());
+        ++m_made;
         m_owner = vm.currentSource();
         m_followCamera = j.contains("followCamera") && j["followCamera"].is_boolean() && j["followCamera"].get<bool>();
         m_active = true;

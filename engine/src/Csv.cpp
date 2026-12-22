@@ -1,6 +1,7 @@
 #include "khy/Csv.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace khy::csv {
 
@@ -84,6 +85,17 @@ size_t columns(const Table& table) {
     size_t n = 0;
     for (const auto& r : table) n = std::max(n, r.size());
     return n;
+}
+
+const std::string& cell(const Table& table, size_t row, size_t column) {
+    static const std::string none;
+    return row < table.size() && column < table[row].size() ? table[row][column] : none;
+}
+
+void setCell(Table& table, size_t row, size_t column, std::string text) {
+    if (row >= table.size()) return;
+    if (column >= table[row].size()) table[row].resize(column + 1);
+    table[row][column] = std::move(text);
 }
 
 } // namespace khy::csv

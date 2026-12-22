@@ -338,6 +338,10 @@ public:
     // Paint (G448, khy/Paint.h): the copy's own colours and decal, kept like its texture above (decal stored by
     // storedTexturePath). An empty paint takes it off. False with `why` when the model has no paint slots.
     bool setSurfacePaint(ModelModule::InstanceId instance, const Paint& paint, bool everyCopy, std::string* why = nullptr);
+    // What setSurfaceTexture / setSurfacePaint with the same everyCopy would replace: this copy's own, or the one every
+    // copy has, never one for the other (undo puts it back in the same place, R50).
+    std::string surfaceTextureOf(ModelModule::InstanceId instance, bool everyCopy);
+    Paint surfacePaintOf(ModelModule::InstanceId instance, bool everyCopy);
     Paint surfacePaint(ModelModule::InstanceId instance, bool* everyCopy = nullptr); // as stored (empty = none)
     Paint resolvedPaint(Paint paint);                                                 // the decal as a file on this machine
     // models.paint / vehicle.paint: sets from the table at `arg` (when one), returns the paint table (ScriptSurfaces.cpp)

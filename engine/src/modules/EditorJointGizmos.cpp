@@ -27,6 +27,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstdio>
+#include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -58,6 +60,33 @@ std::string newtons(float n) {
     if (n >= 10000.0f) std::snprintf(b, sizeof b, "%.1f kN", double(n / 1000.0f));
     else std::snprintf(b, sizeof b, "%.0f N", double(n));
     return b;
+}
+
+// Adding or removing a joint is one undo step (R53): `take` removes the joint, `give` makes it again, a new one with the
+// same type, parts and place. When its parts have come apart since, `say` tells why it can't be.
+struct JointSteps {
+    std::function<void()> take, give;
+};
+JointSteps jointSteps(Application* app, uint32_t object, const RigidBreakables::JointDesc& d, RigidBreakables::JointId made,
+                      const std::function<void(const std::string&)>& say) {
+    auto id = std::make_shared<RigidBreakables::JointId>(made);
+    const auto rigid = [app]() -> RigidBreakables* {
+        auto* scripts = app ? app->getModule<ScriptModule>() : nullptr;
+        ScriptBreakables* own = scripts ? scripts->rigidBreakables() : nullptr;
+        return own ? &own->rigid() : nullptr;
+    };
+    JointSteps s;
+    s.take = [rigid, id] {
+        if (RigidBreakables* rb = rigid(); rb && *id) rb->removeJoint(*id);
+        *id = 0;
+    };
+    s.give = [rigid, id, object, d, say] {
+        RigidBreakables* rb = rigid();
+        const bool there = rb && rb->has(object);
+        *id = there ? rb->addJoint(object, d) : 0;
+        if (!*id) say("The joint can't be put back: " + (there ? rb->whyNoJoint(object, d) : std::string("the structure is gone")) + ".");
+    };
+    return s;
 }
 
 } // namespace
@@ -137,6 +166,8 @@ bool EditorModule::jointAddClick(float x, float y) {
         m_jointAddNote = "No joint: " + why + ".";
     } else if (const RigidBreakables::JointId made = rb->addJoint(object, d)) {
         m_pickedJoint = made;
+        const JointSteps step = jointSteps(m_app, object, d, made, [this](const std::string& w) { sayStatus(w); });
+        m_undo.push({ "Add joint", step.take, step.give });
         m_jointAddNote = d.type + " added between parts " + std::to_string(d.partA + 1) + " and " + std::to_string(d.partB + 1) +
                          ". Bake wreck keeps it with the structure.";
     } else {
@@ -368,8 +399,16 @@ void EditorModule::jointInspector() {
         gui::sameLine();
         if (ui::button(tb::Trash, "Remove", "Takes the joint away at once, whatever the motion (it says \"removed\" to the game). Bake wreck keeps "
                                             "the structure as it is now; otherwise the game's script makes its joints again the next run.")) {
+            RigidBreakables::JointDesc d;
+            d.type = j.type;
+            d.partA = j.partA;
+            d.partB = j.partB;
+            d.point = rb->jointAnchor(j.id, a) && !j.surface ? a.position : j.point;
+            d.count = j.count;
             rb->removeJoint(j.id);
             m_pickedJoint = 0;
+            const JointSteps step = jointSteps(m_app, object, d, j.id, [this](const std::string& w) { sayStatus(w); });
+            m_undo.push({ "Remove joint", step.give, step.take });
         }
     }
     ui::endSection();

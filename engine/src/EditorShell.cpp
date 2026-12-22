@@ -1,5 +1,6 @@
 // Credit: see khy/EditorShell.h.
 #include "khy/Isolation.h"
+#include "khy/AssetIds.h"
 #include "khy/EditorShell.h"
 #include "khy/UserData.h"
 
@@ -636,6 +637,31 @@ bool restoreFromTrash(const std::filesystem::path& trashed, const std::filesyste
         return false;
     }
     return true;
+}
+
+bool moveWithNote(const std::filesystem::path& from, const std::filesystem::path& to, std::string* why) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (fs::exists(to, ec)) {
+        if (why) *why = to.filename().string() + " is already there";
+        return false;
+    }
+    if (!khy::isolation::rename(from, to, ec)) {
+        if (why) *why = ec.message();
+        return false;
+    }
+    const fs::path note = assetids::sidecarOf(from), newNote = assetids::sidecarOf(to);
+    if (fs::exists(note, ec) && !fs::exists(newNote, ec)) khy::isolation::rename(note, newNote, ec);
+    return true;
+}
+
+std::string movedPath(const std::string& path, const std::filesystem::path& from, const std::filesystem::path& to) {
+    namespace fs = std::filesystem;
+    const fs::path p = fs::path(path).lexically_normal(), a = from.lexically_normal();
+    if (p == a) return to.string();
+    const fs::path rel = p.lexically_relative(a);
+    if (rel.empty() || *rel.begin() == ".." || *rel.begin() == ".") return path;
+    return (to / rel).string();
 }
 
 } // namespace khy::editor

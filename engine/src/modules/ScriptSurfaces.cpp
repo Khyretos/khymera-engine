@@ -376,6 +376,22 @@ std::string ScriptModule::surfaceTexture(ModelModule::InstanceId instance, bool*
     return {};
 }
 
+std::string ScriptModule::surfaceTextureOf(ModelModule::InstanceId instance, bool everyCopy) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return {};
+    const auto& kept = everyCopy ? m_placed.assetTextures : m_placed.textures;
+    const auto it = kept.find(everyCopy ? assetOfModel(models->instanceModel(instance)) : placedKey(instance));
+    return it == kept.end() ? std::string() : it->second;
+}
+
+Paint ScriptModule::surfacePaintOf(ModelModule::InstanceId instance, bool everyCopy) {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    if (!models) return {};
+    const auto& kept = everyCopy ? m_placed.assetPaints : m_placed.paints;
+    const auto it = kept.find(everyCopy ? assetOfModel(models->instanceModel(instance)) : placedKey(instance));
+    return it == kept.end() ? Paint{} : it->second;
+}
+
 bool ScriptModule::setSurfacePaint(ModelModule::InstanceId instance, const Paint& paint, bool everyCopy, std::string* why) {
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
     auto fail = [&](const std::string& w) {

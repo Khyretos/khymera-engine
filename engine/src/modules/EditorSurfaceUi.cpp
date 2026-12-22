@@ -131,8 +131,7 @@ bool EditorModule::setSelectedTexture(const std::string& file, bool everyCopy, s
         return false;
     }
     const uint32_t inst = m_selected.id;
-    bool wasEvery = false;
-    const std::string before = scripts->surfaceTexture(inst, &wasEvery);
+    const std::string before = scripts->surfaceTextureOf(inst, everyCopy); // what this change replaces: this copy's own, or every copy's
     std::string err;
     if (!scripts->setSurfaceTexture(inst, file, everyCopy, &err)) {
         if (why) *why = err;
@@ -147,7 +146,6 @@ bool EditorModule::setSelectedTexture(const std::string& file, bool everyCopy, s
                   [this, inst, after, everyCopy] {
                       if (auto* s = m_app->getModule<ScriptModule>()) s->setSurfaceTexture(inst, s->resolveTexture(after), everyCopy);
                   } });
-    (void)wasEvery;
     return true;
 }
 
@@ -158,8 +156,9 @@ bool EditorModule::setSelectedPaint(const Paint& paint, bool everyCopy, std::str
         return false;
     }
     const uint32_t inst = m_selected.id;
-    const Paint before = m_paintDragging ? m_paintEditing : scripts->surfacePaint(inst);
-    m_paintDragging = false;
+    // What this change replaces: this copy's own paint, or every copy's. Kept as it was all through a drag (the drag only
+    // draws), so nothing is remembered from one model for the next.
+    const Paint before = scripts->surfacePaintOf(inst, everyCopy);
     if (!scripts->setSurfacePaint(inst, paint, everyCopy, why)) return false;
     Paint after = paint;
     after.decal = scripts->storedTexturePath(paint.decal);
@@ -366,11 +365,6 @@ void EditorModule::paintInspector(const Item& item) {
         // room for the label and the arrow beside it (the arrow ran off the panel's edge in a 355 px Inspector)
         gui::setNextItemWidth(std::max(fs * 6.0f, gui::contentRegionAvail().x - fs * 8.0f));
         const bool changed = gui::colorEdit3(label, rgb);
-        const bool started = gui::isItemActive() && !m_paintDragging;
-        if (started) {
-            m_paintEditing = stored;
-            m_paintDragging = true;
-        }
         if (changed) {
             colour = glm::vec3(rgb[0], rgb[1], rgb[2]);
             models->setPaint(item.id, scripts->resolvedPaint(shown)); // live while dragging; kept when let go

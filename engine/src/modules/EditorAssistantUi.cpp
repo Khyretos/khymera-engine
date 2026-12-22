@@ -717,7 +717,7 @@ std::string EditorModule::unsavedWork() const {
                                                    { clothEditsDirty(), "cloth" },         { hairEditsDirty(), "hair" },
                                                    { zonesDirty(), "zone" },               { wiresDirty(), "wire" },
                                                    { levelDirty(), "level" },              { thingsDirty(), "things" },
-                                                   { m_interactDirty, "interaction" } };
+                                                   { m_interactDirty, "interaction" },     { tableDirty(), "table" } };
     std::string out;
     for (const auto& [dirty, name] : kinds)
         if (dirty) out += (out.empty() ? "" : ", ") + std::string(name);
@@ -733,6 +733,16 @@ bool EditorModule::restartEditor(const std::filesystem::path& project, std::stri
         if (why) *why = "save your " + left + " first, then ask again.";
         return false;
     }
+    return reopenEditor(project, why);
+}
+
+void EditorModule::sayStatus(const std::string& text, float seconds) {
+    m_status = text;
+    m_statusUntil = float(gui::time()) + seconds;
+}
+
+bool EditorModule::reopenEditor(const std::filesystem::path& project, std::string* why) {
+    if (!m_app) return false;
     auto* live = m_app->getModule<LiveLinkModule>();
     const uint16_t port = live ? live->port() : 0;
     if (live) live->releasePort();
@@ -740,7 +750,7 @@ bool EditorModule::restartEditor(const std::filesystem::path& project, std::stri
         if (live) live->takePortBack();
         return false;
     }
-    log::get("Editor")->info("assistant: restarting the editor on {}", project.string());
+    log::get("Editor")->info("restarting the editor on {}", project.string());
     m_app->window().postQuit();
     return true;
 }

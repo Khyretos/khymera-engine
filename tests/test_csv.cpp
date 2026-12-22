@@ -29,3 +29,15 @@ TEST(Csv, ACarriageReturnLineEndingAndNoFinalNewlineBothWork) {
     EXPECT_EQ(t[1][1], "2");
     EXPECT_TRUE(parse("", ',').empty());
 }
+
+// R52: the table window showed a short row by adding empty cells to it, so a Save changed rows nobody touched.
+TEST(Csv, LookingAtAShortRowDoesNotMakeItLonger) {
+    Table t = parse("a,b,c\n1\n", ',');
+    EXPECT_EQ(cell(t, 1, 2), "");
+    EXPECT_EQ(cell(t, 9, 9), "");
+    EXPECT_EQ(write(t, ','), "a,b,c\n1\n");
+    const std::string line(2000, 'x'); // a dialogue line: longer than the 512 bytes a cell was cut off at
+    setCell(t, 1, 1, line);
+    EXPECT_EQ(t[1].size(), 2u);
+    EXPECT_EQ(cell(parse(write(t, ','), ','), 1, 1), line);
+}

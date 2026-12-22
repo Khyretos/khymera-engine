@@ -78,6 +78,7 @@ struct CodeFile {
     bool refocus = false;// give the text box the keyboard next frame
     bool diskText = false; // `text` was read from disk again: the text box, if it has the keyboard, takes it over its own copy
     bool changedOnDisk = false;
+    bool gone = false; // the file was deleted (or renamed outside the editor): Ctrl+S doesn't bring it back by itself (R49)
     std::string error;
     // Problems: the built-in checks, redone a moment after typing stops (editSeq counts edits).
     std::vector<Diagnostic> problems;
@@ -922,6 +923,22 @@ std::vector<std::pair<std::string, std::string>> codeUnsaved(const CodeState& c)
     return out;
 }
 
+void codeFilesMoved(CodeState& c, const fs::path& from, const fs::path& to) {
+    for (CodeFile& f : c.files) {
+        const std::string now = editor::movedPath(f.path, from, to);
+        if (now == f.path) continue;
+        if (f.server >= 0) c.servers[f.server].close(f.path);
+        f.server = -1;
+        f.checkedSeq = 0; // checked again, and shown to its language server under the new name
+        f.path = now;
+        f.markdown = isMarkdown(now);
+        f.json = isJson(now);
+        f.lang = code::langForPath(now);
+        f.gone = false;
+        f.viewValid = false;
+    }
+}
+
 bool codeSetFileText(CodeState& c, const std::string& path, const std::string& text) {
     for (CodeFile& f : c.files) {
         std::error_code ec;
@@ -1209,6 +1226,11 @@ bool EditorModule::saveCode(std::string* message) {
         if (message) *message = c.status;
         return false;
     }
+    if (f.gone) {
+        c.status = "Not saved: " + fs::path(f.path).filename().string() + " was deleted. Its tab has a button to write it again.";
+        if (message) *message = c.status;
+        return false;
+    }
     khy::isolation::ofstream out(f.path, std::ios::binary | std::ios::trunc);
     if (!out) {
         c.status = "can't write " + f.path;
@@ -1493,6 +1515,8 @@ void EditorModule::codePage() {
     for (CodeFile& f : c.files) {
         std::error_code ec;
         const auto now = fs::last_write_time(f.path, ec);
+        std::error_code gone;
+        f.gone = ec && !fs::exists(f.path, gone) && !gone;
         if (!ec && now != f.mtime) {
             f.mtime = now;
             // No unsaved edits here: read it again at once, as other editors do (the engine itself rewrites a prefab
@@ -1515,7 +1539,20 @@ void EditorModule::codePage() {
     }
     if (c.current < 0 || c.current >= int(c.files.size())) return;
     CodeFile& f = c.files[size_t(c.current)];
-    if (f.changedOnDisk) {
+    if (f.gone) {
+        ui::message(ui::Colour::Warn, "This file was deleted, or renamed outside the editor. The text is still here.");
+        if (ui::button(tb::DeviceFloppy, "Write It Again", "Makes the file again under its old name, with this text.")) {
+            f.gone = false;
+            saveCode();
+        }
+        gui::sameLine();
+        if (ui::button(tb::X, "Close Tab", "Closes this tab. Its text is then gone too, unless you put the file back with Ctrl+Z.")) {
+            if (f.server >= 0) c.servers[f.server].close(f.path);
+            c.files.erase(c.files.begin() + c.current);
+            c.current = std::min(c.current, int(c.files.size()) - 1);
+            return;
+        }
+    } else if (f.changedOnDisk) {
         ui::message(ui::Colour::Warn, "This file changed on disk (another editor or git). Reload it, or keep the text here and save over it.");
         if (ui::button(tb::Refresh, "Reload", "Read the file from disk again. Unsaved edits here are lost.")) {
             std::string why;
@@ -1798,10 +1835,11 @@ void EditorModule::codePage() {
         gui::textUnformatted(valid ? (fs::path(c.files[size_t(idx)].path).filename().string() + " has edits that are not saved.").c_str() : "");
         if (ui::button(tb::DeviceFloppy, "Save and close", "Write the file, then close its tab.") && valid) {
             c.current = idx;
-            saveCode();
-            if (c.files[size_t(idx)].server >= 0) c.servers[c.files[size_t(idx)].server].close(c.files[size_t(idx)].path);
-            c.files.erase(c.files.begin() + idx);
-            c.current = std::min(c.current, int(c.files.size()) - 1);
+            if (saveCode()) { // not written (deleted, or a full disk): the tab stays, with its text
+                if (c.files[size_t(idx)].server >= 0) c.servers[c.files[size_t(idx)].server].close(c.files[size_t(idx)].path);
+                c.files.erase(c.files.begin() + idx);
+                c.current = std::min(c.current, int(c.files.size()) - 1);
+            }
             c.askClose = -1;
             gui::closeCurrentPopup();
         }

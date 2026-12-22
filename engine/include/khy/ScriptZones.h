@@ -48,6 +48,16 @@ public:
     bool changeZone(int id, const ZoneDesc& desc);
     // Removes zone `id` and its callbacks (an editor zone leaves the edits too); false when there is none.
     bool removeZone(int id);
+    // What the editor can change: its own zones and changes, and where the scripts' zones are. The editor's undo step
+    // keeps one from before and one from after (R53).
+    struct State {
+        ZoneEdits edits;
+        std::map<int, ZoneDesc> scripts; // the scripts' zones by id
+    };
+    State state() const; // as it is now
+    // Makes `to` true again, given that `from` is how it is: only what differs between the two is touched, so a zone a
+    // script moved since stays where it is.
+    void put(const State& to, const State& from);
     // A zone made for something else (a thing's zone part): never saved in zones.json, goes when removeOwnedZone says.
     int addOwnedZone(ZoneDesc desc, const std::string& source);
     bool removeOwnedZone(int id); // removes an addOwnedZone zone; false when there is none

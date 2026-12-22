@@ -40,6 +40,8 @@ struct WiresViewState {
     size_t stepNext = 0;
     int stepWait = 0;
     bool stepsRead = false;
+    std::optional<std::vector<Wire>> before; // a change is going on: the wires as they were, for its undo step
+    std::string label;
 };
 
 WiresViewState& EditorModule::wiresView() const {
@@ -54,6 +56,31 @@ void EditorModule::showWires() {
     m_showWires = true;
     wiresView().focusFrames = 30;
     focusWindow(kWires);
+}
+
+void EditorModule::wiresTouch(const char* label) {
+    WiresViewState& v = wiresView();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || v.before) return;
+    v.before = scripts->wires().bus().wires().wires;
+    v.label = label;
+}
+
+void EditorModule::wiresFlush() {
+    WiresViewState& v = wiresView();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    if (!scripts || !v.before) return;
+    const auto put = [this](std::vector<Wire> wires) {
+        return [this, wires = std::move(wires)] {
+            auto* now = m_app->getModule<ScriptModule>();
+            if (!now) return;
+            now->wires().bus().edit().wires = wires;
+            wiresView().dirty = true;
+        };
+    };
+    std::vector<Wire> before = std::move(*v.before);
+    v.before.reset();
+    m_undo.push({ v.label, put(std::move(before)), put(scripts->wires().bus().wires().wires) });
 }
 
 bool EditorModule::saveWires(std::string* message) {
@@ -130,6 +157,7 @@ void EditorModule::wiresStep(WiresViewState& v, ScriptModule& scripts) {
         w.to = "door";
         w.input = "disable";
         w.delay = 0.5f;
+        wiresTouch("Add wire");
         bus.edit().wires.push_back(w);
         v.picked = int(bus.wires().wires.size()) - 1;
         v.dirty = true;
@@ -139,6 +167,7 @@ void EditorModule::wiresStep(WiresViewState& v, ScriptModule& scripts) {
         w.output = "onEnter";
         w.to = "game";
         w.input = "win";
+        wiresTouch("Add wire");
         bus.edit().wires.push_back(w);
         v.dirty = true;
     } else if (s == "fire") {
@@ -154,6 +183,7 @@ void EditorModule::wiresStep(WiresViewState& v, ScriptModule& scripts) {
 
 void EditorModule::wiresPanel() {
     WiresViewState& v = wiresView();
+    if (v.before && !gui::isAnyItemActive()) wiresFlush(); // the drag or the typing is over
     if (v.focusFrames > 0 && m_showWires) {
         --v.focusFrames;
         focusWindow(kWires);
@@ -191,6 +221,7 @@ void EditorModule::wiresPanel() {
             w.from = things.front();
             if (const WireThing* t = bus.thing(w.from); t && !t->outputs.empty()) w.output = t->outputs.front();
         }
+        wiresTouch("Add wire");
         set.wires.push_back(w);
         v.picked = int(set.wires.size()) - 1;
         v.dirty = true;
@@ -291,6 +322,7 @@ void EditorModule::wiresPanel() {
             ui::endSection();
         }
         if (changed) {
+            wiresTouch("Change wire");
             set.wires[size_t(v.picked)] = w;
             v.dirty = true;
         }
@@ -306,6 +338,7 @@ void EditorModule::wiresPanel() {
         gui::endDisabled();
         gui::sameLine();
         if (ui::button(tb::Trash, "Delete##w", "Takes this wire away (saved gone with Save).")) {
+            wiresTouch("Delete wire");
             set.wires.erase(set.wires.begin() + v.picked);
             v.picked = std::min(v.picked, int(set.wires.size()) - 1);
             v.dirty = true;

@@ -1275,8 +1275,8 @@ void EditorModule::registerCommands() {
         [this] { m_prefs.blueprint = !m_prefs.blueprint; editor::savePrefs(m_prefs); });
     add("file.save", "File", "Save", "Ctrl+S", tb::DeviceFloppy, "Write every edit to the game's files: what is placed to the open scene's file (scenes/<name>.scene.json), or to "
         "scripts/editor_placed.json when no scene is open; colliders and interactions to interactions.json; the mood; the terrain. In the Node "
-        "Graph, UI or Code tab, that tab's file. The one Ctrl+S.",
-        [this] { m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : m_tab == Tab::Code ? (void)saveCode() : (void)save(); });
+        "Graph, UI or Code tab, that tab's file; in the Table window, the table. The one Ctrl+S.",
+        [this] { saveFront(); });
     add("run.toggle", "Run", "Play or Pause", "", tb::PlayerPause, "Pause the game (it stays drawn) or let it run again.", [this] {
         m_app->setPaused(!m_app->isPaused());
         m_pauseAskedFrame = gui::frameCount();
@@ -1504,7 +1504,7 @@ void EditorModule::shortcuts() {
     const bool filterRedo = inFilter && (gui::isKeyPressed(khy::Key::Y) || (gui::keyShift() && gui::isKeyPressed(khy::Key::Z)));
     if (chord(gui::Mod::Ctrl, khy::Key::Z) || filterUndo) runCommand("edit.undo"); // as Edit > Undo: the status bar says what came back (G931)
     if (chord(gui::Mod::Ctrl, khy::Key::Y) || chord(gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::Z) || filterRedo) runCommand("edit.redo");
-    if (chord(gui::Mod::Ctrl, khy::Key::S)) m_tab == Tab::Graph ? (void)saveGraph() : m_tab == Tab::Ui ? (void)saveUi() : m_tab == Tab::Code ? (void)saveCode() : (void)save();
+    if (chord(gui::Mod::Ctrl, khy::Key::S)) saveFront();
     if (chord(gui::Mod::Ctrl | gui::Mod::Shift, khy::Key::U)) m_tab = Tab::Ui;
     // Shift twice, quickly, outside a text field: Search Everything (IntelliJ's Search Everywhere).
     if (gui::isKeyPressed(khy::Key::LeftShift, false) || gui::isKeyPressed(khy::Key::RightShift, false)) {

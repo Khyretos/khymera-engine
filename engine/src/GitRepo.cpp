@@ -206,7 +206,7 @@ State read(const fs::path& folder, int logCount) {
     s.repo = true;
     s.root = firstLine(run(folder, { "rev-parse", "--show-toplevel" }).out);
     s.prefix = prefixOf(folder);
-    s.merging = run(folder, { "rev-parse", "-q", "--verify", "MERGE_HEAD" }).code == 0;
+    s.merging = merging(folder);
     parseStatus(st.out, s, s.prefix);
     // Line counts against the last commit (none yet: nothing to count against). New files count all their lines.
     if (run(folder, { "rev-parse", "--verify", "-q", "HEAD" }).code == 0)
@@ -312,6 +312,8 @@ bool merge(const fs::path& folder, const std::string& branch, std::string* why) 
     }
     return true;
 }
+
+bool merging(const fs::path& folder) { return run(folder, { "rev-parse", "-q", "--verify", "MERGE_HEAD" }).code == 0; }
 
 bool abortMerge(const fs::path& folder, std::string* why) {
     if (const Run r = run(folder, { "merge", "--abort" }); r.code != 0) {

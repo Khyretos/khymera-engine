@@ -335,4 +335,10 @@ std::filesystem::path moveToTrash(const std::filesystem::path& project, const st
 // Puts a file (or folder) moveToTrash moved back at `file`; false and why when something else is there now or the copy is gone.
 bool restoreFromTrash(const std::filesystem::path& trashed, const std::filesystem::path& file, std::string* why = nullptr);
 
+// Rename in the Files list, and its undo and redo: the file (or folder) with its .meta note. False and why when something
+// has the new name already: nothing is ever moved over another file (R49).
+bool moveWithNote(const std::filesystem::path& from, const std::filesystem::path& to, std::string* why = nullptr);
+// Where `path` is after `from` was renamed to `to`: the same place under `to` when it was `from` or inside it, else `path`.
+std::string movedPath(const std::string& path, const std::filesystem::path& from, const std::filesystem::path& to);
+
 } // namespace khy::editor

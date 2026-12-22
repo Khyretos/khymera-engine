@@ -3,6 +3,8 @@
 #include "khy/ScriptVM.h"
 #include "khy/ScriptWorld.h"
 
+#include "../engine/src/modules/EditorWorldFlags.h"
+
 #include <gtest/gtest.h>
 #include <lua.h>
 
@@ -345,4 +347,32 @@ TEST(ScriptWorld, MistakesInTheDescriptionComeBackWithAReason) {
     fails("{ grid = { size = 10, x = {0, 1}, z = {0, 1} }, loadRadius = 0 }", "loadRadius must be above 0");
     fails("{ grid = { size = 10, x = {0, 1}, z = {0, 1} }, loadRadius = 'near' }", "numbers");
     EXPECT_FALSE(f.run("world.stream(5)"));
+}
+
+// R51: a saved Lua file makes the world again, with a new streamer. The editor's World panel put its pins, layers and
+// forced cells on it once a session, so the next Save wrote a world without them.
+TEST(ScriptWorld, AWorldMadeAgainIsSeenAndGetsTheEditorsMarksBack) {
+    Fixture f;
+    const char* make = "assert(world.stream{ grid = { size = 10, x = {0, 3}, z = {0, 0} }, loadRadius = 20 })";
+    ASSERT_TRUE(f.run(make, "town.lua")) << lastError(f.vm);
+    const uint64_t first = f.world.made();
+    const auto cells = f.world.streamer().cells();
+    ASSERT_GE(cells.size(), 2u);
+    const std::string a = cells[0]->name, b = cells[1]->name;
+    f.world.streamer().pin(a, true);
+    f.world.streamer().force(b, true);
+    f.world.streamer().setCellLayer(b, "night");
+    f.world.streamer().setLayerEnabled("night", false);
+    f.world.streamer().config().maxLoaded = 7;
+    const nlohmann::json kept = nlohmann::json::parse(editor::worldFlags(f.world.streamer()).dump());
+
+    ASSERT_TRUE(f.run(make, "town.lua")) << lastError(f.vm);
+    EXPECT_NE(f.world.made(), first) << "the panel can't tell it is a new world";
+    EXPECT_FALSE(f.world.streamer().pinned(a));
+    editor::putWorldFlags(f.world.streamer(), kept);
+    EXPECT_TRUE(f.world.streamer().pinned(a));
+    EXPECT_TRUE(f.world.streamer().forced(b));
+    EXPECT_FALSE(f.world.streamer().layerEnabled("night"));
+    EXPECT_EQ(f.world.streamer().config().maxLoaded, 7);
+    EXPECT_EQ(editor::worldFlags(f.world.streamer()), kept);
 }

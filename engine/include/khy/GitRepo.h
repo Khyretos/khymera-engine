@@ -73,6 +73,8 @@ std::string diff(const std::filesystem::path& folder, const std::string& path);
 // Merges `branch` into the current branch. False on a conflict too: the files both sides changed are then marked U, and
 // Commit all finishes the merge once they are fixed (or abortMerge goes back).
 bool merge(const std::filesystem::path& folder, const std::string& branch, std::string* why = nullptr);
+// A merge is under way (State::merging, asked by itself).
+bool merging(const std::filesystem::path& folder);
 // Stops a merge that stopped on a conflict: everything as it was before it.
 bool abortMerge(const std::filesystem::path& folder, std::string* why = nullptr);
 // Makes a branch here and switches to it.
