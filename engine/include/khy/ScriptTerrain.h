@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <map>
 #include <functional>
+#include <optional>
 #include <memory>
 #include <string>
 #include <utility>
@@ -115,6 +116,15 @@ public:
     // The editor's terrain brush changed these samples (khy::applyBrush, Terrain::putPatch): the chunks, the
     // paint, what was scattered there and the collision follow.
     void edited(const Terrain::Rect& r) { touched(r); }
+    // The editor's brush is about to change the land: the land as it is now is kept (once), so remake() knows the strokes.
+    void beginStrokes();
+    // Runs `run`, which runs the owner's script again (a setting changed, or its file), and lays the editor's brush strokes
+    // over the new land, saved ones and ones not saved yet: as a difference, so they go along with other hills. A land of
+    // another place, size or detail starts without the unsaved ones. Returns what `run` returned.
+    bool remake(const std::function<bool()>& run);
+    // The script whose land the strokes belong to: owner(), or the last one while its script fails to run (a typo in the Lua
+    // file: no land, and the strokes wait for the next run). "" for none.
+    const std::string& strokesOwner() const { return m_waiting ? m_waitingOwner : m_owner; }
     // The paused editor's sculpting (G919): update() does not run while the game is paused, so after an edit the
     // stroke's chunks, look and collision are brought up to date from here (the editor's scene view, each frame), for up to 300
     // frames after the last edit, with no time passing for the grass. True while there was such work.
@@ -254,6 +264,23 @@ private:
     bool m_collisionDirty = false;
     int m_editFrames = 0;       // updateAfterEdit may still run this many frames (set by touched())
     bool m_noRegrow = false;    // updateAfterEdit's update: the paused game's grass does not grow back
+    // The land without the editor's strokes, for remake(): as terrain.create made it when a saved terrain_editor.kkterrain
+    // went on top, else as it was before the first stroke. Empty: no strokes, or a shipping build.
+    Terrain::Patch m_unstroked;
+    bool m_strokesBegun = false; // beginStrokes() since the land was made
+    // remake() is running the script: the strokes to lay over the new land.
+    struct Strokes {
+        Terrain::Patch from, to;
+        float size = 0.0f;
+        int samples = 0;
+        glm::vec3 corner{ 0.0f };
+        bool begun = false;    // beginStrokes() was called: some may not be saved yet
+        bool atCreate = false; // they include what the script did to the land itself: laid before it goes on (info().edited)
+        bool fits(const Terrain& t) const { return t.samples() == samples && t.size() == size && t.corner() == corner; }
+    };
+    const Strokes* m_remaking = nullptr;
+    std::optional<Strokes> m_waiting; // strokesOwner()
+    std::string m_waitingOwner;
     bool m_editsLoaded = false; // terrain_editor.kkterrain went on this land (terrain.info().edited)
     float m_sinceEdit = 0.0f, m_dirtyFor = 0.0f;
     size_t m_chunksBuilt = 0;

@@ -323,6 +323,8 @@ public:
     // Runs the script that made the terrain again, so the land is made anew with the settings as they are now
     // (only that script: the rest of the level stays). False with why when there is no terrain or it failed.
     bool remakeTerrain(std::string* why = nullptr);
+    // Runs one script file again. When it made the land, the editor's brush strokes stay on it, saved or not (R46).
+    bool reloadKeepingStrokes(const std::string& path);
     // Every editor edit kept so far (models, lights, groups, names, added models).
     const EditorOverrides& placedOverrides() const { return m_placed; }
     // The scene's wires go into the scene file with the placed models (EditorOverrides::wires).

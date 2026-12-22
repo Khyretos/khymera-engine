@@ -483,7 +483,7 @@ bool ScriptModule::remakeTerrain(std::string* why) {
         return false;
     }
     // Unloading the owner releases its land (onUnload); running it again makes it with the editor's settings.
-    const bool ok = m_vm && m_vm->reloadFile(owner);
+    const bool ok = m_vm && reloadKeepingStrokes(owner);
     for (ScriptFile& f : m_files)
         if (f.path == owner) f.ok = ok;
     if (!ok && why) *why = "could not run " + owner + " again (see the error above)";

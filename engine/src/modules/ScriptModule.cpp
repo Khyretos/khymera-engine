@@ -1138,7 +1138,7 @@ void ScriptModule::scanFolder(bool reloadChanged) {
             // Hot reload is a developer tool: a shipping build runs the
             // scripts it started with (khy/DevTools.h).
             it->mtime = mtime;
-            it->ok = m_vm->reloadFile(path);
+            it->ok = reloadKeepingStrokes(path);
             log(path, it->ok ? "reloaded" : "reload failed (see error above)");
             checkScriptPages(path);
         }
@@ -1252,6 +1252,11 @@ int ScriptModule::reloadScriptsShowing(const std::string& rmlFile) {
         log(src, ok ? "reloaded (its page " + std::filesystem::path(rmlFile).filename().string() + " was saved)" : "reload failed (see error above)");
     }
     return static_cast<int>(sources.size());
+}
+
+bool ScriptModule::reloadKeepingStrokes(const std::string& path) {
+    const auto run = [&] { return m_vm->reloadFile(path); };
+    return m_terrain && m_terrain->strokesOwner() == path ? m_terrain->remake(run) : run();
 }
 
 void ScriptModule::reloadAll() {

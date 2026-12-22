@@ -220,6 +220,10 @@ public:
     Patch copyPatch(const Rect& r) const;
     // Puts a copy back; returns the rectangle it changed.
     Rect putPatch(const Patch& patch);
+    // Lays what changed between two copies of the same rectangle over the land as it is now: the height difference is added
+    // (a dug road stays as deep on new hills), paint and holes that differ are taken from `to`. Where the land still is as
+    // `from`, it becomes exactly `to`. Returns the rectangle it changed.
+    Rect putDifference(const Patch& from, const Patch& to);
     // Weights 0..255 per layer at a sample (they add up to 255).
     std::array<uint8_t, kLayers> weights(int x, int z) const;
     // What is shown at a sample: the painted weights with autoRock's slope

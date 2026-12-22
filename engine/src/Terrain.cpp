@@ -944,6 +944,35 @@ Terrain::Rect Terrain::putPatch(const Patch& patch) {
     return r;
 }
 
+Terrain::Rect Terrain::putDifference(const Patch& from, const Patch& to) {
+    const Rect& r = to.rect;
+    if (r.empty() || r.x0 < 0 || r.z0 < 0 || r.x1 >= m_n || r.z1 >= m_n) return {};
+    const size_t count = size_t(r.x1 - r.x0 + 1) * size_t(r.z1 - r.z0 + 1);
+    if (from.rect.x0 != r.x0 || from.rect.z0 != r.z0 || from.rect.x1 != r.x1 || from.rect.z1 != r.z1) return {};
+    if (from.heights.size() != count || to.heights.size() != count) return {};
+    Rect done;
+    size_t k = 0;
+    for (int z = r.z0; z <= r.z1; ++z)
+        for (int x = r.x0; x <= r.x1; ++x, ++k) {
+            const float a = from.heights[k], b = to.heights[k];
+            const bool height = a < b || b < a, paint = from.weights[k] != to.weights[k], hole = from.holes[k] != to.holes[k];
+            if (!height && !paint && !hole) continue;
+            const size_t i = size_t(z) * size_t(m_n) + size_t(x);
+            float& h = m_heights[i];
+            if (height) h = h < a || a < h ? h + (b - a) : b;
+            if (paint) m_weights[i] = to.weights[k];
+            if (hole) setHole(x, z, to.holes[k] != 0);
+            Rect here;
+            here.x0 = here.x1 = x;
+            here.z0 = here.z1 = z;
+            done.add(here);
+        }
+    if (done.empty()) return done;
+    ++m_version;
+    ++m_paintVersion;
+    return done;
+}
+
 std::array<uint8_t, Terrain::kLayers> Terrain::weights(int x, int z) const {
     x = std::clamp(x, 0, m_n - 1);
     z = std::clamp(z, 0, m_n - 1);
