@@ -15,9 +15,15 @@ inline constexpr const char* kGetUal2 =
     "get Quaternius's free Universal Animation Library 2 (CC0, quaternius.itch.io/universal-animation-library-2) and put UAL2.fbx in assets/animations";
 
 // Logs the warning once per `id` and keeps `message` for the on-screen banner; later calls with the same id do nothing.
+// An id the download leaves out on purpose (leftOut) is only a log line: nothing is wrong, so no banner over the game.
 void report(const std::string& id, const std::string& message);
 // The messages so far, in the order they were reported.
 std::vector<std::string> messages();
+// The ids of the packs this download comes without on purpose: the lines of runtime/assets/animations/LEFT_OUT.txt, which
+// tools/packaging/package.sh writes into a public package. A build from source has no such file, so there every missing
+// pack still shows the banner. setLeftOut replaces the list (tests).
+std::vector<std::string> leftOut();
+void setLeftOut(std::vector<std::string> ids);
 // Forgets them all (tests).
 void clear();
 // The banner's text: the messages on lines, "" when there are none. A pure function of the list, so a test can read it.

@@ -26,6 +26,18 @@ TEST(AssetWarnings, ReportedOnceKeptInOrderAndClearable) {
     EXPECT_EQ(assetwarn::bannerText(), "");
 }
 
+TEST(AssetWarnings, APackTheDownloadLeavesOutOnPurposeShowsNoBanner) {
+    const std::vector<std::string> before = assetwarn::leftOut();
+    assetwarn::clear();
+    assetwarn::setLeftOut({ "ual1", "ual2" });
+    assetwarn::report("ual2", "UAL2.fbx not found: climbs and vaults use stand-in poses");
+    EXPECT_EQ(assetwarn::bannerText(), "") << "left out on purpose: a log line only";
+    assetwarn::report("model", "SM_Prop_Crate_01 not found");
+    EXPECT_NE(assetwarn::bannerText().find("SM_Prop_Crate_01"), std::string::npos) << "a file that should be there still shows";
+    assetwarn::setLeftOut(before);
+    assetwarn::clear();
+}
+
 TEST(AssetWarnings, TheBannerPageShowsEveryLineAndEscapesMarkup) {
     EXPECT_EQ(AssetWarningModule::markupFor(""), "") << "nothing missing: no page";
     const std::string page = AssetWarningModule::markupFor("MISSING ASSETS: x\nA <b> & B");

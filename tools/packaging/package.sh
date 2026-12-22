@@ -385,6 +385,10 @@ if [ -z "$cooked" ] && [ -z "$private" ]; then
 			echo "package.sh: leaving out ${f#"$stage"/}: a private build's file (tools/packaging/private_only.txt)" >&2
 		done
 	done <"$repo/tools/packaging/private_only.txt"
+	# The animation packs a public package comes without on purpose (khy/AssetWarnings.h): a log line, no red banner over the game.
+	if [ -d "$stage/runtime/assets/animations" ]; then
+		printf '%s\n' "# Packs this download comes without on purpose (README.txt), by their id in the engine" ual1 ual2 >"$stage/runtime/assets/animations/LEFT_OUT.txt"
+	fi
 fi
 
 # Paid or third-party art must not be in the package (checked last, on everything
@@ -522,9 +526,18 @@ fi
 		echo "This is a PRIVATE build with the demos' art baked in. Please don't"
 		echo "share it further or upload it anywhere."
 	elif [ -z "$editor_only" ]; then
-		echo "The sandbox demo, built on paid art packs, shows an 'assets not"
-		echo "found' screen: those packs are not redistributable. Point KHY_ASSETS_DIR"
-		echo "at your own copy of the packs to use them (docs/SCENES.md)."
+		echo "Sandbox starts empty: it is built on paid art packs, which we may not pass"
+		echo "on. Point KHY_ASSETS_DIR at your own copy of the packs to use them"
+		echo "(docs/SCENES.md)."
+		echo "Some moves in Duel, Goblin Horde, Tennis and the character demos use simpler"
+		echo "clips: this download comes without the full Universal Animation Library 2."
+		echo "It is free (CC0, quaternius.itch.io/universal-animation-library-2): put its"
+		echo "UAL2.fbx in runtime/assets/animations to get them."
+	fi
+	if [ -n "$split" ]; then
+		echo
+		echo "The extras download (the demos and the benchmark) must be unpacked into this"
+		echo "folder: on its own, a demo from it stops at once."
 	fi
 	echo
 	if [ -z "$editor_only" ]; then
@@ -557,7 +570,9 @@ fi
 if [ -n "$split" ]; then
 	{
 		echo "Khymera Engine $version ($platform, $arch): the extras"
-		echo "Unpack this into the folder of the main download ($name): it adds"
+		echo "Unpack this into the folder of the main download ($name)."
+		echo "On its own nothing in here starts: the shared files are in the main download."
+		echo "It adds"
 		echo "  demos/      one demo per engine feature"
 		echo "  benchmark/  plays every demo by itself and writes a report (README.txt says how)"
 		echo "  tools/      the engine developers' own tools (the dedicated server, benchmarks, test programs)"

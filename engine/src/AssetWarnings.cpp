@@ -1,9 +1,14 @@
 #include "khy/AssetWarnings.h"
 
 #include "khy/Log.h"
+#include "khy/RuntimeFolder.h"
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <mutex>
+#include <optional>
+#include <utility>
 
 namespace khy::assetwarn {
 
@@ -19,9 +24,43 @@ std::vector<Entry>& entries() {
     static std::vector<Entry> list;
     return list;
 }
+
+std::vector<std::string> readLeftOut() {
+    std::vector<std::string> ids;
+    const char* base = runtimeBasePath();
+    if (!base) return ids;
+    std::ifstream in(std::filesystem::path(base) / "assets" / "animations" / "LEFT_OUT.txt");
+    for (std::string line; std::getline(in, line);) {
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
+        if (!line.empty() && line.front() != '#') ids.push_back(std::move(line));
+    }
+    return ids;
+}
+
+std::optional<std::vector<std::string>>& leftOutIds() { // under lock()
+    static std::optional<std::vector<std::string>> ids;
+    return ids;
+}
 } // namespace
 
+std::vector<std::string> leftOut() {
+    std::lock_guard<std::mutex> guard(lock());
+    std::optional<std::vector<std::string>>& ids = leftOutIds();
+    if (!ids) ids = readLeftOut();
+    return *ids;
+}
+
+void setLeftOut(std::vector<std::string> ids) {
+    std::lock_guard<std::mutex> guard(lock());
+    leftOutIds() = std::move(ids);
+}
+
 void report(const std::string& id, const std::string& message) {
+    const std::vector<std::string> without = leftOut();
+    if (std::find(without.begin(), without.end(), id) != without.end()) {
+        log::get("Assets")->info("this download comes without it: {}", message);
+        return;
+    }
     {
         std::lock_guard<std::mutex> guard(lock());
         for (const Entry& e : entries())

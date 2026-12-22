@@ -103,7 +103,7 @@ installer's payload (`install/`) takes only the repository's own files, never
 what a checkout holds beside them, such as art filled into a project's
 `assets/`. Last, `package.sh` refuses to pack if any FBX, Unity file or
 Synty/Polygon folder is anywhere in what it made, `install/` included. The
-asset-pack demo (`sandbox`) shows its "assets not found" screen in a download.
+asset-pack demo (`sandbox`) starts empty in a download.
 
 ### The editor on its own
 
