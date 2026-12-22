@@ -4208,9 +4208,10 @@ void PlayerBody::poseHeld(const khy::Locomotion& loco, khy::Pose& pose) {
     if (const auto& handFrom = m_held->handFrom; handFrom && !m_held->lowering) {
         if (m_held->handoff < 0.0f) {
             // The first frame of the hold: how far its target is from the hand.
-            glm::mat3 f(*handFrom);
+            const glm::mat4 from = *handFrom;
+            glm::mat3 f(from);
             for (int k = 0; k < 3; ++k) f[k] = glm::normalize(f[k]);
-            m_held->handShift = glm::vec3((*handFrom)[3]) - handAt;
+            m_held->handShift = glm::vec3(from[3]) - handAt;
             m_held->handTurn = glm::normalize(glm::quat_cast(f) * glm::inverse(handRot));
             m_held->handoff = 0.0f;
         } else {
