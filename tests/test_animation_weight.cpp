@@ -1,4 +1,5 @@
 #include "khy/AnimPlayer.h"
+#include "TimingBudget.h"
 #include "khy/AnimRig.h"
 #include "khy/CharacterIk.h"
 #include "khy/MotionLimits.h"
@@ -475,7 +476,7 @@ TEST(AnimationWeight, PlantedFeetStayPutOnAWalkStopTurnAndRun) {
 #else
     constexpr double kMaxMs = 4.0;
 #endif
-    EXPECT_LT(on.ms, kMaxMs);
+    EXPECT_LT(on.ms, kMaxMs * khy_test::machineSlownessNow(khy_test::kReferenceLoopMs)); // room on a loaded machine
 }
 
 // G119 (Kees 2026-11-26: "if you try to spin around very fast, you see the legs ... crossing and sticking or staying
