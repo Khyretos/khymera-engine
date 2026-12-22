@@ -15,7 +15,9 @@ records each correction as a numbered lesson in
 `docs/qwen-situations/<lesson>/`. Per-task metrics go in
 `docs/qwen-log/<task>.jsonl` and the task's row in
 [docs/qwen-log/README.md](qwen-log/README.md). A pull request merges only
-when every CI check is green on its final head.
+when every CI check is green on its final head. Since 2026-12-23 that is one
+full build with all its tests, the quick checks, the code checkers over what
+changed, and Windows; everything else runs before a release.
 
 Status: ⬜ not started, 🔨 in progress, ✅ done.
 

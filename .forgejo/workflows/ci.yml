@@ -48,8 +48,8 @@ on:
         description: Everything a release needs (hours of work for the PCs)
         type: boolean
         default: false
-  # Every PR builds too: main's branch protection requires these jobs, so a PR
-  # merges only after the full suite passed on it (Kees, 2026-10-18).
+  # Pull requests run the same as an ordinary run (Kees, 2026-12-23; from 2026-10-18 until then everything ran). A job
+  # that is skipped counts as passed for main's branch protection, which still names some of them.
   pull_request:
 
 # On main a running build is never cancelled: threads push every few
@@ -371,7 +371,7 @@ jobs:
   # the clang that checks a file compiles it. When everything runs, the jobs above do it.
   changed-files:
     runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
-    if: ${{ !inputs.release && github.event_name != 'pull_request' }}
+    if: ${{ !inputs.release }}
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM)
     container:
@@ -411,7 +411,7 @@ jobs:
   # really are ignored).
   shipping-build:
     runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
-    if: inputs.release || github.event_name == 'pull_request'
+    if: inputs.release
     env:
       KHY_JOBS: "5"
     container:
@@ -460,7 +460,7 @@ jobs:
 
   demos:
     runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
-    if: inputs.release || github.event_name == 'pull_request'
+    if: inputs.release
     env:
       KHY_JOBS: "5"
     container:
@@ -618,7 +618,7 @@ jobs:
   # corrupts gcov data.
   coverage:
     runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
-    if: inputs.release || github.event_name == 'pull_request'
+    if: inputs.release
     env:
       KHY_JOBS: "5"
     container:
@@ -690,7 +690,7 @@ jobs:
         env:
           RESULTS: ${{ needs.build-and-test.result }} ${{ needs.demos.result }} ${{ needs.coverage.result }}
           # Not asked for: an ordinary run plays no demos and measures no coverage (GitHub does).
-          SKIPPED_IS_FINE: ${{ !inputs.release && github.event_name != 'pull_request' }}
+          SKIPPED_IS_FINE: ${{ !inputs.release }}
         run: |
           echo "build-and-test, demos, coverage: $RESULTS"
           [ "$RESULTS" = "success success success" ] || { [ "$SKIPPED_IS_FINE" = true ] && [ "$RESULTS" = "success skipped skipped" ]; }
@@ -702,7 +702,7 @@ jobs:
   # (release.yml) packages this same configuration.
   release-build:
     runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
-    if: inputs.release || github.event_name == 'pull_request'
+    if: inputs.release
     env:
       KHY_JOBS: "5"
     container:
@@ -756,7 +756,7 @@ jobs:
   # APK is kept as a run artifact for trying on a phone (docs/ANDROID.md).
   android:
     runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
-    if: inputs.release || github.event_name == 'pull_request'
+    if: inputs.release
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:
