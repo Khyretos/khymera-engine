@@ -2562,8 +2562,12 @@ void GameShellModule::stepGamePagesAside() {
 }
 
 void GameShellModule::stepGamePagesBack() {
-    for (const ui::Document& d : m_steppedAside)
-        if (d) d.root().removeProperty("visibility");
+    // Only the pages still open: a script that reloaded behind the menu (a new level, leaving an online game) closed its
+    // own, and what we kept of those points at nothing (it crashed on the first join after leaving, 22 Dec 2026).
+    auto* ui = m_app ? m_app->getModule<UiModule>() : nullptr;
+    if (ui && ui->running())
+        for (const ui::Document& d : ui->documents())
+            if (d && std::find(m_steppedAside.begin(), m_steppedAside.end(), d) != m_steppedAside.end()) d.root().removeProperty("visibility");
     m_steppedAside.clear();
 }
 
