@@ -914,7 +914,7 @@ private:
     int m_partMode = 0; // drawInstanceParts: 0 every material, 1 only the solid ones, 2 only the blended ones (setMaterialAlpha)
     // The base colour this copy draws a material with: its own (setMaterialColor) or the material's.
     static glm::vec3 baseColorOf(const Instance& inst, uint32_t material, const GpuMaterial& mat) {
-        return material < inst.materialColors.size() && inst.materialColors[material] ? *inst.materialColors[material] : mat.color;
+        return material < inst.materialColors.size() ? inst.materialColors[material].value_or(mat.color) : mat.color;
     }
     // keep.xy for a copy: its LOD keep range, marked when the see-through circle must leave it whole (setSeeThrough).
     glm::vec2 keepOf(const Instance& inst, glm::vec2 keep) const;

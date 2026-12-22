@@ -1523,6 +1523,7 @@ void CharacterCreatorModule::dressUp() {
     }
     moveClothes();
     applyStyle();
+    m_clothesDirty = false; // applyStyle() asks for the realistic pieces, which were just made: without this, all over again every frame
     size_t cloth = 0;
     std::string worn;
     for (const auto& w : m_worn) {

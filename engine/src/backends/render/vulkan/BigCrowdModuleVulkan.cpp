@@ -1154,7 +1154,8 @@ void BigCrowdModule::recordMotion(const Renderer::ObjectMotionPass& pass) {
     VkPhysicalDeviceProperties props{};
     vkGetPhysicalDeviceProperties(m_app->device().physicalDevice(), &props);
     if (props.limits.maxPushConstantsSize < sizeof(MotionPush)) return; // such GPUs keep the camera's motion
-    if (!m_vk->m_motionPipeline || m_vk->m_motionPass != rhi::VulkanCommandList::fromHandle<VkRenderPass>(pass.pass.handle)) {
+    VkRenderPass renderPass = rhi::VulkanCommandList::fromHandle<VkRenderPass>(pass.pass.handle);
+    if (!m_vk->m_motionPipeline || m_vk->m_motionPass != renderPass) {
         if (m_vk->m_motionPipeline) vkDestroyPipeline(m_vk->m_device, m_vk->m_motionPipeline, nullptr);
         if (!m_vk->m_motionLayout) {
             const VkPushConstantRange range{ VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(MotionPush) };
@@ -1235,11 +1236,11 @@ void BigCrowdModule::recordMotion(const Renderer::ObjectMotionPass& pass) {
         gi.pColorBlendState = &cb;
         gi.pDynamicState = &dy;
         gi.layout = m_vk->m_motionLayout;
-        gi.renderPass = rhi::VulkanCommandList::fromHandle<VkRenderPass>(pass.pass.handle);
+        gi.renderPass = renderPass;
         VK_CHECK(pipelinecache::createGraphics(m_vk->m_device, &gi, &m_vk->m_motionPipeline));
         vkDestroyShaderModule(m_vk->m_device, vs, nullptr);
         vkDestroyShaderModule(m_vk->m_device, fs, nullptr);
-        m_vk->m_motionPass = rhi::VulkanCommandList::fromHandle<VkRenderPass>(pass.pass.handle);
+        m_vk->m_motionPass = renderPass;
     }
     const VkCommandBuffer cmd = rhi::VulkanCommandList::vk(*pass.list);
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, m_vk->m_motionPipeline);

@@ -29,7 +29,7 @@ public:
     // extra window's own pass, between this renderer's begin and end for that window, with the main window's (0, 0)
     // put where the main window sits beside it (Application::windowInMain); it draws the context again. An empty
     // function stops it. The GL tier has no extra windows (nothing happens).
-    virtual void drawOverWindows(std::function<void(int windowId)> draw) { (void)draw; }
+    virtual void drawOverWindows(const std::function<void(int windowId)>& /*draw*/) {}
 };
 
 // The Vulkan tier's (vulkan/RmlVulkanRenderInterface.cpp): draws in the app's overlay pass.

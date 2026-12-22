@@ -20,10 +20,13 @@ public:
         return list();
     }
 
-protected:
+private:
+    friend T; // only T itself may be a LiveInstances<T>
     LiveInstances() { add(); }
     LiveInstances(const LiveInstances&) { add(); }
     LiveInstances(LiveInstances&&) noexcept { add(); }
+
+protected:
     LiveInstances& operator=(const LiveInstances&) { return *this; }
     LiveInstances& operator=(LiveInstances&&) noexcept { return *this; }
     ~LiveInstances() {

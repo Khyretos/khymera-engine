@@ -66,7 +66,7 @@ public:
     void drawsOverWindowsOf(VulkanRenderer* frames) { m_windowFrames = frames; }
     // RmlFrameRenderer: the UI over every extra window (VulkanRenderer::setWindowOverlay). There the UI draws without
     // layers (filters, backdrop filters, masks): their images are the main window's size.
-    void drawOverWindows(std::function<void(int windowId)> draw) override;
+    void drawOverWindows(const std::function<void(int windowId)>& draw) override;
 
     // Called right after Rml::Context::Render(): leaves the frame's own
     // image's pass open again for whatever draws after the UI.

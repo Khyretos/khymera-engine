@@ -101,7 +101,7 @@ public:
     // The same for a stream made first and opened later.
     template <class Path>
     void open(const Path& file, std::ios_base::openmode openMode = std::ios_base::out) {
-        const std::filesystem::path p(file); // the path the guard checks
+        const std::filesystem::path& p = file; // the path the guard checks (a string becomes one, a path is not copied)
         if (checkWrite(p)) std::ofstream::open(p, openMode);
         else setstate(std::ios_base::failbit);
     }
@@ -116,7 +116,7 @@ public:
     // Opens `file` unless the isolation guard refuses it.
     template <class Path>
     explicit ifstream(const Path& file, std::ios_base::openmode openMode = std::ios_base::in) {
-        const std::filesystem::path p(file);
+        const std::filesystem::path& p = file;
         if (check(p.string())) open(p, openMode);
         else setstate(std::ios_base::failbit);
     }

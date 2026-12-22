@@ -30,6 +30,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <utility>
@@ -457,7 +458,7 @@ void ShowcaseModule::batchItems() {
     for (const WorldItem& it : m_worldItems) {
         const auto look = m_looks.find(it.id);
         if (look == m_looks.end()) continue;
-        m_itemInputs.add(&look->second); // which mesh (m_looks never moves an entry)
+        m_itemInputs.add(reinterpret_cast<std::uintptr_t>(&look->second)); // which mesh (m_looks never moves an entry)
         m_itemInputs.add(look->second.v.size());
         m_itemInputs.add(w.transform(it.body));
     }

@@ -231,8 +231,8 @@ struct TwoHandSwing {
         const float bowMax = std::max(lowBowMin, need * lowBowMax);
         // Onto the ground the full bow stays (the head reaches the ground; cloud scenario 11 at 60 degrees put the
         // head down between the hands).
-        for (lowBow = ground ? bowMax : lowBowMin; lowBow < bowMax; lowBow = std::min(bowMax, lowBow + 2.0f))
-            if (glm::length(grip - lowChest()) <= maxHandReach * bowSlack) break;
+        lowBow = ground ? bowMax : lowBowMin;
+        while (lowBow < bowMax && glm::length(grip - lowChest()) > maxHandReach * bowSlack) lowBow = std::min(bowMax, lowBow + 2.0f);
         const glm::vec3 out = grip - lowChest();
         if (const float d = glm::length(out); d > maxHandReach) { // the arms can't reach: the whole tool comes in, short of the target
             grip = lowChest() + out * (maxHandReach / d);
