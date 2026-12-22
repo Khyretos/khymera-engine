@@ -1083,8 +1083,8 @@ part working, every function explained, and the code to copy.</p>
 {('<h2 id="see-it">See it</h2><div class="shots">' + "".join(shots) + "</div>") if shots else ""}
 <h2 id="the-book">The book</h2>
 <div class="part-cards">{"".join(parts)}</div>
-<p class="for-ai">{icon("robot")} For AI models and tools: every page is clean HTML with its Markdown next to it (<code>page.md</code>),
-<a href="llms.txt">llms.txt</a> lists them all, and <a href="contents.html">contents.html</a> is the whole table of contents on one page.</p>"""
+<p class="for-ai">{icon("robot")} <span>For AI models and tools: every page is clean HTML with its Markdown next to it (<code>page.md</code>),
+<a href="llms.txt">llms.txt</a> lists them all, and <a href="contents.html">contents.html</a> is the whole table of contents on one page.</span></p>"""
         home.heads = []
         home.words = "Khymera Engine manual"
         home.lead = "Fuse your ideas: how to make games with Khymera Engine and its editor."

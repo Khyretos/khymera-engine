@@ -366,7 +366,8 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .player-bar { position: absolute; right: 10px; top: 10px; z-index: 4; display: flex; gap: 8px; }
 .player-bar .chip { background: rgba(10, 10, 10, 0.8); color: #fff; }
 .player:fullscreen { aspect-ratio: auto; border: 0; border-radius: 0; }
-@media (max-width: 700px) { .player { aspect-ratio: 3 / 4; } .player-controls { padding: 56px 14px 14px; font-size: 0.85rem; } }
+/* On a phone the text before Play can be longer than the box: the box grows with it until the game starts. */
+@media (max-width: 700px) { .player { aspect-ratio: 3 / 4; } .player:has(> .player-start) { aspect-ratio: auto; } .player-start { position: relative; min-height: 120vw; } .player-controls { padding: 56px 14px 14px; font-size: 0.85rem; } }
 
 /* Footer */
 .site-footer { border-top: 1px solid var(--border); padding: 40px 0; background: var(--bg-alt); }

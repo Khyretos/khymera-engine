@@ -284,6 +284,7 @@ code.type{background:var(--inline-code);color:var(--accent)} /* a return type on
 .part-card p{font-size:.92rem;color:var(--soft);margin:.6em 0}
 .part-card ul{list-style:none;padding:0!important;margin:0;font-size:.9rem}
 .for-ai{display:flex;gap:10px;align-items:flex-start;margin-top:2em;padding:14px 16px;border:1px dashed var(--line);border-radius:12px;color:var(--soft);font-size:.93rem}
+.for-ai span{min-width:0;overflow-wrap:anywhere}
 .contents-part{margin-bottom:1.5em}
 .contents-part h2{display:flex;gap:10px;align-items:center}
 
