@@ -1,3 +1,4 @@
+#include "khy/DataFile.h"
 #include "khy/Prefab.h"
 #include "khy/Isolation.h"
 #include "khy/JsonRead.h"
@@ -126,7 +127,7 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) try {
         if (error) *error = why;
         return false;
     };
-    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object()) return fail("not a JSON object");
     Prefab p;
     p.name = out.name;

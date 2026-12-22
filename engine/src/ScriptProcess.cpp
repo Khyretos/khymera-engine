@@ -1,4 +1,5 @@
 #include "khy/ScriptProcess.h"
+#include "khy/DataFile.h"
 #include "khy/LuaAux.h"
 #include "khy/ScriptVM.h"
 
@@ -322,7 +323,7 @@ void ScriptProcess::bind(ScriptVM& vm, ScriptZones& zones) {
     });
     vm.registerFunction("process", "restore", [entryArg](lua_State* L) {
         Entry& e = entryArg(L, 1, "process.restore").second;
-        const json j = json::parse(luaL_checkstring(L, 2), nullptr, false);
+        const json j = datafile::parseJsonSafe(luaL_checkstring(L, 2));
         std::string error;
         if (j.is_discarded()) error = "not valid JSON";
         else if (e.run->loadState(j, &error)) {

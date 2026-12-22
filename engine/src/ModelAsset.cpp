@@ -1,3 +1,4 @@
+#include "khy/DataFile.h"
 #include "khy/ModelAsset.h"
 #include "khy/Isolation.h"
 #include "khy/Parse.h"
@@ -426,7 +427,8 @@ std::vector<ClipCut> readClipList(const std::string& listPath) {
     std::vector<ClipCut> cuts;
     isolation::ifstream in(listPath, std::ios::binary);
     if (!in) return cuts;
-    const nlohmann::json doc = nlohmann::json::parse(in, nullptr, false);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const nlohmann::json doc = khy::datafile::parseJsonSafe(text);
     if (!doc.is_object() || !doc.contains("clips") || !doc["clips"].is_array()) return cuts;
     const double fps = doc.value("fps", 0.0);
     for (const nlohmann::json& c : doc["clips"]) {

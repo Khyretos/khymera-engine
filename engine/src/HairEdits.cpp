@@ -1,4 +1,5 @@
 #include "khy/EditsFile.h"
+#include "khy/DataFile.h"
 #include "khy/Isolation.h"
 #include "khy/HairEdits.h"
 #include "khy/JsonRead.h"
@@ -125,7 +126,7 @@ std::string HairEdits::toJson() const {
 }
 
 bool HairEdits::fromJson(const std::string& text, std::string* error) try {
-    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object()) {
         if (error) *error = "not JSON, or not an object";
         return false;

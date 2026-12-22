@@ -1,3 +1,4 @@
+#include "khy/DataFile.h"
 #include "khy/HumanPack.h"
 
 #include "khy/Concat.h"
@@ -118,7 +119,8 @@ HumanPack HumanPack::parse(const std::vector<uint8_t>& bytes, const std::string&
         const uint8_t* payload = file.bytes(length);
         Reader r(payload, length, concat(name, " ", tag));
         if (tag == "META") {
-            meta = nlohmann::json::parse(payload, payload + length, nullptr, false);
+            meta = khy::datafile::parseJsonSafe(reinterpret_cast<const char*>(payload),
+                                                   reinterpret_cast<const char*>(payload + length));
             if (meta.is_discarded() || !meta.is_object()) throw std::runtime_error(name + ": META is not JSON");
             haveMeta = true;
         } else if (tag == "VPOS") {

@@ -1,3 +1,4 @@
+#include "khy/DataFile.h"
 #include "khy/TiledMap.h"
 #include "khy/JsonRead.h"
 
@@ -823,7 +824,7 @@ bool jsonLayers(const Json& list, const Inherit& in, const std::filesystem::path
 }
 
 bool loadTmj(const std::string& text, const std::filesystem::path& file, const TiledReader& readFile, TiledMap& map, std::string& error) {
-    const Json root = Json::parse(text, nullptr, false);
+    const Json root = khy::datafile::parseJsonSafe(text);
     if (root.is_discarded() || !root.is_object()) {
         error = "not valid JSON";
         return false;
@@ -859,7 +860,7 @@ bool loadTmj(const std::string& text, const std::filesystem::path& file, const T
                         return false;
                     }
                 } else {
-                    const Json tj = Json::parse(*body, nullptr, false);
+                    const Json tj = khy::datafile::parseJsonSafe(*body);
                     if (tj.is_discarded() || !tj.is_object()) {
                         error = "tileset '" + src + "' is not valid JSON";
                         return false;

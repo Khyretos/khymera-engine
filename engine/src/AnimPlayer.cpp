@@ -1,6 +1,7 @@
 // Credit: see khy/MotionMatching.h.
 // Credit: see khy/Inertialization.h.
 #include "khy/AnimPlayer.h"
+#include "khy/DataFile.h"
 #include "khy/AnimEdits.h"
 
 #include "khy/Concat.h"
@@ -590,7 +591,7 @@ bool fail(std::string* error, const std::string& why) {
 
 bool AnimPlayer::loadTransitions(const std::string& text, std::string* error) {
     using nlohmann::json;
-    const json doc = json::parse(text, nullptr, false);
+    const json doc = khy::datafile::parseJsonSafe(text);
     if (doc.is_discarded() || !doc.is_object()) return fail(error, "not a JSON object");
     std::vector<AnimTransition> transitions;
     std::vector<AnimFadeRule> rules;

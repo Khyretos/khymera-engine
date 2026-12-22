@@ -1,6 +1,7 @@
 #include "khy/server/RunVerifier.h"
 
 #include "khy/Concat.h"
+#include "khy/DataFile.h"
 #include "../backends/sdl/TestHarness.h"
 #include "khy/server/ServerFiles.h"
 
@@ -41,7 +42,7 @@ std::optional<VerdictSummary> parseVerdict(const std::string& json, std::string*
         if (error) *error = why;
         return std::nullopt;
     };
-    const nlohmann::json j = nlohmann::json::parse(json, nullptr, false);
+    const nlohmann::json j = khy::datafile::parseJsonSafe(json);
     if (j.is_discarded() || !j.is_object()) return fail("the verdict isn't JSON");
     if (!j.contains("verified") || !j["verified"].is_boolean()) return fail("the verdict says nothing about \"verified\"");
     VerdictSummary v;

@@ -1,4 +1,5 @@
 #include "khy/Vrm.h"
+#include "khy/DataFile.h"
 
 #include "ModelAssetDetail.h"
 #include "CgltfAssets.h"
@@ -178,7 +179,7 @@ VrmAvatar loadVrm(const std::string& path) {
     json vrm;
     for (cgltf_size i = 0; i < data->data_extensions_count; ++i) {
         const cgltf_extension& e = data->data_extensions[i];
-        if (e.name && std::string(e.name) == "VRM" && e.data) vrm = json::parse(e.data, nullptr, false);
+        if (e.name && std::string(e.name) == "VRM" && e.data) vrm = datafile::parseJsonSafe(e.data);
         if (e.name && std::string(e.name) == "VRMC_vrm") fail(path, "is VRM 1.0, which isn't read yet (VRM 0.x is)");
     }
     if (!vrm.is_object()) fail(path, "has no VRM extension (a plain glTF file: load it with loadModel)");

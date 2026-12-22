@@ -1,6 +1,7 @@
 // Learned from, written anew (nothing copied):
 // - Bowyer 1981, "Computing Dirichlet tessellations" (The Computer Journal 24(2)) and Watson 1981, "Computing the n-dimensional
 //   Delaunay tessellation with application to Voronoi polytopes" (The Computer Journal 24(2)): the incremental Delaunay triangulation.
+#include "khy/DataFile.h"
 #include "khy/Garment.h"
 #include "khy/AnimRig.h"
 #include "khy/JsonRead.h"
@@ -866,7 +867,7 @@ std::string garmentPatternToJson(const GarmentPattern& pattern) {
 }
 
 bool garmentPatternFromJson(const std::string& text, GarmentPattern& out, std::string* error) try {
-    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;

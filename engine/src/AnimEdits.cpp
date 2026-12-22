@@ -3,6 +3,7 @@
 // (https://docs.unity3d.com/Manual/script-AnimationWindowEvent.html) and Godot's method tracks on an Animation
 // (https://docs.godotengine.org/en/stable/tutorials/animation/animation_track_types.html).
 #include "khy/EditsFile.h"
+#include "khy/DataFile.h"
 #include "khy/Isolation.h"
 #include "khy/AnimEdits.h"
 
@@ -205,7 +206,7 @@ std::string AnimEdits::toJson() const {
 }
 
 bool AnimEdits::fromJson(const std::string& text, std::string* error) try {
-    const nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
+    const nlohmann::json doc = khy::datafile::parseJsonSafe(text);
     if (!doc.is_object()) {
         if (error) *error = "not a JSON object";
         return false;

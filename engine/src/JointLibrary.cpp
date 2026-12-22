@@ -1,4 +1,5 @@
 // The joint library (khy/JointLibrary.h).
+#include "khy/DataFile.h"
 #include "khy/JointLibrary.h"
 #include "khy/JsonRead.h"
 
@@ -70,7 +71,7 @@ bool JointLibrary::remove(const std::string& name) {
 }
 
 bool JointLibrary::parseJson(const std::string& text, std::string* error) try {
-    nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object() || !j.contains("joints") || !j["joints"].is_array()) {
         if (error) *error = "not a joints file: expected {\"joints\": [...]}";
         return false;

@@ -76,7 +76,7 @@ std::string toJson(const DedicatedServer::PlayerRecord& r) {
 }
 
 std::optional<DedicatedServer::PlayerRecord> playerFromJson(const std::string& text) try {
-    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object()) return std::nullopt;
     DedicatedServer::PlayerRecord r;
     r.name = j.value("name", std::string());

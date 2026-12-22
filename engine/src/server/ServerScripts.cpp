@@ -1,6 +1,7 @@
 #include "khy/server/ServerScripts.h"
 #include "khy/Concat.h"
 #include "khy/JsonRead.h"
+#include "khy/DataFile.h"
 #include "khy/LuaAux.h"
 
 #include "khy/net/ScriptSpawns.h"
@@ -908,7 +909,7 @@ std::string ServerScripts::saveWorld() const {
 }
 
 bool ServerScripts::restoreWorld(const std::string& text, std::string* error) try {
-    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object() || j.value("version", 0) != 1 || !j.contains("objects") || !j["objects"].is_array()) {
         if (error) *error = "not a world save this server reads";
         return false;
@@ -926,7 +927,7 @@ void ServerScripts::applySaved(uint32_t id, bool box, const std::string& key) {
 #if KHY_ENABLE_JOLT
     auto it = m_restore.find(key);
     if (it == m_restore.end()) return;
-    const nlohmann::json o = nlohmann::json::parse(it->second, nullptr, false);
+    const nlohmann::json o = khy::datafile::parseJsonSafe(it->second);
     m_restore.erase(it);
     RigidWorld* w = m_services.world;
     if (!w || o.is_discarded() || jsonread::text(o, "kind") != (box ? "box" : "body")) return;
@@ -970,7 +971,7 @@ void ServerScripts::rebuildRestLeft() {
     const std::map<std::string, std::string> left = std::move(m_restore);
     m_restore.clear();
     for (const auto& [key, text] : left) {
-        const nlohmann::json o = nlohmann::json::parse(text, nullptr, false);
+        const nlohmann::json o = khy::datafile::parseJsonSafe(text);
         if (o.is_discarded()) continue;
         const std::string source = jsonread::text(o, "source");
         if (std::find(m_files.begin(), m_files.end(), source) == m_files.end()) {

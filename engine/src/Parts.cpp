@@ -1,3 +1,4 @@
+#include "khy/DataFile.h"
 #include "khy/Parts.h"
 #include "khy/JsonRead.h"
 #include "khy/Log.h"
@@ -420,7 +421,7 @@ bool Store::fromJson(const std::string& text, std::string* error) try {
         lastProblem = why;
         return false;
     };
-    const json j = json::parse(text, nullptr, false);
+    const json j = khy::datafile::parseOrderedJsonSafe(text);
     if (j.is_discarded() || !j.is_object()) return fail("not JSON, or not an object");
     struct Read {
         ThingId id;

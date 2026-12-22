@@ -81,6 +81,23 @@ json plainScalar(const std::string& s) {
 constexpr size_t kMaxValues = 1'000'000; // after aliases are expanded
 constexpr int kMaxDepth = 256;
 
+// A crafted file may nest JSON far deeper than anything real. The parser is
+// iterative, but a later dump(), copy or comparison of the value recurses once
+// per level and would overflow the stack (the YAML path is already bounded by
+// toJson below). A parse callback that refuses anything past kMaxDepth gives
+// JSON the same limit, so every value datafile hands back is safe to walk.
+struct TooDeep : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
+template <class Json = json>
+typename Json::parser_callback_t depthGuard() {
+    return [](int depth, typename Json::parse_event_t, Json&) {
+        if (depth > kMaxDepth)
+            throw TooDeep("nested more than " + std::to_string(kMaxDepth) + " levels deep");
+        return true;
+    };
+}
+
 // Aliases share nodes, so a small file can expand into billions of values:
 // `budget` counts every value converted.
 json toJson(const YAML::Node& node, size_t& budget, int depth = 0) {
@@ -217,9 +234,11 @@ bool yamlProblem(const std::string& text, int* line, int* col, std::string* mess
 bool parse(const std::string& text, Format format, json& out, std::string* error) {
     try {
         size_t budget = 0;
-        if (format == Format::Json) out = json::parse(text, nullptr, true, /*ignore_comments=*/true);
+        if (format == Format::Json) out = json::parse(text, depthGuard(), true, /*ignore_comments=*/true);
         else out = toJson(YAML::Load(text), budget);
         return true;
+    } catch (const TooDeep& e) {
+        fail(error, std::string("invalid JSON: ") + e.what());
     } catch (const json::exception& e) {
         fail(error, std::string("invalid JSON: ") + e.what());
     } catch (const YAML::Exception& e) {
@@ -495,6 +514,29 @@ bool parseAny(const std::string& text, json& out, std::string* error) {
     if (parse(text, Format::Yaml, out, &yamlError)) return true;
     fail(error, startsLikeJson(text) ? jsonError : yamlError);
     return false;
+}
+
+json parseJsonSafe(const char* first, const char* last, bool comments) {
+    try {
+        return json::parse(first, last, depthGuard(), /*allow_exceptions=*/true, /*ignore_comments=*/comments);
+    } catch (const std::exception&) {
+        // A parse error or a document nested past kMaxDepth: hand back a
+        // discarded value so the caller's is_discarded() check rejects it.
+        return json(json::value_t::discarded);
+    }
+}
+
+nlohmann::ordered_json parseOrderedJsonSafe(const std::string& text) {
+    using ordered = nlohmann::ordered_json;
+    try {
+        return ordered::parse(text, depthGuard<ordered>());
+    } catch (const std::exception&) {
+        return ordered(ordered::value_t::discarded);
+    }
+}
+
+json parseJsonSafe(const std::string& text, bool comments) {
+    return parseJsonSafe(text.data(), text.data() + text.size(), comments);
 }
 
 fs::path resolve(const fs::path& file) {

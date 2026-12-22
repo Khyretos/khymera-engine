@@ -1,5 +1,6 @@
 // One building model (task 158-9): khy/Blueprint.h.
 #include "khy/Blueprint.h"
+#include "khy/DataFile.h"
 #include "khy/Parse.h"
 
 #include <nlohmann/json.hpp>
@@ -331,7 +332,7 @@ std::string toJson(const Document& doc) {
 }
 
 bool fromJson(const std::string& text, Document& out, std::string* error) {
-    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object()) {
         if (error) *error = "not a JSON object";
         return false;
@@ -390,7 +391,7 @@ std::string editsToJson(const Edits& edits) {
 }
 
 bool editsFromJson(const std::string& text, Edits& out, std::string* error) {
-    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object()) {
         if (error) *error = "not a JSON object";
         return false;

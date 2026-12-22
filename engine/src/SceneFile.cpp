@@ -90,7 +90,7 @@ std::string SceneObject::lookJson() const {
 }
 
 bool SceneObject::lookFromJson(const std::string& text, std::string* why) try {
-    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (!j.is_object()) {
         if (why) *why = "its look is not a JSON object";
         return false;

@@ -1,3 +1,4 @@
+#include "khy/DataFile.h"
 #include "khy/HouseKit.h"
 #include "khy/HouseStatic.h"
 #include "khy/Isolation.h"
@@ -232,7 +233,7 @@ void pushTown(lua_State* L, const streetplan::Town& town, const streetplan::Summ
     setInt(L, "pieces", sum.pieces);
     // the file itself as a Lua table: the streets, the lots as written (keys this does not read, such as a lot's
     // "first"), and the game's own keys (a park, a lake, speed bumps), so a game reads its town from this one call
-    ScriptVM::pushJson(L, nlohmann::json::parse(text, nullptr, false));
+    ScriptVM::pushJson(L, khy::datafile::parseJsonSafe(text));
     lua_setfield(L, -2, "data");
 }
 

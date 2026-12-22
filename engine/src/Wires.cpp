@@ -1,3 +1,4 @@
+#include "khy/DataFile.h"
 #include "khy/Wires.h"
 #include "khy/EditsFile.h"
 #include "khy/Isolation.h"
@@ -34,7 +35,7 @@ std::string WireSet::toJson() const {
 }
 
 bool WireSet::fromJson(const std::string& text, std::string* error) try {
-    const json j = json::parse(text, nullptr, false);
+    const json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object()) {
         if (error) *error = "not JSON, or not an object";
         return false;

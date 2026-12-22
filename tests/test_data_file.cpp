@@ -357,3 +357,70 @@ TEST(DataFile, ScenesAndSettingsInYaml) {
     EXPECT_FALSE(fs::exists(t.path / "settings.json"));
     EXPECT_FALSE(khy::loadSettingsFile((t.path / "settings.json").string()).graphics.vsync);
 }
+
+// A pack, a save or a network message nested far deeper than anything real:
+// the parser is iterative, but dumping, copying or destroying the value
+// recurses once per level, so an unbounded parse would overflow the stack.
+// parse() refuses it (fail-on-old: before the depth cap this returned true and
+// then crashed destroying the 200k-deep value).
+TEST(DataFile, RefusesDeeplyNestedJson) {
+    const int depth = 200000;
+    std::string text;
+    text.reserve(static_cast<size_t>(depth) * 6 + 16);
+    for (int i = 0; i < depth; ++i) text += "{\"a\":";
+    text += "1";
+    for (int i = 0; i < depth; ++i) text += "}";
+
+    json out;
+    std::string error;
+    EXPECT_FALSE(datafile::parse(text, Format::Json, out, &error));
+    EXPECT_NE(error.find("deep"), std::string::npos) << error;
+
+    // A shallow document is still accepted and round-trips.
+    json shallow;
+    ASSERT_TRUE(datafile::parse(R"({"a":{"b":{"c":1}}})", Format::Json, shallow, &error)) << error;
+    EXPECT_EQ(shallow["a"]["b"]["c"], 1);
+}
+
+// The server and other code that parses untrusted JSON directly uses
+// parseJsonSafe, which hands back a discarded value (never a crash) when the
+// text is malformed or nested too deep.
+TEST(DataFile, ParseJsonSafeRefusesDeepAndBad) {
+    const int depth = 200000;
+    std::string deep;
+    deep.reserve(static_cast<size_t>(depth) * 6 + 16);
+    for (int i = 0; i < depth; ++i) deep += "[";
+    deep += "1";
+    for (int i = 0; i < depth; ++i) deep += "]";
+    EXPECT_TRUE(datafile::parseJsonSafe(deep).is_discarded());
+
+    EXPECT_TRUE(datafile::parseJsonSafe("{not json").is_discarded());
+
+    const json ok = datafile::parseJsonSafe(R"({"t":"q","v":true})");
+    ASSERT_FALSE(ok.is_discarded());
+    EXPECT_EQ(ok.value("t", std::string()), "q");
+
+    EXPECT_TRUE(datafile::parseOrderedJsonSafe(deep).is_discarded());
+    EXPECT_EQ(datafile::parseOrderedJsonSafe(R"({"z":1,"a":2})").dump(), R"({"z":1,"a":2})") << "keys stay as written";
+}
+
+// yaml-cpp is pinned at 0.9.0, which handles these two inputs cleanly (a
+// normal error, no crash). A later bump to a bad commit would regress them
+// (e.g. the PopIndent stack underflow, github.com/jbeder/yaml-cpp#1475), so
+// keep them as a guard: the parse must be refused and must not crash.
+TEST(DataFile, YamlScannerInputsAreRefusedNotCrashed) {
+    json out;
+    std::string error;
+    // issue #1475: a stale simple key crossing a line, then a block scalar.
+    EXPECT_FALSE(datafile::parse("!\n: |\nb\n>\n|\n  !\n>", Format::Yaml, out, &error));
+
+    // Deeply nested block mapping: refused by yaml-cpp's own depth guard.
+    std::string deep;
+    std::string pad;
+    for (int i = 0; i < 3000; ++i) {
+        deep += pad + "a:\n";
+        pad += " ";
+    }
+    deep += pad + "1\n";
+    EXPECT_FALSE(datafile::parse(deep, Format::Yaml, out, &error));
+}

@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <array>
+#include "khy/DataFile.h"
 #include "khy/Isolation.h"
 #include "khy/EditorEdits.h"
 #include "khy/Application.h"
@@ -161,7 +162,8 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
     std::error_code ec;
     if (!std::filesystem::exists(file, ec)) return true;
     std::ifstream in(file, std::ios::binary);
-    const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     auto fail = [&](const std::string& why) {
         if (error) *error = file.string() + ": " + why;
         models.clear();

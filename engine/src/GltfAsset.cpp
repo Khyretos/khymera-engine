@@ -27,6 +27,7 @@
 #include "ModelAssetDetail.h"
 #include "CgltfAssets.h"
 #include "khy/CookedFile.h"
+#include "khy/DataFile.h"
 
 // The implementation is in engine/third_party_impl/cgltf.cpp.
 #include <cgltf.h>
@@ -512,7 +513,7 @@ private:
     static std::vector<std::string> primitiveTargetNames(const cgltf_mesh& mesh, const cgltf_primitive& prim) {
         std::vector<std::string> primNames;
         if (mesh.target_names_count == 0 && prim.extras.data) {
-            const nlohmann::json extras = nlohmann::json::parse(prim.extras.data, nullptr, false);
+            const nlohmann::json extras = khy::datafile::parseJsonSafe(prim.extras.data);
             if (extras.is_object() && extras.contains("targetNames") && extras["targetNames"].is_array())
                 for (const auto& n : extras["targetNames"]) primNames.push_back(n.is_string() ? n.get<std::string>() : std::string());
         }

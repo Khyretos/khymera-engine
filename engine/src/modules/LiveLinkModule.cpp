@@ -7,6 +7,7 @@
 
 #include "khy/AiTools.h"
 #include "khy/Application.h"
+#include "khy/DataFile.h"
 #include "khy/DevTools.h"
 #include "khy/EditorShell.h"
 #include "khy/InputDevices.h"
@@ -196,10 +197,8 @@ void LiveLinkModule::frameStart(const UpdateContext& ctx) {
 }
 
 bool LiveLinkModule::parseUiActions(const std::string& arg, std::vector<UiAction>* out, std::string* error) try {
-    json list;
-    try {
-        list = json::parse(arg);
-    } catch (const json::exception&) {
+    const json list = datafile::parseJsonSafe(arg);
+    if (list.is_discarded()) {
         *error = "arg must be a JSON list: [{\"move\":[x,y]},{\"down\":1},{\"up\":1},{\"wheel\":[dx,dy]},{\"key\":\"Escape\"},{\"keydown\":\"LCtrl\"},{\"keyup\":\"LCtrl\"},{\"tap\":\"Space\",\"frames\":3},{\"text\":\"abc\"},{\"drop\":\"/path/file.png\"},{\"pad\":\"a\"},{\"axis\":[\"leftx\",0.8]},{\"wait\":3}]";
         return false;
     }
@@ -435,7 +434,7 @@ std::string LiveLinkModule::aiTool(const std::string& what, const std::string& a
     Application& app = *m_app;
     if (!editor || !editor->open()) return fail("the editor is not open (command editor.open first)");
     // Every tool takes the same words as plain text or as a JSON object in "args".
-    json a = json::parse(argsJson, nullptr, false);
+    json a = datafile::parseJsonSafe(argsJson);
     if (!a.is_object()) a = json::object();
     auto text = [&](const char* k, const char* def = "") { return a.contains(k) && a[k].is_string() ? a[k].get<std::string>() : std::string(def); };
     auto num = [&](const char* k, double def) { return a.contains(k) && a[k].is_number() ? a[k].get<double>() : def; };
@@ -552,12 +551,8 @@ std::string LiveLinkModule::aiTool(const std::string& what, const std::string& a
 }
 
 std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
-    json req;
-    try {
-        req = json::parse(line);
-    } catch (const json::exception&) {
-        return fail("not JSON: send {\"what\":\"ping\"}");
-    }
+    const json req = datafile::parseJsonSafe(line);
+    if (req.is_discarded()) return fail("not JSON: send {\"what\":\"ping\"}");
     if (!req.is_object() || !req.contains("what") || !req["what"].is_string())
         return fail("give \"what\": ping, lua, command, objects, select, add, component, point, controls, key, shot, problems, log, open or quit");
     const std::string what = req["what"].get<std::string>();
