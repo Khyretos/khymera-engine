@@ -55,6 +55,7 @@ TARGET_SDK = 35  # sideloaded APKs (docs/ANDROID.md)
 PLAY_TARGET_SDK = 36
 PLAY_BASE_MODULE_LIMIT = 200 * 1024 * 1024  # Play's download limit for the base module, compressed
 BUNDLETOOL_VERSION = "1.18.3"  # the version docs/ANDROID.md and the Android Docker image use
+DEFAULT_KEY_ALIAS = "khy"  # docs/ANDROID.md and upload_key.py make their keys under this name
 ABIS = ("arm64-v8a", "x86_64")  # phones; the emulator on a PC (docs/VM_TESTS.md)
 
 
@@ -278,9 +279,34 @@ def signing_key(args, build, store):
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(password + "\n")
     run(["keytool", "-genkeypair", "-keystore", keystore, "-storepass:env", "KHY_KS_PASS", "-keypass:env", "KHY_KS_PASS",
-         "-alias", args.key_alias, "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000", "-dname", "CN=Khymera Engine local test"],
+         "-alias", args.key_alias or DEFAULT_KEY_ALIAS, "-keyalg", "RSA", "-keysize", "2048", "-validity", "10000", "-dname", "CN=Khymera Engine local test"],
         env=dict(os.environ, KHY_KS_PASS=password))  # (not on the command line: other users see a process's arguments)
     return keystore, password, True
+
+
+def key_alias(keystore, password, named=""):
+    """The name of the key in the keystore to sign with: the one asked for (--key-alias), else "khy" as docs/ANDROID.md
+    makes it, else the keystore's only key whatever its name. CI signs with a key made by hand, and apksigner's own
+    message for another name (entry "khy" does not contain a key) sends you looking for a broken file. The names in the
+    keystore are never printed: a CI log is public."""
+    r = subprocess.run(["keytool", "-J-Duser.language=en", "-list", "-keystore", str(keystore), "-storepass:env", "KHY_KS_PASS"],
+                       capture_output=True, text=True, env=dict(os.environ, KHY_KS_PASS=password))
+    if r.returncode != 0:
+        die(f"keytool could not open the keystore {keystore}: is it the whole file, and is the password this keystore's?")
+    # "khy, Dec 22, 2026, PrivateKeyEntry, " (a certificate alone is a trustedCertEntry and signs nothing)
+    keys = [m.group(1) for m in re.finditer(r"^(.+?), [^\n]*\bPrivateKeyEntry\b", r.stdout, re.M)]
+    wanted = named or DEFAULT_KEY_ALIAS
+    if wanted.lower() in (k.lower() for k in keys):  # (names in a keystore are not case-sensitive)
+        return wanted
+    if not keys:
+        die(f"the keystore {keystore} holds no private key, so nothing can be signed with it: it needs the keystore keytool "
+            "-genkeypair made, not an exported certificate")
+    if named:
+        die(f'the keystore {keystore} holds no key named "{named}" ({len(keys)} under other names)')
+    if len(keys) > 1:
+        die(f'the keystore {keystore} holds {len(keys)} keys and none is named "{wanted}": say which with --key-alias')
+    print(f'note: the keystore\'s only key is not named "{wanted}"; signing with it')
+    return keys[0]
 
 
 def cmake_cache(build, name):
@@ -377,7 +403,8 @@ def main():
                          f"target API {PLAY_TARGET_SDK}, signed with the upload key. Nothing is uploaded.")
     ap.add_argument("--target-sdk", type=int, default=0, help=f"target API level (default {TARGET_SDK}, or {PLAY_TARGET_SDK} with --store)")
     ap.add_argument("--bundletool", default="", help=f"bundletool-all-{BUNDLETOOL_VERSION}.jar (default: $KHY_BUNDLETOOL or ~/.cache/khymera-engine/)")
-    ap.add_argument("--key-alias", default="khy", help="key alias in --keystore")
+    ap.add_argument("--key-alias", default="",
+                    help=f'the key\'s name in the keystore (default: "{DEFAULT_KEY_ALIAS}", else the keystore\'s only key)')
     ap.add_argument("--cooked", default="",
                     help="art cooked with khy_cook for this build's key (tools/bake --assets DIR --only android): "
                          "added under assets/; for PRIVATE builds only, never a public release")
@@ -580,6 +607,7 @@ def main():
             die(wrong)
     libs = native_libraries([lib_dir / f"lib{g}.so" for g in games], build, readelf)
     keystore, password, test_key = signing_key(args, build, args.store)
+    alias = key_alias(keystore, password, args.key_alias)
     out = Path(args.out).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, KHY_KS_PASS=password)
@@ -595,7 +623,7 @@ def main():
                 "(bigger games need asset packs, not set up yet)")
         # An .aab is signed like a .jar (apksigner is for APKs only).
         run(["jarsigner", "-keystore", keystore, "-storepass:env", "KHY_KS_PASS", "-keypass:env", "KHY_KS_PASS",
-             "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256", "-signedjar", out, unsigned_aab, args.key_alias], env=env)
+             "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256", "-signedjar", out, unsigned_aab, alias], env=env)
         verify = subprocess.run(["jarsigner", "-verify", str(out)], capture_output=True, text=True)
         if verify.returncode != 0 or "jar verified" not in verify.stdout:
             die(f"jarsigner could not verify {out}:\n{verify.stdout}{verify.stderr}")
@@ -628,7 +656,7 @@ def main():
     # --- Sign -----------------------------------------------------------
     if test_key:
         print(f"note: signed with the local test key {keystore}; a phone only installs an update signed with the same key")
-    run([tools / "apksigner", "sign", "--ks", keystore, "--ks-key-alias", args.key_alias, "--ks-pass", "env:KHY_KS_PASS",
+    run([tools / "apksigner", "sign", "--ks", keystore, "--ks-key-alias", alias, "--ks-pass", "env:KHY_KS_PASS",
          "--key-pass", "env:KHY_KS_PASS", "--out", out, aligned], env=env)
     run([tools / "apksigner", "verify", out])
     size = out.stat().st_size / (1024 * 1024)

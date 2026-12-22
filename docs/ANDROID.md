@@ -187,6 +187,9 @@ A phone only installs an update over an app signed with the same key.
   `ANDROID_KEYSTORE_PASSWORD`. Without them each build gets a new key, so
   every update needs an uninstall first.
 
+The key's name in the keystore is `khy`; a keystore with one key under
+another name works too, and `--key-alias` picks one of several.
+
 Making the project key (keep the file and password safe: a lost key means
 nobody can update the installed app):
 

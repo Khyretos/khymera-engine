@@ -27,7 +27,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("aab", help="the .aab to install")
     ap.add_argument("--keystore", default="")
-    ap.add_argument("--key-alias", default="khy")
+    ap.add_argument("--key-alias", default="")
     ap.add_argument("--bundletool", default="")
     ap.add_argument("--device", default="", help="adb serial, when more than one phone is plugged in")
     args = ap.parse_args()
@@ -41,6 +41,7 @@ def main():
         # APKs itself; only an update over it would need the same key).
         (Path(tmp) / "apk").mkdir()
         keystore, password, _ = build_apk.signing_key(key_args, Path(tmp), False)
+        alias = build_apk.key_alias(keystore, password, args.key_alias)
         pass_file = Path(tmp) / "pass"
         fd = os.open(pass_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -48,7 +49,7 @@ def main():
         apks = Path(tmp) / "phone.apks"
         device = [f"--device-id={args.device}"] if args.device else []
         build_apk.run(["java", "-jar", bundletool, "build-apks", f"--bundle={aab}", f"--output={apks}", "--connected-device", *device,
-                       f"--ks={keystore}", f"--ks-key-alias={args.key_alias}", f"--ks-pass=file:{pass_file}", f"--key-pass=file:{pass_file}"])
+                       f"--ks={keystore}", f"--ks-key-alias={alias}", f"--ks-pass=file:{pass_file}", f"--key-pass=file:{pass_file}"])
         build_apk.run(["java", "-jar", bundletool, "install-apks", f"--apks={apks}", *device])
     print(f"installed {aab.name} on the phone")
 

@@ -123,10 +123,28 @@ bool layerPathIgnored() {
 // What the loader answers for a layer that is listed but does not load: -6 on Linux, -1 from the Windows loader.
 bool brokenLayerAnswer(VkResult r) { return r == VK_ERROR_LAYER_NOT_PRESENT || r == VK_ERROR_OUT_OF_HOST_MEMORY; }
 
+// A machine with the loader but no Vulkan driver at all (GitHub's release-build and shipping-build runners): the loader answers
+// VK_ERROR_INCOMPATIBLE_DRIVER before it looks at any layer, so what it says of a broken layer can't be seen there. Asked with no
+// layer named, so a machine that has a driver never skips. build-test-and-coverage has a software driver and runs these tests.
+bool noVulkanDriver() {
+    VkApplicationInfo app{};
+    app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+    app.apiVersion = VK_API_VERSION_1_0;
+    const VkInstanceCreateInfo info = instanceInfo(app, {});
+    VkInstance instance = VK_NULL_HANDLE;
+    const VkResult r = vkCreateInstance(&info, nullptr, &instance);
+    if (r == VK_SUCCESS) {
+        volkLoadInstanceOnly(instance);
+        vkDestroyInstance(instance, nullptr);
+    }
+    return r == VK_ERROR_INCOMPATIBLE_DRIVER;
+}
+
 } // namespace
 
 TEST(VulkanLayers, ABrokenOptionalLayerIsLeftOutAndTheInstanceIsMadeWithoutIt) {
     if (volkInitialize() != VK_SUCCESS) GTEST_SKIP() << "no Vulkan loader on this machine";
+    if (noVulkanDriver()) GTEST_SKIP() << "no Vulkan driver on this machine: the loader stops before it looks at a layer";
     BrokenLayer broken;
     if (!layerListed(kBrokenLayer) && layerPathIgnored())
         GTEST_SKIP() << "this process runs elevated (administrator / setuid): the Vulkan loader ignores VK_ADD_LAYER_PATH, so the "
@@ -145,8 +163,7 @@ TEST(VulkanLayers, ABrokenOptionalLayerIsLeftOutAndTheInstanceIsMadeWithoutIt) {
     // library does not load (MSYS2 khy_tests, n76). Either way the layer is dropped and the instance made without it.
     EXPECT_TRUE(brokenLayerAnswer(made.withLayer)) << made.withLayer;
     EXPECT_TRUE(made.dropped);
-    // Without the layer: an instance when there is a driver; with no driver at
-    // all the loader says so, which is a different failure from the layer's.
+    // Without the layer: an instance, or a failure that is not the layer's.
     EXPECT_FALSE(brokenLayerAnswer(made.result)) << made.result;
     if (made.result == VK_SUCCESS) {
         ASSERT_NE(instance, VK_NULL_HANDLE);
@@ -158,6 +175,7 @@ TEST(VulkanLayers, ABrokenOptionalLayerIsLeftOutAndTheInstanceIsMadeWithoutIt) {
 
 TEST(VulkanLayers, AFailureWithoutTheOptionalLayerIsNotRetried) {
     if (volkInitialize() != VK_SUCCESS) GTEST_SKIP() << "no Vulkan loader on this machine";
+    if (noVulkanDriver()) GTEST_SKIP() << "no Vulkan driver on this machine: the loader stops before it looks at a layer";
     BrokenLayer broken;
     VkApplicationInfo app{};
     app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
