@@ -76,6 +76,9 @@ struct NetConfig {
     double interpolationDelay = 0.1; // seconds behind the newest data
     double maxExtrapolation = 0.25; // past the newest data, then hold
     double helloTimeout = 5.0;      // connected but silent: dropped
+    // Server (G1009): connections that haven't said hello yet wait in a room of their own, this many places on top of the
+    // players', so silent ones never take a player's place. 0 = maxPlayers + 32. Full: the one waiting longest goes.
+    size_t waitingRoom = 0;
     double connectTimeout = 10.0;   // client: no Welcome by then: give up
     size_t maxBadPackets = 20;      // malformed packets before a kick
     size_t maxEventsPerSecond = 60; // per client; more are dropped
@@ -489,6 +492,8 @@ private:
     void bad(Client& c, const char* what);
     // Tells the client why, closes its connection (its guests go too), and marks it for removal.
     void drop(Client& c, const std::string& reason);
+    // Before one more connection comes in: a full waiting room drops the one that has been silent longest (G1009).
+    void makeWaitingRoom();
     // Sends a client the players and bodies it may see, most important first.
     void sendSnapshot(Client& c);
     // Sends to every connection once (guests share their owner's), except `exceptPlayer`'s.

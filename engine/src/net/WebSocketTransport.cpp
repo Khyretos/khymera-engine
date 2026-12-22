@@ -596,6 +596,16 @@ void WebSocketTransport::poll(std::vector<NetEvent>& out) {
             continue;
         }
         tuneSocket(s);
+        // Full: a connection that hasn't finished its handshake makes place, the one that has waited longest (G1009;
+        // ids go up, so it is the first one).
+        if (im.conns.size() >= im.maxPeers) {
+            const auto waiting = std::find_if(im.conns.begin(), im.conns.end(),
+                                              [](const auto& kv) { return kv.second.serverSide && kv.second.state == Impl::State::Handshake; });
+            if (waiting != im.conns.end()) {
+                closeSocket(waiting->second.socket);
+                im.conns.erase(waiting);
+            }
+        }
         if (im.conns.size() >= im.maxPeers) {
             im.reject(s, "503 Service Unavailable");
             continue;

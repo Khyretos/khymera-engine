@@ -139,7 +139,25 @@ bool SecureTransport::host(uint16_t port, size_t maxPeers, std::string* error) {
         if (!ServerIdentity::generate(m_identity, error)) return false;
         m_hasIdentity = true;
     }
-    return m_inner.host(port, maxPeers, error);
+    if (waitingRoom == 0) waitingRoom = std::max<size_t>(32, maxPeers / 2);
+    return m_inner.host(port, maxPeers + waitingRoom, error);
+}
+
+void SecureTransport::makeWaitingRoom(std::vector<NetEvent>& out) {
+    size_t waiting = 0;
+    PeerId longest = kNoPeer;
+    double waited = -1.0;
+    for (const auto& [id, p] : m_peers) {
+        if (p.state != State::ServerWaiting) continue;
+        ++waiting;
+        if (p.waited <= waited) continue; // (equal: the lower id connected first)
+        waited = p.waited;
+        longest = id;
+    }
+    // One place stays free: a full transport would refuse the next connection before we see it.
+    if (longest == kNoPeer || waiting + 2 <= waitingRoom) return;
+    ++m_failedHandshakes;
+    fail(longest, "no encryption hello, and others are waiting", out, false);
 }
 
 PeerId SecureTransport::connect(const std::string& address, uint16_t port, std::string* error) {
@@ -339,6 +357,7 @@ void SecureTransport::poll(std::vector<NetEvent>& out) {
         switch (e.type) {
         case NetEvent::Type::Connected:
             if (it == m_peers.end()) {
+                makeWaitingRoom(out);
                 m_peers[e.peer] = Peer{}; // someone connected to us: wait for their hello
                 log::get("Network")->info("peer {} connected: waiting for its encryption hello", e.peer);
             } else if (it->second.state == State::ClientWaiting) {

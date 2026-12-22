@@ -1351,6 +1351,36 @@ TEST(NetEnet, AFloodOfHostAnswersGrowsNoList) {
     EXPECT_EQ(searcher.lanGames().size(), EnetTransport::kMaxLanGames);
 }
 
+// G1009: a connection from a faked address never answers the host's greeting, and ENet keeps its place for up to 30 s.
+TEST(NetEnet, ConnectionsThatNeverAnswerMakePlaceForAPlayer) {
+    EnetTransport host;
+    std::string err;
+    uint16_t port = 0;
+    for (uint16_t p = 38510; p < 38530 && !port; ++p)
+        if (host.host(p, 16, &err)) port = p;
+    if (!port) GTEST_SKIP() << "no free UDP ports here: " << err;
+    std::vector<NetEvent> none, heard;
+    std::vector<std::unique_ptr<EnetTransport>> silent;
+    for (int i = 0; i < 40; ++i) {
+        silent.push_back(std::make_unique<EnetTransport>());
+        ASSERT_NE(silent.back()->connect("127.0.0.1", port, &err), kNoPeer) << err;
+        silent.back()->poll(none); // the request goes out; the host's greeting is never read
+        host.poll(heard);
+    }
+    EXPECT_TRUE(heard.empty()) << "none of them connected";
+    EnetTransport player;
+    const PeerId id = player.connect("127.0.0.1", port, &err);
+    ASSERT_NE(id, kNoPeer) << err;
+    std::vector<NetEvent> got;
+    for (int i = 0; i < 600 && got.empty(); ++i) { // 3 s at most: ENet asks again by itself
+        host.poll(heard);
+        player.poll(got);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    ASSERT_FALSE(got.empty()) << "the player never got in";
+    EXPECT_EQ(got.front().type, NetEvent::Type::Connected);
+}
+
 // VPN tunnels (docs/NETWORKING.md "Finding games"): a host announces
 // itself to every address of a tunnel, and a client's socket waits in
 // the discovery range, so it lists the host without asking (a firewall

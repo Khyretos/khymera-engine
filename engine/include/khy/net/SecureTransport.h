@@ -89,6 +89,10 @@ public:
     double maxPollGap = 0.25;
     size_t maxBadPackets = 20;                             // per peer, then it's dropped
 
+    // Hosting (G1009): peers that haven't sent their encryption hello wait in places of their own, on top of host()'s
+    // maxPeers. 0 = half of maxPeers, at least 32. Full: the one waiting longest goes.
+    size_t waitingRoom = 0;
+
     // Hosts on `inner`; makes a throwaway identity first when none was set.
     bool host(uint16_t port, size_t maxPeers, std::string* error = nullptr) override;
     // Connects on `inner`; the handshake starts once it connects (with the key expectServerKey set).
@@ -141,6 +145,8 @@ private:
     void sendClientHello(PeerId id, Peer& p);
     // Drops the peer (its keys wiped); `tellAbove` reports Disconnected to the layer above.
     void fail(PeerId id, const std::string& why, std::vector<NetEvent>& out, bool tellAbove);
+    // Before one more peer's handshake starts: a full waiting room drops the one that has waited longest.
+    void makeWaitingRoom(std::vector<NetEvent>& out);
     // Wipes the peer's secret and session keys.
     static void wipe(Peer& p);
 

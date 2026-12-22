@@ -139,9 +139,10 @@ NetServer::~NetServer() { stop(); }
 
 bool NetServer::start(uint16_t port, const std::string& hostName, const std::string& hostCharacter, std::string* error) {
     stop();
-    // Room for a few extra connections, so a full server can still say
-    // "full" to the next one instead of leaving it to time out.
-    if (!m_transport.host(port, m_config.maxPlayers + 3, error)) return false;
+    // A connection counts as a player once its hello is accepted; until then it holds a place in the waiting room (G1009),
+    // which also leaves room to tell the next one "full" instead of leaving it to time out.
+    if (m_config.waitingRoom == 0) m_config.waitingRoom = m_config.maxPlayers + 32;
+    if (!m_transport.host(port, m_config.maxPlayers + m_config.waitingRoom, error)) return false;
     m_hostName = hostName.substr(0, kMaxNameLength);
     m_hostCharacter = hostCharacter.substr(0, kMaxCharacterLength);
     m_running = true;
@@ -208,6 +209,18 @@ void NetServer::bad(Client& c, const char* what) {
 
 // Tells the client why, closes its connection, and marks it for removal
 // (erased at the end of update(), so pointers stay valid meanwhile).
+void NetServer::makeWaitingRoom() {
+    size_t waiting = 0;
+    Client* longest = nullptr; // (m_clients is in order of connecting)
+    for (Client& c : m_clients) {
+        if (c.id != 0 || c.slot != 0 || c.peer == kNoPeer) continue;
+        ++waiting;
+        if (!longest) longest = &c;
+    }
+    // One place stays free: a full transport would refuse the next connection before we see it.
+    if (longest && waiting + 2 > m_config.waitingRoom) drop(*longest, "no hello, and others are waiting");
+}
+
 void NetServer::drop(Client& c, const std::string& reason) {
     if (c.peer == kNoPeer) return;
     log::get("Network")->info("Dropped peer {} (player {}): {}", c.peer, c.id, reason);
@@ -689,6 +702,7 @@ void NetServer::update(double now) {
     for (NetEvent& e : events) {
         switch (e.type) {
         case NetEvent::Type::Connected: {
+            makeWaitingRoom();
             Client c;
             c.peer = e.peer;
             c.connectedAt = now;

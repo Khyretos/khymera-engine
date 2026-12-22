@@ -152,6 +152,10 @@ private:
     // Opens a client socket when there is none yet (in the discovery range when there is one); false with the reason when it can't.
     bool ensureClientHost(std::string* error);
     struct Datagram { uint32_t host = 0; uint16_t port = 0; bool announce = false; }; // host byte order
+    // Hosting: when few places are left, frees those held by connections that never answered or that we hung up on (G1009).
+    void freeHeldPlaces(double t);
+    static constexpr double kHeldAtLeast = 0.5; // s: such a place is never taken back sooner
+    double m_heldAt = 0.0;                      // the last freeHeldPlaces()
     // Queues a query (or an announcement) to every address of each local network on those ports.
     void queueSweep(uint16_t firstPort, uint16_t lastPort, bool announce);
     // Sends the next slice of queued datagrams.

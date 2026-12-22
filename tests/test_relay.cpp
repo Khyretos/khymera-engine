@@ -197,6 +197,28 @@ TEST(SecureTransport, APlainClientNeverGetsIn) {
     EXPECT_EQ(s.serverS.failedHandshakes(), 1u);
 }
 
+// G1009: connections that open and say nothing (a scanner, an attacker) must not fill the server. Silent before the
+// encryption hello, and silent after it (only the game's own hello makes a player).
+TEST(SecureTransport, SilentConnectionsNeverTakeAPlayersPlace) {
+    Secure s; // 8 players
+    std::vector<std::unique_ptr<LoopbackTransport>> plain;
+    std::vector<std::unique_ptr<SecureTransport>> greeted;
+    std::vector<NetEvent> none;
+    for (int i = 0; i < 120; ++i) {
+        plain.push_back(std::make_unique<LoopbackTransport>(s.net));
+        plain.back()->connect("localhost", 7000);
+        plain.push_back(std::make_unique<LoopbackTransport>(s.net));
+        greeted.push_back(std::make_unique<SecureTransport>(*plain.back()));
+        greeted.back()->connect("localhost", 7000);
+        s.run(1.0 / 60.0);
+        for (auto& g : greeted) g->poll(none);
+    }
+    NetClient& real = s.join("Kees");
+    s.run(1.0); // well inside the 5 s a silent connection may stay
+    EXPECT_EQ(real.status(), NetClient::Status::Connected);
+    EXPECT_EQ(s.server->clientCount(), 1u) << "only the one that said hello counts";
+}
+
 TEST(SecureTransport, AHitchingHostDoesNotDropAJoiningFriend) {
     // A silent peer (it connects, never says hello) on a bare secure host.
     LoopbackNetwork net;

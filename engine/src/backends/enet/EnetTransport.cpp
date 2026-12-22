@@ -114,6 +114,12 @@ struct EnetTransport::Enet {
     // incomingDataTotal are its bandwidth throttle's counts, zeroed every throttle interval (host.c), so a meter reading
     // them saw them go down and showed ~0 kbit/s ("all up" / "all down" in the [lanes] lines, G807 run on 64bfb2a0a).
     std::map<PeerId, PeerTotals> totals;
+    // Hosting (G1009): the places held by nobody the game knows (freeHeldPlaces), and since when.
+    struct Held {
+        uint32_t connectId = 0;
+        double since = 0.0;
+    };
+    std::map<ENetPeer*, Held> held;
 };
 
 EnetTransport::EnetTransport() : m_enet(std::make_unique<Enet>()) {
@@ -253,6 +259,40 @@ void EnetTransport::disconnect(PeerId peer) {
     m_enet->totals.erase(peer);
 }
 
+void EnetTransport::freeHeldPlaces(double t) {
+    // A place is held by nobody the game knows when its connection never answered our greeting (a faked sender address
+    // can't), or when we hung up on it and it doesn't confirm. ENet keeps both for up to 30 s. While an eighth of the
+    // places is free that is fine; below it the longest held go first, so new players still get in.
+    ENetHost* h = m_enet->host;
+    size_t free = 0;
+    std::vector<std::pair<double, ENetPeer*>> held;
+    std::map<ENetPeer*, Enet::Held> now;
+    for (size_t i = 0; i < h->peerCount; ++i) {
+        ENetPeer* p = &h->peers[i];
+        if (p->state == ENET_PEER_STATE_DISCONNECTED) {
+            ++free;
+            continue;
+        }
+        const bool silent = p->state == ENET_PEER_STATE_ACKNOWLEDGING_CONNECT;
+        const bool hungUp = p->state == ENET_PEER_STATE_DISCONNECT_LATER || p->state == ENET_PEER_STATE_DISCONNECTING;
+        if (!silent && !hungUp) continue;
+        const auto was = m_enet->held.find(p);
+        const double since = was != m_enet->held.end() && was->second.connectId == p->connectID ? was->second.since : t;
+        now[p] = { p->connectID, since };
+        held.push_back({ since, p });
+    }
+    const size_t want = std::max<size_t>(1, h->peerCount / 8);
+    if (free < want) {
+        std::sort(held.begin(), held.end());
+        for (size_t i = 0; i < held.size() && free < want; ++i, ++free) {
+            if (t - held[i].first < kHeldAtLeast) break; // a real player on a slow line is still answering
+            enet_peer_reset(held[i].second);
+            now.erase(held[i].second);
+        }
+    }
+    m_enet->held = std::move(now);
+}
+
 void EnetTransport::poll(std::vector<NetEvent>& out) {
     if (!m_enet->host) return;
     if (!m_discoveryInfo.empty() && m_discoveryFirst) {
@@ -264,6 +304,10 @@ void EnetTransport::poll(std::vector<NetEvent>& out) {
     const double pollAt = steadySeconds();
     const double sincePollMs = m_lastPollAt > 0.0 ? (pollAt - m_lastPollAt) * 1000.0 : 0.0;
     m_lastPollAt = pollAt;
+    if (m_hosting && pollAt - m_heldAt > 0.1) {
+        m_heldAt = pollAt;
+        freeHeldPlaces(pollAt);
+    }
     ENetEvent e;
     // Service until nothing is left (0 ms: never blocks the frame).
     while (enet_host_service(m_enet->host, &e, 0) > 0) {
@@ -387,6 +431,7 @@ void EnetTransport::close() {
         if (peer->state != ENET_PEER_STATE_DISCONNECTED) enet_peer_disconnect_now(peer, 0); // no answer: tell it right away
     }
     m_enet->peers.clear();
+    m_enet->held.clear();
     m_outbox.clear();
     enet_host_flush(m_enet->host);
     unregisterHost(m_enet->host);
