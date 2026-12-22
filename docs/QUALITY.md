@@ -5,8 +5,8 @@ Every check the engine runs on its own code, what each one catches, and where it
 | check | catches | command | runs in |
 |---|---|---|---|
 | Compiler warnings | the usual C++ slips | `-Wall -Wextra`, `-Werror` in CI (`KHY_WARNINGS_AS_ERRORS=ON`) | every build |
-| Strict warnings | shadowed names, missing `override`, fall-through, unreachable code, maybe-uninitialised values | `tools/quality/strict_warnings.py build` | CI's nightly `static-analysis` job |
-| Static analysis | bugs a compiler can't see: null dereferences, use after move, wrong rounding, overflow before a widening cast, slow copies | `run-clang-tidy-18 -p build` (the checks are in `.clang-tidy`) | CI's nightly `static-analysis` job |
+| Strict warnings | shadowed names, missing `override`, fall-through, unreachable code, maybe-uninitialised values | `tools/quality/strict_warnings.py build` | CI's nightly `strict-warnings` job |
+| Static analysis | bugs a compiler can't see: null dereferences, use after move, wrong rounding, overflow before a widening cast, slow copies | `tools/quality/clang_tidy_part.py build` (the checks are in `.clang-tidy`; headers included) | CI's nightly `clang-tidy` jobs, in parts |
 | Sync validation | a missing Vulkan barrier (invisible on PCs, garbage on phone GPUs) | the validation layer in the smoke runs; `khy_sync_canary` proves it runs | CI (smoke tests); by hand on a PC ([below](#sync-validation)) |
 | The GL tier | a Vulkan-only path reached on a PC with no Vulkan driver | every demo with `KHY_RENDERER=gl` | CI (smoke tests) |
 | Unit tests | wrong behaviour | `build/bin/tests/khy_tests` | every build |
@@ -72,14 +72,16 @@ Every check is on except the ones listed under "Checks that are off" below (the 
 | an enum the size of an `int` | `enum class X : uint8_t` |
 | `class Texture;` in RmlUi's Types.h next to `khy::Texture` | include `<RmlUi/Core/Texture.h>` in the header that includes RmlUi |
 
-Third-party code is never checked (the `HeaderFilterRegex` and the file list leave out `third_party/` and `_deps/`). A header library's implementation (stb_image, stb_image_write, cgltf) is compiled in its own file in `engine/third_party_impl/` (outside `engine/src`, so not in the file list), so an engine file sees only its declarations: compiled inside an engine file, the analyser followed calls into the library and reported its error paths as the engine's.
+Findings in headers count too, but only when the header filter matches the folder the tree is in: `.clang-tidy`'s own wants one named `khymera-engine*` or `engine`, so a run in `/src` said 0 over broken headers. The script makes the filter from the tree's own path.
+
+Third-party code is never checked (the header filter and the file list leave out `third_party/` and `_deps/`). A header library's implementation (stb_image, stb_image_write, cgltf) is compiled in its own file in `engine/third_party_impl/` (outside `engine/src`, so not in the file list), so an engine file sees only its declarations: compiled inside an engine file, the analyser followed calls into the library and reported its error paths as the engine's.
 
 ```sh
-run-clang-tidy-18 -p build -j 8 -quiet -clang-tidy-binary clang-tidy-18 "$PWD/(engine/src|games|tests|tools|benchmarks)/.*\.cpp$"
+tools/quality/clang_tidy_part.py build -j 8                    # every file, headers included
 clang-tidy-18 -p build engine/src/Terrain.cpp                  # one file
 ```
 
-It reads `compile_commands.json`, so any configured clang build directory works. It is slow (about 20 seconds a file at -O0; the analyser checks alone took an hour over all 804 files on 4 cores), so it runs nightly in CI's `static-analysis` job (image `khy-ci:3`, which adds clang-18 and clang-tidy-18) rather than on every change.
+It reads `compile_commands.json`, so any configured clang build directory works. It is slow (about 20 seconds a file at -O0; the analyser checks alone took an hour over all 804 files on 4 cores), so it runs nightly in CI's `clang-tidy` jobs, in parts because a runner stops a job after 3 hours (image `khy-ci:3`, which adds clang-18 and clang-tidy-18) rather than on every change.
 
 ### Checks that are off
 
@@ -119,7 +121,7 @@ run it again after fixing.
 
 ## Newer clang-tidy
 
-CI uses clang-tidy 18. The editor's clangd (and the PC run) use clang-tidy 23, which has newer checks (`inefficient-vector-operation` on more shapes, `use-std-move`, `faster-string-find`, `unchecked-optional-access` in more places). Both read the same `.clang-tidy`. The goal is that VS Code shows zero hints, so the 23 run counts too: CI's nightly `static-analysis` job runs both (tidy 18 from the image, tidy 23 from a pip wheel). To run 23 yourself: `/tmp/ctvenv`-style `pip install clang-tidy` wheel, then the `run-clang-tidy` line above with `-clang-tidy-binary` pointing at it.
+CI uses clang-tidy 18. The editor's clangd (and the PC run) use clang-tidy 23, which has newer checks (`inefficient-vector-operation` on more shapes, `use-std-move`, `faster-string-find`, `unchecked-optional-access` in more places). Both read the same `.clang-tidy`. The goal is that VS Code shows zero hints, so the 23 run counts too: CI's nightly `clang-tidy` jobs run both (tidy 18 from the image, tidy 23 from a pip wheel). To run 23 yourself: `/tmp/ctvenv`-style `pip install clang-tidy` wheel, then the `run-clang-tidy` line above with `-clang-tidy-binary` pointing at it.
 
 ## Sync validation
 

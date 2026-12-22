@@ -88,10 +88,10 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: linux-big # a heavy build: not the small WSL VM, where these pass the 3 hours a job gets
     env:
-      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
-    timeout-minutes: 120
+      KHY_JOBS: "5"
+    timeout-minutes: 170
     container:
       image: git.kreative-kompas.com/khyretos/khy-vm:2
     steps:
@@ -100,7 +100,7 @@ jobs:
       - name: Configure (MinGW-w64 cross)
         run: |
           set -o pipefail
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_JOB_POOLS=link=2 -DCMAKE_JOB_POOL_LINK=link \
             -DKHY_ENABLE_FEMFX=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF "-DKHY_VERSION_NAME=$VERSION" \
             -DCMAKE_TOOLCHAIN_FILE=build-setup/cmake/toolchains/mingw-w64-x86_64.cmake 2>&1 | tee configure.log
 

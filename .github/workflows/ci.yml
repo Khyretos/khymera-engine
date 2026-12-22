@@ -217,7 +217,7 @@ jobs:
       - name: No developer tools in the shipping games
         run: python3 tools/ci/check_no_dev_tools.py build-ship/bin/games/starter_game build-ship/bin/games/sandbox
 
-  build-test-and-coverage:
+  build-and-test:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -334,6 +334,31 @@ jobs:
             echo "check_game said OK for a broken script"; exit 1
           fi
 
+  # A job of its own: with the plain build and its tests in front of it, it passed the six hours a job gets and was stopped.
+  coverage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      # A public runner has 16 GB of memory and little free disk: what we don't use goes first.
+      - name: Make room on the runner
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL && df -h /
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            cmake ninja-build \
+            libvulkan-dev vulkan-tools mesa-vulkan-drivers vulkan-validationlayers \
+            glslang-tools spirv-tools \
+            libfreetype-dev libudev-dev libdbus-1-dev \
+            fonts-noto-core fonts-noto-color-emoji \
+            xvfb xdotool imagemagick lcov \
+            libx11-dev libxext-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxi-dev libwayland-dev libxkbcommon-dev \
+            pkg-config libgl1-mesa-dev libegl1-mesa-dev \
+            libasound2-dev libdecor-0-dev libexpat1-dev libxml2-dev
+
       # --- Coverage build: separate build directory, deliberately not
       # reusing the plain one (mixing instrumented and non-instrumented
       # objects corrupts gcov data). ---
@@ -387,6 +412,19 @@ jobs:
         with:
           name: coverage-report
           path: coverage_html/
+
+  # The one answer of the two jobs above.
+  build-test-and-coverage:
+    runs-on: ubuntu-24.04
+    needs: [build-and-test, coverage]
+    if: always()
+    steps:
+      - name: Both parts passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "build-and-test, coverage: $RESULTS"
+          [ "$RESULTS" = "success success" ]
 
   # Optimized builds warn where Debug doesn't (GCC's -Warray-bounds and
   # friends only run with the optimizer), and third-party code is outside
