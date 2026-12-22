@@ -276,7 +276,7 @@ private:
         glm::vec3 corner{ 0.0f };
         bool begun = false;    // beginStrokes() was called: some may not be saved yet
         bool atCreate = false; // they include what the script did to the land itself: laid before it goes on (info().edited)
-        bool fits(const Terrain& t) const { return t.samples() == samples && t.size() == size && t.corner() == corner; }
+        bool fits(const Terrain& t) const { return t.samples() == samples && t.size() == size && t.corner() == corner; } // the same land, so the strokes lie where they lay
     };
     const Strokes* m_remaking = nullptr;
     std::optional<Strokes> m_waiting; // strokesOwner()

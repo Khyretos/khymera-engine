@@ -48,6 +48,7 @@ public:
     bool material(int id) const { return m_homes.at(size_t(id)).material; }
 
 private:
+    // Where a graph comes from: its file and kind of block, and whether it is a material.
     struct Home {
         GraphSource source;
         bool material = false;
