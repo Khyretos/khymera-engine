@@ -639,6 +639,8 @@ void ScriptModule::runSceneSwitch() {
         m_asideScene->noScene = m_noScene;
         m_asideScene->rest = m_sceneRest;
         m_asideScene->noSceneKeys = m_editorKeysNoScene;
+    } else if (!m_asideScene && sceneSwitchAsk && sceneSwitchAsk(name)) {
+        return;
     }
     std::string why;
     if (!openScene(name, &why)) log::get("Scripts")->error("scene.switch(\"{}\"): {}", name, why);

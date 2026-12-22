@@ -650,6 +650,7 @@ private:
     std::vector<std::string> m_recentScenes;                     // the scenes opened last, newest first (File > Open Recent Scene)
     std::string m_sceneTabsGame;                                 // the game the tabs were read for
     bool m_sceneNewTab = false;                                  // the asked open goes into a tab of its own
+    bool m_sceneRenamed = false; // Save Scene As: the open scene has another name, its things and undo steps are the same
     std::string m_sceneAction, m_sceneTarget, m_sceneProblem, m_scenePopup, m_sceneSeen, m_gameTitle, m_titleShown;
     bool m_sceneKeepStart = false; // the asked open leaves game.json's startScene alone (a Studio interaction scene is for trying, not the game's start)
     char m_sceneName[64] = {};

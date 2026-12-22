@@ -417,6 +417,8 @@ public:
     // steps still find their things. False when no script switched (nothing was kept). Either call ends the keeping.
     void keepSceneAside(bool on);
     bool bringSceneBack();
+    // The editor's say in a scene.switch: true when it asks about unsaved changes first and opens the scene itself.
+    std::function<bool(const std::string& name)> sceneSwitchAsk;
     bool sceneKeptAside() const { return m_asideScene != nullptr; } // a script switched, and the scene from before is kept
     const std::string& openSceneName() const { return m_placed.scene; } // "" = no scene open (the older single file)
     std::filesystem::path sceneFileOf(const std::string& name) const;   // <project>/scenes/<name>.scene.json

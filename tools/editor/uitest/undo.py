@@ -18,6 +18,8 @@ import hashlib
 import json
 import pathlib
 import random
+import shutil
+import tempfile
 import time
 
 import kkui
@@ -276,6 +278,57 @@ def part_remade(ed, log, seed):
             REPORT.append((f"{first}, {second}, undo", "exact"))
 
 
+def scene_switched(sess, args, seed):
+    """Review R30: a script switches scenes (scene.switch) while the game's own world has unsaved changes. The editor asks first;
+    after Don't Save the undo steps and the * of the world that is gone must not work on in the other scene: Save wrote its things there."""
+    game = pathlib.Path(tempfile.mkdtemp(prefix="khy-uitest-game."))
+    (game / "scripts").mkdir()
+    (game / "scripts" / "main.lua").write_text("-- the undo suite's game: a world of its own and one scene\n")
+    (game / "scenes").mkdir()
+    other = game / "scenes" / "other.scene.json"
+    other.write_text(json.dumps({"format": "khy.scene", "version": 1, "name": "other", "objects": []}))
+    ed = sess.start(repo=args.repo, env={"KHY_SCRIPTS_DIR": str(game / "scripts"), "KHY_PROJECT_DIR": str(game)})
+
+    def state():
+        said = " ".join(ed.ask("lua", "print(scene.current() or 'own world', editor.dirty() and 'unsaved' or 'saved')").get("output", []))
+        return " ".join(said.split()) + (", " + cube_state(ed).split(" at ")[0])
+
+    def answer(button):
+        ed.ask("lua", "scene.switch('other')")
+        settle(ed)
+        for i in ed.frame().dedup():
+            if i.visible and "sceneAsk" in i.window and i.shown == button and ed.click(i)[0]:
+                settle(ed)
+                return True
+        return False
+
+    try:
+        ed.ask("command", "workspace.scene")
+        settle(ed)
+        said = ed.ask("add", "cube")
+        settle(ed)
+        before = state()
+        if before != "own world unsaved, cube":
+            fail(seed, f"[test] no unsaved cube to switch away from: {before} {said}")
+            return
+        for button, want in (("Cancel", before), ("Don't Save", "other saved, no cube")):
+            if not answer(button):
+                fail(seed, f"[editor bug] scene.switch over unsaved changes did not ask (no {button}): {state()}")
+                return
+            if state() != want:
+                fail(seed, f"[editor bug] scene.switch, {button}: {state()}, wanted {want}")
+                return
+        for step in ("edit.undo", "edit.redo", "file.save"):
+            ed.ask("command", step)
+            settle(ed)
+        if state() != "other saved, no cube" or json.loads(other.read_text()).get("objects"):
+            fail(seed, f"[editor bug] after scene.switch, Ctrl+Z, Ctrl+Y and Save changed the other scene: {state()}")
+        else:
+            REPORT.append(("scene.switch over unsaved changes, undo, redo, save", "the other scene stays as it was"))
+    finally:
+        shutil.rmtree(game, ignore_errors=True)
+
+
 # ---------------------------------------------------------------- part 2 and 3
 def part2(ed, log, seed, n_actions, pid):
     rng = random.Random(seed)
@@ -381,5 +434,6 @@ def run(sess, args):
     extra = None
     if not FAILS:
         extra = part2(ed, log, seed, args.actions, pid)
+    scene_switched(sess, args, seed)
     write_report(args.out, seed, args.actions, extra if isinstance(extra, tuple) else None)
     return len(FAILS)
