@@ -372,21 +372,7 @@ std::string freeLevelName(const std::string& folder, const std::string& base) {
 bool Level::save(const std::string& file, std::string* error) const {
     std::error_code ec;
     if (const auto parent = std::filesystem::path(file).parent_path(); !parent.empty()) khy::isolation::makeFolders(parent, ec);
-    const std::string temp = file + ".tmp";
-    {
-        khy::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        out << toJson();
-        if (!out) {
-            if (error) *error = temp + ": can't write";
-            return false;
-        }
-    }
-    khy::isolation::rename(temp, file, ec);
-    if (ec) {
-        if (error) *error = file + ": " + ec.message();
-        return false;
-    }
-    return true;
+    return khy::isolation::saveWhole(file, toJson(), error);
 }
 
 bool brushContains(const LevelBrush& b, const glm::vec3& point) {

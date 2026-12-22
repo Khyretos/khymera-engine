@@ -57,10 +57,7 @@ bool readText(const fs::path& p, std::string& out) {
 }
 
 bool writeText(const fs::path& p, const std::string& text) {
-    khy::isolation::ofstream out(p, std::ios::binary | std::ios::trunc);
-    if (!out) return false;
-    out << text;
-    return bool(out);
+    return khy::isolation::saveWhole(p, text);
 }
 
 // "2026-11-25T00:12:03Z" -> "2026-11-25 00:12:03"

@@ -240,9 +240,8 @@ void EditorModule::proceduralAnimPanel() {
                        "Writes these settings to the game's editor_procedural.json (beside its scripts): every body gets them when it is "
                        "made, also in the game you hand out. The game's own code sets a body up first; the file wins over it.")) {
             khy::isolation::makeFolders(file.parent_path(), ec);
-            khy::isolation::ofstream out(file, std::ios::binary | std::ios::trunc);
-            out << CharacterIk::settingsToJson(*s);
-            m_status = out.good() ? "Saved: " + file.generic_string() : "Can't write " + file.generic_string();
+            std::string why;
+            m_status = khy::isolation::saveWhole(file, CharacterIk::settingsToJson(*s), &why) ? "Saved: " + file.generic_string() : "Not saved: " + why;
             m_statusUntil = float(gui::time()) + 6.0f;
         }
         if (saved) {

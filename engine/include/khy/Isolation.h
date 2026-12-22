@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <system_error>
 
@@ -87,6 +88,15 @@ bool rename(const std::filesystem::path& from, const std::filesystem::path& to, 
 bool copyFile(const std::filesystem::path& from, const std::filesystem::path& to, std::error_code& ec);
 // The same with copy options (overwrite_existing...).
 bool copyFile(const std::filesystem::path& from, const std::filesystem::path& to, std::filesystem::copy_options options, std::error_code& ec);
+
+// Saves a whole file or leaves it as it was: written next to it (<file>.tmp), checked once the text has left memory, then
+// moved over it. A full disk or a crash halfway leaves the old file whole and the caller hears of it: a stream opened on
+// the file itself empties it first, and says it is fine while a small text still waits in memory (code review R7). Every
+// save of somebody's work goes through here. The folder must exist (makeFolders). False with why in `error`.
+[[nodiscard]] bool saveWhole(const std::filesystem::path& file, std::string_view text, std::string* error = nullptr);
+// The same without asking the write guard: for what a game or a server keeps for itself (settings, access list, scripts
+// changed in the game), wherever that is.
+[[nodiscard]] bool replaceWhole(const std::filesystem::path& file, std::string_view text, std::string* error = nullptr);
 
 // A drop-in std::ofstream for every file the editor saves: it asks checkWrite() first and, when the guard refuses,
 // does not open (the stream is in its failed state, so the caller's "could not write" path runs).

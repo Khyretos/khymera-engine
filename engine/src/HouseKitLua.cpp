@@ -643,10 +643,7 @@ void bindLua(ScriptVM& vm, std::function<std::string()> writeFolder, std::functi
             const std::filesystem::path file = std::filesystem::path(folder) / "levels" / (save + ".layout.json");
             std::error_code ec;
             isolation::makeFolders(file.parent_path(), ec);
-            if (!isolation::checkWrite(file.string())) luaError(L, "%s: save: can't write %s", what, file.generic_string().c_str());
-            isolation::ofstream out(file);
-            out << text;
-            if (!out) luaError(L, "%s: save: can't write %s", what, file.generic_string().c_str());
+            if (!isolation::saveWhole(file, text)) luaError(L, "%s: save: can't write %s", what, file.generic_string().c_str());
         }
         pushTown(L, town, streetplan::build(town), text);
         return 1;

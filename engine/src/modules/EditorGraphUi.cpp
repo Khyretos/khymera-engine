@@ -322,25 +322,7 @@ std::string pinType(const NodeGraph& g, const NodeLibrary& lib, int node, const 
 bool writeFile(const std::filesystem::path& to, const std::string& text, std::string& error) {
     std::error_code ec;
     khy::isolation::makeFolders(to.parent_path(), ec);
-    const std::filesystem::path tmp = to.string() + ".tmp";
-    {
-        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (!out) {
-            error = "can't write " + tmp.string();
-            return false;
-        }
-        out << text << '\n';
-        if (!out) {
-            error = "writing " + tmp.string() + " failed";
-            return false;
-        }
-    }
-    khy::isolation::rename(tmp, to, ec);
-    if (ec) {
-        error = "can't replace " + to.string() + ": " + ec.message();
-        return false;
-    }
-    return true;
+    return khy::isolation::saveWhole(to, text + '\n', &error);
 }
 
 } // namespace

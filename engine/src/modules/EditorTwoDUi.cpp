@@ -175,12 +175,10 @@ bool EditorModule::twodRulesApply() {
 bool EditorModule::twodRulesSave(std::string* message) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const std::filesystem::path file = std::filesystem::path(scripts ? scripts->scriptsDir() : ".") / "autotile_rules.json";
-    khy::isolation::ofstream out(file);
-    if (!out) {
-        if (message) *message = "Rules not saved: cannot write " + file.string();
+    if (std::string why; !khy::isolation::saveWhole(file, autotile::rulesToJson(m_twodRules), &why)) {
+        if (message) *message = "Rules not saved: " + why;
         return false;
     }
-    out << autotile::rulesToJson(m_twodRules);
     if (message) *message = "Saved " + std::to_string(m_twodRules.size()) + " rules to " + file.string();
     return true;
 }

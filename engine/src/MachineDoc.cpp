@@ -112,16 +112,7 @@ bool MachineDoc::save(const std::string& path, std::string& error) {
         error = e;
         return false;
     }
-    khy::isolation::ofstream out(path, std::ios::binary | std::ios::trunc);
-    if (!out) {
-        error = "cannot write " + path;
-        return false;
-    }
-    out << readable(m_spec).dump(2) << "\n";
-    if (!out) {
-        error = "writing " + path + " failed";
-        return false;
-    }
+    if (!khy::isolation::saveWhole(path, readable(m_spec).dump(2) + "\n", &error)) return false;
     m_dirty = false;
     return true;
 }

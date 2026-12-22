@@ -266,6 +266,41 @@ bool rename(const fs::path& from, const fs::path& to, std::error_code& ec) {
     return !ec;
 }
 
+bool saveWhole(const fs::path& file, std::string_view text, std::string* error) {
+    std::error_code ec;
+    return checkWrite(file, error) && (!fs::is_symlink(file, ec) || checkWrite(fs::weakly_canonical(file, ec), error)) && replaceWhole(file, text, error);
+}
+
+bool replaceWhole(const fs::path& file, std::string_view text, std::string* error) {
+    const auto fail = [&](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    std::error_code ec;
+    // A link stays a link: the file it points at is the one replaced.
+    const fs::path target = fs::is_symlink(file, ec) ? fs::weakly_canonical(file, ec) : file;
+    fs::path tmp = target;
+    tmp += ".tmp";
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        if (!out) return fail("can't write " + file.string() + " (is the folder there and writable?)");
+        out.write(text.data(), static_cast<std::streamsize>(text.size()));
+        out.close(); // only now is the text out of memory, and only now does a full disk show
+        if (!out) {
+            fs::remove(tmp, ec);
+            return fail("writing " + file.string() + " failed (disk full?): the file is as it was");
+        }
+    }
+    if (const fs::file_status was = fs::status(target, ec); !ec && fs::is_regular_file(was)) fs::permissions(tmp, was.permissions(), ec);
+    fs::rename(tmp, target, ec);
+    if (ec) {
+        const std::string why = ec.message();
+        fs::remove(tmp, ec);
+        return fail("can't replace " + file.string() + ": " + why);
+    }
+    return true;
+}
+
 bool copyFile(const fs::path& from, const fs::path& to, std::error_code& ec) {
     return copyFile(from, to, fs::copy_options::none, ec);
 }

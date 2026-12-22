@@ -640,15 +640,9 @@ bool saveMoodChanges(const Mood& edited, const fs::path& to, std::string* error)
     }
     std::error_code ec;
     khy::isolation::makeFolders(to.parent_path(), ec);
-    const fs::path temp = to.string() + ".tmp";
-    {
-        khy::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        for (const std::string& line : lines) out << line << '\n';
-        if (!out) return fail(temp.string() + ": can't write");
-    }
-    khy::isolation::rename(temp, to, ec);
-    if (ec) return fail(to.string() + ": " + ec.message());
-    return true;
+    std::string text, why;
+    for (const std::string& line : lines) text += line + '\n';
+    return khy::isolation::saveWhole(to, text, &why) || fail(why);
 }
 
 std::vector<std::string> listSkyImages(const fs::path& moodDir) {

@@ -937,13 +937,7 @@ bool load(const std::filesystem::path& file, Kit& out, std::string* error) {
 bool save(const Kit& kit, const std::filesystem::path& file, std::string* error) {
     std::error_code ec;
     if (file.has_parent_path()) khy::isolation::makeFolders(file.parent_path(), ec);
-    khy::isolation::ofstream out(file, std::ios::binary | std::ios::trunc);
-    if (!out) {
-        if (error) *error = "can't write " + file.string();
-        return false;
-    }
-    out << toJson(kit);
-    return static_cast<bool>(out);
+    return khy::isolation::saveWhole(file, toJson(kit), error);
 }
 
 // ---------------------------------------------------------------- asking

@@ -1124,14 +1124,7 @@ bool Table::save(std::string* error) {
         return false;
     }
     if (m_file.has_parent_path()) khy::isolation::makeFolders(m_file.parent_path(), ec);
-    {
-        khy::isolation::ofstream out(m_file, std::ios::binary | std::ios::trunc);
-        out << toJson(m_entries);
-        if (!out) {
-            if (error) *error = "could not write " + m_file.string();
-            return false;
-        }
-    }
+    if (!khy::isolation::saveWhole(m_file, toJson(m_entries), error)) return false;
     m_time = std::filesystem::last_write_time(m_file, ec);
     m_read = true;
     m_problem.clear();

@@ -1052,13 +1052,11 @@ bool codeRun(CodeState& c, const std::string& step, const std::string& arg, cons
         return true;
     }
     if (step == "save") {
-        khy::isolation::ofstream out(f.path, std::ios::binary | std::ios::trunc);
-        out << f.text;
-        out.close(); // written out before the time is read, or the file looks changed on disk right after
+        if (!khy::isolation::saveWhole(f.path, f.text, &c.status)) return false;
         f.saved = f.text;
         std::error_code ec;
         f.mtime = fs::last_write_time(f.path, ec);
-        return !out.fail();
+        return true;
     }
     return false;
 }
@@ -1231,14 +1229,11 @@ bool EditorModule::saveCode(std::string* message) {
         if (message) *message = c.status;
         return false;
     }
-    khy::isolation::ofstream out(f.path, std::ios::binary | std::ios::trunc);
-    if (!out) {
-        c.status = "can't write " + f.path;
+    if (std::string why; !khy::isolation::saveWhole(f.path, f.text, &why)) {
+        c.status = "Not saved: " + why;
         if (message) *message = c.status;
         return false;
     }
-    out << f.text;
-    out.close();
     f.saved = f.text;
     std::error_code ec;
     f.mtime = fs::last_write_time(f.path, ec);

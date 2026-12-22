@@ -139,11 +139,10 @@ bool EditorModule::townSave(std::string* message) {
         const std::filesystem::path path = game / v.file;
         std::error_code ec;
         if (std::filesystem::exists(path, ec)) project::snapshots::keep(game, v.file, "before save");
-        khy::isolation::ofstream out(path, std::ios::binary | std::ios::trunc); // the guard keeps the editor writing only into the open game
-        out << v.doc.dump(2) << "\n";
-        ok = bool(out);
+        std::string why;
+        ok = khy::isolation::saveWhole(path, v.doc.dump(2) + "\n", &why);
         if (ok) v.savedLots = lotsText(v);
-        v.note = ok ? "Saved " + v.file : "Could not write " + path.string();
+        v.note = ok ? "Saved " + v.file : "Town layout not saved: " + why;
         log::get(name())->info("town layout: {}", v.note);
     }
     if (message) *message = v.note;

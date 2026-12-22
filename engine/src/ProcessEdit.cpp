@@ -236,12 +236,7 @@ bool ProcessEdit::open(const std::string& file, std::string* error) {
 }
 
 bool ProcessEdit::save(const std::string& file, std::string* error) {
-    khy::isolation::ofstream out(file, std::ios::binary);
-    if (!out) {
-        if (error) *error = file + ": can't write";
-        return false;
-    }
-    out << m_process.toJson().dump(2) << '\n';
+    if (!khy::isolation::saveWhole(file, m_process.toJson().dump(2) + '\n', error)) return false;
     m_changed = false;
     return true;
 }

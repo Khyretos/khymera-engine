@@ -379,11 +379,10 @@ bool EditorModule::soundSave(std::string* message) {
     SoundView& v = sv();
     std::error_code ec;
     khy::isolation::makeFolders(fs::path(v.path).parent_path(), ec);
-    khy::isolation::ofstream out(v.path);
-    out << v.graph.dump(2) << "\n";
-    const bool ok = bool(out);
+    std::string why;
+    const bool ok = khy::isolation::saveWhole(v.path, v.graph.dump(2) + "\n", &why);
     if (ok) v.dirty = false;
-    v.error = ok ? std::string() : "can't write " + v.path;
+    v.error = why;
     const std::string said = ok ? "Saved the sound to " + v.path : "Sound not saved: " + v.error;
     log::get(name())->info("{}", said);
     if (message) *message = said;

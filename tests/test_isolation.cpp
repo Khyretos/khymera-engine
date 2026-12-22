@@ -1,4 +1,9 @@
 #include <gtest/gtest.h>
+#include "khy/Zones.h"
+#include "khy/Wires.h"
+#include "khy/AnimEdits.h"
+#include "khy/HairEdits.h"
+#include "khy/ClothEdits.h"
 
 #include "khy/AssetCatalog.h"
 #include "khy/CookedFile.h"
@@ -11,10 +16,16 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <regex>
 #include <string>
 #include <vector>
 #include <system_error>
+
+#if defined(__linux__)
+#include <csignal>
+#include <sys/resource.h>
+#endif
 
 namespace fs = std::filesystem;
 using namespace khy;
@@ -348,4 +359,77 @@ TEST(Isolation, TheDeveloperConsoleRunsInAnExportOnlyWhenAProofBuildAsks) {
     EXPECT_FALSE(isExportedGame());
     EXPECT_FALSE(isProofExport());
     EXPECT_EQ(devConsoleAllowed(), dev::kEnabled);
+}
+
+#if defined(__linux__)
+// A save wrote over the file that was there, so a full disk or a crash halfway left half a file and the old one was gone
+// (code review R7; the full disk here is this process's file size limit). Now the text goes to a file beside it first, and only a whole one takes its place.
+TEST(Isolation, ASaveThatFailsHalfwayLeavesTheOldFileWhole) {
+    const Folders f;
+    const fs::path file = f.project / "zones.json";
+    const auto read = [&] {
+        std::ifstream in(file, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), {});
+    };
+    ZoneEdits small;
+    small.added.resize(1);
+    small.added[0].name = "yard";
+    std::string why;
+    ASSERT_TRUE(small.save(file.string(), &why)) << why;
+    const std::string before = read();
+    ASSERT_FALSE(before.empty());
+    ZoneEdits large;
+    large.added.resize(400);
+    for (size_t i = 0; i < large.added.size(); ++i) large.added[i].name = "zone " + std::to_string(i);
+
+    rlimit was{};
+    ASSERT_EQ(getrlimit(RLIMIT_FSIZE, &was), 0);
+    const auto oldSignal = std::signal(SIGXFSZ, SIG_IGN);
+    rlimit full = was;
+    full.rlim_cur = 4096;
+    ASSERT_EQ(setrlimit(RLIMIT_FSIZE, &full), 0);
+    const bool saved = large.save(file.string(), &why);
+    setrlimit(RLIMIT_FSIZE, &was);
+    std::signal(SIGXFSZ, oldSignal);
+
+    EXPECT_FALSE(saved);
+    EXPECT_NE(why.find("zones.json"), std::string::npos) << why;
+    EXPECT_EQ(read(), before) << "the file that was there is damaged";
+    size_t files = 0;
+    for ([[maybe_unused]] const auto& e : fs::directory_iterator(f.project)) ++files;
+    EXPECT_EQ(files, 2u) << "a half written file was left behind (assets/ and zones.json belong here)";
+    ASSERT_TRUE(large.save(file.string(), &why)) << why; // room again: the save goes through
+    ZoneEdits back;
+    ASSERT_TRUE(back.load(file.string(), &why)) << why;
+    EXPECT_EQ(back.added.size(), 400u);
+}
+#endif
+
+// An edits file with a typo is only warned about when the game starts, so the panel is empty. Its next Save then replaced the
+// file with only the new edits (code review R6). It says what is wrong and leaves the file alone now.
+TEST(Isolation, SavingEditsNeverReplacesAFileThatHasAFault) {
+    const Folders f;
+    const std::string typo = "{ \"hours of work\": [ 1, 2, }\n";
+    const auto check = [&](const auto& edits, const char* name) {
+        const fs::path file = f.project / name;
+        std::ofstream(file, std::ios::binary) << typo;
+        std::string why;
+        bool saved = false;
+        if constexpr (requires { edits.save(file, &why); }) saved = edits.save(file, &why);
+        else saved = edits.save(file.string(), &why);
+        EXPECT_FALSE(saved) << name;
+        EXPECT_NE(why.find("has a fault"), std::string::npos) << name << ": " << why;
+        std::ifstream in(file, std::ios::binary);
+        EXPECT_EQ(std::string(std::istreambuf_iterator<char>(in), {}), typo) << name << " was written over";
+        in.close();
+        std::ofstream(file, std::ios::binary | std::ios::trunc); // emptied by hand: nothing to lose, so the save goes through
+        if constexpr (requires { edits.save(file, &why); }) saved = edits.save(file, &why);
+        else saved = edits.save(file.string(), &why);
+        EXPECT_TRUE(saved) << name << ": " << why;
+    };
+    check(ZoneEdits{}, "zones.json");
+    check(WireSet{}, "wires.json");
+    check(AnimEdits{}, "editor_animation.json");
+    check(ClothEdits{}, "editor_cloth.json");
+    check(HairEdits{}, "editor_hair.json");
 }

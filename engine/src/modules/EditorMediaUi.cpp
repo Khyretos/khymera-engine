@@ -231,11 +231,10 @@ bool EditorModule::tableDirty() const { return m_media && m_media->tableOpen && 
 
 bool EditorModule::saveTable(std::string* message) {
     MediaState& m = media();
-    khy::isolation::ofstream out(m.tablePath, std::ios::binary | std::ios::trunc);
-    out << csv::write(m.table, m.separator);
-    out.close();
-    m.tableDirty = !out.good();
-    m.tableNote = out.good() ? "Saved " + m.tablePath : "Not saved: can't write " + m.tablePath;
+    std::string why;
+    const bool ok = khy::isolation::saveWhole(m.tablePath, csv::write(m.table, m.separator), &why);
+    m.tableDirty = !ok;
+    m.tableNote = ok ? "Saved " + m.tablePath : "Not saved: " + why;
     log::get(name())->info("{}", m.tableNote);
     if (message) *message = m.tableNote;
     return !m.tableDirty;

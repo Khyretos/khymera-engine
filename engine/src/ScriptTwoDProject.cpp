@@ -170,12 +170,8 @@ bool ScriptTwoD::saveProject(std::string* where, std::string* error) const {
                              { "enemyCells", cells(d.enemies) }, { "coinCells", cells(d.coinCells) } });
     }
     const std::filesystem::path file = projectFile();
-    khy::isolation::ofstream out(file);
-    if (!out) {
-        if (error) *error = "cannot write " + file.string();
-        return false;
-    }
-    out << nlohmann::json{ { "format", "khy-twod-project-1" }, { "atlases", atlases }, { "maps", maps }, { "dungeons", dungeons }, { "pixelsPerUnit", m_pixelsPerUnit } }.dump(1);
+    const std::string text = nlohmann::json{ { "format", "khy-twod-project-1" }, { "atlases", atlases }, { "maps", maps }, { "dungeons", dungeons }, { "pixelsPerUnit", m_pixelsPerUnit } }.dump(1);
+    if (!khy::isolation::saveWhole(file, text, error)) return false;
     if (where) *where = file.string();
     return true;
 }

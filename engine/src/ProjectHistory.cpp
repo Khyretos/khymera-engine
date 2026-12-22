@@ -39,19 +39,7 @@ bool readAll(const fs::path& p, std::string& out) {
 bool writeAtomic(const fs::path& p, const std::string& text) {
     std::error_code ec;
     khy::isolation::makeFolders(p.parent_path(), ec);
-    fs::path tmp = p;
-    tmp += ".tmp";
-    {
-        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        out << text;
-        if (!out) return false;
-    }
-    khy::isolation::rename(tmp, p, ec);
-    if (ec) {
-        fs::remove(tmp, ec);
-        return false;
-    }
-    return true;
+    return khy::isolation::saveWhole(p, text);
 }
 
 std::string hashOf(const std::string& text) {

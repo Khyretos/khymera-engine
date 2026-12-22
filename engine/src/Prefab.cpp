@@ -466,14 +466,7 @@ bool Library::save(const Prefab& prefab, std::string* error) {
     std::error_code ec;
     khy::isolation::makeFolders(m_folder, ec);
     const std::filesystem::path file = fileOf(prefab.name);
-    {
-        khy::isolation::ofstream out(file, std::ios::binary | std::ios::trunc);
-        out << toJson(prefab);
-        if (!out) {
-            if (error) *error = "could not write " + file.string();
-            return false;
-        }
-    }
+    if (!khy::isolation::saveWhole(file, toJson(prefab), error)) return false;
     m_prefabs[prefab.name] = prefab;
     m_times[prefab.name] = std::filesystem::last_write_time(file, ec);
     return true;

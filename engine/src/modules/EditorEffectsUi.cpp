@@ -251,11 +251,10 @@ bool EditorModule::effectsSave(std::string* message) {
         const fs::path file = ParticleLibrary::editsFileIn(scripts->scriptsDir());
         std::error_code ec;
         khy::isolation::makeFolders(file.parent_path(), ec);
-        khy::isolation::ofstream out(file);
-        out << (ParticleLibrary::edits() ? ParticleLibrary::edits()->dump(2) : std::string("{}")) << "\n";
-        ok = bool(out);
+        std::string why;
+        ok = khy::isolation::saveWhole(file, (ParticleLibrary::edits() ? ParticleLibrary::edits()->dump(2) : std::string("{}")) + "\n", &why);
         if (ok) v.dirty = false;
-        said = ok ? "Saved the effects to " + file.string() : "Effects not saved: can't write " + file.string();
+        said = ok ? "Saved the effects to " + file.string() : "Effects not saved: " + why;
         (ok ? v.note : v.error) = said;
     }
     log::get(name())->info("{}", said);

@@ -1,4 +1,5 @@
 // Credit: see khy/Smaa.h.
+#include "khy/Isolation.h"
 #include "khy/EngineSettings.h"
 
 #include "khy/DataFile.h"
@@ -439,10 +440,7 @@ bool settingsSaveBlocked(std::string* why) {
 
 bool saveSettingsFile(const EngineSettings& settings, const std::string& path) {
     const std::filesystem::path target = datafile::saveTarget(path); // settings.yml stays YAML
-    std::ofstream out(target, std::ios::trunc);
-    if (!out) return false;
-    out << datafile::forFile(settingsToJson(settings) + '\n', target);
-    return static_cast<bool>(out);
+    return khy::isolation::replaceWhole(target, datafile::forFile(settingsToJson(settings) + '\n', target));
 }
 
 uint32_t liteShadingBits(const EngineSettings::Graphics& g) {

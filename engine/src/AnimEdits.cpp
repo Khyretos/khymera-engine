@@ -2,6 +2,7 @@
 // Events learned from (ideas only, no code copied): Unity's Animation Events
 // (https://docs.unity3d.com/Manual/script-AnimationWindowEvent.html) and Godot's method tracks on an Animation
 // (https://docs.godotengine.org/en/stable/tutorials/animation/animation_track_types.html).
+#include "khy/EditsFile.h"
 #include "khy/Isolation.h"
 #include "khy/AnimEdits.h"
 
@@ -307,28 +308,7 @@ bool AnimEdits::load(const std::filesystem::path& file, std::string* error) {
 }
 
 bool AnimEdits::save(const std::filesystem::path& file, std::string* error) const {
-    // Written next to it first, then moved over it: a crash halfway leaves the old one.
-    const std::filesystem::path tmp = file.string() + ".tmp";
-    {
-        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (!out) {
-            if (error) *error = tmp.string() + ": can't be written";
-            return false;
-        }
-        out << toJson();
-        if (!out) {
-            if (error) *error = tmp.string() + ": writing failed";
-            return false;
-        }
-    }
-    std::error_code ec;
-    khy::isolation::rename(tmp, file, ec);
-    if (ec) {
-        if (error) *error = file.string() + ": " + ec.message();
-        std::filesystem::remove(tmp, ec);
-        return false;
-    }
-    return true;
+    return saveEditsFile(*this, file, error);
 }
 
 JointLimit defaultJointLimit(const std::string& boneName) {

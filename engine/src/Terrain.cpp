@@ -240,12 +240,9 @@ constexpr char kTerrainMagic[8] = { 'K', 'K', 'T', 'E', 'R', 'R', 'N', '2' };
 } // namespace
 
 bool Terrain::save(const std::filesystem::path& file, std::string* error) const {
-    khy::isolation::ofstream f(file, std::ios::binary);
-    if (!f) {
-        if (error) *error = "can't write " + file.string();
-        return false;
-    }
-    const auto put = [&](const void* p, size_t n) { f.write(static_cast<const char*>(p), static_cast<std::streamsize>(n)); };
+    std::string bytes;
+    bytes.reserve(m_heights.size() * sizeof(float) + m_weights.size() * sizeof(m_weights[0]) + m_holes.size() + 4096);
+    const auto put = [&](const void* p, size_t n) { bytes.append(static_cast<const char*>(p), n); };
     put(kTerrainMagic, sizeof(kTerrainMagic));
     const int32_t n = m_n;
     put(&n, sizeof(n));
@@ -271,8 +268,7 @@ bool Terrain::save(const std::filesystem::path& file, std::string* error) const 
         put(&l.roughness, sizeof(l.roughness));
     }
     put(m_holes.data(), m_holes.size());
-    if (!f && error) *error = "can't write " + file.string();
-    return static_cast<bool>(f);
+    return isolation::saveWhole(file, bytes, error);
 }
 
 std::unique_ptr<Terrain> Terrain::load(const std::filesystem::path& file, std::string* error) {

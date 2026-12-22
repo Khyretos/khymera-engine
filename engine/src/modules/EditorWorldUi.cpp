@@ -262,12 +262,10 @@ bool EditorModule::worldSave(std::string* message) {
                                    { "lo", { h.lo.x, h.lo.y, h.lo.z } }, { "hi", { h.hi.x, h.hi.y, h.hi.z } } });
     j["hlod"] = hlods;
     const std::filesystem::path file = editsPath(scripts);
-    khy::isolation::ofstream out(file);
-    if (!out) {
-        if (message) *message = "World not saved: cannot write " + file.string();
+    if (std::string why; !khy::isolation::saveWhole(file, j.dump(1), &why)) {
+        if (message) *message = "World not saved: " + why;
         return false;
     }
-    out << j.dump(1);
     m_worldUnsaved = false;
     if (message) *message = "Saved the world's layers and regions to " + file.string();
     return true;

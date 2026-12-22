@@ -1,3 +1,4 @@
+#include "khy/EditsFile.h"
 #include "khy/Isolation.h"
 #include "khy/ClothEdits.h"
 
@@ -153,26 +154,7 @@ bool ClothEdits::load(const std::filesystem::path& file, std::string* error) {
 }
 
 bool ClothEdits::save(const std::filesystem::path& file, std::string* error) const {
-    const std::filesystem::path tmp = file.string() + ".tmp";
-    {
-        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (!out) {
-            if (error) *error = "can't write " + tmp.string();
-            return false;
-        }
-        out << toJson();
-        if (!out) {
-            if (error) *error = "writing " + tmp.string() + " failed";
-            return false;
-        }
-    }
-    std::error_code ec;
-    khy::isolation::rename(tmp, file, ec); // whole or not at all
-    if (ec) {
-        if (error) *error = "can't replace " + file.string() + ": " + ec.message();
-        return false;
-    }
-    return true;
+    return saveEditsFile(*this, file, error);
 }
 
 bool ClothEdits::apply(ClothDesc& desc) const {

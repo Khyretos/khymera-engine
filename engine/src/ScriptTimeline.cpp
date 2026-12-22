@@ -316,16 +316,7 @@ bool ScriptTimeline::save(int id, std::string* where, std::string* error) {
     }
     std::error_code ec;
     khy::isolation::makeFolders(std::filesystem::path(path).parent_path(), ec);
-    khy::isolation::ofstream out(path, std::ios::binary);
-    if (!out) {
-        if (error) *error = path + ": can't write";
-        return false;
-    }
-    out << it->second->tl.toJson().dump(2) << "\n";
-    if (!out) {
-        if (error) *error = path + ": write failed";
-        return false;
-    }
+    if (!khy::isolation::saveWhole(path, it->second->tl.toJson().dump(2) + "\n", error)) return false;
     it->second->file = rel;
     if (where) *where = path;
     return true;

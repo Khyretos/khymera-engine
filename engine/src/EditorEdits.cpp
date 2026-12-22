@@ -502,22 +502,7 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     }
     std::error_code ec;
     khy::isolation::makeFolders(file.parent_path(), ec);
-    // Written next to it and moved over it: a crash mid-write leaves the old file whole.
-    const std::filesystem::path temp = file.string() + ".tmp";
-    {
-        khy::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        out << j.dump(2) << '\n';
-        if (!out) {
-            if (error) *error = temp.string() + ": can't write";
-            return false;
-        }
-    }
-    khy::isolation::rename(temp, file, ec);
-    if (ec) {
-        if (error) *error = file.string() + ": " + ec.message();
-        return false;
-    }
-    return true;
+    return khy::isolation::saveWhole(file, j.dump(2) + '\n', error);
 }
 
 bool matchesEveryWord(const std::string& text, const std::string& words) {

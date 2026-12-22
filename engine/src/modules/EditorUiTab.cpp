@@ -479,14 +479,8 @@ bool EditorModule::saveUi(std::string* message) {
             why = "an element the file has no id=\"" + e.id + "\" for";
         }
     }
-    for (const auto& [path, text] : files) {
-        khy::isolation::ofstream out(path, std::ios::binary | std::ios::trunc);
-        out << text;
-        if (!out) {
-            if (message) *message = "Could not write " + path;
-            return false;
-        }
-    }
+    for (const auto& [path, text] : files)
+        if (!khy::isolation::saveWhole(path, text, message)) return false;
     s.pending.clear();
     s.sourceFor = nullptr; // read the file again
     std::string msg = "Saved " + std::to_string(done) + " UI change" + (done == 1 ? "" : "s") + " to " + std::to_string(files.size()) + " file" +

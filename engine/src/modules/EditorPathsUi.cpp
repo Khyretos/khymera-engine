@@ -177,11 +177,7 @@ bool EditorModule::savePaths(std::string* message) {
     }
     if (std::filesystem::exists(file, ec)) project::snapshots::keep(game, rel, "before save");
     isolation::makeFolders(file.parent_path(), ec);
-    {
-        isolation::ofstream out(file, std::ios::binary | std::ios::trunc); // the guard keeps the editor writing only into the open game
-        out << splinesToJson(v.paths);
-        if (!out) return say("Paths not saved: can't write " + file.string(), false);
-    }
+    if (std::string why; !isolation::saveWhole(file, splinesToJson(v.paths), &why)) return say("Paths not saved: " + why, false);
     project::snapshots::keep(game, rel, "saved");
     v.saved = pathsText(v);
     return say("Saved " + std::to_string(v.paths.size()) + " path(s) to " + rel, true);

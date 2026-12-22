@@ -904,21 +904,7 @@ bool ScriptModule::writeShapeModel(const prefab::Prefab& p, std::string* why) {
                                                                                                   : " (Kd: red, green, blue, 0 to 1)."));
     }
     const std::string text = shapes::toObj(shapes::make(kind, p.shape.size, p.shape.segments), header, mtl.filename().string());
-    const std::filesystem::path temp = file.string() + ".new";
-    {
-        khy::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        out << text;
-        if (!out) {
-            if (why) *why = "could not write " + file.string();
-            return false;
-        }
-    }
-    khy::isolation::rename(temp, file, ec);
-    if (ec) {
-        if (why) *why = "could not write " + file.string() + ": " + ec.message();
-        return false;
-    }
-    return true;
+    return khy::isolation::saveWhole(file, text, why);
 }
 
 void ScriptModule::remakePrefabModel(const std::string& prefabName) {
