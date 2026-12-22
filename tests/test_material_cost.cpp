@@ -3,6 +3,7 @@
 // Per material: making a 0.6 m box from a model (voxels, fracture bake), breaking it (a blast), its pieces, the
 // physics step with 1, 10 and 50 of them broken and lying about, a dent and a fold on a whole cardboard box, and
 // MaterialInfo::impact.
+#include "TimingBudget.h"
 #include "khy/Dents.h"
 #include "khy/MaterialLibrary.h"
 #include "khy/RigidWorld.h"
@@ -157,5 +158,5 @@ TEST(MaterialCost, Benchmark) {
     std::printf("[ cost ] cardboard box (%zu corners): a dent + fold %.1f us, its model made again for drawing %.1f us; "
                 "MaterialInfo::impact %.1f ns (%g)\n",
                 boxModel(0.6f)->corners.size(), dentUs, redrawUs, ruleNs, double(sink > 0.0f));
-    EXPECT_LT(dentUs, 5000.0);
+    EXPECT_LT(dentUs, 5000.0 * khy_test::machineSlownessNow(khy_test::kReferenceLoopMs)); // room on a loaded machine
 }

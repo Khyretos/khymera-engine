@@ -1,6 +1,7 @@
 // Real fracture: pieces cut where a thing is hit (task 144,
 // khy/ImpactFracture.h, RigidBreakables::Options::fracture,
 // StructureOptions::exact; docs/BREAKABLES.md "Real fracture").
+#include "TimingBudget.h"
 #include "khy/ImpactFracture.h"
 #include "khy/Profiler.h"
 #include "khy/RigidBreakables.h"
@@ -329,7 +330,7 @@ TEST(RigidBreakables, ABallCutsTheWallWhereItHits) {
             EXPECT_TRUE(std::isfinite(at.x) && std::isfinite(at.y) && std::isfinite(at.z));
             EXPECT_LT(glm::length(at), 30.0f);
         }
-        EXPECT_LT(worst, 40.0); // generous for the cloud CPU and the debug build; the PC run measures it
+        EXPECT_LT(worst, 40.0 * khy_test::machineSlownessNow(khy_test::kReferenceLoopMs)); // generous for the cloud CPU and the debug build; the PC run measures it
     }
 }
 
