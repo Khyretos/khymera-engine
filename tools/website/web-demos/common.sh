@@ -6,7 +6,7 @@ SRC=${SRC:-$(cd "$HERE/../../.." && pwd)}          # the repository
 WORK=${WORK:?set WORK to a folder for builds and results (outside the repository)}
 mkdir -p "$WORK"
 EMSDK_IMAGE=${EMSDK_IMAGE:-emscripten/emsdk:7.0.1}
-NGINX_IMAGE=${NGINX_IMAGE:-nginxinc/nginx-unprivileged:1.30-alpine}   # as docs/website/Dockerfile
+NGINX_IMAGE=${NGINX_IMAGE:-nginx/nginx-unprivileged:1.30.9-alpine@sha256:b21a4fb0c5ab736b3f6f6f268d1b99880a1e5b3d45bab58791280ec317aaa25d}   # as docs/website/Dockerfile
 PLAYWRIGHT_IMAGE=${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v1.65.0-noble}
 CPUS=${CPUS:-4}
 MEMORY=${MEMORY:-16g}

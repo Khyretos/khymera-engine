@@ -308,7 +308,7 @@ you build with them.
 | Alpine 3.24 | `alpine` | The AppImage packer (`build-setup/docker/appimage.Dockerfile`), the base the AppImage project builds its runtime on | A Linux distribution (musl libc, MIT; packages under their own licences) |
 | Debian trixie-slim | `debian` | Website build stage | Same as Ubuntu |
 | Python 3.14-slim | `python` | Docs build stage | PSF License (+ Debian base) |
-| nginx-unprivileged 1.30 | `nginxinc/nginx-unprivileged` | Serves engine.kreative-kompas.com | BSD-2-Clause (+ Alpine base) |
+| nginx-unprivileged 1.30.9 | `nginx/nginx-unprivileged` | Serves engine.kreative-kompas.com | BSD-2-Clause (+ Alpine base) |
 
 ### GitHub Actions
 
