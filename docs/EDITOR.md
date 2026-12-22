@@ -1985,8 +1985,10 @@ opens it, and the number on the icon is how many files changed. **New project** 
 
 **Git waits until you open the panel.** A project's `.git` folder can hold settings that make Git start programs, so opening a
 project never runs Git on it: the branch and the counts show once you open Source Control on that project. File watchers, hooks
-and outside diff programs named by the project stay off after that too; a commit made here runs no hooks. The project's Git
-filters (Git LFS) do run, so open Source Control only on a project from someone you trust.
+and outside diff programs named by the project stay off after that too; a commit made here runs no hooks. A project whose own
+Git settings start another program (a filter, a merge driver, a signing program; Git LFS as `git lfs install` writes it is
+fine), or point Git at a folder outside the project, is refused: the panel names the setting. If it is yours, put it in your
+own settings with `git config --global`.
 
 It then reads the project again every 15 seconds and after each action. Ideas from VS Code, GitHub Desktop and Theo's
 T3 Code (not their code).
