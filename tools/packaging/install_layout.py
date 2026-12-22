@@ -39,7 +39,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 DOCS_LEFT_OUT = {"website", "qwen-log", "qwen-situations"}
 # The tools an install needs: the agent tools and what they call.
 TOOLS = ["agent", "lessons", "runner", "check_game", "new_game.cmake", "launcher/khy.sh",
-         "packaging/export_game.py", "packaging/art_guard.sh", "packaging/private_only.txt"]  # File > Export Game works in an install: it packs the programs that came
+         "packaging/export_game.py", "packaging/runtime_layout.py", "packaging/third_party_licenses.py", "packaging/art_guard.sh",
+         "packaging/private_only.txt"]  # File > Export Game works in an install: it packs the programs that came
 BIN_LEFT_OUT = {"tests"}
 # Folders under a project's assets/ that hold art or sounds from packs on this PC (licensed, or filled in by
 # tools/project/isolate.py): never part of an install, whatever a checkout holds.

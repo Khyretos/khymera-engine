@@ -44,7 +44,8 @@ class Layout(unittest.TestCase):
         for part in ("bin/editor/khy_editor", "bin/runtime/manual/index.html", "games/template/game.json", "demos",
                      "docs/index.html", "docs/ASSISTANT.md", "skills/make-a-game/SKILL.md", "config/assistant.yaml",
                      "tools/agent/khy_assistant.py", "tools/agent/khy_agent.py", "tools/runner/xdisplay.py", "tools/check_game",
-                     "tools/packaging/export_game.py", "tools/packaging/art_guard.sh", "tools/packaging/private_only.txt",
+                     "tools/packaging/export_game.py", "tools/packaging/runtime_layout.py", "tools/packaging/third_party_licenses.py",
+                     "tools/packaging/art_guard.sh", "tools/packaging/private_only.txt",
                      "AGENT-RULES.md", "README.md", "khy", "khy.cmd"):
             self.assertTrue((self.out / part).exists() or (self.out / part).is_symlink(), part)
         self.assertTrue((self.out / "bin" / "editor" / "khy_editor").is_symlink())  # the link stays a link
@@ -72,6 +73,14 @@ class Layout(unittest.TestCase):
         self.install()
         self.assertTrue(kit.exists())
         self.assertTrue((self.out / ".khy-install").exists())
+
+    def test_the_tools_that_were_installed_start_there(self):
+        """File > Export Game was dead in every install: export_game.py had come without the two files it imports (22 Dec 2026)."""
+        self.install()
+        for tool in ("packaging/export_game.py", "agent/khy_agent.py", "agent/khy_assistant.py"):
+            p = subprocess.run([sys.executable, str(self.out / "tools" / tool), "--help"], cwd=self.out, capture_output=True, text=True,
+                               env={k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "KHY_REPO")})
+            self.assertEqual(p.returncode, 0, f"{tool}: {p.stderr[-600:]}")
 
     def test_without_the_manual_and_the_demos(self):
         self.install(manual=False, demos=False)
@@ -101,6 +110,7 @@ class Layout(unittest.TestCase):
                           ("tools/agent/khy_agent.py", ""), ("tools/agent/assistant.example.yaml", "models: []\n"),
                           ("tools/lessons/x.py", ""), ("tools/runner/x.py", ""), ("tools/check_game", ""),
                           ("tools/new_game.cmake", ""), ("tools/launcher/khy.sh", ""), ("tools/packaging/export_game.py", ""),
+                          ("tools/packaging/runtime_layout.py", ""), ("tools/packaging/third_party_licenses.py", ""),
                           ("tools/packaging/art_guard.sh", ""), ("tools/packaging/private_only.txt", "")):
             (src / rel).parent.mkdir(parents=True, exist_ok=True)
             (src / rel).write_text(text)
