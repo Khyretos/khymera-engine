@@ -1858,8 +1858,8 @@ void EditorModule::studioFixStrip(const std::string& clipName, float rate, int l
 void EditorModule::studioEventStrip(const std::string& clipName, float rate, int last) {
     StudioState& s = studio();
     const ClipEdit* edit = clipEditsNow().clip(clipName);
-    static const std::vector<ClipEventMark> none;
-    const std::vector<ClipEventMark>& events = edit ? edit->events : none;
+    // This frame's own: a button below may take the last event away, and the clip's entry with it (R39).
+    const std::vector<ClipEventMark> events = edit ? edit->events : std::vector<ClipEventMark>();
     // Frames on the lane are the clip as played; an event keeps its frame on the clip as authored (a trim moves the lane).
     const float trim = edit && edit->trimmed() ? edit->trimStart : 0.0f;
     if (s.eventPickClip != clipName || s.eventPick >= int(events.size())) { s.eventPick = -1; s.eventDrag = -1; s.eventPickClip = clipName; }

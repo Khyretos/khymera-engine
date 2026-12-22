@@ -319,3 +319,27 @@ TEST(EditorGraph, LibraryKnowsPlayNodesEvenWithoutThem) {
         EXPECT_TRUE(c.ok()) << s.label << ": " << (c.issues.empty() ? std::string() : c.issues.front().message);
     }
 }
+
+// R38: a step of a new graph, undone after its first save, must know the file, or the next save writes "name-2"; and one of a
+// script graph shown over a material graph must come back as a script graph.
+TEST(EditorGraph, UndoStepsKnowTheFileAndKindOfTheirGraphNow) {
+    khy::editor::GraphHomes homes;
+    GraphSource fresh;
+    fresh.label = "New graph";
+    const int a = homes.add(fresh, false);
+    homes.saved(a, "game/graphs/door.graph.json");
+    EXPECT_EQ(homes.source(a).file, "game/graphs/door.graph.json");
+    EXPECT_TRUE(homes.source(a).ownFile);
+    EXPECT_FALSE(homes.material(a));
+    // Another new graph is another graph, though both are called "New graph".
+    const int b = homes.add(fresh, false);
+    EXPECT_FALSE(homes.same(a, b));
+    EXPECT_TRUE(homes.source(b).file.empty());
+    const int m = homes.add(fresh, true);
+    EXPECT_TRUE(homes.material(m));
+    EXPECT_FALSE(homes.same(b, m));
+    // The same file opened again is the same graph: its steps go on working.
+    GraphSource again = homes.source(a);
+    EXPECT_TRUE(homes.same(a, homes.add(again, false)));
+    EXPECT_FALSE(homes.same(a, -1)) << "nothing shown yet";
+}

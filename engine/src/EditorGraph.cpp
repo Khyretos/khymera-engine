@@ -152,6 +152,27 @@ std::vector<GraphSource> graphsInFile(const std::filesystem::path& path, std::st
     return out;
 }
 
+int GraphHomes::add(const GraphSource& source, bool material) {
+    Home h{ source, material };
+    h.source.graph = NodeGraph{};
+    m_homes.push_back(std::move(h));
+    return int(m_homes.size()) - 1;
+}
+
+void GraphHomes::saved(int id, const std::string& file) {
+    GraphSource& s = m_homes.at(size_t(id)).source;
+    s.file = file;
+    s.ownFile = true;
+}
+
+bool GraphHomes::same(int a, int b) const {
+    if (a == b) return true;
+    const int n = int(m_homes.size());
+    if (a < 0 || b < 0 || a >= n || b >= n) return false;
+    const Home &x = m_homes[size_t(a)], &y = m_homes[size_t(b)];
+    return !x.source.file.empty() && x.source.file == y.source.file && x.source.label == y.source.label && x.material == y.material;
+}
+
 std::vector<GraphSource> exampleGraphs()
 {
     std::vector<GraphSource> out;

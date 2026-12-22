@@ -383,7 +383,45 @@ std::string nextCopyName(const ModelModule& models, const std::string& name) {
 }
 } // namespace
 
+float EditorModule::widthOf(const std::vector<Item>& items) const {
+    auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
+    float lo = std::numeric_limits<float>::max(), hi = -std::numeric_limits<float>::max();
+    for (const Item& it : items)
+        if (glm::vec3 a, b; models && it.kind == Kind::Model && models->instanceBounds(it.id, a, b)) {
+            lo = std::min(lo, a.x);
+            hi = std::max(hi, b.x);
+        }
+    return hi > lo ? hi - lo : 0.0f;
+}
+
 bool EditorModule::duplicateSelection() {
+    const std::vector<Item> all = pickedAll();
+    if (all.size() < 2) return duplicateOne(widthOf(all));
+    // Everything picked (R37: only the last picked one was copied), as one step, moved over by the width of the whole lot
+    // so the copies lie to each other as the originals do.
+    const float width = widthOf(all);
+    const size_t from = m_undo.mark();
+    std::vector<Item> copies;
+    std::string why;
+    for (const Item& it : all) {
+        m_selected = m_alsoFor = it;
+        m_hasSelection = true;
+        if (duplicateOne(width)) copies.push_back(m_selected);
+        else if (why.empty()) why = it.label + ": " + m_builderNote;
+    }
+    if (copies.empty()) {
+        pickWith(all, all.front());
+        m_builderNote = why;
+        return false;
+    }
+    m_undo.mergeFrom(from, "Duplicate " + std::to_string(copies.size()) + " things");
+    pickWith(copies, copies.front());
+    m_builderNote = copies.size() == all.size() ? std::string()
+                                                : "Copied " + std::to_string(copies.size()) + " of " + std::to_string(all.size()) + " picked. " + why;
+    return true;
+}
+
+bool EditorModule::duplicateOne(float width) {
     m_builderNote.clear();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
@@ -407,10 +445,8 @@ bool EditorModule::duplicateSelection() {
     p.tint = models->instanceTint(id);
     p.visible = true;
     // Beside the original, one width (snapped) to the right, so the copy is seen.
-    glm::vec3 lo(0.0f), hi(0.0f);
-    models->instanceBounds(id, lo, hi);
     const float step = std::max(m_prefs.snapMove, 0.01f);
-    p.position.x += std::max(step, std::ceil((hi.x - lo.x) / step) * step);
+    p.position.x += std::max(step, std::ceil(width / step) * step);
     const std::string key = scripts->newEditorKey();
     const std::string group = models->group(id);
     if (!group.empty()) scripts->setPlacedGroup(key, group);
@@ -468,50 +504,69 @@ namespace {
 constexpr const char* kClipboardTag = "khy_models"; // the clipboard text is ours when it is JSON with this key
 }
 
-bool EditorModule::copySelection() {
+std::vector<EditorModule::Item> EditorModule::copyPicked() {
     m_builderNote.clear();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     auto* models = m_app ? m_app->getModule<ModelModule>() : nullptr;
-    if (!m_hasSelection || m_selected.kind != Kind::Model || !scripts || !models) {
-        m_builderNote = "Copy works on a model (pick one in the scene or the tree).";
-        return false;
+    const std::vector<Item> all = pickedAll();
+    // Everything picked goes along (R37: only the last picked one did, and Cut then took all of them away).
+    std::vector<Item> copied;
+    size_t inCode = 0;
+    if (scripts && models)
+        for (const Item& it : all) {
+            if (it.kind != Kind::Model) continue;
+            if (scripts->assetOf(it.id).empty()) ++inCode;
+            else copied.push_back(it);
+        }
+    if (copied.empty()) {
+        m_builderNote = inCode ? "This model was made in code (no file to load again), so it can't be copied."
+                               : "Copy works on a model (pick one in the scene or the tree).";
+        return copied;
     }
-    const uint32_t id = m_selected.id;
-    const std::string asset = scripts->assetOf(id);
-    if (asset.empty()) {
-        m_builderNote = "This model was made in code (no file to load again), so it can't be copied.";
-        return false;
+    const float width = widthOf(copied); // a paste beside them moves them all by the width of the whole lot
+    nlohmann::json items = nlohmann::json::array();
+    for (const Item& it : copied) {
+        const PlacedOverride p = decomposePlacement(models->transform(it.id));
+        const glm::vec3 tint = models->instanceTint(it.id);
+        items.push_back({ { "asset", scripts->assetOf(it.id) },
+                          { "position", { p.position.x, p.position.y, p.position.z } },
+                          { "yaw", p.yawDegrees },
+                          { "pitch", p.pitchDegrees },
+                          { "roll", p.rollDegrees },
+                          { "scale", { p.scale.x, p.scale.y, p.scale.z } },
+                          { "tint", { tint.x, tint.y, tint.z } },
+                          { "width", width },
+                          { "group", models->group(it.id) },
+                          { "name", models->name(it.id).empty() ? it.label : models->name(it.id) } });
     }
-    const PlacedOverride p = decomposePlacement(models->transform(id));
-    const glm::vec3 tint = models->instanceTint(id);
-    glm::vec3 lo(0.0f), hi(0.0f);
-    models->instanceBounds(id, lo, hi);
-    nlohmann::json item = { { "asset", asset },
-                            { "position", { p.position.x, p.position.y, p.position.z } },
-                            { "yaw", p.yawDegrees },
-                            { "pitch", p.pitchDegrees },
-                            { "roll", p.rollDegrees },
-                            { "scale", { p.scale.x, p.scale.y, p.scale.z } },
-                            { "tint", { tint.x, tint.y, tint.z } },
-                            { "width", hi.x - lo.x },
-                            { "group", models->group(id) },
-                            { "name", models->name(id).empty() ? m_selected.label : models->name(id) } };
-    const nlohmann::json clip = { { kClipboardTag, 1 }, { "game", scripts->projectFolder() }, { "items", nlohmann::json::array({ item }) } };
+    const nlohmann::json clip = { { kClipboardTag, 1 }, { "game", scripts->projectFolder() }, { "items", items } };
     platform::setClipboardText(clip.dump(2));
-    m_builderNote = "Copied " + m_selected.label + ". Ctrl+V pastes it, here or in another game.";
-    return true;
+    m_builderNote = "Copied " + (copied.size() == 1 ? copied.front().label : std::to_string(copied.size()) + " models") + ". Ctrl+V pastes " +
+                    (copied.size() == 1 ? "it" : "them") + ", here or in another game.";
+    if (copied.size() < all.size())
+        m_builderNote += " Left out " + std::to_string(all.size() - copied.size()) + ": not a model with a file to load again.";
+    return copied;
 }
+
+bool EditorModule::copySelection() { return !copyPicked().empty(); }
 
 bool EditorModule::cutSelection() {
     // Copy, then Delete: a model placed in the editor goes; one a script or the game's code makes is hidden (the script
-    // would make it again), as Delete does. Either way one Ctrl+Z undoes it.
+    // would make it again), as Delete does. Either way one Ctrl+Z undoes it. What can't be copied stays where it is.
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-    const bool placedHere = m_hasSelection && scripts && scripts->isEditorKey(scripts->placedKey(m_selected.id));
-    if (!copySelection()) return false;
-    const std::string label = m_selected.label;
+    const std::vector<Item> all = pickedAll(), copied = copyPicked();
+    if (copied.empty()) return false;
+    const bool one = copied.size() == 1;
+    const std::string label = one ? copied.front().label : std::to_string(copied.size()) + " models";
+    bool placedHere = true;
+    for (const Item& it : copied) placedHere = placedHere && scripts->isEditorKey(scripts->placedKey(it.id));
+    pickWith(copied, copied.front());
     if (!deleteSelection()) return false;
-    m_builderNote = placedHere ? "Cut " + label + ". Ctrl+V puts it back, here or in another game; Ctrl+Z undoes the cut."
-                               : "Cut " + label + ": copied, and hidden, as a script or the game's code makes it. Ctrl+V pastes a copy; Ctrl+Z shows it again.";
+    m_builderNote = placedHere ? "Cut " + label + ". Ctrl+V puts " + (one ? "it" : "them") + " back, here or in another game; Ctrl+Z undoes the cut."
+                               : "Cut " + label + ": copied, and hidden where a script or the game's code makes " + (one ? "it" : "them") +
+                                     ". Ctrl+V pastes a copy; Ctrl+Z shows " + (one ? "it" : "them") + " again.";
+    if (copied.size() < all.size())
+        m_builderNote += " Left " + std::to_string(all.size() - copied.size()) + " in place: not a model with a file to load again.";
     return true;
 }
 
@@ -625,7 +680,10 @@ bool EditorModule::pasteClipboard(const glm::vec3* at) {
                       }
                       if (first) pickModelItem(first);
                   } });
-    if (const uint32_t first = scripts->placedInstance(made.front().key)) pickModelItem(first);
+    std::vector<Item> pasted; // all of them picked, to move together
+    for (const Made& m : made)
+        if (const uint32_t inst = scripts->placedInstance(m.key)) pasted.push_back(modelItem(inst));
+    if (!pasted.empty()) pickWith(pasted, pasted.front());
     m_builderNote = "Pasted " + m_selected.label + (made.size() > 1 ? " and " + std::to_string(made.size() - 1) + " more" : std::string()) + ". Ctrl+Z takes it away.";
     return true;
 }

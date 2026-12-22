@@ -31,6 +31,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <map>
 #include <set>
@@ -131,6 +132,12 @@ struct GraphViewState {
     std::vector<std::string> files; // the game's files that hold graphs
     double filesAt = -100.0;
     std::string openError;
+
+    editor::GraphHomes homes; // what undo steps belong to
+    int home = -1;            // the shown graph's
+    // Another graph asked for while this one has unsaved changes: opened after the answer (R38).
+    std::function<void()> waiting;
+    bool askOpen = false;
 
     void changed() {
         ++version;
@@ -392,7 +399,8 @@ std::pair<int, int> EditorModule::graphProblemCounts() const {
 
 namespace {
 
-void showSource(GraphViewState& g, editor::GraphSource s) {
+void showSource(GraphViewState& g, editor::GraphSource s, int home = -1) {
+    g.home = home >= 0 ? home : g.homes.add(s, g.material);
     g.shown = std::move(s);
     if (g.shown.graph.name.empty()) g.shown.graph.name = g.shown.label;
     g.has = true;
@@ -409,19 +417,18 @@ void pushGraphStep(UndoStack& undo, const std::shared_ptr<GraphViewState>& state
     GraphViewState& g = *state;
     const std::string after = g.shown.graph.toJson();
     if (after == before) return;
-    editor::GraphSource meta = g.shown;
-    meta.graph = NodeGraph{};
     std::weak_ptr<GraphViewState> weak = state;
-    auto restore = [weak, meta](const std::string& json) {
+    auto restore = [weak, home = g.home](const std::string& json) {
         auto s = weak.lock();
         if (!s) return;
         try {
-            NodeGraph graph = NodeGraph::fromJson(json, meta.label);
-            if (s->shown.label != meta.label || s->shown.file != meta.file) {
-                // The step belongs to another graph: show that one again.
-                editor::GraphSource back = meta;
+            NodeGraph graph = NodeGraph::fromJson(json, s->homes.source(home).label);
+            if (!s->homes.same(s->home, home)) {
+                // The step belongs to another graph: show that one again, from the file it is in now.
+                editor::GraphSource back = s->homes.source(home);
                 back.graph = std::move(graph);
-                showSource(*s, std::move(back));
+                s->material = s->homes.material(home);
+                showSource(*s, std::move(back), home);
             } else {
                 s->shown.graph = std::move(graph);
             }
@@ -562,6 +569,13 @@ bool EditorModule::openGraph(const std::string& what, std::string* error) {
         log::get(name())->warn("Node graph: {}", why);
         return false;
     };
+    if (g.has && g.dirty) { // the graph shown would be gone without a word
+        g.waiting = [this, what] { openGraph(what); };
+        g.askOpen = true;
+        m_tab = Tab::Graph; // where it asks
+        if (error) *error = "The graph shown has unsaved changes: the Node Graph tab asks what to do with them first.";
+        return false;
+    }
     if (what.empty() || what == "new") {
         editor::GraphSource s;
         s.label = "New graph";
@@ -643,6 +657,7 @@ bool EditorModule::saveGraph(std::string* message) {
                 const bool copy = !g.shown.ownFile;
                 g.shown.file = to.generic_string();
                 g.shown.ownFile = true;
+                g.homes.saved(g.home, g.shown.file);
                 g.dirty = false;
                 g.filesAt = -100.0;
                 msg = (copy ? "Saved a copy of the graph to " : "Saved the graph to ") + to.generic_string();
@@ -671,8 +686,37 @@ bool EditorModule::saveGraph(std::string* message) {
 
 // ---------------------------------------------------------------- the page
 
+// Another graph asked for while the shown one has unsaved changes (R38: they went without a word).
+void EditorModule::graphAskOpen() {
+    GraphViewState& g = graphView();
+    if (g.askOpen) {
+        g.askOpen = false;
+        gui::openPopup("Unsaved changes##graph");
+    }
+    if (!gui::beginPopupModal("Unsaved changes##graph", nullptr, gui::WindowFlags::AlwaysAutoResize)) return;
+    gui::textUnformatted((g.shown.graph.name + " has changes that are not saved.").c_str());
+    const bool keep = ui::button(tb::DeviceFloppy, "Save and open", "Save this graph, then open the other one.");
+    gui::sameLine();
+    const bool drop = ui::button(tb::Trash, "Open without saving", "Open the other one. Ctrl+Z still brings these changes back until the editor closes.");
+    gui::sameLine();
+    const bool stay = ui::button(tb::X, "Keep editing", "Stay with this graph.") || gui::isKeyPressed(khy::Key::Escape, false);
+    if (drop || (keep && saveGraph())) {
+        const std::function<void()> open = std::move(g.waiting);
+        const int was = g.home;
+        g.dirty = false;
+        if (open) open();
+        if (drop && g.home == was) g.dirty = true; // the other one could not be opened: this one stays, unsaved
+    }
+    if (keep || drop || stay) {
+        g.waiting = nullptr;
+        gui::closeCurrentPopup();
+    }
+    gui::endPopup();
+}
+
 void EditorModule::graphPage() {
     GraphViewState& g = graphView();
+    graphAskOpen();
     if (g.libraryMade && g.libraryIsMaterial != g.material) g.libraryMade = false;
     if (!g.libraryMade && g.material) {
         g.library = matgraph::library();
@@ -844,7 +888,14 @@ void EditorModule::graphToolbar() {
             for (size_t i = 0; i < g.sources.size(); ++i) {
                 gui::pushId(int(i));
                 const editor::GraphSource& s = g.sources[i];
-                if (ui::selectable(tb::GitFork, s.label.c_str(), g.has && s.label == g.shown.label, "Another graph in the same file.")) showSource(g, s);
+                if (ui::selectable(tb::GitFork, s.label.c_str(), g.has && s.label == g.shown.label, "Another graph in the same file.")) {
+                    if (g.dirty) {
+                        g.waiting = [this, s] { showSource(graphView(), s); };
+                        g.askOpen = true;
+                    } else {
+                        showSource(g, s);
+                    }
+                }
                 gui::popId();
             }
         }

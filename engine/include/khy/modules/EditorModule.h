@@ -676,6 +676,7 @@ public:
     };
 private:
     void graphPage();
+    void graphAskOpen(); // save the changed graph before another is opened?
     void graphToolbar();
     void graphCanvas();
     void graphLuaPanel(float width);
@@ -1337,8 +1338,10 @@ public:
     // bottom at `at`; kept by Save (editor_placed.json "added"). 0 when it
     // can't be (no scripts module to keep it, or the asset won't load).
     uint32_t placeAsset(const std::string& asset, const glm::vec3& at, float yawDegrees = 0.0f);
-    // Duplicates the picked model beside it (one undo step); false and a note when nothing is picked.
+    // Duplicates everything picked, beside it (one undo step), and picks the copies; false and a note when nothing could be.
     bool duplicateSelection();
+    bool duplicateOne(float width); // the primary pick alone, its copy `width` (snapped) to the right
+    float widthOf(const std::vector<Item>& items) const; // m along x from the first to the last of these models
     // Deletes the picked model (one undo step); false and a note when no model is picked.
     bool deleteBreakable();   // the picked breakable (EditorWatchUi.cpp)
     bool deleteSelection(); // deletes what is picked (every picked thing), one undo step; false and a note when nothing can go
@@ -1370,11 +1373,12 @@ public:
     // Script Content into Scene lists them too (G906, f6489df32 check: shed_furniture.lua and meteor_house.lua were missing).
     std::vector<std::pair<std::string, size_t>> breakableScripts() const;
     // Copy, Cut and Paste of models (Kees 2026-11-24: "undo, redo, copy, paste and cut must be flawless"): the clipboard
-    // holds the picked model as text (JSON with "khy_models"), so a paste works in another game or another editor window
+    // holds every picked model as text (JSON with "khy_models"), so a paste works in another game or another editor window
     // too. Paste places each beside where it was copied (or at the view's centre in another game), as one undo step, and
-    // picks the first. Cut is Copy then Delete. False and m_builderNote say why when nothing happened.
+    // picks them. Cut is Copy then Delete. False and m_builderNote say why when nothing happened.
     bool copySelection();
-    // Copy then Delete (see above).
+    std::vector<Item> copyPicked(); // copySelection; returns what went to the clipboard (the picked models with a file)
+    // Copy, then Delete of what was copied (see above).
     bool cutSelection();
     // Pastes the clipboard's models (see above); with `at`, the first lands there and the rest keep their places around it
     // (the scene view's right-click on empty ground: Paste here).
