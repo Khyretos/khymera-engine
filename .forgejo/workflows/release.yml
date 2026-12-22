@@ -115,11 +115,13 @@ jobs:
 
       # libstdc++/libgcc linked statically: the package then needs only
       # glibc, FreeType and the system's Vulkan loader/driver.
+      # AccessKit off: it turns itself on where cargo is installed (GitHub's runners), and no download was
+      # tested with it. On Windows it is expected to stop every program that has a game UI at its start.
       - name: Configure
         run: |
           set -o pipefail
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DKHY_ENABLE_FEMFX=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF "-DKHY_VERSION_NAME=$VERSION" \
+            -DKHY_ENABLE_FEMFX=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF -DKHY_ENABLE_ACCESSKIT=OFF "-DKHY_VERSION_NAME=$VERSION" \
             "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc" 2>&1 | tee configure.log
 
       - name: Build
@@ -200,11 +202,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # AccessKit off: see the linux job.
       - name: Configure (MinGW-w64 cross)
         run: |
           set -o pipefail
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DKHY_ENABLE_FEMFX=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF "-DKHY_VERSION_NAME=$VERSION" \
+            -DKHY_ENABLE_FEMFX=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF -DKHY_ENABLE_ACCESSKIT=OFF "-DKHY_VERSION_NAME=$VERSION" \
             -DCMAKE_TOOLCHAIN_FILE=build-setup/cmake/toolchains/mingw-w64-x86_64.cmake 2>&1 | tee configure.log
 
       - name: Build
