@@ -305,8 +305,10 @@ jobs:
           apt-get update && apt-get install -y --no-install-recommends python3-venv # not in the khy-ci image
           python3 -m venv /tmp/tidy23
           /tmp/tidy23/bin/pip install clang-tidy==23.1.6
+          # run-clang-tidy 18 starts with an empty file name, for which 23 finds no .clang-tidy: name it
           run-clang-tidy-18 -p build-clang -j "$KHY_JOBS" -quiet \
             -clang-tidy-binary /tmp/tidy23/bin/clang-tidy \
+            -config-file .clang-tidy \
             "$PWD/(engine/src|games|demos|tests|tools)/.*\.cpp$"
 
   # Shipping builds (-DKHY_SHIPPING=ON, docs/ANTI_CHEAT.md) compile the

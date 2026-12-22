@@ -1090,7 +1090,7 @@ TEST(ScriptBreakables, AChargeHoleIsCentredOnTheCharge) {
         }
         std::printf("[ c4 hole ]   a ball round the charge cut off by the ground is centred at %.2f m\n", by / bv);
         EXPECT_NEAR(y, by / bv, 0.25) << "the hole is round the charge, not above it";
-        EXPECT_LT(top, double(height + r) + 0.35) << "the wall above the hole stays (charge at " << height << " m)";
+        EXPECT_LT(top, double(height) + r + 0.35) << "the wall above the hole stays (charge at " << height << " m)";
     }
 }
 

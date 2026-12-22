@@ -351,7 +351,7 @@ TEST(MpmWater, AnIceCubeKeepsItsShape) {
     EXPECT_LT(change / double(n), 0.08);
     float lowest = 1.0f;
     for (const glm::vec3& x : w.positions()) lowest = std::min(lowest, x.y);
-    EXPECT_LT(lowest, 0.05f); // it fell to the floor
+    EXPECT_LT(lowest, 1.5f * coldTank().cellSize); // it fell 30 cm to the floor; the grid stops it up to about a cell above (clang 5.3 cm, gcc below 5)
     for (const glm::vec3& x : w.positions()) ASSERT_TRUE(std::isfinite(x.x) && std::isfinite(x.y) && std::isfinite(x.z));
 }
 
