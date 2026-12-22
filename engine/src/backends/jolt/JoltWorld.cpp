@@ -1412,13 +1412,31 @@ glm::vec3 JoltWorld::centerOfMass(BodyId body) const {
     const JPH::RVec3 p = m->bodies().GetCenterOfMassPosition(JPH::BodyID(body));
     return glm::vec3(float(p.GetX()), float(p.GetY()), float(p.GetZ()));
 }
+namespace {
+// The body a query's `accept` is being asked about on this thread, and its world's held flags (they tell worlds apart).
+// The query holds that body's lock, and locking it once more on the same thread is not allowed (it can hang).
+struct AskedBody {
+    const JPH::Body* body = nullptr;
+    const std::vector<uint8_t>* world = nullptr;
+};
+thread_local AskedBody t_asked;
+struct AskedEnds {
+    AskedEnds() = default;
+    AskedEnds(const AskedEnds&) = delete;
+    AskedEnds& operator=(const AskedEnds&) = delete;
+    ~AskedEnds() { t_asked = {}; }
+};
+} // namespace
+
 float JoltWorld::mass(BodyId body) const {
+    const auto massOf = [this](const JPH::Body& b) {
+        if (!b.IsDynamic() && !m->isHeld(b.GetID())) return 0.0f; // a held body weighs what it did
+        const float inv = b.GetMotionProperties()->GetInverseMassUnchecked();
+        return inv > 0.0f ? 1.0f / inv : 0.0f;
+    };
+    if (t_asked.body && t_asked.world == &m->heldFlag && t_asked.body->GetID() == JPH::BodyID(body)) return massOf(*t_asked.body);
     JPH::BodyLockRead lock(m->system.GetBodyLockInterface(), JPH::BodyID(body));
-    if (!lock.Succeeded()) return 0.0f;
-    const JPH::Body& b = lock.GetBody();
-    if (!b.IsDynamic() && !m->isHeld(b.GetID())) return 0.0f; // a held body weighs what it did
-    const float inv = b.GetMotionProperties()->GetInverseMassUnchecked();
-    return inv > 0.0f ? 1.0f / inv : 0.0f;
+    return lock.Succeeded() ? massOf(lock.GetBody()) : 0.0f;
 }
 void JoltWorld::setVelocity(BodyId body, const glm::vec3& v) {
     m->unhold(body);
@@ -1624,6 +1642,8 @@ public:
         const bool held = body.GetID().GetIndex() < m_held.size() && m_held[body.GetID().GetIndex()] != 0;
         const RigidWorld::Motion motion = body.IsStatic() ? RigidWorld::Motion::Static
                                           : body.IsKinematic() && !held ? RigidWorld::Motion::Kinematic : RigidWorld::Motion::Dynamic;
+        t_asked = { &body, &m_held };
+        const AskedEnds ends;
         return m_accept(body.GetID().GetIndexAndSequenceNumber(), motion);
     }
 

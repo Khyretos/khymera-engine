@@ -542,7 +542,8 @@ public:
     RayHit raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance) const;
     // The same, through every body `accept` says no to (e.g. only the
     // static level: a network host checking a player's path,
-    // khy/net/WorldMoveCheck.h). Called with the body and its motion.
+    // khy/net/WorldMoveCheck.h). Called with the body and its motion, while the
+    // body is locked: of the world, `accept` may ask only that body's mass().
     RayHit raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance,
                    const std::function<bool(BodyId, Motion)>& accept) const;
     // Either of the above, also seeing falling rubble (BodyDesc::debris),
