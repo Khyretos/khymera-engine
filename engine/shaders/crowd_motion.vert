@@ -26,7 +26,8 @@ void main() {
     vec3 p, n, q, m;
     skinVertex(a, inPosition, inNormal, inJoints, inWeights, p, n);
     skinVertex(b, inPosition, inNormal, inJoints, inWeights, q, m);
-    nowClip = pc.current * vec4(agentToWorld(a, p), 1.0);
+    gl_Position = pc.current * vec4(agentToWorld(a, p), 1.0);
+    nowClip = gl_Position;
+    nowClip.xy -= pc.jitter.xy * nowClip.w; // motion_objects.frag wants it unjittered
     prevClip = pc.previous * vec4(agentToWorld(b, q), 1.0);
-    gl_Position = nowClip;
 }

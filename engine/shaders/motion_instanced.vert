@@ -34,7 +34,8 @@ void main() {
     worldNow.xyz += windSway(inPosition, now, inSway.x, pc.windNow);
     vec4 worldPrev = prev * vec4(inPosition, 1.0);
     worldPrev.xyz += windSway(inPosition, prev, inSway.x, pc.windPrev);
-    nowClip = pc.current * worldNow;
+    gl_Position = pc.current * worldNow;
+    nowClip = gl_Position;
+    nowClip.xy -= pc.jitter.xy * nowClip.w; // motion_objects.frag wants it unjittered
     prevClip = pc.previous * worldPrev;
-    gl_Position = nowClip;
 }

@@ -20,7 +20,8 @@ layout(location = 1) out vec4 prevClip;
 // the pixels, and those kept the camera's motion: FSR 2/3 tore a walking, moving character into fragments.
 invariant gl_Position;
 void main() {
-    nowClip = pc.viewProj * (pc.model * vec4(inPosition, 1.0));
+    gl_Position = pc.viewProj * (pc.model * vec4(inPosition, 1.0));
+    nowClip = gl_Position;
+    nowClip.xy -= pc.jitter.xy * nowClip.w;
     prevClip = pc.previous * vec4(inPrevPosition, 1.0);
-    gl_Position = nowClip;
 }
