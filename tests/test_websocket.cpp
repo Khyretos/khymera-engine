@@ -158,11 +158,13 @@ namespace {
 using Clock = std::chrono::steady_clock;
 double now() { return std::chrono::duration<double>(Clock::now().time_since_epoch()).count(); }
 
-// Polls the transports until `done` or two seconds pass.
+// Polls the transports until `done` or ten seconds pass.
 template <class Done>
 bool pump(std::initializer_list<ITransport*> ts, std::vector<std::vector<NetEvent>>& events, Done done) {
     events.resize(ts.size());
-    for (int i = 0; i < 400; ++i) {
+    // Ten seconds by the clock, not a number of rounds: Windows takes over two seconds to say that nobody listens on a port.
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (std::chrono::steady_clock::now() < until) {
         size_t k = 0;
         for (ITransport* t : ts) t->poll(events[k++]);
         if (done()) return true;
