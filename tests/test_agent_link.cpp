@@ -806,3 +806,20 @@ TEST(AgentLink, AnAiToolsFileIsFoundFromTheProjectOrTheEngineFolderAboveIt) {
     std::error_code ec;
     fs::remove_all(engine, ec);
 }
+
+// Code review 22 Dec 2026, R62: "shot" and "ui_items" write a file where the asker says.
+TEST(LiveLink, ARequestWritesOnlyItsOwnKindOfFile) {
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_live_write_test";
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+    std::filesystem::create_directories(dir / "folder.png");
+    EXPECT_TRUE(live::mayWrite(dir / "a.png", ".png"));
+    EXPECT_TRUE(live::mayWrite(dir / "A.PNG", ".png"));
+    EXPECT_TRUE(live::mayWrite(dir / "items.json", ".json"));
+    std::string why;
+    EXPECT_FALSE(live::mayWrite(dir / "main.lua", ".png", &why));
+    EXPECT_NE(why.find(".png"), std::string::npos);
+    for (const char* name : { ".bashrc", "autostart.desktop", "a.png.sh", "noending", "" }) EXPECT_FALSE(live::mayWrite(dir / name, ".png")) << name;
+    EXPECT_FALSE(live::mayWrite(dir / "folder.png", ".png")) << "a folder";
+    std::filesystem::remove_all(dir, ec);
+}

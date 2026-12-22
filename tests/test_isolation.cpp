@@ -266,6 +266,7 @@ TEST(IsolationWrites, NoRawWritersInTheEditor) {
                                "ScriptTimeline.cpp", "ScriptTwoDProject.cpp", "Terrain.cpp", "WavFile.cpp", "Wires.cpp", "ZoneEdits.cpp" })
         files.push_back(src / saver);
     files.push_back(src / "modules" / "ScriptPrefabBodies.cpp");
+    files.push_back(src / "modules" / "LiveLinkModule.cpp"); // any program on this computer can ask it to write (review R62)
     const std::regex raw(R"((std::ofstream|fopen\s*\([^;]*"[wa]|(fs|std::filesystem)::(rename|copy_file|copy|create_directories)\s*\())");
     std::vector<std::string> found;
     for (const fs::path& f : files) {

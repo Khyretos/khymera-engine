@@ -14,6 +14,7 @@
 #include "khy/GameManifest.h"
 #include "khy/InputDevices.h"
 #include "khy/DevConsole.h"
+#include "khy/Isolation.h"
 #include "khy/Log.h"
 #include "khy/UiProbe.h"
 #include "khy/Window.h"
@@ -544,9 +545,7 @@ std::string LiveLinkModule::aiTool(const std::string& what, const std::string& a
     if (!aitools::applySuggestion(id, current, &result, &error)) return fail(error);
     if (held) editor->setCodeText(path, result);
     else {
-        std::ofstream out(path, std::ios::binary | std::ios::trunc);
-        out << result;
-        if (!out) return fail("cannot write " + path);
+        if (!isolation::saveWhole(path, result, &error)) return fail("cannot write " + path + ": " + error);
     }
     aitools::markSuggestion(id, aitools::Suggestion::State::Accepted);
     return json{ { "ok", true }, { "id", id }, { "state", "accepted" }, { "file", path }, { "saved", !held } }.dump();
@@ -758,9 +757,8 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         if (fresh) r["fresh"] = "the control list started with this question: ask again next frame for the whole page";
         editorState(r);
         if (!arg.empty()) { // a file for a long list
-            std::ofstream f(arg, std::ios::binary);
-            if (!f) return fail("cannot write " + arg);
-            f << r.dump();
+            std::string why;
+            if (!live::mayWrite(arg, ".json", &why) || !isolation::saveWhole(arg, r.dump(), &why)) return fail("cannot write " + arg + ": " + why);
             return json{ { "ok", true }, { "file", arg }, { "count", list.size() } }.dump();
         }
         return r.dump();
@@ -804,6 +802,8 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
     if (what == "shot") {
         std::error_code ec;
         const std::string path = std::filesystem::absolute(arg.empty() ? std::filesystem::path("live-shot-" + std::to_string(m_frame) + ".png") : std::filesystem::path(arg), ec).string();
+        std::string why;
+        if (!live::mayWrite(path, ".png", &why)) return fail("cannot write " + path + ": " + why);
         const bool asked = app.saveScreenshot(path, [this, client, path](bool ok, const std::string& error) {
             answer(client, ok ? json{ { "ok", true }, { "picture", path } }.dump() : fail(error));
         });

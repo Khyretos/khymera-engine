@@ -3,11 +3,25 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cstring>
 #include <mutex>
+#include <system_error>
 #include <thread>
 #include <utility>
+
+namespace khy::live {
+bool mayWrite(const std::filesystem::path& path, std::string_view ending, std::string* why) {
+    std::string has = path.extension().string();
+    std::transform(has.begin(), has.end(), has.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    std::error_code ec;
+    const std::filesystem::file_status there = std::filesystem::status(path, ec);
+    if (has == ending && (!std::filesystem::exists(there) || std::filesystem::is_regular_file(there))) return true;
+    if (why) *why = "give the name of a " + std::string(ending) + " file";
+    return false;
+}
+} // namespace khy::live
 
 #if defined(__EMSCRIPTEN__)
 // A browser can't listen: the live link is a desktop developer tool.
