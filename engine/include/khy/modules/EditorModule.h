@@ -778,6 +778,7 @@ private:
     void lookSun();
     void lookDay();
     void lookSide();
+    void lookBeforeOff(); // the Lighting panel's "Before" off: the changed mood is back in the game
     void lookStep(const std::string& label, const Mood& before, const Mood& after);
     void lookFinish(const char* label, const Mood& start, const Mood& now, bool activated, bool released, bool changed);
     LookViewState& lookView() const;

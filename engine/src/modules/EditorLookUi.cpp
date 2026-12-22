@@ -272,16 +272,20 @@ LookViewState& EditorModule::lookView() const {
 // ---------------------------------------------------------------- edits
 
 void EditorModule::lookStep(const std::string& label, const Mood& before, const Mood& after) {
-    Application* app = m_app;
-    bool* edited = &m_moodEdited;
-    m_undo.push({ label, [app, before, edited] {
-                     app->setMoodValues(before);
-                     *edited = true;
-                 },
-                  [app, after, edited] {
-                      app->setMoodValues(after);
-                      *edited = true;
-                  } });
+    // With "Before" on, the step's mood is shown at once and Before is off: switching it off later must not put the older one back.
+    auto put = [this](const Mood& mood) {
+        lookView().before = false;
+        m_app->setMoodValues(mood);
+        m_moodEdited = true;
+    };
+    m_undo.push({ label, [put, before] { put(before); }, [put, after] { put(after); } });
+}
+
+void EditorModule::lookBeforeOff() {
+    LookViewState& c = lookView();
+    if (!c.before) return;
+    c.before = false;
+    if (c.live.name == m_app->mood().name) m_app->setMoodValues(c.live); // else the game went to another mood meanwhile
 }
 
 // Puts this frame's edits of the mood into the game, and makes the undo
@@ -315,6 +319,7 @@ bool EditorModule::saveMood(std::string* message) {
         say("The mood has nothing new to save.");
         return true;
     }
+    lookBeforeOff(); // the running game has the saved mood while it is on: what is saved is the changed one
     if (m_app->mood().name.empty()) {
         say("No mood to save: the game set its light in code.");
         return false;
@@ -349,6 +354,7 @@ bool EditorModule::showLook(const std::string& mood, const std::string& tab) {
         if (tab == kViews[i] || (tab == "gi" && i == 3)) c.viewWant = i; // or another view
     if (!mood.empty() && mood != m_app->mood().name) {
         std::string error;
+        lookBeforeOff();
         const Mood before = m_app->mood();
         if (!m_app->pickMood(mood, &error)) {
             log::get(name())->warn("Lighting panel: {}", error);
@@ -498,8 +504,7 @@ void EditorModule::lookMoodView() {
                     m_statusUntil = float(gui::time()) + 4.0f;
                 }
             } else {
-                m_app->setMoodValues(c.live);
-                c.before = false;
+                lookBeforeOff();
             }
         }
         ui::popIconTint();
