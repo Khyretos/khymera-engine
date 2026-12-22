@@ -255,9 +255,9 @@ bool AnimEdits::fromJson(const std::string& text, std::string* error) {
                     fix.note = f.value("note", std::string());
                     e.fixes.push_back(std::move(fix));
                 }
-            auto spans = [&](const char* key, std::vector<WarpSpan>& list) {
-                if (!c.contains(key) || !c[key].is_array()) return;
-                for (const nlohmann::json& w : c[key]) {
+            const auto spans = [](const nlohmann::json& clip, const char* key, std::vector<WarpSpan>& list) {
+                if (!clip.contains(key) || !clip[key].is_array()) return;
+                for (const nlohmann::json& w : clip[key]) {
                     if (!w.is_object() || !w.contains("name") || !w["name"].is_string()) continue;
                     WarpSpan span;
                     span.name = w["name"].get<std::string>();
@@ -267,8 +267,8 @@ bool AnimEdits::fromJson(const std::string& text, std::string* error) {
                     list.push_back(std::move(span));
                 }
             };
-            spans("warpWindows", e.warpWindows);
-            spans("warpContacts", e.warpContacts);
+            spans(c, "warpWindows", e.warpWindows);
+            spans(c, "warpContacts", e.warpContacts);
             out.clips[name] = std::move(e);
         }
     }
