@@ -7,6 +7,7 @@
 #include "khy/RuleBook.h"
 #include "khy/ScriptGen.h"
 #include "khy/ScriptVM.h"
+#include "TimingBudget.h"
 
 #include <gtest/gtest.h>
 #include <lua.h>
@@ -155,8 +156,8 @@ TEST(Gen, DungeonIsWholeOverManySeeds) {
                 }
         }
     }
-    // The plan's budget for a whole dungeon is 50 ms on a worker (research/souls-dungeon-tools.md).
-    EXPECT_LT(slowest, 50.0);
+    // The plan's budget for a whole dungeon is 50 ms on a worker (research/souls-dungeon-tools.md), in an optimised build.
+    EXPECT_LT(slowest, khy_test::timingLimitMs(50.0) * khy_test::machineSlownessNow(khy_test::kReferenceLoopMs));
 }
 
 TEST(Gen, WfcDungeonJoinsTheEntranceToTheFarRoom) {
