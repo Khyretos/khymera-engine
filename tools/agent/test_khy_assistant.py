@@ -345,7 +345,8 @@ class Assistant(unittest.TestCase):
             (game / "main.lua").write_text("print('old')\n")
             asked = []
             guard = khy_assistant.Guard(game, "ask", lambda q: asked.append(q) or True, stamp="t1")
-            for bad in ("games/template/game.json", "engine/CMakeLists.txt", f"{rel}/.khy/assistant/chat.json", f"{rel}/assistant.yaml"):
+            for bad in ("games/template/game.json", "engine/CMakeLists.txt", f"{rel}/.khy/assistant/chat.json", f"{rel}/assistant.yaml",
+                        f"{rel}/.git/config", f"{rel}/.git/hooks/pre-commit", f"{rel}/.GIT/config", f"{rel}/old/.git/config"):
                 with self.assertRaises(khy_assistant.Fail, msg=bad):
                     guard.before("write", {"path": bad, "text": "x"})
             with self.assertRaises(khy_assistant.Fail):  # the engine's C++: only with a yes

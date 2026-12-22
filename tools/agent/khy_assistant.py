@@ -750,6 +750,9 @@ class Guard:
         inner = p.relative_to(self.project).parts
         if inner and (inner[0] == ".khy" or inner[0] in ("assistant.yaml", "assistant.json")):
             raise Fail(f"{name}: {rel} belongs to the assistant itself and is not changed by it")
+        if any(part.lower().rstrip(". ") == ".git" for part in inner):
+            # Settings and hooks in there start programs the next time anyone uses Git (review R66).
+            raise Fail(f"{name}: {rel} is Git's own; use Source Control or the git program for it")
         return p
 
     def ask(self, question):
