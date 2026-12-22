@@ -972,8 +972,10 @@ void windowsOf(House& h) {
             o.at = at;
             w.openings.push_back(o);
         };
-        for (int sStep = 0; 0.05f + float(sStep) * 0.1f <= L; ++sStep) {
-            const float s = 0.05f + float(sStep) * 0.1f;
+        // Added up, not i * 0.1: rooms often end exactly on a step, and there the last bit decides which room a step is
+        // in. Counted the other way the same seed gave other windows in 3 of 4 houses.
+        float s = 0.05f;
+        while (s <= L) {
             const glm::vec2 p = w.a + d * s + inward;
             const int r = roomAt(h.rooms, w.storey, p);
             if (r != cur) {
@@ -981,6 +983,7 @@ void windowsOf(House& h) {
                 start = s - 0.05f;
                 cur = r;
             }
+            s += 0.1f;
         }
         close(L, cur);
     }
@@ -1660,8 +1663,8 @@ std::vector<Piece> buildPieces(const House& h, float* mass) {
             const auto& layers = layersOf(kind, h.params.type);
             const float T2 = total(layers);
             const int outsideSign = kind == Wall::Kind::Outer ? (std::abs(x - f.min.x) < kEps ? -1 : 1) : 0;
-            for (int y0Step = 0; float(y0Step) * step < ridge - 0.05f; ++y0Step) {
-                const float y0 = float(y0Step) * step;
+            float y0 = 0.0f; // added up as in windowsOf: the same seed keeps the same pieces
+            while (y0 < ridge - 0.05f) {
                 const float y1 = std::min(ridge, y0 + step);
                 const float wz = span - 2.0f * (0.5f * (y0 + y1)) / std::tan(p);
                 if (wz < 0.2f) break;
@@ -1678,6 +1681,7 @@ std::vector<Piece> buildPieces(const House& h, float* mass) {
                     q.size = { t, y1 - y0, wz };
                     addBox(out, &m, h.materials, q);
                 }
+                y0 += step;
             }
         }
     }

@@ -4538,9 +4538,8 @@ void PlayerBody::animate(const khy::Locomotion& loco, khy::RigidWorld& world, fl
         break;
     }
     case State::Climb:
-        if (loco.mantling() && m_mantleState[static_cast<int>(loco.mantle().type())]) {
+        if (khy::AnimState* s = loco.mantling() ? m_mantleState[static_cast<int>(loco.mantle().type())] : nullptr) {
             // ALS: the clip at the mantle's own time; the body follows the same curve.
-            khy::AnimState* s = m_mantleState[static_cast<int>(loco.mantle().type())];
             if (cur != s) play(s, 0.1f, false, 0.0f, true);
             s->setTime(loco.mantle().clipTime());
         } else if (m_climbStandIn) {
