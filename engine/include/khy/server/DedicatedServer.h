@@ -235,6 +235,9 @@ private:
     std::vector<ServiceSubmit> m_linkQueue;     // scores while the link is down
     // ... and as the leaderboard server, the game servers linked to it.
     std::set<uint8_t> m_services;
+    std::map<uint8_t, double> m_serviceWait; // connections named "service:" that haven't shown their key, and until when
+    // This server takes linked game servers: it has the leaderboard role and a key.
+    bool takesServices() const { return m_config.hasRole("leaderboard") && !m_config.serviceKey.empty(); }
     bool m_worldReset = false; // console "world reset": nothing more is saved this run
 };
 

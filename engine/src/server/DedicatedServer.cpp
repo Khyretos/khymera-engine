@@ -41,7 +41,10 @@ namespace {
 
 constexpr double kAutosaveSeconds = 60.0;
 constexpr double kScriptTick = 1.0 / 60.0; // the scripts role steps its world like a game (Tick hook, physics)
+constexpr double kServiceKeyWait = 5.0;    // a "service:" connection sends its key within this, or goes
 constexpr int kMaxTicksPerUpdate = 8;      // behind by more (a paused VM): skip ahead rather than race
+
+bool isServiceName(const std::string& name) { return name.rfind("service:", 0) == 0; }
 
 uint64_t unixTime() {
     return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count());
@@ -231,7 +234,12 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
             m_net.reset();
             return false;
         }
-        m_net->admit = [this](const std::string& name, const std::string& address) { return m_access.admit(name, address); };
+        m_net->admit = [this](const std::string& name, const std::string& address) {
+            // "service:" names are for game servers linking to a leaderboard server (below). Elsewhere it would be a
+            // player the scripts never hear of (G1046).
+            if (isServiceName(name) && !takesServices()) return std::string("names that start with \"service:\" are for linked game servers, and this server takes none");
+            return m_access.admit(name, address);
+        };
         if (!m_config.leaderboardServer.empty())
             // Every score that goes in here goes on to the shared leaderboard (queued while the link is down).
             m_leaderboards.onSubmit = [this](const std::string& board, const std::string& player, int32_t score, uint64_t time) {
@@ -247,12 +255,15 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
             std::string who;
             for (const net::RemotePlayer& p : m_net->players(m_now))
                 if (p.id == id) who = p.name;
+            // Leaving goes by what the id was, not by its name: a player may have taken a new name since.
             if (!joined && m_services.erase(id)) {
                 info("leaderboard: game server " + std::to_string(id) + " unlinked");
                 return;
             }
-            if (who.rfind("service:", 0) == 0) {
-                if (joined) info("leaderboard: " + who + " connected (waiting for its key)");
+            if (!joined && m_serviceWait.erase(id)) return;
+            if (joined && isServiceName(who)) {
+                m_serviceWait[id] = m_now + kServiceKeyWait;
+                info("leaderboard: " + who + " connected (waiting for its key)");
                 return;
             }
 #if KHY_ENABLE_LUA
@@ -286,7 +297,11 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
             m_net->checkMove = [this](uint8_t id, const net::NetPlayerState& from, const net::NetPlayerState& to, double dt) {
                 return m_moveCheck->check(id, from, to, dt) == net::WorldMoveCheck::Verdict::Ok;
             };
-        if (m_visibility) m_net->sendPlayer = [this](uint8_t viewer, uint8_t subject) { return m_visibility->visible(viewer, subject); };
+        if (m_visibility || takesServices())
+            m_net->sendPlayer = [this](uint8_t viewer, uint8_t subject) {
+                if (m_serviceWait.count(subject)) return false; // it hasn't shown its key: nobody sees it
+                return !m_visibility || m_visibility->visible(viewer, subject);
+            };
 #endif
     }
 #if KHY_ENABLE_LUA
@@ -447,6 +462,10 @@ void DedicatedServer::update(double now) {
         m_visibility->update(now, players);
     }
     if (m_net) m_net->update(now);
+    std::vector<uint8_t> late; // (a kick takes the id out of the list)
+    for (const auto& [id, until] : m_serviceWait)
+        if (now > until) late.push_back(id);
+    for (uint8_t id : late) m_net->kick(id, "no service key came");
     if (!m_config.leaderboardServer.empty()) updateLink(now);
     if (m_relayHost) m_relayHost->update(now);
     if (m_relayService) m_relayService->update(now);
@@ -627,6 +646,7 @@ bool DedicatedServer::onServiceEvent(const net::GameEventMsg& e) {
         w.ok = w.error.empty();
         m_net->sendEventTo(e.fromPlayer, kEventServiceWelcome, encode(w));
         if (w.ok) {
+            m_serviceWait.erase(e.fromPlayer);
             m_services.insert(e.fromPlayer);
             info("leaderboard: game server " + playerName(e.fromPlayer) + " linked (" + std::to_string(m_services.size()) + " now)");
         } else {
@@ -719,6 +739,7 @@ void DedicatedServer::pruneBackups() {
 
 void DedicatedServer::onEvent(const net::GameEventMsg& e) {
     if (onServiceEvent(e)) return;
+    if (m_serviceWait.count(e.fromPlayer)) return; // it says it is a game server and hasn't shown its key: no one's player
     if (e.kind == kEventCrashUpload || e.kind == kEventCrashResult) {
         // For this server only, never passed on: a crash report can hold a player's file paths.
         if (e.kind == kEventCrashUpload && m_crashes) onCrashUpload(e);

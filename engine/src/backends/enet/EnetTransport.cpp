@@ -154,6 +154,7 @@ bool EnetTransport::host(uint16_t port, size_t maxPeers, std::string* error) {
     setUp(m_enet->host);
     registerHost(m_enet->host, this);
     m_announceAt = 0.0; // tell the tunnels right away
+    m_hosting = true;
     return true;
 }
 
@@ -392,6 +393,7 @@ void EnetTransport::close() {
     enet_host_destroy(m_enet->host);
     m_enet->host = nullptr;
     m_port = 0;
+    m_hosting = false;
 }
 
 void EnetTransport::setDiscoveryPorts(uint16_t first, uint16_t last) {
@@ -402,6 +404,7 @@ void EnetTransport::setDiscoveryPorts(uint16_t first, uint16_t last) {
 bool EnetTransport::discover(uint16_t firstPort, uint16_t lastPort) {
     if (!ensureClientHost(nullptr)) return false;
     const double t = steadySeconds();
+    m_searchedAt = t;
     std::erase_if(m_lanGames, [t](const LanGame& g) { return t - g.seenAt > kForgetAfter; });
     const std::vector<LocalNetwork> networks = listNetworks ? listNetworks() : std::vector<LocalNetwork>{};
     ENetBuffer buf;
@@ -486,12 +489,16 @@ int EnetTransport::intercept() {
         return 1;
     }
     if (std::memcmp(d, kAnswer, 8) == 0) {
+        // A host that isn't searching has no use for answers, and anyone can send them (G1044): only a client's socket
+        // (it waits for announcements) or a search of the last kForgetAfter seconds keeps them.
+        const double t = steadySeconds();
+        if (m_hosting && t - m_searchedAt > kForgetAfter) return 1;
         LanGame g;
         char ip[64] = {};
         if (enet_address_get_host_ip(&host->receivedAddress, ip, sizeof(ip)) == 0) g.address = ip;
         g.port = host->receivedAddress.port;
         g.info.assign(reinterpret_cast<const char*>(d + 8), std::min(n - 8, kMaxInfo));
-        g.seenAt = steadySeconds();
+        g.seenAt = t;
         // The same host can answer twice (broadcast and localhost) and
         // keeps announcing itself: refresh what we have.
         for (LanGame& o : m_lanGames)
@@ -500,7 +507,8 @@ int EnetTransport::intercept() {
                 o.seenAt = g.seenAt;
                 return 1;
             }
-        m_lanGames.push_back(std::move(g));
+        if (m_lanGames.size() >= kMaxLanGames) std::erase_if(m_lanGames, [t](const LanGame& o) { return t - o.seenAt > kForgetAfter; });
+        if (m_lanGames.size() < kMaxLanGames) m_lanGames.push_back(std::move(g));
         return 1;
     }
     return 0;

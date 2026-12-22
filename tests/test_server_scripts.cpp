@@ -948,6 +948,42 @@ TEST(SharedLeaderboard, GameServersPostToOneBoardAndPlayersSeeIt) {
     boards.stop();
 }
 
+// G1046: "service:" names are for game servers linking to a leaderboard server. A player who takes one used to play
+// without the scripts' PlayerJoin (no team, no rules, no kick).
+TEST(ServerScripts, APlayerNamedLikeAGameServerNeverPlaysUnseen) {
+    const std::string hello = "hook.Add('PlayerJoin', 't', function(id, name) print('seen ' .. name) end)";
+    { // a server that takes no game servers: the name is refused, with the reason
+        const std::string dir = tempDir("service_name_refused");
+        ServerConfig c = scriptsConfig(dir);
+        write(c.scripts + "/sv_join.lua", hello);
+        Game g(c);
+        g.join("service:sneaky");
+        g.run(0.5);
+        EXPECT_EQ(g.client->status(), NetClient::Status::Rejected);
+        EXPECT_NE(g.client->statusText().find("service:"), std::string::npos) << g.client->statusText();
+        g.join("Kees");
+        g.run(0.5);
+        EXPECT_TRUE(g.logged("seen Kees"));
+    }
+    { // one that does: without the key the scripts never see it and it goes after 5 s
+        const std::string dir = tempDir("service_name_no_key");
+        ServerConfig c = scriptsConfig(dir);
+        c.serviceKey = "a-long-shared-secret";
+        write(c.scripts + "/sv_join.lua", hello);
+        Game g(c);
+        g.join("service:sneaky");
+        g.run(1.0);
+        ASSERT_EQ(g.client->status(), NetClient::Status::Connected) << g.client->statusText();
+        g.run(5.0);
+        EXPECT_NE(g.client->status(), NetClient::Status::Connected);
+        EXPECT_NE(g.client->statusText().find("key"), std::string::npos) << g.client->statusText();
+        EXPECT_FALSE(g.logged("seen service:"));
+        g.join("Kees");
+        g.run(0.5);
+        EXPECT_TRUE(g.logged("seen Kees"));
+    }
+}
+
 // docs/cookbook/recipes/arena_server/sv_arena.lua, the cookbook's server
 // recipe, run as the page says: a greeting by the server's name, hits
 // counted by the server, the round's score on the board and the best

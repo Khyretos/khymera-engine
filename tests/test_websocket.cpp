@@ -264,7 +264,7 @@ TEST(WebSocketTransport, AWebProxysForwardedAddressNamesThePlayerAndPlainHttpIsR
     };
     const int proxied = rawRequest("GET /kk HTTP/1.1\r\nHost: play.example.org\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                                    "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n"
-                                   "X-Forwarded-For: 203.0.113.7 , 10.0.0.1\r\n\r\n");
+                                   "X-Forwarded-For: 8.8.8.8, 203.0.113.7 \r\n\r\n"); // the player sent "8.8.8.8" itself; the proxy added what it saw
     std::vector<std::vector<NetEvent>> ev;
     ASSERT_TRUE(pump({ &host }, ev, [&] { return count(ev[0], NetEvent::Type::Connected) == 1; }));
     EXPECT_EQ(host.address(ev[0][0].peer), "203.0.113.7");
@@ -272,6 +272,18 @@ TEST(WebSocketTransport, AWebProxysForwardedAddressNamesThePlayerAndPlainHttpIsR
     ASSERT_GT(::recv(proxied, reply, sizeof reply - 1, 0), 0);
     EXPECT_NE(std::string(reply).find("s3pPLMBiTxaQ9kYGzzhZRbK+xOo="), std::string::npos);
     ::close(proxied);
+    // G1043: a last entry that is no address (any text a player likes) never becomes theirs; an IPv6 one does.
+    for (const auto& [sent, shown] : { std::pair<std::string, std::string>{ "203.0.113.7, <not an address>", "127.0.0.1" }, { "8.8.8.8, 2001:db8::7", "2001:db8::7" } }) {
+        const int s = rawRequest("GET /kk HTTP/1.1\r\nHost: play.example.org\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                                 "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nX-Forwarded-For: " + sent + "\r\n\r\n");
+        std::vector<std::vector<NetEvent>> more;
+        ASSERT_TRUE(pump({ &host }, more, [&] { return count(more[0], NetEvent::Type::Connected) == 1; })) << sent;
+        for (const NetEvent& e : more[0])
+            if (e.type == NetEvent::Type::Connected) {
+                EXPECT_EQ(host.address(e.peer), shown) << sent;
+            }
+        ::close(s);
+    }
 
     const int plain = rawRequest("GET / HTTP/1.1\r\nHost: x\r\n\r\n");
     ev.assign(1, {});

@@ -618,6 +618,46 @@ TEST(NetSession, ClientsJoinSeeEachOtherAndTheHost) {
     EXPECT_TRUE(onHost[0].hasState);
 }
 
+// G1047: the packets' times are 32 bits of milliseconds, back at 0 after 49.7 days. A server that ran that long froze
+// everyone for the players connected then; now nobody notices, on either side.
+TEST(NetSession, PlayersKeepMovingWhenTheServersClockStartsAgainAfter49Days) {
+    Match m(0);
+    m.step();
+    m.now += 4294967.296 - 3.0; // 3 s before it wraps
+    m.addClient();
+    float worstJump = 0.0f, worstError = 0.0f;
+    glm::vec3 last(0.0f);
+    int seenFrames = 0;
+    const double from = m.now;
+    auto place = [&] { NetPlayerState s = walking(m.now - from, 0.0f); return s; }; // (near the origin: floats)
+    for (int i = 0; i < 60 * 8; ++i) {
+        m.server.setLocalState(place());
+        m.clients[0]->setLocalState(place());
+        m.step();
+        const auto seen = m.clients[0]->players(m.now);
+        if (seen.empty() || !seen[0].hasState) continue;
+        const glm::vec3 p = seen[0].state.position;
+        if (seenFrames++) worstJump = std::max(worstJump, glm::length(p - last));
+        last = p;
+        if (seenFrames > 30) worstError = std::max(worstError, std::fabs(p.z - static_cast<float>(-3.0 * (m.now - from))));
+    }
+    EXPECT_GT(seenFrames, 60 * 7);
+    EXPECT_LT(worstJump, 0.12f) << "3 m/s at 60 fps is 5 cm a frame";
+    EXPECT_LT(worstError, 0.6f) << "the interpolation delay behind, never frozen";
+}
+
+// The count both sides use (a client's states on the host too).
+TEST(NetSession, MsClockCountsOnPastThe32Bits) {
+    MsClock clock;
+    EXPECT_DOUBLE_EQ(clock.seconds(4294965296u), 4294965.296);
+    EXPECT_DOUBLE_EQ(clock.seconds(0xFFFFFFFFu), 4294967.295);
+    EXPECT_DOUBLE_EQ(clock.seconds(20u), 4294967.316);
+    EXPECT_DOUBLE_EQ(clock.seconds(0xFFFFFFF0u), 4294967.280) << "a late packet from before the wrap";
+    EXPECT_DOUBLE_EQ(clock.seconds(40u), 4294967.336);
+    clock.reset();
+    EXPECT_DOUBLE_EQ(clock.seconds(40u), 0.040);
+}
+
 TEST(NetSession, SmoothUnderLossLatencyAndJitter) {
     Match m(1);
     m.net.conditions = { 80.0f, 25.0f, 10.0f, 2.0f }; // 80 ms +-25, 10% loss, 2% duplicates
@@ -1275,6 +1315,40 @@ TEST(NetEnet, TwoHostsOnOnePcDiscoveredAndJoined) {
     EXPECT_GT(cs.packetsReceived, 0u);
     EXPECT_GT(cs.packetsSent, 0u);
     EXPECT_GE(cs.bytesReceived, cs.packetsReceived);
+}
+
+// G1044: anyone can send "I host a game" answers. A host that never searched keeps none, and a searching game keeps at
+// most kMaxLanGames.
+TEST(NetEnet, AFloodOfHostAnswersGrowsNoList) {
+    EnetTransport host, searcher;
+    host.setDiscoveryInfo("Alpha");
+    std::string err;
+    uint16_t hp = 0;
+    for (uint16_t p = 38480; p < 38500 && !hp; ++p)
+        if (host.host(p, 4, &err)) hp = p;
+    if (!hp) GTEST_SKIP() << "no free UDP ports here: " << err;
+    ASSERT_TRUE(searcher.discover(38501, 38501));
+    std::vector<NetEvent> none;
+    const size_t many = EnetTransport::kMaxLanGames + 60;
+    for (size_t i = 0; i < many; ++i) {
+        // The list tells games apart by address and port: each answer comes from a port of its own.
+        EnetTransport one;
+        ASSERT_TRUE(one.open(&err)) << err;
+        std::vector<uint8_t> answer = { 'K', 'H', 'Y', '!', 'l', 'a', 'n', '1' }; // EnetTransport.cpp kAnswer
+        const std::string info = "fake" + std::to_string(i);
+        answer.insert(answer.end(), info.begin(), info.end());
+        ASSERT_TRUE(one.sendRaw("127.0.0.1", hp, answer));
+        ASSERT_TRUE(one.sendRaw("127.0.0.1", searcher.port(), answer));
+        host.poll(none);
+        searcher.poll(none);
+    }
+    for (int i = 0; i < 20; ++i) {
+        host.poll(none);
+        searcher.poll(none);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    EXPECT_EQ(host.lanGames().size(), 0u) << "a host that never asked";
+    EXPECT_EQ(searcher.lanGames().size(), EnetTransport::kMaxLanGames);
 }
 
 // VPN tunnels (docs/NETWORKING.md "Finding games"): a host announces

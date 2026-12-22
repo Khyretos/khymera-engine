@@ -532,8 +532,9 @@ void NetServer::handleState(Client& owner, const PlayerStateMsg& m) {
         else budget -= spent;
     }
     c.budget = std::min(budget, limits.budgetSeconds);
-    c.clock.observe(m.timeMs / 1000.0, m_now);
-    c.states.push(m.timeMs / 1000.0, s);
+    const double sentAt = c.stateTime.seconds(m.timeMs);
+    c.clock.observe(sentAt, m_now);
+    c.states.push(sentAt, s);
     c.accepted = s;
     c.acceptedTimeMs = m.timeMs;
     c.acceptedAt = m_now;
@@ -1069,6 +1070,7 @@ void NetClient::disconnect() {
     m_players.clear();
     m_bodies.clear();
     m_clock.reset();
+    m_serverMs.reset();
     m_haveSnapshot = false;
     // A new connection's deltas start again from tick 1: what the last one held must not count as their baselines.
     m_playerReader.reset();
@@ -1172,7 +1174,7 @@ void NetClient::receive(const NetEvent& e) {
             m_playerId = m->playerId;
             m_status = Status::Connected;
             m_statusText = "connected as player " + std::to_string(m->playerId);
-            m_clock.observe(m->serverTimeMs / 1000.0, m_now);
+            m_clock.observe(m_serverMs.seconds(m->serverTimeMs), m_now);
             m_inputReplay = m->inputReplay;
             m_tickHz = m->tickHz;
             m_hostShapes = m->shapes;
@@ -1264,7 +1266,7 @@ void NetClient::receive(const NetEvent& e) {
             // Ack every packet read, so the server's baseline moves on (an older one acks the newest held: the same tick again).
             sendMsg(m_transport, m_server, Channel::Unreliable, MessageType::BodyAck, BodyAckMsg{ tick });
             if (tick == before) break; // a late one: the bodies it carried are already past
-            const double t = m->serverTimeMs / 1000.0;
+            const double t = m_serverMs.seconds(m->serverTimeMs);
             m_clock.observe(t, m_now);
             for (NetBodyState b : m_bodyReader.bodies()) {
                 Timeline<NetBodyState>& line = m_bodies[b.id];
@@ -1296,7 +1298,7 @@ void NetClient::receive(const NetEvent& e) {
             }
             // Unreliable packets can arrive late: an older snapshot still
             // fills in its time slot (Timeline keeps order).
-            const double t = m->serverTimeMs / 1000.0;
+            const double t = m_serverMs.seconds(m->serverTimeMs);
             m_clock.observe(t, m_now);
             if (!playersRead) {
                 // A copy, or its baseline is gone: its bodies still count, its players come with the next one.

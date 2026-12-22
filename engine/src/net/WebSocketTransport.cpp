@@ -372,10 +372,14 @@ struct WebSocketTransport::Impl {
         // players"), the player is whoever the proxy says: bans and logs
         // need their address, not the proxy's.
         if (c.address == "127.0.0.1" || c.address == "::1") {
+            // The last entry: a proxy that adds to the list (nginx) writes the address it saw at the end, and what
+            // stands before it is the player's own text (a banned player could give any address there, G1043).
             const std::string forwarded = ws::headerValue(head, "X-Forwarded-For");
-            std::string first = forwarded.substr(0, forwarded.find(','));
-            first.erase(first.find_last_not_of(" \t") + 1);
-            if (!first.empty()) c.address = first;
+            std::string last = forwarded.substr(forwarded.find_last_of(',') + 1); // (no comma: npos + 1 = 0, all of it)
+            last.erase(0, last.find_first_not_of(" \t"));
+            last.erase(last.find_last_not_of(" \t") + 1);
+            in6_addr address{}; // room for either kind
+            if (::inet_pton(AF_INET, last.c_str(), &address) == 1 || ::inet_pton(AF_INET6, last.c_str(), &address) == 1) c.address = last;
         }
         std::string reply = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " +
                             ws::acceptKey(key) + "\r\n";

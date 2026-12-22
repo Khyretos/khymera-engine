@@ -139,6 +139,7 @@ public:
     static constexpr uint16_t kSweepPorts = 4;
     static constexpr double kAnnounceEvery = 4.0; // s, while hosting
     static constexpr double kForgetAfter = 10.0;  // s without an answer
+    static constexpr size_t kMaxLanGames = 256;   // the list grows no further (anyone on the network can send answers)
     // The networks searches and announcements go to (tests point it at
     // a pretend tunnel on loopback).
     std::function<std::vector<LocalNetwork>()> listNetworks = localNetworks;
@@ -161,6 +162,8 @@ private:
     uint16_t m_avoidClientPort = 0; // avoidClientPort
     std::vector<Datagram> m_outbox; // a sweep, sent a slice each poll()
     double m_announceAt = 0.0;
+    double m_searchedAt = -1e9; // the last discover()
+    bool m_hosting = false;     // host() opened the socket, not a client
     double m_lastPollAt = 0.0, m_waitSumMs = 0.0, m_waitMaxMs = 0.0; // takePacketWait
     uint64_t m_waitPackets = 0;
     // ENet's host and peers, kept out of this header: ENet's own struct
