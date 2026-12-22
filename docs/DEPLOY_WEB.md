@@ -78,6 +78,11 @@ On the server, with the compose file made from
 4. Check the public address: `tools/website/check_demo_headers.py <address>` and
    `tools/website/web-demos/play.sh <address>`.
 
+In the reverse proxy, for this site's address: send http on to https (Nginx Proxy Manager: "Force SSL"; the site also does
+it itself when the proxy passes `X-Forwarded-Proto`), and keep request bodies small, because the site takes none (its
+"Advanced" box: `client_max_body_size 64k;`). Otherwise the proxy stores up to its own limit of a stranger's upload on
+disk before the site refuses it.
+
 Roll back: tag the saved image `khy-website:latest` again and `docker compose up -d --no-build`.
 
 ## The demo packs
