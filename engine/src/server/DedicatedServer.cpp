@@ -724,8 +724,10 @@ void DedicatedServer::savePlayer(uint8_t id, bool leaving) {
     auto it = m_present.find(id);
     if (it == m_present.end()) return;
     Present& p = it->second;
-    if (std::optional<PlayerRecord> known; m_store && storage::Store::validKey(foldName(p.name)) && (known = playerToChange(p.name))) {
-        PlayerRecord r = *known;
+    std::optional<PlayerRecord> known;
+    if (m_store && storage::Store::validKey(foldName(p.name))) known = playerToChange(p.name);
+    if (known) {
+        PlayerRecord& r = *known;
         r.name = p.name;
         r.lastSeen = unixTime();
         if (r.firstSeen == 0) r.firstSeen = r.lastSeen;
