@@ -1399,8 +1399,9 @@ if(KHY_ENABLE_OPUS_FILES)
     FetchContent_Declare(
         opusfile
         GIT_REPOSITORY https://github.com/xiph/opusfile.git
-        GIT_TAG        v0.12
-        GIT_SHALLOW    TRUE
+        # A commit, not v0.12 (2020, still the newest release): it has the fixes made since for damaged files and for a PC
+        # that is out of memory. No GIT_SHALLOW: a shallow clone can only check out a branch or tag.
+        GIT_TAG        6dfd29e7adb87f2e193575fc3fa88cbf1a0b27df # main, 2026-03-28
         SOURCE_SUBDIR  khy-no-cmake # fetch only: the four files below
         UPDATE_DISCONNECTED TRUE
     )

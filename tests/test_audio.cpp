@@ -758,6 +758,50 @@ TEST(AudioDecode, OggOpusFileIsReadAtTheMixersRate) {
 #endif
 }
 
+#if KHY_TEST_OPUS_FILES
+namespace {
+// One page of an Ogg file, with the checksum its reader asks for (RFC 3533).
+void addOggPage(std::vector<uint8_t>& file, uint32_t stream, uint32_t number, uint64_t position, uint8_t flags, const std::vector<uint8_t>& body) {
+    std::vector<uint8_t> page = { 'O', 'g', 'g', 'S', 0, flags };
+    const auto put = [&page](uint64_t value, int bytes) {
+        for (int i = 0; i < bytes; ++i) page.push_back(static_cast<uint8_t>(value >> (8 * i)));
+    };
+    put(position, 8);
+    put(stream, 4);
+    put(number, 4);
+    put(0, 4); // the checksum, filled in below
+    put(body.size() / 255 + 1, 1);
+    page.insert(page.end(), body.size() / 255, uint8_t(255));
+    put(body.size() % 255, 1);
+    page.insert(page.end(), body.begin(), body.end());
+    uint32_t sum = 0;
+    for (uint8_t byte : page) {
+        sum ^= static_cast<uint32_t>(byte) << 24;
+        for (int i = 0; i < 8; ++i) sum = (sum << 1) ^ ((sum & 0x80000000u) ? 0x04c11db7u : 0u);
+    }
+    for (size_t i = 0; i < 4; ++i) page[22 + i] = static_cast<uint8_t>(sum >> (8 * i));
+    file.insert(file.end(), page.begin(), page.end());
+}
+} // namespace
+#endif
+
+// A good .opus file with a second, unknown stream after it whose pages all give the same, impossible time. opusfile 0.12
+// stopped the whole program on it; now it is read or refused like any other file.
+TEST(AudioDecode, AnOpusFileWithImpossibleTimesDoesNotStopTheProgram) {
+#if KHY_TEST_OPUS_FILES
+    std::vector<uint8_t> file = readFileBytes(std::string(KHY_SOURCE_DIR) + "/tests/data/behind-wall-1s.opus");
+    ASSERT_GT(file.size(), 1000u);
+    addOggPage(file, 77, 0, 0, 2, std::vector<uint8_t>(28, uint8_t(1)));
+    for (uint32_t i = 1; i <= 60; ++i) addOggPage(file, 77, i, 0x7ffffffffffffc00ull, 0, std::vector<uint8_t>(20000, uint8_t(0)));
+    std::vector<float> out;
+    std::string why;
+    if (khy::decodeAudio(file.data(), file.size(), 48000, out, &why)) EXPECT_NEAR(static_cast<double>(out.size()), 48000.0, 960.0);
+    else EXPECT_FALSE(why.empty());
+#else
+    GTEST_SKIP() << "built without KHY_ENABLE_OPUS_FILES";
+#endif
+}
+
 TEST(AudioDecode, AnOggThatIsNotVorbisSaysSoInsteadOfCrashing) {
     std::vector<uint8_t> junk = { 'O', 'g', 'g', 'S', 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3 };
     std::vector<float> out;
