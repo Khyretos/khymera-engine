@@ -123,9 +123,9 @@ Two commands say which of the two a build uses (task 58):
 | `build-setup/build-own.sh /path/that/holds/assets` | **Your own assets.** The same build, with the folder that holds your `assets/` baked in as the default `KHY_ASSET_ROOT`; setting `KHY_ASSET_ROOT` yourself still wins. Output goes to `build-own/`. The same in two commands (also the Windows steps): `cmake --preset own-assets -DKHY_OWN_ASSETS_DIR=/path/that/holds/assets`, then `cmake --build --preset own-assets`. Without a folder, a plain `cmake --workflow --preset everything` is also "own": it finds your packs the way ASSETS.md says. |
 
 The CMake option behind them is `KHY_ASSETS` (`own`, the default, or `cc0`); `cc0` with `KHY_OWN_ASSETS_DIR` set
-is refused. CI runs the CC0 build and `python3 tools/ci/check_cc0_build.py build-cc0`, which fails if git tracks a
-licensed pack file or the build folder holds one, so nothing paid reaches the free download. To check a download
-too: `python3 tools/ci/check_cc0_build.py build-cc0 path/to/the/unpacked/download`.
+is refused. CI checks at every run that git tracks no licensed pack file. The CC0 build itself, and
+`python3 tools/ci/check_cc0_build.py build-cc0` on its folder, run by hand (the workflow "Beta builds") and before the
+beta. To check a download too: `python3 tools/ci/check_cc0_build.py build-cc0 path/to/the/unpacked/download`.
 
 ### FEMFX is on by default
 
