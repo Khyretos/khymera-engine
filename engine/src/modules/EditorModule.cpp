@@ -112,6 +112,30 @@ void EditorModule::shutdown() {
     m_app->setCameraOverride(std::nullopt);
 }
 
+void EditorModule::switchedOff() {
+    if (!m_app) return;
+    m_app->window().setCloseGuard({}); // it asked in a window that is not drawn any more, so the program could not be closed
+    if (m_eventClaim) m_app->removeEventClaim(m_eventClaim);
+    m_eventClaim = 0;
+    m_app->setCameraOverride(std::nullopt);
+    if (!m_claimedGame.empty()) editorlock::release(m_claimedGame);
+    m_claimedGame.clear();
+    if (m_menuHooked) sourceControlOnClose();
+}
+
+bool EditorModule::drawPart(const std::string& part, const std::function<void()>& draw, bool* shown) {
+    const std::string why = gui::guarded(draw);
+    if (why.empty()) return true;
+    if (shown) *shown = false;
+    m_status = part + (shown ? " closed: " : " stopped: ") + why;
+    m_statusUntil = float(gui::time()) + 15.0f;
+    if (std::string error = part + ": " + why; error != m_partError) {
+        log::get(name())->error("{}{}. The rest of the editor goes on", error, shown ? " (the panel is closed)" : "");
+        m_partError = std::move(error);
+    }
+    return false;
+}
+
 EditorModule::Note EditorModule::lastStatus() const {
     return { m_status, m_statusSerial, !m_status.empty() && float(gui::time()) < m_statusUntil };
 }
@@ -2486,30 +2510,29 @@ void EditorModule::renderUi() {
     {
         KHY_PROFILE_SCOPE("Editor.sideBar");
         sideBar(items);
-        projectPanel();
+        drawPart("Project", [this] { projectPanel(); });
     }
     if (m_view == Workspace::Scene || m_view == Workspace::Animation || m_view == Workspace::Assets || m_view == Workspace::Ui ||
         (m_view == Workspace::Graph && m_tab == Tab::Graph)) { // the Node Graph page: a picked node, the variables, a block's pins
         KHY_PROFILE_SCOPE("Editor.inspector");
-        inspectorPanel();
+        drawPart("Inspector", [this] { inspectorPanel(); });
     }
     m_f2Rename = false; // a rename F2 that neither the tree nor the Inspector took (no model picked) is not kept for later
     problemsPanel();
-    mediaWindows(); // the sound preview and the table view (EditorMediaUi.cpp)
-    importWindow(); // files picked with Import or dropped on the window (EditorImportUi.cpp)
-    exportWindow(); // File > Export Game (EditorExportUi.cpp)
+    drawPart("A media window", [this] { mediaWindows(); }); // the sound preview and the table view (EditorMediaUi.cpp)
+    drawPart("Import", [this] { importWindow(); }); // files picked with Import or dropped on the window (EditorImportUi.cpp)
+    drawPart("Export", [this] { exportWindow(); }); // File > Export Game (EditorExportUi.cpp)
     rewindWindow(); // View > Motion Recorder (EditorRewindUi.cpp)
-    sourceControlTick();  // Source Control (EditorSourceControlUi.cpp, G151)
-    sourceControlPanel();
+    drawPart("Source Control", [this] { sourceControlTick(); sourceControlPanel(); }, &m_showSourceControl); // EditorSourceControlUi.cpp, G151
     ownCopyWindow(); // a game that came with the engine: "Make my own copy" (EditorOwnCopyUi.cpp)
     closeAskWindow(); // closing with unsaved changes asks first
     objectAnimWindow(); // a thing's own Animations screen (EditorObjectUi.cpp)
-    assistantPanel(); // the AI assistant at the lower right (EditorAssistantUi.cpp)
+    drawPart("The assistant", [this] { assistantPanel(); }); // the AI assistant at the lower right (EditorAssistantUi.cpp)
     aiTick();         // the AI's pulses on controls (EditorAiUi.cpp)
     {
         KHY_PROFILE_SCOPE("Editor.panels");
         { KHY_PROFILE_SCOPE("Editor.p.output"); outputPanel(); }
-        { KHY_PROFILE_SCOPE("Editor.p.hooks"); timelineTick(); behaviourTick(); cityTick(); twodTick(); worldTick(); cityPlansTick(); } // hooks and test steps of the tools the views draw
+        { KHY_PROFILE_SCOPE("Editor.p.hooks"); drawPart("A tool", [this] { timelineTick(); behaviourTick(); cityTick(); twodTick(); worldTick(); cityPlansTick(); }); } // hooks and test steps of the tools the views draw
         { KHY_PROFILE_SCOPE("Editor.p.view"); viewPanels(); } // the view's own bottom windows (EditorViews.cpp)
     }
     if (m_tallFrames > 0) {

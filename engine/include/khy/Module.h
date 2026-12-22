@@ -242,6 +242,9 @@ public:
     virtual const char* glTierLoss() const { return ""; }
     // Called once at start, in Application's init order: work that needs other modules goes in afterInit.
     virtual void init(Application& /*app*/) {}
+    // Called once when an error in this module switched it off for the rest of the run: nothing else of it is called any
+    // more, shutdown() neither. What would be lost with it is kept here, and what it holds on to is let go. Default: nothing.
+    virtual void switchedOff() {}
     // Called once after every module's init(), in the same order: work that
     // needs all the other modules ready. ScriptModule runs the game's scripts
     // here, so every Lua function a module adds in its init() (player.*,

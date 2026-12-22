@@ -11,6 +11,7 @@
 
 #include <gtest/gtest.h>
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <backends/imgui_impl_null.h>
 #include <ImGuizmo.h>
 #include <glm/gtc/matrix_transform.hpp>
@@ -19,6 +20,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <stdexcept>
 #include <string>
 
 namespace ui = khy::ui;
@@ -618,6 +620,47 @@ TEST(EditorUi, AScreenRingTurnSnappedTo15DegreesLandsOn90Exactly) {
         worst = std::max(worst, std::abs(std::abs(yaw) - 90.0f));
     }
     std::printf("screen ring, 15 degree snap, a quarter turn from 19 places: furthest from 90 by %.5f degrees\n", double(worst));
+    ImGui_ImplNullRender_Shutdown();
+    ImGui::DestroyContext();
+}
+
+// Review R26: an error thrown halfway through a panel closes that panel's windows, and what comes after it is drawn as usual.
+TEST(EditorUi, AnErrorInAPanelLeavesTheOthersDrawing) {
+    ImGui::CreateContext();
+    ImGui_ImplNullRender_Init();
+    ImGuiIO& io = ImGui::GetIO();
+    io.DisplaySize = ImVec2(800, 600);
+    io.DeltaTime = 1.0f / 60.0f;
+    const auto bad = [] {
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.5f);
+        ImGui::Begin("Bad");
+        ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 0, 0, 255));
+        ImGui::BeginDisabled(true);
+        ImGui::BeginChild("list");
+        ImGui::PushID(3);
+        if (ImGui::BeginTable("rows", 2)) {
+            ImGui::TableNextColumn();
+            throw std::runtime_error("yaw is text");
+        }
+    };
+    for (int i = 0; i < 3; ++i) {
+        ImGui::NewFrame();
+        const float alpha = ImGui::GetStyle().Alpha;
+        EXPECT_EQ(khy::gui::guarded(bad), "yaw is text");
+        EXPECT_EQ(ImGui::GetStyle().Alpha, alpha);
+        EXPECT_EQ(khy::gui::guarded([] { throw 3; }), "an error without a text");
+        bool drawn = false;
+        EXPECT_EQ(khy::gui::guarded([&] {
+            ImGui::Begin("Good");
+            ImGui::Button("still here");
+            drawn = ImGui::GetCurrentContext()->DisabledStackSize == 0 && ImGui::GetCurrentWindow()->SkipItems == false;
+            ImGui::End();
+        }), "");
+        EXPECT_TRUE(drawn);
+        ImGui::Render();
+        ImGui_ImplNullRender_RenderDrawData(ImGui::GetDrawData());
+    }
+    EXPECT_TRUE(io.ConfigErrorRecoveryEnableDebugLog);
     ImGui_ImplNullRender_Shutdown();
     ImGui::DestroyContext();
 }

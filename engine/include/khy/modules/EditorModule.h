@@ -122,6 +122,8 @@ public:
     void renderUi() override;
     // Keeps the panel layout and preferences, and lets go of the input it claimed.
     void shutdown() override;
+    // An error switched the editor off: unsaved code is kept as at a normal close, and the window closes again without asking.
+    void switchedOff() override;
 
     // True when the editor is open.
     bool open() const { return m_open; }
@@ -1182,6 +1184,9 @@ private:
     bool m_prefsLoaded = false; // loadPrefsOnce() ran
     void syncView();                      // once a frame, before the panels
     void viewPanels();                    // the bottom windows of the view
+    // Draws one part of the editor. An error in it (a wrong value in a project file) closes that part and says so; the rest goes on.
+    bool drawPart(const std::string& part, const std::function<void()>& draw, bool* shown = nullptr);
+    std::string m_partError;              // drawPart()'s last error, so one that comes back every frame is logged once
     void viewTools();                     // the side bar of Graph and Procedural: their tools
     bool viewStrip();                     // the strip over the middle for Code, Graph and Procedural; false: not drawn
     void toolPage(const glm::vec4& area); // a Graph or Procedural tool filling the middle (x, y, width, height)

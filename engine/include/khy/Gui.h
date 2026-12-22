@@ -778,6 +778,9 @@ Id dockSpaceOverViewport(Id id = 0, int dockNodeFlags = 0); // a dock space over
 // Three dots in the middle of every gap between two docked panels, `hovered` while the mouse is on the gap: where an edge is
 // dragged (call once a frame, after the windows).
 void dockSplitterGrips(uint32_t colour, uint32_t hovered);
+// Runs `draw`. When it throws, closes every window, child, table and pushed style it left open, so what is drawn after it is
+// drawn as usual, and returns the error's text ("" when it did not throw).
+[[nodiscard]] std::string guarded(const std::function<void()>& draw);
 
 // ---- style
 

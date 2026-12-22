@@ -76,6 +76,13 @@ void regrow(TownViewState& v) {
     if (v.picked >= int(v.town.lots.size())) v.picked = -1;
 }
 
+glm::vec2 lotPos(const nlohmann::ordered_json& lot) {
+    if (!lot.contains("pos") || !lot["pos"].is_array() || lot["pos"].size() < 2) return glm::vec2(0.0f);
+    return { lot["pos"][0].get<float>(), lot["pos"][1].get<float>() };
+}
+
+float lotYaw(const nlohmann::ordered_json& lot) { return lot.value("yaw", 0.0f); }
+
 bool readFile(TownViewState& v, const std::filesystem::path& game, const std::string& rel) {
     std::ifstream in(game / rel, std::ios::binary);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -84,24 +91,32 @@ bool readFile(TownViewState& v, const std::filesystem::path& game, const std::st
         v.note = rel + " is not a layout file (an object with a \"lots\" list)";
         return false;
     }
+    glm::vec3 origin(0.0f);
+    // The panel reads these values every frame: a file with one of the wrong kind (a hand edit, a merge) is not opened.
+    try {
+        if (j.contains("origin") && j["origin"].is_array() && j["origin"].size() >= 3)
+            origin = glm::vec3(j["origin"][0].get<float>(), j["origin"][1].get<float>(), j["origin"][2].get<float>());
+        for (const nlohmann::ordered_json& lot : j["lots"]) {
+            (void)lotPos(lot);
+            (void)lotYaw(lot);
+            (void)lot.value("building", std::string());
+            (void)lot.value("units", 1);
+            (void)lot.value("seed", 0u);
+            if (lot.contains("street")) (void)lot["street"].get<std::string>();
+        }
+    } catch (const nlohmann::json::exception& e) {
+        v.note = rel + " has a value of the wrong kind, so it is not opened: " + e.what();
+        return false;
+    }
     v.file = rel;
     v.doc = std::move(j);
-    v.origin = glm::vec3(0.0f);
-    if (v.doc.contains("origin") && v.doc["origin"].is_array() && v.doc["origin"].size() >= 3)
-        v.origin = glm::vec3(v.doc["origin"][0].get<float>(), v.doc["origin"][1].get<float>(), v.doc["origin"][2].get<float>());
+    v.origin = origin;
     v.savedLots = lotsText(v);
     v.picked = -1;
     v.note.clear();
     regrow(v);
     return true;
 }
-
-glm::vec2 lotPos(const nlohmann::ordered_json& lot) {
-    if (!lot.contains("pos") || !lot["pos"].is_array() || lot["pos"].size() < 2) return glm::vec2(0.0f);
-    return { lot["pos"][0].get<float>(), lot["pos"][1].get<float>() };
-}
-
-float lotYaw(const nlohmann::ordered_json& lot) { return lot.value("yaw", 0.0f); }
 
 uint32_t freshSeed() {
     const auto t = uint64_t(std::chrono::steady_clock::now().time_since_epoch().count()); // determinism: ok (the editor's New seed button; the town keeps the seed it got)

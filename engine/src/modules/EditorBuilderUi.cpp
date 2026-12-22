@@ -528,9 +528,20 @@ bool EditorModule::pasteClipboard(const glm::vec3* at) {
         m_builderNote = "Nothing to paste: copy a model first (pick it, then Ctrl+C).";
         return false;
     }
-    const bool sameGame = clip.value("game", std::string()) == scripts->projectFolder();
+    // The clipboard may hold any text: a value of another kind counts as not there.
+    auto number = [](const nlohmann::json& j, const char* key, float fallback) {
+        const auto it = j.find(key);
+        return it != j.end() && it->is_number() ? it->get<float>() : fallback;
+    };
+    auto text = [](const nlohmann::json& j, const char* key) {
+        const auto it = j.find(key);
+        return it != j.end() && it->is_string() ? it->get<std::string>() : std::string();
+    };
+    const bool sameGame = text(clip, "game") == scripts->projectFolder();
     auto vec3 = [](const nlohmann::json& j, const char* key, glm::vec3 fallback) {
         if (!j.contains(key) || !j[key].is_array() || j[key].size() != 3) return fallback;
+        for (const nlohmann::json& v : j[key])
+            if (!v.is_number()) return fallback;
         return glm::vec3(j[key][0].get<float>(), j[key][1].get<float>(), j[key][2].get<float>());
     };
     struct Made {
@@ -549,9 +560,9 @@ bool EditorModule::pasteClipboard(const glm::vec3* at) {
         Made m;
         m.asset = item["asset"].get<std::string>();
         m.at.position = vec3(item, "position", glm::vec3(0.0f));
-        m.at.yawDegrees = item.value("yaw", 0.0f);
-        m.at.pitchDegrees = item.value("pitch", 0.0f); // a tilted copy stays tilted (row 22)
-        m.at.rollDegrees = item.value("roll", 0.0f);
+        m.at.yawDegrees = number(item, "yaw", 0.0f);
+        m.at.pitchDegrees = number(item, "pitch", 0.0f); // a tilted copy stays tilted (row 22)
+        m.at.rollDegrees = number(item, "roll", 0.0f);
         m.at.scale = vec3(item, "scale", glm::vec3(1.0f));
         m.at.tint = vec3(item, "tint", glm::vec3(1.0f));
         m.at.visible = true;
@@ -561,14 +572,14 @@ bool EditorModule::pasteClipboard(const glm::vec3* at) {
             if (!shift) shift = *at - m.at.position;
             m.at.position += *shift;
         } else if (sameGame) {
-            m.at.position.x += std::max(step, std::ceil(item.value("width", 1.0f) / step) * step);
+            m.at.position.x += std::max(step, std::ceil(number(item, "width", 1.0f) / step) * step);
         }
         m.key = scripts->newEditorKey();
-        if (sameGame) m.group = item.value("group", std::string());
+        if (sameGame) m.group = text(item, "group");
         if (!m.group.empty()) scripts->setPlacedGroup(m.key, m.group);
         // Its name comes along (b58 clipboard sweep: a cut Cube came back as "cube.obj #5"): as it was when that name is
         // free (after Cut, or in another game), else the next "Name (2)" as Ctrl+D does.
-        if (const std::string was = item.value("name", std::string()); !was.empty()) {
+        if (const std::string was = text(item, "name"); !was.empty()) {
             bool taken = false;
             for (const ModelModule::InstanceId i : models->instanceIds()) taken = taken || models->name(i) == was;
             m.name = taken ? nextCopyName(*models, was) : was;

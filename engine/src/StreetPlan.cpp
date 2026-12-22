@@ -178,7 +178,8 @@ Town layout(const Params& params) {
 
 Town sampleTown(uint32_t seed) { return layout(sampleParams(seed)); }
 
-bool parseLayout(const std::string& text, Town* town, std::string* why) {
+namespace {
+bool readLayout(const std::string& text, Town* town, std::string* why) {
     auto fail = [&](const std::string& m) { if (why) *why = m; return false; };
     nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     if (j.is_discarded() || !j.is_object()) return fail("the layout is not a JSON object");
@@ -240,6 +241,16 @@ bool parseLayout(const std::string& text, Town* town, std::string* why) {
     }
     *town = std::move(t);
     return true;
+}
+} // namespace
+
+bool parseLayout(const std::string& text, Town* town, std::string* why) {
+    try {
+        return readLayout(text, town, why);
+    } catch (const nlohmann::json::exception& e) { // "yaw": "north", a street that is a number...
+        if (why) *why = std::string("a value of the wrong kind: ") + e.what();
+        return false;
+    }
 }
 
 std::string toLayoutJson(const Town& town) {

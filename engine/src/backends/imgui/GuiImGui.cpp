@@ -18,6 +18,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <exception>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -312,6 +313,30 @@ bool beginViewportSideBar(const char* name, int dir, float size, int windowFlags
 }
 Id dockSpace(Id id, Vec2 size, int flags) { return ImGui::DockSpace(id, iv(size), flags); }
 Id dockSpaceOverViewport(Id id, int flags) { return ImGui::DockSpaceOverViewport(id, ImGui::GetMainViewport(), flags); }
+
+std::string guarded(const std::function<void()>& draw) {
+    ImGuiErrorRecoveryState before;
+    ImGui::ErrorRecoveryStoreState(&before);
+    std::string why;
+    try {
+        draw();
+        return why;
+    } catch (const std::exception& e) {
+        why = e.what();
+    } catch (...) {
+    }
+    if (why.empty()) why = "an error without a text";
+    // The recovery says once per window left open that its End() is missing: here that is known.
+    ImGuiIO& io = ImGui::GetIO();
+    const bool asserts = std::exchange(io.ConfigErrorRecoveryEnableAssert, false);
+    const bool lines = std::exchange(io.ConfigErrorRecoveryEnableDebugLog, false);
+    const bool tooltip = std::exchange(io.ConfigErrorRecoveryEnableTooltip, false);
+    ImGui::ErrorRecoveryTryToRecoverState(&before);
+    io.ConfigErrorRecoveryEnableAssert = asserts;
+    io.ConfigErrorRecoveryEnableDebugLog = lines;
+    io.ConfigErrorRecoveryEnableTooltip = tooltip;
+    return why;
+}
 
 void dockSplitterGrips(uint32_t colour, uint32_t hovered) {
     // Three dots in the middle of each gap between two docked panels (E6, Kees's b68 review: a visible splitter grip),
