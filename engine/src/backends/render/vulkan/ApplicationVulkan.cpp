@@ -1214,8 +1214,7 @@ Application::VulkanFrameTimes Application::drawVulkanFrame(float dt, bool advanc
             }
             if (m_startCoverFrames <= 0 && (!g_coverFading || std::chrono::duration<float>(now - g_coverFadeFrom).count() >= g_coverFadeFor)) {
                 if (g_coverFading) log::get("Application")->info("start cover: the logo faded into the game in {} ms", msFrom(g_coverFadeFrom));
-                waitDeviceIdle(device().device()); // its pictures may still be in a frame in flight
-                m_startCover.reset();
+                retire(std::move(m_startCover)); // its pictures may still be in a frame in flight: freed after it, with no wait for the GPU
                 g_coverFading = false;
             }
         }
