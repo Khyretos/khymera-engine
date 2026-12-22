@@ -174,6 +174,7 @@ void DirectoryPublisher::update(double now) {
 
 bool DirectoryBrowser::query(const std::string& host, uint16_t port, const std::string& game, std::string* error) {
     m_servers.clear();
+    m_asked = 0;
     m_done = false;
     m_host = host;
     m_port = port;
@@ -191,11 +192,15 @@ void DirectoryBrowser::update() {
         if (from != m_port) return; // not the directory we asked
         const DirectoryDecoded d = decodeDirectory(data, size);
         if (d.type != DirectoryMessage::List || m_done) return;
+        // A page that was here before (UDP can bring one twice): asking on from it again doubled the servers, and a directory
+        // that always says the same `next` was asked without end.
+        if (d.list.next && d.list.next <= m_asked) return;
         for (const DirectoryEntry& e : d.list.servers)
             if (m_game.empty() || e.game == m_game) m_servers.push_back(e);
-        if (d.list.next && d.list.next < d.list.total && m_servers.size() < DirectoryRegistry::kMaxEntries)
-            m_socket.send(m_host, m_port, encode(DirectoryQuery{ m_game, d.list.next }));
-        else
+        if (d.list.next && d.list.next < d.list.total && m_servers.size() < DirectoryRegistry::kMaxEntries) {
+            m_asked = d.list.next;
+            m_socket.send(m_host, m_port, encode(DirectoryQuery{ m_game, m_asked }));
+        } else
             m_done = true;
     });
 }

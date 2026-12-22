@@ -419,6 +419,56 @@ TEST(Directory, DatagramsCantAmplifyAndPage) {
     for (size_t cut = 0; cut < hb.size(); ++cut) decodeDirectory(hb.data(), cut); // truncations: no crash
 }
 
+// A directory on this machine whose every page comes twice: each server is listed once, and each page asked for once.
+TEST(Directory, APageThatComesTwiceCountsOnce) {
+    UdpSocket directory;
+    std::string error;
+    ASSERT_TRUE(directory.open(0, &error)) << error;
+    std::vector<DirectoryEntry> all;
+    for (int i = 0; i < 40; ++i) {
+        all.push_back(entry(std::string(24, static_cast<char>('a' + i % 26)), static_cast<uint16_t>(1000 + i)));
+        all.back().address = "203.0.113." + std::to_string(i);
+    }
+    DirectoryBrowser browser;
+    ASSERT_TRUE(browser.query("127.0.0.1", directory.port(), "", &error)) << error;
+    std::vector<uint32_t> asked;
+    for (int i = 0; i < 2000 && !browser.done(); ++i) {
+        directory.receive([&](const std::string& address, uint16_t port, const uint8_t* data, size_t size) {
+            const auto q = decodeDirectory(data, size);
+            asked.push_back(q.query.from);
+            for (int twice = 0; twice < 2; ++twice) directory.send(address, port, encodeList(all, q.query.from));
+        });
+        browser.update();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    ASSERT_TRUE(browser.done());
+    ASSERT_EQ(browser.servers().size(), all.size());
+    for (size_t i = 0; i < all.size(); ++i) EXPECT_EQ(browser.servers()[i].port, all[i].port);
+    EXPECT_GT(asked.size(), 1u);
+    EXPECT_TRUE(std::adjacent_find(asked.begin(), asked.end(), std::greater_equal<>()) == asked.end()) << "a page was asked for again";
+}
+
+// One that says the same `next` whatever it is asked (broken, or meaning harm) is not asked without end.
+TEST(Directory, ADirectoryThatNeverEndsIsNotAskedWithoutEnd) {
+    UdpSocket directory;
+    std::string error;
+    ASSERT_TRUE(directory.open(0, &error)) << error;
+    const std::vector<DirectoryEntry> all(40, entry(std::string(24, 'a'), 1000));
+    DirectoryBrowser browser;
+    ASSERT_TRUE(browser.query("127.0.0.1", directory.port(), "another game", &error)) << error; // (none of its servers count)
+    int asked = 0;
+    for (int i = 0; i < 200; ++i) {
+        directory.receive([&](const std::string& address, uint16_t port, const uint8_t*, size_t) {
+            ++asked;
+            directory.send(address, port, encodeList(all, 0));
+        });
+        browser.update();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    EXPECT_EQ(asked, 2) << "the first page, and the next one once";
+    EXPECT_TRUE(browser.servers().empty());
+}
+
 TEST(ServerFiles, AtomicWriteReplacesWhole) {
     const std::string path = tempDir("files") + "/a.txt";
     ASSERT_TRUE(writeFileAtomic(path, "one"));
