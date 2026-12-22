@@ -47,7 +47,7 @@
       You start an application, add the modules your game needs, and run it. The starter game is a short main.cpp and one Lua file; copy it with tools/new_game and change it.
   links:
     - { name: "Getting started", url: tutorials/getting-started.html }
-    - { name: "C++ modules", url: skills/cpp-module/index.html }
+    - { name: "C++ modules", url: skills/cpp-module/SKILL.html }
     - { name: "Backends: swapping libraries", url: BACKENDS.html }
 
 - id: editor
@@ -110,7 +110,7 @@
       A game's level, rules, controls and UI are Lua files in its scripts folder. The engine watches them: save one and the running game loads it again, after removing what the old version made.
   links:
     - { name: "Lua scripting reference", url: SCRIPTING.html }
-    - { name: "Lua skill", url: skills/lua-scripting/index.html }
+    - { name: "Lua skill", url: skills/lua-scripting/SKILL.html }
 
 - id: games
   title: Two games being built with it
