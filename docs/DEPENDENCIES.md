@@ -111,7 +111,7 @@ shown. "Key" is the name the dependency check looks for.
 | Corrosion | `Corrosion`, `corrosion` | v0.6.1 | Builds AccessKit's Rust crate from CMake (build time only) | MIT | Nothing ships |
 | nlohmann/json | `nlohmann_json` | v3.12.0 | JSON config and data files | MIT | Keep the copyright notice |
 | spdlog (with its bundled fmt 12.1) | `spdlog` | v1.17.0 | Logging | MIT (fmt: MIT) | Keep both copyright notices |
-| ufbx | `ufbx` | v0.23.1 | FBX model and animation import | MIT or public domain (Unlicense) | Nothing under the public-domain option |
+| ufbx | `ufbx` | v0.25.0 | FBX model and animation import | MIT or public domain (Unlicense) | Nothing under the public-domain option |
 | miniz | `miniz` | 3.0.2 | Unzipping a .zip dropped on the editor into the game (File > Import, khy/AssetImport.h): one file at a time, ZIP64 too, so any size works | MIT | Keep the copyright notice |
 | libogg | `ogg` | v1.3.5 | The Ogg container under .opus sound files (opusfile) | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
 | opusfile | `opusfile` | commit 6dfd29e (2026-03-28): v0.12, the newest release, lacks fixes for damaged files | Playing .opus sound files (Ogg Opus) in the miniaudio backend; its four decoding files only, no HTTP streaming | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
