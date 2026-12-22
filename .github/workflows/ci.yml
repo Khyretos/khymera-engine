@@ -209,7 +209,7 @@ jobs:
         run: cmake --build build-ship -j 4 --target khy_tests starter_game sandbox khy_seal
 
       - name: Run unit tests (shipping)
-        run: ./build-ship/bin/tests/khy_tests
+        run: tools/ci/show_failures.sh "Unit tests" ./build-ship/bin/tests/khy_tests
 
       # G357: the games that ship hold no developer tool (console, live link, hitch log): fails the build if one does.
       - name: No developer tools in the shipping games
@@ -248,7 +248,7 @@ jobs:
         run: cmake --build build -j 4
 
       - name: Run unit tests (plain)
-        run: ./build/bin/tests/khy_tests
+        run: tools/ci/show_failures.sh "Unit tests" ./build/bin/tests/khy_tests
 
       - name: Headless smoke tests — do the demos actually run?
         run: |
@@ -336,7 +336,7 @@ jobs:
         run: cmake --build build-coverage -j 4
 
       - name: Run unit tests (coverage)
-        run: ./build-coverage/bin/tests/khy_tests
+        run: tools/ci/show_failures.sh "Unit tests" ./build-coverage/bin/tests/khy_tests
 
       - name: The scene list names real programs and settings (task 57)
         run: python3 -W error tools/coverage/test_scenes.py
@@ -420,7 +420,7 @@ jobs:
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Unit tests (Release)
-        run: ./build/bin/tests/khy_tests --gtest_brief=1
+        run: tools/ci/show_failures.sh "Unit tests" ./build/bin/tests/khy_tests --gtest_brief=1
 
   # Every game built for Android (arm64, clang from the NDK: stricter than
   # GCC in places) and packed into the demos APK, with zero warnings. The
@@ -465,8 +465,8 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/khy.keystore"
             ks=(--keystore "$RUNNER_TEMP/khy.keystore")
           fi
-          python3 build-setup/android/build_apk.py --build build-android-arm64 --out dist/khy-demos-android-arm64.apk "${ks[@]}" 2>&1 | tee apk.log
-          python3 build-setup/android/build_apk.py --build build-android-arm64 --benchmark --out dist/khy-benchmark-android-arm64.apk "${ks[@]}" 2>&1 | tee -a apk.log
+          tools/ci/show_failures.sh "APK" python3 build-setup/android/build_apk.py --build build-android-arm64 --out dist/khy-demos-android-arm64.apk "${ks[@]}" 2>&1 | tee apk.log
+          tools/ci/show_failures.sh "APK" python3 build-setup/android/build_apk.py --build build-android-arm64 --benchmark --out dist/khy-benchmark-android-arm64.apk "${ks[@]}" 2>&1 | tee -a apk.log
 
       - name: No warnings anywhere
         run: tools/ci/check_warnings.sh configure.log build.log apk.log

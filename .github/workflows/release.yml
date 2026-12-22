@@ -85,7 +85,7 @@ jobs:
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Unit tests
-        run: ./build/bin/tests/khy_tests --gtest_brief=1
+        run: tools/ci/show_failures.sh "Unit tests" ./build/bin/tests/khy_tests --gtest_brief=1
 
       - name: Package
         # Two downloads (--split), as on the website; the symbols stay out of the release, for crash reports.
@@ -315,8 +315,8 @@ jobs:
           fi
           apk="dist/khymera-engine-$VERSION-android-arm64.apk"
           bench="dist/khymera-engine-benchmark-$VERSION-android-arm64.apk"
-          python3 build-setup/android/build_apk.py --build build-android-arm64 --out "$apk" --version-name "$VERSION" "${ks[@]}" 2>&1 | tee apk.log
-          python3 build-setup/android/build_apk.py --build build-android-arm64 --benchmark --out "$bench" --version-name "$VERSION" "${ks[@]}" 2>&1 | tee -a apk.log
+          tools/ci/show_failures.sh "APK" python3 build-setup/android/build_apk.py --build build-android-arm64 --out "$apk" --version-name "$VERSION" "${ks[@]}" 2>&1 | tee apk.log
+          tools/ci/show_failures.sh "APK" python3 build-setup/android/build_apk.py --build build-android-arm64 --benchmark --out "$bench" --version-name "$VERSION" "${ks[@]}" 2>&1 | tee -a apk.log
           (cd dist && for f in *.apk; do sha256sum "$f" > "$f.sha256"; done)
 
       - name: No warnings anywhere
