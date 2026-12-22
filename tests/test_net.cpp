@@ -7,6 +7,7 @@
 #if KHY_ENABLE_NET
 #include "khy/net/EnetTransport.h"
 #include "khy/net/LocalNetworks.h"
+#include <enet/enet.h>
 #endif
 
 #include <gtest/gtest.h>
@@ -1379,6 +1380,94 @@ TEST(NetEnet, ConnectionsThatNeverAnswerMakePlaceForAPlayer) {
     }
     ASSERT_FALSE(got.empty()) << "the player never got in";
     EXPECT_EQ(got.front().type, NetEvent::Type::Connected);
+}
+
+// Code review 22 Dec 2026, R63 and R64: what a stranger or a silent player can make the other side keep in memory has an end.
+TEST(NetEnet, APlayerWhoConfirmsNothingIsHungUpOn) {
+    EnetTransport host, player;
+    std::string err;
+    uint16_t port = 0;
+    for (uint16_t p = 38540; p < 38560 && !port; ++p)
+        if (host.host(p, 2, &err)) port = p;
+    if (!port) GTEST_SKIP() << "no free UDP ports here: " << err;
+    ASSERT_NE(player.connect("127.0.0.1", port, &err), kNoPeer) << err;
+    std::vector<NetEvent> atHost, atPlayer;
+    for (int i = 0; i < 600 && (atHost.empty() || atPlayer.empty()); ++i) {
+        player.poll(atPlayer);
+        host.poll(atHost);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    ASSERT_FALSE(atHost.empty());
+    const PeerId id = atHost.front().peer;
+    atHost.clear();
+    // The player reads all it gets: far more than the limit goes over in turns, and it stays.
+    const std::vector<uint8_t> big(256 * 1024, 7);
+    size_t got = 0;
+    const size_t turns = 2 * EnetTransport::kMaxWaiting / big.size();
+    for (size_t sent = 0, i = 0; got < turns * big.size() && i < 20000; ++i) {
+        if (sent < turns && sent * big.size() < got + EnetTransport::kMaxWaiting / 4) {
+            host.send(id, Channel::Reliable, big);
+            ++sent;
+        }
+        host.poll(atHost);
+        atPlayer.clear();
+        player.poll(atPlayer);
+        for (const NetEvent& e : atPlayer) got += e.data.size();
+        if (atPlayer.empty()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    EXPECT_EQ(got, turns * big.size());
+    EXPECT_TRUE(atHost.empty()) << "a player who keeps up is not hung up on";
+    // Now it reads nothing.
+    for (size_t i = 0; i < EnetTransport::kMaxWaiting / big.size() + 8; ++i) host.send(id, Channel::Reliable, big);
+    host.poll(atHost);
+    ASSERT_EQ(atHost.size(), 1u);
+    EXPECT_EQ(atHost[0].type, NetEvent::Type::Disconnected);
+    EXPECT_EQ(atHost[0].peer, id);
+    host.poll(atHost);
+    EXPECT_EQ(atHost.size(), 1u) << "said once";
+}
+
+TEST(NetEnet, AMessageOverTheLimitIsNotTaken) {
+    EnetTransport host;
+    std::string err;
+    uint16_t port = 0;
+    for (uint16_t p = 38560; p < 38580 && !port; ++p)
+        if (host.host(p, 2, &err)) port = p;
+    if (!port) GTEST_SKIP() << "no free UDP ports here: " << err;
+    // A stranger with an ENet of its own, which has no such limit.
+    ASSERT_TRUE(enetRetain());
+    ENetHost* stranger = enet_host_create(nullptr, 1, 2, 0, 0);
+    ASSERT_NE(stranger, nullptr);
+    ENetAddress to{};
+    ASSERT_EQ(enet_address_set_host_ip(&to, "127.0.0.1"), 0);
+    to.port = port;
+    ENetPeer* peer = enet_host_connect(stranger, &to, 2, 0);
+    ASSERT_NE(peer, nullptr);
+    std::vector<NetEvent> heard;
+    ENetEvent e;
+    bool up = false;
+    for (int i = 0; i < 600 && !up; ++i) {
+        host.poll(heard);
+        up = enet_host_service(stranger, &e, 5) > 0 && e.type == ENET_EVENT_TYPE_CONNECT;
+    }
+    ASSERT_TRUE(up);
+    heard.clear();
+    const std::vector<uint8_t> fits(EnetTransport::kMaxMessage, 1), over(EnetTransport::kMaxMessage + 1, 2);
+    const auto deliver = [&](const std::vector<uint8_t>& data, enet_uint8 channel) {
+        enet_peer_send(peer, channel, enet_packet_create(data.data(), data.size(), ENET_PACKET_FLAG_RELIABLE));
+        size_t bytes = 0;
+        for (int i = 0; i < 1500 && !bytes; ++i) {
+            enet_host_service(stranger, &e, 1);
+            heard.clear();
+            host.poll(heard);
+            for (const NetEvent& h : heard) bytes += h.data.size();
+        }
+        return bytes;
+    };
+    EXPECT_EQ(deliver(fits, 0), fits.size());
+    EXPECT_EQ(deliver(over, 1), 0u);
+    enet_host_destroy(stranger);
+    enetRelease();
 }
 
 // VPN tunnels (docs/NETWORKING.md "Finding games"): a host announces

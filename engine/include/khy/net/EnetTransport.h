@@ -68,6 +68,7 @@ public:
     PeerId connect(const std::string& address, uint16_t port, std::string* error = nullptr) override;
     // Sends on the reliable or unreliable channel to one peer.
     void send(PeerId peer, Channel channel, const uint8_t* data, size_t size) override;
+    // (A peer with more than kMaxWaiting of reliable messages it never confirmed is hung up on; poll() then says Disconnected.)
     // Disconnects a peer after what is queued for it.
     void disconnect(PeerId peer) override;
     // Sends LAN announcements and queued datagrams, then collects every event without blocking.
@@ -96,6 +97,14 @@ public:
     std::string boundAddress() const;
     // The vector send() from ITransport.
     using ITransport::send;
+
+    // Biggest message sent or taken, as over WebSocket: ENet makes room for a whole message at its first piece, and takes
+    // 32 MB from anyone when nothing is said.
+    static constexpr size_t kMaxMessage = size_t{1} << 20;
+    // Messages of one peer that wait for a missing earlier one, above which no new ones are taken until it comes.
+    static constexpr size_t kMaxReceiveWaiting = size_t{2} << 20;
+    // Reliable bytes one peer may leave unconfirmed: they can't be dropped, so above this it is hung up on.
+    static constexpr size_t kMaxWaiting = size_t{8} << 20;
 
     // --- relay datagrams (RawSocket)
     // A client's socket before connect(), so a join code's lookup and

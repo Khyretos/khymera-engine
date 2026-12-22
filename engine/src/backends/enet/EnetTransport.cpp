@@ -77,8 +77,13 @@ double steadySeconds() { return std::chrono::duration<double>(std::chrono::stead
 // out over a few frames, never filling the socket's send buffer.
 constexpr size_t kSweepSlice = 256;
 
+// A reliable packet left ENet's hands (confirmed, or its peer is gone): it no longer counts as waiting.
+void ENET_CALLBACK reliableDone(ENetPacket* packet) { *static_cast<size_t*>(packet->userData) -= packet->dataLength; }
+
 // What every socket of ours needs.
 void setUp(ENetHost* host) {
+    host->maximumPacketSize = EnetTransport::kMaxMessage;
+    host->maximumWaitingData = EnetTransport::kMaxReceiveWaiting;
     enet_socket_set_option(host->socket, ENET_SOCKOPT_BROADCAST, 1);
 #if defined(_WIN32)
     // A sweep asks addresses with no game: Windows would turn each "port
@@ -120,6 +125,10 @@ struct EnetTransport::Enet {
         double since = 0.0;
     };
     std::map<ENetPeer*, Held> held;
+    // Reliable bytes not yet confirmed, per place of the host (index in host->peers): a place's packets are all freed
+    // before it is given out again, so it starts at 0 for the next peer.
+    std::vector<size_t> unconfirmed;
+    std::vector<PeerId> hungUp; // hung up on in send(): the next poll() says so
 };
 
 EnetTransport::EnetTransport() : m_enet(std::make_unique<Enet>()) {
@@ -158,6 +167,7 @@ bool EnetTransport::host(uint16_t port, size_t maxPeers, std::string* error) {
     }
     m_port = m_enet->host->address.port;
     setUp(m_enet->host);
+    m_enet->unconfirmed.assign(m_enet->host->peerCount, 0);
     registerHost(m_enet->host, this);
     m_announceAt = 0.0; // tell the tunnels right away
     m_hosting = true;
@@ -209,6 +219,7 @@ bool EnetTransport::ensureClientHost(std::string* error) {
         return false;
     }
     setUp(m_enet->host);
+    m_enet->unconfirmed.assign(m_enet->host->peerCount, 0);
     registerHost(m_enet->host, this);
     ENetAddress bound{};
     if (enet_socket_get_address(m_enet->host->socket, &bound) == 0) m_port = bound.port;
@@ -242,8 +253,21 @@ void EnetTransport::send(PeerId peer, Channel channel, const uint8_t* data, size
     const enet_uint32 flags = channel == Channel::Reliable ? ENET_PACKET_FLAG_RELIABLE : 0;
     ENetPacket* packet = enet_packet_create(data, size, flags);
     if (!packet) return;
+    size_t* waiting = nullptr;
+    if (channel == Channel::Reliable) {
+        waiting = &m_enet->unconfirmed[static_cast<size_t>(it->second - m_enet->host->peers)];
+        *waiting += size;
+        packet->userData = waiting;
+        packet->freeCallback = reliableDone;
+    }
     if (enet_peer_send(it->second, static_cast<enet_uint8>(channel), packet) != 0) enet_packet_destroy(packet);
-    else {
+    else if (waiting && *waiting > kMaxWaiting) { // it confirms nothing: not kept waiting in this program's memory
+        enet_peer_disconnect(it->second, 0);      // empties its queue
+        it->second->data = nullptr;
+        m_enet->peers.erase(it);
+        m_enet->totals.erase(peer);
+        m_enet->hungUp.push_back(peer);
+    } else {
         Enet::PeerTotals& t = m_enet->totals[peer];
         t.bytesSent += size;
         ++t.packetsSent;
@@ -251,6 +275,7 @@ void EnetTransport::send(PeerId peer, Channel channel, const uint8_t* data, size
 }
 
 void EnetTransport::disconnect(PeerId peer) {
+    std::erase(m_enet->hungUp, peer);
     auto it = m_enet->peers.find(peer);
     if (it == m_enet->peers.end()) return;
     enet_peer_disconnect_later(it->second, 0); // after what's queued for it
@@ -300,6 +325,7 @@ void EnetTransport::poll(std::vector<NetEvent>& out) {
         if (t >= m_announceAt) announceNow(t);
     }
     sendQueued();
+    for (PeerId id : std::exchange(m_enet->hungUp, {})) out.push_back({ NetEvent::Type::Disconnected, id, Channel::Reliable, {} });
     // G823: a packet that comes in now has been waiting since, at most, the last poll.
     const double pollAt = steadySeconds();
     const double sincePollMs = m_lastPollAt > 0.0 ? (pollAt - m_lastPollAt) * 1000.0 : 0.0;
@@ -432,6 +458,7 @@ void EnetTransport::close() {
     }
     m_enet->peers.clear();
     m_enet->held.clear();
+    m_enet->hungUp.clear();
     m_outbox.clear();
     enet_host_flush(m_enet->host);
     unregisterHost(m_enet->host);
