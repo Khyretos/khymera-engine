@@ -78,6 +78,9 @@ class PackageSh(unittest.TestCase):
                            (("read", "games/my_first/game.json"), "starter_game"), (("get", "games/my_first/game.json", "title"), "My First"),
                            (("set", "games/my_first/game.json", "title", "Second"), "Second"),
                            (("docs", "scripting"), "SCRIPTING.md"), (("lessons", "camera"), "docs/lessons"), (("list",), "starter_game"),
+                           (("find", "starter_game", "games/my_first"), "game.json"),
+                           (("edit", "games/my_first/game.json", "Second", "Third"), "replaced: 1"), (("commands",), "replace_lines"),
+                           (("export", "my_first"), "install/dist/export/linux/my_first"),
                            (("open", "my_first"), "my_first"), (("editor", "my_first"), "")):
             with self.subTest(command=" ".join(args)):
                 _, r = self.khy(*args)

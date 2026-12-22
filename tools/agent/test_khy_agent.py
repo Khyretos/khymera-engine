@@ -28,6 +28,17 @@ import khy_mcp  # noqa: E402
 ROOT = khy_agent.ROOT
 
 
+class Launcher(unittest.TestCase):
+    def test_every_operation_can_be_typed_after_khy(self):
+        """docs/AGENT_TOOLS.md lists them all as ./khy NAME; 25 of the 47 answered "no program 'export'" (22 Dec 2026)."""
+        script = (ROOT / "tools" / "launcher" / "khy.sh").read_text(encoding="utf-8").replace("\\\n", " ")
+        typed = set()
+        for line in script[script.index('case "$cmd" in\neditor)'):].splitlines():
+            if ")" in line and not line.startswith(("\t\t", " ")):
+                typed.update(w.strip() for w in line.split(")")[0].split("|"))
+        self.assertEqual([op for op in khy_agent.OPS if op not in typed], [])
+
+
 class Editing(unittest.TestCase):
     def setUp(self):
         self.dir = ROOT / "runs" / "agent_test_edit"

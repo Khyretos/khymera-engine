@@ -23,6 +23,7 @@
 #   ./khy new NAME | build [NAME] | bake NAME | run NAME | shot NAME | log NAME | refs NAME
 #   ./khy test [FILTER] | check [WHAT] | files [NAME] | read PATH | write PATH TEXT
 #   ./khy get FILE KEY | set FILE KEY VALUE | assets [PATTERN] | docs WORDS | lessons WORDS
+#   ./khy find TEXT | edit PATH OLD NEW | record NAME | export NAME | ...   (./khy commands: all of them)
 #   ./khy open NAME             the project in the editor, with the live link on
 #   ./khy live ping|lua|command|shot|problems|log|quit   talk to the open project
 #   ./khy verify NAME | verify scenarios   check a body's motion frame by frame (khy/MotionVerifier.h)
@@ -76,7 +77,7 @@ list() {
 }
 
 usage() {
-	sed -n '2,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+	sed -n '2,34p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 	echo
 	list
 }
@@ -207,7 +208,11 @@ project)
 		exec "$py" -X utf8 "$tool" --root "$(repo)" "$@"
 	fi
 	agent project "$@" ;;
-projects | new | bake | build | run | shot | log | refs | check | verify | files | read | write | get | set | assets | docs | lessons | open | live | mcp)
+# Every operation of tools/agent/khy_agent.py (OPS); test_khy_agent.py fails when one is missing here.
+projects | new | bake | build | verify | run | shot | record | log | refs | check | files | read | find | symbols | \
+	write | edit | insert | append | replace_lines | get | set | import_asset | assets | docs | design | lessons | analyze | \
+	ids | history | open | live | goto | manual | highlight | pulse | suggest | suggestions | accept | reject | add | \
+	component | export | play | point | mcp)
 	agent "$cmd" "$@" ;;
 gen) run tools khy_gen "$@" ;;
 kit) run tools khy_kit "$@" ;;
@@ -216,6 +221,7 @@ tests) run tests khy_tests "$@" ;;
 test) agent test "$@" ;;
 benchmark) run benchmark khy_benchmark "$@" ;;
 list) list ;;
+commands) agent --help ;;
 install-icon) install_icon ;;
 remove-icon) remove_icon ;;
 help | -h | --help) usage ;;

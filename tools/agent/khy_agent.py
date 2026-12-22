@@ -1296,9 +1296,12 @@ def export_command(project, platforms, out=None):
     if bad:
         raise Fail(f"export: '{bad[0]}' is not a platform: {', '.join(EXPORT_PLATFORMS)}")
     folder = (ROOT / p["dir"]).resolve()
+    # An install or an unpacked download has no build folder and no cooker: its own programs, and the project's own files.
+    source = (ROOT / "engine" / "CMakeLists.txt").exists()
+    programs = ["--assets", "--trace-build", str(ROOT / "build-docker" / "linux")] if source else ["--host-build", str(bin_dir())]
     return [sys.executable, "-X", "utf8", str(ROOT / "tools" / "packaging" / "export_game.py"), "--game", p["name"] if p["scripts"] else p["target"],
             "--project-folder", str(folder), "--platform", ",".join(platforms), "--out", str(out or ROOT / "dist" / "export"),
-            "--assets", "--trace-build", str(ROOT / "build-docker" / "linux"), "--json"]
+            *programs, "--json"]
 
 
 def op_export(a):
