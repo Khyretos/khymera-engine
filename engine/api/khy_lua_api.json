@@ -610,7 +610,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 442
+       "line": 453
       },
       {
        "path": "games/break_the_city/scripts/game.lua",
@@ -14434,7 +14434,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1396
+       "line": 1398
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -14542,7 +14542,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1395
+       "line": 1397
       }
      ]
     }
@@ -15547,7 +15547,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1355
+       "line": 1357
       },
       {
        "path": "demos/wfc_demo/scripts/wfc_world.lua",
@@ -21987,7 +21987,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 423
+       "line": 434
       }
      ]
     },
@@ -23064,7 +23064,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1244
+       "line": 1246
       }
      ]
     },
@@ -25025,7 +25025,7 @@
       },
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1364
+       "line": 1366
       }
      ]
     },
@@ -32673,12 +32673,12 @@
        "line": 916
       },
       {
-       "path": "games/break_the_city/scripts/game.lua",
-       "line": 206
+       "path": "demos/worlds_demo/scripts/worlds.lua",
+       "line": 364
       },
       {
-       "path": "games/chaos_buddies/scripts/_throw.lua",
-       "line": 81
+       "path": "games/break_the_city/scripts/game.lua",
+       "line": 206
       }
      ]
     },
@@ -35528,7 +35528,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1367
+       "line": 1369
       },
       {
        "path": "games/chaos_buddies/scripts/zz_proof.lua",
@@ -36372,7 +36372,7 @@
      "examples": [
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 385
+       "line": 396
       },
       {
        "path": "games/chaos_buddies/scripts/lobby_room.lua",
@@ -44131,7 +44131,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 461
+       "line": 472
       },
       {
        "path": "games/chaos_buddies/scripts/scenery.lua",
@@ -44189,7 +44189,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 460
+       "line": 471
       }
      ]
     },
@@ -45082,7 +45082,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 388
+       "line": 399
       },
       {
        "path": "games/first_lua_game/scripts/targets.lua",
@@ -46934,7 +46934,7 @@
      "examples": [
       {
        "path": "demos/walk_demo/scripts/walk.lua",
-       "line": 1353
+       "line": 1355
       }
      ]
     },
@@ -47428,7 +47428,7 @@
      "examples": [
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 382
+       "line": 393
       }
      ]
     },
@@ -54974,7 +54974,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 412
+       "line": 423
       }
      ]
     },
@@ -55319,7 +55319,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 413
+       "line": 424
       }
      ]
     },
@@ -55712,7 +55712,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 407
+       "line": 418
       }
      ]
     },
@@ -55994,7 +55994,7 @@
       },
       {
        "path": "demos/worlds_demo/scripts/worlds.lua",
-       "line": 420
+       "line": 431
       }
      ]
     }
