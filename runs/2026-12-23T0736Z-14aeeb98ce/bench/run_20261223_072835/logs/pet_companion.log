@@ -1,0 +1,99 @@
+[2026-12-23 07:38:08.849][engine][Application][Pet Companion][info]: 7 language(s) from C:\forgejo-runner\work\afb66e873aa2e4fb\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-23 07:38:08.849][engine][Application][Pet Companion][info]: language: en
+[2026-12-23 07:38:08.858][engine][Application][Pet Companion][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-23 07:38:08.859][engine][Application][Pet Companion][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-23 07:38:08.859][engine][Application][Pet Companion][info]: UI profile: desktop
+[2026-12-23 07:38:08.860][engine][Governor][Pet Companion][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-23 07:38:08.874][engine][VulkanDevice][Pet Companion][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-23 07:38:08.874][engine][VulkanDevice][Pet Companion][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-23 07:38:08.874][engine][VulkanDevice][Pet Companion][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-23 07:38:08.874][engine][VulkanDevice][Pet Companion][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-23 07:38:08.996][engine][PipelineCache][Pet Companion][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-23 07:38:08.997][engine][SwapChain][Pet Companion][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-23 07:38:08.997][engine][SwapChain][Pet Companion][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-23 07:38:09.728][engine][Application][Pet Companion][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-23 07:38:09.749][engine][Application][Pet Companion][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-23 07:38:09.749][engine][Application][Pet Companion][info]: Renderer: OpenGL (automatic)
+[2026-12-23 07:38:09.833][engine][Application][Pet Companion][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-23 07:38:09.850][engine][Application][Pet Companion][info]: program: C:\forgejo-runner\work\afb66e873aa2e4fb\tmp\khy-run\pkg\runtime\
+[2026-12-23 07:38:09.850][engine][Application][Pet Companion][info]: build 14aeeb98ce (no build-stamp.txt next to the program)
+[2026-12-23 07:38:09.851][engine][Application][Pet Companion][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-23 07:38:09.852][engine][Benchmark][Pet Companion][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-23 07:38:09.852][engine][Benchmark][Pet Companion][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-23 07:38:09.862][engine][Models][Pet Companion][info]: prefetching 1 model(s) of the last start on 1 thread(s) (KHY_MODEL_PREFETCH=0: off)
+[2026-12-23 07:38:09.864][engine][Settings][Pet Companion][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-23 07:38:09.864][engine][Governor][Pet Companion][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-23 07:38:09.864][engine][Fps][Pet Companion][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-23 07:38:10.028][engine][RigidBodies][Pet Companion][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-23 07:38:10.028][engine][RigidBodies][Pet Companion][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-23 07:38:11.230][engine][UI][Pet Companion][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-23 07:38:11.278][engine][UI][Pet Companion][info]: fonts loaded in 34 ms: Noto Sans 3 ms, emoji 6 ms, 14 world/language faces 15 ms
+[2026-12-23 07:38:11.328][engine][Audio][Pet Companion][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-23 07:38:11.422][engine][Audio][Pet Companion][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-23 07:38:11.443][engine][random][Pet Companion][info]: Session seed 15063160151018833474 (KHY_SEED=15063160151018833474 repeats this run)
+[2026-12-23 07:38:11.652][engine][scripts][Pet Companion][info]: breakable pieces: drawn as pieces with their own matrices (G472)
+[2026-12-23 07:38:11.698][engine][Scenery][Pet Companion][info]: no asset packs found (assets/synty or KHY_ASSETS_DIR): the scene is blocks
+[2026-12-23 07:38:11.814][engine][Models][Pet Companion][info]: loaded 'C:\forgejo-runner\work\afb66e873aa2e4fb\tmp\khy-run\pkg\runtime\assets\animations\UAL1_Standard.fbx': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-23 07:38:11.850][engine][Pet][Pet Companion][info]: your pet: Pug (coat 1), 0.55 m tall
+[2026-12-23 07:38:11.919][engine][Pet][Pet Companion][info]: navmesh: 90 polygons in 68 ms
+[2026-12-23 07:38:11.937][engine][Pet][Pet Companion][info]: the garden is ready: no dog model found, the dog is a block (0 pets to pick from), its brain the AI core's "dog"
+[2026-12-23 07:38:11.941][engine][Application][Pet Companion][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-23 07:38:11.945][engine][Scripts][Pet Companion][info]: 0 picture(s) of breakable pieces loaded behind the load screen
+[2026-12-23 07:38:11.945][engine][Scripts][Pet Companion][info]: 2 script(s) from '/workspace/khyretos/khymera-engine/games/pet_companion/scripts'
+[2026-12-23 07:38:11.945][engine][Scripts][Pet Companion][info]: scripts started in 8 ms: running files 4 (1 counted per script), load screen frames 0, the rest 4; slowest (ms): daynight.lua 1, pet.lua 0
+[2026-12-23 07:38:11.945][engine][Scripts][Pet Companion][info]: scripts started: engine calls took 1 ms; slowest (ms): clock.start 0 (1x), sky.life 0 (1x), clock.moonLight 0 (1x), clock.moonSky 0 (1x)
+[2026-12-23 07:38:11.946][engine][Loading][Pet Companion][info]: started in 2083 ms (the modules' init and afterInit): modules 2083 ms (slowest: Models 1179, Scripts 269, Pet 240, Input 150, Audio 123, UI 92), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-23 07:38:11.946][engine][PipelineCache][Pet Companion][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-23 07:38:11.946][engine][Governor][Pet Companion][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-23 07:38:11.947][engine][Input][Pet Companion][info]: touch controls: stick left, stick right, button jump, button pet.drop, button crouch, button cmd.cancel, pause
+[2026-12-23 07:38:11.975][engine][Loading][Pet Companion][info]: game frame 1: updates 22 ms (slowest: Models 10, Scripts 9, Pet 2, Audio 1), 30 ms after the load screen ended
+[2026-12-23 07:38:12.054][engine][Sky][Pet Companion][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-23 07:38:12.128][engine][Render][Pet Companion][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 1.00)
+[2026-12-23 07:38:12.833][engine][Loading][Pet Companion][info]: game frame 2: updates 2 ms (slowest: Scripts 1, Pet 0, Audio 0, DevConsole 0), 887 ms after the load screen ended
+[2026-12-23 07:38:12.982][engine][Audio][Pet Companion][info]: No sound for 'impact.default' (no sound library): silent
+[2026-12-23 07:38:13.824][engine][Pet][Pet Companion][info]: demo: picking up the ball
+[2026-12-23 07:38:15.333][engine][Pet][Pet Companion][info]: demo: the ball is 0.00 m from the right palm
+[2026-12-23 07:38:15.333][engine][Pet][Pet Companion][info]: demo: threw the ball
+[2026-12-23 07:38:15.588][engine][Pet][Pet Companion][info]: tennis ball thrown
+[2026-12-23 07:38:15.795][engine][Pet][Pet Companion][info]: order: fetch
+[2026-12-23 07:38:15.795][engine][Pet][Pet Companion][info]: the dog goes after the tennis ball on its own
+[2026-12-23 07:38:15.796][engine][Scripts][Pet Companion][info]: pet.lua: the dog was told: fetch
+[2026-12-23 07:38:16.968][engine][Application][Pet Companion][info]: time: game 4.20 s in 5.02 s wall = 0.84x at 19.9 fps; fixed mode, catch-up 4 (2.52 ticks a frame, 2 frames short); ticks 0.34 ms a frame
+[2026-12-23 07:38:21.672][engine][Pet][Pet Companion][info]: got the tennis ball
+[2026-12-23 07:38:21.978][engine][Application][Pet Companion][info]: time: game 5.00 s in 5.01 s wall = 1.00x at 23.8 fps; fixed mode, catch-up 4 (2.52 ticks a frame, 0 frames short); ticks 0.38 ms a frame
+[2026-12-23 07:38:25.272][engine][Pet][Pet Companion][info]: fetch done
+[2026-12-23 07:38:25.272][engine][Scripts][Pet Companion][info]: pet.lua: fetches so far: 1
+[2026-12-23 07:38:25.310][engine][Pet][Pet Companion][info]: demo: fetch finished after 10.0 s, the ball is 0.7 m from the player
+[2026-12-23 07:38:25.310][engine][Pet][Pet Companion][info]: demo: fetched
+[2026-12-23 07:38:26.998][engine][Application][Pet Companion][info]: time: game 5.02 s in 5.02 s wall = 1.00x at 24.1 fps; fixed mode, catch-up 4 (2.49 ticks a frame, 2 frames short); ticks 0.44 ms a frame
+[2026-12-23 07:38:27.327][engine][Pet][Pet Companion][info]: order: fetch
+[2026-12-23 07:38:27.327][engine][Pet][Pet Companion][info]: demo: fetch the football outside the fence
+[2026-12-23 07:38:27.327][engine][Scripts][Pet Companion][info]: pet.lua: the dog was told: fetch
+[2026-12-23 07:38:29.892][engine][Models][Pet Companion][info]: prefetch: 0 of 1 model(s) were read and parsed ahead; the loads waited 0 ms on the workers
+[2026-12-23 07:38:29.892][engine][Models][Pet Companion][info]: model loads of the start, main thread: parse 105 ms, materials 0 ms, textures 0 ms, meshes 0 ms
+[2026-12-23 07:38:32.016][engine][Application][Pet Companion][info]: time: game 5.02 s in 5.02 s wall = 1.00x at 24.1 fps; fixed mode, catch-up 4 (2.49 ticks a frame, 0 frames short); ticks 0.30 ms a frame
+[2026-12-23 07:38:35.011][engine][Engine][Pet Companion][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-23 07:38:35.014][engine][Benchmark][Pet Companion][info]: benchmark: 480 frames, 24.0 fps avg, 18.8 fps 1% low, 0 hitch(es), verdict struggles; report C:\forgejo-runner\work\afb66e873aa2e4fb\hostexecutor\results\bench\run_20261223_072835\reports\pet_companion.json
+[2026-12-23 07:38:35.014][engine][Benchmark][Pet Companion][info]: benchmark: frame 41.70 ms avg, 44.59 ms p95, 1% low 18.8 fps (53.22 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-23 07:38:35.014][engine][SpawnGuard][Pet Companion][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-23 07:38:35.020][engine][Audio][Pet Companion][info]: Audio: 7 impacts played, 0 skipped (cooldown/cap), 0 breaks, 0 footsteps, voices dropped 0 stolen 0; room RT60 0.70 s wet 0.00
+[2026-12-23 07:38:35.057][engine][PipelineCache][Pet Companion][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)
