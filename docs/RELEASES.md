@@ -44,7 +44,8 @@ What people download is exactly what was tested:
 
 1. Take the four archives and their `.sha256` files from the tag's run on
    Forgejo, try them on Windows and Linux, and search them for paid art.
-2. Put them on the tag's release page on git.kreative-kompas.com.
+2. Put them in the website's downloads folder, as `releases/<tag>/`, for as long as
+   the next step needs them.
 3. Push `.github/releases/<tag>.sha256` (the lines of the `.sha256` files) and
    `.github/releases/<tag>.md` (the release text) to main.
    `.github/workflows/publish-release.yml` fetches the four files, stops when one
