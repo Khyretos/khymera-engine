@@ -19,6 +19,8 @@ Git or make a copy of the folder now and then.
 - The Windows and Linux downloads don't work with screen readers yet.
 - Very big heaps of loose pieces cost a lot of time per frame.
 - Split screen: the other player sees a stiff face and the standard body shape, and hair can vanish close by.
+- Recording a film slows the game down a lot while it records.
+- On a PC without a graphics driver the games say so and stop. A few of them crash while they close.
 - Playing an animation backwards bends the pose wrongly.
 - Generated dungeon: taking the treasure in a hidden room ends the whole dungeon.
 - Dungeon demo online with the sparring partner: a friend who loses can't fight any more. Leaving and joining again helps.
