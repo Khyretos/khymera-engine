@@ -1,6 +1,7 @@
 // terrain.* from Lua with a physics world: collision bodies, saving, erosion,
 // rivers, biomes, water and streaming (ScriptTerrain.cpp; docs/TERRAIN.md).
 #include "TestEnv.h"
+#include "khy/DevTools.h"
 #include "khy/RigidWorld.h"
 #include "khy/Text.h"
 #include "khy/ScriptTerrain.h"
@@ -193,6 +194,9 @@ TEST(ScriptTerrain, BrushStrokesStayOnOtherHillsSavedOrNot) {
     ASSERT_TRUE(st.remake(run(make))) << lastError(vm);
     EXPECT_NEAR(height(48, 48), bare7 + 5.0f, 0.01f);
     EXPECT_NEAR(height(20, 20), yard7, 0.01f);
+
+    // The rest needs the land as it was before the saved work went on it, which a shipped game doesn't keep: it has no editor.
+    if (!khy::dev::kEnabled) GTEST_SKIP() << "no editor in a shipping build";
 
     // The next session: the saved work goes on at terrain.create, a new stroke comes on top, and the seed changes again.
     ASSERT_TRUE(st.saveEdits());
