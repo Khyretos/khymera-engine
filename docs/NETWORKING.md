@@ -194,10 +194,10 @@ handshake has its own version, so a game from before encryption can't
 join a new one (and is told nothing it could use).
 
 A game killed without leaving keeps its session open on the host until
-ENet times it out (3-10 s). Joining again at once from the same computer
+ENet times it out (10-15 s). Joining again at once from the same computer
 can get that session's encrypted data before the host's hello: the
 joiner sets it aside and waits on; if the hello never comes, the error
-says so and to join again in about 10 s (G857).
+says so and to join again in about 15 s (G857).
 
 ## How it works
 

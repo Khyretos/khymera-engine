@@ -69,6 +69,10 @@ constexpr char kQuery[8] = { 'K', 'H', 'Y', '?', 'l', 'a', 'n', '1' };
 constexpr char kAnswer[8] = { 'K', 'H', 'Y', '!', 'l', 'a', 'n', '1' };
 constexpr size_t kMaxInfo = 200;
 
+// A peer that answers nothing for this long is gone. Not less: a game that loads holds its loop, and with it its network,
+// for as long as that one frame takes (6 s and more on a slow PC; at 3 s such a player was thrown out while loading).
+constexpr uint32_t kSilentMinMs = 10000, kSilentMaxMs = 15000;
+
 PeerId peerId(const ENetPeer* p) { return static_cast<PeerId>(reinterpret_cast<uintptr_t>(p->data)); }
 
 double steadySeconds() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -241,7 +245,7 @@ PeerId EnetTransport::connect(const std::string& address, uint16_t port, std::st
     }
     const PeerId id = m_nextPeer++;
     peer->data = std::bit_cast<void*>(static_cast<uintptr_t>(id)); // the id in the pointer's bits
-    enet_peer_timeout(peer, 32, 3000, 10000); // give up on a silent peer after 3-10 s
+    enet_peer_timeout(peer, 32, kSilentMinMs, kSilentMaxMs);
     m_enet->peers[id] = peer;
     return id;
 }
@@ -343,7 +347,7 @@ void EnetTransport::poll(std::vector<NetEvent>& out) {
             if (id == kNoPeer) { // someone connected to us
                 id = m_nextPeer++;
                 e.peer->data = std::bit_cast<void*>(static_cast<uintptr_t>(id)); // the id in the pointer's bits
-                enet_peer_timeout(e.peer, 32, 3000, 10000);
+                enet_peer_timeout(e.peer, 32, kSilentMinMs, kSilentMaxMs);
                 m_enet->peers[id] = e.peer;
             }
             out.push_back({ NetEvent::Type::Connected, id, Channel::Reliable, {} });

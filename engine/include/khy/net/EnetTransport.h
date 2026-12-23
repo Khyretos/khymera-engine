@@ -27,7 +27,7 @@ void setBindAddress(const std::string& ip);
 uint32_t bindHost();
 // G862: the i-th port a joining side tries in the discovery range first..last, starting at `start` (taken modulo the
 // range) and going round: each port of the range exactly once. A random start means a game started again on the same PC
-// rarely gets the port of the run before it, which the host may still be sending to (that session stays open 3-10 s
+// rarely gets the port of the run before it, which the host may still be sending to (that session stays open 10-15 s
 // after a kill, and its packets would mix into the new join's).
 uint16_t clientDiscoveryPort(uint16_t first, uint16_t last, uint32_t start, uint32_t i);
 

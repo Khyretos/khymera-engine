@@ -400,7 +400,7 @@ void SecureTransport::poll(std::vector<NetEvent>& out) {
         std::string why = "the server didn't answer the encryption handshake in " + std::to_string(int(handshakeTimeout)) + " s";
         if (client && m_dataBeforeHello > 0)
             why += " (it was still sending to an earlier session from this computer, " + std::to_string(m_dataBeforeHello) +
-                   " packets: that run of the game ended without leaving; join again in about 10 s, when the host has dropped it)";
+                   " packets: that run of the game ended without leaving; join again in about 15 s, when the host has dropped it)";
         fail(id, why, out, client);
     }
 }

@@ -8,7 +8,7 @@ date: 2026-12-20
 tasks: [G862]
 tags: [join, enet, encryption, rejoin]
 what: A joining socket always took the first free port of the discovery range, so a killed game started again got the same port.
-why: The host keeps the killed run's session for 3-10 s and keeps sending to that port. ENet tells sessions apart by 2 bits, so those packets got into the new join (2 of 3 re-joins failed or froze).
+why: The host keeps the killed run's session for 10-15 s and keeps sending to that port. ENet tells sessions apart by 2 bits, so those packets got into the new join (2 of 3 re-joins failed or froze).
 how: The client port starts at a random one of the first few ports and goes round; a drop in the first 5 s or 8 s with no snapshot is left and tried again from another port.
 purpose: Joining again right after a crash or a kill works, and a frozen join says why instead of standing connected.
 proof: []
