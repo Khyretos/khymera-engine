@@ -24,8 +24,7 @@ Git or make a copy of the folder now and then.
 - Playing an animation backwards bends the pose wrongly.
 - Generated dungeon: taking the treasure in a hidden room ends the whole dungeon.
 - Dungeon demo online with the sparring partner: a friend who loses can't fight any more. Leaving and joining again helps.
-- Chaos Buddies online: a sledgehammer swung at a friend's body doesn't hurt them. A blow on the ground next to them does,
-  and so do slaps.
+- Chaos Buddies online: a bazooka rocket aimed at a friend's body flies through them. One that lands at their feet does hurt.
 - Party, Red Light, Green Light: at the start of the first round the camera is inside the wall and the screen is brown. Move
   the right stick once.
 - Sea demo: moving the camera up can put it under water, and it stays there. Restart
