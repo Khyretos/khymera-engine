@@ -1,8 +1,9 @@
 # Downloadable builds (docs/RELEASES.md, issue #14).
 #
 # Pushing a tag like v0.1.0-alpha builds Linux, Windows and Android packages of the
-# engine's demos, tests them, and publishes them as a GitHub Release (a
-# pre-release when the tag has a '-' in it). Running the workflow by hand
+# engine's demos and tests them, as a check: it publishes nothing. What people download
+# goes online through publish-release.yml, with the files that were tested and searched
+# for paid art. Running the workflow by hand
 # (Actions tab -> "Release" -> Run workflow) builds and tests the same
 # packages and keeps them as run artifacts; tick "draft" to also put them
 # in a draft release that only maintainers can see, or "publish" to release
@@ -333,7 +334,8 @@ jobs:
 
   release:
     needs: [linux, windows-test, android]
-    if: github.event_name == 'push' || inputs.draft || inputs.publish
+    # Never on a tag: those files are not the ones that were tested by hand (publish-release.yml).
+    if: github.event_name == 'workflow_dispatch' && (inputs.draft || inputs.publish)
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -348,14 +350,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
-          IS_TAG: ${{ github.event_name == 'push' }}
           PUBLISH: ${{ inputs.publish }}
         run: |
           ls -l dist
           flags=()
-          if [ "$IS_TAG" = true ]; then
-            case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
-          elif [ "$PUBLISH" = true ]; then
+          if [ "$PUBLISH" = true ]; then
             # GitHub creates the tag on this commit as it publishes.
             [[ "$VERSION" =~ ^v[0-9] ]] || { echo "::error::publish needs a version like v0.1.0-alpha, got '$VERSION'"; exit 1; }
             flags+=(--target "$SHA")

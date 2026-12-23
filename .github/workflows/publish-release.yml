@@ -1,0 +1,52 @@
+# Puts a finished release online with exactly the files that were tested (docs/RELEASES.md "Making a release").
+#
+# The packages are built from the tag, tested and searched for paid art first, and put on the release page at
+# git.kreative-kompas.com. Then two small files go into .github/releases/ on main:
+#   <tag>.sha256   the lines of the packages' own .sha256 files (sha256sum's format)
+#   <tag>.md       the release text
+# This fetches the files named there, stops when one differs from its SHA-256, and makes the GitHub Release with them.
+# A tag that already has a release is left alone, so running it again changes nothing.
+name: Publish release
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/releases/*.sha256']
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Fetch, check and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          FROM: https://git.kreative-kompas.com/khyretos/khymera-engine/releases/download
+        run: |
+          for list in "$PWD"/.github/releases/*.sha256; do
+            tag="$(basename "$list" .sha256)"
+            if gh release view "$tag" --repo "$REPO" > /dev/null 2>&1; then
+              echo "$tag: already published, left alone"
+              continue
+            fi
+            dist="$RUNNER_TEMP/$tag"
+            mkdir -p "$dist"
+            while read -r sum name; do
+              curl -fsSL --retry 5 --retry-all-errors -o "$dist/$name" "$FROM/$tag/$name"
+              echo "$sum  $name" > "$dist/$name.sha256"
+            done < "$list"
+            (cd "$dist" && sha256sum --check --strict "$list")
+            flags=()
+            case "$tag" in *-*) flags+=(--prerelease) ;; esac
+            gh release create "$tag" "$dist"/* --repo "$REPO" --verify-tag --title "Khymera Engine $tag" \
+              --notes-file "${list%.sha256}.md" "${flags[@]}"
+          done
