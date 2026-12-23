@@ -1,0 +1,133 @@
+[2026-12-23 06:10:14.766][engine][Application][Climb Race][info]: 7 language(s) from C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-23 06:10:14.767][engine][Application][Climb Race][info]: language: en
+[2026-12-23 06:10:14.788][engine][Application][Climb Race][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-23 06:10:14.788][engine][Application][Climb Race][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-23 06:10:14.788][engine][Application][Climb Race][info]: UI profile: desktop
+[2026-12-23 06:10:14.789][engine][Governor][Climb Race][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-23 06:10:14.817][engine][VulkanDevice][Climb Race][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-23 06:10:14.817][engine][VulkanDevice][Climb Race][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-23 06:10:14.817][engine][VulkanDevice][Climb Race][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-23 06:10:14.817][engine][VulkanDevice][Climb Race][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-23 06:10:14.913][engine][PipelineCache][Climb Race][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-23 06:10:14.914][engine][SwapChain][Climb Race][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-23 06:10:14.914][engine][SwapChain][Climb Race][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-23 06:10:15.595][engine][Application][Climb Race][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-23 06:10:15.620][engine][Application][Climb Race][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-23 06:10:15.620][engine][Application][Climb Race][info]: Renderer: OpenGL (automatic)
+[2026-12-23 06:10:15.735][engine][Application][Climb Race][info]: mood 'golden_hour' (assets/moods/golden_hour.yaml)
+[2026-12-23 06:10:15.739][engine][Application][Climb Race][info]: program: C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\
+[2026-12-23 06:10:15.739][engine][Application][Climb Race][info]: build 14aeeb98ce (no build-stamp.txt next to the program)
+[2026-12-23 06:10:15.740][engine][Application][Climb Race][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-23 06:10:15.741][engine][Benchmark][Climb Race][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-23 06:10:15.741][engine][Benchmark][Climb Race][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-23 06:10:15.750][engine][Models][Climb Race][info]: prefetching 2 model(s) of the last start on 2 thread(s) (KHY_MODEL_PREFETCH=0: off)
+[2026-12-23 06:10:15.754][engine][Application][Climb Race][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-23 06:10:15.755][engine][Settings][Climb Race][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-23 06:10:15.755][engine][Governor][Climb Race][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-23 06:10:15.755][engine][Fps][Climb Race][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-23 06:10:15.814][engine][RigidBodies][Climb Race][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-23 06:10:15.814][engine][RigidBodies][Climb Race][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-23 06:10:17.121][engine][UI][Climb Race][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-23 06:10:17.169][engine][UI][Climb Race][info]: fonts loaded in 44 ms: Noto Sans 4 ms, emoji 6 ms, 14 world/language faces 25 ms
+[2026-12-23 06:10:17.216][engine][Audio][Climb Race][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-23 06:10:17.302][engine][Audio][Climb Race][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-23 06:10:17.672][engine][Models][Climb Race][info]: loaded 'C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\assets\animations\UAL1_Standard.fbx': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-23 06:10:17.709][engine][ClimbRace][Climb Race][info]: people: no Synty packs (assets/synty or KHY_ASSETS_DIR), so everyone is the mannequin
+[2026-12-23 06:10:17.709][engine][Models][Climb Race][info]: loaded 'climb_race/climber': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-23 06:10:17.770][engine][ClimbRace][Climb Race][info]: climber proportions from the skeleton: arm reach 0.54 m, shoulders 0.52 m up and 0.19 m out, leg 0.79 m
+[2026-12-23 06:10:17.802][engine][ClimbRace][Climb Race][info]: 6 mountains in C:/forgejo-runner/work/1d5d1c9ac0bf3ab2/tmp/khy-run/pkg/runtime/mountains
+[2026-12-23 06:10:17.909][engine][Application][Climb Race][info]: mood 'morning' (assets/moods/morning.yaml)
+[2026-12-23 06:10:17.910][engine][ClimbRace][Climb Race][info]: mountain Pebble Hill (seed 3): 12 m, 425 holds per face, 1 ledges, 4 faces
+[2026-12-23 06:10:17.984][engine][Player][Climb Race][info]: C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 1 clips
+[2026-12-23 06:10:17.984][engine][Player][Climb Race][info]: C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 0 clips
+[2026-12-23 06:10:17.984][engine][Player][Climb Race][info]: clip files: mannequin 0 ms here; volume 2 4 ms (UAL2_Starter_RM.fbx) and 0 ms (the same file, parsed once) beside it, kept clips only, 17 ms in all
+[2026-12-23 06:10:17.986][engine][Player][Climb Race][info]: no Mixamo hang clips (assets/animations/mixamo/, docs/LOCOMOTION_ALS.md): hanging uses the stand-in pose
+[2026-12-23 06:10:18.025][engine][Player][Climb Race][info]: mantle low: Armature|ClimbUp_1m rises 1.03 m, in 0.00 m, 0.67 s, follows its hands and feet (2 holds)
+[2026-12-23 06:10:18.028][engine][Player][Climb Race][info]: stride match on: the walk's stride covers 0.98 m/s, the jog's 5.89, the sprint's 8.99 (played at 1.6 / 3.6 / 6.2)
+[2026-12-23 06:10:18.029][engine][Player][Climb Race][info]: crouch: the crouch walk's stride covers 0.72 m/s (played at 1.4)
+[2026-12-23 06:10:18.076][engine][Player][Climb Race][info]: body model 2: the mannequin's rest, drawn as it is (G698)
+[2026-12-23 06:10:18.084][engine][Models][Climb Race][info]: loaded 'climb_race/climber/0de0ab0800590a60ff02902e03d0eb0eb0e6': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-23 06:10:18.116][engine][Player][Climb Race][info]: body model 3: the mannequin's rest, drawn as it is (G698)
+[2026-12-23 06:10:18.129][engine][Player][Climb Race][info]: C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 1 clips
+[2026-12-23 06:10:18.130][engine][Player][Climb Race][info]: C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 0 clips
+[2026-12-23 06:10:18.130][engine][Player][Climb Race][info]: clip files: mannequin 0 ms here; volume 2 2 ms (UAL2_Starter_RM.fbx) and 0 ms (the same file, parsed once) beside it, kept clips only, 14 ms in all
+[2026-12-23 06:10:18.132][engine][Player][Climb Race][info]: no Mixamo hang clips (assets/animations/mixamo/, docs/LOCOMOTION_ALS.md): hanging uses the stand-in pose
+[2026-12-23 06:10:18.172][engine][Player][Climb Race][info]: mantle low: Armature|ClimbUp_1m rises 1.03 m, in 0.00 m, 0.67 s, follows its hands and feet (2 holds)
+[2026-12-23 06:10:18.176][engine][Player][Climb Race][info]: stride match on: the walk's stride covers 0.98 m/s, the jog's 5.89, the sprint's 8.99 (played at 1.6 / 3.6 / 6.2)
+[2026-12-23 06:10:18.177][engine][Player][Climb Race][info]: crouch: the crouch walk's stride covers 0.72 m/s (played at 1.4)
+[2026-12-23 06:10:18.224][engine][Player][Climb Race][info]: body model 2: the mannequin's rest, drawn as it is (G698)
+[2026-12-23 06:10:18.230][engine][Models][Climb Race][info]: loaded 'climb_race/climber/08c05c0380ff0730330590a60ff02902e03d': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-23 06:10:18.258][engine][Player][Climb Race][info]: body model 4: the mannequin's rest, drawn as it is (G698)
+[2026-12-23 06:10:18.269][engine][Player][Climb Race][info]: C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 1 clips
+[2026-12-23 06:10:18.269][engine][Player][Climb Race][info]: C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 0 clips
+[2026-12-23 06:10:18.269][engine][Player][Climb Race][info]: clip files: mannequin 0 ms here; volume 2 2 ms (UAL2_Starter_RM.fbx) and 0 ms (the same file, parsed once) beside it, kept clips only, 12 ms in all
+[2026-12-23 06:10:18.273][engine][Player][Climb Race][info]: no Mixamo hang clips (assets/animations/mixamo/, docs/LOCOMOTION_ALS.md): hanging uses the stand-in pose
+[2026-12-23 06:10:18.305][engine][Player][Climb Race][info]: mantle low: Armature|ClimbUp_1m rises 1.03 m, in 0.00 m, 0.67 s, follows its hands and feet (2 holds)
+[2026-12-23 06:10:18.308][engine][Player][Climb Race][info]: stride match on: the walk's stride covers 0.98 m/s, the jog's 5.89, the sprint's 8.99 (played at 1.6 / 3.6 / 6.2)
+[2026-12-23 06:10:18.311][engine][Player][Climb Race][info]: crouch: the crouch walk's stride covers 0.72 m/s (played at 1.4)
+[2026-12-23 06:10:18.352][engine][Player][Climb Race][info]: body model 2: the mannequin's rest, drawn as it is (G698)
+[2026-12-23 06:10:18.358][engine][Models][Climb Race][info]: loaded 'climb_race/climber/0f50cc0b00730d90590ff07309e038052085': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-23 06:10:18.383][engine][Player][Climb Race][info]: body model 5: the mannequin's rest, drawn as it is (G698)
+[2026-12-23 06:10:18.395][engine][Player][Climb Race][info]: C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 1 clips
+[2026-12-23 06:10:18.395][engine][Player][Climb Race][info]: C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 0 clips
+[2026-12-23 06:10:18.395][engine][Player][Climb Race][info]: clip files: mannequin 0 ms here; volume 2 2 ms (UAL2_Starter_RM.fbx) and 0 ms (the same file, parsed once) beside it, kept clips only, 11 ms in all
+[2026-12-23 06:10:18.396][engine][Player][Climb Race][info]: no Mixamo hang clips (assets/animations/mixamo/, docs/LOCOMOTION_ALS.md): hanging uses the stand-in pose
+[2026-12-23 06:10:18.428][engine][Player][Climb Race][info]: mantle low: Armature|ClimbUp_1m rises 1.03 m, in 0.00 m, 0.67 s, follows its hands and feet (2 holds)
+[2026-12-23 06:10:18.431][engine][Player][Climb Race][info]: stride match on: the walk's stride covers 0.98 m/s, the jog's 5.89, the sprint's 8.99 (played at 1.6 / 3.6 / 6.2)
+[2026-12-23 06:10:18.432][engine][Player][Climb Race][info]: crouch: the crouch walk's stride covers 0.72 m/s (played at 1.4)
+[2026-12-23 06:10:18.472][engine][Player][Climb Race][info]: body model 2: the mannequin's rest, drawn as it is (G698)
+[2026-12-23 06:10:18.478][engine][Models][Climb Race][info]: loaded 'climb_race/climber/0ab07504d0b80730ff0cc01f01f0a8099070': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-23 06:10:18.503][engine][Player][Climb Race][info]: body model 6: the mannequin's rest, drawn as it is (G698)
+[2026-12-23 06:10:18.532][engine][ClimbRace][Climb Race][info]: mode: Race
+[2026-12-23 06:10:18.532][engine][ClimbRace][Climb Race][info]: race: 4 climbers: 1 playing here, 0 online, 3 CPU, on Pebble Hill (seed 3)
+[2026-12-23 06:10:18.533][engine][Loading][Climb Race][info]: started in 2783 ms (the modules' init and afterInit): modules 2783 ms (slowest: Models 1284, ClimbRace 1202, Audio 115, UI 88, Input 41, RigidBodies 18), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-23 06:10:18.533][engine][PipelineCache][Climb Race][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-23 06:10:18.533][engine][Governor][Climb Race][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-23 06:10:18.535][engine][Input][Climb Race][info]: touch controls: stick left, look look.rate, button jump, button grab.right, button grab.left, button foot.right, button foot.left, button letgo, pause
+[2026-12-23 06:10:18.562][engine][Loading][Climb Race][info]: game frame 1: updates 18 ms (slowest: Models 9, ClimbRace 5, Lobby 3, Audio 1), 29 ms after the load screen ended
+[2026-12-23 06:10:18.601][engine][Sky][Climb Race][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-23 06:10:18.815][engine][Render][Climb Race][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 1.00)
+[2026-12-23 06:10:20.296][engine][random][Climb Race][info]: Session seed 8985316878141139379 (KHY_SEED=8985316878141139379 repeats this run)
+[2026-12-23 06:10:20.335][engine][Audio][Climb Race][info]: No sound for 'ui.tick' (no sound library): silent
+[2026-12-23 06:10:20.337][engine][Loading][Climb Race][info]: game frame 2: updates 35 ms (slowest: Models 32, ClimbRace 3, Audio 0, DevConsole 0), 1804 ms after the load screen ended
+[2026-12-23 06:10:20.338][engine][Sky][Climb Race][info]: sky rebuild #2: sky changed; 
+[2026-12-23 06:10:21.543][engine][Audio][Climb Race][info]: No sound for 'ui.activate' (no sound library): silent
+[2026-12-23 06:10:22.903][engine][Audio][Climb Race][info]: No sound for 'impact.stone' (no sound library): silent
+[2026-12-23 06:10:23.569][engine][Application][Climb Race][info]: time: game 3.12 s in 5.04 s wall = 0.62x at 10.7 fps; fixed mode, catch-up 4 (3.46 ticks a frame, 29 frames short); ticks 0.51 ms a frame
+[2026-12-23 06:10:24.795][engine][Sky][Climb Race][info]: sky rebuild #3: sky changed; 
+[2026-12-23 06:10:28.603][engine][Application][Climb Race][info]: time: game 4.30 s in 5.03 s wall = 0.85x at 14.3 fps; fixed mode, catch-up 4 (3.58 ticks a frame, 42 frames short); ticks 0.32 ms a frame
+[2026-12-23 06:10:29.258][engine][Sky][Climb Race][info]: sky rebuild #4: sky changed; 
+[2026-12-23 06:10:33.188][engine][Sky][Climb Race][info]: sky rebuild #5: sky changed; 
+[2026-12-23 06:10:33.644][engine][Application][Climb Race][info]: time: game 4.50 s in 5.04 s wall = 0.89x at 15.3 fps; fixed mode, catch-up 4 (3.51 ticks a frame, 39 frames short); ticks 0.33 ms a frame
+[2026-12-23 06:10:34.368][engine][Sky][Climb Race][info]: sky rebuild #6: sky changed; 
+[2026-12-23 06:10:35.547][engine][Sky][Climb Race][info]: sky rebuild #7: sky changed; 
+[2026-12-23 06:10:35.802][engine][Models][Climb Race][info]: prefetch: 0 of 2 model(s) were read and parsed ahead; the loads waited 0 ms on the workers
+[2026-12-23 06:10:35.802][engine][Models][Climb Race][info]: model loads of the start, main thread: parse 71 ms, materials 2 ms, textures 0 ms, meshes 0 ms
+[2026-12-23 06:10:36.722][engine][Sky][Climb Race][info]: sky rebuild #8: sky changed; 
+[2026-12-23 06:10:37.962][engine][Sky][Climb Race][info]: sky rebuild #9: sky changed; 
+[2026-12-23 06:10:38.683][engine][Application][Climb Race][info]: time: game 4.55 s in 5.04 s wall = 0.90x at 15.3 fps; fixed mode, catch-up 4 (3.55 ticks a frame, 42 frames short); ticks 0.34 ms a frame
+[2026-12-23 06:10:39.207][engine][Sky][Climb Race][info]: sky rebuild #10: sky changed; 
+[2026-12-23 06:10:41.664][engine][Engine][Climb Race][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-23 06:10:41.668][engine][Benchmark][Climb Race][info]: benchmark: 305 frames, 15.2 fps avg, 4.8 fps 1% low, 2 hitch(es), verdict too slow; report C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\hostexecutor\results\bench\run_20261223_060544\reports\climb_race.json
+[2026-12-23 06:10:41.668][engine][Benchmark][Climb Race][info]: benchmark: frame 65.77 ms avg, 68.21 ms p95, 1% low 4.8 fps (210.22 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-23 06:10:41.669][engine][SpawnGuard][Climb Race][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-23 06:10:41.721][engine][PipelineCache][Climb Race][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)

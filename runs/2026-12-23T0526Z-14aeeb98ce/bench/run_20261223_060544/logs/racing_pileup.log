@@ -1,0 +1,225 @@
+[2026-12-23 06:16:46.237][engine][Application][Racing][info]: 7 language(s) from C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-23 06:16:46.238][engine][Application][Racing][info]: language: en
+[2026-12-23 06:16:46.245][engine][Application][Racing][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-23 06:16:46.245][engine][Application][Racing][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-23 06:16:46.246][engine][Application][Racing][info]: UI profile: desktop
+[2026-12-23 06:16:46.247][engine][Governor][Racing][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-23 06:16:46.261][engine][VulkanDevice][Racing][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-23 06:16:46.261][engine][VulkanDevice][Racing][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-23 06:16:46.261][engine][VulkanDevice][Racing][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-23 06:16:46.261][engine][VulkanDevice][Racing][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-23 06:16:46.363][engine][PipelineCache][Racing][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-23 06:16:46.364][engine][SwapChain][Racing][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-23 06:16:46.364][engine][SwapChain][Racing][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-23 06:16:47.077][engine][Application][Racing][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-23 06:16:47.103][engine][Application][Racing][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-23 06:16:47.103][engine][Application][Racing][info]: Renderer: OpenGL (automatic)
+[2026-12-23 06:16:47.214][engine][Application][Racing][info]: mood 'golden_hour' (assets/moods/golden_hour.yaml)
+[2026-12-23 06:16:47.217][engine][Application][Racing][info]: program: C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\
+[2026-12-23 06:16:47.217][engine][Application][Racing][info]: build 14aeeb98ce (no build-stamp.txt next to the program)
+[2026-12-23 06:16:47.218][engine][Application][Racing][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-23 06:16:47.219][engine][Benchmark][Racing][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-23 06:16:47.219][engine][Benchmark][Racing][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-23 06:16:47.224][engine][Application][Racing][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-23 06:16:47.225][engine][Settings][Racing][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-23 06:16:47.225][engine][Governor][Racing][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-23 06:16:47.225][engine][Fps][Racing][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-23 06:16:47.264][engine][Physics][Racing][info]: Task system: 4 worker(s) (4 usable cores, governor share 3), fast hand-over
+[2026-12-23 06:16:47.264][engine][Physics][Racing][info]: FEMFX constraint solver memory: 67.2 MB
+[2026-12-23 06:16:47.485][engine][Physics][Racing][info]: FEMFX scene created (ground + 0 object(s), cap=512)
+[2026-12-23 06:16:48.739][engine][UI][Racing][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-23 06:16:48.795][engine][UI][Racing][info]: fonts loaded in 39 ms: Noto Sans 3 ms, emoji 6 ms, 14 world/language faces 20 ms
+[2026-12-23 06:16:48.918][engine][Audio][Racing][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-23 06:16:49.009][engine][Audio][Racing][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-23 06:16:49.121][engine][RigidBodies][Racing][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-23 06:16:49.121][engine][RigidBodies][Racing][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-23 06:16:49.158][engine][Racing][Racing][info]: POLYGON Street Racer not found (assets/synty or KHY_ASSETS_DIR): block cars and a bare track
+[2026-12-23 06:16:49.200][engine][Racing][Racing][info]: 5 tracks in C:/forgejo-runner/work/1d5d1c9ac0bf3ab2/tmp/khy-run/pkg/runtime/tracks
+[2026-12-23 06:16:49.277][engine][Application][Racing][info]: mood 'sunset' (assets/moods/sunset.yaml)
+[2026-12-23 06:16:49.498][engine][Racing][Racing][info]: track Scrapyard Bowl (Destruction derby): 180 m, 18 m wide, 90 wall boxes, 0 props
+[2026-12-23 06:16:49.500][engine][Models][Racing][info]: loaded 'racing/block/muscle/0/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.00,0.30,-2.84)..(1.00,1.35,2.84)
+[2026-12-23 06:16:49.500][engine][Models][Racing][info]: loaded 'racing/block/muscle/0/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.500][engine][Models][Racing][info]: loaded 'racing/block/muscle/0/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.553][engine][Models][Racing][info]: loaded 'racing/block/sedan/23/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.05,0.30,-2.79)..(1.05,1.50,2.79)
+[2026-12-23 06:16:49.553][engine][Models][Racing][info]: loaded 'racing/block/sedan/23/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.553][engine][Models][Racing][info]: loaded 'racing/block/sedan/23/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.556][engine][Models][Racing][info]: loaded 'racing/block/ute/12/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-0.95,0.30,-2.69)..(0.95,1.70,2.69)
+[2026-12-23 06:16:49.556][engine][Models][Racing][info]: loaded 'racing/block/ute/12/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.556][engine][Models][Racing][info]: loaded 'racing/block/ute/12/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.559][engine][Models][Racing][info]: loaded 'racing/block/ute/20/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-0.95,0.30,-2.69)..(0.95,1.70,2.69)
+[2026-12-23 06:16:49.559][engine][Models][Racing][info]: loaded 'racing/block/ute/20/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.559][engine][Models][Racing][info]: loaded 'racing/block/ute/20/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.561][engine][Models][Racing][info]: loaded 'racing/block/muscle/4/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.00,0.30,-2.84)..(1.00,1.35,2.84)
+[2026-12-23 06:16:49.562][engine][Models][Racing][info]: loaded 'racing/block/muscle/4/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.562][engine][Models][Racing][info]: loaded 'racing/block/muscle/4/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.564][engine][Models][Racing][info]: loaded 'racing/block/muscle/14/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.00,0.30,-2.84)..(1.00,1.35,2.84)
+[2026-12-23 06:16:49.564][engine][Models][Racing][info]: loaded 'racing/block/muscle/14/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.565][engine][Models][Racing][info]: loaded 'racing/block/muscle/14/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.567][engine][Models][Racing][info]: loaded 'racing/block/sedan/9/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.05,0.30,-2.79)..(1.05,1.50,2.79)
+[2026-12-23 06:16:49.567][engine][Models][Racing][info]: loaded 'racing/block/sedan/9/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.567][engine][Models][Racing][info]: loaded 'racing/block/sedan/9/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.570][engine][Models][Racing][info]: loaded 'racing/block/ute/18/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-0.95,0.30,-2.69)..(0.95,1.70,2.69)
+[2026-12-23 06:16:49.570][engine][Models][Racing][info]: loaded 'racing/block/ute/18/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.570][engine][Models][Racing][info]: loaded 'racing/block/ute/18/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.573][engine][Models][Racing][info]: loaded 'racing/block/sedan/21/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.05,0.30,-2.79)..(1.05,1.50,2.79)
+[2026-12-23 06:16:49.573][engine][Models][Racing][info]: loaded 'racing/block/sedan/21/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.573][engine][Models][Racing][info]: loaded 'racing/block/sedan/21/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.576][engine][Models][Racing][info]: loaded 'racing/block/ute/5/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-0.95,0.30,-2.69)..(0.95,1.70,2.69)
+[2026-12-23 06:16:49.576][engine][Models][Racing][info]: loaded 'racing/block/ute/5/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.576][engine][Models][Racing][info]: loaded 'racing/block/ute/5/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.578][engine][Models][Racing][info]: loaded 'racing/block/sedan/6/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.05,0.30,-2.79)..(1.05,1.50,2.79)
+[2026-12-23 06:16:49.579][engine][Models][Racing][info]: loaded 'racing/block/sedan/6/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.579][engine][Models][Racing][info]: loaded 'racing/block/sedan/6/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.581][engine][Models][Racing][info]: loaded 'racing/block/sedan/1/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.05,0.30,-2.79)..(1.05,1.50,2.79)
+[2026-12-23 06:16:49.581][engine][Models][Racing][info]: loaded 'racing/block/sedan/1/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.581][engine][Models][Racing][info]: loaded 'racing/block/sedan/1/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.584][engine][Models][Racing][info]: loaded 'racing/block/sedan/2/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.05,0.30,-2.79)..(1.05,1.50,2.79)
+[2026-12-23 06:16:49.584][engine][Models][Racing][info]: loaded 'racing/block/sedan/2/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.584][engine][Models][Racing][info]: loaded 'racing/block/sedan/2/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.587][engine][Models][Racing][info]: loaded 'racing/block/ute/19/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-0.95,0.30,-2.69)..(0.95,1.70,2.69)
+[2026-12-23 06:16:49.587][engine][Models][Racing][info]: loaded 'racing/block/ute/19/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.587][engine][Models][Racing][info]: loaded 'racing/block/ute/19/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.589][engine][Models][Racing][info]: loaded 'racing/block/ute/22/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-0.95,0.30,-2.69)..(0.95,1.70,2.69)
+[2026-12-23 06:16:49.590][engine][Models][Racing][info]: loaded 'racing/block/ute/22/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.590][engine][Models][Racing][info]: loaded 'racing/block/ute/22/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.592][engine][Models][Racing][info]: loaded 'racing/block/sedan/3/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.05,0.30,-2.79)..(1.05,1.50,2.79)
+[2026-12-23 06:16:49.592][engine][Models][Racing][info]: loaded 'racing/block/sedan/3/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.592][engine][Models][Racing][info]: loaded 'racing/block/sedan/3/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.595][engine][Models][Racing][info]: loaded 'racing/block/sedan/7/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.05,0.30,-2.79)..(1.05,1.50,2.79)
+[2026-12-23 06:16:49.595][engine][Models][Racing][info]: loaded 'racing/block/sedan/7/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.595][engine][Models][Racing][info]: loaded 'racing/block/sedan/7/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.598][engine][Models][Racing][info]: loaded 'racing/block/sedan/8/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.05,0.30,-2.79)..(1.05,1.50,2.79)
+[2026-12-23 06:16:49.598][engine][Models][Racing][info]: loaded 'racing/block/sedan/8/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.598][engine][Models][Racing][info]: loaded 'racing/block/sedan/8/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.600][engine][Models][Racing][info]: loaded 'racing/block/sedan/10/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.05,0.30,-2.79)..(1.05,1.50,2.79)
+[2026-12-23 06:16:49.601][engine][Models][Racing][info]: loaded 'racing/block/sedan/10/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.601][engine][Models][Racing][info]: loaded 'racing/block/sedan/10/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.603][engine][Models][Racing][info]: loaded 'racing/block/sedan/11/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.05,0.30,-2.79)..(1.05,1.50,2.79)
+[2026-12-23 06:16:49.604][engine][Models][Racing][info]: loaded 'racing/block/sedan/11/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.604][engine][Models][Racing][info]: loaded 'racing/block/sedan/11/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.606][engine][Models][Racing][info]: loaded 'racing/block/ute/13/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-0.95,0.30,-2.69)..(0.95,1.70,2.69)
+[2026-12-23 06:16:49.606][engine][Models][Racing][info]: loaded 'racing/block/ute/13/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.607][engine][Models][Racing][info]: loaded 'racing/block/ute/13/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.609][engine][Models][Racing][info]: loaded 'racing/block/sedan/15/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.05,0.30,-2.79)..(1.05,1.50,2.79)
+[2026-12-23 06:16:49.609][engine][Models][Racing][info]: loaded 'racing/block/sedan/15/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.609][engine][Models][Racing][info]: loaded 'racing/block/sedan/15/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.612][engine][Models][Racing][info]: loaded 'racing/block/sedan/16/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.05,0.30,-2.79)..(1.05,1.50,2.79)
+[2026-12-23 06:16:49.612][engine][Models][Racing][info]: loaded 'racing/block/sedan/16/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.612][engine][Models][Racing][info]: loaded 'racing/block/sedan/16/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.615][engine][Models][Racing][info]: loaded 'racing/block/sedan/17/body': 3 mesh part(s), 1176 triangles, 3 material(s), 0 bone(s), 0 animation(s), bounds (-1.05,0.30,-2.79)..(1.05,1.50,2.79)
+[2026-12-23 06:16:49.615][engine][Models][Racing][info]: loaded 'racing/block/sedan/17/wheel_l': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.615][engine][Models][Racing][info]: loaded 'racing/block/sedan/17/wheel_r': 2 mesh part(s), 64 triangles, 2 material(s), 0 bone(s), 0 animation(s), bounds (-0.14,-0.34,-0.34)..(0.14,0.34,0.34)
+[2026-12-23 06:16:49.634][engine][Racing][Racing][info]: race 1: Destruction derby on Scrapyard Bowl, 24 cars (1 here, 23 CPU, 0 online), 1 laps, damage brutal
+[2026-12-23 06:16:49.718][engine][Racing][Racing][info]: race 2: Destruction derby on Scrapyard Bowl, 24 cars (1 here, 23 CPU, 0 online), 1 laps, damage brutal
+[2026-12-23 06:16:49.718][engine][Loading][Racing][info]: started in 2498 ms (the modules' init and afterInit): modules 2498 ms (slowest: Models 1193, Racing 562, Physics 248, UI 211, RigidBodies 112, Audio 93), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-23 06:16:49.718][engine][PipelineCache][Racing][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-23 06:16:49.718][engine][Governor][Racing][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-23 06:16:49.734][engine][Input][Racing][info]: touch controls: stick left, look look, button throttle, button brake, button handbrake, button reset.car, button camera, button look.back, pause
+[2026-12-23 06:16:49.799][engine][Loading][Racing][info]: game frame 1: updates 48 ms (slowest: Models 41, Racing 5, Audio 1, Lobby 1), 81 ms after the load screen ended
+[2026-12-23 06:16:49.865][engine][Sky][Racing][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-23 06:16:50.037][engine][Render][Racing][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 1.00)
+[2026-12-23 06:16:50.358][engine][Physics][Racing][info]: perf: 0.4 fps, 0.0 ticks/s, step avg 0.00 ms max 0.00 ms, render prep 0.27 ms, 24 object(s) / 24 piece(s), 24 awake piece(s), 0 faces drawn
+[2026-12-23 06:16:50.998][engine][random][Racing][info]: Session seed 9690125378266648604 (KHY_SEED=9690125378266648604 repeats this run)
+[2026-12-23 06:16:51.041][engine][Loading][Racing][info]: game frame 2: updates 14 ms (slowest: Racing 13, Audio 1, DevConsole 0, Lobby 0), 1323 ms after the load screen ended
+[2026-12-23 06:16:51.042][engine][Sky][Racing][info]: sky rebuild #2: sky changed; 
+[2026-12-23 06:16:51.375][engine][Physics][Racing][info]: perf: 4.9 fps, 9.8 ticks/s, step avg 13.93 ms max 17.19 ms, render prep 0.24 ms, 24 object(s) / 24 piece(s), 24 awake piece(s), 0 faces drawn
+[2026-12-23 06:16:52.381][engine][Audio][Racing][info]: No sound for 'ui.activate' (no sound library): silent
+[2026-12-23 06:16:52.381][engine][Racing][Racing][info]: pile-up 1: 24 cars at 108 km/h into the middle
+[2026-12-23 06:16:52.384][engine][Audio][Racing][info]: No sound for 'impact.metal' (no sound library): silent
+[2026-12-23 06:16:52.389][engine][Physics][Racing][info]: perf: 21.7 fps, 51.3 ticks/s, step avg 5.06 ms max 36.37 ms, render prep 0.09 ms, 24 object(s) / 24 piece(s), 0 awake piece(s), 0 faces drawn
+[2026-12-23 06:16:53.069][engine][RigidBodies][Racing][warning]: a body at (1.41, 0.74, -4.46) and a body at (2.63, -0.01, -5.08) start 7 cm inside each other at (1.61, 0.72, -4.29): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.069][engine][RigidBodies][Racing][warning]: a body at (1.32, 0.90, -4.25) and a body at (0.24, 0.04, -4.77) start 21 cm inside each other at (1.10, 0.90, -4.52): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.069][engine][RigidBodies][Racing][warning]: a body at (-3.16, 0.85, -4.89) and a body at (-1.87, 0.01, -4.73) start 5 cm inside each other at (-2.98, 0.79, -4.90): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.069][engine][RigidBodies][Racing][warning]: a body at (-3.09, 0.85, -4.92) and a body at (-2.95, 0.77, -4.89) start 4 cm inside each other at (-3.06, 0.70, -5.15): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.069][engine][RigidBodies][Racing][warning]: a body at (-3.53, 1.52, 4.90) and a body at (-3.79, 1.49, 4.80) start 4 cm inside each other at (-3.83, 1.38, 4.91): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.069][engine][RigidBodies][Racing][warning]: a body at (-5.66, 1.43, -4.97) and a body at (-4.83, 0.03, -5.53) start 19 cm inside each other at (-5.55, 1.24, -5.02): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.077][engine][RigidBodies][Racing][warning]: a body at (-0.92, 0.65, 3.82) and a body at (-0.80, 0.63, 3.75) start 3 cm inside each other at (-0.91, 0.69, 4.03): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.095][engine][Audio][Racing][info]: No sound for 'impact.plastic' (no sound library): silent
+[2026-12-23 06:16:53.095][engine][Audio][Racing][info]: No sound for 'impact.glass' (no sound library): silent
+[2026-12-23 06:16:53.096][engine][Audio][Racing][info]: No sound for 'impact.wood' (no sound library): silent
+[2026-12-23 06:16:53.096][engine][Audio][Racing][info]: No sound for 'impact.stone' (no sound library): silent
+[2026-12-23 06:16:53.102][engine][Racing][Racing][info]: Tess (CPU) is totalled (4 hits, the last at 81 km/h)
+[2026-12-23 06:16:53.164][engine][RigidBodies][Racing][warning]: a body at (11.87, 1.42, -0.88) and a body at (12.05, 1.38, -0.86) start 4 cm inside each other at (12.10, 1.30, -0.83): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.165][engine][RigidBodies][Racing][warning]: a body at (12.09, 1.33, -0.98) and a body at (12.75, 0.09, -2.08) start 15 cm inside each other at (12.26, 1.21, -1.04): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.165][engine][RigidBodies][Racing][warning]: a body at (-9.69, 0.11, -4.25) and a body at (-7.96, 1.62, -3.65) start 11 cm inside each other at (-8.26, 1.58, -3.77): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.165][engine][RigidBodies][Racing][warning]: a body at (-9.69, 0.11, -4.25) and a body at (-7.74, 1.65, -3.96) start 6 cm inside each other at (-7.95, 1.56, -4.02): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.165][engine][RigidBodies][Racing][warning]: a body at (-12.31, -0.00, -2.74) and a body at (-10.21, 1.29, -3.03) start 8 cm inside each other at (-10.37, 1.26, -3.09): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.165][engine][RigidBodies][Racing][warning]: a body at (-8.57, 0.72, 4.10) and a body at (-8.71, 0.71, 4.15) start 4 cm inside each other at (-8.81, 0.74, 3.95): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.262][engine][RigidBodies][Racing][warning]: a body at (7.85, 1.35, 4.39) and a body at (7.54, 1.36, 4.26) start 4 cm inside each other at (7.60, 1.29, 4.24): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.262][engine][RigidBodies][Racing][warning]: a body at (7.59, 1.36, 4.21) and a body at (7.54, 1.36, 4.26) start 7 cm inside each other at (7.80, 1.31, 4.31): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.294][engine][RigidBodies][Racing][warning]: a body at (0.73, 1.14, 6.21) and a body at (0.93, 1.14, 6.25) start 4 cm inside each other at (0.88, 1.06, 6.44): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.304][engine][Racing][Racing][info]: Xan (CPU) is totalled (4 hits, the last at 174 km/h)
+[2026-12-23 06:16:53.304][engine][Racing][Racing][info]: Faye (CPU) is totalled (5 hits, the last at 174 km/h)
+[2026-12-23 06:16:53.304][engine][Racing][Racing][info]: Yuki (CPU) is totalled (3 hits, the last at 132 km/h)
+[2026-12-23 06:16:53.304][engine][Racing][Racing][info]: Ivo (CPU) is totalled (4 hits, the last at 161 km/h)
+[2026-12-23 06:16:53.304][engine][Racing][Racing][info]: Hana (CPU) is totalled (4 hits, the last at 139 km/h)
+[2026-12-23 06:16:53.304][engine][Racing][Racing][info]: Kira (CPU) is totalled (4 hits, the last at 116 km/h)
+[2026-12-23 06:16:53.382][engine][RigidBodies][Racing][warning]: a body at (4.31, -0.06, -3.89) and a body at (3.31, 0.96, -5.44) start 10 cm inside each other at (3.24, 0.83, -5.57): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.382][engine][RigidBodies][Racing][warning]: a body at (2.24, 0.05, -2.74) and a body at (1.67, 1.14, -0.03) start 15 cm inside each other at (1.45, 1.01, -0.14): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.433][engine][Racing][Racing][info]: Wes (CPU) is totalled (4 hits, the last at 69 km/h)
+[2026-12-23 06:16:53.433][engine][Racing][Racing][info]: Brooke (CPU) is totalled (3 hits, the last at 52 km/h)
+[2026-12-23 06:16:53.446][engine][Physics][Racing][info]: perf: 14.2 fps, 40.7 ticks/s, step avg 3.04 ms max 15.72 ms, render prep 0.08 ms, 24 object(s) / 24 piece(s), 24 awake piece(s), 0 faces drawn
+[2026-12-23 06:16:53.525][engine][RigidBodies][Racing][warning]: a body at (-2.19, 0.43, 1.98) and a body at (-2.62, 2.14, -0.30) start 14 cm inside each other at (-2.68, 2.01, -0.34): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.525][engine][RigidBodies][Racing][warning]: a body at (3.78, 0.38, 2.43) and a body at (2.63, 0.67, 5.06) start 11 cm inside each other at (2.52, 0.54, 5.10): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.525][engine][RigidBodies][Racing][warning]: a body at (-0.66, 1.50, -0.30) and a body at (-0.52, 1.64, -0.36) start 5 cm inside each other at (-0.70, 1.56, -0.31): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:53.695][engine][Audio][Racing][info]: No sound for 'impact.dirt' (no sound library): silent
+[2026-12-23 06:16:53.889][engine][RigidBodies][Racing][warning]: a body at (2.34, 0.47, -2.73) and a body at (2.90, 0.93, -5.58) start 7 cm inside each other at (3.07, 0.73, -5.68): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:16:54.488][engine][Physics][Racing][info]: perf: 4.8 fps, 11.5 ticks/s, step avg 13.28 ms max 17.02 ms, render prep 0.25 ms, 24 object(s) / 24 piece(s), 24 awake piece(s), 0 faces drawn
+[2026-12-23 06:16:54.790][engine][Application][Racing][info]: time: game 2.02 s in 5.01 s wall = 0.40x at 9.8 fps; fixed mode, catch-up 4 (2.47 ticks a frame, 23 frames short); ticks 18.65 ms a frame
+[2026-12-23 06:16:55.850][engine][Sky][Racing][info]: sky rebuild #3: sky changed; 
+[2026-12-23 06:16:55.857][engine][Physics][Racing][info]: perf: 2.9 fps, 11.7 ticks/s, step avg 6.58 ms max 14.14 ms, render prep 0.11 ms, 24 object(s) / 24 piece(s), 2 awake piece(s), 0 faces drawn
+[2026-12-23 06:16:56.862][engine][Racing][Racing][info]: Enzo (CPU) is totalled (4 hits, the last at 23 km/h)
+[2026-12-23 06:16:56.870][engine][Physics][Racing][info]: perf: 3.0 fps, 11.8 ticks/s, step avg 2.17 ms max 4.39 ms, render prep 0.04 ms, 24 object(s) / 24 piece(s), 4 awake piece(s), 0 faces drawn
+[2026-12-23 06:16:57.964][engine][Physics][Racing][info]: perf: 6.4 fps, 25.6 ticks/s, step avg 3.27 ms max 9.60 ms, render prep 0.07 ms, 24 object(s) / 24 piece(s), 0 awake piece(s), 0 faces drawn
+[2026-12-23 06:16:59.021][engine][Physics][Racing][info]: perf: 7.6 fps, 30.3 ticks/s, step avg 0.04 ms max 0.13 ms, render prep 0.02 ms, 24 object(s) / 24 piece(s), 0 awake piece(s), 0 faces drawn
+[2026-12-23 06:16:59.903][engine][Application][Racing][info]: time: game 1.73 s in 5.17 s wall = 0.34x at 5.0 fps; fixed mode, catch-up 4 (4.00 ticks a frame, 26 frames short); ticks 10.42 ms a frame
+[2026-12-23 06:17:00.150][engine][Physics][Racing][info]: perf: 5.3 fps, 21.3 ticks/s, step avg 0.05 ms max 0.13 ms, render prep 0.02 ms, 24 object(s) / 24 piece(s), 0 awake piece(s), 0 faces drawn
+[2026-12-23 06:17:00.380][engine][Sky][Racing][info]: sky rebuild #4: sky changed; 
+[2026-12-23 06:17:01.327][engine][Physics][Racing][info]: perf: 4.2 fps, 17.0 ticks/s, step avg 0.08 ms max 0.69 ms, render prep 0.02 ms, 24 object(s) / 24 piece(s), 0 awake piece(s), 0 faces drawn
+[2026-12-23 06:17:02.489][engine][Physics][Racing][info]: perf: 5.2 fps, 20.7 ticks/s, step avg 0.05 ms max 0.23 ms, render prep 0.04 ms, 24 object(s) / 24 piece(s), 0 awake piece(s), 0 faces drawn
+[2026-12-23 06:17:02.669][engine][RigidBodies][Racing][warning]: a body at (7.57, 0.86, -4.27) and a body at (6.60, 0.11, -5.72) start 46 cm inside each other at (7.70, 1.73, -5.51): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:17:02.669][engine][RigidBodies][Racing][warning]: a body at (6.60, 0.11, -5.72) and a body at (5.40, 0.62, -2.72) start 51 cm inside each other at (6.45, 0.67, -4.75): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-23 06:17:03.654][engine][Physics][Racing][info]: perf: 5.2 fps, 20.6 ticks/s, step avg 0.06 ms max 0.13 ms, render prep 0.03 ms, 24 object(s) / 24 piece(s), 0 awake piece(s), 0 faces drawn
+[2026-12-23 06:17:04.417][engine][Sky][Racing][info]: sky rebuild #5: sky changed; 
+[2026-12-23 06:17:04.816][engine][Physics][Racing][info]: perf: 5.2 fps, 20.7 ticks/s, step avg 0.04 ms max 0.11 ms, render prep 0.02 ms, 24 object(s) / 24 piece(s), 0 awake piece(s), 0 faces drawn
+[2026-12-23 06:17:04.986][engine][Application][Racing][info]: time: game 1.67 s in 5.08 s wall = 0.33x at 4.9 fps; fixed mode, catch-up 4 (4.00 ticks a frame, 25 frames short); ticks 4.04 ms a frame
+[2026-12-23 06:17:05.579][engine][Sky][Racing][info]: sky rebuild #6: sky changed; 
+[2026-12-23 06:17:05.983][engine][Physics][Racing][info]: perf: 5.1 fps, 20.6 ticks/s, step avg 0.82 ms max 2.77 ms, render prep 0.03 ms, 24 object(s) / 24 piece(s), 2 awake piece(s), 0 faces drawn
+[2026-12-23 06:17:06.799][engine][Sky][Racing][info]: sky rebuild #7: sky changed; 
+[2026-12-23 06:17:06.993][engine][Physics][Racing][info]: perf: 4.9 fps, 16.8 ticks/s, step avg 1.77 ms max 13.03 ms, render prep 0.04 ms, 24 object(s) / 24 piece(s), 1 awake piece(s), 0 faces drawn
+[2026-12-23 06:17:07.370][engine][Models][Racing][info]: model loads of the start, main thread: parse 0 ms, materials 0 ms, textures 0 ms, meshes 20 ms
+[2026-12-23 06:17:07.953][engine][Sky][Racing][info]: sky rebuild #8: sky changed; 
+[2026-12-23 06:17:08.142][engine][Physics][Racing][info]: perf: 5.2 fps, 20.9 ticks/s, step avg 0.77 ms max 1.50 ms, render prep 0.04 ms, 24 object(s) / 24 piece(s), 1 awake piece(s), 0 faces drawn
+[2026-12-23 06:17:09.149][engine][Sky][Racing][info]: sky rebuild #9: sky changed; 
+[2026-12-23 06:17:09.153][engine][Physics][Racing][info]: perf: 4.9 fps, 19.8 ticks/s, step avg 0.83 ms max 2.46 ms, render prep 0.03 ms, 24 object(s) / 24 piece(s), 1 awake piece(s), 0 faces drawn
+[2026-12-23 06:17:10.196][engine][Application][Racing][info]: time: game 1.68 s in 5.21 s wall = 0.32x at 5.0 fps; fixed mode, catch-up 4 (3.88 ticks a frame, 26 frames short); ticks 7.82 ms a frame
+[2026-12-23 06:17:10.216][engine][Physics][Racing][info]: perf: 4.7 fps, 18.8 ticks/s, step avg 0.78 ms max 1.54 ms, render prep 0.04 ms, 24 object(s) / 24 piece(s), 1 awake piece(s), 0 faces drawn
+[2026-12-23 06:17:10.415][engine][Sky][Racing][info]: sky rebuild #10: sky changed; 
+[2026-12-23 06:17:11.263][engine][Physics][Racing][info]: perf: 4.8 fps, 19.1 ticks/s, step avg 0.81 ms max 3.09 ms, render prep 0.03 ms, 24 object(s) / 24 piece(s), 1 awake piece(s), 0 faces drawn
+[2026-12-23 06:17:12.377][engine][Physics][Racing][info]: perf: 4.5 fps, 18.0 ticks/s, step avg 1.15 ms max 2.81 ms, render prep 0.05 ms, 24 object(s) / 24 piece(s), 5 awake piece(s), 0 faces drawn
+[2026-12-23 06:17:13.038][engine][Engine][Racing][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-23 06:17:13.041][engine][Benchmark][Racing][info]: benchmark: 103 frames, 5.1 fps avg, 2.6 fps 1% low, 27 hitch(es), verdict too slow; report C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\hostexecutor\results\bench\run_20261223_060544\reports\racing_pileup.json
+[2026-12-23 06:17:13.041][engine][Benchmark][Racing][info]: benchmark: frame 195.00 ms avg, 321.00 ms p95, 1% low 2.6 fps (390.62 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-23 06:17:13.041][engine][SpawnGuard][Racing][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-23 06:17:13.046][engine][Audio][Racing][info]: Audio: 255 impacts played, 549 skipped (cooldown/cap), 0 breaks, 0 footsteps, voices dropped 0 stolen 0; room RT60 0.45 s wet 0.00
+[2026-12-23 06:17:13.082][engine][Physics][Racing][info]: FEMFX scene destroyed
+[2026-12-23 06:17:13.084][engine][PipelineCache][Racing][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)

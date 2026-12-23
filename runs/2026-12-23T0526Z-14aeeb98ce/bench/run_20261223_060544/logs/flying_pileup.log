@@ -1,0 +1,86 @@
+[2026-12-23 06:10:42.856][engine][Application][Khymera Engine - Flying][info]: 7 language(s) from C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-23 06:10:42.857][engine][Application][Khymera Engine - Flying][info]: language: en
+[2026-12-23 06:10:42.865][engine][Application][Khymera Engine - Flying][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-23 06:10:42.865][engine][Application][Khymera Engine - Flying][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-23 06:10:42.866][engine][Application][Khymera Engine - Flying][info]: UI profile: desktop
+[2026-12-23 06:10:42.866][engine][Governor][Khymera Engine - Flying][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-23 06:10:42.886][engine][VulkanDevice][Khymera Engine - Flying][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-23 06:10:42.887][engine][VulkanDevice][Khymera Engine - Flying][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-23 06:10:42.887][engine][VulkanDevice][Khymera Engine - Flying][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-23 06:10:42.887][engine][VulkanDevice][Khymera Engine - Flying][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-23 06:10:43.028][engine][PipelineCache][Khymera Engine - Flying][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-23 06:10:43.030][engine][SwapChain][Khymera Engine - Flying][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-23 06:10:43.030][engine][SwapChain][Khymera Engine - Flying][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-23 06:10:43.797][engine][Application][Khymera Engine - Flying][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-23 06:10:43.821][engine][Application][Khymera Engine - Flying][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-23 06:10:43.821][engine][Application][Khymera Engine - Flying][info]: Renderer: OpenGL (automatic)
+[2026-12-23 06:10:43.920][engine][Application][Khymera Engine - Flying][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-23 06:10:43.923][engine][Application][Khymera Engine - Flying][info]: program: C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\
+[2026-12-23 06:10:43.923][engine][Application][Khymera Engine - Flying][info]: build 14aeeb98ce (no build-stamp.txt next to the program)
+[2026-12-23 06:10:43.924][engine][Application][Khymera Engine - Flying][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-23 06:10:43.925][engine][Benchmark][Khymera Engine - Flying][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-23 06:10:43.925][engine][Benchmark][Khymera Engine - Flying][info]: benchmark: 3 s warm-up, then 30 s measured, uncapped (no vsync, no frame cap)
+[2026-12-23 06:10:43.929][engine][Application][Khymera Engine - Flying][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-23 06:10:43.930][engine][Settings][Khymera Engine - Flying][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-23 06:10:43.930][engine][Governor][Khymera Engine - Flying][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-23 06:10:43.930][engine][Fps][Khymera Engine - Flying][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-23 06:10:45.231][engine][UI][Khymera Engine - Flying][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-23 06:10:45.275][engine][UI][Khymera Engine - Flying][info]: fonts loaded in 39 ms: Noto Sans 4 ms, emoji 6 ms, 14 world/language faces 19 ms
+[2026-12-23 06:10:45.322][engine][Audio][Khymera Engine - Flying][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-23 06:10:45.391][engine][Audio][Khymera Engine - Flying][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-23 06:10:45.417][engine][Flying][Khymera Engine - Flying][info]: POLYGON Stunt Plane isn't installed: the planes are built from boxes. Put the extracted pack in assets/synty/ or set KHY_ASSETS_DIR (README.md "The plane").
+[2026-12-23 06:10:45.759][engine][Flying][Khymera Engine - Flying][info]: island 1: 52524 triangles, 1400 trees, runway at (0, 6, 380)
+[2026-12-23 06:10:45.763][engine][Flying][Khymera Engine - Flying][info]: town on island 1: 197 buildings (45 towers, 0 Synty houses), 9656 triangles
+[2026-12-23 06:10:45.776][engine][Flying][Khymera Engine - Flying][info]: dogfight on island 1 (10 rings of 14 m, 2 laps): 1 playing here, 0 online, 5 CPU
+[2026-12-23 06:10:45.778][engine][Loading][Khymera Engine - Flying][info]: started in 1852 ms (the modules' init and afterInit): modules 1852 ms (slowest: Models 1235, Flying 361, Audio 99, UI 84, Input 43, GameShell 12), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-23 06:10:45.778][engine][PipelineCache][Khymera Engine - Flying][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-23 06:10:45.778][engine][Governor][Khymera Engine - Flying][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-23 06:10:45.780][engine][Input][Khymera Engine - Flying][info]: touch controls: stick left, look fly.look, button fly.throttle.up, button fly.throttle.down, button fly.fire, button fly.smoke, button fly.camera, button fly.brake, pause
+[2026-12-23 06:10:45.805][engine][Loading][Khymera Engine - Flying][info]: game frame 1: updates 20 ms (slowest: Models 14, Lobby 3, Flying 1, Audio 1), 27 ms after the load screen ended
+[2026-12-23 06:10:45.881][engine][Sky][Khymera Engine - Flying][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-23 06:10:45.965][engine][Render][Khymera Engine - Flying][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 1.00)
+[2026-12-23 06:10:46.704][engine][random][Khymera Engine - Flying][info]: Session seed 7778509802727543352 (KHY_SEED=7778509802727543352 repeats this run)
+[2026-12-23 06:10:46.705][engine][Loading][Khymera Engine - Flying][info]: game frame 2: updates 1 ms (slowest: Flying 1, DevConsole 0, Lobby 0, Audio 0), 927 ms after the load screen ended
+[2026-12-23 06:10:47.664][engine][Audio][Khymera Engine - Flying][info]: No sound for 'ui.tick' (no sound library): silent
+[2026-12-23 06:10:49.614][engine][Audio][Khymera Engine - Flying][info]: No sound for 'ui.activate' (no sound library): silent
+[2026-12-23 06:10:50.831][engine][Application][Khymera Engine - Flying][info]: time: game 3.58 s in 5.05 s wall = 0.71x at 11.7 fps; fixed mode, catch-up 4 (3.64 ticks a frame, 43 frames short); ticks 0.02 ms a frame
+[2026-12-23 06:10:53.814][engine][Audio][Khymera Engine - Flying][info]: No sound for 'impact.metal' (no sound library): silent
+[2026-12-23 06:10:53.815][engine][Audio][Khymera Engine - Flying][info]: No sound for 'impact.stone' (no sound library): silent
+[2026-12-23 06:10:54.264][engine][Flying][Khymera Engine - Flying][info]: Skye collided at (-331, 323, 0), 67 m/s
+[2026-12-23 06:10:55.909][engine][Application][Khymera Engine - Flying][info]: time: game 4.08 s in 5.08 s wall = 0.80x at 15.4 fps; fixed mode, catch-up 4 (3.14 ticks a frame, 20 frames short); ticks 0.02 ms a frame
+[2026-12-23 06:10:57.364][engine][Flying][Khymera Engine - Flying][info]: pile-up 1: 6 of 6 planes exploded
+[2026-12-23 06:11:00.922][engine][Application][Khymera Engine - Flying][info]: time: game 4.63 s in 5.01 s wall = 0.92x at 16.4 fps; fixed mode, catch-up 4 (3.39 ticks a frame, 32 frames short); ticks 0.02 ms a frame
+[2026-12-23 06:11:01.504][engine][Flying][Khymera Engine - Flying][info]: Skye collided at (-325, 322, 1), 66 m/s
+[2026-12-23 06:11:03.962][engine][Models][Khymera Engine - Flying][info]: model loads of the start, main thread: parse 0 ms, materials 0 ms, textures 0 ms, meshes 0 ms
+[2026-12-23 06:11:04.401][engine][Flying][Khymera Engine - Flying][info]: pile-up 2: 5 of 6 planes exploded
+[2026-12-23 06:11:05.968][engine][Application][Khymera Engine - Flying][info]: time: game 4.53 s in 5.05 s wall = 0.90x at 15.3 fps; fixed mode, catch-up 4 (3.53 ticks a frame, 45 frames short); ticks 0.03 ms a frame
+[2026-12-23 06:11:08.510][engine][Flying][Khymera Engine - Flying][info]: Skye collided at (-323, 321, -0), 67 m/s
+[2026-12-23 06:11:11.030][engine][Application][Khymera Engine - Flying][info]: time: game 4.80 s in 5.06 s wall = 0.95x at 17.0 fps; fixed mode, catch-up 4 (3.35 ticks a frame, 33 frames short); ticks 0.02 ms a frame
+[2026-12-23 06:11:11.443][engine][Flying][Khymera Engine - Flying][info]: pile-up 3: 5 of 6 planes exploded
+[2026-12-23 06:11:15.671][engine][Flying][Khymera Engine - Flying][info]: Skye collided at (-331, 323, 1), 67 m/s
+[2026-12-23 06:11:16.090][engine][Application][Khymera Engine - Flying][info]: time: game 4.95 s in 5.06 s wall = 0.98x at 18.2 fps; fixed mode, catch-up 4 (3.23 ticks a frame, 25 frames short); ticks 0.03 ms a frame
+[2026-12-23 06:11:18.822][engine][Flying][Khymera Engine - Flying][info]: pile-up 4: 6 of 6 planes exploded
+[2026-12-23 06:11:18.912][engine][Engine][Khymera Engine - Flying][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-23 06:11:18.916][engine][Benchmark][Khymera Engine - Flying][info]: benchmark: 471 frames, 15.7 fps avg, 4.3 fps 1% low, 23 hitch(es), verdict too slow; report C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\hostexecutor\results\bench\run_20261223_060544\reports\flying_pileup.json
+[2026-12-23 06:11:18.917][engine][Benchmark][Khymera Engine - Flying][info]: benchmark: frame 63.74 ms avg, 101.28 ms p95, 1% low 4.3 fps (231.37 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-23 06:11:18.917][engine][SpawnGuard][Khymera Engine - Flying][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-23 06:11:18.959][engine][PipelineCache][Khymera Engine - Flying][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)

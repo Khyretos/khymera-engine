@@ -1,0 +1,76 @@
+[2026-12-23 06:11:20.175][engine][Application][Khymera Engine - Procedural Animation][info]: 7 language(s) from C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-23 06:11:20.176][engine][Application][Khymera Engine - Procedural Animation][info]: language: en
+[2026-12-23 06:11:20.184][engine][Application][Khymera Engine - Procedural Animation][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-23 06:11:20.184][engine][Application][Khymera Engine - Procedural Animation][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-23 06:11:20.184][engine][Application][Khymera Engine - Procedural Animation][info]: UI profile: desktop
+[2026-12-23 06:11:20.185][engine][Governor][Khymera Engine - Procedural Animation][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-23 06:11:20.200][engine][VulkanDevice][Khymera Engine - Procedural Animation][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-23 06:11:20.200][engine][VulkanDevice][Khymera Engine - Procedural Animation][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-23 06:11:20.200][engine][VulkanDevice][Khymera Engine - Procedural Animation][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-23 06:11:20.200][engine][VulkanDevice][Khymera Engine - Procedural Animation][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-23 06:11:20.295][engine][PipelineCache][Khymera Engine - Procedural Animation][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-23 06:11:20.296][engine][SwapChain][Khymera Engine - Procedural Animation][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-23 06:11:20.296][engine][SwapChain][Khymera Engine - Procedural Animation][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-23 06:11:20.957][engine][Application][Khymera Engine - Procedural Animation][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-23 06:11:20.977][engine][Application][Khymera Engine - Procedural Animation][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-23 06:11:20.977][engine][Application][Khymera Engine - Procedural Animation][info]: Renderer: OpenGL (automatic)
+[2026-12-23 06:11:21.072][engine][Application][Khymera Engine - Procedural Animation][info]: mood 'morning' (assets/moods/morning.yaml)
+[2026-12-23 06:11:21.075][engine][Application][Khymera Engine - Procedural Animation][info]: program: C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\tmp\khy-run\pkg\runtime\
+[2026-12-23 06:11:21.075][engine][Application][Khymera Engine - Procedural Animation][info]: build 14aeeb98ce (no build-stamp.txt next to the program)
+[2026-12-23 06:11:21.076][engine][Application][Khymera Engine - Procedural Animation][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-23 06:11:21.077][engine][Benchmark][Khymera Engine - Procedural Animation][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-23 06:11:21.077][engine][Benchmark][Khymera Engine - Procedural Animation][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-23 06:11:21.082][engine][Application][Khymera Engine - Procedural Animation][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-23 06:11:21.083][engine][Settings][Khymera Engine - Procedural Animation][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-23 06:11:21.083][engine][Governor][Khymera Engine - Procedural Animation][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-23 06:11:21.083][engine][Fps][Khymera Engine - Procedural Animation][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-23 06:11:21.098][engine][RigidBodies][Khymera Engine - Procedural Animation][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-23 06:11:21.098][engine][RigidBodies][Khymera Engine - Procedural Animation][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-23 06:11:21.162][engine][UI][Khymera Engine - Procedural Animation][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-23 06:11:21.213][engine][UI][Khymera Engine - Procedural Animation][info]: fonts loaded in 46 ms: Noto Sans 4 ms, emoji 7 ms, 14 world/language faces 23 ms
+[2026-12-23 06:11:21.257][engine][Audio][Khymera Engine - Procedural Animation][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-23 06:11:21.332][engine][Audio][Khymera Engine - Procedural Animation][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-23 06:11:21.651][engine][ProceduralDemo][Khymera Engine - Procedural Animation][info]: tour: Creatures with no animations (1/6)
+[2026-12-23 06:11:21.651][engine][ProceduralDemo][Khymera Engine - Procedural Animation][info]: 4 creatures, no animation clips: click the ground to call them, click the dog or the person to hit
+[2026-12-23 06:11:21.664][engine][Loading][Khymera Engine - Procedural Animation][info]: started in 586 ms (the modules' init and afterInit): modules 586 ms (slowest: ProceduralDemo 314, Audio 102, UI 92, Input 40, RigidBodies 15, GameShell 12), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-23 06:11:21.664][engine][PipelineCache][Khymera Engine - Procedural Animation][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-23 06:11:21.664][engine][Governor][Khymera Engine - Procedural Animation][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-23 06:11:21.666][engine][Input][Khymera Engine - Procedural Animation][info]: touch controls: stick left, look look.rate, button fire, button use, button interact, pause, button item.prev, button item.next, button scene.prev, button scene.next, button camera.toggle, button panel.toggle
+[2026-12-23 06:11:21.683][engine][Loading][Khymera Engine - Procedural Animation][info]: game frame 1: updates 8 ms (slowest: ProceduralDemo 7, Audio 1, DayNight 0, DevConsole 0), 18 ms after the load screen ended
+[2026-12-23 06:11:21.786][engine][Sky][Khymera Engine - Procedural Animation][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-23 06:11:21.898][engine][Render][Khymera Engine - Procedural Animation][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 1.00)
+[2026-12-23 06:11:22.473][engine][Input][Khymera Engine - Procedural Animation][info]: touch controls: stick left, look look.rate, button fire, button use, button interact, pause, button item.prev, button item.next, button scene.prev, button scene.next, button camera.toggle, button panel.toggle
+[2026-12-23 06:11:22.473][engine][random][Khymera Engine - Procedural Animation][info]: Session seed 17899122721893208161 (KHY_SEED=17899122721893208161 repeats this run)
+[2026-12-23 06:11:22.480][engine][Loading][Khymera Engine - Procedural Animation][info]: game frame 2: updates 5 ms (slowest: ProceduralDemo 5, Audio 0, DevConsole 0, DayNight 0), 815 ms after the load screen ended
+[2026-12-23 06:11:26.699][engine][Application][Khymera Engine - Procedural Animation][info]: time: game 4.28 s in 5.03 s wall = 0.85x at 18.5 fps; fixed mode, catch-up 4 (2.76 ticks a frame, 2 frames short); ticks 0.05 ms a frame
+[2026-12-23 06:11:31.705][engine][Application][Khymera Engine - Procedural Animation][info]: time: game 5.00 s in 5.01 s wall = 1.00x at 21.8 fps; fixed mode, catch-up 4 (2.75 ticks a frame, 1 frames short); ticks 0.04 ms a frame
+[2026-12-23 06:11:32.450][engine][ProceduralDemo][Khymera Engine - Procedural Animation][info]: person hit at 3.0 m/s
+[2026-12-23 06:11:32.497][engine][Audio][Khymera Engine - Procedural Animation][info]: No sound for 'impact.default' (no sound library): silent
+[2026-12-23 06:11:36.708][engine][Application][Khymera Engine - Procedural Animation][info]: time: game 5.00 s in 5.00 s wall = 1.00x at 21.6 fps; fixed mode, catch-up 4 (2.78 ticks a frame, 0 frames short); ticks 0.30 ms a frame
+[2026-12-23 06:11:41.121][engine][Models][Khymera Engine - Procedural Animation][info]: model loads of the start, main thread: parse 0 ms, materials 0 ms, textures 0 ms, meshes 0 ms
+[2026-12-23 06:11:41.724][engine][Application][Khymera Engine - Procedural Animation][info]: time: game 5.02 s in 5.02 s wall = 1.00x at 21.7 fps; fixed mode, catch-up 4 (2.76 ticks a frame, 1 frames short); ticks 0.05 ms a frame
+[2026-12-23 06:11:44.790][engine][Engine][Khymera Engine - Procedural Animation][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-23 06:11:44.792][engine][Benchmark][Khymera Engine - Procedural Animation][info]: benchmark: 435 frames, 21.7 fps avg, 18.6 fps 1% low, 0 hitch(es), verdict struggles; report C:\forgejo-runner\work\1d5d1c9ac0bf3ab2\hostexecutor\results\bench\run_20261223_060544\reports\procedural_demo.json
+[2026-12-23 06:11:44.792][engine][Benchmark][Khymera Engine - Procedural Animation][info]: benchmark: frame 46.07 ms avg, 48.40 ms p95, 1% low 18.6 fps (53.82 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-23 06:11:44.792][engine][SpawnGuard][Khymera Engine - Procedural Animation][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-23 06:11:44.794][engine][Audio][Khymera Engine - Procedural Animation][info]: Audio: 6 impacts played, 6 skipped (cooldown/cap), 0 breaks, 0 footsteps, voices dropped 0 stolen 0; room RT60 0.74 s wet 0.00
+[2026-12-23 06:11:44.830][engine][PipelineCache][Khymera Engine - Procedural Animation][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)
