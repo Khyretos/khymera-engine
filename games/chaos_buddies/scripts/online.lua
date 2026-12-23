@@ -39,7 +39,7 @@
 --              order its team's ("cb.dask"; drone.lua shared.cb.netDrones).
 --   the match  the host's map, seed, teams, rules and colours ("cb.setup"); a joiner whose match differs loads the host's.
 --   knock-outs a knocked-out or staggered player's push, put on their body's ragdoll on every other PC ("cb.ko").
-if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (lobby_online.lua is on there)
 
 if not cbnet or not net then return end
 
@@ -248,26 +248,8 @@ end)
 -- The match itself (map, seed, teams, rules) and the teams' colours: the host's, once a second ("cb.setup"). A joiner
 -- whose match differs takes the host's and loads it again at once (setup.lua hostSetup; cblobby.setNetTeams for the
 -- colours), so both PCs play the same field in the same paint. The key is kept across that load: it loads once.
-local TEAM_IDS = { "red", "blue", "green", "yellow", "orange", "purple", "pink", "teal" }
-local function plainSetup()
-  local out = {}
-  for k, v in pairs(shared.cb.setup or {}) do
-    local t = type(v)
-    if (t == "string" or t == "number" or t == "boolean") and k ~= "colours" then out[k] = v end -- (colours: p, below)
-  end
-  return out
-end
-local function paintsNow()
-  local t = cblobby and cblobby.teams and cblobby.teams()
-  if not t then return nil end
-  local out = {}
-  for _, id in ipairs(TEAM_IDS) do
-    local c = t[id] or {}
-    out[#out + 1] = tonumber(c.index) or 0
-    out[#out + 1] = tonumber(c.trimIndex) or 0
-  end
-  return out
-end
+-- (lobby_online.lua: the same rows and colours go along when the host presses Start in the lobby)
+local plainSetup, paintsNow, paintList = shared.cb.netMatch.setup, shared.cb.netMatch.paints, shared.cb.netMatch.paintList
 local function setupKey(setup, paints)
   local keys = {}
   for k in pairs(setup) do if k ~= "players" and k ~= "colours" then keys[#keys + 1] = k end end
@@ -316,12 +298,7 @@ shared.cb.netKeyDiff = keyDiff
 local MATCH_TRIES, MATCH_GAP = 3, 4
 local function hostMatch(setup, paints)
   if type(setup) ~= "table" or type(setup.map) ~= "string" then return end
-  if type(paints) == "string" then
-    local list = {}
-    for n in paints:gmatch("[^.]+") do list[#list + 1] = tonumber(n) or -1 end
-    paints = list
-  end
-  if type(paints) == "table" and #paints ~= #TEAM_IDS * 2 then paints = nil end
+  paints = paintList(paints)
   local key = setupKey(setup, paints)
   local mine = setupKey(plainSetup(), paintsNow())
   local same = shared.cb.netSetupKey == key

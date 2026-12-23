@@ -231,6 +231,9 @@ void OnlineModule::tintTeams(bool online) {
     }
 }
 
+// Under every floor of a match (fields stand on y 0): the menu scene keeps its player on a slab down there (lobby_room.lua).
+bool OnlineModule::away(const glm::vec3& feet) { return feet.y < -1.5f; }
+
 void OnlineModule::sendLocal(float dt) {
     auto stateOf = [dt](const starter::PlayerModule& p, Local& l) {
         khy::net::NetPlayerState st;
@@ -253,7 +256,9 @@ void OnlineModule::sendLocal(float dt) {
     };
     // A joiner not placed yet sends nothing: the host would make its body where it stands now.
     if (m_net->role() == khy::NetModule::Role::Client && !m_placed) return;
-    m_net->setLocalPlayer(0, stateOf(*m_player, m_local[0]));
+    const khy::net::NetPlayerState mine = stateOf(*m_player, m_local[0]);
+    if (away(mine.position)) return; // in the lobby: the others first hear of this player once it stands in the match
+    m_net->setLocalPlayer(0, mine);
     if (m_p2 && m_p2->started()) {
         if (!m_local[1].added) {
             m_net->addLocalPlayer(1, m_net->playerName + " 2", kCharacter);
@@ -422,7 +427,7 @@ void OnlineModule::settle(starter::PlayerModule& p, Local& l, int slot) {
 
 void OnlineModule::keepClear(float dt) {
     if (m_net->role() == khy::NetModule::Role::Client && !m_placed) {
-        if (m_net->localPlayerId(0) == 0) return;
+        if (m_net->localPlayerId(0) == 0 || away(m_player->position())) return; // (in the lobby: placed when the match loads)
         m_placeWait += dt;
         // The script says when it stands at its spawn (cbnet.stepAside); one that never says so,
         // after 10 s.
@@ -431,7 +436,7 @@ void OnlineModule::keepClear(float dt) {
         m_placed = true;
         for (Local& l : m_local) l.checkClear = true;
     }
-    settle(*m_player, m_local[0], 0);
+    if (!away(m_player->position())) settle(*m_player, m_local[0], 0);
     if (m_p2) settle(*m_p2, m_local[1], 1);
 }
 

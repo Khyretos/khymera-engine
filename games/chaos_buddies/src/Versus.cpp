@@ -14,6 +14,7 @@
 #include "khy/modules/InputModule.h"
 #include "khy/modules/LobbyModule.h"
 #include "khy/modules/ModelModule.h"
+#include "khy/modules/NetModule.h"
 #include "khy/modules/ScriptModule.h"
 #include "khy/modules/TeamsModule.h"
 #include "khy/modules/UiModule.h"
@@ -330,7 +331,7 @@ void VersusModule::update(const khy::UpdateContext&) {
             const bool here = i == 0 ? true : (m_local && m_local->in(i));
             // (painted again when the body is another instance: player.setBody spawns the picked body anew, Kees 13 Dec)
             if (!here || !p || !p->bodyInstance() || m_tinted[static_cast<size_t>(i)] == p->bodyInstance()) continue;
-            const size_t k = (i == 0 || m_sameTeam[static_cast<size_t>(i)]) ? 0 : 1;
+            const size_t k = i == 0 ? ownTeam() : m_sameTeam[static_cast<size_t>(i)] ? 0 : 1;
             chaos::paintColours(*models, p->bodyInstance(), paintAt(t[k][0]), paintAt(t[k][1]));
             m_tinted[static_cast<size_t>(i)] = p->bodyInstance();
         }
@@ -408,11 +409,18 @@ void VersusModule::startFromLobby() {
 
 // Each player in their team's colours (Kees 2026-12-05: a team wears the team's colours; player 1's team is the colours
 // player 1 picked, player 2 plays the other team).
+// The team this screen's player 1 plays in: who joined a friend's game plays blue, as Online.cpp tintTeams paints them.
+// Painted red after Start all the same, they were red on their own screen and blue on the host's.
+size_t VersusModule::ownTeam() const {
+    const auto* net = m_app->getModule<khy::NetModule>();
+    return net && net->role() == khy::NetModule::Role::Client ? 1 : 0;
+}
+
 void VersusModule::paintPlayers() {
     auto* models = m_app->getModule<khy::ModelModule>();
     if (!models) return;
     const auto t = teamPaints();
-    if (m_p1->bodyInstance()) paintColours(*models, m_p1->bodyInstance(), paintAt(t[0][0]), paintAt(t[0][1]));
+    if (m_p1->bodyInstance()) paintColours(*models, m_p1->bodyInstance(), paintAt(t[ownTeam()][0]), paintAt(t[ownTeam()][1]));
     for (int i = 1; i < kLocal && m_local; ++i) {
         starter::PlayerModule* p = m_local->player(i);
         if (!m_local->in(i) || !p || !p->bodyInstance()) continue;

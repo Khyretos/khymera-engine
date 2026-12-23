@@ -107,6 +107,7 @@ private:
     };
     void registerLua();
     void setupMenus();
+    static bool away(const glm::vec3& feet);
     void sendLocal(float dt);
     void receiveRemotes();
     void drive(int body, khy::Locomotion::Input& in);

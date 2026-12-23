@@ -71,6 +71,7 @@ private:
     void showTitleLine(); // the line above, when it changed
     std::string m_hostLine;
     std::string m_titleLine = "-"; // shown last ("-": nothing yet)
+    size_t ownTeam() const;
     void paintPlayers();
     // Each team's colours as palette indices {main, trim} (Kees 2026-12-05): team 0 (red, player 1's) the colours
     // player 1 picked; team 1 (blue) player 2's when they joined, else the lobby's "Other team" row (Auto: blue);
