@@ -222,6 +222,9 @@ jobs:
     needs: windows
     runs-on: windows-latest
     steps:
+      # A test compares a page of docs/ byte for byte: no Windows line endings in this checkout.
+      - name: Text files as they are in git
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v5
       # Some tests read files from the source tree (shaders, scenes, fonts)
       # at the Linux build machine's absolute path, which Windows resolves
@@ -267,7 +270,8 @@ jobs:
         shell: pwsh
         run: |
           Set-Location (Join-Path $env:PKG_DIR 'benchmark')
-          .\khy_benchmark.exe --only sea_demo --seconds 2 --no-wait --no-open --out bench
+          # A windowed program: PowerShell waits for it, and sees its exit code, only when its output goes into a pipe.
+          .\khy_benchmark.exe --only sea_demo --seconds 2 --no-wait --no-open --out bench 2>&1 | Out-Host
           Write-Output "khy_benchmark exit code $LASTEXITCODE (3 = a demo could not run, expected without a GPU)"
           if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3) { throw "khy_benchmark failed with exit code $LASTEXITCODE" }
           $results = Get-ChildItem bench\khy-benchmark-*.json
@@ -275,7 +279,7 @@ jobs:
           Get-Content ($results[0].FullName -replace '\.json$', '.txt')
           $global:LASTEXITCODE = 0
       - name: Unit tests on Windows
-        timeout-minutes: 10  # a hang must fail the run, not hold it for 6 hours
+        timeout-minutes: 30  # 12 to 16 minutes on GitHub; a hang must fail the run, not hold it for 6 hours
         shell: pwsh
         run: |
           Set-Location $env:PKG_DIR
