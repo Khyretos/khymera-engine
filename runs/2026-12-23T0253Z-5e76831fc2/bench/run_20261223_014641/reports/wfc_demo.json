@@ -1,0 +1,1373 @@
+{
+ "broken_modules": [],
+ "config": {
+  "clock": "wall",
+  "fixed_update_hz": "60",
+  "frame_cap": "none",
+  "game": "Khymera Engine - World Builder (Wave Function Collapse)",
+  "hitch_rule": "frame > 2.00 x median of the last 61 frames and > median + 8 ms",
+  "measure_s": 40.0,
+  "mood": "wfc_dungeon_above",
+  "render_resolution": "1478x832",
+  "renderer": "gl: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600",
+  "step_threads": "4",
+  "suite_item": "wfc_demo",
+  "uncapped": true,
+  "warmup_s": 3.0,
+  "worker_threads": "3"
+ },
+ "counts": [
+  {
+   "name": "Jolt: awake bodies",
+   "per_frame": {
+    "avg": 1.175,
+    "max": 4.0,
+    "p50": 1.0,
+    "p95": 3.0,
+    "p99": 4.0
+   }
+  },
+  {
+   "name": "Jolt: held bodies",
+   "per_frame": {
+    "avg": 0.0,
+    "max": 0.0,
+    "p50": 0.0,
+    "p95": 0.0,
+    "p99": 0.0
+   }
+  },
+  {
+   "name": "Jolt: touching pairs",
+   "per_frame": {
+    "avg": 0.146,
+    "max": 3.0,
+    "p50": 0.0,
+    "p95": 1.0,
+    "p99": 2.0
+   }
+  }
+ ],
+ "events": [
+  {
+   "t_s": -3.0,
+   "what": "pipelines 0 built in 0 ms, 0 KB from disk"
+  },
+  {
+   "t_s": -3.0,
+   "what": "window resized to 1478x832"
+  },
+  {
+   "t_s": -3.0,
+   "what": "window resized to 1478x832"
+  }
+ ],
+ "events_not_listed": 0,
+ "format": "khy-benchmark-game/1",
+ "gpu_passes": [],
+ "hitches": [
+  {
+   "cause": "present took 87.7 ms (usually 40.6 ms)",
+   "events": [],
+   "fixed_steps": 3,
+   "frame_ms": 90.961,
+   "gpu_ms": null,
+   "median_ms": 40.518,
+   "rss_delta_mb": 0.734,
+   "rss_mb": 415.531,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.065,
+    "gpu_wait": 0.0,
+    "idle": 0.081,
+    "present": 87.749,
+    "record": 0.0,
+    "simulate": 1.207,
+    "update": 1.858
+   },
+   "t_s": 0.45,
+   "time": "2026-12-23 02:01:41.780",
+   "top_calls": [
+    {
+     "call": "renderTranslucent",
+     "module": "Scripts",
+     "ms": 80.876
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 1.948
+    },
+    {
+     "call": "render",
+     "module": "Scripts",
+     "ms": 1.182
+    }
+   ]
+  },
+  {
+   "cause": "present took 213.8 ms (usually 40.0 ms)",
+   "events": [],
+   "fixed_steps": 2,
+   "frame_ms": 226.697,
+   "gpu_ms": null,
+   "median_ms": 36.38,
+   "rss_delta_mb": 0.805,
+   "rss_mb": 417.254,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.042,
+    "gpu_wait": 0.0,
+    "idle": 0.026,
+    "present": 213.793,
+    "record": 0.0,
+    "simulate": 1.074,
+    "update": 11.762
+   },
+   "t_s": 7.473,
+   "time": "2026-12-23 02:01:48.803",
+   "top_calls": [
+    {
+     "call": "render",
+     "module": "Scripts",
+     "ms": 208.523
+    },
+    {
+     "call": "update",
+     "module": "Scripts",
+     "ms": 10.755
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 1.052
+    }
+   ]
+  },
+  {
+   "cause": "present took 206.7 ms (usually 40.7 ms)",
+   "events": [],
+   "fixed_steps": 2,
+   "frame_ms": 219.963,
+   "gpu_ms": null,
+   "median_ms": 38.44,
+   "rss_delta_mb": 2.469,
+   "rss_mb": 416.809,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.043,
+    "gpu_wait": 0.0,
+    "idle": 0.027,
+    "present": 206.69,
+    "record": 0.0,
+    "simulate": 1.15,
+    "update": 12.054
+   },
+   "t_s": 27.941,
+   "time": "2026-12-23 02:02:09.270",
+   "top_calls": [
+    {
+     "call": "render",
+     "module": "Scripts",
+     "ms": 202.072
+    },
+    {
+     "call": "update",
+     "module": "Scripts",
+     "ms": 10.915
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 0.84
+    }
+   ]
+  },
+  {
+   "cause": "present took 196.9 ms (usually 41.3 ms)",
+   "events": [],
+   "fixed_steps": 3,
+   "frame_ms": 212.295,
+   "gpu_ms": null,
+   "median_ms": 39.525,
+   "rss_delta_mb": 0.0,
+   "rss_mb": 417.891,
+   "severity": "major",
+   "stages_ms": {
+    "events": 0.063,
+    "gpu_wait": 0.0,
+    "idle": 0.033,
+    "present": 196.915,
+    "record": 0.0,
+    "simulate": 1.247,
+    "update": 14.036
+   },
+   "t_s": 36.582,
+   "time": "2026-12-23 02:02:17.912",
+   "top_calls": [
+    {
+     "call": "render",
+     "module": "Scripts",
+     "ms": 192.87
+    },
+    {
+     "call": "update",
+     "module": "Scripts",
+     "ms": 13.298
+    },
+    {
+     "call": "renderOverlay",
+     "module": "UI",
+     "ms": 0.642
+    }
+   ]
+  }
+ ],
+ "hitches_not_listed": 0,
+ "load_s": 2.767,
+ "modules": [
+  {
+   "avg_ms_per_frame": 2.312,
+   "calls": {
+    "fixedUpdate": 0.03,
+    "frameEnd": 0.001,
+    "frameStart": 0.001,
+    "prepass": 0.0,
+    "render": 0.794,
+    "renderOverDisplay": 0.001,
+    "renderOverlay": 0.001,
+    "renderShadow": 0.206,
+    "renderTranslucent": 0.165,
+    "renderUi": 0.133,
+    "renderUiOverlay": 0.001,
+    "update": 0.978
+   },
+   "init_ms": 334.906,
+   "name": "Scripts",
+   "worst_call": "render",
+   "worst_call_ms": 208.523,
+   "worst_frame_ms": 220.169
+  },
+  {
+   "avg_ms_per_frame": 0.756,
+   "calls": {
+    "fixedUpdate": 0.0,
+    "frameEnd": 0.001,
+    "frameStart": 0.001,
+    "prepass": 0.0,
+    "render": 0.001,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.0,
+    "renderUiOverlay": 0.0,
+    "update": 0.75
+   },
+   "init_ms": 110.039,
+   "name": "Player",
+   "worst_call": "update",
+   "worst_call_ms": 7.479,
+   "worst_frame_ms": 7.486
+  },
+  {
+   "avg_ms_per_frame": 0.651,
+   "calls": {
+    "fixedUpdate": 0.001,
+    "frameEnd": 0.001,
+    "frameStart": 0.018,
+    "prepass": 0.001,
+    "render": 0.001,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.437,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.191,
+    "renderUiOverlay": 0.001,
+    "update": 0.0
+   },
+   "init_ms": 76.612,
+   "name": "UI",
+   "worst_call": "renderOverlay",
+   "worst_call_ms": 6.729,
+   "worst_frame_ms": 6.78
+  },
+  {
+   "avg_ms_per_frame": 0.538,
+   "calls": {
+    "fixedUpdate": 0.001,
+    "frameEnd": 0.001,
+    "frameStart": 0.002,
+    "prepass": 0.001,
+    "render": 0.382,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.135,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.0,
+    "renderUiOverlay": 0.0,
+    "update": 0.016
+   },
+   "init_ms": 1198.081,
+   "name": "Models",
+   "worst_call": "render",
+   "worst_call_ms": 7.539,
+   "worst_frame_ms": 7.882
+  },
+  {
+   "avg_ms_per_frame": 0.419,
+   "calls": {
+    "fixedUpdate": 0.001,
+    "frameEnd": 0.0,
+    "frameStart": 0.413,
+    "prepass": 0.0,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.001,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.0,
+    "renderUiOverlay": 0.0,
+    "update": 0.0
+   },
+   "init_ms": 2.029,
+   "name": "DemoControls",
+   "worst_call": "frameStart",
+   "worst_call_ms": 10.503,
+   "worst_frame_ms": 10.508
+  },
+  {
+   "avg_ms_per_frame": 0.272,
+   "calls": {
+    "fixedUpdate": 0.253,
+    "frameEnd": 0.0,
+    "frameStart": 0.001,
+    "prepass": 0.0,
+    "render": 0.001,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.014,
+    "renderUiOverlay": 0.0,
+    "update": 0.0
+   },
+   "init_ms": 11.899,
+   "name": "RigidBodies",
+   "worst_call": "fixedUpdate",
+   "worst_call_ms": 1.609,
+   "worst_frame_ms": 2.035
+  },
+  {
+   "avg_ms_per_frame": 0.24,
+   "calls": {
+    "fixedUpdate": 0.0,
+    "frameEnd": 0.0,
+    "frameStart": 0.0,
+    "prepass": 0.0,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.001,
+    "renderUiOverlay": 0.0,
+    "update": 0.236
+   },
+   "init_ms": 0.021,
+   "name": "DevConsole",
+   "worst_call": "update",
+   "worst_call_ms": 5.372,
+   "worst_frame_ms": 5.375
+  },
+  {
+   "avg_ms_per_frame": 0.18,
+   "calls": {
+    "fixedUpdate": 0.001,
+    "frameEnd": 0.003,
+    "frameStart": 0.172,
+    "prepass": 0.001,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.001,
+    "renderUiOverlay": 0.0,
+    "update": 0.001
+   },
+   "init_ms": 39.643,
+   "name": "Input",
+   "worst_call": "frameStart",
+   "worst_call_ms": 6.396,
+   "worst_frame_ms": 6.401
+  },
+  {
+   "avg_ms_per_frame": 0.024,
+   "calls": {
+    "fixedUpdate": 0.001,
+    "frameEnd": 0.001,
+    "frameStart": 0.001,
+    "prepass": 0.0,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUiOverlay": 0.0,
+    "update": 0.019
+   },
+   "init_ms": 101.217,
+   "name": "Audio",
+   "worst_call": "update",
+   "worst_call_ms": 0.821,
+   "worst_frame_ms": 0.825
+  },
+  {
+   "avg_ms_per_frame": 0.015,
+   "calls": {
+    "fixedUpdate": 0.001,
+    "frameEnd": 0.008,
+    "frameStart": 0.001,
+    "prepass": 0.0,
+    "render": 0.001,
+    "renderOverDisplay": 0.001,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.001,
+    "renderUi": 0.001,
+    "renderUiOverlay": 0.0,
+    "update": 0.0
+   },
+   "init_ms": 2.984,
+   "name": "Settings",
+   "worst_call": "frameEnd",
+   "worst_call_ms": 0.463,
+   "worst_frame_ms": 0.471
+  },
+  {
+   "avg_ms_per_frame": 0.014,
+   "calls": {
+    "fixedUpdate": 0.001,
+    "frameEnd": 0.001,
+    "frameStart": 0.008,
+    "prepass": 0.0,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.0,
+    "renderUiOverlay": 0.001,
+    "update": 0.001
+   },
+   "init_ms": 13.587,
+   "name": "GameShell",
+   "worst_call": "frameStart",
+   "worst_call_ms": 1.043,
+   "worst_frame_ms": 1.048
+  },
+  {
+   "avg_ms_per_frame": 0.007,
+   "calls": {
+    "fixedUpdate": 0.001,
+    "frameEnd": 0.001,
+    "frameStart": 0.001,
+    "prepass": 0.0,
+    "render": 0.0,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.0,
+    "renderTranslucent": 0.0,
+    "renderUi": 0.001,
+    "renderUiOverlay": 0.0,
+    "update": 0.001
+   },
+   "init_ms": 0.09,
+   "name": "DroneCamera",
+   "worst_call": "renderUi",
+   "worst_call_ms": 0.149,
+   "worst_frame_ms": 0.155
+  },
+  {
+   "avg_ms_per_frame": 0.007,
+   "calls": {
+    "fixedUpdate": 0.001,
+    "frameEnd": 0.0,
+    "frameStart": 0.0,
+    "prepass": 0.0,
+    "render": 0.001,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.001,
+    "renderUi": 0.001,
+    "renderUiOverlay": 0.001,
+    "update": 0.001
+   },
+   "init_ms": 0.009,
+   "name": "Stats",
+   "worst_call": "frameEnd",
+   "worst_call_ms": 0.089,
+   "worst_frame_ms": 0.095
+  },
+  {
+   "avg_ms_per_frame": 0.007,
+   "calls": {
+    "fixedUpdate": 0.001,
+    "frameEnd": 0.001,
+    "frameStart": 0.0,
+    "prepass": 0.001,
+    "render": 0.001,
+    "renderOverDisplay": 0.0,
+    "renderOverlay": 0.0,
+    "renderShadow": 0.001,
+    "renderTranslucent": 0.0,
+    "renderUiOverlay": 0.0,
+    "update": 0.001
+   },
+   "init_ms": 0.245,
+   "name": "DebugControl",
+   "worst_call": "renderOverlay",
+   "worst_call_ms": 0.122,
+   "worst_frame_ms": 0.129
+  }
+ ],
+ "parts": [
+  {
+   "ms_per_frame": {
+    "avg": 0.001,
+    "max": 0.012,
+    "p50": 0.001,
+    "p95": 0.001,
+    "p99": 0.002
+   },
+   "name": "Jolt: before step"
+  },
+  {
+   "ms_per_frame": {
+    "avg": 0.054,
+    "max": 1.558,
+    "p50": 0.049,
+    "p95": 0.082,
+    "p99": 0.127
+   },
+   "name": "Jolt: characters"
+  },
+  {
+   "ms_per_frame": {
+    "avg": 0.185,
+    "max": 1.794,
+    "p50": 0.166,
+    "p95": 0.308,
+    "p99": 0.573
+   },
+   "name": "Jolt: update"
+  },
+  {
+   "ms_per_frame": {
+    "avg": 0.032,
+    "max": 0.93,
+    "p50": 0.028,
+    "p95": 0.086,
+    "p99": 0.136
+   },
+   "name": "Jolt: main waited for physics workers"
+  },
+  {
+   "ms_per_frame": {
+    "avg": 0.001,
+    "max": 0.097,
+    "p50": 0.0,
+    "p95": 0.001,
+    "p99": 0.002
+   },
+   "name": "Jolt: vehicles"
+  }
+ ],
+ "per_second": {
+  "columns": [
+   "t_s",
+   "fps",
+   "frame_avg_ms",
+   "frame_max_ms",
+   "gpu_avg_ms",
+   "events_avg_ms",
+   "simulate_avg_ms",
+   "update_avg_ms",
+   "gpu_wait_avg_ms",
+   "record_avg_ms",
+   "present_avg_ms",
+   "idle_avg_ms",
+   "rss_mb",
+   "hitches"
+  ],
+  "rows": [
+   [
+    0.0,
+    21.781,
+    45.911,
+    90.961,
+    null,
+    0.082,
+    1.386,
+    2.57,
+    0.0,
+    0.0,
+    41.822,
+    0.051,
+    415.816,
+    1
+   ],
+   [
+    1.0,
+    21.104,
+    47.384,
+    49.393,
+    null,
+    0.09,
+    0.782,
+    1.911,
+    0.0,
+    0.0,
+    44.523,
+    0.078,
+    416.43,
+    0
+   ],
+   [
+    2.0,
+    21.16,
+    47.258,
+    49.019,
+    null,
+    0.089,
+    0.852,
+    1.917,
+    0.0,
+    0.0,
+    44.326,
+    0.074,
+    416.434,
+    0
+   ],
+   [
+    3.0,
+    21.08,
+    47.439,
+    50.949,
+    null,
+    0.088,
+    1.074,
+    2.146,
+    0.0,
+    0.0,
+    44.044,
+    0.087,
+    416.414,
+    0
+   ],
+   [
+    4.0,
+    21.156,
+    47.267,
+    49.404,
+    null,
+    0.091,
+    0.749,
+    1.928,
+    0.0,
+    0.0,
+    44.42,
+    0.079,
+    416.414,
+    0
+   ],
+   [
+    5.0,
+    30.576,
+    32.705,
+    48.847,
+    null,
+    0.079,
+    1.16,
+    1.986,
+    0.0,
+    0.0,
+    29.4,
+    0.08,
+    416.461,
+    0
+   ],
+   [
+    6.0,
+    25.543,
+    39.149,
+    43.593,
+    null,
+    0.092,
+    1.203,
+    1.842,
+    0.0,
+    0.0,
+    35.939,
+    0.072,
+    416.449,
+    0
+   ],
+   [
+    7.0,
+    18.02,
+    55.494,
+    226.697,
+    null,
+    0.081,
+    1.191,
+    3.815,
+    0.0,
+    0.0,
+    50.203,
+    0.204,
+    417.285,
+    1
+   ],
+   [
+    8.0,
+    20.816,
+    48.039,
+    50.456,
+    null,
+    0.083,
+    0.944,
+    2.217,
+    0.0,
+    0.0,
+    44.733,
+    0.062,
+    417.465,
+    0
+   ],
+   [
+    9.0,
+    20.945,
+    47.744,
+    52.418,
+    null,
+    0.081,
+    0.672,
+    2.089,
+    0.0,
+    0.0,
+    44.835,
+    0.066,
+    417.465,
+    0
+   ],
+   [
+    10.0,
+    21.083,
+    47.431,
+    49.735,
+    null,
+    0.089,
+    0.739,
+    2.043,
+    0.0,
+    0.0,
+    44.478,
+    0.081,
+    417.223,
+    0
+   ],
+   [
+    11.0,
+    21.029,
+    47.554,
+    49.913,
+    null,
+    0.11,
+    0.709,
+    1.714,
+    0.0,
+    0.0,
+    44.949,
+    0.073,
+    417.113,
+    0
+   ],
+   [
+    12.0,
+    26.398,
+    37.882,
+    49.528,
+    null,
+    0.073,
+    0.886,
+    2.136,
+    0.0,
+    0.0,
+    34.72,
+    0.066,
+    414.031,
+    0
+   ],
+   [
+    13.0,
+    28.154,
+    35.519,
+    37.618,
+    null,
+    0.103,
+    1.05,
+    1.532,
+    0.0,
+    0.0,
+    32.763,
+    0.071,
+    414.051,
+    0
+   ],
+   [
+    14.0,
+    25.383,
+    39.397,
+    43.408,
+    null,
+    0.283,
+    1.336,
+    1.494,
+    0.0,
+    0.0,
+    36.203,
+    0.08,
+    414.051,
+    0
+   ],
+   [
+    15.0,
+    22.726,
+    44.003,
+    46.693,
+    null,
+    0.195,
+    1.162,
+    1.691,
+    0.0,
+    0.0,
+    40.894,
+    0.06,
+    414.082,
+    0
+   ],
+   [
+    16.0,
+    22.12,
+    45.208,
+    47.543,
+    null,
+    0.098,
+    0.719,
+    1.738,
+    0.0,
+    0.0,
+    42.588,
+    0.066,
+    414.082,
+    0
+   ],
+   [
+    17.0,
+    21.849,
+    45.769,
+    49.345,
+    null,
+    0.094,
+    0.746,
+    1.809,
+    0.0,
+    0.0,
+    43.052,
+    0.068,
+    414.082,
+    0
+   ],
+   [
+    18.0,
+    22.124,
+    45.199,
+    47.801,
+    null,
+    0.086,
+    0.953,
+    1.436,
+    0.0,
+    0.0,
+    42.662,
+    0.063,
+    413.969,
+    0
+   ],
+   [
+    19.0,
+    25.68,
+    38.941,
+    48.586,
+    null,
+    0.088,
+    0.852,
+    1.749,
+    0.0,
+    0.0,
+    36.199,
+    0.054,
+    413.977,
+    0
+   ],
+   [
+    20.0,
+    26.001,
+    38.46,
+    42.498,
+    null,
+    0.086,
+    1.457,
+    2.174,
+    0.0,
+    0.0,
+    34.661,
+    0.082,
+    413.984,
+    0
+   ],
+   [
+    21.0,
+    22.756,
+    43.945,
+    51.603,
+    null,
+    0.093,
+    1.757,
+    1.897,
+    0.0,
+    0.0,
+    40.14,
+    0.058,
+    413.984,
+    0
+   ],
+   [
+    22.0,
+    20.742,
+    48.212,
+    51.919,
+    null,
+    0.098,
+    1.267,
+    1.758,
+    0.0,
+    0.0,
+    45.013,
+    0.076,
+    413.48,
+    0
+   ],
+   [
+    23.0,
+    19.844,
+    50.393,
+    55.038,
+    null,
+    0.089,
+    0.776,
+    1.594,
+    0.0,
+    0.0,
+    47.879,
+    0.055,
+    413.605,
+    0
+   ],
+   [
+    24.0,
+    20.025,
+    49.937,
+    52.99,
+    null,
+    0.081,
+    0.628,
+    1.451,
+    0.0,
+    0.0,
+    47.721,
+    0.056,
+    413.605,
+    0
+   ],
+   [
+    25.0,
+    19.85,
+    50.378,
+    56.643,
+    null,
+    0.397,
+    0.633,
+    1.595,
+    0.0,
+    0.0,
+    47.693,
+    0.06,
+    413.352,
+    0
+   ],
+   [
+    26.0,
+    23.987,
+    41.689,
+    51.89,
+    null,
+    0.101,
+    0.68,
+    1.906,
+    0.0,
+    0.0,
+    38.948,
+    0.054,
+    414.078,
+    0
+   ],
+   [
+    27.0,
+    23.463,
+    42.62,
+    219.963,
+    null,
+    0.104,
+    1.177,
+    2.094,
+    0.0,
+    0.0,
+    39.189,
+    0.055,
+    416.809,
+    1
+   ],
+   [
+    28.0,
+    21.498,
+    46.516,
+    51.703,
+    null,
+    0.123,
+    1.275,
+    3.637,
+    0.0,
+    0.0,
+    41.43,
+    0.05,
+    417.762,
+    0
+   ],
+   [
+    29.0,
+    20.177,
+    49.562,
+    52.743,
+    null,
+    0.117,
+    1.48,
+    2.144,
+    0.0,
+    0.0,
+    45.748,
+    0.074,
+    417.762,
+    0
+   ],
+   [
+    30.0,
+    19.607,
+    51.002,
+    52.596,
+    null,
+    0.075,
+    0.814,
+    1.864,
+    0.0,
+    0.0,
+    48.175,
+    0.073,
+    417.891,
+    0
+   ],
+   [
+    31.0,
+    19.664,
+    50.853,
+    53.567,
+    null,
+    0.085,
+    0.679,
+    1.856,
+    0.0,
+    0.0,
+    48.161,
+    0.073,
+    417.891,
+    0
+   ],
+   [
+    32.0,
+    19.635,
+    50.93,
+    52.706,
+    null,
+    0.106,
+    0.688,
+    2.187,
+    0.0,
+    0.0,
+    47.88,
+    0.069,
+    417.891,
+    0
+   ],
+   [
+    33.0,
+    19.681,
+    50.809,
+    54.999,
+    null,
+    0.129,
+    0.805,
+    2.768,
+    0.0,
+    0.0,
+    47.051,
+    0.056,
+    417.891,
+    0
+   ],
+   [
+    34.0,
+    29.616,
+    33.765,
+    50.089,
+    null,
+    0.09,
+    1.08,
+    1.988,
+    0.0,
+    0.0,
+    30.549,
+    0.058,
+    417.891,
+    0
+   ],
+   [
+    35.0,
+    24.116,
+    41.466,
+    44.862,
+    null,
+    0.097,
+    1.746,
+    1.791,
+    0.0,
+    0.0,
+    37.777,
+    0.054,
+    417.891,
+    0
+   ],
+   [
+    36.0,
+    17.211,
+    58.101,
+    212.295,
+    null,
+    0.078,
+    1.216,
+    4.14,
+    0.0,
+    0.0,
+    52.6,
+    0.067,
+    418.914,
+    1
+   ],
+   [
+    37.0,
+    18.625,
+    53.69,
+    56.313,
+    null,
+    0.079,
+    0.998,
+    1.978,
+    0.0,
+    0.0,
+    50.578,
+    0.058,
+    423.609,
+    0
+   ],
+   [
+    38.0,
+    18.965,
+    52.727,
+    54.295,
+    null,
+    0.093,
+    0.85,
+    1.698,
+    0.0,
+    0.0,
+    50.03,
+    0.056,
+    423.609,
+    0
+   ],
+   [
+    39.0,
+    18.878,
+    52.971,
+    56.082,
+    null,
+    0.094,
+    0.657,
+    1.949,
+    0.0,
+    0.0,
+    50.21,
+    0.061,
+    423.605,
+    0
+   ]
+  ]
+ },
+ "screenshots": [],
+ "sections": [
+  {
+   "avg_ms_per_frame": 0.023,
+   "frames": 884,
+   "name": "events: system",
+   "worst_frame_ms": 5.361
+  },
+  {
+   "avg_ms_per_frame": 0.008,
+   "frames": 884,
+   "name": "events: pads",
+   "worst_frame_ms": 0.161
+  },
+  {
+   "avg_ms_per_frame": 0.0,
+   "frames": 0,
+   "name": "events: pad lock",
+   "worst_frame_ms": 0.0
+  },
+  {
+   "avg_ms_per_frame": 0.0,
+   "frames": 0,
+   "name": "events: handling",
+   "worst_frame_ms": 0.0
+  }
+ ],
+ "stages_ms": {
+  "events": {
+   "avg": 0.107,
+   "max": 6.376,
+   "p50": 0.08,
+   "p95": 0.188,
+   "p99": 0.435
+  },
+  "gpu_wait": {
+   "avg": 0.0,
+   "max": 0.0,
+   "p50": 0.0,
+   "p95": 0.0,
+   "p99": 0.0
+  },
+  "idle": {
+   "avg": 0.069,
+   "max": 2.699,
+   "p50": 0.058,
+   "p95": 0.124,
+   "p99": 0.336
+  },
+  "present": {
+   "avg": 42.072,
+   "max": 213.792,
+   "p50": 43.66,
+   "p95": 50.119,
+   "p99": 52.292
+  },
+  "record": {
+   "avg": 0.0,
+   "max": 0.002,
+   "p50": 0.0,
+   "p95": 0.0,
+   "p99": 0.001
+  },
+  "simulate": {
+   "avg": 1.008,
+   "max": 11.037,
+   "p50": 0.873,
+   "p95": 1.705,
+   "p99": 4.242
+  },
+  "update": {
+   "avg": 2.026,
+   "max": 15.67,
+   "p50": 1.628,
+   "p95": 3.747,
+   "p99": 11.837
+  }
+ },
+ "summary": {
+  "fps_0_1pct_low": 4.411,
+  "fps_1pct_low": 8.204,
+  "fps_avg": 22.083,
+  "frame_ms": {
+   "avg": 45.283,
+   "max": 226.697,
+   "p50": 46.709,
+   "p95": 52.801,
+   "p99": 55.647
+  },
+  "frames": 884,
+  "gpu_ms": null,
+  "hitches": {
+   "count": 4,
+   "freeze": 0,
+   "major": 4,
+   "minor": 0,
+   "per_minute": 5.996,
+   "time_lost_ms": 595.054
+  },
+  "memory_mb": {
+   "end": 423.605,
+   "peak": 423.609,
+   "start": 410.273
+  },
+  "screenshot_frames": 0,
+  "seconds": 40.03,
+  "sim_behind_frames": 26,
+  "verdict": "too slow"
+ },
+ "system": {
+  "build_type": "Release",
+  "compiler": "gcc 13-posix",
+  "cpu": "Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz",
+  "cpu_logical_cores": "4",
+  "cpu_usable_cores": "4",
+  "display": "1920x1080 @ 60 Hz",
+  "engine_commit": "5e76831fc2",
+  "engine_version": "windows-native",
+  "hardware_target": "desktop",
+  "host": "DESKTOP-387PPHP",
+  "os": "Windows",
+  "os_version": "Windows 10.0.19044",
+  "platform_backend": "desktop",
+  "ram_mb": "16312"
+ }
+}

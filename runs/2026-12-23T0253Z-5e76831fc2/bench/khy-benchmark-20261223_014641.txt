@@ -1,0 +1,181 @@
+Khymera Engine benchmark, 2026-12-23 01:46:41
+Engine windows-native (5e76831fc2), Release build
+
+Machine
+  OS       Windows 10.0.19044
+  CPU      Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz, 4 threads
+  RAM      16312 MB
+  GPU      llvmpipe (LLVM 23.1.2, 256 bits) (cpu (software), 16312 MB)
+  Driver   llvmpipe Mesa 26.2.4 (git-9a0169f2a7) (LLVM 23.1.2), Vulkan 1.4.354
+  Display  1920x1080 @ 60 Hz
+
+Demo                                        Result          FPS     1% low  p99 ms  Hitches  Warnings
+----------------------------------------------------------------------------------------------------
+Showcase: the course by autopilot           too slow        14.2    12.8    77.2    0        3
+Showcase: stress test (300 crates, impacts) too slow        15.1    9.8     78.1    0        29
+Physics: rigid bodies and soft bodies       struggles       32.8    27.3    34.4    0        2
+Melt: particle fluid                        too slow        18.3    13.5    73.4    0        2
+Jiggle: soft-body characters on tour        struggles       24.2    20.6    46.6    0        2
+Water: MLS-MPM tank with floating crates    too slow        7.0     6.0     158.7   0        2
+Sea: ocean and floating bodies              struggles       28.1    21.4    39.9    0        2
+Audio: spatial sound tour                   struggles       24.1    21.3    46.1    0        2
+Sandbox: play mode                          struggles       23.8    20.9    45.8    0        2
+Climb Race: a race with 3 CPU climbers      too slow        15.7    13.9    69.4    0        2
+Flying: six planes head-on at full speed, e~too slow        16.5    5.0     105.9   7        2
+Procedural animation: gaits, look-at, a rag~struggles       21.8    19.2    50.0    0        2
+Cloth: many sheets falling over balls       too slow        19.8    12.5    73.4    0        2
+Hair: strands in the wind                   too slow        0.3     0.3     3830.0  0        2
+Cloth and hair: all seven scenes (14 s each)too slow        20.6    2.4     97.6    11       2
+Farm: AI animals, farmer on autopilot       too slow        13.8    11.7    84.8    0        2
+Pet companion: orders demo                  struggles       24.3    21.0    44.7    0        2
+Platoon: squad orders demo                  struggles       24.0    21.0    45.7    0        2
+Duel: two bots fighting                     struggles       19.4    15.2    64.7    0        2
+Goblin horde: crowd AI and ragdolls, bot he~too slow        20.9    12.5    53.4    1        8
+Racing: worst case, 24 cars head-on at 108 ~too slow        4.9     2.5     406.2   19       25
+Tennis: busiest case, 100 people, 10 single~too slow        14.2    9.7     85.2    1        2
+Tennis: busiest case, 100 people, 10 double~too slow        14.0    12.1    81.1    0        2
+Cookbook: Lua recipes                       struggles       23.8    20.2    47.9    0        2
+Walking tour: the body over dunes, stairs, ~crashed         13.8    8.5     81.2    2        88
+World builder: Wave Function Collapse dunge~too slow        22.1    8.2     55.6    4        2
+Voxels: caves, a stone ruin, blocks and 0.5~too slow        13.4    8.5     115.2   0        28
+World algorithms: every scene and small dem~too slow        22.0    2.0     65.0    15       27
+
+Results: smooth = the slowest 1% of frames still >= 55 fps, playable >= 30, struggles >= 15, too slow below.
+The demos run uncapped (no vsync) to show what this machine can do.
+
+Details
+
+* Flying: six planes head-on at full speed, every 7 s: ok (normal exit)
+    hitch at 4.9 s: 462.6 ms (usually 49.2), update took 208.9 ms (usually 1.1 ms), mostly Flying update() 208.7 ms
+    hitch at 6.4 s: 104.0 ms (usually 49.0), present took 103.2 ms (usually 57.3 ms)
+    hitch at 6.6 s: 103.0 ms (usually 49.0), present took 102.0 ms (usually 57.7 ms)
+    hitch at 20.5 s: 109.8 ms (usually 51.1), present took 108.6 ms (usually 57.9 ms)
+    hitch at 20.6 s: 111.0 ms (usually 51.1), present took 109.7 ms (usually 58.0 ms)
+    ... 2 more hitch(es) in the .json
+
+* Cloth and hair: all seven scenes (14 s each): ok (normal exit)
+    hitch at 0.9 s: 197.5 ms (usually 73.2), simulate took 161.6 ms (usually 81.9 ms), mostly ClothDemo fixedUpdate() 160.7 ms
+    hitch at 17.8 s: 273.1 ms (usually 43.3), present took 201.9 ms (usually 12.8 ms); also this frame: cloth scene Bed, protection Full
+    hitch at 21.2 s: 127.6 ms (usually 53.5), simulate took 120.7 ms (usually 33.4 ms), mostly ClothDemo fixedUpdate() 119.5 ms
+    hitch at 27.1 s: 100.9 ms (usually 48.1), simulate took 95.5 ms (usually 35.7 ms), mostly ClothDemo fixedUpdate() 78.6 ms
+    hitch at 27.4 s: 102.8 ms (usually 48.1), simulate took 97.5 ms (usually 36.0 ms), mostly ClothDemo fixedUpdate() 96.6 ms
+    ... 6 more hitch(es) in the .json
+
+* Goblin horde: crowd AI and ragdolls, bot hero: ok (normal exit)
+    hitch at 15.7 s: 157.7 ms (usually 48.8), present took 156.3 ms (usually 45.3 ms)
+
+* Racing: worst case, 24 cars head-on at 108 km/h: ok (normal exit)
+    hitch at 0.1 s: 98.9 ms (usually 47.4), simulate took 56.1 ms (usually 38.1 ms)
+    hitch at 0.3 s: 108.1 ms (usually 50.7), present took 70.6 ms (usually 26.4 ms)
+    hitch at 0.4 s: 129.2 ms (usually 50.7), present took 63.7 ms (usually 37.4 ms)
+    hitch at 0.5 s: 139.3 ms (usually 52.8), present took 73.0 ms (usually 42.7 ms)
+    hitch at 0.6 s: 163.6 ms (usually 52.8), present took 138.3 ms (usually 47.7 ms)
+    ... 14 more hitch(es) in the .json
+
+* Tennis: busiest case, 100 people, 10 singles matches: ok (normal exit)
+    hitch at 3.8 s: 149.9 ms (usually 72.6), update took 36.2 ms (usually 4.6 ms), mostly Tennis update() 35.5 ms
+
+* Walking tour: the body over dunes, stairs, ruins and a lantern: crashed (exited with code 3 (0x00000003))
+    hitch at 8.7 s: 190.7 ms (usually 72.4), present took 188.1 ms (usually 15.4 ms)
+    hitch at 21.8 s: 245.1 ms (usually 74.5), present took 239.7 ms (usually 17.5 ms)
+    log: [engine][SpawnGuard][Khymera Engine - Walking Tour][error]: bad spawn: scripted run 'Player' at (0.00, 1.80, -15.68): faces a wall 5.1 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    log: [engine][SpawnGuard][Khymera Engine - Walking Tour][error]: bad spawn: scripted run 'Player' at (-0.02, 1.80, -15.79): faces a wall 5.0 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    log: [engine][SpawnGuard][Khymera Engine - Walking Tour][error]: bad spawn: scripted run 'Player' at (-0.04, 1.80, -15.89): faces a wall 4.9 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    log: [engine][SpawnGuard][Khymera Engine - Walking Tour][error]: bad spawn: scripted run 'Player' at (-0.06, 1.80, -16.00): faces a wall 4.8 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    log: [engine][SpawnGuard][Khymera Engine - Walking Tour][error]: bad spawn: scripted run 'Player' at (-0.07, 1.80, -16.10): faces a wall 4.7 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    | [2026-12-23 02:01:29.653][engine][SpawnGuard][Khymera Engine - Walking Tour][error]: bad spawn: scripted run 'Player' at (0.00, 2.77, -56.11): faces a wall 7.6 m ahead (body 8388657 at (-0.00, 3.06, -64.00)): it would walk straight into it
+    | [2026-12-23 02:01:29.718][engine][SpawnGuard][Khymera Engine - Walking Tour][error]: bad spawn: scripted run 'Player' at (0.00, 2.73, -56.18): faces a wall 7.5 m ahead (body 8388657 at (-0.00, 3.02, -64.00)): it would walk straight into it
+    | [2026-12-23 02:01:29.785][engine][SpawnGuard][Khymera Engine - Walking Tour][error]: bad spawn: scripted run 'Player' at (0.00, 2.64, -56.25): faces a wall 7.4 m ahead (body 8388657 at (-0.00, 2.93, -64.00)): it would walk straight into it
+    | [2026-12-23 02:01:29.860][engine][SpawnGuard][Khymera Engine - Walking Tour][error]: bad spawn: scripted run 'Player' at (0.00, 2.60, -56.33): faces a wall 7.4 m ahead (body 8388657 at (-0.00, 2.89, -64.00)): it would walk straight into it
+    | [2026-12-23 02:01:29.935][engine][SpawnGuard][Khymera Engine - Walking Tour][error]: bad spawn: scripted run 'Player' at (0.00, 2.60, -56.41): faces a wall 7.3 m ahead (body 8388657 at (-0.00, 2.89, -64.00)): it would walk straight into it
+    | [2026-12-23 02:01:30.002][engine][SpawnGuard][Khymera Engine - Walking Tour][error]: bad spawn: scripted run 'Player' at (0.00, 2.58, -56.48): faces a wall 7.2 m ahead (body 8388657 at (-0.00, 2.87, -64.00)): it would walk straight into it
+    | [2026-12-23 02:01:30.079][engine][SpawnGuard][Khymera Engine - Walking Tour][error]: bad spawn: scripted run 'Player' at (0.00, 2.54, -56.55): faces a wall 7.1 m ahead (body 8388657 at (-0.00, 2.83, -64.00)): it would walk straight into it
+    | [2026-12-23 02:01:30.156][engine][SpawnGuard][Khymera Engine - Walking Tour][error]: bad spawn: scripted run 'Player' at (0.00, 2.48, -56.63): faces a wall 7.1 m ahead (body 8388657 at (-0.00, 2.77, -64.00)): it would walk straight into it
+    | [2026-12-23 02:01:30.156][engine][Scripts][Khymera Engine - Walking Tour][info]: walk.lua: walk: z -56.6 y 2.48 squeeze 0.00 balance 0.36 slope -23.8 lean -5.1 touch 0.00/0.00 reach 0.00 crouch 0.00 posture 0 crawl 0.00 ceiling 99.00 clearance 1.000 gaze 0.00 off 180.0
+    | [2026-12-23 02:01:31.156][engine][Scripts][Khymera Engine - Walking Tour][info]: walk.lua: walk: z -57.6 y 1.99 squeeze 0.00 balance 0.05 slope -25.0 lean -6.4 touch 0.00/0.00 reach 0.00 crouch 0.00 posture 0 crawl 0.00 ceiling 99.00 clearance 1.000 gaze 0.00 off 180.0
+    | [2026-12-23 02:01:31.670][engine][Application][Khymera Engine - Walking Tour][info]: time: game 4.60 s in 5.00 s wall = 0.92x at 13.8 fps; fixed mode, catch-up 4 (4.00 ticks a frame, 69 frames short); ticks 0.45 ms a frame
+    | [2026-12-23 02:01:32.164][engine][Scripts][Khymera Engine - Walking Tour][info]: walk.lua: walk: z -58.7 y 1.43 squeeze 0.00 balance 0.01 slope -26.1 lean -6.5 touch 0.00/0.00 reach 0.00 crouch 0.00 posture 0 crawl 0.00 ceiling 99.00 clearance 1.000 gaze 0.00 off 180.0
+    | [2026-12-23 02:01:33.172][engine][Scripts][Khymera Engine - Walking Tour][info]: walk.lua: walk: z -59.7 y 0.98 squeeze 0.00 balance 0.00 slope -24.9 lean -6.4 touch 0.00/0.00 reach 0.00 crouch 0.00 posture 0 crawl 0.00 ceiling 99.00 clearance 1.000 gaze 0.00 off 180.0
+    | [2026-12-23 02:01:34.206][engine][Scripts][Khymera Engine - Walking Tour][info]: walk.lua: walk: z -60.7 y 0.40 squeeze 0.00 balance 0.00 slope -25.7 lean -6.5 touch 0.00/0.00 reach 0.00 crouch 0.00 posture 0 crawl 0.00 ceiling 99.00 clearance 1.000 gaze 0.00 off 180.0
+    | [2026-12-23 02:01:34.357][engine][Engine][Khymera Engine - Walking Tour][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+    | [2026-12-23 02:01:34.360][engine][Benchmark][Khymera Engine - Walking Tour][info]: benchmark: 828 frames, 13.8 fps avg, 8.5 fps 1% low, 2 hitch(es), verdict too slow; report C:\forgejo-runner\work\d306a5f996085d97\hostexecutor\results\bench\run_20261223_014641\reports\walk_demo.json
+    | [2026-12-23 02:01:34.360][engine][Benchmark][Khymera Engine - Walking Tour][info]: benchmark: frame 72.54 ms avg, 79.24 ms p95, 1% low 8.5 fps (117.07 ms), against a 16.7 ms budget (60 fps): over it on average
+    | [2026-12-23 02:01:34.362][engine][SpawnGuard][Khymera Engine - Walking Tour][error]: spawn guard: 59 of 798 spawn(s) bad, the run fails (exit 3):
+    |   scripted run 'Player' at (0.00, 1.80, -15.68): faces a wall 5.1 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.02, 1.80, -15.79): faces a wall 5.0 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.04, 1.80, -15.89): faces a wall 4.9 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.06, 1.80, -16.00): faces a wall 4.8 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.07, 1.80, -16.10): faces a wall 4.7 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.09, 1.80, -16.21): faces a wall 4.6 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.11, 1.80, -16.31): faces a wall 4.5 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.13, 1.80, -16.42): faces a wall 4.4 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.15, 1.80, -16.52): faces a wall 4.3 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.17, 1.80, -16.63): faces a wall 4.2 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.19, 1.80, -16.73): faces a wall 4.1 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.21, 1.80, -16.84): faces a wall 4.0 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.22, 1.80, -16.94): faces a wall 3.9 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.24, 1.80, -17.05): faces a wall 3.7 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.26, 1.80, -17.15): faces a wall 3.6 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.28, 1.80, -17.26): faces a wall 3.5 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.30, 1.80, -17.36): faces a wall 3.4 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.32, 1.80, -17.47): faces a wall 3.3 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.34, 1.80, -17.57): faces a wall 3.2 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.35, 1.80, -17.68): faces a wall 3.1 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.37, 1.80, -17.78): faces a wall 3.0 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.39, 1.80, -17.89): faces a wall 2.9 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.41, 1.80, -17.99): faces a wall 2.8 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (-0.43, 1.80, -18.10): faces a wall 2.7 m ahead (body 8388630 at (-0.95, 2.09, -21.03)): it would walk straight into it
+    |   scripted run 'Player' at (0.12, 1.80, -29.12): faces a wall 3.1 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.12, 1.80, -29.12): faces a wall 3.1 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.12, 1.80, -29.12): faces a wall 3.1 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.12, 1.80, -29.12): faces a wall 3.1 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.14, 1.80, -29.10): faces a wall 3.0 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.15, 1.80, -29.07): faces a wall 3.0 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.17, 1.80, -29.05): faces a wall 3.0 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.17, 1.80, -29.05): faces a wall 3.0 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.18, 1.80, -29.02): faces a wall 3.0 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.19, 1.80, -29.00): faces a wall 2.9 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.21, 1.80, -28.97): faces a wall 2.9 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.22, 1.80, -28.95): faces a wall 2.9 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.24, 1.80, -28.92): faces a wall 2.8 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.25, 1.80, -28.90): faces a wall 2.8 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.27, 1.80, -28.87): faces a wall 2.8 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.28, 1.80, -28.85): faces a wall 2.8 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.29, 1.80, -28.82): faces a wall 2.7 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.31, 1.80, -28.80): faces a wall 2.7 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.32, 1.80, -28.77): faces a wall 2.7 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.34, 1.80, -28.75): faces a wall 2.6 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.35, 1.80, -28.72): faces a wall 2.6 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.37, 1.80, -28.70): faces a wall 2.6 m ahead (body 8388681 at (1.79, 2.09, -26.20)): it would walk straight into it
+    |   scripted run 'Player' at (0.00, 2.80, -55.74): faces a wall 8.0 m ahead (body 8388657 at (-0.00, 3.09, -64.00)): it would walk straight into it
+    |   scripted run 'Player' at (0.00, 2.80, -55.81): faces a wall 7.9 m ahead (body 8388657 at (-0.00, 3.09, -64.00)): it would walk straight into it
+    |   scripted run 'Player' at (0.00, 2.80, -55.89): faces a wall 7.8 m ahead (body 8388657 at (-0.00, 3.09, -64.00)): it would walk straight into it
+    |   scripted run 'Player' at (0.00, 2.80, -55.96): faces a wall 7.7 m ahead (body 8388657 at (-0.00, 3.09, -64.00)): it would walk straight into it
+    |   scripted run 'Player' at (0.00, 2.79, -56.03): faces a wall 7.7 m ahead (body 8388657 at (-0.00, 3.08, -64.00)): it would walk straight into it
+    |   scripted run 'Player' at (0.00, 2.77, -56.11): faces a wall 7.6 m ahead (body 8388657 at (-0.00, 3.06, -64.00)): it would walk straight into it
+    |   scripted run 'Player' at (0.00, 2.73, -56.18): faces a wall 7.5 m ahead (body 8388657 at (-0.00, 3.02, -64.00)): it would walk straight into it
+    |   scripted run 'Player' at (0.00, 2.64, -56.25): faces a wall 7.4 m ahead (body 8388657 at (-0.00, 2.93, -64.00)): it would walk straight into it
+    |   scripted run 'Player' at (0.00, 2.60, -56.33): faces a wall 7.4 m ahead (body 8388657 at (-0.00, 2.89, -64.00)): it would walk straight into it
+    |   scripted run 'Player' at (0.00, 2.60, -56.41): faces a wall 7.3 m ahead (body 8388657 at (-0.00, 2.89, -64.00)): it would walk straight into it
+    |   scripted run 'Player' at (0.00, 2.58, -56.48): faces a wall 7.2 m ahead (body 8388657 at (-0.00, 2.87, -64.00)): it would walk straight into it
+    |   scripted run 'Player' at (0.00, 2.54, -56.55): faces a wall 7.1 m ahead (body 8388657 at (-0.00, 2.83, -64.00)): it would walk straight into it
+    |   scripted run 'Player' at (0.00, 2.48, -56.63): faces a wall 7.1 m ahead (body 8388657 at (-0.00, 2.77, -64.00)): it would walk straight into it
+    | [2026-12-23 02:01:34.374][engine][Audio][Khymera Engine - Walking Tour][info]: Audio: 8 impacts played, 16 skipped (cooldown/cap), 2 breaks, 0 footsteps, voices dropped 0 stolen 0; room RT60 0.35 s wet 0.01
+    | [2026-12-23 02:01:34.415][engine][PipelineCache][Khymera Engine - Walking Tour][info]: 0 pipelines built this run in 0 ms
+    | [ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)
+
+* World builder: Wave Function Collapse dungeons and town blocks: ok (normal exit)
+    hitch at 0.5 s: 91.0 ms (usually 40.5), present took 87.7 ms (usually 40.6 ms)
+    hitch at 7.5 s: 226.7 ms (usually 36.4), present took 213.8 ms (usually 40.0 ms)
+    hitch at 27.9 s: 220.0 ms (usually 38.4), present took 206.7 ms (usually 40.7 ms)
+    hitch at 36.6 s: 212.3 ms (usually 39.5), present took 196.9 ms (usually 41.3 ms)
+
+* World algorithms: every scene and small demo in turn (terrain, voxels, meshers, far land, WFC, kits, dungeon, city, deform): ok (normal exit)
+    hitch at 1.0 s: 1345.5 ms (usually 46.2), update took 1114.9 ms (usually 1.1 ms), mostly Scripts update() 1114.1 ms
+    hitch at 3.0 s: 307.4 ms (usually 46.5), update took 302.6 ms (usually 32.4 ms), mostly Scripts update() 301.5 ms
+    hitch at 5.0 s: 1457.3 ms (usually 45.9), update took 1076.2 ms (usually 21.2 ms), mostly Scripts update() 1075.2 ms
+    hitch at 9.0 s: 1267.4 ms (usually 64.8), update took 1011.9 ms (usually 24.0 ms), mostly Scripts update() 1010.8 ms
+    hitch at 105.6 s: 190.5 ms (usually 44.6), update took 185.8 ms (usually 4.2 ms), mostly Scripts update() 184.4 ms
+    ... 10 more hitch(es) in the .json
+
+Please send the file khy-benchmark-20261223_014641.json (the .json next to this one) back.

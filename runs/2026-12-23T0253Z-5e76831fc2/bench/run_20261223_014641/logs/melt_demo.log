@@ -1,0 +1,68 @@
+[2026-12-23 01:48:19.201][engine][Application][Khymera Engine - Melt Demo][info]: 7 language(s) from C:\forgejo-runner\work\d306a5f996085d97\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-23 01:48:19.201][engine][Application][Khymera Engine - Melt Demo][info]: language: en
+[2026-12-23 01:48:19.211][engine][Application][Khymera Engine - Melt Demo][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-23 01:48:19.211][engine][Application][Khymera Engine - Melt Demo][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-23 01:48:19.212][engine][Application][Khymera Engine - Melt Demo][info]: UI profile: desktop
+[2026-12-23 01:48:19.214][engine][Governor][Khymera Engine - Melt Demo][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-23 01:48:19.230][engine][VulkanDevice][Khymera Engine - Melt Demo][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-23 01:48:19.230][engine][VulkanDevice][Khymera Engine - Melt Demo][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-23 01:48:19.231][engine][VulkanDevice][Khymera Engine - Melt Demo][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-23 01:48:19.231][engine][VulkanDevice][Khymera Engine - Melt Demo][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-23 01:48:19.358][engine][PipelineCache][Khymera Engine - Melt Demo][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-23 01:48:19.359][engine][SwapChain][Khymera Engine - Melt Demo][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-23 01:48:19.359][engine][SwapChain][Khymera Engine - Melt Demo][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-23 01:48:20.054][engine][Application][Khymera Engine - Melt Demo][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-23 01:48:20.078][engine][Application][Khymera Engine - Melt Demo][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-23 01:48:20.078][engine][Application][Khymera Engine - Melt Demo][info]: Renderer: OpenGL (automatic)
+[2026-12-23 01:48:20.178][engine][Application][Khymera Engine - Melt Demo][info]: mood 'dusk' (assets/moods/dusk.yaml)
+[2026-12-23 01:48:20.181][engine][Application][Khymera Engine - Melt Demo][info]: program: C:\forgejo-runner\work\d306a5f996085d97\tmp\khy-run\pkg\runtime\
+[2026-12-23 01:48:20.181][engine][Application][Khymera Engine - Melt Demo][info]: build 5e76831fc2 (no build-stamp.txt next to the program)
+[2026-12-23 01:48:20.183][engine][Application][Khymera Engine - Melt Demo][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-23 01:48:20.183][engine][Benchmark][Khymera Engine - Melt Demo][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-23 01:48:20.183][engine][Benchmark][Khymera Engine - Melt Demo][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-23 01:48:20.246][engine][UI][Khymera Engine - Melt Demo][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-23 01:48:20.286][engine][UI][Khymera Engine - Melt Demo][info]: fonts loaded in 34 ms: Noto Sans 3 ms, emoji 5 ms, 14 world/language faces 15 ms
+[2026-12-23 01:48:20.330][engine][Audio][Khymera Engine - Melt Demo][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-23 01:48:20.394][engine][Audio][Khymera Engine - Melt Demo][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-23 01:48:20.395][engine][FluidGpu][Khymera Engine - Melt Demo][info]: no compute queue of its own on this GPU: the liquid's neighbours are found on the CPU (KHY_FLUID_GPU=shared to try the graphics queue)
+[2026-12-23 01:48:21.000][engine][MeltDemo][Khymera Engine - Melt Demo][info]: melt blocks: 5 from games/melt_demo/data/melt_presets.json
+[2026-12-23 01:48:21.019][engine][GameShell][Khymera Engine - Melt Demo][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-23 01:48:21.019][engine][Governor][Khymera Engine - Melt Demo][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-23 01:48:21.035][engine][Loading][Khymera Engine - Melt Demo][info]: started in 851 ms (the modules' init and afterInit): modules 851 ms (slowest: MeltDemo 618, Audio 91, UI 80, Input 39, GameShell 14, DemoPanel 5), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-23 01:48:21.035][engine][PipelineCache][Khymera Engine - Melt Demo][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-23 01:48:21.035][engine][Governor][Khymera Engine - Melt Demo][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-23 01:48:21.037][engine][Input][Khymera Engine - Melt Demo][info]: touch controls: stick left, look look.rate, button fire, button interact, button reset, pause, button scene.prev, button scene.next, button camera.toggle, button panel.toggle
+[2026-12-23 01:48:21.051][engine][Loading][Khymera Engine - Melt Demo][info]: game frame 1: updates 6 ms (slowest: MeltDemo 5, Audio 1, DevConsole 0, Stats 0), 16 ms after the load screen ended
+[2026-12-23 01:48:21.095][engine][Sky][Khymera Engine - Melt Demo][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-23 01:48:21.829][engine][Input][Khymera Engine - Melt Demo][info]: touch controls: stick left, look look.rate, button fire, button interact, button reset, pause, button scene.prev, button scene.next, button camera.toggle, button panel.toggle
+[2026-12-23 01:48:21.831][engine][random][Khymera Engine - Melt Demo][info]: Session seed 13288029786646314563 (KHY_SEED=13288029786646314563 repeats this run)
+[2026-12-23 01:48:21.834][engine][Loading][Khymera Engine - Melt Demo][info]: game frame 2: updates 0 ms (slowest: Audio 0, DevConsole 0, OrbitCamera 0, MeltDemo 0), 800 ms after the load screen ended
+[2026-12-23 01:48:26.073][engine][Application][Khymera Engine - Melt Demo][info]: time: game 3.87 s in 5.02 s wall = 0.77x at 20.5 fps; fixed mode, catch-up 4 (2.25 ticks a frame, 4 frames short); ticks 9.45 ms a frame
+[2026-12-23 01:48:31.075][engine][Application][Khymera Engine - Melt Demo][info]: time: game 5.00 s in 5.01 s wall = 1.00x at 21.6 fps; fixed mode, catch-up 4 (2.78 ticks a frame, 4 frames short); ticks 14.11 ms a frame
+[2026-12-23 01:48:36.076][engine][Application][Khymera Engine - Melt Demo][info]: time: game 4.85 s in 5.00 s wall = 0.97x at 17.2 fps; fixed mode, catch-up 4 (3.38 ticks a frame, 33 frames short); ticks 16.00 ms a frame
+[2026-12-23 01:48:40.246][engine][Models][Khymera Engine - Melt Demo][info]: model loads of the start, main thread: parse 0 ms, materials 0 ms, textures 0 ms, meshes 0 ms
+[2026-12-23 01:48:41.143][engine][Application][Khymera Engine - Melt Demo][info]: time: game 4.67 s in 5.07 s wall = 0.92x at 15.4 fps; fixed mode, catch-up 4 (3.59 ticks a frame, 46 frames short); ticks 15.37 ms a frame
+[2026-12-23 01:48:44.161][engine][Engine][Khymera Engine - Melt Demo][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-23 01:48:44.164][engine][Benchmark][Khymera Engine - Melt Demo][info]: benchmark: 366 frames, 18.3 fps avg, 13.5 fps 1% low, 0 hitch(es), verdict too slow; report C:\forgejo-runner\work\d306a5f996085d97\hostexecutor\results\bench\run_20261223_014641\reports\melt_demo.json
+[2026-12-23 01:48:44.164][engine][Benchmark][Khymera Engine - Melt Demo][info]: benchmark: frame 54.78 ms avg, 70.97 ms p95, 1% low 13.5 fps (74.26 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-23 01:48:44.165][engine][SpawnGuard][Khymera Engine - Melt Demo][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-23 01:48:44.232][engine][PipelineCache][Khymera Engine - Melt Demo][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)
