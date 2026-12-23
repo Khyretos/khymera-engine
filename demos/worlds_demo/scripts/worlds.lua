@@ -356,6 +356,17 @@ local function playMusic(name)
 end
 
 -- ------------------------------------------------------------------ building a demo
+-- Puts the player on the ground under the demo's start: many starts are given high up, over hills whose height the
+-- seed makes, and the far land's streamed tiles arrive a moment later. Until there is ground the player waits in the
+-- air instead of falling (E13, the Steam Deck: still falling from 150 to 500 m when the scene changed).
+local function toStart()
+  local at = cur.start[1]
+  local ground = physics.raycast(at, Vec(0, -1, 0), 1000)
+  cur.landed = ground ~= nil
+  if ground then player.teleport(Vec(at.x, ground.pos.y + 0.05, at.z))
+  else player.teleport(at, nil, { seated = true }) end -- (held there, no spawn: the spawn guard has no ground to look for yet)
+end
+
 local function build()
   clear()
   scenes = sceneList()
@@ -383,7 +394,7 @@ local function build()
     -- Many demos start in the air on purpose and build the world under it (voxels, tiles that stream in, jobs on a
     -- worker); whoever falls past it all comes back to the start (below). So a test run's spawn guard has nothing to say.
     player.mayFall(true)
-    player.teleport(cur.start[1])
+    toStart()
   end
   store.save("worlds.scene", s.name)
   store.save("worlds.demo", demoIx)
@@ -495,7 +506,7 @@ hook.Add("Think", "worlds.frame", function(dt)
   end
   if reframeSoon then
     reframeSoon = false
-    if player and cur.start then player.teleport(cur.start[1]) end
+    if player and cur.start then toStart() end
     applyCamera()
   end
   -- Queued pieces.
@@ -520,7 +531,7 @@ hook.Add("Think", "worlds.frame", function(dt)
   -- Fell off the world (or through ground not streamed in yet): back to the demo's start.
   if player and cur.start then
     local p = player.position()
-    if p and p.y < -150 then player.teleport(cur.start[1]) end
+    if not cur.landed or (p and p.y < -150) then toStart() end
   end
   for i = #debris, 1, -1 do
     if khy.time() > debris[i].t then pcall(physics.remove, debris[i].id) table.remove(debris, i) end
