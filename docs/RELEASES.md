@@ -40,6 +40,10 @@ The tag publishes nothing by itself. `release.yml` on both hosts then:
    it, and runs the unit tests on a real Windows runner;
 4. keeps the archives as run artifacts.
 
+A push to `main` that changes `tools/packaging/`, `tools/docs_site/` or GitHub's `release.yml` starts the same run on
+GitHub, with `main` as the version. Wait until it is green before you set a tag: only GitHub unpacks the Windows
+archives with Windows' own unzip.
+
 What people download is exactly what was tested:
 
 1. Take the four archives and their `.sha256` files from the tag's run on

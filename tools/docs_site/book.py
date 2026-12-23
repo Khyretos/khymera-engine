@@ -838,7 +838,9 @@ class Book:
         pg.md = "# Function index\n\n" + "\n".join(f"- `{r[0]}` ({r[2]}): {md.plain(r[3])}" for r in rows) + "\n"
 
     def cpp_slug(self, header):
-        return header[:-2].replace("/", "_")
+        slug = header[:-2].replace("/", "_")
+        # khy/Index.h: Index.html is index.html, this folder's own first page, for Windows and macOS.
+        return slug + "_h" if slug.lower() == "index" else slug
 
     def make_cpp_reference(self):
         try:

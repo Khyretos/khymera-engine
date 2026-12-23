@@ -60,6 +60,13 @@ class PackageFiles(unittest.TestCase):
         self.assertEqual(check.missing([self.root / "main.tar.gz", self.root / "extras.zip"], self.repo, {}), [])
         self.assertEqual(check.missing([self.root / "main.tar.gz"], self.repo, {}), [("demos/farm/farm.json", "runtime/")])
 
+    def test_paths_windows_cannot_unpack_are_named(self):
+        self.assertEqual(check.windows_trouble([*GOOD, *EXTRAS, "games/console.exe", "a/.empty", "lib/libx.so.1.2", "x/" + "a" * 123]), [])
+        for bad in ("a/con", "a/Aux.txt", "com1/x", "a/end.", "a /b", "a/what?.md", "a/b:c", "x/" + "a" * 124):
+            self.assertEqual(len(check.windows_trouble([bad])), 1, bad)
+        self.assertEqual(check.windows_trouble(["runtime/manual/index.html", "runtime/manual/Index.html"]),
+                         ["runtime/manual/Index.html and runtime/manual/index.html are the same file on Windows"])
+
     def test_every_file_left_out_on_purpose_still_exists(self):
         for rel in check.LEFT_OUT:
             self.assertTrue((check.ROOT / rel).is_file(), rel)

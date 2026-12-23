@@ -20,6 +20,10 @@ name: Release
 on:
   push:
     tags: ['v*']
+    # A change to how a download is made gets one made and tried here too, before a tag stands on it: Windows' own unzip
+    # and a clean Windows are only in this workflow, not on Forgejo.
+    branches: [main]
+    paths: ['tools/packaging/**', 'tools/docs_site/**', '.github/workflows/release.yml']
   workflow_dispatch:
     inputs:
       version:

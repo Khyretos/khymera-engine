@@ -9,6 +9,9 @@ in git that is not code, a page, a test or a picture for a page has to be in the
   - in install/ when it is a project of scripts, which the editor opens.
 Names every file that is not there and fails. On 23 Dec 2026 seven levels, a font and two day-and-night scripts were in
 install/ only: the games started without them and said nothing.
+
+Also fails on paths Windows' own unzip stops at: two names that differ only in capitals (the manual's index.html and
+Index.html did), names Windows can't make, and very long ones.
 """
 import hashlib
 import re
@@ -29,6 +32,11 @@ LEFT_OUT = {
     "games/command_kit/game.json": "a library the command games share, not a game",
     "games/cookbook/game.json": "the cookbook starts without its manifest, on the engine's defaults",
 }
+
+# A path inside the download: "Extract all" puts it in Downloads\NAME\NAME\, and Windows stops at 260 characters in all.
+LONGEST = 125
+# Devices, whatever follows the dot, characters no file name may hold, and a dot or space at the end.
+BAD_NAME = re.compile(r'^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)|[<>:"|?*\\\x00-\x1f]|[. ]$', re.IGNORECASE)
 
 
 def digest(data):
@@ -88,6 +96,20 @@ def missing(packages, root=ROOT, left_out=None):
     return gone
 
 
+def windows_trouble(names):
+    """What Windows' own unzip can't make of these paths inside a download, one line each."""
+    seen, out = {}, []
+    for rel in sorted(set(names)):
+        first = seen.setdefault(rel.lower(), rel)
+        if first != rel:
+            out.append(f"{first} and {rel} are the same file on Windows")
+        if len(rel) > LONGEST:
+            out.append(f"{rel} is {len(rel)} characters long, more than {LONGEST}")
+        if any(BAD_NAME.search(part) for part in rel.split("/")):
+            out.append(f"{rel} is a name Windows can't make")
+    return out
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__.split("\n\n")[1].strip(), file=sys.stderr)
@@ -95,7 +117,10 @@ def main(argv):
     gone = missing(argv[1:])
     for rel, where in gone:
         print(f"check_package_files: {rel} is not in the download's {where}", file=sys.stderr)
-    return 1 if gone else 0
+    trouble = windows_trouble(rel for package in argv[1:] for rel, _ in packed(package))
+    for line in trouble:
+        print(f"check_package_files: {line}", file=sys.stderr)
+    return 1 if gone or trouble else 0
 
 
 if __name__ == "__main__":
