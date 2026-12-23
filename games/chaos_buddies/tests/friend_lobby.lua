@@ -2,6 +2,7 @@
 -- KHY_OPTION_FRIENDSTART seconds after a friend is in (or, "alone:<s>", that long after the lobby opened). Both sides say
 -- what they see: who stands in the lobby (lobby_room.lua says that itself), which match they are in, and how far off the
 -- friend's body stands.
+-- luacheck: read globals friends (nil in a build before that table)
 local net_ = friends or cbnet -- (cbnet before the games shared one set of online players)
 -- KHY_OPTION_FRIENDMAP=<name>: this copy has another map picked in its lobby than the friend's
 local MAP = khy.option and khy.option("friendmap")
