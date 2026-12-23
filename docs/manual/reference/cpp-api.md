@@ -4,7 +4,7 @@
 
 Every header under `engine/include/khy/`, what it is for, and how many of its public types and functions have a comment. Games include these headers and nothing else (`tools/ci/check_layer.py` enforces it). The full list of declarations, with signatures and comments, is in the manual's C++ reference (one page per header) and in `manual.py cpp --json`.
 
-**690 headers, 14600 public declarations, 14599 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
+**691 headers, 14603 public declarations, 14602 documented (99 %).** The gap only shrinks: `manual.py check` fails when a header gets more undocumented declarations than `tools/docs_site/manual_baseline.json` allows.
 
 
 ## Core (khy/)
@@ -376,6 +376,7 @@ Every header under `engine/include/khy/`, what it is for, and how many of its pu
 | `Random.h` | Learned from, written anew (nothing copied): Steele, Lea, Flood 2014, "Fast Splittable Pseudorandom Number Generators" (OOPSLA 2014): split… | 21 | 21 |
 | `RawEvent.h` | The window system's raw events, as far as the engine's own loop needs to look at them (engine-internal: a game uses khy::InputEvent). | 6 | 6 |
 | `RayMaterial.h` | How a ray hit looks (one per instance; the instance's custom index is its place in the table the shader reads, std430, 48 bytes): its colou… | 1 | 1 |
+| `RayMeshWork.h` | The buffers a mesh's ray geometry is made from, as the ray scene last used them (or finds them now). | 3 | 3 |
 | `ReflectionMarch.h` | The screen-space half of reflections (ENG-F02): from a surface point, its reflected ray marched along its line on screen in equal steps, de… | 4 | 4 |
 | `Reflections.h` | Reflections on smooth surfaces (Application::setReflections, ENG-F02): Off (the prefiltered sky alone), Screen (what is on screen, found by… | 3 | 3 |
 | `Refraction.h` | Refraction through see-through surfaces (ENG-F02 part 4): where on screen the light seen through a glass or water surface comes from. | 4 | 4 |
