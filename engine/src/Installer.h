@@ -36,8 +36,10 @@ std::filesystem::path defaultFolder();
 // KHY_INSTALL_PROGRAMS and KHY_INSTALL_PAYLOAD name others (tests, proofs).
 std::filesystem::path programsFolder();
 std::filesystem::path payloadFolder();
-// True for a file a running program writes and removes on its own (CrashGuard's session.lock, in any folder): a programs
-// folder's copy leaves it out, since the installer is such a program and removes its own after 30 s (U1 round 3).
+// True for a file a program writes for whoever ran it (`file`: its place in the programs folder): its log, saves, settings,
+// window layout and CrashGuard's session.lock (as PERSONAL in tools/packaging/runtime_layout.py lists them). The copy of the
+// programs leaves them out. The installer is such a program itself: on Windows nobody else can read its log while it runs, so
+// copying that one stopped the install.
 bool perRunFile(const std::filesystem::path& file);
 // True when this program can install: it has a payload next to it.
 bool canInstall();

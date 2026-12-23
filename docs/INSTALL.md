@@ -72,9 +72,10 @@ program's folder (`bin/`) and its payload (`bin/install/`, which
 `install_layout.py --payload` writes; `package.sh` does it for every
 download) into the folder. `KHY_INSTALLER=1` asks the editor for the
 installer screen; `KHY_INSTALL_PAYLOAD` points it at another payload.
-The installer is itself a running engine program, so a file it writes and
-removes on its own (`session.lock`, [Safe start](SAFE_START.md)) is never
-copied, and a file gone between the list and its copy is skipped rather
+The installer is itself a running engine program, so what a program writes
+for whoever ran it (its log in `logs/`, saves, settings, the window layout,
+`session.lock`, [Safe start](SAFE_START.md)) is never copied out of the
+programs' folder, and a file gone between the list and its copy is skipped rather
 than stopping the install half done.
 The Windows setup .exe is `tools/packaging/windows_setup.nsi` (NSIS, zlib
 licence): it only carries the files and starts the same screen.
