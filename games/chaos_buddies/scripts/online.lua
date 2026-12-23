@@ -90,6 +90,14 @@ local function forward(name)
     local args = { n = select("#", ...), ... }
     local who = args[WHO[name]]
     if type(who) == "string" and who:match(NETWHO) then return end
+    -- A slap names whom the hand touched, and only they are hurt. The hand can touch only people of this PC, so a slap at a
+    -- friend says "nobody": without that word their PC looks for itself whom it reaches.
+    local how = name == "CbSlap" and args[7]
+    if type(how) == "table" and how.hits and not next(how.hits) then
+      local plain = {}
+      for k, v in pairs(how) do if k ~= "hits" then plain[k] = v end end
+      args[7] = plain
+    end
     -- the rival is the host's own; a joiner has none
     local slot = who == "p2" and 1 or 0
     net.send("cb.hook", { h = name, a = args, by = myId(slot), who = who })
@@ -568,6 +576,14 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
   if name == "cb.hook" and WHO[data.h] and type(data.a) == "table" then
     local args = data.a
     args[WHO[data.h]] = "net" .. tostring(by) .. tostring(data.who or "")
+    -- who a slap touched, by their names here: the sender's p1 is not ours
+    local how = data.h == "CbSlap" and args[7]
+    if type(how) == "table" and type(how.hits) == "table" then
+      local hits = {}
+      for id in pairs(how.hits) do hits[id:match("^p%d$") and "net" .. tostring(by) or localName(id) or id] = true end
+      how.hits = hits
+    end
+    if data.h == "CbBlast" and args[6] == data.who then args[6] = args[5] end -- a hammer blow spares who swings it, not our own p1
     replaying = true
     local ok, err = pcall(hook.Run, data.h, unpackN(args))
     replaying = false

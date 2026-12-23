@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Two copies of Chaos Buddies: a friend comes into the host's lobby, the host presses Start, and both must be in the same
-match and see each other. Three ways in:
+match, each in their own base, and see each other. The ways:
   together  the friend is in the lobby when the host presses Start (their lobbies have another room and another map picked)
   title     as "Join <name>" on the title menu leaves them: in the menu scene with no lobby open
   late      the host's match already runs when the friend joins
+  slap      as together, and then the host walks up to the friend and slaps, and the friend slaps back: once each, and a miss is a miss
 From the repo root, with a screen (Xvfb): games/chaos_buddies/tests/friend_lobby.py --bin build/bin [--only title]
 The two games may each have a screen of their own (--friend-display :78), which a software renderer needs to keep going."""
 import argparse
@@ -17,14 +18,17 @@ import tempfile
 import time
 
 GAME = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PORT = 28177
+PORT = int(os.environ.get("FRIEND_LOBBY_PORT", "28177"))
 AT_HOME = 3.0  # metres off the own base's spawn: a step aside for who stands there, no more
+# (no buddies who slap as well, no spawn protection)
+SLAPS = {"KHY_OPTION_FRIENDSLAP": "1", "KHY_OPTION_TEAM_SIZE": "0", "KHY_OPTION_PROTECT": "0"}
 WAYS = {
     # way: (host's environment, friend's environment, the friend is started this many seconds after the host)
     "together": ({"KHY_OPTION_FRIENDSTART": "6", "KHY_OPTION_FRIENDMAP": "map1", "KHY_OPTION_LOBBY_ROOM": "0"},
                  {"KHY_OPTION_LOBBY": "1", "KHY_OPTION_LOBBY_ROOM": "1"}, 4),
     "title": ({"KHY_OPTION_FRIENDSTART": "6"}, {"KHY_MAIN_MENU": "0", "KHY_OPTION_SCENE": "menu"}, 4),
     "late": ({"KHY_OPTION_FRIENDSTART": "alone:2"}, {"KHY_OPTION_LOBBY": "1"}, 30),
+    "slap": ({"KHY_OPTION_FRIENDSTART": "2", **SLAPS}, {"KHY_OPTION_LOBBY": "1", **SLAPS}, 4),
 }
 
 
@@ -73,6 +77,11 @@ def judge(way, host, friend):
         wrong.append("the friend never got into the match")
     if h and f and h[-1][3] != f[-1][3]:
         wrong.append(f"two different matches: {h[-1][3]} and {f[-1][3]}")
+    if way == "slap":
+        for who, log, want in (("host", host, ["a slap", "a slap"]), ("friend", friend, ["a slap", "a blast", "a slap"])):
+            if (got := re.findall(r"TEST p1 is hurt by ([a-z ]+):", log)) != want:
+                wrong.append(f"the {who} was hurt by {got}, not by {want}")
+        return wrong
     for who, seen in (("host", h), ("friend", f)):
         if seen and not any(0 < int(m) < 400 for m in seen[-1][0].split()):
             wrong.append(f"the {who} does not see the other in the match: [{seen[-1][0]}] m")
@@ -103,6 +112,8 @@ def run(way, args, folder):
         # good three times over: once both have said so three times; else what the time limit leaves
         while time.time() - began < args.seconds and all(g.poll() is None for g in games):
             time.sleep(1)
+            if way == "slap" and read(logs[0]).count("TEST a slap by net") < 2:
+                continue
             if min(len(matches(read(p))) for p in logs) >= 3:
                 break
         ended = [g.poll() for g in games]

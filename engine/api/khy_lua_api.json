@@ -9800,7 +9800,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 268
+       "line": 276
       },
       {
        "path": "games/chaos_buddies/scripts/zz_netcheck.lua",
@@ -9841,7 +9841,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 329
+       "line": 337
       },
       {
        "path": "games/chaos_buddies/scripts/rules.lua",
@@ -9887,7 +9887,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 268
+       "line": 276
       },
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
@@ -10331,7 +10331,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 307
+       "line": 315
       },
       {
        "path": "games/chaos_buddies/scripts/setup.lua",
@@ -10368,7 +10368,7 @@
       },
       {
        "path": "games/chaos_buddies/tests/friend_lobby.lua",
-       "line": 40
+       "line": 68
       }
      ]
     },
@@ -10484,7 +10484,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 713
+       "line": 729
       }
      ]
     },
@@ -10558,7 +10558,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 181
+       "line": 189
       },
       {
        "path": "games/chaos_buddies/scripts/zz_netcheck.lua",
@@ -10642,7 +10642,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 625
+       "line": 641
       }
      ]
     },
@@ -10685,7 +10685,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 191
+       "line": 199
       }
      ]
     },
@@ -10729,7 +10729,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 702
+       "line": 718
       }
      ]
     },
@@ -10853,7 +10853,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 671
+       "line": 687
       }
      ]
     },
@@ -10920,7 +10920,7 @@
      "examples": [
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 634
+       "line": 650
       }
      ]
     }
@@ -40381,7 +40381,7 @@
       },
       {
        "path": "games/chaos_buddies/scripts/online.lua",
-       "line": 406
+       "line": 414
       }
      ]
     },
