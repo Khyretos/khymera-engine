@@ -124,8 +124,8 @@ bool layerPathIgnored() {
 bool brokenLayerAnswer(VkResult r) { return r == VK_ERROR_LAYER_NOT_PRESENT || r == VK_ERROR_OUT_OF_HOST_MEMORY; }
 
 // A machine with the loader but no Vulkan driver at all (GitHub's release-build and shipping-build runners): the loader answers
-// VK_ERROR_INCOMPATIBLE_DRIVER before it looks at any layer, so what it says of a broken layer can't be seen there. Asked with no
-// layer named, so a machine that has a driver never skips. build-test-and-coverage has a software driver and runs these tests.
+// VK_ERROR_INCOMPATIBLE_DRIVER before it looks at any layer, so what it says of a broken layer can't be seen there. Wine without
+// a driver answers VK_ERROR_INITIALIZATION_FAILED (the Windows package's tests). Asked with no layer named, so a machine that has a driver never skips. build-test-and-coverage has a software driver and runs these tests.
 bool noVulkanDriver() {
     VkApplicationInfo app{};
     app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
@@ -137,7 +137,7 @@ bool noVulkanDriver() {
         volkLoadInstanceOnly(instance);
         vkDestroyInstance(instance, nullptr);
     }
-    return r == VK_ERROR_INCOMPATIBLE_DRIVER;
+    return r == VK_ERROR_INCOMPATIBLE_DRIVER || r == VK_ERROR_INITIALIZATION_FAILED;
 }
 
 } // namespace
