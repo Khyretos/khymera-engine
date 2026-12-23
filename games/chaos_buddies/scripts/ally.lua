@@ -406,13 +406,13 @@ end
 -- Everyone it may slap: the other teams' people, the rival (blue), the other teams' allies.
 local function enemies(a)
   local list = {}
-  if shared.cb.each then
-    shared.cb.each(function(person)
-      if isFoe(a.team, person.team) then
-        list[#list + 1] = { id = person.id, pos = person.pos(), carrying = shared.cb.carriedBy and shared.cb.carriedBy(person.id) and true, kind = "person" }
-      end
-    end)
+  local function add(person)
+    if isFoe(a.team, person.team) then
+      list[#list + 1] = { id = person.id, pos = person.pos(), carrying = shared.cb.carriedBy and shared.cb.carriedBy(person.id) and true, kind = "person" }
+    end
   end
+  if shared.cb.each then shared.cb.each(add) end
+  if shared.cb.eachFriend then shared.cb.eachFriend(add) end -- (G1356)
   local r = isFoe(a.team, (shared.cb.rivalTeam and shared.cb.rivalTeam() or "blue")) and shared.cb.rival and shared.cb.rival()
   if r and r.pos and r.pos.y > -50 then list[#list + 1] = { id = "rival", pos = r.pos, carrying = r.carrying, kind = "rival" } end
   for _, other in pairs(allies) do
@@ -688,7 +688,7 @@ end
 
 local function hit(a, push, from, big, who)
   if a.out or not from then return end
-  if who and who ~= a.id then a.grudge, a.grudgeUntil = who, khy.time() + 5 end
+  if who and who ~= a.id then a.grudge, a.grudgeUntil = type(who) == "string" and who:match("^net%d+") or who, khy.time() + 5 end -- (a friend is "net<id>" here, their hit "net<id>p1")
   a.hp = a.hp - (big and 2 or 1)
   a.hitAt = khy.time() -- (the ally card shakes: ally_hud.lua)
   local dir = Vec(a.pos.x - from.x, 0, a.pos.z - from.z)

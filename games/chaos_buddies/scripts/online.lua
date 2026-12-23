@@ -374,7 +374,7 @@ shared.cb.netPerson = function(who)
       if r and r.pos then last, lastFacing = r.pos, r.facing or lastFacing end
       return r ~= nil
     end
-    p = { id = who, team = "blue", net = true,
+    p = { id = who, team = id == 0 and "red" or "blue", net = true, -- (0: the host)
       pos = function() now(); return last end,
       facing = function() now(); return lastFacing end,
       playing = function() return now() end,
@@ -389,6 +389,15 @@ local function vec(v)
   local x, y, z = tonumber(v.x or v[1]), tonumber(v.y or v[2]), tonumber(v.z or v[3])
   if x and y and z then return Vec(x, y, z) end
   return v
+end
+-- Everyone of the other PCs whose body stands here: shared.cb.each knows only this PC's own people, so whatever looks for
+-- someone near (a hammer's blow, a buddy's next foe) asks here too (G1356).
+shared.cb.eachFriend = function(fn)
+  if not online() then return end
+  for _, r in ipairs(cbnet.remotes()) do
+    local p = r.pos and shared.cb.netPerson("net" .. tostring(r.id))
+    if p then fn(p) end
+  end
 end
 -- Knocked out or staggered (knockout.lua): the same push goes to the other PCs ("cb.ko"), which put it on this player's
 -- body there in its own powered ragdoll, so everyone sees the fall and the getting up [theory: the pose is simulated on

@@ -30,22 +30,40 @@ local function off(at, team)
   return b and at and (at - b.spawn):length() or 0
 end
 -- KHY_OPTION_FRIENDSLAP=1: the host walks up to the friend, slaps, slaps the air 4 m away and sets off a blast that spares
--- its own person (a hammer blow), then runs two buddy slaps that name whom they touch; then the friend slaps the host and
--- the air. Each prints what it was hurt by.
+-- its own person, then runs two buddy slaps that name whom they touch; then the friend slaps the host and the air; last the host
+-- swings a sledgehammer at the friend's body from 1.5 m (G1356). Each prints what it was hurt by.
 local SLAP, step = khy.option and khy.option("friendslap") == "1", 0
+-- The first way (flat) with nothing in it for so many metres round the other: put down in a crate he would stand elsewhere.
+local function freeWay(at, far)
+  for i = 0, 15 do
+    local way = Vec(math.sin(i * math.pi / 8), 0, math.cos(i * math.pi / 8))
+    local free = true
+    for _, y in ipairs({ 0.3, 1.2 }) do
+      for _, side in ipairs({ -0.35, 0.35 }) do
+        free = free and not physics.raycast(at + way * 0.45 + Vec(way.z * side, y, -way.x * side), way, far + 0.3)
+      end
+    end
+    if free then return way end
+  end
+  print("TEST no free way of " .. far .. " m")
+  return Vec(0, 0, 1)
+end
 local function act(t, client, other)
-  local steps = client and { { 21, 0.9 }, { 25, 4 } }
-    or { { 3, 0.9 }, { 7, 4 }, { 11, 2, "blast" }, { 15, 2, "names" } } -- s, metres off, what (a slap)
+  local steps = client and { { 19, 0.9 }, { 23, 4 } }
+    or { { 3, 0.9 }, { 7, 4 }, { 11, 2, "blast" }, { 15, 2, "names" }, { 28, 1.5, "hammer" } } -- s, metres off, what (a slap)
   local s = steps[step + 1]
   if not s or t < s[1] or not other then return end
   step = step + 1
   local me = shared.cb.people.p1
-  me.teleport(other.pos + Vec(0, 0.05, s[2]), Vec(0, 0, -1))
-  timer.Simple(0.6, function()
+  local way = freeWay(other.pos, s[2])
+  me.teleport(other.pos + way * s[2] + Vec(0, 0.05, 0), way * -1)
+  if s[3] == "hammer" then shared.cb.equip(me, "sledgehammer") end
+  timer.Simple(s[3] == "hammer" and 2 or 0.6, function()
     print(string.format("TEST acts: a %s at %.1f m", s[3] or "slap", s[2]))
-    if s[3] == "blast" then hook.Run("CbBlast", me.pos() + Vec(0, 1, -0.7), 2.5, 1, 20, "p1", "p1")
+    if s[3] == "blast" then hook.Run("CbBlast", me.pos() + Vec(0, 1, 0) - way * 0.7, 2.5, 1, 20, "p1", "p1")
     elseif s[3] == "names" then -- a buddy's slaps name the one they touched: first our own player, then the friend
-      for _, id in ipairs({ "p1", "net" .. other.id }) do hook.Run("CbSlap", me.pos(), Vec(0, 0, -1), 1, 4, 1, "cpu_red_1", { hits = { [id] = true } }) end
+      for _, id in ipairs({ "p1", "net" .. other.id }) do hook.Run("CbSlap", me.pos(), way * -1, 1, 4, 1, "cpu_red_1", { hits = { [id] = true } }) end
+    elseif s[3] == "hammer" then shared.cb.useHeld("p1") -- (at the body: the aim goes through it, no hurt boxes here)
     else shared.cb.slapAs("p1", 0.1) end
   end)
 end

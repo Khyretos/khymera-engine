@@ -78,7 +78,7 @@ def judge(way, host, friend):
     if h and f and h[-1][3] != f[-1][3]:
         wrong.append(f"two different matches: {h[-1][3]} and {f[-1][3]}")
     if way == "slap":
-        for who, log, want in (("host", host, ["a slap", "a slap"]), ("friend", friend, ["a slap", "a blast", "a slap"])):
+        for who, log, want in (("host", host, ["a slap", "a slap"]), ("friend", friend, ["a slap", "a blast", "a slap", "a blast"])):
             if (got := re.findall(r"TEST p1 is hurt by ([a-z ]+):", log)) != want:
                 wrong.append(f"the {who} was hurt by {got}, not by {want}")
         return wrong
@@ -112,7 +112,7 @@ def run(way, args, folder):
         # good three times over: once both have said so three times; else what the time limit leaves
         while time.time() - began < args.seconds and all(g.poll() is None for g in games):
             time.sleep(1)
-            if way == "slap" and read(logs[0]).count("TEST a slap by net") < 2:
+            if way == "slap" and (read(logs[0]).count("TEST a slap by net") < 2 or read(logs[1]).count("hurt by a blast") < 2):
                 continue
             if min(len(matches(read(p))) for p in logs) >= 3:
                 break
