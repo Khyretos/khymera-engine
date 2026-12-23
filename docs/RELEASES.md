@@ -56,6 +56,10 @@ What people download is exactly what was tested:
    differs from its SHA-256, and makes the GitHub Release with them. A tag with
    a `-` in it (`-alpha`, `-rc1`) becomes a pre-release.
 
+If a published download turns out to be faulty, push an empty `.github/releases/<tag>.hidden`: the release becomes a
+draft that visitors don't see. When the repaired files are in the downloads folder, push the new `<tag>.sha256` and remove
+`<tag>.hidden` in one commit: the release gets the new files and is shown again.
+
 Without this check of the files by hand, a release can be made from the Actions tab:
 run **Release** with the version (e.g. `v0.1.0-alpha`) and tick **publish**;
 GitHub creates the tag on that commit as it publishes.
