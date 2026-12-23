@@ -31,6 +31,8 @@ Git or make a copy of the folder now and then.
 - Racing: it turns to night while you choose a car. Start the race soon, or the cars are hard to see.
 - Sandbox: it opens with an empty floor when you have no asset packs. Press Build and pick a folder with your own models.
 - Flying demo: in the cockpit camera the plane made of boxes hides most of the view. Use one of the other cameras.
+- Destruction: in a big heap of rubble the pieces keep moving a tiny bit and never come to rest, so the game stays slower than
+  it has to be.
 - A server doesn't use a saved player, world or leaderboard with a fault in it. It keeps what was in there and says so
   in its log: repair it and start the server again.
 
