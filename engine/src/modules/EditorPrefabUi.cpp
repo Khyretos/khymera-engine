@@ -234,16 +234,16 @@ void EditorModule::prefabInspector(const Item& item) {
         remake ? scripts->prefabChanged(prefabName) : scripts->prefabPlacesChanged(prefabName);
         m_prefabsDirty.insert(prefabName);
         m_undo.push({ prefabName + ": " + what,
-                      [this, before = std::move(before), prefabName] {
+                      [this, old = std::move(before), prefabName] {
                           if (auto* s = m_app->getModule<ScriptModule>()) {
-                              s->prefabs().put(before);
+                              s->prefabs().put(old);
                               s->prefabChanged(prefabName);
                               m_prefabsDirty.insert(prefabName);
                           }
                       },
-                      [this, after = std::move(after), prefabName] {
+                      [this, changed = std::move(after), prefabName] {
                           if (auto* s = m_app->getModule<ScriptModule>()) {
-                              s->prefabs().put(after);
+                              s->prefabs().put(changed);
                               s->prefabChanged(prefabName);
                               m_prefabsDirty.insert(prefabName);
                           }

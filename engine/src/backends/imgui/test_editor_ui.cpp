@@ -635,7 +635,7 @@ TEST(EditorUi, AnErrorInAPanelLeavesTheOthersDrawing) {
     const auto bad = [] {
         ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.5f);
         ImGui::Begin("Bad");
-        ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 0, 0, 255));
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.0f, 0.0f, 1.0f));
         ImGui::BeginDisabled(true);
         ImGui::BeginChild("list");
         ImGui::PushID(3);

@@ -938,7 +938,7 @@ bool EditorModule::dependenciesAction(const char* action) {
     // Another graph: with unsaved changes here the panel asks first, and the action counts as done.
     const auto other = [&v](std::function<bool()> open) {
         if (!v.changed) return open();
-        askFirst(v, [open = std::move(open)] { open(); });
+        askFirst(v, [later = std::move(open)] { later(); });
         return true;
     };
     if (a == "openBroken") return other([&v] { return openSample(v, "dungeon-broken.json"); });

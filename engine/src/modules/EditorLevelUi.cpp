@@ -736,7 +736,7 @@ void EditorModule::levelPanel() {
         const std::string fromName = v.name;
         const Level from = level;
         put(toName, to);
-        m_undo.pushOpened({ label, [put, fromName, from] { put(fromName, from); }, [put, toName, to = std::move(to)] { put(toName, to); } }); // opening is no unsaved change (G602)
+        m_undo.pushOpened({ label, [put, fromName, from] { put(fromName, from); }, [put, toName, opened = std::move(to)] { put(toName, opened); } }); // opening is no unsaved change (G602)
     };
     // Opens the game's levels/<n>.level.json; undo brings the level open before back.
     auto openNamed = [&](const std::string& n) {

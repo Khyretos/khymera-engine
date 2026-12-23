@@ -71,10 +71,10 @@ void EditorModule::wiresFlush() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!scripts || !v.before) return;
     const auto put = [this](std::vector<Wire> wires) {
-        return [this, wires = std::move(wires)] {
+        return [this, kept = std::move(wires)] {
             auto* now = m_app->getModule<ScriptModule>();
             if (!now) return;
-            now->wires().bus().edit().wires = wires;
+            now->wires().bus().edit().wires = kept;
             wiresView().dirty = true;
         };
     };

@@ -105,8 +105,8 @@ bool EditorModule::saveEverything(std::string* why) {
 
 void EditorModule::pushUnsaved(UndoStack::Step step, bool* unsaved) {
     auto marked = [unsaved](std::function<void()> run) {
-        return [unsaved, run = std::move(run)] {
-            run();
+        return [unsaved, apply = std::move(run)] {
+            apply();
             *unsaved = true;
         };
     };
