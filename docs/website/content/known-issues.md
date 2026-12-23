@@ -25,6 +25,11 @@ Git or make a copy of the folder now and then.
 - Generated dungeon: taking the treasure in a hidden room ends the whole dungeon.
 - Dungeon demo online with the sparring partner: a friend who loses can't fight any more. Leaving and joining again helps.
 - Chaos Buddies online: a bazooka rocket aimed at a friend's body flies through them. One that lands at their feet does hurt.
+- Chaos Buddies online: after a slap your friend sees you with both arms stretched out for two to three seconds. In the lobby
+- Joining a Chaos Buddies match that is already running can fail, or drop you after about half a minute into a match of your own. We saw this on a slow PC. Starting together from the lobby works.
+  one of the waiting figures can stand inside your friend.
+- Chaos Buddies: the meteor hammer's ball mostly stops half a metre in front of you.
+- Chaos Buddies on Ultra with ray-traced shadows: earlier test versions could make the graphics card stop. The repair held in a 30-minute test, but the cause isn't proven yet. Save your other work first, or play on High, which leaves these shadows off.
 - Party, Red Light, Green Light: at the start of the first round the camera is inside the wall and the screen is brown. Move
   the right stick once.
 - Sea demo: moving the camera up can put it under water, and it stays there. Restart
