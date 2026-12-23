@@ -18,7 +18,7 @@ disableKinds = ["taxonomy", "term"]
   github = "https://github.com/Khyretos/khymera-engine"
   releases = "https://github.com/Khyretos/khymera-engine/releases"
   # What is true about the public copy today, shown next to the clone commands. Empty it once the newest code is pushed.
-  githubNote = "The public copy on GitHub is from 12 November 2026, before the engine's new name; newer work is not published there yet."
+  githubNote = ""
   kofi = "https://ko-fi.com/khyretos"
   # The public alpha shows only art anyone may use (G997): pictures marked synty: true in data/ are left out, and so are the
   # Android builds with paid art cooked in (data/android.yaml). False shows them again with the Synty credit.
