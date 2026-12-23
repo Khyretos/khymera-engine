@@ -41,7 +41,8 @@ tested it.
   meets a fault, that panel closes and the editor stays open.
 - **Bigger servers.** 1,000 players at once, on four servers on one 12-core machine.
 - **A safe start.** When a game stops three times in a row while starting, the next start uses safe settings.
-- **Safety.** We went through the engine for weak spots. All safety faults we know of are fixed.
+- **Safety.** We went through the engine for weak spots. Every way we know of for a stranger to run code, or to read or
+  overwrite your files, is closed. A file made on purpose to do harm can still close the program.
 
 ## What comes next
 

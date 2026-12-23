@@ -36,6 +36,6 @@ Git or make a copy of the folder now and then.
 
 ## Safety
 
-Every safety fault we know of that could run someone else's program or reach your files is fixed in this version. It is still
-an alpha that few people have tested, so open projects only from people you trust, and be careful with a public server for
-strangers.
+Every way we know of for a stranger to run code, or to read or overwrite your files, is closed. A file made on purpose to do
+harm can still close the program. It is still an alpha that few people have tested, so open projects only from people you
+trust, and be careful with a public server for strangers.
