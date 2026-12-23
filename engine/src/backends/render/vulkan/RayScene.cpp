@@ -233,7 +233,7 @@ RayScene::Geometry RayScene::addDynamic(VkDeviceAddress vertices, uint32_t strid
     return static_cast<Geometry>(m_geometries.size() - 1);
 }
 
-void RayScene::refit(VkCommandBuffer, Geometry geometry, VkDeviceAddress vertices) {
+void RayScene::refit(VkCommandBuffer, Geometry geometry, VkDeviceAddress vertices, bool otherIndices) {
     if (m_software) return m_software->refit(geometry, vertices); // recorded in build(), every refit of the frame together
     if (geometry >= m_geometries.size()) return;
     Structure& s = m_geometries[geometry];
@@ -241,11 +241,14 @@ void RayScene::refit(VkCommandBuffer, Geometry geometry, VkDeviceAddress vertice
     if (s.refitFrame == m_frame) {
         // Already in this frame's batch (its first build, or a refit): from these vertices.
         for (Pending& p : m_pending)
-            if (p.geometry == geometry) p.vertices = vertices;
+            if (p.geometry == geometry) {
+                p.vertices = vertices;
+                p.update = p.update && !otherIndices;
+            }
         return;
     }
     s.refitFrame = m_frame;
-    m_pending.push_back({ geometry, vertices, s.built });
+    m_pending.push_back({ geometry, vertices, s.built && !otherIndices });
 }
 
 void RayScene::retire(std::unique_ptr<Buffer> buffer) {
@@ -254,12 +257,17 @@ void RayScene::retire(std::unique_ptr<Buffer> buffer) {
 
 void RayScene::recordPending(VkCommandBuffer cmd) {
     if (m_pending.empty()) return;
-    // GPU skinning (and uploads) wrote the vertices earlier this frame.
+    // GPU skinning (and uploads) wrote the vertices earlier this frame, and the frame before may still trace what is updated
+    // in place here: shadow and reflection rays in compute shaders, glass in its fragment shader. Its own build of the same
+    // structure, with the same scratch memory, comes first too.
     VkMemoryBarrier b{};
     b.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    b.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_HOST_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT;
+    b.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_HOST_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT |
+                      VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR;
     b.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR | VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_HOST_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
+    vkCmdPipelineBarrier(cmd,
+                         VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_HOST_BIT |
+                             VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR,
                          VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR, 0, 1, &b, 0, nullptr, 0, nullptr);
     // Every new and moved geometry in one call: the driver builds them side by side.
     const size_t n = m_pending.size();
@@ -562,7 +570,7 @@ void RayScene::buildTop(VkCommandBuffer cmd, Top& top, const std::vector<VkAccel
 } // namespace khy
 
 namespace khy {
-void RayScene::refit(rhi::CommandList& list, Geometry geometry, uint64_t vertices) {
-    refit(rhi::VulkanCommandList::vk(list), geometry, VkDeviceAddress(vertices));
+void RayScene::refit(rhi::CommandList& list, Geometry geometry, uint64_t vertices, bool otherIndices) {
+    refit(rhi::VulkanCommandList::vk(list), geometry, VkDeviceAddress(vertices), otherIndices);
 }
 } // namespace khy

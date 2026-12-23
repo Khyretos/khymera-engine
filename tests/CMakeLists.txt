@@ -5,6 +5,7 @@
 add_executable(khy_tests
     test_upscaler_plugins.cpp # drop-in vendor upscalers (task 129)
     test_rml_text_safety.cpp
+    test_ray_mesh_work.cpp
     test_installer.cpp # the installer (task 158-40j, engine/src/Installer.h)
     test_code_syntax.cpp
     test_engine_helpers.cpp

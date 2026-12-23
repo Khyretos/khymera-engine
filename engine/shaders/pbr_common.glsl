@@ -273,7 +273,8 @@ void applyDecals(inout vec3 albedo, inout float roughness, vec3 pos, vec3 N) {
     int at = clusterCellAt(viewDepth, gl_FragCoord.xy, lighting.decalScreen.xy, lighting.decalParams.y, lighting.decalParams.z);
     if (at < 0) return;
     uint cell = uint(at);
-    uint first = cell * uint(lighting.clusterGrid.w), n = decalCounts[cell];
+    uint most = uint(lighting.clusterGrid.w); // a cell lists no more: a wrong count can't keep the card busy for ever
+    uint first = cell * most, n = min(decalCounts[cell], most);
     for (uint k = 0u; k < n; ++k) {
         DecalData d = decals[decalIndices[first + k]];
         vec3 local = (d.worldToDecal * vec4(pos, 1.0)).xyz;
@@ -459,8 +460,9 @@ vec3 shadeSurfaceAA(vec3 albedo, vec2 metallicRoughness, vec3 normalWorld, vec3 
         } else {
             int cell = clusterCellAt(viewDepth, gl_FragCoord.xy, lighting.clusterScreen.xy, lighting.clusterParams.y, lighting.clusterParams.z);
             if (cell >= 0) {
-                first = uint(cell) * uint(lighting.clusterGrid.w);
-                count = clusterCounts[cell];
+                uint most = uint(lighting.clusterGrid.w); // (as the decals')
+                first = uint(cell) * most;
+                count = min(clusterCounts[cell], most);
             }
         }
         float NdotV = max(dot(N, V), 0.0);
