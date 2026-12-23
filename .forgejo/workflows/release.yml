@@ -140,6 +140,7 @@ jobs:
         run: |
           tools/packaging/package.sh --bin build/bin --platform linux --version "$VERSION" --out dist --deps build/_deps --strip strip --split
           tools/packaging/keep_symbols.sh dist symbols
+          python3 tools/packaging/check_package_files.py dist/*.tar.gz
 
       # Encrypted, and not part of the release (docs/RELEASES.md "Symbols").
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
@@ -223,6 +224,7 @@ jobs:
         run: |
           tools/packaging/package.sh --bin build/bin --platform windows --version "$VERSION" --out dist --deps build/_deps --strip x86_64-w64-mingw32-strip --split
           tools/packaging/keep_symbols.sh dist symbols
+          python3 tools/packaging/check_package_files.py dist/*.zip
 
       # Encrypted, and not part of the release (docs/RELEASES.md "Symbols").
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4

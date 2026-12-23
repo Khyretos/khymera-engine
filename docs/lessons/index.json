@@ -22595,10 +22595,11 @@
    "source": "b60 editor download test, 2026-11-26",
    "proof": [
     "tools/packaging/test_runtime_layout.py",
+    "tools/packaging/test_check_package_files.py",
     "tools/packaging/test_export_game.py"
    ],
    "path": "process/downloads-ship-an-allow-list.md",
-   "words": 75
+   "words": 130
   },
   {
    "id": "process/edit-a-diagram-through-one-class",

@@ -7,7 +7,7 @@ while its programs run on this PC (screenshots, saves, settings, window layouts)
     python3 tools/packaging/runtime_layout.py copy RUNTIME DEST   # a build's runtime/, the allowed files only
 
 FOLDER is a packaged download or an export (it holds runtime/). Allowed in runtime/: the folders the build fills
-(FOLDERS) and, in an export, its marker files (MARKERS) and sealed bundle (BUNDLE). Nothing else at its top. Nowhere in FOLDER: a save, a settings
+(FOLDERS), its few loose files (FILES) and, in an export, its marker files (MARKERS) and sealed bundle (BUNDLE). Nothing else at its top. Nowhere in FOLDER: a save, a settings
 file, a window layout, a log or a project's assistant config with its key (PERSONAL); Python's own files in python/ are not looked at.
 """
 import re
@@ -16,9 +16,10 @@ import sys
 from pathlib import Path
 
 # The folders the build copies into runtime/ (CMakeLists.txt engine_copy_runtime_file, the shaders, the manual).
-FOLDERS = {"api", "assets", "course", "data", "games", "manual", "marketplace", "mountains", "play_blocks", "scenes", "scripts",
+FOLDERS = {"api", "assets", "course", "data", "games", "levels", "manual", "marketplace", "mountains", "play_blocks", "scenes", "scripts",
            "shaders", "textures", "tracks", "ui"}
 MARKERS = {"isolated", "project", "debug-tools", "console"}  # tools/packaging/export_game.py writes these
+FILES = {"sandbox_build_bar.json"}  # files the build puts at the top of runtime/ itself (games/sandbox)
 BUNDLE = "assets.kkpack"  # an export's sealed art (khy/AssetBundle.h)
 # What a program writes for the person who ran it. The repository ships no file with such a name. A project's .khy/ holds
 # its marker (project.json, shipped with the demos) and its assistant's working folder (screenshots, notes): the KD playable shipped 31 of its screenshots (n110, n111).
@@ -38,7 +39,7 @@ def allowed(rel):
     """rel: a file's path under runtime/, with forward slashes."""
     parts = rel.split("/")
     if len(parts) == 1:
-        return parts[0] in MARKERS or parts[0] == BUNDLE
+        return parts[0] in MARKERS or parts[0] in FILES or parts[0] == BUNDLE
     return parts[0] in FOLDERS and not personal(rel)
 
 
