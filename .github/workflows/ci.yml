@@ -22,7 +22,8 @@ on:
 # GitHub keeps one run going plus the newest waiting one, so main still
 # only builds its latest commit next. Pull requests cancel as before.
 concurrency:
-  group: ci-${{ github.ref }}
+  # Each push to main has its own run: in one group, a push waited three hours for the run of the push before it.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
