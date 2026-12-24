@@ -151,7 +151,7 @@ TEST(RuntimeFolder, OnlyABuildTreeReadsTheSourceItWasBuiltFrom) {
 }
 
 TEST(RuntimeFolder, TheDrivesOwnRootIsNotLookedIn) {
-    const fs::path root = fs::temp_directory_path().root_path();
+    const fs::path root = khy_test::tempRoot().root_path();
     const std::vector<fs::path> up = khy::foldersAbove(root / "one" / "two");
     ASSERT_EQ(up.size(), 2u);
     EXPECT_EQ(up[0], root / "one" / "two");
