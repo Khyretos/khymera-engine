@@ -1,0 +1,195 @@
+[2026-12-24 05:57:03.793][engine][Application][Tennis][info]: 7 language(s) from C:\forgejo-runner\work\d432d76258795e55\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-24 05:57:03.793][engine][Application][Tennis][info]: language: en
+[2026-12-24 05:57:03.799][engine][Application][Tennis][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-24 05:57:03.799][engine][Application][Tennis][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-24 05:57:03.799][engine][Application][Tennis][info]: UI profile: desktop
+[2026-12-24 05:57:03.800][engine][Governor][Tennis][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-24 05:57:03.810][engine][VulkanDevice][Tennis][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-24 05:57:03.810][engine][VulkanDevice][Tennis][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-24 05:57:03.810][engine][VulkanDevice][Tennis][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-24 05:57:03.810][engine][VulkanDevice][Tennis][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-24 05:57:03.884][engine][PipelineCache][Tennis][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-24 05:57:03.884][engine][SwapChain][Tennis][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-24 05:57:03.884][engine][SwapChain][Tennis][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-24 05:57:04.345][engine][Application][Tennis][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-24 05:57:04.356][engine][Application][Tennis][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-24 05:57:04.356][engine][Application][Tennis][info]: Renderer: OpenGL (automatic)
+[2026-12-24 05:57:04.416][engine][Application][Tennis][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-24 05:57:04.417][engine][Application][Tennis][info]: program: C:\forgejo-runner\work\d432d76258795e55\tmp\khy-run\pkg\runtime\
+[2026-12-24 05:57:04.417][engine][Application][Tennis][info]: build fbc24079fb (no build-stamp.txt next to the program)
+[2026-12-24 05:57:04.417][engine][Application][Tennis][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-24 05:57:04.417][engine][Benchmark][Tennis][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-24 05:57:04.417][engine][Benchmark][Tennis][info]: benchmark: 5 s warm-up, then 45 s measured, uncapped (no vsync, no frame cap)
+[2026-12-24 05:57:04.418][engine][Models][Tennis][info]: prefetching 1 model(s) of the last start on 1 thread(s) (KHY_MODEL_PREFETCH=0: off)
+[2026-12-24 05:57:04.418][engine][Textures][Tennis][info]: prefetching 1 texture(s) of the last start on 1 thread(s) (KHY_TEXTURE_PREFETCH=0: off)
+[2026-12-24 05:57:04.419][engine][Application][Tennis][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-24 05:57:04.419][engine][Settings][Tennis][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-24 05:57:04.419][engine][Governor][Tennis][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-24 05:57:04.419][engine][Fps][Tennis][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-24 05:57:04.452][engine][Physics][Tennis][info]: Task system: 4 worker(s) (4 usable cores, governor share 3), fast hand-over
+[2026-12-24 05:57:04.452][engine][Physics][Tennis][info]: FEMFX constraint solver memory: 67.2 MB
+[2026-12-24 05:57:04.615][engine][Physics][Tennis][info]: FEMFX scene created (ground + 0 object(s), cap=512)
+[2026-12-24 05:57:05.520][engine][UI][Tennis][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-24 05:57:05.544][engine][UI][Tennis][info]: fonts loaded in 24 ms: Noto Sans 1 ms, emoji 4 ms, 14 world/language faces 11 ms
+[2026-12-24 05:57:05.551][engine][Audio][Tennis][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-24 05:57:05.601][engine][Audio][Tennis][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-24 05:57:05.603][engine][RigidBodies][Tennis][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-24 05:57:05.603][engine][RigidBodies][Tennis][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-24 05:57:05.634][engine][Voice][Tennis][info]: Voice chat ready: Opus 24 kbit/s, microphone: NULL Capture Device, noise suppression, echo cancellation
+[2026-12-24 05:57:05.634][engine][Voice][Tennis][info]: Voice: the microphone is cleaned and coded only while someone can hear it, on its own thread
+[2026-12-24 05:57:05.796][engine][Models][Tennis][info]: loaded 'C:\forgejo-runner\work\d432d76258795e55\tmp\khy-run\pkg\runtime\assets\animations\UAL1_Standard.fbx': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:05.801][engine][Tennis][Tennis][info]: people: no Synty packs (assets/synty or KHY_ASSETS_DIR), so everyone is the mannequin
+[2026-12-24 05:57:05.806][engine][Models][Tennis][info]: loaded 'tennis/person': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:05.810][engine][Assets][Tennis][info]: this download comes without it: UAL2.fbx not found: players turn to run sideways instead of side-stepping (stand-in poses); get Quaternius's free Universal Animation Library 2 (CC0, quaternius.itch.io/universal-animation-library-2) and put UAL2.fbx in assets/animations
+[2026-12-24 05:57:05.847][engine][Tennis][Tennis][info]: sport center: 10 courts, 50 FEMFX walls and nets for the balls, 112 Jolt bodies
+[2026-12-24 05:57:05.888][engine][Tennis][Tennis][info]: sport center: 0 people here, 60 in the crowd, CPU players on the free courts: yes
+[2026-12-24 05:57:05.897][engine][Models][Tennis][info]: loaded 'tennis/person/0ed0bf0990e70d70dd0730d90590ff073033': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:05.906][engine][Models][Tennis][info]: loaded 'tennis/person/0de0ab0800e80b308b0eb0eb0e60a8099070': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:05.915][engine][Models][Tennis][info]: loaded 'tennis/person/0ed0bf09907b0800d80730d90590ff073033': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:05.924][engine][Models][Tennis][info]: loaded 'tennis/person/0de0ab0800d50c80e80eb0eb0e60a8099070': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:05.931][engine][Tennis][Tennis][info]: doubles match on court 1: Slice (CPU) (team 1), Ace (CPU) (team 2), Slice (CPU) (team 1), Ace (CPU) (team 2); first to 6 games
+[2026-12-24 05:57:05.940][engine][Models][Tennis][info]: loaded 'tennis/person/06b04502b0b809d09909e0610d90ff073033': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:05.949][engine][Models][Tennis][info]: loaded 'tennis/person/0f50cc0b00d109b06a0eb0eb0e602609e09e': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:05.958][engine][Models][Tennis][info]: loaded 'tennis/person/0ed0bf0990b00ef0b70730d90590ff073033': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:05.967][engine][Models][Tennis][info]: loaded 'tennis/person/0de0ab08008e0820c60eb0eb0e60a8099070': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:05.972][engine][Tennis][Tennis][info]: doubles match on court 2: Lobster (CPU) (team 1), Smash (CPU) (team 2), Slice (CPU) (team 1), Ace (CPU) (team 2); first to 6 games
+[2026-12-24 05:57:05.980][engine][Models][Tennis][info]: loaded 'tennis/person/0ed0bf0990f008c0970730d90590ff073033': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:05.989][engine][Models][Tennis][info]: loaded 'tennis/person/0de0ab0800a00cc0c00eb0eb0e60a8099070': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:05.998][engine][Models][Tennis][info]: loaded 'tennis/person/0ed0bf0990e807306a0730d90590ff073033': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.007][engine][Models][Tennis][info]: loaded 'tennis/person/08c05c0380ed08a0d10590a60ff0590a60ff': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.012][engine][Tennis][Tennis][info]: doubles match on court 3: Slice (CPU) (team 1), Ace (CPU) (team 2), Slice (CPU) (team 1), Chip (CPU) (team 2); first to 6 games
+[2026-12-24 05:57:06.021][engine][Models][Tennis][info]: loaded 'tennis/person/0f50cc0b009a0be0e80eb0eb0e60a8099070': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.029][engine][Models][Tennis][info]: loaded 'tennis/person/0f50cc0b008f07c09b0eb0eb0e602609e09e': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.038][engine][Models][Tennis][info]: loaded 'tennis/person/08c05c0380930ac0d30590a60ff0590a60ff': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.047][engine][Models][Tennis][info]: loaded 'tennis/person/0f50cc0b00d50860c70eb0eb0e60a8099070': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.052][engine][Tennis][Tennis][info]: doubles match on court 4: Rally (CPU) (team 1), Smash (CPU) (team 2), Chip (CPU) (team 1), Rally (CPU) (team 2); first to 6 games
+[2026-12-24 05:57:06.060][engine][Models][Tennis][info]: loaded 'tennis/person/0f50cc0b00d909c08d0eb0eb0e602609e09e': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.069][engine][Models][Tennis][info]: loaded 'tennis/person/06b04502b08b0e30b609e0610d90ff073033': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.078][engine][Models][Tennis][info]: loaded 'tennis/person/0de0ab08006606806a0eb0eb0e60a8099070': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.087][engine][Models][Tennis][info]: loaded 'tennis/person/08c05c0380780f409c0590a60ff0590a60ff': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.092][engine][Tennis][Tennis][info]: doubles match on court 5: Smash (CPU) (team 1), Lobster (CPU) (team 2), Ace (CPU) (team 1), Chip (CPU) (team 2); first to 6 games
+[2026-12-24 05:57:06.100][engine][Models][Tennis][info]: loaded 'tennis/person/06b04502b0a30ef0830730d9059038052085': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.110][engine][Models][Tennis][info]: loaded 'tennis/person/06b04502b06d0cb07109e0610d90ff073033': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.120][engine][Models][Tennis][info]: loaded 'tennis/person/08c05c0380870b30cf0590a60ff0590a60ff': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.130][engine][Models][Tennis][info]: loaded 'tennis/person/0ed0bf0990950b60970730d90590ff073033': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.135][engine][Tennis][Tennis][info]: doubles match on court 6: Spin (CPU) (team 1), Lobster (CPU) (team 2), Chip (CPU) (team 1), Slice (CPU) (team 2); first to 6 games
+[2026-12-24 05:57:06.143][engine][Models][Tennis][info]: loaded 'tennis/person/08c05c03806a0ad0be0590a60ff0590a60ff': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.154][engine][Models][Tennis][info]: loaded 'tennis/person/04d03001f08209a0b40590a60ff038052085': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.163][engine][Models][Tennis][info]: loaded 'tennis/person/0f50cc0b009806b0710eb0eb0e60a8099070': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.173][engine][Models][Tennis][info]: loaded 'tennis/person/0ed0bf0990820830a00730d90590ff073033': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.179][engine][Tennis][Tennis][info]: doubles match on court 7: Chip (CPU) (team 1), Deuce (CPU) (team 2), Rally (CPU) (team 1), Slice (CPU) (team 2); first to 6 games
+[2026-12-24 05:57:06.187][engine][Models][Tennis][info]: loaded 'tennis/person/0f50cc0b00bf0690ca0eb0eb0e60a8099070': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.197][engine][Models][Tennis][info]: loaded 'tennis/person/0ed0bf0990e70680a10730d90590ff073033': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.206][engine][Models][Tennis][info]: loaded 'tennis/person/06b04502b0880680a20730d9059038052085': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.216][engine][Models][Tennis][info]: loaded 'tennis/person/0f50cc0b00a10900950eb0eb0e60a8099070': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.222][engine][Tennis][Tennis][info]: doubles match on court 8: Rally (CPU) (team 1), Slice (CPU) (team 2), Spin (CPU) (team 1), Rally (CPU) (team 2); first to 6 games
+[2026-12-24 05:57:06.230][engine][Models][Tennis][info]: loaded 'tennis/person/06b04502b0b50eb0af09e0610d90ff073033': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.240][engine][Models][Tennis][info]: loaded 'tennis/person/0f50cc0b00e00670c30eb0eb0e60a8099070': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.250][engine][Models][Tennis][info]: loaded 'tennis/person/06b04502b0ec07d0810730d9059038052085': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.259][engine][Models][Tennis][info]: loaded 'tennis/person/0de0ab0800c10cb0e50eb0eb0e60a8099070': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.265][engine][Tennis][Tennis][info]: doubles match on court 9: Lobster (CPU) (team 1), Rally (CPU) (team 2), Spin (CPU) (team 1), Ace (CPU) (team 2); first to 6 games
+[2026-12-24 05:57:06.273][engine][Models][Tennis][info]: loaded 'tennis/person/06b04502b0cf0c507409e0610d90ff073033': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.283][engine][Models][Tennis][info]: loaded 'tennis/person/06b04502b08d06f0ef09e0610d90ff073033': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.292][engine][Models][Tennis][info]: loaded 'tennis/person/04d03001f0880e80e70380520850ff0d1038': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.303][engine][Models][Tennis][info]: loaded 'tennis/person/0f50cc0b00710ac0ed0eb0eb0e60a8099070': 8 mesh part(s), 13744 triangles, 4 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 05:57:06.309][engine][Tennis][Tennis][info]: doubles match on court 10: Lobster (CPU) (team 1), Lobster (CPU) (team 2), Drive (CPU) (team 1), Rally (CPU) (team 2); first to 6 games
+[2026-12-24 05:57:06.309][engine][Tennis][Tennis][info]: benchmark (doubles): 10 matches, 40 players, 50 watching, 10 walking; FEMFX: 10 balls and 40 string beds
+[2026-12-24 05:57:06.309][engine][Loading][Tennis][info]: started in 1891 ms (the modules' init and afterInit): modules 1891 ms (slowest: Models 867, Tennis 675, Physics 183, Audio 50, UI 48, Input 32), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-24 05:57:06.309][engine][PipelineCache][Tennis][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-24 05:57:06.309][engine][Governor][Tennis][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-24 05:57:06.310][engine][Input][Tennis][info]: touch controls: stick left, look look.rate, button tennis.topspin, button tennis.flat, button tennis.slice, button tennis.lob, button interact.prev, button interact.next, pause
+[2026-12-24 05:57:06.324][engine][Loading][Tennis][info]: game frame 1: updates 11 ms (slowest: Models 5, Tennis 4, Audio 1, Voice 0), 15 ms after the load screen ended
+[2026-12-24 05:57:06.345][engine][Sky][Tennis][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-24 05:57:06.401][engine][Render][Tennis][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 1.00)
+[2026-12-24 05:57:06.833][engine][Physics][Tennis][info]: perf: 0.5 fps, 0.0 ticks/s, step avg 0.00 ms max 0.00 ms, render prep 119.72 ms, 50 object(s) / 50 piece(s), 50 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:07.234][engine][random][Tennis][info]: Session seed 11235090179959793799 (KHY_SEED=11235090179959793799 repeats this run)
+[2026-12-24 05:57:07.264][engine][Loading][Tennis][info]: game frame 2: updates 6 ms (slowest: Tennis 4, Models 2, Voice 1, Audio 0), 955 ms after the load screen ended
+[2026-12-24 05:57:07.722][engine][Audio][Tennis][info]: No sound for 'impact.rubber' (no sound library): silent
+[2026-12-24 05:57:07.878][engine][Physics][Tennis][info]: perf: 10.5 fps, 36.4 ticks/s, step avg 3.66 ms max 13.06 ms, render prep 0.60 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:08.393][engine][Audio][Tennis][info]: No sound for 'impact.stone' (no sound library): silent
+[2026-12-24 05:57:08.932][engine][Physics][Tennis][info]: perf: 15.2 fps, 53.1 ticks/s, step avg 2.77 ms max 7.02 ms, render prep 0.35 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:09.963][engine][Physics][Tennis][info]: perf: 14.5 fps, 54.3 ticks/s, step avg 2.55 ms max 7.01 ms, render prep 0.32 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:10.681][engine][Audio][Tennis][info]: No sound for 'impact.plastic' (no sound library): silent
+[2026-12-24 05:57:10.980][engine][Physics][Tennis][info]: perf: 14.8 fps, 56.1 ticks/s, step avg 2.80 ms max 6.95 ms, render prep 0.35 ms, 50 object(s) / 50 piece(s), 16 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:11.384][engine][Application][Tennis][info]: time: game 3.85 s in 5.06 s wall = 0.76x at 12.6 fps; fixed mode, catch-up 4 (3.61 ticks a frame, 43 frames short); ticks 16.31 ms a frame
+[2026-12-24 05:57:12.030][engine][Physics][Tennis][info]: perf: 14.3 fps, 54.3 ticks/s, step avg 3.03 ms max 8.28 ms, render prep 0.39 ms, 50 object(s) / 50 piece(s), 13 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:13.034][engine][Physics][Tennis][info]: perf: 14.9 fps, 56.8 ticks/s, step avg 2.23 ms max 5.88 ms, render prep 0.34 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:14.078][engine][Physics][Tennis][info]: perf: 14.4 fps, 55.6 ticks/s, step avg 2.47 ms max 6.04 ms, render prep 0.34 ms, 50 object(s) / 50 piece(s), 14 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:15.079][engine][Physics][Tennis][info]: perf: 15.0 fps, 55.9 ticks/s, step avg 2.71 ms max 8.87 ms, render prep 0.35 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:16.139][engine][Physics][Tennis][info]: perf: 14.1 fps, 53.8 ticks/s, step avg 2.59 ms max 8.83 ms, render prep 0.37 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:16.436][engine][Application][Tennis][info]: time: game 4.68 s in 5.05 s wall = 0.93x at 14.6 fps; fixed mode, catch-up 4 (3.80 ticks a frame, 59 frames short); ticks 16.31 ms a frame
+[2026-12-24 05:57:17.212][engine][Physics][Tennis][info]: perf: 14.9 fps, 56.0 ticks/s, step avg 2.56 ms max 6.66 ms, render prep 0.36 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:18.259][engine][Physics][Tennis][info]: perf: 15.3 fps, 54.4 ticks/s, step avg 2.50 ms max 6.89 ms, render prep 0.34 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:19.275][engine][Physics][Tennis][info]: perf: 13.8 fps, 51.1 ticks/s, step avg 3.11 ms max 11.74 ms, render prep 0.37 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:20.331][engine][Physics][Tennis][info]: perf: 14.2 fps, 53.0 ticks/s, step avg 3.44 ms max 9.18 ms, render prep 0.41 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:21.381][engine][Physics][Tennis][info]: perf: 14.3 fps, 55.2 ticks/s, step avg 2.89 ms max 8.61 ms, render prep 0.36 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:21.453][engine][Application][Tennis][info]: time: game 4.45 s in 5.00 s wall = 0.89x at 14.4 fps; fixed mode, catch-up 4 (3.71 ticks a frame, 54 frames short); ticks 17.91 ms a frame
+[2026-12-24 05:57:22.391][engine][Physics][Tennis][info]: perf: 13.9 fps, 55.4 ticks/s, step avg 2.86 ms max 5.89 ms, render prep 0.36 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:23.441][engine][Physics][Tennis][info]: perf: 14.3 fps, 52.4 ticks/s, step avg 2.88 ms max 13.32 ms, render prep 0.39 ms, 50 object(s) / 50 piece(s), 12 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:24.469][engine][Models][Tennis][info]: prefetch: 1 of 1 model(s) were read and parsed ahead; the loads waited 0 ms on the workers
+[2026-12-24 05:57:24.469][engine][Models][Tennis][info]: model loads of the start, main thread: parse 0 ms, materials 0 ms, textures 0 ms, meshes 0 ms
+[2026-12-24 05:57:24.471][engine][Textures][Tennis][info]: texture prefetch: 1 of 1 texture(s) were read and decoded ahead; the loads waited 0 ms on the workers
+[2026-12-24 05:57:24.499][engine][Physics][Tennis][info]: perf: 15.1 fps, 57.7 ticks/s, step avg 2.59 ms max 8.92 ms, render prep 0.35 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:25.526][engine][Physics][Tennis][info]: perf: 14.6 fps, 52.6 ticks/s, step avg 3.36 ms max 8.66 ms, render prep 0.43 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:26.496][engine][Application][Tennis][info]: time: game 4.60 s in 5.04 s wall = 0.91x at 14.7 fps; fixed mode, catch-up 4 (3.73 ticks a frame, 57 frames short); ticks 18.66 ms a frame
+[2026-12-24 05:57:26.562][engine][Physics][Tennis][info]: perf: 15.4 fps, 55.0 ticks/s, step avg 2.90 ms max 7.19 ms, render prep 0.41 ms, 50 object(s) / 50 piece(s), 12 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:27.579][engine][Physics][Tennis][info]: perf: 14.7 fps, 54.1 ticks/s, step avg 2.46 ms max 5.67 ms, render prep 0.38 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:28.607][engine][Physics][Tennis][info]: perf: 15.6 fps, 54.5 ticks/s, step avg 2.82 ms max 7.67 ms, render prep 0.41 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:29.609][engine][Physics][Tennis][info]: perf: 16.0 fps, 54.9 ticks/s, step avg 2.53 ms max 7.58 ms, render prep 0.38 ms, 50 object(s) / 50 piece(s), 12 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:30.640][engine][Physics][Tennis][info]: perf: 14.5 fps, 58.2 ticks/s, step avg 2.89 ms max 7.07 ms, render prep 0.36 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:31.560][engine][Application][Tennis][info]: time: game 4.67 s in 5.06 s wall = 0.92x at 15.2 fps; fixed mode, catch-up 4 (3.64 ticks a frame, 49 frames short); ticks 16.59 ms a frame
+[2026-12-24 05:57:31.690][engine][Physics][Tennis][info]: perf: 15.2 fps, 55.3 ticks/s, step avg 3.02 ms max 10.53 ms, render prep 0.37 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:32.708][engine][Physics][Tennis][info]: perf: 15.7 fps, 55.0 ticks/s, step avg 2.81 ms max 8.65 ms, render prep 0.41 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:33.728][engine][Physics][Tennis][info]: perf: 15.7 fps, 54.9 ticks/s, step avg 1.98 ms max 4.73 ms, render prep 0.34 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:34.753][engine][Physics][Tennis][info]: perf: 14.6 fps, 53.7 ticks/s, step avg 3.08 ms max 6.83 ms, render prep 0.38 ms, 50 object(s) / 50 piece(s), 13 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:35.812][engine][Physics][Tennis][info]: perf: 15.1 fps, 54.8 ticks/s, step avg 2.56 ms max 5.83 ms, render prep 0.35 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:36.568][engine][Application][Tennis][info]: time: game 4.58 s in 5.03 s wall = 0.91x at 15.1 fps; fixed mode, catch-up 4 (3.62 ticks a frame, 47 frames short); ticks 15.86 ms a frame
+[2026-12-24 05:57:36.862][engine][Physics][Tennis][info]: perf: 14.3 fps, 56.2 ticks/s, step avg 2.35 ms max 5.38 ms, render prep 0.33 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:37.906][engine][Physics][Tennis][info]: perf: 14.4 fps, 56.5 ticks/s, step avg 2.88 ms max 6.96 ms, render prep 0.40 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:38.921][engine][Physics][Tennis][info]: perf: 13.8 fps, 55.2 ticks/s, step avg 2.85 ms max 8.88 ms, render prep 0.36 ms, 50 object(s) / 50 piece(s), 13 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:39.985][engine][Physics][Tennis][info]: perf: 15.0 fps, 59.2 ticks/s, step avg 2.58 ms max 9.03 ms, render prep 0.34 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:41.005][engine][Physics][Tennis][info]: perf: 14.7 fps, 51.9 ticks/s, step avg 3.09 ms max 8.76 ms, render prep 0.38 ms, 50 object(s) / 50 piece(s), 12 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:41.630][engine][Application][Tennis][info]: time: game 4.70 s in 5.06 s wall = 0.93x at 14.6 fps; fixed mode, catch-up 4 (3.81 ticks a frame, 62 frames short); ticks 17.39 ms a frame
+[2026-12-24 05:57:42.046][engine][Physics][Tennis][info]: perf: 15.4 fps, 55.8 ticks/s, step avg 2.34 ms max 7.04 ms, render prep 0.34 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:43.065][engine][Physics][Tennis][info]: perf: 14.7 fps, 54.9 ticks/s, step avg 2.63 ms max 7.15 ms, render prep 0.39 ms, 50 object(s) / 50 piece(s), 12 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:44.126][engine][Physics][Tennis][info]: perf: 14.1 fps, 55.6 ticks/s, step avg 2.96 ms max 8.70 ms, render prep 0.36 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:45.137][engine][Physics][Tennis][info]: perf: 14.8 fps, 58.4 ticks/s, step avg 2.78 ms max 8.65 ms, render prep 0.38 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:46.153][engine][Physics][Tennis][info]: perf: 14.8 fps, 56.1 ticks/s, step avg 2.62 ms max 10.52 ms, render prep 0.37 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:46.708][engine][Application][Tennis][info]: time: game 4.73 s in 5.04 s wall = 0.94x at 14.7 fps; fixed mode, catch-up 4 (3.84 ticks a frame, 62 frames short); ticks 18.05 ms a frame
+[2026-12-24 05:57:47.156][engine][Physics][Tennis][info]: perf: 15.0 fps, 54.8 ticks/s, step avg 2.93 ms max 8.78 ms, render prep 0.40 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:48.173][engine][Physics][Tennis][info]: perf: 15.7 fps, 56.1 ticks/s, step avg 2.82 ms max 6.89 ms, render prep 0.45 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:49.174][engine][Physics][Tennis][info]: perf: 16.0 fps, 55.9 ticks/s, step avg 2.43 ms max 5.86 ms, render prep 0.37 ms, 50 object(s) / 50 piece(s), 13 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:50.225][engine][Physics][Tennis][info]: perf: 16.2 fps, 57.1 ticks/s, step avg 2.57 ms max 7.12 ms, render prep 0.37 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:51.282][engine][Physics][Tennis][info]: perf: 15.1 fps, 54.0 ticks/s, step avg 2.30 ms max 6.34 ms, render prep 0.38 ms, 50 object(s) / 50 piece(s), 12 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:51.675][engine][Application][Tennis][info]: time: game 4.62 s in 5.00 s wall = 0.92x at 15.6 fps; fixed mode, catch-up 4 (3.55 ticks a frame, 43 frames short); ticks 14.74 ms a frame
+[2026-12-24 05:57:52.338][engine][Physics][Tennis][info]: perf: 15.1 fps, 54.9 ticks/s, step avg 2.22 ms max 7.35 ms, render prep 0.41 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:53.388][engine][Physics][Tennis][info]: perf: 14.3 fps, 55.3 ticks/s, step avg 2.51 ms max 6.58 ms, render prep 0.35 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:54.431][engine][Physics][Tennis][info]: perf: 15.3 fps, 53.7 ticks/s, step avg 2.81 ms max 7.19 ms, render prep 0.36 ms, 50 object(s) / 50 piece(s), 11 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:55.511][engine][Physics][Tennis][info]: perf: 15.7 fps, 55.6 ticks/s, step avg 2.49 ms max 7.28 ms, render prep 0.36 ms, 50 object(s) / 50 piece(s), 10 awake piece(s), 1920 faces drawn
+[2026-12-24 05:57:56.456][engine][Engine][Tennis][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-24 05:57:56.460][engine][Benchmark][Tennis][info]: benchmark: 671 frames, 14.9 fps avg, 12.1 fps 1% low, 0 hitch(es), verdict too slow; report C:\forgejo-runner\work\d432d76258795e55\hostexecutor\results\bench\run_20261224_054512\reports\tennis_doubles.json
+[2026-12-24 05:57:56.460][engine][Benchmark][Tennis][info]: benchmark: frame 67.09 ms avg, 74.14 ms p95, 1% low 12.1 fps (82.46 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-24 05:57:56.461][engine][SpawnGuard][Tennis][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-24 05:57:56.501][engine][Voice][Tennis][info]: Voice chat: sent 0 frames, received 0, played 0, concealed 0; late 0, skipped 0, playback underruns 0; cleaned 0
+[2026-12-24 05:57:56.512][engine][Audio][Tennis][info]: Audio: 471 impacts played, 149 skipped (cooldown/cap), 0 breaks, 0 footsteps, voices dropped 0 stolen 0; room RT60 1.38 s wet 0.00
+[2026-12-24 05:57:56.661][engine][Physics][Tennis][info]: FEMFX scene destroyed
+[2026-12-24 05:57:56.663][engine][PipelineCache][Tennis][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)

@@ -1,0 +1,155 @@
+[2026-12-24 06:00:15.944][engine][Application][Khymera Engine - Voxels][info]: 7 language(s) from C:\forgejo-runner\work\d432d76258795e55\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-24 06:00:15.944][engine][Application][Khymera Engine - Voxels][info]: language: en
+[2026-12-24 06:00:15.949][engine][Application][Khymera Engine - Voxels][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-24 06:00:15.949][engine][Application][Khymera Engine - Voxels][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-24 06:00:15.949][engine][Application][Khymera Engine - Voxels][info]: UI profile: desktop
+[2026-12-24 06:00:15.949][engine][Governor][Khymera Engine - Voxels][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-24 06:00:15.959][engine][VulkanDevice][Khymera Engine - Voxels][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-24 06:00:15.960][engine][VulkanDevice][Khymera Engine - Voxels][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-24 06:00:15.960][engine][VulkanDevice][Khymera Engine - Voxels][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-24 06:00:15.960][engine][VulkanDevice][Khymera Engine - Voxels][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-24 06:00:16.038][engine][PipelineCache][Khymera Engine - Voxels][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-24 06:00:16.038][engine][SwapChain][Khymera Engine - Voxels][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-24 06:00:16.038][engine][SwapChain][Khymera Engine - Voxels][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-24 06:00:16.486][engine][Application][Khymera Engine - Voxels][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-24 06:00:16.498][engine][Application][Khymera Engine - Voxels][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-24 06:00:16.498][engine][Application][Khymera Engine - Voxels][info]: Renderer: OpenGL (automatic)
+[2026-12-24 06:00:16.558][engine][Application][Khymera Engine - Voxels][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-24 06:00:16.559][engine][Application][Khymera Engine - Voxels][info]: program: C:\forgejo-runner\work\d432d76258795e55\tmp\khy-run\pkg\runtime\
+[2026-12-24 06:00:16.559][engine][Application][Khymera Engine - Voxels][info]: build fbc24079fb (no build-stamp.txt next to the program)
+[2026-12-24 06:00:16.559][engine][Application][Khymera Engine - Voxels][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-24 06:00:16.560][engine][Benchmark][Khymera Engine - Voxels][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-24 06:00:16.560][engine][Benchmark][Khymera Engine - Voxels][info]: benchmark: 3 s warm-up, then 60 s measured, uncapped (no vsync, no frame cap)
+[2026-12-24 06:00:16.561][engine][Models][Khymera Engine - Voxels][info]: prefetching 2 model(s) of the last start on 2 thread(s) (KHY_MODEL_PREFETCH=0: off)
+[2026-12-24 06:00:16.571][engine][Application][Khymera Engine - Voxels][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-24 06:00:16.572][engine][Settings][Khymera Engine - Voxels][info]: loaded settings from 'C:/forgejo-runner/work/d432d76258795e55/tmp/khy-run/pkg/runtime/settings.json'
+[2026-12-24 06:00:16.572][engine][Governor][Khymera Engine - Voxels][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-24 06:00:16.572][engine][Fps][Khymera Engine - Voxels][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-24 06:00:16.604][engine][RigidBodies][Khymera Engine - Voxels][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-24 06:00:16.604][engine][RigidBodies][Khymera Engine - Voxels][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-24 06:00:17.493][engine][UI][Khymera Engine - Voxels][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-24 06:00:17.519][engine][UI][Khymera Engine - Voxels][info]: fonts loaded in 25 ms: Noto Sans 1 ms, emoji 4 ms, 14 world/language faces 11 ms
+[2026-12-24 06:00:17.548][engine][Audio][Khymera Engine - Voxels][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-24 06:00:17.598][engine][Audio][Khymera Engine - Voxels][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-24 06:00:17.601][engine][random][Khymera Engine - Voxels][info]: Session seed 4257538916245918884 (KHY_SEED=4257538916245918884 repeats this run)
+[2026-12-24 06:00:17.757][engine][scripts][Khymera Engine - Voxels][info]: breakable pieces: drawn as pieces with their own matrices (G472)
+[2026-12-24 06:00:17.815][engine][Models][Khymera Engine - Voxels][info]: loaded 'C:\forgejo-runner\work\d432d76258795e55\tmp\khy-run\pkg\runtime\assets\animations\UAL1_Standard.fbx': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-24 06:00:17.820][engine][Player][Khymera Engine - Voxels][info]: C:\forgejo-runner\work\d432d76258795e55\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 1 clips
+[2026-12-24 06:00:17.820][engine][Player][Khymera Engine - Voxels][info]: C:\forgejo-runner\work\d432d76258795e55\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 0 clips
+[2026-12-24 06:00:17.820][engine][Player][Khymera Engine - Voxels][info]: clip files: mannequin 32 ms here; volume 2 2 ms (UAL2_Starter_RM.fbx) and 0 ms (the same file, parsed once) beside it, kept clips only, 43 ms in all
+[2026-12-24 06:00:17.822][engine][Player][Khymera Engine - Voxels][info]: no Mixamo hang clips (assets/animations/mixamo/, docs/LOCOMOTION_ALS.md): hanging uses the stand-in pose
+[2026-12-24 06:00:17.850][engine][Player][Khymera Engine - Voxels][info]: mantle low: Armature|ClimbUp_1m rises 1.03 m, in 0.00 m, 0.67 s, follows its hands and feet (2 holds)
+[2026-12-24 06:00:17.853][engine][Player][Khymera Engine - Voxels][info]: stride match on: the walk's stride covers 0.98 m/s, the jog's 5.89, the sprint's 8.99 (played at 1.6 / 3.6 / 6.2)
+[2026-12-24 06:00:17.854][engine][Player][Khymera Engine - Voxels][info]: crouch: the crouch walk's stride covers 0.72 m/s (played at 1.4)
+[2026-12-24 06:00:17.880][engine][Scripts][Khymera Engine - Voxels][info]: script: asset catalog: 0 assets (no packs installed)
+[2026-12-24 06:00:17.881][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels: Synty pieces not found (plain shapes stand in): POLYGON_Nature/SM_Tree_01, POLYGON_Nature/SM_Tree_02, POLYGON_Nature/SM_Tree_Pine_01, POLYGON_Nature/SM_Rock_01, POLYGON_Nature/SM_Rock_02, POLYGON_Nature/SM_Rock_Small_01, POLYGON_NatureBiomes_MeadowForest/SM_Env_Bush_01, POLYGON_Dungeon/SM_Prop_Brazier_01, POLYGON_Dungeon/SM_Prop_Torch_Ornate_01, POLYGON_Dungeon/SM_Prop_Chest_01, POLYGON_Dungeon/SM_Prop_Crate_Metal_01
+[2026-12-24 06:00:17.882][engine][Application][Khymera Engine - Voxels][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-24 06:00:17.908][engine][Audio][Khymera Engine - Voxels][info]: No sound for 'fire.torch' (no sound library): silent
+[2026-12-24 06:00:17.908][engine][Audio][Khymera Engine - Voxels][info]: No sound for 'ambience.meadow_day' (no sound library): silent
+[2026-12-24 06:00:17.908][engine][Audio][Khymera Engine - Voxels][info]: No sound for 'music.desert' (no sound library): silent
+[2026-12-24 06:00:17.919][engine][Scripts][Khymera Engine - Voxels][info]: 0 picture(s) of breakable pieces loaded behind the load screen
+[2026-12-24 06:00:18.444][engine][Scripts][Khymera Engine - Voxels][info]: 1 script(s) from 'games/voxel_demo/scripts'
+[2026-12-24 06:00:18.444][engine][Scripts][Khymera Engine - Voxels][info]: scripts started in 574 ms: running files 42 (33 counted per script), load screen frames 0, the rest 532; slowest (ms): voxels.lua 33
+[2026-12-24 06:00:18.444][engine][Scripts][Khymera Engine - Voxels][info]: scripts started: engine calls took 31 ms; slowest (ms): fx.start 17 (3x), terrain.create 7 (1x), store.load 3 (3x), ui.open 2 (1x), models.load 1 (11x), mood.set 1 (1x), voxel.create 0 (5x), terrain.height 0 (980x), khy.option 0 (11x), mist.set 0 (1x), light.point 0 (3x), audio.event 0 (3x)
+[2026-12-24 06:00:18.445][engine][Loading][Khymera Engine - Voxels][info]: started in 1884 ms (the modules' init and afterInit): modules 1884 ms (slowest: Models 871, Scripts 741, Player 94, Audio 72, UI 51, Input 29), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-24 06:00:18.445][engine][PipelineCache][Khymera Engine - Voxels][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-24 06:00:18.445][engine][Governor][Khymera Engine - Voxels][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-24 06:00:18.446][engine][Input][Khymera Engine - Voxels][info]: touch controls: stick left, look look.rate, pause, button camera.toggle
+[2026-12-24 06:00:18.464][engine][Player][Khymera Engine - Voxels][info]: first person: eyes at bone 'Head' of the mannequin
+[2026-12-24 06:00:18.466][engine][Loading][Khymera Engine - Voxels][info]: game frame 1: updates 16 ms (slowest: Scripts 8, Models 5, Player 2, Audio 1), 21 ms after the load screen ended
+[2026-12-24 06:00:18.484][engine][Sky][Khymera Engine - Voxels][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-24 06:00:18.641][engine][Render][Khymera Engine - Voxels][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 0.50)
+[2026-12-24 06:00:18.990][engine][terrain][Khymera Engine - Voxels][warning]: the land is 220 m across but the camera draws only 100 m: ground and things past that are cut off; camera.range(metres) in Lua, Camera::farPlane in C++
+[2026-12-24 06:00:19.204][engine][Input][Khymera Engine - Voxels][info]: touch controls: stick left, look look.rate, pause, button camera.toggle
+[2026-12-24 06:00:19.233][engine][voxels][Khymera Engine - Voxels][info]: ruin (cut stone, dual contouring): 4 chunks (4 with the surface), cell 0.50 m, sharp: filled in 574.3 ms, meshed in 2.8 ms of worker time, ready after 1343.4 ms; 4692 triangles, field 256 KB, meshes 558 KB
+[2026-12-24 06:00:19.242][engine][voxels][Khymera Engine - Voxels][info]: compare 0.50 m: 1 chunks (1 with the surface), cell 0.50 m, smooth: filled in 573.9 ms, meshed in 0.6 ms of worker time, ready after 1351.4 ms; 6496 triangles, field 64 KB, meshes 219 KB
+[2026-12-24 06:00:19.260][engine][Loading][Khymera Engine - Voxels][info]: game frame 2: updates 55 ms (slowest: Scripts 54, Player 0, Audio 0, DevConsole 0), 815 ms after the load screen ended
+[2026-12-24 06:00:19.265][engine][Sky][Khymera Engine - Voxels][info]: sky rebuild #2: sky changed; 
+[2026-12-24 06:00:19.698][engine][Input][Khymera Engine - Voxels][info]: touch controls: stick left, look look.rate, button fire, button use, button interact, button item.next, button scene.next, button reset, pause, button camera.toggle
+[2026-12-24 06:00:19.719][engine][voxels][Khymera Engine - Voxels][info]: block plot (greedy blocks): 8 chunks (8 with the surface), cell 0.50 m, blocks: filled in 574.1 ms, meshed in 5.2 ms of worker time, ready after 1828.5 ms; 3638 triangles, field 256 KB, meshes 355 KB
+[2026-12-24 06:00:19.719][engine][voxels][Khymera Engine - Voxels][info]: compare 0.25 m: 8 chunks (8 with the surface), cell 0.25 m, smooth: filled in 573.9 ms, meshed in 3.6 ms of worker time, ready after 1828.6 ms; 27832 triangles, field 512 KB, meshes 956 KB
+[2026-12-24 06:00:19.791][engine][Audio][Khymera Engine - Voxels][info]: No sound for 'footstep.grass' (no sound library): silent
+[2026-12-24 06:00:19.935][engine][voxels][Khymera Engine - Voxels][info]: hill (caves, marching cubes): 32 chunks (32 with the surface), cell 0.50 m, smooth: filled in 574.6 ms, meshed in 11.8 ms of worker time, ready after 2045.1 ms; 82255 triangles, field 1664 KB, meshes 2831 KB
+[2026-12-24 06:00:20.001][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels ready: hill cell 0.50 smooth chunks 32 tris 82255 field 1.6 MB mesh 2.8 MB fill 574.6 ms mesh 11.8 ms ready 2045.1 ms
+[2026-12-24 06:00:20.001][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels ready: ruin cell 0.50 sharp chunks 4 tris 4692 field 0.3 MB mesh 0.5 MB fill 574.3 ms mesh 2.8 ms ready 1343.4 ms
+[2026-12-24 06:00:20.001][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels ready: blocks cell 0.50 blocks chunks 8 tris 3638 field 0.3 MB mesh 0.3 MB fill 574.1 ms mesh 5.2 ms ready 1828.5 ms
+[2026-12-24 06:00:20.001][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels ready: half cell 0.50 smooth chunks 1 tris 6496 field 0.1 MB mesh 0.2 MB fill 573.9 ms mesh 0.6 ms ready 1351.4 ms
+[2026-12-24 06:00:20.001][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels ready: quarter cell 0.25 smooth chunks 8 tris 27832 field 0.5 MB mesh 0.9 MB fill 573.9 ms mesh 3.6 ms ready 1828.6 ms
+[2026-12-24 06:00:20.001][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels tour: overview
+[2026-12-24 06:00:23.479][engine][Application][Khymera Engine - Voxels][info]: time: game 3.85 s in 5.03 s wall = 0.77x at 14.3 fps; fixed mode, catch-up 4 (3.21 ticks a frame, 20 frames short); ticks 0.77 ms a frame
+[2026-12-24 06:00:25.145][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels tour: hill dig
+[2026-12-24 06:00:25.647][engine][Audio][Khymera Engine - Voxels][info]: No sound for 'impact.dirt' (no sound library): silent
+[2026-12-24 06:00:25.708][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 12 cm inside each other at (-3.06, 9.79, 10.00): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:25.708][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 16 cm inside each other at (-2.96, 9.81, 9.91): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:25.708][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 17 cm inside each other at (-3.08, 9.84, 10.07): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:25.708][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 17 cm inside each other at (-3.10, 9.74, 10.01): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:25.708][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 12 cm inside each other at (-2.95, 9.82, 10.01): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:26.197][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 18 cm inside each other at (-1.97, 9.05, 9.51): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:26.197][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 16 cm inside each other at (-1.89, 9.14, 9.44): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:26.197][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 16 cm inside each other at (-1.89, 9.05, 9.44): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:26.197][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 19 cm inside each other at (-1.84, 9.12, 9.55): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:26.197][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 16 cm inside each other at (-1.85, 9.08, 9.43): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:26.197][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 17 cm inside each other at (-1.83, 9.05, 9.51): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:26.197][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 16 cm inside each other at (-1.92, 9.03, 9.54): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:26.690][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 18 cm inside each other at (-0.78, 8.47, 9.08): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:26.690][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 18 cm inside each other at (-0.71, 8.44, 9.00): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:26.690][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 18 cm inside each other at (-0.82, 8.48, 9.08): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:26.690][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 15 cm inside each other at (-0.77, 8.43, 9.04): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:26.690][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 17 cm inside each other at (-0.84, 8.40, 8.98): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:26.692][engine][Audio][Khymera Engine - Voxels][info]: No sound for 'impact.stone' (no sound library): silent
+[2026-12-24 06:00:27.181][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 17 cm inside each other at (0.35, -1.01, 8.47): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:27.181][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 14 cm inside each other at (0.26, -1.04, 8.46): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:27.181][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 19 cm inside each other at (0.40, -1.05, 8.46): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:27.181][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and a body at (0.00, 0.00, 0.00) start 4 cm inside each other at (0.25, -1.03, 8.43): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:27.673][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 14 cm inside each other at (1.42, 9.28, 7.94): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:27.673][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 16 cm inside each other at (1.35, 9.29, 8.04): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:27.673][engine][RigidBodies][Khymera Engine - Voxels][warning]: the body from games/voxel_demo/scripts/voxels.lua:293 and the body from games/voxel_demo/scripts/voxels.lua:293 start 19 cm inside each other at (1.47, 9.23, 7.96): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-24 06:00:27.673][engine][RigidBodies][Khymera Engine - Voxels][warning]: more things start inside each other: only the first 24 pairs are named (the editor's view marks the newest)
+[2026-12-24 06:00:28.514][engine][Application][Khymera Engine - Voxels][info]: time: game 4.85 s in 5.04 s wall = 0.96x at 15.7 fps; fixed mode, catch-up 4 (3.68 ticks a frame, 54 frames short); ticks 1.33 ms a frame
+[2026-12-24 06:00:31.351][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels tour: hill mesher sharp
+[2026-12-24 06:00:33.526][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels tour: hill mesher nets
+[2026-12-24 06:00:33.576][engine][Application][Khymera Engine - Voxels][info]: time: game 4.77 s in 5.06 s wall = 0.94x at 14.2 fps; fixed mode, catch-up 4 (3.97 ticks a frame, 71 frames short); ticks 1.62 ms a frame
+[2026-12-24 06:00:35.767][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels tour: hill mesher blocks
+[2026-12-24 06:00:36.614][engine][Models][Khymera Engine - Voxels][info]: prefetch: 0 of 2 model(s) were read and parsed ahead; the loads waited 0 ms on the workers
+[2026-12-24 06:00:36.614][engine][Models][Khymera Engine - Voxels][info]: model loads of the start, main thread: parse 29 ms, materials 1 ms, textures 0 ms, meshes 0 ms
+[2026-12-24 06:00:37.986][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels tour: hill mesher smooth
+[2026-12-24 06:00:38.577][engine][Application][Khymera Engine - Voxels][info]: time: game 4.62 s in 5.00 s wall = 0.92x at 14.8 fps; fixed mode, catch-up 4 (3.74 ticks a frame, 57 frames short); ticks 0.92 ms a frame
+[2026-12-24 06:00:39.902][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels tour: cave
+[2026-12-24 06:00:43.679][engine][Application][Khymera Engine - Voxels][info]: time: game 3.67 s in 5.10 s wall = 0.72x at 10.8 fps; fixed mode, catch-up 4 (4.00 ticks a frame, 55 frames short); ticks 1.01 ms a frame
+[2026-12-24 06:00:46.939][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels tour: ruin
+[2026-12-24 06:00:48.730][engine][Application][Khymera Engine - Voxels][info]: time: game 3.78 s in 5.05 s wall = 0.75x at 11.9 fps; fixed mode, catch-up 4 (3.78 ticks a frame, 47 frames short); ticks 1.00 ms a frame
+[2026-12-24 06:00:53.769][engine][Application][Khymera Engine - Voxels][info]: time: game 4.68 s in 5.04 s wall = 0.93x at 14.7 fps; fixed mode, catch-up 4 (3.80 ticks a frame, 59 frames short); ticks 1.04 ms a frame
+[2026-12-24 06:00:53.916][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels tour: blocks
+[2026-12-24 06:00:55.160][engine][Audio][Khymera Engine - Voxels][info]: No sound for 'impact.grass' (no sound library): silent
+[2026-12-24 06:00:58.330][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels tour: compare
+[2026-12-24 06:00:58.838][engine][Application][Khymera Engine - Voxels][info]: time: game 4.88 s in 5.07 s wall = 0.96x at 17.4 fps; fixed mode, catch-up 4 (3.33 ticks a frame, 29 frames short); ticks 1.32 ms a frame
+[2026-12-24 06:01:03.865][engine][Application][Khymera Engine - Voxels][info]: time: game 4.20 s in 5.03 s wall = 0.84x at 12.5 fps; fixed mode, catch-up 4 (4.00 ticks a frame, 63 frames short); ticks 1.96 ms a frame
+[2026-12-24 06:01:07.362][engine][Scripts][Khymera Engine - Voxels][info]: voxels.lua: voxels tour: done
+[2026-12-24 06:01:08.889][engine][Application][Khymera Engine - Voxels][info]: time: game 4.15 s in 5.03 s wall = 0.83x at 12.7 fps; fixed mode, catch-up 4 (3.89 ticks a frame, 57 frames short); ticks 1.34 ms a frame
+[2026-12-24 06:01:13.939][engine][Application][Khymera Engine - Voxels][info]: time: game 4.72 s in 5.05 s wall = 0.93x at 16.0 fps; fixed mode, catch-up 4 (3.49 ticks a frame, 40 frames short); ticks 0.83 ms a frame
+[2026-12-24 06:01:18.988][engine][Application][Khymera Engine - Voxels][info]: time: game 4.73 s in 5.05 s wall = 0.94x at 16.0 fps; fixed mode, catch-up 4 (3.51 ticks a frame, 41 frames short); ticks 0.85 ms a frame
+[2026-12-24 06:01:21.603][engine][Engine][Khymera Engine - Voxels][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-24 06:01:21.612][engine][Benchmark][Khymera Engine - Voxels][info]: benchmark: 869 frames, 14.5 fps avg, 9.1 fps 1% low, 0 hitch(es), verdict too slow; report C:\forgejo-runner\work\d432d76258795e55\hostexecutor\results\bench\run_20261224_054512\reports\voxel_demo.json
+[2026-12-24 06:01:21.612][engine][Benchmark][Khymera Engine - Voxels][info]: benchmark: frame 69.11 ms avg, 101.61 ms p95, 1% low 9.1 fps (109.57 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-24 06:01:21.613][engine][SpawnGuard][Khymera Engine - Voxels][info]: spawn guard: 1 spawn(s) checked, every one had ground under it and room
+[2026-12-24 06:01:21.628][engine][Audio][Khymera Engine - Voxels][info]: Audio: 166 impacts played, 235 skipped (cooldown/cap), 0 breaks, 0 footsteps, voices dropped 0 stolen 0; room RT60 0.39 s wet 0.00
+[2026-12-24 06:01:21.672][engine][PipelineCache][Khymera Engine - Voxels][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)

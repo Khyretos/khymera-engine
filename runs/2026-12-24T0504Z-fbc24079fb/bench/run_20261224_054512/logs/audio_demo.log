@@ -1,0 +1,88 @@
+[2026-12-24 05:48:30.557][engine][Application][Khymera Engine - Audio Demo][info]: 7 language(s) from C:\forgejo-runner\work\d432d76258795e55\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-24 05:48:30.557][engine][Application][Khymera Engine - Audio Demo][info]: language: en
+[2026-12-24 05:48:30.562][engine][Application][Khymera Engine - Audio Demo][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-24 05:48:30.562][engine][Application][Khymera Engine - Audio Demo][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-24 05:48:30.562][engine][Application][Khymera Engine - Audio Demo][info]: UI profile: desktop
+[2026-12-24 05:48:30.563][engine][Governor][Khymera Engine - Audio Demo][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-24 05:48:30.573][engine][VulkanDevice][Khymera Engine - Audio Demo][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-24 05:48:30.573][engine][VulkanDevice][Khymera Engine - Audio Demo][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-24 05:48:30.573][engine][VulkanDevice][Khymera Engine - Audio Demo][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-24 05:48:30.573][engine][VulkanDevice][Khymera Engine - Audio Demo][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-24 05:48:30.650][engine][PipelineCache][Khymera Engine - Audio Demo][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-24 05:48:30.650][engine][SwapChain][Khymera Engine - Audio Demo][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-24 05:48:30.650][engine][SwapChain][Khymera Engine - Audio Demo][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-24 05:48:31.058][engine][Application][Khymera Engine - Audio Demo][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-24 05:48:31.069][engine][Application][Khymera Engine - Audio Demo][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-24 05:48:31.069][engine][Application][Khymera Engine - Audio Demo][info]: Renderer: OpenGL (automatic)
+[2026-12-24 05:48:31.130][engine][Application][Khymera Engine - Audio Demo][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-24 05:48:31.130][engine][Application][Khymera Engine - Audio Demo][info]: program: C:\forgejo-runner\work\d432d76258795e55\tmp\khy-run\pkg\runtime\
+[2026-12-24 05:48:31.130][engine][Application][Khymera Engine - Audio Demo][info]: build fbc24079fb (no build-stamp.txt next to the program)
+[2026-12-24 05:48:31.130][engine][Application][Khymera Engine - Audio Demo][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-24 05:48:31.130][engine][Benchmark][Khymera Engine - Audio Demo][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-24 05:48:31.130][engine][Benchmark][Khymera Engine - Audio Demo][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-24 05:48:31.132][engine][Application][Khymera Engine - Audio Demo][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-24 05:48:31.182][engine][UI][Khymera Engine - Audio Demo][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-24 05:48:31.207][engine][UI][Khymera Engine - Audio Demo][info]: fonts loaded in 25 ms: Noto Sans 1 ms, emoji 4 ms, 14 world/language faces 11 ms
+[2026-12-24 05:48:31.217][engine][RigidBodies][Khymera Engine - Audio Demo][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-24 05:48:31.217][engine][RigidBodies][Khymera Engine - Audio Demo][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-24 05:48:32.106][engine][Audio][Khymera Engine - Audio Demo][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-24 05:48:32.153][engine][Audio][Khymera Engine - Audio Demo][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-24 05:48:32.157][engine][Models][Khymera Engine - Audio Demo][info]: loaded 'audio_demo/cube/6': 1 mesh part(s), 12 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.50,-0.50,-0.50)..(0.50,0.50,0.50)
+[2026-12-24 05:48:32.158][engine][Models][Khymera Engine - Audio Demo][info]: loaded 'audio_demo/cube/1': 1 mesh part(s), 12 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.50,-0.50,-0.50)..(0.50,0.50,0.50)
+[2026-12-24 05:48:32.158][engine][Models][Khymera Engine - Audio Demo][info]: loaded 'audio_demo/cube/5': 1 mesh part(s), 12 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.50,-0.50,-0.50)..(0.50,0.50,0.50)
+[2026-12-24 05:48:32.158][engine][Models][Khymera Engine - Audio Demo][info]: loaded 'audio_demo/cube/2': 1 mesh part(s), 12 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.50,-0.50,-0.50)..(0.50,0.50,0.50)
+[2026-12-24 05:48:32.158][engine][Models][Khymera Engine - Audio Demo][info]: loaded 'audio_demo/cube/4': 1 mesh part(s), 12 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.50,-0.50,-0.50)..(0.50,0.50,0.50)
+[2026-12-24 05:48:32.158][engine][Models][Khymera Engine - Audio Demo][info]: loaded 'audio_demo/cube/3': 1 mesh part(s), 12 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.50,-0.50,-0.50)..(0.50,0.50,0.50)
+[2026-12-24 05:48:32.158][engine][Models][Khymera Engine - Audio Demo][info]: loaded 'audio_demo/cube/7': 1 mesh part(s), 12 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.50,-0.50,-0.50)..(0.50,0.50,0.50)
+[2026-12-24 05:48:32.158][engine][Models][Khymera Engine - Audio Demo][info]: loaded 'audio_demo/cube/0': 1 mesh part(s), 12 triangles, 1 material(s), 0 bone(s), 0 animation(s), bounds (-0.50,-0.50,-0.50)..(0.50,0.50,0.50)
+[2026-12-24 05:48:32.158][engine][AudioDemo][Khymera Engine - Audio Demo][info]: Audio demo: 10 stations, touring
+[2026-12-24 05:48:32.159][engine][AudioDemo][Khymera Engine - Audio Demo][info]: Station 1/10: Open field
+[2026-12-24 05:48:32.159][engine][GameShell][Khymera Engine - Audio Demo][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-24 05:48:32.159][engine][Governor][Khymera Engine - Audio Demo][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-24 05:48:32.172][engine][Loading][Khymera Engine - Audio Demo][info]: started in 1041 ms (the modules' init and afterInit): modules 1041 ms (slowest: Models 868, Audio 69, UI 52, Input 29, GameShell 12, DemoPanel 3), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-24 05:48:32.172][engine][PipelineCache][Khymera Engine - Audio Demo][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-24 05:48:32.172][engine][Governor][Khymera Engine - Audio Demo][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-24 05:48:32.172][engine][Input][Khymera Engine - Audio Demo][info]: touch controls: stick left, look look.rate, button reset, pause, button scene.prev, button scene.next, button camera.toggle, button panel.toggle
+[2026-12-24 05:48:32.183][engine][Loading][Khymera Engine - Audio Demo][info]: game frame 1: updates 6 ms (slowest: Models 6, Audio 1, DayNight 0, DevConsole 0), 12 ms after the load screen ended
+[2026-12-24 05:48:32.202][engine][Sky][Khymera Engine - Audio Demo][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-24 05:48:32.260][engine][Render][Khymera Engine - Audio Demo][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 1.00)
+[2026-12-24 05:48:32.765][engine][Input][Khymera Engine - Audio Demo][info]: touch controls: stick left, look look.rate, button reset, pause, button scene.prev, button scene.next, button camera.toggle, button panel.toggle
+[2026-12-24 05:48:32.766][engine][random][Khymera Engine - Audio Demo][info]: Session seed 18337605231474688075 (KHY_SEED=18337605231474688075 repeats this run)
+[2026-12-24 05:48:32.767][engine][Audio][Khymera Engine - Audio Demo][info]: No sound for 'impact.wood' (no sound library): silent
+[2026-12-24 05:48:32.767][engine][Loading][Khymera Engine - Audio Demo][info]: game frame 2: updates 0 ms (slowest: DevConsole 0, Audio 0, Models 0, AudioDemo 0), 596 ms after the load screen ended
+[2026-12-24 05:48:37.207][engine][Application][Khymera Engine - Audio Demo][info]: time: game 4.50 s in 5.03 s wall = 0.89x at 24.2 fps; fixed mode, catch-up 4 (2.21 ticks a frame, 1 frames short); ticks 0.13 ms a frame
+[2026-12-24 05:48:39.176][engine][AudioDemo][Khymera Engine - Audio Demo][info]:   Open field: 0 sounds, room RT60 0.34 s wet 0.00 open 1.00 (24 openings), 0 echoes, least through walls 1.00, 0 through an opening, peak 0.00, max rays/frame 224; wood, 6 m ahead 1.00, wood, 20 m away 1.00
+[2026-12-24 05:48:39.176][engine][AudioDemo][Khymera Engine - Audio Demo][info]: Station 2/10: Small stone room
+[2026-12-24 05:48:42.233][engine][Application][Khymera Engine - Audio Demo][info]: time: game 5.02 s in 5.03 s wall = 1.00x at 27.1 fps; fixed mode, catch-up 4 (2.21 ticks a frame, 0 frames short); ticks 0.12 ms a frame
+[2026-12-24 05:48:46.209][engine][AudioDemo][Khymera Engine - Audio Demo][info]:   Small stone room: 0 sounds, room RT60 0.90 s wet 0.40 open 0.05 (2 openings), 8 echoes, least through walls 1.00, 0 through an opening, peak 0.00, max rays/frame 224; wood 1.00
+[2026-12-24 05:48:46.209][engine][AudioDemo][Khymera Engine - Audio Demo][info]: Station 3/10: Great hall
+[2026-12-24 05:48:46.430][engine][Audio][Khymera Engine - Audio Demo][info]: No sound for 'impact.metal' (no sound library): silent
+[2026-12-24 05:48:47.238][engine][Application][Khymera Engine - Audio Demo][info]: time: game 5.02 s in 5.01 s wall = 1.00x at 27.2 fps; fixed mode, catch-up 4 (2.21 ticks a frame, 0 frames short); ticks 0.11 ms a frame
+[2026-12-24 05:48:51.136][engine][Models][Khymera Engine - Audio Demo][info]: model loads of the start, main thread: parse 0 ms, materials 0 ms, textures 0 ms, meshes 1 ms
+[2026-12-24 05:48:52.242][engine][Application][Khymera Engine - Audio Demo][info]: time: game 5.00 s in 5.00 s wall = 1.00x at 27.2 fps; fixed mode, catch-up 4 (2.21 ticks a frame, 0 frames short); ticks 0.13 ms a frame
+[2026-12-24 05:48:55.219][engine][AudioDemo][Khymera Engine - Audio Demo][info]:   Great hall: 0 sounds, room RT60 2.26 s wet 0.34 open 0.03 (1 openings), 8 echoes, least through walls 1.00, 0 through an opening, peak 0.00, max rays/frame 224; metal 1.00
+[2026-12-24 05:48:55.219][engine][AudioDemo][Khymera Engine - Audio Demo][info]: Station 4/10: Padded room
+[2026-12-24 05:48:55.254][engine][Engine][Khymera Engine - Audio Demo][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-24 05:48:55.262][engine][Benchmark][Khymera Engine - Audio Demo][info]: benchmark: 543 frames, 27.1 fps avg, 25.7 fps 1% low, 0 hitch(es), verdict struggles; report C:\forgejo-runner\work\d432d76258795e55\hostexecutor\results\bench\run_20261224_054512\reports\audio_demo.json
+[2026-12-24 05:48:55.262][engine][Benchmark][Khymera Engine - Audio Demo][info]: benchmark: frame 36.87 ms avg, 37.66 ms p95, 1% low 25.7 fps (38.91 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-24 05:48:55.263][engine][SpawnGuard][Khymera Engine - Audio Demo][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-24 05:48:55.314][engine][PipelineCache][Khymera Engine - Audio Demo][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)
