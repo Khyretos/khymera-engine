@@ -283,8 +283,12 @@ jobs:
         shell: pwsh
         run: |
           Set-Location $env:PKG_DIR
-          .\tests\khy_tests.exe --gtest_brief=1
-          if ($LASTEXITCODE -ne 0) { throw "khy_tests failed with exit code $LASTEXITCODE" }
+          .\tests\khy_tests.exe --gtest_brief=1 2>&1 | Tee-Object -FilePath khy_tests.log
+          $code = $LASTEXITCODE
+          # The names go in the run's annotations, which anybody can read; the log needs a sign-in.
+          Select-String -Path khy_tests.log -Pattern '^\[  FAILED  \] ([\w/]+\.[\w/]+)' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Select-Object -Unique -First 9 |
+            ForEach-Object { Write-Output "::error title=Test failed on Windows::$_" }
+          if ($code -ne 0) { throw "khy_tests failed with exit code $code" }
 
   # The demos APK and the benchmark APK for Android phones
   # (docs/ANDROID.md), signed with the
