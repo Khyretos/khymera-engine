@@ -45,6 +45,7 @@ class PackageSh(unittest.TestCase):
         (b / "runtime/shaders/a.spv").write_text("x")
         (b / "runtime/games/walk_demo/scene.json").write_text("{}")
         (b / ".programs-made").write_text("benchmark/khy_benchmark\ndemos/walk_demo\neditor/khy_editor\ngames/khy_demo\ngames/starter_game\n")
+        (b / ".source-dir").write_text("/the/build/machine/khymera-engine\n")
         cls.bin, cls.out = b, root / "dist"
         cls.made = subprocess.run(["bash", str(HERE / "package.sh"), "--bin", str(b), "--platform", "linux", "--version", "vtest",
                                   "--out", str(cls.out), "--no-python", "--split"], capture_output=True, text=True)
@@ -65,6 +66,11 @@ class PackageSh(unittest.TestCase):
             shutil.copytree(self.unpacked / "-main" / NAME, top, symlinks=True)
         env = {k: v for k, v in os.environ.items() if not k.startswith("KHY_") and k != "PYTHONPATH"}
         return top, subprocess.run([str(top / "khy"), *args], cwd=self.unpacked, env=env, capture_output=True, text=True, timeout=120)
+
+    def test_no_download_says_which_source_folder_it_was_built_from(self):
+        """With .source-dir a game reads its scripts from that folder, on any PC where somebody made it (khy::sourceFolderUsable)."""
+        self.assertEqual(self.made.returncode, 0, self.made.stderr[-600:])
+        self.assertEqual(list(self.unpacked.rglob(".source-dir")), [])
 
     def test_the_khy_commands_work_in_an_unpacked_download(self):
         """./khy new said "source folder was not found, set KHY_REPO": its tools are in install/ there (22 Dec 2026)."""

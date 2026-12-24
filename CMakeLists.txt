@@ -2499,8 +2499,9 @@ if(KHY_BIN_BY_KIND)
             FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
         # The same launcher under the engine's name (docs/BRANDING.md): it finds its folder through the link.
         file(CREATE_LINK khy ${KHY_BIN_DIR}/khymera SYMBOLIC)
-        # G485 r2: the source folder this bin/ was built from, for the launcher's bake/build/run in a play folder copied out of
-        # the tree (where the games still read scripts and models from that source). package.sh leaves it out of downloads.
-        file(WRITE ${KHY_BIN_DIR}/.source-dir "${CMAKE_SOURCE_DIR}\n")
     endif()
+    # G485 r2: the source folder this bin/ was built from, for the launcher's bake/build/run in a play folder copied out of
+    # the tree, and for the games: only with it do they read scripts and models from that source (khy::sourceFolderUsable).
+    # package.sh leaves it out of downloads.
+    file(WRITE ${KHY_BIN_DIR}/.source-dir "${CMAKE_SOURCE_DIR}\n")
 endif()

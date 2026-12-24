@@ -70,7 +70,7 @@ std::string repoFile(const std::string& rel) {
     std::vector<fs::path> roots;
     if (const char* r = dev::env("KHY_REPO")) roots.emplace_back(r);
 #ifdef KHY_UI_SOURCE_DIR
-    roots.push_back(fs::path(KHY_UI_SOURCE_DIR).parent_path().parent_path()); // <repo>/engine/ui
+    if (sourceFolderUsable(KHY_UI_SOURCE_DIR)) roots.push_back(fs::path(KHY_UI_SOURCE_DIR).parent_path().parent_path()); // <repo>/engine/ui
 #endif
     std::error_code ec;
     roots.push_back(fs::current_path(ec));

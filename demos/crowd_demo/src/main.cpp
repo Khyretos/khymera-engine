@@ -61,8 +61,7 @@ int main(int argc, char** argv) {
         // in it (terrain.*). KHY_OPTION_CROWD_RAGDOLL_KILLS=off: no physics world at all, as before.
         if (khy_crowd::LimpKills::modeFromEnv() != khy_crowd::LimpKills::Mode::Off) app.addModule<khy::RigidBodyModule>();
         // The island, the sea and the weather round both scenes (scripts/island.lua).
-        std::error_code ec;
-        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
+        const bool fromSource = khy::sourceFolderUsable(GAME_SCRIPTS_SOURCE); // a download or an exported game runs its own copy, never the source tree's
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<khy_crowd::CrowdDemoModule>();
         app.addModule<khy::DemoPanelModule>("Crowds");

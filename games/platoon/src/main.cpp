@@ -34,8 +34,7 @@ int main() {
         app.addModule<khy::AudioModule>().setUiVisible(false);
         // scripts/*.lua (order.* and the Ordered / OrderDone events),
         // hot-reloaded from the source folder while you develop.
-        std::error_code ec;
-        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
+        const bool fromSource = khy::sourceFolderUsable(GAME_SCRIPTS_SOURCE); // a download or an exported game runs its own copy, never the source tree's
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<platoon::PlatoonModule>();
         // Menu and settings (RmlUi): Start / F3 / Esc; F1 stays the game's own

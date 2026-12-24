@@ -8,6 +8,7 @@
 #include <fstream>
 #include <string>
 #include <system_error>
+#include <vector>
 
 // Programs find the shared files (shaders, assets, ui...) wherever they sit:
 // in a build tree's bin/<kind>/ with the files in bin/runtime/, or next to
@@ -129,4 +130,31 @@ TEST(RuntimeFolder, SetEnvironmentIsSeenByGetenv) {
     EXPECT_STREQ(std::getenv("KHY_TEST_RUNTIME_ENV"), "first");
     khy::setEnvironment("KHY_TEST_RUNTIME_ENV", "third");
     EXPECT_STREQ(std::getenv("KHY_TEST_RUNTIME_ENV"), "third");
+}
+
+// A packaged game read its scripts from the build machine's source path when that folder was there, and on Windows every account may make
+// folders in C:\\. Only the build's own .source-dir says that a program runs from its build tree.
+TEST(RuntimeFolder, OnlyABuildTreeReadsTheSourceItWasBuiltFrom) {
+    TempTree t;
+    t.file("src/games/a_game/scripts/main.lua");
+    t.file("src2/games/a_game/scripts/main.lua");
+    t.file("build/bin/runtime/shaders/cube.vert.spv");
+    const fs::path scripts = t.root / "src/games/a_game/scripts", bin = t.root / "build/bin";
+    EXPECT_FALSE(khy::builtFromSource(bin, scripts)) << "a download has no .source-dir: the folder is there, and is not read";
+    std::ofstream(bin / ".source-dir") << (t.root / "src").generic_string() << "\n";
+    EXPECT_TRUE(khy::builtFromSource(bin, scripts));
+    EXPECT_FALSE(khy::builtFromSource(bin, t.root / "src/games/gone/scripts")) << "not there: its own copy";
+    EXPECT_FALSE(khy::builtFromSource(bin, t.root / "src2/games/a_game/scripts")) << "beside the source, not in it";
+    EXPECT_FALSE(khy::builtFromSource(bin, t.root / "src/../src2/games/a_game/scripts"));
+    std::ofstream(bin / ".source-dir") << "\n";
+    EXPECT_FALSE(khy::builtFromSource(bin, scripts));
+}
+
+TEST(RuntimeFolder, TheDrivesOwnRootIsNotLookedIn) {
+    const fs::path root = fs::temp_directory_path().root_path();
+    const std::vector<fs::path> up = khy::foldersAbove(root / "one" / "two");
+    ASSERT_EQ(up.size(), 2u);
+    EXPECT_EQ(up[0], root / "one" / "two");
+    EXPECT_EQ(up[1], root / "one");
+    EXPECT_TRUE(khy::foldersAbove(root).empty());
 }

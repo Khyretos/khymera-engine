@@ -46,8 +46,7 @@ int main() {
         net.maxPlayers = 16; // up to 4 at each screen
         app.addModule<khy::NetModule>(net);
         // scripts/*.lua (daynight.lua): day and night and clouds, hot-reloaded from the source folder while you develop.
-        std::error_code ec;
-        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        const bool fromSource = khy::sourceFolderUsable(GAME_SCRIPTS_SOURCE); // a download or an exported game runs its own copy, never the source tree's
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<horde::HordeModule>();
         app.addModule<khy::StatsModule>().setUiVisible(false);

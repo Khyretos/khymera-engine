@@ -40,8 +40,7 @@ int main() {
         app.addModule<farm::FarmModule>();
         // scripts/farm.lua paints the land (grass, dirt paths between the gates, mud in the pig pen: G259); change
         // it in the editor and the running farm repaints. An exported farm runs its own copy of the scripts.
-        std::error_code ec;
-        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        const bool fromSource = khy::sourceFolderUsable(GAME_SCRIPTS_SOURCE); // a download or an exported game runs its own copy, never the source tree's
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED).setUiVisible(false); // the Scripts panel: F1 developer tools
         app.addModule<khy::StatsModule>().setUiVisible(false);
         app.run();

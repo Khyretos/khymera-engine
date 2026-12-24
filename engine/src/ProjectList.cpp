@@ -90,14 +90,12 @@ fs::path findRepo(const fs::path& from) {
     // through its real place too.
     const fs::path given = fs::absolute(from, ec).lexically_normal();
     for (const fs::path& start : { given, fs::weakly_canonical(given, ec) })
-        for (fs::path d = start; !d.empty(); d = d.parent_path()) {
+        for (const fs::path& d : foldersAbove(start))
             if (isRepo(d)) return d;
-            if (d == d.root_path()) break;
-        }
     // A build folder somewhere else (build-release next to the source, or on another disk): its CMake cache names the
     // source folder it was made from (CMAKE_HOME_DIRECTORY), so a double-click on the program still finds the games.
     for (const fs::path& start : { given, fs::weakly_canonical(given, ec) })
-        for (fs::path d = start; !d.empty(); d = d.parent_path()) {
+        for (const fs::path& d : foldersAbove(start)) {
             if (fs::exists(d / "CMakeCache.txt", ec)) {
                 std::istringstream cache(readText(d / "CMakeCache.txt"));
                 for (std::string line; std::getline(cache, line);)
@@ -107,17 +105,15 @@ fs::path findRepo(const fs::path& from) {
                     }
                 break;
             }
-            if (d == d.root_path()) break;
         }
     // A package (a download's folder, no source and no KHY_REPO): its games, demos and kits are the installer's payload in
     // install/ next to the programs (tools/packaging/install_layout.py --payload), or, laid out by install_layout.py, the
     // folder above bin/. Both have AGENT-RULES.md beside games/. Without this a packaged editor listed "0 games".
     auto bundle = [&](const fs::path& d) { return fs::is_directory(d / "games", ec) && fs::exists(d / "AGENT-RULES.md", ec); };
     for (const fs::path& start : { given, fs::weakly_canonical(given, ec) })
-        for (fs::path d = start; !d.empty(); d = d.parent_path()) {
+        for (const fs::path& d : foldersAbove(start)) {
             if (bundle(d / "install")) return d / "install";
             if (bundle(d)) return d;
-            if (d == d.root_path()) break;
         }
     return {};
 }
@@ -135,10 +131,9 @@ fs::path findAgentTools(const fs::path& programs, const fs::path& project, std::
         if (from.empty()) continue;
         const fs::path given = fs::absolute(from, ec).lexically_normal();
         for (const fs::path& start : { given, fs::weakly_canonical(given, ec) })
-            for (fs::path d = start; !d.empty(); d = d.parent_path()) {
+            for (const fs::path& d : foldersAbove(start)) {
                 if (has(d)) return d;
                 if (has(d / "install")) return d / "install";
-                if (d == d.root_path()) break;
             }
     }
     return {};

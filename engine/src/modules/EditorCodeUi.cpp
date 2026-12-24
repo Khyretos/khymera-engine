@@ -783,7 +783,7 @@ std::string serverRoot(const std::string& file, int server, const std::string& g
             return repo.empty() ? dir.string() : repo.string();
         }
     }
-    for (fs::path d = dir; !d.empty(); d = d.parent_path()) {
+    for (const fs::path& d : foldersAbove(dir)) {
         if (server == 0) {
             if (std::string db = lsp::compileDatabaseDir(d.string()); !db.empty()) {
                 compileDir = db;
@@ -792,7 +792,6 @@ std::string serverRoot(const std::string& file, int server, const std::string& g
         } else if (fs::exists(d / ".luarc.json", ec) || fs::exists(d / "game.json", ec)) {
             return d.string();
         }
-        if (d == d.parent_path()) break;
     }
     if (server == 0 && !repo.empty()) {
         compileDir = lsp::compileDatabaseDir(repo.string());

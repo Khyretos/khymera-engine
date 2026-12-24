@@ -31,8 +31,7 @@ int main() {
         // opens Settings (the WATER and WEATHER sliders) instead of quitting.
         app.addModule<khy::GameShellModule>("Biomes", "Meadow, alpine valley, desert").setStartOnTitle(false); // the flight starts at once
         app.addModule<khy::AudioModule>().setUiVisible(false);
-        std::error_code ec;
-        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
+        const bool fromSource = khy::sourceFolderUsable(GAME_SCRIPTS_SOURCE); // a download or an exported game runs its own copy, never the source tree's
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<khy::StatsModule>();
         app.run();

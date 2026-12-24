@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace khy {
 
@@ -74,6 +75,15 @@ std::string pythonProgram(const std::string& programs = {});
 
 // project folder in a source tree it may sit inside.
 bool isExportedGame();
+// Whether this program may read `folder`, a folder of the source tree it was built from (its scripts while you develop), instead of its
+// own copy: only a program that runs from its build tree, where the build wrote bin/.source-dir. In a download or an install that path is the
+// build machine's: on another PC anyone may have made a folder there, and what lies in it is not ours.
+bool sourceFolderUsable(const std::filesystem::path& folder);
+// The rule behind it: `programs` (programsRoot()) holds a .source-dir that names a folder above `folder`, and `folder` is there.
+bool builtFromSource(const std::filesystem::path& programs, const std::filesystem::path& folder);
+// `from` and every folder above it, nearest first, without the drive's own root (C:\, /): there every account of a Windows PC may make
+// folders, so what a program looks for above itself is not looked for there.
+std::vector<std::filesystem::path> foldersAbove(const std::filesystem::path& from);
 // "" for a program that is not an exported game; for one, a short name of its own folder ("export-1a2b3c4d"). The engine's disk caches
 // (models, textures) of an exported game live under it, so a cache this PC made while developing, which remembers where it found
 // textures (the global assets/), can never be read by an exported game: it starts with empty caches, as on a friend's PC.

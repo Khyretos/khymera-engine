@@ -12,6 +12,7 @@
 #include <exception>
 #include <string_view>
 #include <system_error>
+#include <vector>
 
 namespace khy {
 
@@ -176,6 +177,25 @@ bool isExportedGame() {
         return fs::exists(fromUtf8(base) / "isolated", ec);
     }();
     return exported;
+}
+
+bool sourceFolderUsable(const fs::path& folder) { return !isExportedGame() && runtimeBasePath() && builtFromSource(programsRoot(), folder); }
+
+bool builtFromSource(const fs::path& programs, const fs::path& folder) {
+    std::ifstream in(programs / ".source-dir", std::ios::binary);
+    std::string source;
+    if (!std::getline(in, source)) return false;
+    while (!source.empty() && (source.back() == '\r' || source.back() == '/')) source.pop_back();
+    if (source.empty()) return false;
+    const fs::path within = folder.lexically_normal().lexically_relative(fromUtf8(source).lexically_normal());
+    std::error_code ec;
+    return !within.empty() && *within.begin() != ".." && fs::is_directory(folder, ec);
+}
+
+std::vector<fs::path> foldersAbove(const fs::path& from) {
+    std::vector<fs::path> out;
+    for (fs::path d = from; !d.empty() && d != d.root_path(); d = d.parent_path()) out.push_back(d);
+    return out;
 }
 
 bool debugToolsAllowed() {

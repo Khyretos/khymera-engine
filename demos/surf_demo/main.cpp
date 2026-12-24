@@ -52,8 +52,7 @@ int main() {
         voice.hearingRange = 45.0f;
         voice.mouthHeight = 0.9f; // sitting on a board, most of the time
         app.addModule<khy::VoiceModule>(voice);
-        std::error_code ec;
-        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec);
+        const bool fromSource = khy::sourceFolderUsable(GAME_SCRIPTS_SOURCE); // a download or an exported game runs its own copy, never the source tree's
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         // Who is talking and from where, and a mute for each (pause menu).
         app.addModule<khy::VoiceHudModule>();
