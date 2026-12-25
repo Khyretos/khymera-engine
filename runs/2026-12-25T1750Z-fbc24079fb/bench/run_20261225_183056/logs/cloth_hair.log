@@ -1,0 +1,71 @@
+[2026-12-25 18:36:58.452][engine][Application][Khymera Engine - Cloth Demo][info]: 7 language(s) from C:\forgejo-runner\work\647d8533ed7d60cc\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-25 18:36:58.452][engine][Application][Khymera Engine - Cloth Demo][info]: language: en
+[2026-12-25 18:36:58.458][engine][Application][Khymera Engine - Cloth Demo][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-25 18:36:58.458][engine][Application][Khymera Engine - Cloth Demo][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-25 18:36:58.458][engine][Application][Khymera Engine - Cloth Demo][info]: UI profile: desktop
+[2026-12-25 18:36:58.458][engine][Governor][Khymera Engine - Cloth Demo][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-25 18:36:58.469][engine][VulkanDevice][Khymera Engine - Cloth Demo][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-25 18:36:58.469][engine][VulkanDevice][Khymera Engine - Cloth Demo][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-25 18:36:58.469][engine][VulkanDevice][Khymera Engine - Cloth Demo][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-25 18:36:58.469][engine][VulkanDevice][Khymera Engine - Cloth Demo][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-25 18:36:58.547][engine][PipelineCache][Khymera Engine - Cloth Demo][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-25 18:36:58.548][engine][SwapChain][Khymera Engine - Cloth Demo][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-25 18:36:58.548][engine][SwapChain][Khymera Engine - Cloth Demo][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-25 18:36:59.003][engine][Application][Khymera Engine - Cloth Demo][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-25 18:36:59.016][engine][Application][Khymera Engine - Cloth Demo][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-25 18:36:59.016][engine][Application][Khymera Engine - Cloth Demo][info]: Renderer: OpenGL (automatic)
+[2026-12-25 18:36:59.017][engine][Application][Khymera Engine - Cloth Demo][info]: mood 'studio' (assets/moods/studio.yaml)
+[2026-12-25 18:36:59.018][engine][Application][Khymera Engine - Cloth Demo][info]: program: C:\forgejo-runner\work\647d8533ed7d60cc\tmp\khy-run\pkg\runtime\
+[2026-12-25 18:36:59.018][engine][Application][Khymera Engine - Cloth Demo][info]: build fbc24079fb (no build-stamp.txt next to the program)
+[2026-12-25 18:36:59.018][engine][Application][Khymera Engine - Cloth Demo][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-25 18:36:59.018][engine][Benchmark][Khymera Engine - Cloth Demo][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-25 18:36:59.018][engine][Benchmark][Khymera Engine - Cloth Demo][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-25 18:36:59.019][engine][Application][Khymera Engine - Cloth Demo][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-25 18:36:59.068][engine][UI][Khymera Engine - Cloth Demo][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-25 18:36:59.097][engine][UI][Khymera Engine - Cloth Demo][info]: fonts loaded in 28 ms: Noto Sans 2 ms, emoji 5 ms, 14 world/language faces 13 ms
+[2026-12-25 18:36:59.124][engine][ClothGpu][Khymera Engine - Cloth Demo][info]: no compute queue of its own on this GPU: cloth pairs are searched on the CPU (KHY_CLOTH_GPU=shared to try the graphics queue)
+[2026-12-25 18:36:59.491][engine][ClothDemo][Khymera Engine - Cloth Demo][info]: hair scene: 6 heads, 960 guide strands, 39636 hairs built, at most 39636 drawn (Hair detail 1.00)
+[2026-12-25 18:36:59.495][engine][GameShell][Khymera Engine - Cloth Demo][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-25 18:36:59.495][engine][Governor][Khymera Engine - Cloth Demo][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-25 18:36:59.508][engine][Loading][Khymera Engine - Cloth Demo][info]: started in 490 ms (the modules' init and afterInit): modules 490 ms (slowest: ClothDemo 388, UI 56, Input 29, GameShell 13, DemoPanel 3, DemoControls 1), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-25 18:36:59.508][engine][PipelineCache][Khymera Engine - Cloth Demo][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-25 18:36:59.508][engine][Governor][Khymera Engine - Cloth Demo][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-25 18:36:59.509][engine][Input][Khymera Engine - Cloth Demo][info]: touch controls: stick left, look look.rate, button fire, button interact, button reset, pause, button scene.prev, button scene.next, button camera.toggle, button panel.toggle
+[2026-12-25 18:36:59.516][engine][Loading][Khymera Engine - Cloth Demo][info]: game frame 1: updates 1 ms (slowest: ClothDemo 1, Stats 0, DevConsole 0, DayNight 0), 8 ms after the load screen ended
+[2026-12-25 18:36:59.534][engine][Sky][Khymera Engine - Cloth Demo][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-25 18:37:05.495][engine][Input][Khymera Engine - Cloth Demo][info]: touch controls: stick left, look look.rate, button fire, button interact, button reset, pause, button scene.prev, button scene.next, button camera.toggle, button panel.toggle
+[2026-12-25 18:37:05.496][engine][random][Khymera Engine - Cloth Demo][info]: Session seed 4285560640172020540 (KHY_SEED=4285560640172020540 repeats this run)
+[2026-12-25 18:37:05.503][engine][Application][Khymera Engine - Cloth Demo][info]: time: game 0.07 s in 5.99 s wall = 0.01x at 0.3 fps; fixed mode, catch-up 4 (2.00 ticks a frame, 1 frames short); ticks 3.49 ms a frame
+[2026-12-25 18:37:05.504][engine][ClothDemo][Khymera Engine - Cloth Demo][info]: cost: physics step 0.28 ms (hair and all), guides to the GPU 0.08 ms, 39636 hairs drawn
+[2026-12-25 18:37:05.504][engine][Loading][Khymera Engine - Cloth Demo][info]: game frame 2: updates 1 ms (slowest: ClothDemo 1, DevConsole 0, DayNight 0, OrbitCamera 0), 5995 ms after the load screen ended
+[2026-12-25 18:37:12.585][engine][Application][Khymera Engine - Cloth Demo][info]: time: game 0.13 s in 7.08 s wall = 0.02x at 0.3 fps; fixed mode, catch-up 4 (4.00 ticks a frame, 2 frames short); ticks 5.72 ms a frame
+[2026-12-25 18:37:12.586][engine][ClothDemo][Khymera Engine - Cloth Demo][info]: cost: physics step 0.60 ms (hair and all), guides to the GPU 0.15 ms, 39636 hairs drawn
+[2026-12-25 18:37:19.646][engine][Models][Khymera Engine - Cloth Demo][info]: model loads of the start, main thread: parse 0 ms, materials 0 ms, textures 0 ms, meshes 0 ms
+[2026-12-25 18:37:19.652][engine][Application][Khymera Engine - Cloth Demo][info]: time: game 0.13 s in 7.07 s wall = 0.02x at 0.3 fps; fixed mode, catch-up 4 (4.00 ticks a frame, 2 frames short); ticks 5.72 ms a frame
+[2026-12-25 18:37:19.653][engine][ClothDemo][Khymera Engine - Cloth Demo][info]: cost: physics step 0.81 ms (hair and all), guides to the GPU 0.19 ms, 39636 hairs drawn
+[2026-12-25 18:37:26.714][engine][Application][Khymera Engine - Cloth Demo][info]: time: game 0.13 s in 7.06 s wall = 0.02x at 0.3 fps; fixed mode, catch-up 4 (4.00 ticks a frame, 2 frames short); ticks 5.79 ms a frame
+[2026-12-25 18:37:26.715][engine][ClothDemo][Khymera Engine - Cloth Demo][info]: cost: physics step 0.96 ms (hair and all), guides to the GPU 0.22 ms, 39636 hairs drawn
+[2026-12-25 18:37:30.245][engine][Engine][Khymera Engine - Cloth Demo][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-25 18:37:30.246][engine][Benchmark][Khymera Engine - Cloth Demo][info]: benchmark: 6 frames, 0.3 fps avg, 0.3 fps 1% low, 0 hitch(es), verdict too slow; report C:\forgejo-runner\work\647d8533ed7d60cc\hostexecutor\results\bench\run_20261225_183056\reports\cloth_hair.json
+[2026-12-25 18:37:30.246][engine][Benchmark][Khymera Engine - Cloth Demo][info]: benchmark: frame 3535.41 ms avg, 3542.03 ms p95, 1% low 0.3 fps (3546.10 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-25 18:37:30.246][engine][SpawnGuard][Khymera Engine - Cloth Demo][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-25 18:37:30.255][engine][PipelineCache][Khymera Engine - Cloth Demo][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)

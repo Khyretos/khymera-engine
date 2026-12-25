@@ -1,0 +1,232 @@
+[2026-12-25 18:31:23.954][engine][Application][Khymera Engine - Showcase][info]: 7 language(s) from C:\forgejo-runner\work\647d8533ed7d60cc\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-25 18:31:23.954][engine][Application][Khymera Engine - Showcase][info]: language: en
+[2026-12-25 18:31:23.959][engine][Application][Khymera Engine - Showcase][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-25 18:31:23.959][engine][Application][Khymera Engine - Showcase][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-25 18:31:23.959][engine][Application][Khymera Engine - Showcase][info]: UI profile: desktop
+[2026-12-25 18:31:23.959][engine][Governor][Khymera Engine - Showcase][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-25 18:31:23.970][engine][VulkanDevice][Khymera Engine - Showcase][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-25 18:31:23.970][engine][VulkanDevice][Khymera Engine - Showcase][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-25 18:31:23.970][engine][VulkanDevice][Khymera Engine - Showcase][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-25 18:31:23.970][engine][VulkanDevice][Khymera Engine - Showcase][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-25 18:31:24.045][engine][PipelineCache][Khymera Engine - Showcase][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-25 18:31:24.046][engine][SwapChain][Khymera Engine - Showcase][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-25 18:31:24.046][engine][SwapChain][Khymera Engine - Showcase][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-25 18:31:24.510][engine][Application][Khymera Engine - Showcase][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-25 18:31:24.524][engine][Application][Khymera Engine - Showcase][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-25 18:31:24.524][engine][Application][Khymera Engine - Showcase][info]: Renderer: OpenGL (automatic)
+[2026-12-25 18:31:24.590][engine][Application][Khymera Engine - Showcase][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-25 18:31:24.591][engine][Application][Khymera Engine - Showcase][info]: program: C:\forgejo-runner\work\647d8533ed7d60cc\tmp\khy-run\pkg\runtime\
+[2026-12-25 18:31:24.591][engine][Application][Khymera Engine - Showcase][info]: build fbc24079fb (no build-stamp.txt next to the program)
+[2026-12-25 18:31:24.591][engine][Application][Khymera Engine - Showcase][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-25 18:31:24.591][engine][Benchmark][Khymera Engine - Showcase][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-25 18:31:24.591][engine][Benchmark][Khymera Engine - Showcase][info]: benchmark: 2 s warm-up, then 40 s measured, uncapped (no vsync, no frame cap)
+[2026-12-25 18:31:24.592][engine][Models][Khymera Engine - Showcase][info]: prefetching 1 model(s) of the last start on 1 thread(s) (KHY_MODEL_PREFETCH=0: off)
+[2026-12-25 18:31:24.592][engine][Settings][Khymera Engine - Showcase][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-25 18:31:24.592][engine][Governor][Khymera Engine - Showcase][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-25 18:31:24.592][engine][Fps][Khymera Engine - Showcase][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-25 18:31:25.557][engine][UI][Khymera Engine - Showcase][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-25 18:31:25.582][engine][UI][Khymera Engine - Showcase][info]: fonts loaded in 24 ms: Noto Sans 1 ms, emoji 4 ms, 14 world/language faces 11 ms
+[2026-12-25 18:31:25.609][engine][Audio][Khymera Engine - Showcase][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-25 18:31:25.659][engine][Audio][Khymera Engine - Showcase][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-25 18:31:25.659][engine][Physics][Khymera Engine - Showcase][info]: Task system: 4 worker(s) (4 usable cores, governor share 3), fast hand-over
+[2026-12-25 18:31:25.659][engine][Physics][Khymera Engine - Showcase][info]: FEMFX constraint solver memory: 67.2 MB
+[2026-12-25 18:31:25.827][engine][Physics][Khymera Engine - Showcase][info]: FEMFX scene created (ground + 0 object(s), cap=512)
+[2026-12-25 18:31:25.844][engine][RigidBodies][Khymera Engine - Showcase][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-25 18:31:25.844][engine][RigidBodies][Khymera Engine - Showcase][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-25 18:31:25.855][engine][Voice][Khymera Engine - Showcase][info]: Voice chat ready: Opus 24 kbit/s, microphone: NULL Capture Device, noise suppression, echo cancellation
+[2026-12-25 18:31:25.855][engine][Voice][Khymera Engine - Showcase][info]: Voice: the microphone is cleaned and coded only while someone can hear it, on its own thread
+[2026-12-25 18:31:25.855][engine][Governor][Khymera Engine - Showcase][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-25 18:31:26.659][engine][Showcase][Khymera Engine - Showcase][info]: world: 1400 x 1400 m of terrain, 158350 triangles, 6 roads, 7 zones
+[2026-12-25 18:31:26.679][engine][Showcase][Khymera Engine - Showcase][info]: course art: SM_Terrain_Mountain_01 isn't installed (needs POLYGON_Nature, POLYGON_Town), so the course stays plain
+[2026-12-25 18:31:26.685][engine][Physics][Khymera Engine - Showcase][info]: patterned box 3: 576 tets, 31 pieces (Radial (glass)), seed 3468198433
+[2026-12-25 18:31:26.687][engine][Physics][Khymera Engine - Showcase][info]: patterned box 7: 192 tets, 4 pieces (Splinters), seed 3777939224
+[2026-12-25 18:31:26.693][engine][Physics][Khymera Engine - Showcase][info]: patterned box 9: 576 tets, 13 pieces (Voronoi chunks), seed 3958183298
+[2026-12-25 18:31:26.696][engine][Models][Khymera Engine - Showcase][info]: loaded 'C:\forgejo-runner\work\647d8533ed7d60cc\tmp\khy-run\pkg\runtime\assets\animations\UAL1_Standard.fbx': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-25 18:31:26.698][engine][Showcase][Khymera Engine - Showcase][info]: UAL2.fbx not found (assets/animations, KHY_ANIMATIONS_DIR, or the 'Universal Animation Library 2' pack): vault and climb use stand-in poses
+[2026-12-25 18:31:26.726][engine][Showcase][Khymera Engine - Showcase][info]: character: 66 bones, 43 clips
+[2026-12-25 18:31:26.747][engine][Physics][Khymera Engine - Showcase][info]: patterned box 11: 1152 tets, 35 pieces (Radial (glass)), seed 1167999970
+[2026-12-25 18:31:26.749][engine][Physics][Khymera Engine - Showcase][info]: patterned box 15: 192 tets, 5 pieces (Splinters), seed 1739422117
+[2026-12-25 18:31:26.755][engine][Physics][Khymera Engine - Showcase][info]: patterned box 17: 576 tets, 13 pieces (Voronoi chunks), seed 3399433298
+[2026-12-25 18:31:26.765][engine][Physics][Khymera Engine - Showcase][info]: patterned box 19: 960 tets, 25 pieces (Voronoi chunks), seed 2012368794
+[2026-12-25 18:31:26.765][engine][Showcase][Khymera Engine - Showcase][info]: range: 10 plates, 23 things, 6 FEMFX objects
+[2026-12-25 18:31:26.766][engine][Showcase][Khymera Engine - Showcase][info]: vehicles: 3 cars at the race track, the plane at 196 40
+[2026-12-25 18:31:26.766][engine][Showcase][Khymera Engine - Showcase][info]: nature: POLYGON Nature isn't installed: trees built from shapes
+[2026-12-25 18:31:26.769][engine][Showcase][Khymera Engine - Showcase][info]: nature: 85 trees, 0 plants, 48 flowers; snow 464 x 464 cells
+[2026-12-25 18:31:26.776][engine][Governor][Khymera Engine - Showcase][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-25 18:31:26.776][engine][Showcase][Khymera Engine - Showcase][info]: stress test: started (36 s)
+[2026-12-25 18:31:26.777][engine][random][Khymera Engine - Showcase][info]: Session seed 11478610873479009638 (KHY_SEED=11478610873479009638 repeats this run)
+[2026-12-25 18:31:26.778][engine][scripts][Khymera Engine - Showcase][info]: breakable pieces: drawn as pieces with their own matrices (G472)
+[2026-12-25 18:31:26.786][engine][Application][Khymera Engine - Showcase][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-25 18:31:26.798][engine][Scripts][Khymera Engine - Showcase][info]: targets.lua: break-the-targets: press interact (E, Y on a controller) at the green stand in front of you
+[2026-12-25 18:31:26.800][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: toys.lua loaded: H tower, B ball, N clear
+[2026-12-25 18:31:26.801][engine][Scripts][Khymera Engine - Showcase][info]: 0 picture(s) of breakable pieces loaded behind the load screen
+[2026-12-25 18:31:26.801][engine][Scripts][Khymera Engine - Showcase][info]: 4 script(s) from 'scripts'
+[2026-12-25 18:31:26.801][engine][Scripts][Khymera Engine - Showcase][info]: scripts started in 15 ms: running files 11 (10 counted per script), load screen frames 0, the rest 4; slowest (ms): targets.lua 10, daynight.lua 0, toys.lua 0, range_breakables.lua 0
+[2026-12-25 18:31:26.801][engine][Scripts][Khymera Engine - Showcase][info]: scripts started: engine calls took 9 ms; slowest (ms): ui.load 7 (1x), store.load 2 (1x), physics.box 0 (2x), ui.rml 0 (1x), clock.start 0 (1x), ui.show 0 (1x), sky.life 0 (1x), ui.text 0 (3x), button.add 0 (1x), ui.onClick 0 (2x), input.define 0 (3x), clock.moonLight 0 (1x)
+[2026-12-25 18:31:26.801][engine][Loading][Khymera Engine - Showcase][info]: started in 2209 ms (the modules' init and afterInit): modules 2209 ms (slowest: Showcase 920, Models 913, Physics 169, Audio 70, UI 48, Input 34), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-25 18:31:26.801][engine][PipelineCache][Khymera Engine - Showcase][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-25 18:31:26.801][engine][Governor][Khymera Engine - Showcase][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-25 18:31:26.801][engine][Input][Khymera Engine - Showcase][info]: touch controls: stick left, look look.rate, button jump, button spawn.pick, button inv.pick, button map.go, button pickup, button inv.equip, pause
+[2026-12-25 18:31:26.822][engine][Loading][Khymera Engine - Showcase][info]: game frame 1: updates 18 ms (slowest: Models 8, Showcase 6, Scripts 3, Audio 1), 22 ms after the load screen ended
+[2026-12-25 18:31:26.837][engine][Showcase][Khymera Engine - Showcase][info]: showcase panel at (10, 75) of a 1478 x 832 view, 323 wide
+[2026-12-25 18:31:26.838][engine][Sky][Khymera Engine - Showcase][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-25 18:31:26.887][engine][Render][Khymera Engine - Showcase][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 1.00)
+[2026-12-25 18:31:27.363][engine][Physics][Khymera Engine - Showcase][info]: perf: 0.7 fps, 0.0 ticks/s, step avg 0.00 ms max 0.00 ms, render prep 115.67 ms, 13 object(s) / 13 piece(s), 13 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:27.711][engine][Audio][Khymera Engine - Showcase][info]: No sound for 'footstep.stone' (no sound library): silent
+[2026-12-25 18:31:27.713][engine][Loading][Khymera Engine - Showcase][info]: game frame 2: updates 4 ms (slowest: Showcase 2, Scripts 2, Voice 1, Audio 0), 912 ms after the load screen ended
+[2026-12-25 18:31:27.754][engine][Audio][Khymera Engine - Showcase][info]: No sound for 'impact.default' (no sound library): silent
+[2026-12-25 18:31:27.754][engine][Audio][Khymera Engine - Showcase][info]: No sound for 'impact.stone' (no sound library): silent
+[2026-12-25 18:31:27.754][engine][Audio][Khymera Engine - Showcase][info]: No sound for 'impact.wood' (no sound library): silent
+[2026-12-25 18:31:28.409][engine][Physics][Khymera Engine - Showcase][info]: perf: 12.4 fps, 41.1 ticks/s, step avg 4.50 ms max 7.60 ms, render prep 0.50 ms, 13 object(s) / 13 piece(s), 1 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:28.457][engine][Physics][Khymera Engine - Showcase][info]: breakable 19 armed after 45 ticks: border resting stress median 86250, p90 254502, max 345934; base threshold 100000
+[2026-12-25 18:31:28.457][engine][Physics][Khymera Engine - Showcase][info]: breakable 17 armed after 45 ticks: border resting stress median 98006, p90 236756, max 575063; base threshold 100000
+[2026-12-25 18:31:28.457][engine][Physics][Khymera Engine - Showcase][info]: breakable 15 armed after 45 ticks: border resting stress median 30075, p90 44962, max 70731; base threshold 150000
+[2026-12-25 18:31:28.457][engine][Physics][Khymera Engine - Showcase][info]: breakable 11 armed after 45 ticks: border resting stress median 178217, p90 586960, max 755866; base threshold 100000
+[2026-12-25 18:31:28.457][engine][Physics][Khymera Engine - Showcase][info]: breakable 7 armed after 45 ticks: border resting stress median 31158, p90 46209, max 123140; base threshold 150000
+[2026-12-25 18:31:28.457][engine][Physics][Khymera Engine - Showcase][info]: breakable 3 armed after 45 ticks: border resting stress median 56284, p90 125647, max 416017; base threshold 100000
+[2026-12-25 18:31:28.721][engine][Showcase][Khymera Engine - Showcase][info]: autopilot: vault at z 25.1 (0.99 m high, 0.30 m deep)
+[2026-12-25 18:31:28.918][engine][Physics][Khymera Engine - Showcase][info]: breakable 9 armed after 70 ticks: border resting stress median 95489, p90 336693, max 738217; base threshold 100000
+[2026-12-25 18:31:29.439][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.5 fps, 54.4 ticks/s, step avg 2.08 ms max 9.75 ms, render prep 0.29 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:29.740][engine][Showcase][Khymera Engine - Showcase][info]: autopilot: vault at z 21.7 (0.59 m high, 0.50 m deep)
+[2026-12-25 18:31:30.455][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.7 fps, 55.1 ticks/s, step avg 0.09 ms max 0.18 ms, render prep 0.35 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:30.824][engine][Showcase][Khymera Engine - Showcase][info]: autopilot: climb at z 18.0 (1.49 m high, 0.00 m deep)
+[2026-12-25 18:31:31.344][engine][Showcase][Khymera Engine - Showcase][info]: showcase panel drawn: (10, 75) 323 x 808 on a 1478 x 832 screen (work area (0, 0) 1478 x 832); on the screen; developer panels shown
+[2026-12-25 18:31:31.488][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.5 fps, 54.2 ticks/s, step avg 0.09 ms max 0.21 ms, render prep 0.39 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:31.825][engine][Application][Khymera Engine - Showcase][info]: time: game 3.85 s in 5.01 s wall = 0.77x at 13.4 fps; fixed mode, catch-up 4 (3.45 ticks a frame, 34 frames short); ticks 9.02 ms a frame
+[2026-12-25 18:31:32.520][engine][Physics][Khymera Engine - Showcase][info]: perf: 14.5 fps, 57.1 ticks/s, step avg 0.10 ms max 0.14 ms, render prep 0.45 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:32.975][engine][Showcase][Khymera Engine - Showcase][info]: autopilot: climb at z 11.4 (2.08 m high, 0.00 m deep)
+[2026-12-25 18:31:33.558][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.4 fps, 54.9 ticks/s, step avg 0.09 ms max 0.15 ms, render prep 0.37 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:34.630][engine][Physics][Khymera Engine - Showcase][info]: perf: 14.9 fps, 53.2 ticks/s, step avg 0.10 ms max 0.14 ms, render prep 0.48 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:35.607][engine][Showcase][Khymera Engine - Showcase][info]: autopilot: vault at z 25.1 (0.98 m high, 0.30 m deep)
+[2026-12-25 18:31:35.670][engine][Physics][Khymera Engine - Showcase][info]: perf: 16.3 fps, 56.7 ticks/s, step avg 0.08 ms max 0.18 ms, render prep 0.37 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:36.637][engine][Showcase][Khymera Engine - Showcase][info]: autopilot: vault at z 21.6 (0.59 m high, 0.50 m deep)
+[2026-12-25 18:31:36.705][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.5 fps, 54.1 ticks/s, step avg 0.10 ms max 0.20 ms, render prep 0.39 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:36.820][engine][Application][Khymera Engine - Showcase][info]: time: game 4.58 s in 5.00 s wall = 0.92x at 15.4 fps; fixed mode, catch-up 4 (3.57 ticks a frame, 44 frames short); ticks 5.17 ms a frame
+[2026-12-25 18:31:37.721][engine][Showcase][Khymera Engine - Showcase][info]: autopilot: climb at z 18.1 (1.49 m high, 0.00 m deep)
+[2026-12-25 18:31:37.729][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.6 fps, 54.7 ticks/s, step avg 0.09 ms max 0.15 ms, render prep 0.47 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:38.747][engine][Physics][Khymera Engine - Showcase][info]: perf: 14.7 fps, 54.0 ticks/s, step avg 0.10 ms max 0.18 ms, render prep 0.40 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:39.322][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (1.67, 7.42, -0.44) and a body at (1.39, 7.54, 0.14) start 35 cm inside each other at (1.76, 7.55, 0.16): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:39.425][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (1.95, 8.22, -3.94) and a body at (1.59, 8.71, -3.42) start 15 cm inside each other at (1.55, 8.47, -3.52): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:39.425][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (1.71, 8.97, -4.07) and a body at (1.59, 8.71, -3.42) start 28 cm inside each other at (1.82, 8.75, -3.55): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:39.768][engine][Physics][Khymera Engine - Showcase][info]: perf: 17.6 fps, 58.8 ticks/s, step avg 0.09 ms max 0.16 ms, render prep 0.38 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:39.847][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-0.91, 8.07, -3.18) and a body at (-0.40, 8.38, -2.42) start 20 cm inside each other at (-0.53, 8.01, -2.73): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:40.059][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-2.04, 9.68, -1.25) and a body at (-1.59, 9.51, -1.63) start 7 cm inside each other at (-2.03, 9.71, -1.59): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:40.115][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-0.77, 7.14, -1.58) and a body at (-0.90, 7.50, -1.92) start 31 cm inside each other at (-1.12, 7.54, -1.82): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:40.384][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-0.11, 6.74, -0.26) and a body at (-0.45, 6.88, 0.25) start 34 cm inside each other at (-0.55, 7.18, 0.00): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:40.387][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 10 hard hits so far
+[2026-12-25 18:31:40.603][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-0.05, 6.34, -0.34) and a body at (0.29, 6.66, -0.69) start 26 cm inside each other at (0.26, 6.79, -0.59): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:40.660][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 20 hard hits so far
+[2026-12-25 18:31:40.713][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-2.28, 9.29, -3.63) and a body at (-2.50, 8.85, -3.13) start 6 cm inside each other at (-2.70, 9.08, -3.31): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:40.782][engine][Physics][Khymera Engine - Showcase][info]: perf: 18.7 fps, 60.2 ticks/s, step avg 0.09 ms max 0.15 ms, render prep 0.38 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:40.823][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-1.59, 6.57, -1.70) and a body at (-1.24, 6.78, -1.32) start 42 cm inside each other at (-1.49, 6.46, -1.24): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:40.938][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 30 hard hits so far
+[2026-12-25 18:31:40.990][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (2.22, 8.69, -3.73) and a body at (2.18, 8.82, -3.16) start 48 cm inside each other at (2.37, 8.36, -3.34): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:41.106][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 40 hard hits so far
+[2026-12-25 18:31:41.394][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 50 hard hits so far
+[2026-12-25 18:31:41.606][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-0.88, 5.97, -1.56) and a body at (-1.46, 6.41, -1.23) start 55 cm inside each other at (-1.60, 5.98, -1.27): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:41.669][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 60 hard hits so far
+[2026-12-25 18:31:41.720][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-1.56, 6.40, -1.20) and a body at (-0.99, 6.51, -0.99) start 31 cm inside each other at (-1.10, 6.22, -1.24): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:41.788][engine][Physics][Khymera Engine - Showcase][info]: perf: 17.9 fps, 58.6 ticks/s, step avg 0.08 ms max 0.13 ms, render prep 0.34 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:41.830][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (1.36, 7.44, -1.96) and a body at (2.23, 7.74, -2.09) start 4 cm inside each other at (1.84, 7.77, -1.73): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:41.835][engine][Application][Khymera Engine - Showcase][info]: time: game 4.80 s in 5.01 s wall = 0.96x at 17.0 fps; fixed mode, catch-up 4 (3.39 ticks a frame, 33 frames short); ticks 5.01 ms a frame
+[2026-12-25 18:31:41.889][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-0.87, 6.31, -0.94) and a body at (-1.18, 6.65, -1.38) start 28 cm inside each other at (-1.15, 6.65, -1.28): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:42.014][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 70 hard hits so far
+[2026-12-25 18:31:42.058][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (2.91, 1.27, -3.44) and a body at (2.17, 1.25, -3.88) start 8 cm inside each other at (2.34, 1.23, -3.62): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:42.116][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (0.94, 9.25, -0.04) and a body at (1.24, 8.43, -0.14) start 26 cm inside each other at (1.33, 8.85, 0.13): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:42.182][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 80 hard hits so far
+[2026-12-25 18:31:42.354][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 90 hard hits so far
+[2026-12-25 18:31:42.578][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 100 hard hits so far
+[2026-12-25 18:31:42.705][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 110 hard hits so far
+[2026-12-25 18:31:42.818][engine][Physics][Khymera Engine - Showcase][info]: perf: 17.5 fps, 59.2 ticks/s, step avg 0.08 ms max 0.13 ms, render prep 0.43 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:43.047][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (0.56, 8.91, -0.05) and a body at (0.89, 8.62, 0.47) start 35 cm inside each other at (1.01, 8.49, 0.35): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:43.118][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 120 hard hits so far
+[2026-12-25 18:31:43.161][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-1.05, 8.05, -4.31) and a body at (-1.92, 7.77, -4.09) start 13 cm inside each other at (-1.39, 7.84, -4.05): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:43.402][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 130 hard hits so far
+[2026-12-25 18:31:43.635][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-0.70, 6.73, 0.01) and a body at (-0.01, 6.66, -0.76) start 5 cm inside each other at (-0.11, 6.66, -0.27): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:43.822][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 140 hard hits so far
+[2026-12-25 18:31:43.831][engine][Physics][Khymera Engine - Showcase][info]: perf: 16.8 fps, 58.2 ticks/s, step avg 0.09 ms max 0.14 ms, render prep 0.32 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:44.058][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 150 hard hits so far
+[2026-12-25 18:31:44.302][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 160 hard hits so far
+[2026-12-25 18:31:44.536][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-2.10, 9.21, -1.84) and a body at (-1.59, 8.89, -2.26) start 12 cm inside each other at (-1.92, 9.02, -2.09): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:44.536][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-0.22, 9.27, -2.45) and a body at (-0.67, 8.96, -2.04) start 10 cm inside each other at (-0.40, 9.09, -2.15): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:44.593][engine][Models][Khymera Engine - Showcase][info]: prefetch: 1 of 1 model(s) were read and parsed ahead; the loads waited 0 ms on the workers
+[2026-12-25 18:31:44.593][engine][Models][Khymera Engine - Showcase][info]: model loads of the start, main thread: parse 0 ms, materials 0 ms, textures 0 ms, meshes 0 ms
+[2026-12-25 18:31:44.600][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 170 hard hits so far
+[2026-12-25 18:31:44.837][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (0.55, 6.14, -0.58) and a body at (0.52, 6.24, -0.23) start 40 cm inside each other at (0.24, 6.15, -0.26): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:44.837][engine][RigidBodies][Khymera Engine - Showcase][warning]: a body at (-1.60, 8.37, -2.24) and a body at (-1.26, 8.39, -2.79) start 48 cm inside each other at (-1.27, 8.43, -2.92): physics pushes them apart (at most 0.0 m/s, Game settings > Physics). Move one so they only touch.
+[2026-12-25 18:31:44.850][engine][Physics][Khymera Engine - Showcase][info]: perf: 16.7 fps, 57.9 ticks/s, step avg 0.08 ms max 0.15 ms, render prep 0.28 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:44.899][engine][RigidBodies][Khymera Engine - Showcase][warning]: more things start inside each other: only the first 24 pairs are named (the editor's view marks the newest)
+[2026-12-25 18:31:44.966][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 180 hard hits so far
+[2026-12-25 18:31:45.391][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 190 hard hits so far
+[2026-12-25 18:31:45.766][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 200 hard hits so far
+[2026-12-25 18:31:45.896][engine][Physics][Khymera Engine - Showcase][info]: perf: 16.2 fps, 57.3 ticks/s, step avg 0.09 ms max 0.15 ms, render prep 0.29 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:45.948][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 210 hard hits so far
+[2026-12-25 18:31:46.208][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 220 hard hits so far
+[2026-12-25 18:31:46.629][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 230 hard hits so far
+[2026-12-25 18:31:46.874][engine][Application][Khymera Engine - Showcase][info]: time: game 4.85 s in 5.04 s wall = 0.96x at 16.7 fps; fixed mode, catch-up 4 (3.46 ticks a frame, 39 frames short); ticks 8.19 ms a frame
+[2026-12-25 18:31:46.949][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 240 hard hits so far
+[2026-12-25 18:31:46.963][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.9 fps, 55.3 ticks/s, step avg 0.08 ms max 0.13 ms, render prep 0.29 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:47.279][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 250 hard hits so far
+[2026-12-25 18:31:47.642][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 260 hard hits so far
+[2026-12-25 18:31:47.988][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.6 fps, 55.6 ticks/s, step avg 0.08 ms max 0.14 ms, render prep 0.29 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:48.109][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 270 hard hits so far
+[2026-12-25 18:31:48.487][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 280 hard hits so far
+[2026-12-25 18:31:49.016][engine][Physics][Khymera Engine - Showcase][warning]: physics: 1 bodies have been awake for 10 s without moving (Jolt would have put them to sleep), 309 awake in all: 1 by addImpulse. body 8388769 at (-16.0, 0.3, 21.0) 0.000 m/s, woken 16200 times
+[2026-12-25 18:31:49.024][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 290 hard hits so far
+[2026-12-25 18:31:49.034][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.3 fps, 53.5 ticks/s, step avg 0.08 ms max 0.17 ms, render prep 0.25 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:49.281][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 300 hard hits so far
+[2026-12-25 18:31:49.748][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 310 hard hits so far
+[2026-12-25 18:31:50.099][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.0 fps, 54.5 ticks/s, step avg 0.07 ms max 0.14 ms, render prep 0.24 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:50.283][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: 320 hard hits so far
+[2026-12-25 18:31:51.113][engine][Physics][Khymera Engine - Showcase][info]: perf: 14.8 fps, 54.2 ticks/s, step avg 0.15 ms max 1.76 ms, render prep 0.28 ms, 14 object(s) / 14 piece(s), 1 awake piece(s), 2876 faces drawn
+[2026-12-25 18:31:51.436][engine][Audio][Khymera Engine - Showcase][info]: No sound for 'impact.glass' (no sound library): silent
+[2026-12-25 18:31:51.436][engine][Audio][Khymera Engine - Showcase][info]: No sound for 'impact.metal' (no sound library): silent
+[2026-12-25 18:31:51.479][engine][Physics][Khymera Engine - Showcase][info]: breakable 3 split: 71 broken borders, now 31 pieces
+[2026-12-25 18:31:51.625][engine][Physics][Khymera Engine - Showcase][info]: breakable 7 split: 4 broken borders, now 4 pieces
+[2026-12-25 18:31:51.862][engine][Physics][Khymera Engine - Showcase][info]: breakable 9 split: 6 broken borders, now 2 pieces
+[2026-12-25 18:31:51.950][engine][Application][Khymera Engine - Showcase][info]: time: game 4.57 s in 5.04 s wall = 0.91x at 15.7 fps; fixed mode, catch-up 4 (3.47 ticks a frame, 42 frames short); ticks 12.20 ms a frame
+[2026-12-25 18:31:52.161][engine][Physics][Khymera Engine - Showcase][info]: perf: 18.1 fps, 55.3 ticks/s, step avg 3.24 ms max 11.21 ms, render prep 0.63 ms, 18 object(s) / 18 piece(s), 9 awake piece(s), 2798 faces drawn
+[2026-12-25 18:31:52.210][engine][Physics][Khymera Engine - Showcase][info]: breakable 9 split: 26 broken borders, now 12 pieces
+[2026-12-25 18:31:53.193][engine][Physics][Khymera Engine - Showcase][info]: perf: 17.4 fps, 58.2 ticks/s, step avg 3.93 ms max 9.13 ms, render prep 0.92 ms, 21 object(s) / 21 piece(s), 11 awake piece(s), 2922 faces drawn
+[2026-12-25 18:31:54.240][engine][Physics][Khymera Engine - Showcase][info]: perf: 17.2 fps, 58.2 ticks/s, step avg 4.30 ms max 10.51 ms, render prep 0.91 ms, 25 object(s) / 25 piece(s), 15 awake piece(s), 3354 faces drawn
+[2026-12-25 18:31:55.279][engine][Physics][Khymera Engine - Showcase][info]: perf: 17.3 fps, 57.8 ticks/s, step avg 5.75 ms max 14.55 ms, render prep 0.88 ms, 29 object(s) / 29 piece(s), 17 awake piece(s), 3786 faces drawn
+[2026-12-25 18:31:56.302][engine][Physics][Khymera Engine - Showcase][info]: perf: 17.6 fps, 58.7 ticks/s, step avg 5.48 ms max 14.61 ms, render prep 1.23 ms, 34 object(s) / 34 piece(s), 24 awake piece(s), 4326 faces drawn
+[2026-12-25 18:31:56.981][engine][Application][Khymera Engine - Showcase][info]: time: game 4.90 s in 5.05 s wall = 0.97x at 17.4 fps; fixed mode, catch-up 4 (3.34 ticks a frame, 31 frames short); ticks 20.27 ms a frame
+[2026-12-25 18:31:57.334][engine][Physics][Khymera Engine - Showcase][info]: perf: 17.4 fps, 58.1 ticks/s, step avg 5.49 ms max 7.26 ms, render prep 1.36 ms, 38 object(s) / 38 piece(s), 23 awake piece(s), 4758 faces drawn
+[2026-12-25 18:31:58.380][engine][Physics][Khymera Engine - Showcase][info]: perf: 17.2 fps, 58.3 ticks/s, step avg 6.43 ms max 8.07 ms, render prep 1.29 ms, 42 object(s) / 42 piece(s), 26 awake piece(s), 5190 faces drawn
+[2026-12-25 18:31:59.408][engine][Physics][Khymera Engine - Showcase][info]: perf: 17.5 fps, 58.4 ticks/s, step avg 6.68 ms max 9.42 ms, render prep 1.35 ms, 46 object(s) / 46 piece(s), 28 awake piece(s), 5622 faces drawn
+[2026-12-25 18:31:59.517][engine][Physics][Khymera Engine - Showcase][warning]: physics: 1 bodies have been awake for 10 s without moving (Jolt would have put them to sleep), 33 awake in all: 1 by addImpulse. body 8388769 at (-16.0, 0.3, 21.0) 0.000 m/s, woken 16200 times
+[2026-12-25 18:32:00.459][engine][Physics][Khymera Engine - Showcase][info]: perf: 17.1 fps, 58.0 ticks/s, step avg 6.39 ms max 7.84 ms, render prep 1.45 ms, 50 object(s) / 50 piece(s), 26 awake piece(s), 6054 faces drawn
+[2026-12-25 18:32:01.500][engine][Physics][Khymera Engine - Showcase][info]: perf: 17.3 fps, 57.6 ticks/s, step avg 6.64 ms max 8.12 ms, render prep 1.37 ms, 54 object(s) / 54 piece(s), 29 awake piece(s), 6486 faces drawn
+[2026-12-25 18:32:02.037][engine][Application][Khymera Engine - Showcase][info]: time: game 4.88 s in 5.03 s wall = 0.97x at 17.3 fps; fixed mode, catch-up 4 (3.37 ticks a frame, 32 frames short); ticks 24.62 ms a frame
+[2026-12-25 18:32:02.548][engine][Physics][Khymera Engine - Showcase][info]: perf: 17.2 fps, 58.2 ticks/s, step avg 7.40 ms max 15.34 ms, render prep 1.45 ms, 59 object(s) / 59 piece(s), 30 awake piece(s), 7026 faces drawn
+[2026-12-25 18:32:02.835][engine][Governor][Khymera Engine - Showcase][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-25 18:32:02.837][engine][Showcase][Khymera Engine - Showcase][info]: STRESS RESULT: too slow - 16.5 fps avg, 10.2 fps 1% low, worst frame 117.2 ms
+[2026-12-25 18:32:02.837][engine][Showcase][Khymera Engine - Showcase][info]: STRESS REPORT: C:\forgejo-runner\work\647d8533ed7d60cc\hostexecutor\results\bench\run_20261225_183056\reports\stress_20261225_183202_DESKTOP-387PPHP.txt and .json
+[2026-12-25 18:32:02.873][engine][Engine][Khymera Engine - Showcase][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-25 18:32:02.877][engine][Benchmark][Khymera Engine - Showcase][info]: benchmark: 560 frames, 16.5 fps avg, 11.6 fps 1% low, 0 hitch(es), verdict too slow; report C:\forgejo-runner\work\647d8533ed7d60cc\hostexecutor\results\bench\run_20261225_183056\reports\showcase_stress.json
+[2026-12-25 18:32:02.877][engine][Benchmark][Khymera Engine - Showcase][info]: benchmark: frame 60.68 ms avg, 68.79 ms p95, 1% low 11.6 fps (86.27 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-25 18:32:02.877][engine][SpawnGuard][Khymera Engine - Showcase][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-25 18:32:02.877][engine][Voice][Khymera Engine - Showcase][info]: Voice chat: sent 0 frames, received 0, played 0, concealed 0; late 0, skipped 0, playback underruns 0; cleaned 0
+[2026-12-25 18:32:02.883][engine][Physics][Khymera Engine - Showcase][info]: FEMFX scene destroyed
+[2026-12-25 18:32:02.884][engine][Audio][Khymera Engine - Showcase][info]: Audio: 1345 impacts played, 2916 skipped (cooldown/cap), 4 breaks, 0 footsteps, voices dropped 0 stolen 0; room RT60 0.66 s wet 0.01
+[2026-12-25 18:32:02.921][engine][PipelineCache][Khymera Engine - Showcase][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)

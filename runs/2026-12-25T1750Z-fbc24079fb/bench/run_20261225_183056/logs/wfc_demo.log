@@ -1,0 +1,163 @@
+[2026-12-25 18:45:18.201][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: 7 language(s) from C:\forgejo-runner\work\647d8533ed7d60cc\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-25 18:45:18.202][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: language: en
+[2026-12-25 18:45:18.247][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-25 18:45:18.247][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-25 18:45:18.248][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: UI profile: desktop
+[2026-12-25 18:45:18.248][engine][Governor][Khymera Engine - World Builder (Wave Function Collapse)][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-25 18:45:18.342][engine][VulkanDevice][Khymera Engine - World Builder (Wave Function Collapse)][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-25 18:45:18.342][engine][VulkanDevice][Khymera Engine - World Builder (Wave Function Collapse)][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-25 18:45:18.342][engine][VulkanDevice][Khymera Engine - World Builder (Wave Function Collapse)][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-25 18:45:18.342][engine][VulkanDevice][Khymera Engine - World Builder (Wave Function Collapse)][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-25 18:45:18.420][engine][PipelineCache][Khymera Engine - World Builder (Wave Function Collapse)][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-25 18:45:18.449][engine][SwapChain][Khymera Engine - World Builder (Wave Function Collapse)][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-25 18:45:18.449][engine][SwapChain][Khymera Engine - World Builder (Wave Function Collapse)][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-25 18:45:18.969][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-25 18:45:18.986][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-25 18:45:18.986][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: Renderer: OpenGL (automatic)
+[2026-12-25 18:45:18.999][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: mood 'cave' (assets/moods/cave.yaml)
+[2026-12-25 18:45:19.012][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: program: C:\forgejo-runner\work\647d8533ed7d60cc\tmp\khy-run\pkg\runtime\
+[2026-12-25 18:45:19.012][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: build fbc24079fb (no build-stamp.txt next to the program)
+[2026-12-25 18:45:19.013][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-25 18:45:19.014][engine][Benchmark][Khymera Engine - World Builder (Wave Function Collapse)][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-25 18:45:19.014][engine][Benchmark][Khymera Engine - World Builder (Wave Function Collapse)][info]: benchmark: 3 s warm-up, then 40 s measured, uncapped (no vsync, no frame cap)
+[2026-12-25 18:45:19.015][engine][Models][Khymera Engine - World Builder (Wave Function Collapse)][info]: prefetching 2 model(s) of the last start on 2 thread(s) (KHY_MODEL_PREFETCH=0: off)
+[2026-12-25 18:45:19.017][engine][Settings][Khymera Engine - World Builder (Wave Function Collapse)][info]: loaded settings from 'C:/forgejo-runner/work/647d8533ed7d60cc/tmp/khy-run/pkg/runtime/settings.json'
+[2026-12-25 18:45:19.017][engine][Governor][Khymera Engine - World Builder (Wave Function Collapse)][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-25 18:45:19.017][engine][Fps][Khymera Engine - World Builder (Wave Function Collapse)][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-25 18:45:19.065][engine][RigidBodies][Khymera Engine - World Builder (Wave Function Collapse)][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-25 18:45:19.065][engine][RigidBodies][Khymera Engine - World Builder (Wave Function Collapse)][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-25 18:45:19.929][engine][UI][Khymera Engine - World Builder (Wave Function Collapse)][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-25 18:45:19.961][engine][UI][Khymera Engine - World Builder (Wave Function Collapse)][info]: fonts loaded in 26 ms: Noto Sans 3 ms, emoji 4 ms, 14 world/language faces 11 ms
+[2026-12-25 18:45:20.001][engine][Audio][Khymera Engine - World Builder (Wave Function Collapse)][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-25 18:45:20.054][engine][Audio][Khymera Engine - World Builder (Wave Function Collapse)][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-25 18:45:20.066][engine][random][Khymera Engine - World Builder (Wave Function Collapse)][info]: Session seed 14253441038216022610 (KHY_SEED=14253441038216022610 repeats this run)
+[2026-12-25 18:45:20.226][engine][scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: breakable pieces: drawn as pieces with their own matrices (G472)
+[2026-12-25 18:45:20.318][engine][Models][Khymera Engine - World Builder (Wave Function Collapse)][info]: loaded 'C:\forgejo-runner\work\647d8533ed7d60cc\tmp\khy-run\pkg\runtime\assets\animations\UAL1_Standard.fbx': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-25 18:45:20.323][engine][Player][Khymera Engine - World Builder (Wave Function Collapse)][info]: C:\forgejo-runner\work\647d8533ed7d60cc\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 1 clips
+[2026-12-25 18:45:20.323][engine][Player][Khymera Engine - World Builder (Wave Function Collapse)][info]: C:\forgejo-runner\work\647d8533ed7d60cc\tmp\khy-run\pkg\runtime\assets\animations\UAL2_Starter_RM.fbx: 0 clips
+[2026-12-25 18:45:20.323][engine][Player][Khymera Engine - World Builder (Wave Function Collapse)][info]: clip files: mannequin 31 ms here; volume 2 3 ms (UAL2_Starter_RM.fbx) and 0 ms (the same file, parsed once) beside it, kept clips only, 43 ms in all
+[2026-12-25 18:45:20.324][engine][Player][Khymera Engine - World Builder (Wave Function Collapse)][info]: no Mixamo hang clips (assets/animations/mixamo/, docs/LOCOMOTION_ALS.md): hanging uses the stand-in pose
+[2026-12-25 18:45:20.353][engine][Player][Khymera Engine - World Builder (Wave Function Collapse)][info]: mantle low: Armature|ClimbUp_1m rises 1.03 m, in 0.00 m, 0.67 s, follows its hands and feet (2 holds)
+[2026-12-25 18:45:20.356][engine][Player][Khymera Engine - World Builder (Wave Function Collapse)][info]: stride match on: the walk's stride covers 0.98 m/s, the jog's 5.89, the sprint's 8.99 (played at 1.6 / 3.6 / 6.2)
+[2026-12-25 18:45:20.357][engine][Player][Khymera Engine - World Builder (Wave Function Collapse)][info]: crouch: the crouch walk's stride covers 0.72 m/s (played at 1.4)
+[2026-12-25 18:45:20.386][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: script: asset catalog: 0 assets (no packs installed)
+[2026-12-25 18:45:20.389][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: decals need the Vulkan renderer: none are drawn on this one
+[2026-12-25 18:45:20.406][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: 30 pieces not found (packs not installed?), plain blocks stand in: POLYGON_Dungeon/SM_Env_Tiles_01, POLYGON_Dungeon/SM_Env_Wall_01_DoubleSided, POLYGON_Dungeon/SM_Env_Wall_01, POLYGON_Dungeon/SM_Env_Ceiling_Stone_Flat_01, POLYGON_Dungeon/SM_Env_Pillar_Square_01, POLYGON_Dungeon/SM_Prop_Torch_Ornate_01, POLYGON_Dungeon/SM_Prop_Brazier_01, POLYGON_Dungeon/SM_Prop_Chest_01, POLYGON_Dungeon/SM_Env_BonePile_01, POLYGON_Dungeon/SM_Env_Gem_Large_01, POLYGON_Dungeon/SM_Env_Stalagmite_01, POLYGON_Dungeon/SM_Env_Door_Bars_01, POLYGON_Dungeon/SM_Env_CrackedRock_01, POLYGON_Dungeon/SM_Env_Door_Large_Stone_01, POLYGON_Dungeon/SM_Item_Chr_Bags_01, POLYGON_Dungeon/SM_Env_Flowers_01, POLYGON_Dungeon/SM_Env_Rubble_01, POLYGON_City/SM_Env_Road_01, POLYGON_City/SM_Env_Road_Crossing_01, POLYGON_City/SM_Env_Sidewalk_01, POLYGON_City/SM_Bld_OfficeSquare_01, POLYGON_City/SM_Bld_OfficeOld_Large_01, POLYGON_City/SM_Bld_OfficeSquare_Roof_01, POLYGON_City/SM_Bld_OfficeOld_Large_Roof_01, POLYGON_City/SM_Env_Tree_01, POLYGON_City/SM_Prop_ParkBench_01, POLYGON_City/SM_Prop_LightPole_Base_01, POLYGON_City/SM_Prop_Hydrant_01, POLYGON_City/SM_Prop_Trashbin_01, POLYGON_City/SM_Prop_BusStop_01
+[2026-12-25 18:45:20.417][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: 0 picture(s) of breakable pieces loaded behind the load screen
+[2026-12-25 18:45:20.417][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: 1 script(s) from 'games/wfc_demo/scripts'
+[2026-12-25 18:45:20.418][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: scripts started in 43 ms: running files 30 (20 counted per script), load screen frames 0, the rest 13; slowest (ms): wfc_world.lua 20
+[2026-12-25 18:45:20.418][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: scripts started: engine calls took 20 ms; slowest (ms): fx.prepare 17 (1x), models.load 2 (30x), camera.range 0 (1x), khy.option 0 (11x), khy.log 0 (1x), decal.prepare 0 (1x), audio.materials 0 (1x), player.steer 0 (1x)
+[2026-12-25 18:45:20.419][engine][Loading][Khymera Engine - World Builder (Wave Function Collapse)][info]: started in 1403 ms (the modules' init and afterInit): modules 1403 ms (slowest: Models 846, Scripts 252, Player 99, Audio 77, UI 66, Input 35), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-25 18:45:20.419][engine][PipelineCache][Khymera Engine - World Builder (Wave Function Collapse)][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-25 18:45:20.419][engine][Governor][Khymera Engine - World Builder (Wave Function Collapse)][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-25 18:45:20.420][engine][Input][Khymera Engine - World Builder (Wave Function Collapse)][info]: touch controls: stick left, look look.rate, pause, button camera.toggle
+[2026-12-25 18:45:20.442][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: mood 'wfc_dungeon_above' (games/wfc_demo/moods/wfc_dungeon_above.yaml)
+[2026-12-25 18:45:20.442][engine][Audio][Khymera Engine - World Builder (Wave Function Collapse)][info]: No sound for 'ambience.cave_drips' (no sound library): silent
+[2026-12-25 18:45:20.442][engine][Audio][Khymera Engine - World Builder (Wave Function Collapse)][info]: No sound for 'music.dungeon' (no sound library): silent
+[2026-12-25 18:45:20.443][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: no dungeon music in the sound library
+[2026-12-25 18:45:20.458][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: dungeon seed 162 keeps the 'static' rule book: 0 keys, 1 gates, 2 things, a 27-cell traced way (3 states checked)
+[2026-12-25 18:45:20.458][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: rule book: 3 narrow places on the way for 4 gates: 2 keys, 1 cracked walls
+[2026-12-25 18:45:20.458][engine][Player][Khymera Engine - World Builder (Wave Function Collapse)][info]: first person: eyes at bone 'Head' of the mannequin
+[2026-12-25 18:45:20.461][engine][Loading][Khymera Engine - World Builder (Wave Function Collapse)][info]: game frame 1: updates 34 ms (slowest: Scripts 24, Models 7, Player 3, Audio 0), 42 ms after the load screen ended
+[2026-12-25 18:45:20.482][engine][Sky][Khymera Engine - World Builder (Wave Function Collapse)][info]: sky rebuild #1: first or invalidated; sky changed; fog changed; 
+[2026-12-25 18:45:20.923][engine][Input][Khymera Engine - World Builder (Wave Function Collapse)][info]: touch controls: stick left, look look.rate, pause, button camera.toggle
+[2026-12-25 18:45:20.932][engine][Audio][Khymera Engine - World Builder (Wave Function Collapse)][info]: No sound for 'footstep.stone' (no sound library): silent
+[2026-12-25 18:45:20.932][engine][Loading][Khymera Engine - World Builder (Wave Function Collapse)][info]: game frame 2: updates 6 ms (slowest: Scripts 5, Player 1, DevConsole 0, Audio 0), 513 ms after the load screen ended
+[2026-12-25 18:45:21.060][engine][Input][Khymera Engine - World Builder (Wave Function Collapse)][info]: touch controls: stick left, look look.rate, button interact, button scene.next, button reset, pause, button camera.toggle
+[2026-12-25 18:45:21.206][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: POLYGON_Dungeon not found: plain blocks stand in
+[2026-12-25 18:45:21.208][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: dungeon seed 162: 11x9 blocks in 2.16 ms on a worker (64 choices, 5 backtracks, 1 tries), 507 pieces to place
+[2026-12-25 18:45:21.239][engine][Audio][Khymera Engine - World Builder (Wave Function Collapse)][info]: No sound for 'fire.torch' (no sound library): silent
+[2026-12-25 18:45:21.318][engine][Audio][Khymera Engine - World Builder (Wave Function Collapse)][info]: No sound for 'impact.stone' (no sound library): silent
+[2026-12-25 18:45:23.449][engine][Audio][Khymera Engine - World Builder (Wave Function Collapse)][info]: No sound for 'impact.default' (no sound library): silent
+[2026-12-25 18:45:24.232][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: dungeon placed: 507 pieces, 0 failed; 0 models of 2000 this script may have
+[2026-12-25 18:45:24.233][engine][LightProbes][Khymera Engine - World Builder (Wave Function Collapse)][info]: baking 66x2x54 light probes, 128 rays, 2 bounce(s); 0 triangles of meshes (0 copies of models with 0 triangles together), 23 lamp(s)
+[2026-12-25 18:45:24.314][engine][Input][Khymera Engine - World Builder (Wave Function Collapse)][info]: touch controls: stick left, look look.rate, button interact, button use, button scene.next, button reset, pause, button camera.toggle
+[2026-12-25 18:45:25.452][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: time: game 4.35 s in 5.03 s wall = 0.86x at 22.9 fps; fixed mode, catch-up 4 (2.27 ticks a frame, 4 frames short); ticks 0.53 ms a frame
+[2026-12-25 18:45:28.279][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: mood 'wfc_dungeon_above' (games/wfc_demo/moods/wfc_dungeon_above.yaml)
+[2026-12-25 18:45:28.279][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: no dungeon music in the sound library
+[2026-12-25 18:45:28.327][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: dungeon seed 163 keeps the 'static' rule book: 1 keys, 3 gates, 1 things, a 21-cell traced way (7 states checked)
+[2026-12-25 18:45:28.358][engine][Input][Khymera Engine - World Builder (Wave Function Collapse)][info]: touch controls: stick left, look look.rate, button interact, button scene.next, button reset, pause, button camera.toggle
+[2026-12-25 18:45:28.488][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: POLYGON_Dungeon not found: plain blocks stand in
+[2026-12-25 18:45:28.489][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: dungeon seed 163: 11x9 blocks in 10.56 ms on a worker (70 choices, 10 backtracks, 1 tries), 534 pieces to place
+[2026-12-25 18:45:30.467][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: time: game 5.00 s in 5.01 s wall = 1.00x at 27.3 fps; fixed mode, catch-up 4 (2.19 ticks a frame, 0 frames short); ticks 0.51 ms a frame
+[2026-12-25 18:45:31.509][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: dungeon placed: 534 pieces, 0 failed; 0 models of 2000 this script may have
+[2026-12-25 18:45:31.510][engine][LightProbes][Khymera Engine - World Builder (Wave Function Collapse)][info]: baking 66x2x54 light probes, 128 rays, 2 bounce(s); 0 triangles of meshes (0 copies of models with 0 triangles together), 24 lamp(s)
+[2026-12-25 18:45:31.591][engine][Input][Khymera Engine - World Builder (Wave Function Collapse)][info]: touch controls: stick left, look look.rate, button interact, button use, button scene.next, button reset, pause, button camera.toggle
+[2026-12-25 18:45:35.480][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: time: game 4.88 s in 5.01 s wall = 0.97x at 23.1 fps; fixed mode, catch-up 4 (2.53 ticks a frame, 1 frames short); ticks 0.70 ms a frame
+[2026-12-25 18:45:35.551][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: mood 'wfc_town' (games/wfc_demo/moods/wfc_town.yaml)
+[2026-12-25 18:45:35.551][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-25 18:45:35.551][engine][Audio][Khymera Engine - World Builder (Wave Function Collapse)][info]: No sound for 'ambience.town_day' (no sound library): silent
+[2026-12-25 18:45:35.551][engine][Audio][Khymera Engine - World Builder (Wave Function Collapse)][info]: No sound for 'music.town' (no sound library): silent
+[2026-12-25 18:45:35.551][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: no town music in the sound library
+[2026-12-25 18:45:35.554][engine][Sky][Khymera Engine - World Builder (Wave Function Collapse)][info]: sky rebuild #2: sky changed; fog changed; 
+[2026-12-25 18:45:35.555][engine][Render][Khymera Engine - World Builder (Wave Function Collapse)][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 0.50)
+[2026-12-25 18:45:35.605][engine][Input][Khymera Engine - World Builder (Wave Function Collapse)][info]: touch controls: stick left, look look.rate, button interact, button scene.next, button reset, pause, button camera.toggle
+[2026-12-25 18:45:35.606][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: town pieces: road missing, crossing missing, pavement missing, office 1 missing, office 2 missing, tree missing; block 12.0 m
+[2026-12-25 18:45:35.606][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: town kinds: crossing 8, office 12, park 2, road 32, square 10
+[2026-12-25 18:45:35.636][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: POLYGON_City not found: plain blocks stand in
+[2026-12-25 18:45:35.636][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: town seed 164: 8x8 blocks in 0.87 ms on a worker (36 choices, 0 backtracks, 1 tries), 64 pieces to place
+[2026-12-25 18:45:36.189][engine][Audio][Khymera Engine - World Builder (Wave Function Collapse)][info]: No sound for 'impact.wood' (no sound library): silent
+[2026-12-25 18:45:38.617][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: town placed: 64 pieces, 0 failed; 0 models of 6000 this script may have
+[2026-12-25 18:45:38.694][engine][Input][Khymera Engine - World Builder (Wave Function Collapse)][info]: touch controls: stick left, look look.rate, button interact, button use, button scene.next, button reset, pause, button camera.toggle
+[2026-12-25 18:45:39.051][engine][Models][Khymera Engine - World Builder (Wave Function Collapse)][info]: prefetch: 0 of 2 model(s) were read and parsed ahead; the loads waited 0 ms on the workers
+[2026-12-25 18:45:39.051][engine][Models][Khymera Engine - World Builder (Wave Function Collapse)][info]: model loads of the start, main thread: parse 29 ms, materials 1 ms, textures 0 ms, meshes 0 ms
+[2026-12-25 18:45:40.483][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: time: game 5.02 s in 5.00 s wall = 1.00x at 28.6 fps; fixed mode, catch-up 4 (2.10 ticks a frame, 0 frames short); ticks 0.56 ms a frame
+[2026-12-25 18:45:42.629][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: mood 'wfc_town' (games/wfc_demo/moods/wfc_town.yaml)
+[2026-12-25 18:45:42.629][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: no town music in the sound library
+[2026-12-25 18:45:42.704][engine][Input][Khymera Engine - World Builder (Wave Function Collapse)][info]: touch controls: stick left, look look.rate, button interact, button scene.next, button reset, pause, button camera.toggle
+[2026-12-25 18:45:42.705][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: town pieces: road missing, crossing missing, pavement missing, office 1 missing, office 2 missing, tree missing; block 12.0 m
+[2026-12-25 18:45:42.705][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: town kinds: office 40, park 3, road 8, square 13
+[2026-12-25 18:45:42.737][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: POLYGON_City not found: plain blocks stand in
+[2026-12-25 18:45:42.737][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: town seed 165: 8x8 blocks in 0.86 ms on a worker (61 choices, 0 backtracks, 1 tries), 64 pieces to place
+[2026-12-25 18:45:45.511][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: time: game 5.02 s in 5.03 s wall = 1.00x at 27.1 fps; fixed mode, catch-up 4 (2.21 ticks a frame, 0 frames short); ticks 0.57 ms a frame
+[2026-12-25 18:45:45.734][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: town placed: 64 pieces, 0 failed; 0 models of 6000 this script may have
+[2026-12-25 18:45:45.817][engine][Input][Khymera Engine - World Builder (Wave Function Collapse)][info]: touch controls: stick left, look look.rate, button interact, button use, button scene.next, button reset, pause, button camera.toggle
+[2026-12-25 18:45:49.746][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: mood 'wfc_dungeon_above' (games/wfc_demo/moods/wfc_dungeon_above.yaml)
+[2026-12-25 18:45:49.747][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: no dungeon music in the sound library
+[2026-12-25 18:45:49.752][engine][Sky][Khymera Engine - World Builder (Wave Function Collapse)][info]: sky rebuild #3: sky changed; fog changed; 
+[2026-12-25 18:45:49.791][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: dungeon seed 166 keeps the 'static' rule book: 0 keys, 2 gates, 2 things, a 97-cell traced way (5 states checked)
+[2026-12-25 18:45:49.791][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: rule book: 2 narrow places on the way for 4 gates: 1 keys, 1 cracked walls
+[2026-12-25 18:45:49.829][engine][Input][Khymera Engine - World Builder (Wave Function Collapse)][info]: touch controls: stick left, look look.rate, button interact, button scene.next, button reset, pause, button camera.toggle
+[2026-12-25 18:45:49.970][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: POLYGON_Dungeon not found: plain blocks stand in
+[2026-12-25 18:45:49.974][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: dungeon seed 166: 11x9 blocks in 9.56 ms on a worker (65 choices, 5 backtracks, 1 tries), 564 pieces to place
+[2026-12-25 18:45:50.540][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: time: game 5.03 s in 5.03 s wall = 1.00x at 24.3 fps; fixed mode, catch-up 4 (2.48 ticks a frame, 0 frames short); ticks 0.58 ms a frame
+[2026-12-25 18:45:52.969][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: dungeon placed: 564 pieces, 0 failed; 0 models of 6000 this script may have
+[2026-12-25 18:45:52.969][engine][LightProbes][Khymera Engine - World Builder (Wave Function Collapse)][info]: baking 66x2x54 light probes, 128 rays, 2 bounce(s); 0 triangles of meshes (0 copies of models with 0 triangles together), 28 lamp(s)
+[2026-12-25 18:45:53.060][engine][Input][Khymera Engine - World Builder (Wave Function Collapse)][info]: touch controls: stick left, look look.rate, button interact, button use, button scene.next, button reset, pause, button camera.toggle
+[2026-12-25 18:45:55.554][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: time: game 4.88 s in 5.01 s wall = 0.97x at 22.5 fps; fixed mode, catch-up 4 (2.59 ticks a frame, 1 frames short); ticks 0.60 ms a frame
+[2026-12-25 18:45:56.989][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: mood 'wfc_dungeon_above' (games/wfc_demo/moods/wfc_dungeon_above.yaml)
+[2026-12-25 18:45:56.989][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: no dungeon music in the sound library
+[2026-12-25 18:45:57.037][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: dungeon seed 167 keeps the 'static' rule book: 0 keys, 0 gates, 0 things, a 19-cell traced way (1 states checked)
+[2026-12-25 18:45:57.037][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: rule book: 0 narrow places on the way for 4 gates: 0 keys, 0 cracked walls
+[2026-12-25 18:45:57.076][engine][Input][Khymera Engine - World Builder (Wave Function Collapse)][info]: touch controls: stick left, look look.rate, button interact, button scene.next, button reset, pause, button camera.toggle
+[2026-12-25 18:45:57.218][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: POLYGON_Dungeon not found: plain blocks stand in
+[2026-12-25 18:45:57.221][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: dungeon seed 167: 11x9 blocks in 9.36 ms on a worker (65 choices, 5 backtracks, 1 tries), 505 pieces to place
+[2026-12-25 18:46:00.218][engine][Scripts][Khymera Engine - World Builder (Wave Function Collapse)][info]: wfc_world.lua: wfc: dungeon placed: 505 pieces, 0 failed; 0 models of 6000 this script may have
+[2026-12-25 18:46:00.218][engine][LightProbes][Khymera Engine - World Builder (Wave Function Collapse)][info]: baking 66x2x54 light probes, 128 rays, 2 bounce(s); 0 triangles of meshes (0 copies of models with 0 triangles together), 22 lamp(s)
+[2026-12-25 18:46:00.314][engine][Input][Khymera Engine - World Builder (Wave Function Collapse)][info]: touch controls: stick left, look look.rate, button interact, button use, button scene.next, button reset, pause, button camera.toggle
+[2026-12-25 18:46:00.559][engine][Application][Khymera Engine - World Builder (Wave Function Collapse)][info]: time: game 4.87 s in 5.00 s wall = 0.97x at 24.6 fps; fixed mode, catch-up 4 (2.37 ticks a frame, 1 frames short); ticks 0.54 ms a frame
+[2026-12-25 18:46:03.524][engine][Engine][Khymera Engine - World Builder (Wave Function Collapse)][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-25 18:46:03.535][engine][Benchmark][Khymera Engine - World Builder (Wave Function Collapse)][info]: benchmark: 999 frames, 25.0 fps avg, 9.8 fps 1% low, 4 hitch(es), verdict too slow; report C:\forgejo-runner\work\647d8533ed7d60cc\hostexecutor\results\bench\run_20261225_183056\reports\wfc_demo.json
+[2026-12-25 18:46:03.535][engine][Benchmark][Khymera Engine - World Builder (Wave Function Collapse)][info]: benchmark: frame 40.07 ms avg, 47.55 ms p95, 1% low 9.8 fps (102.04 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-25 18:46:03.535][engine][SpawnGuard][Khymera Engine - World Builder (Wave Function Collapse)][info]: spawn guard: 4 spawn(s) checked, every one had ground under it and room
+[2026-12-25 18:46:03.543][engine][Audio][Khymera Engine - World Builder (Wave Function Collapse)][info]: Audio: 4 impacts played, 1 skipped (cooldown/cap), 0 breaks, 0 footsteps, voices dropped 0 stolen 0; room RT60 1.61 s wet 0.00
+[2026-12-25 18:46:03.595][engine][PipelineCache][Khymera Engine - World Builder (Wave Function Collapse)][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)

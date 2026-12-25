@@ -1,0 +1,147 @@
+[2026-12-25 18:30:57.057][engine][Application][Khymera Engine - Showcase][info]: 7 language(s) from C:\forgejo-runner\work\647d8533ed7d60cc\tmp\khy-run\pkg\runtime\assets\locales
+[2026-12-25 18:30:57.058][engine][Application][Khymera Engine - Showcase][info]: language: en
+[2026-12-25 18:30:57.064][engine][Application][Khymera Engine - Showcase][info]: crash reports go to C:/Users/windows-runner/AppData/Roaming/KreativeKompas/crashes/
+[2026-12-25 18:30:57.064][engine][Application][Khymera Engine - Showcase][info]: Hardware target: desktop (no specific device recognised); platform backend: desktop
+[2026-12-25 18:30:57.065][engine][Application][Khymera Engine - Showcase][info]: UI profile: desktop
+[2026-12-25 18:30:57.066][engine][Governor][Khymera Engine - Showcase][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-25 18:30:57.079][engine][VulkanDevice][Khymera Engine - Showcase][info]: using device: llvmpipe (LLVM 23.1.2, 256 bits)
+[2026-12-25 18:30:57.079][engine][VulkanDevice][Khymera Engine - Showcase][info]: inline ray tracing (VK_KHR_ray_query): on
+[2026-12-25 18:30:57.079][engine][VulkanDevice][Khymera Engine - Showcase][info]: variable-rate shading: not available (no VK_KHR_fragment_shading_rate)
+[2026-12-25 18:30:57.079][engine][VulkanDevice][Khymera Engine - Showcase][info]: software ray tracing (compute BVH): not needed (ray query)
+[2026-12-25 18:30:57.156][engine][PipelineCache][Khymera Engine - Showcase][info]: C:\Users\windows-runner\AppData\Local/khymera-engine/pipelines\10005-0000-06802004.kkp is from another driver or damaged: starting empty
+[2026-12-25 18:30:57.157][engine][SwapChain][Khymera Engine - Showcase][info]: colour output: format 50 (8-bit sRGB)
+[2026-12-25 18:30:57.157][engine][SwapChain][Khymera Engine - Showcase][info]: present mode FIFO (waits for the display) with 2 images (vsync off asked); the surface offers: FIFO (waits for the display)
+[2026-12-25 18:30:57.667][engine][Application][Khymera Engine - Showcase][info]: GL tier: 3.3.0 - Build 20.19.15.5126 on Intel(R) HD Graphics 4600; modules that can't draw on it are left out
+[2026-12-25 18:30:57.691][engine][Application][Khymera Engine - Showcase][warning]: Renderer: Vulkan draws on the CPU only; OpenGL on the GPU is faster
+[2026-12-25 18:30:57.691][engine][Application][Khymera Engine - Showcase][info]: Renderer: OpenGL (automatic)
+[2026-12-25 18:30:57.767][engine][Application][Khymera Engine - Showcase][info]: mood 'clear_day' (assets/moods/clear_day.yaml)
+[2026-12-25 18:30:57.782][engine][Application][Khymera Engine - Showcase][info]: program: C:\forgejo-runner\work\647d8533ed7d60cc\tmp\khy-run\pkg\runtime\
+[2026-12-25 18:30:57.782][engine][Application][Khymera Engine - Showcase][info]: build fbc24079fb (no build-stamp.txt next to the program)
+[2026-12-25 18:30:57.785][engine][Application][Khymera Engine - Showcase][info]: GL tier: left out Editor; they need the Vulkan renderer
+[2026-12-25 18:30:57.785][engine][Benchmark][Khymera Engine - Showcase][warning]: benchmark: no screenshots on the GL tier (frame times only)
+[2026-12-25 18:30:57.785][engine][Benchmark][Khymera Engine - Showcase][info]: benchmark: 3 s warm-up, then 20 s measured, uncapped (no vsync, no frame cap)
+[2026-12-25 18:30:57.792][engine][Models][Khymera Engine - Showcase][info]: prefetching 1 model(s) of the last start on 1 thread(s) (KHY_MODEL_PREFETCH=0: off)
+[2026-12-25 18:30:57.794][engine][Settings][Khymera Engine - Showcase][info]: no settings file at 'settings.json' (using defaults)
+[2026-12-25 18:30:57.794][engine][Governor][Khymera Engine - Showcase][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-25 18:30:57.794][engine][Fps][Khymera Engine - Showcase][info]: frame-rate readout off: settings graphics.fpsCounter 0; desktop test build (developer tools): starts as the settings say
+[2026-12-25 18:30:58.716][engine][UI][Khymera Engine - Showcase][info]: RmlUi on the GL tier: Loaded OpenGL 3.3.
+[rmlui] Loaded font face 'Noto Sans' [regular] from 'assets/fonts/NotoSans-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [bold] from 'assets/fonts/NotoSans-Bold.ttf'.
+[rmlui] Loaded font face 'Noto Sans' [italic] from 'assets/fonts/NotoSans-Italic.ttf'.
+[rmlui] Loaded font face 'Noto Color Emoji' [regular] from 'assets/fonts/NotoColorEmoji.ttf'.
+[rmlui] Loaded font face 'Noto Sans Thai' [regular] from 'assets/fonts\NotoSansThai-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Devanagari' [regular] from 'assets/fonts\NotoSansDevanagari-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Bengali' [regular] from 'assets/fonts\NotoSansBengali-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gurmukhi' [regular] from 'assets/fonts\NotoSansGurmukhi-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Gujarati' [regular] from 'assets/fonts\NotoSansGujarati-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Oriya' [regular] from 'assets/fonts\NotoSansOriya-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Tamil' [regular] from 'assets/fonts\NotoSansTamil-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Telugu' [regular] from 'assets/fonts\NotoSansTelugu-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Kannada' [regular] from 'assets/fonts\NotoSansKannada-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Malayalam' [regular] from 'assets/fonts\NotoSansMalayalam-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Sinhala' [regular] from 'assets/fonts\NotoSansSinhala-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans CJK JP' [regular] from 'assets/fonts\NotoSansCJK-Regular.ttc'.
+[rmlui] Loaded font face 'Noto Sans Arabic' [regular] from 'assets/fonts/NotoSansArabic-Regular.ttf'.
+[rmlui] Loaded font face 'Noto Sans Hebrew' [regular] from 'assets/fonts/NotoSansHebrew-Regular.ttf'.
+[2026-12-25 18:30:58.771][engine][UI][Khymera Engine - Showcase][info]: fonts loaded in 50 ms: Noto Sans 9 ms, emoji 10 ms, 14 world/language faces 23 ms
+[2026-12-25 18:30:58.941][engine][Audio][Khymera Engine - Showcase][info]: No sound library (assets/sounds/sound_events.yaml or KHY_SOUNDS_DIR): impacts, footsteps and menus are silent. docs/AUDIO.md "Sound library" says how to set it up.
+[2026-12-25 18:30:59.037][engine][Audio][Khymera Engine - Showcase][info]: Audio ready: 48000 Hz, 32 voices, output: Speakers (Realtek High Definition Audio) (WASAPI)
+[2026-12-25 18:30:59.037][engine][Physics][Khymera Engine - Showcase][info]: Task system: 4 worker(s) (4 usable cores, governor share 3), fast hand-over
+[2026-12-25 18:30:59.037][engine][Physics][Khymera Engine - Showcase][info]: FEMFX constraint solver memory: 67.2 MB
+[2026-12-25 18:30:59.194][engine][Physics][Khymera Engine - Showcase][info]: FEMFX scene created (ground + 0 object(s), cap=512)
+[2026-12-25 18:30:59.219][engine][RigidBodies][Khymera Engine - Showcase][info]: cloth pairs are searched on the CPU: the GL tier has no compute
+[2026-12-25 18:30:59.219][engine][RigidBodies][Khymera Engine - Showcase][info]: Jolt rigid-body world ready (65536 max bodies)
+[2026-12-25 18:30:59.238][engine][Voice][Khymera Engine - Showcase][info]: Voice chat ready: Opus 24 kbit/s, microphone: NULL Capture Device, noise suppression, echo cancellation
+[2026-12-25 18:30:59.238][engine][Voice][Khymera Engine - Showcase][info]: Voice: the microphone is cleaned and coded only while someone can hear it, on its own thread
+[2026-12-25 18:30:59.238][engine][Governor][Khymera Engine - Showcase][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 15, render scale 1.00
+[2026-12-25 18:31:00.058][engine][Showcase][Khymera Engine - Showcase][info]: world: 1400 x 1400 m of terrain, 158350 triangles, 6 roads, 7 zones
+[2026-12-25 18:31:00.081][engine][Showcase][Khymera Engine - Showcase][info]: course art: SM_Terrain_Mountain_01 isn't installed (needs POLYGON_Nature, POLYGON_Town), so the course stays plain
+[2026-12-25 18:31:00.090][engine][Physics][Khymera Engine - Showcase][info]: patterned box 3: 576 tets, 31 pieces (Radial (glass)), seed 3468198433
+[2026-12-25 18:31:00.092][engine][Physics][Khymera Engine - Showcase][info]: patterned box 7: 192 tets, 4 pieces (Splinters), seed 3777939224
+[2026-12-25 18:31:00.098][engine][Physics][Khymera Engine - Showcase][info]: patterned box 9: 576 tets, 13 pieces (Voronoi chunks), seed 3958183298
+[2026-12-25 18:31:00.167][engine][Models][Khymera Engine - Showcase][info]: loaded 'C:\forgejo-runner\work\647d8533ed7d60cc\tmp\khy-run\pkg\runtime\assets\animations\UAL1_Standard.fbx': 2 mesh part(s), 13744 triangles, 2 material(s), 66 bone(s), 43 animation(s), bounds (-0.97,0.00,-0.21)..(0.97,1.83,0.16)
+[2026-12-25 18:31:00.169][engine][Showcase][Khymera Engine - Showcase][info]: UAL2.fbx not found (assets/animations, KHY_ANIMATIONS_DIR, or the 'Universal Animation Library 2' pack): vault and climb use stand-in poses
+[2026-12-25 18:31:00.196][engine][Showcase][Khymera Engine - Showcase][info]: character: 66 bones, 43 clips
+[2026-12-25 18:31:00.228][engine][Physics][Khymera Engine - Showcase][info]: patterned box 11: 1152 tets, 35 pieces (Radial (glass)), seed 1167999970
+[2026-12-25 18:31:00.230][engine][Physics][Khymera Engine - Showcase][info]: patterned box 15: 192 tets, 5 pieces (Splinters), seed 1739422117
+[2026-12-25 18:31:00.236][engine][Physics][Khymera Engine - Showcase][info]: patterned box 17: 576 tets, 13 pieces (Voronoi chunks), seed 3399433298
+[2026-12-25 18:31:00.245][engine][Physics][Khymera Engine - Showcase][info]: patterned box 19: 960 tets, 25 pieces (Voronoi chunks), seed 2012368794
+[2026-12-25 18:31:00.246][engine][Showcase][Khymera Engine - Showcase][info]: range: 10 plates, 23 things, 6 FEMFX objects
+[2026-12-25 18:31:00.247][engine][Showcase][Khymera Engine - Showcase][info]: vehicles: 3 cars at the race track, the plane at 196 40
+[2026-12-25 18:31:00.247][engine][Showcase][Khymera Engine - Showcase][info]: nature: POLYGON Nature isn't installed: trees built from shapes
+[2026-12-25 18:31:00.250][engine][Showcase][Khymera Engine - Showcase][info]: nature: 85 trees, 0 plants, 48 flowers; snow 464 x 464 cells
+[2026-12-25 18:31:00.276][engine][random][Khymera Engine - Showcase][info]: Session seed 11542947715213616263 (KHY_SEED=11542947715213616263 repeats this run)
+[2026-12-25 18:31:00.282][engine][scripts][Khymera Engine - Showcase][info]: breakable pieces: drawn as pieces with their own matrices (G472)
+[2026-12-25 18:31:00.319][engine][Application][Khymera Engine - Showcase][info]: volumetric clouds need the Vulkan renderer: the GL tier draws the flat cloud layer
+[2026-12-25 18:31:00.384][engine][Scripts][Khymera Engine - Showcase][info]: targets.lua: break-the-targets: press interact (E, Y on a controller) at the green stand in front of you
+[2026-12-25 18:31:00.395][engine][Scripts][Khymera Engine - Showcase][info]: toys.lua: toys.lua loaded: H tower, B ball, N clear
+[2026-12-25 18:31:00.396][engine][Scripts][Khymera Engine - Showcase][info]: 0 picture(s) of breakable pieces loaded behind the load screen
+[2026-12-25 18:31:00.397][engine][Scripts][Khymera Engine - Showcase][info]: 4 script(s) from 'scripts'
+[2026-12-25 18:31:00.397][engine][Scripts][Khymera Engine - Showcase][info]: scripts started in 80 ms: running files 72 (51 counted per script), load screen frames 0, the rest 8; slowest (ms): targets.lua 51, toys.lua 0, daynight.lua 0, range_breakables.lua 0
+[2026-12-25 18:31:00.397][engine][Scripts][Khymera Engine - Showcase][info]: scripts started: engine calls took 51 ms; slowest (ms): store.load 35 (1x), ui.load 14 (1x), physics.box 1 (2x), button.add 0 (1x), ui.show 0 (1x), ui.rml 0 (1x), clock.start 0 (1x), ui.onClick 0 (2x), sky.life 0 (1x), input.define 0 (3x), ui.text 0 (3x), console._register 0 (3x)
+[2026-12-25 18:31:00.397][engine][Loading][Khymera Engine - Showcase][info]: started in 2604 ms (the modules' init and afterInit): modules 2604 ms (slowest: Showcase 1033, Models 866, Audio 249, Physics 158, Scripts 125, UI 92), the load screen's last picture and the logo's end 0 ms, the rest (load frames) 0 ms
+[2026-12-25 18:31:00.397][engine][PipelineCache][Khymera Engine - Showcase][info]: 0 pipelines built in 0 ms (0 KB cached from the last run)
+[2026-12-25 18:31:00.397][engine][Governor][Khymera Engine - Showcase][info]: budget: 3 worker thread(s) (4 for a physics step), frame cap 0, background cap 0, render scale 1.00
+[2026-12-25 18:31:00.398][engine][Input][Khymera Engine - Showcase][info]: touch controls: stick left, look look.rate, button jump, button spawn.pick, button inv.pick, button map.go, button pickup, button inv.equip, pause
+[2026-12-25 18:31:00.460][engine][Loading][Khymera Engine - Showcase][info]: game frame 1: updates 57 ms (slowest: Models 38, Scripts 10, Showcase 7, Audio 1), 63 ms after the load screen ended
+[2026-12-25 18:31:00.493][engine][Showcase][Khymera Engine - Showcase][info]: showcase panel at (10, 75) of a 1478 x 832 view, 323 wide
+[2026-12-25 18:31:00.496][engine][Sky][Khymera Engine - Showcase][info]: sky rebuild #1: first or invalidated; sky changed; 
+[2026-12-25 18:31:00.553][engine][Render][Khymera Engine - Showcase][info]: volumetric clouds on the GL tier: cumulus heaps from the cloud layer (cloudVolume 1.00)
+[2026-12-25 18:31:01.038][engine][Physics][Khymera Engine - Showcase][info]: perf: 0.5 fps, 0.0 ticks/s, step avg 0.00 ms max 0.00 ms, render prep 120.81 ms, 13 object(s) / 13 piece(s), 13 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:01.384][engine][Audio][Khymera Engine - Showcase][info]: No sound for 'footstep.stone' (no sound library): silent
+[2026-12-25 18:31:01.385][engine][Loading][Khymera Engine - Showcase][info]: game frame 2: updates 5 ms (slowest: Showcase 2, Scripts 1, Audio 1, Voice 1), 988 ms after the load screen ended
+[2026-12-25 18:31:01.426][engine][Audio][Khymera Engine - Showcase][info]: No sound for 'impact.default' (no sound library): silent
+[2026-12-25 18:31:01.426][engine][Audio][Khymera Engine - Showcase][info]: No sound for 'impact.stone' (no sound library): silent
+[2026-12-25 18:31:01.426][engine][Audio][Khymera Engine - Showcase][info]: No sound for 'impact.wood' (no sound library): silent
+[2026-12-25 18:31:02.049][engine][Physics][Khymera Engine - Showcase][info]: perf: 10.9 fps, 35.6 ticks/s, step avg 5.40 ms max 27.34 ms, render prep 0.64 ms, 13 object(s) / 13 piece(s), 4 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:02.211][engine][Physics][Khymera Engine - Showcase][info]: breakable 19 armed after 45 ticks: border resting stress median 86250, p90 254502, max 345934; base threshold 100000
+[2026-12-25 18:31:02.211][engine][Physics][Khymera Engine - Showcase][info]: breakable 17 armed after 45 ticks: border resting stress median 98006, p90 236756, max 575063; base threshold 100000
+[2026-12-25 18:31:02.211][engine][Physics][Khymera Engine - Showcase][info]: breakable 15 armed after 45 ticks: border resting stress median 30075, p90 44962, max 70731; base threshold 150000
+[2026-12-25 18:31:02.211][engine][Physics][Khymera Engine - Showcase][info]: breakable 11 armed after 45 ticks: border resting stress median 178217, p90 586960, max 755866; base threshold 100000
+[2026-12-25 18:31:02.211][engine][Physics][Khymera Engine - Showcase][info]: breakable 7 armed after 45 ticks: border resting stress median 31158, p90 46209, max 123140; base threshold 150000
+[2026-12-25 18:31:02.211][engine][Physics][Khymera Engine - Showcase][info]: breakable 3 armed after 45 ticks: border resting stress median 56284, p90 125647, max 416017; base threshold 100000
+[2026-12-25 18:31:02.481][engine][Showcase][Khymera Engine - Showcase][info]: autopilot: vault at z 25.1 (0.99 m high, 0.30 m deep)
+[2026-12-25 18:31:02.666][engine][Physics][Khymera Engine - Showcase][info]: breakable 9 armed after 70 ticks: border resting stress median 95489, p90 336693, max 738217; base threshold 100000
+[2026-12-25 18:31:03.062][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.8 fps, 55.3 ticks/s, step avg 3.21 ms max 12.42 ms, render prep 0.29 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:03.492][engine][Showcase][Khymera Engine - Showcase][info]: autopilot: vault at z 21.7 (0.59 m high, 0.50 m deep)
+[2026-12-25 18:31:04.085][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.6 fps, 54.8 ticks/s, step avg 0.09 ms max 0.47 ms, render prep 0.40 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:04.570][engine][Showcase][Khymera Engine - Showcase][info]: autopilot: climb at z 18.0 (1.49 m high, 0.00 m deep)
+[2026-12-25 18:31:05.088][engine][Showcase][Khymera Engine - Showcase][info]: showcase panel drawn: (10, 75) 323 x 808 on a 1478 x 832 screen (work area (0, 0) 1478 x 832); on the screen; developer panels shown
+[2026-12-25 18:31:05.103][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.7 fps, 55.0 ticks/s, step avg 0.08 ms max 0.13 ms, render prep 0.37 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:05.427][engine][Application][Khymera Engine - Showcase][info]: time: game 3.72 s in 5.02 s wall = 0.74x at 12.9 fps; fixed mode, catch-up 4 (3.43 ticks a frame, 35 frames short); ticks 10.52 ms a frame
+[2026-12-25 18:31:06.140][engine][Physics][Khymera Engine - Showcase][info]: perf: 14.5 fps, 56.9 ticks/s, step avg 0.10 ms max 0.16 ms, render prep 0.51 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:06.707][engine][Showcase][Khymera Engine - Showcase][info]: autopilot: climb at z 11.4 (2.08 m high, 0.00 m deep)
+[2026-12-25 18:31:07.174][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.5 fps, 55.1 ticks/s, step avg 0.10 ms max 0.16 ms, render prep 0.45 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:08.244][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.0 fps, 53.3 ticks/s, step avg 0.10 ms max 0.17 ms, render prep 0.36 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:09.282][engine][Physics][Khymera Engine - Showcase][info]: perf: 16.4 fps, 56.8 ticks/s, step avg 0.10 ms max 0.15 ms, render prep 0.46 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:09.399][engine][Showcase][Khymera Engine - Showcase][info]: autopilot: vault at z 25.0 (0.98 m high, 0.30 m deep)
+[2026-12-25 18:31:10.323][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.4 fps, 53.8 ticks/s, step avg 0.09 ms max 0.16 ms, render prep 0.40 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:10.430][engine][Application][Khymera Engine - Showcase][info]: time: game 4.60 s in 5.01 s wall = 0.92x at 15.4 fps; fixed mode, catch-up 4 (3.58 ticks a frame, 45 frames short); ticks 5.44 ms a frame
+[2026-12-25 18:31:10.433][engine][Showcase][Khymera Engine - Showcase][info]: autopilot: vault at z 21.7 (0.59 m high, 0.50 m deep)
+[2026-12-25 18:31:11.341][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.7 fps, 55.0 ticks/s, step avg 0.08 ms max 0.24 ms, render prep 0.40 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:11.515][engine][Showcase][Khymera Engine - Showcase][info]: autopilot: climb at z 18.0 (1.49 m high, 0.00 m deep)
+[2026-12-25 18:31:12.400][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.1 fps, 55.7 ticks/s, step avg 0.10 ms max 0.17 ms, render prep 0.41 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:13.421][engine][Physics][Khymera Engine - Showcase][info]: perf: 14.7 fps, 56.8 ticks/s, step avg 0.10 ms max 0.16 ms, render prep 0.45 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:14.431][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.8 fps, 55.4 ticks/s, step avg 0.10 ms max 0.15 ms, render prep 0.44 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:15.450][engine][Application][Khymera Engine - Showcase][info]: time: game 4.63 s in 5.02 s wall = 0.92x at 15.3 fps; fixed mode, catch-up 4 (3.61 ticks a frame, 47 frames short); ticks 5.53 ms a frame
+[2026-12-25 18:31:15.462][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.5 fps, 54.3 ticks/s, step avg 0.10 ms max 0.16 ms, render prep 0.41 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:16.492][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.5 fps, 54.4 ticks/s, step avg 0.10 ms max 0.30 ms, render prep 0.42 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:17.504][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.8 fps, 55.3 ticks/s, step avg 0.10 ms max 0.18 ms, render prep 0.42 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:17.807][engine][Models][Khymera Engine - Showcase][info]: prefetch: 0 of 1 model(s) were read and parsed ahead; the loads waited 0 ms on the workers
+[2026-12-25 18:31:17.807][engine][Models][Khymera Engine - Showcase][info]: model loads of the start, main thread: parse 65 ms, materials 0 ms, textures 0 ms, meshes 0 ms
+[2026-12-25 18:31:18.537][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.5 fps, 54.2 ticks/s, step avg 0.11 ms max 0.19 ms, render prep 0.49 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:19.558][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.7 fps, 54.8 ticks/s, step avg 0.11 ms max 0.26 ms, render prep 0.49 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:20.498][engine][Application][Khymera Engine - Showcase][info]: time: game 4.62 s in 5.04 s wall = 0.92x at 15.7 fps; fixed mode, catch-up 4 (3.51 ticks a frame, 40 frames short); ticks 5.55 ms a frame
+[2026-12-25 18:31:20.567][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.9 fps, 55.5 ticks/s, step avg 0.11 ms max 0.25 ms, render prep 0.40 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:21.598][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.5 fps, 54.3 ticks/s, step avg 0.11 ms max 0.25 ms, render prep 0.49 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:22.606][engine][Physics][Khymera Engine - Showcase][info]: perf: 15.9 fps, 55.5 ticks/s, step avg 0.09 ms max 0.15 ms, render prep 0.47 ms, 13 object(s) / 13 piece(s), 0 awake piece(s), 2768 faces drawn
+[2026-12-25 18:31:23.168][engine][Physics][Khymera Engine - Showcase][warning]: physics: 1 bodies have been awake for 10 s without moving (Jolt would have put them to sleep), 7 awake in all: 1 by addImpulse. body 8388769 at (-16.0, 0.3, 21.0) 0.000 m/s, woken 16200 times
+[2026-12-25 18:31:23.546][engine][Engine][Khymera Engine - Showcase][info]: GPU queue waits after the first frame: 0 (0.0 ms); sky reflection maps swapped in without a wait: 0
+[2026-12-25 18:31:23.558][engine][Benchmark][Khymera Engine - Showcase][info]: benchmark: 311 frames, 15.5 fps avg, 13.9 fps 1% low, 0 hitch(es), verdict too slow; report C:\forgejo-runner\work\647d8533ed7d60cc\hostexecutor\results\bench\run_20261225_183056\reports\showcase_walk.json
+[2026-12-25 18:31:23.558][engine][Benchmark][Khymera Engine - Showcase][info]: benchmark: frame 64.50 ms avg, 69.25 ms p95, 1% low 13.9 fps (71.90 ms), against a 16.7 ms budget (60 fps): over it on average
+[2026-12-25 18:31:23.559][engine][SpawnGuard][Khymera Engine - Showcase][info]: spawn guard: 0 spawn(s) checked, every one had ground under it and room
+[2026-12-25 18:31:23.563][engine][Voice][Khymera Engine - Showcase][info]: Voice chat: sent 0 frames, received 0, played 0, concealed 0; late 0, skipped 0, playback underruns 0; cleaned 0
+[2026-12-25 18:31:23.571][engine][Physics][Khymera Engine - Showcase][info]: FEMFX scene destroyed
+[2026-12-25 18:31:23.572][engine][Audio][Khymera Engine - Showcase][info]: Audio: 19 impacts played, 42 skipped (cooldown/cap), 0 breaks, 0 footsteps, voices dropped 0 stolen 0; room RT60 0.47 s wet 0.05
+[2026-12-25 18:31:23.649][engine][PipelineCache][Khymera Engine - Showcase][info]: 0 pipelines built this run in 0 ms
+[ui] RmlUi initialised on the GL tier (RmlUi's GL3 renderer; images via stb_image)
