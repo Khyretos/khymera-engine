@@ -9,6 +9,9 @@
 using namespace khy;
 
 TEST(AssetWarnings, ReportedOnceKeptInOrderAndClearable) {
+    // Run inside a download (Windows), LEFT_OUT.txt names ual2 and it would show no banner: not what is asked here.
+    const std::vector<std::string> before = assetwarn::leftOut();
+    assetwarn::setLeftOut({});
     assetwarn::clear();
     EXPECT_TRUE(assetwarn::messages().empty());
     EXPECT_EQ(assetwarn::bannerText(), "");
@@ -24,6 +27,7 @@ TEST(AssetWarnings, ReportedOnceKeptInOrderAndClearable) {
     EXPECT_NE(banner.find("SM_Prop_Crate_01"), std::string::npos);
     assetwarn::clear();
     EXPECT_EQ(assetwarn::bannerText(), "");
+    assetwarn::setLeftOut(before);
 }
 
 TEST(AssetWarnings, APackTheDownloadLeavesOutOnPurposeShowsNoBanner) {

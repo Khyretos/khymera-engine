@@ -24,6 +24,7 @@
 #include "khy/net/Transport.h"
 #include "khy/server/DedicatedServer.h"
 #include "khy/server/DirectoryNet.h"
+#include "khy/storage/MemoryStore.h"
 #include "khy/net/WebSocketTransport.h"
 #endif
 
@@ -416,6 +417,56 @@ TEST(Directory, DatagramsCantAmplifyAndPage) {
     DirectoryEntry odd = entry("x\xff", 1);
     EXPECT_FALSE(encode(DirectoryHeartbeat{ odd, false }).empty());
     for (size_t cut = 0; cut < hb.size(); ++cut) decodeDirectory(hb.data(), cut); // truncations: no crash
+}
+
+// A directory on this machine whose every page comes twice: each server is listed once, and each page asked for once.
+TEST(Directory, APageThatComesTwiceCountsOnce) {
+    UdpSocket directory;
+    std::string error;
+    ASSERT_TRUE(directory.open(0, &error)) << error;
+    std::vector<DirectoryEntry> all;
+    for (int i = 0; i < 40; ++i) {
+        all.push_back(entry(std::string(24, static_cast<char>('a' + i % 26)), static_cast<uint16_t>(1000 + i)));
+        all.back().address = "203.0.113." + std::to_string(i);
+    }
+    DirectoryBrowser browser;
+    ASSERT_TRUE(browser.query("127.0.0.1", directory.port(), "", &error)) << error;
+    std::vector<uint32_t> asked;
+    for (int i = 0; i < 2000 && !browser.done(); ++i) {
+        directory.receive([&](const std::string& address, uint16_t port, const uint8_t* data, size_t size) {
+            const auto q = decodeDirectory(data, size);
+            asked.push_back(q.query.from);
+            for (int twice = 0; twice < 2; ++twice) directory.send(address, port, encodeList(all, q.query.from));
+        });
+        browser.update();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    ASSERT_TRUE(browser.done());
+    ASSERT_EQ(browser.servers().size(), all.size());
+    for (size_t i = 0; i < all.size(); ++i) EXPECT_EQ(browser.servers()[i].port, all[i].port);
+    EXPECT_GT(asked.size(), 1u);
+    EXPECT_TRUE(std::adjacent_find(asked.begin(), asked.end(), std::greater_equal<>()) == asked.end()) << "a page was asked for again";
+}
+
+// One that says the same `next` whatever it is asked (broken, or meaning harm) is not asked without end.
+TEST(Directory, ADirectoryThatNeverEndsIsNotAskedWithoutEnd) {
+    UdpSocket directory;
+    std::string error;
+    ASSERT_TRUE(directory.open(0, &error)) << error;
+    const std::vector<DirectoryEntry> all(40, entry(std::string(24, 'a'), 1000));
+    DirectoryBrowser browser;
+    ASSERT_TRUE(browser.query("127.0.0.1", directory.port(), "another game", &error)) << error; // (none of its servers count)
+    int asked = 0;
+    for (int i = 0; i < 200; ++i) {
+        directory.receive([&](const std::string& address, uint16_t port, const uint8_t*, size_t) {
+            ++asked;
+            directory.send(address, port, encodeList(all, 0));
+        });
+        browser.update();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    EXPECT_EQ(asked, 2) << "the first page, and the next one once";
+    EXPECT_TRUE(browser.servers().empty());
 }
 
 TEST(ServerFiles, AtomicWriteReplacesWhole) {
@@ -1261,3 +1312,45 @@ TEST(Directory, TheBrowsersFlagTravelsAndOldServersSayNo) {
 }
 
 #endif
+
+// A store that could not be read at the start (busy, locked) must not get empty boards over the ones it holds (code review R5).
+TEST(Leaderboard, BoardsThatCouldNotBeReadAreNotSavedOver) {
+    struct Busy final : khy::storage::MemoryStore {
+        bool busy = true, asideFails = false;
+        std::optional<std::string> get(const std::string& collection, const std::string& key) override {
+            if (!busy) return MemoryStore::get(collection, key);
+            setError("the database is locked");
+            return std::nullopt;
+        }
+        bool put(const std::string& collection, const std::string& key, const std::string& value) override {
+            if (!asideFails || collection != "server.bad") return MemoryStore::put(collection, key, value);
+            setError("the disk is full");
+            return false;
+        }
+    };
+    Busy store;
+    Leaderboard old;
+    old.submit("race", "Ann", 42, 1);
+    std::string error;
+    ASSERT_TRUE(old.save(store, &error)) << error;
+    Leaderboard board;
+    std::vector<std::string> errors;
+    EXPECT_FALSE(board.load(store, errors));
+    ASSERT_FALSE(errors.empty());
+    board.submit("race", "Bob", 7, 2);
+    EXPECT_FALSE(board.save(store, &error)) << "the boards that could not be read were written over";
+    EXPECT_NE(error.find("locked"), std::string::npos) << error;
+    store.busy = false;
+    errors.clear();
+    Leaderboard again; // the next start
+    ASSERT_TRUE(again.load(store, errors));
+    ASSERT_EQ(again.top("race", 1).size(), 1u);
+    EXPECT_EQ(again.top("race", 1)[0].name, "Ann");
+    EXPECT_TRUE(again.save(store, &error)) << error;
+    // Damaged ones that can't be put aside stay where they are too.
+    ASSERT_TRUE(store.put("server", "leaderboards", "{ damaged"));
+    store.asideFails = true;
+    EXPECT_FALSE(again.load(store, errors));
+    EXPECT_FALSE(again.save(store, &error));
+    EXPECT_EQ(store.get("server", "leaderboards").value_or(""), "{ damaged");
+}

@@ -129,6 +129,7 @@ void EditorModule::setFreeCamera(bool on) {
 void EditorModule::setGameInput(bool on) {
     // In the game you see it through its own camera; back to editing, through the editor's free one (2026-11-27).
     if (on != m_gameInput) setFreeCamera(!on);
+    if (on != m_gameInput && m_open) keepUnsavedScene(on);
     m_gameInput = on;
     studioPlayCheck(); // the Animation Studio's copy is never in the game
     if (on && m_isolated) setIsolated(false); // the game is played with everything drawn
@@ -698,6 +699,14 @@ bool EditorModule::groundAt(float x, float y, glm::vec3& at) {
 }
 
 void EditorModule::claimFrameKey() { m_frameKeyClaimed = gui::frameCount(); }
+
+void EditorModule::claimEditKeys(unsigned keys) {
+    const int now = gui::frameCount();
+    m_editKeysClaimed = m_editKeysFrame == now ? m_editKeysClaimed | keys : keys;
+    m_editKeysFrame = now;
+}
+
+bool EditorModule::editKeysClaimed(unsigned keys) const { return m_editKeysFrame >= gui::frameCount() - 1 && (m_editKeysClaimed & keys) != 0; }
 
 bool EditorModule::isolateKeeps(const Item& item) const {
     switch (item.kind) {

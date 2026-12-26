@@ -214,6 +214,7 @@ void EditorModule::sceneRequest(const std::string& action, const std::string& ta
     m_sceneProblem.clear();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!scripts) return;
+    keepUnsavedScene(false); // a scene kept aside while the game played: the question is about that one
     if (action == "new" || action == "saveas") {
         m_sceneName[0] = 0;
         // Save As starts from the open scene's name (row 3: an empty box gave no hint what was being copied).
@@ -244,6 +245,7 @@ void EditorModule::sceneRun() {
     if (m_sceneAction == "saveas") {
         pathsSceneSavedAs(m_sceneTarget); // its paths go along, as its placed things do (G781)
         m_undo.markSaved();
+        m_sceneRenamed = scripts->openSceneName() != m_sceneSeen;
         m_status = "Saved the scene as scenes/" + m_sceneTarget + ".scene.json";
     } else {
         sceneChangedUnderUs(); // the things the undo steps name are gone
@@ -370,9 +372,19 @@ void EditorModule::sceneBadge() {
 void EditorModule::scenePopups() {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     if (!scripts) return;
+    // A script that switches while the editor is open on unsaved changes: the same question as File > Open Scene.
+    if (!scripts->sceneSwitchAsk)
+        scripts->sceneSwitchAsk = [this](const std::string& name) {
+            if (!m_open || m_gameInput || !m_undo.dirty()) return false;
+            sceneRequest("open", name);
+            return true;
+        };
     // A scene switched by a script (scene.switch) or by the editor itself: the undo steps name things that are gone.
-    if (scripts->openSceneName() != m_sceneSeen) {
-        if (!m_sceneSeen.empty()) sceneChangedUnderUs();
+    // During Play with unsaved changes the scene from before is kept aside and comes back, so its undo steps stay (R30).
+    if (scripts->openSceneName() != m_sceneSeen && !scripts->sceneKeptAside()) {
+        // From the game's own world too (no scene name): its undo steps and the * stayed, and a Save then wrote its things
+        // into the other scene's file (review R30). Save Scene As only gives the same things a new name.
+        if (!std::exchange(m_sceneRenamed, false)) sceneChangedUnderUs();
         // The tabs follow: the new scene takes the old one's tab, or a tab of its own when asked (Open in new tab, +).
         sceneTabsRecall();
         const std::string now = scripts->openSceneName();

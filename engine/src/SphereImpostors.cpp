@@ -140,9 +140,11 @@ void DynamicMeshRenderer::upload(const std::vector<Vertex>& vertices, const std:
     if (m_version != 0 && vertices.size() == m_vertices.size() && indices == m_indices &&
         (vertices.empty() || std::memcmp(vertices.data(), m_vertices.data(), vertices.size() * sizeof(Vertex)) == 0))
         return;
+    const bool otherIndices = indices != m_indices;
     m_vertices = vertices;
-    m_indices = indices;
+    if (otherIndices) m_indices = indices;
     ++m_version;
+    if (otherIndices) m_indexVersion = m_version;
     // Bounds and average colour, for KHY ray tracing's stand-in box.
     m_lo = glm::vec3(1e30f);
     m_hi = glm::vec3(-1e30f);
@@ -170,8 +172,6 @@ DynamicMeshRenderer::RayView DynamicMeshRenderer::rayView(uint32_t frame) const 
     if (fb.vertices && fb.indices && fb.vertices->gpuAddress() && fb.indices->gpuAddress()) {
         v.vertices = fb.vertices->gpuAddress();
         v.indices = fb.indices->gpuAddress();
-        v.vertexBuffer = fb.vertices.get();
-        v.indexBuffer = fb.indices.get();
         v.vertexCapacity = static_cast<uint32_t>(fb.vCap);
         v.indexCapacity = static_cast<uint32_t>(fb.iCap / 3 * 3);
         v.cpuVertices = &m_vertices;
@@ -180,6 +180,7 @@ DynamicMeshRenderer::RayView DynamicMeshRenderer::rayView(uint32_t frame) const 
     v.vertexCount = static_cast<uint32_t>(m_vertices.size());
     v.indexCount = static_cast<uint32_t>(m_indices.size());
     v.version = fb.version;
+    v.indexVersion = fb.indexVersion;
     v.lo = m_lo;
     v.hi = m_hi;
     v.color = m_color;
@@ -216,6 +217,7 @@ void DynamicMeshRenderer::ensureUploaded(uint32_t f) {
     }
     fb.iUsed = m_indices.size();
     fb.version = m_version;
+    fb.indexVersion = m_indexVersion;
 }
 
 Pipeline& DynamicMeshRenderer::culledPipeline(bool textured, int mode) {

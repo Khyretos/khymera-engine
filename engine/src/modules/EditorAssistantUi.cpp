@@ -711,28 +711,19 @@ bool EditorModule::assistantDrop(const std::string& path, const glm::vec2& at) {
     return true;
 }
 
-std::string EditorModule::unsavedWork() const {
-    const std::pair<bool, const char*> kinds[] = { { graphUnsaved(), "node graph" },       { uiPagesUnsaved(), "UI page" },
-                                                   { clipEditsDirty(), "animation clip" }, { m_moodEdited, "mood" },
-                                                   { clothEditsDirty(), "cloth" },         { hairEditsDirty(), "hair" },
-                                                   { zonesDirty(), "zone" },               { wiresDirty(), "wire" },
-                                                   { levelDirty(), "level" },              { thingsDirty(), "things" },
-                                                   { m_interactDirty, "interaction" } };
-    std::string out;
-    for (const auto& [dirty, name] : kinds)
-        if (dirty) out += (out.empty() ? "" : ", ") + std::string(name);
-    return out;
-}
-
 bool EditorModule::restartEditor(const std::filesystem::path& project, std::string* why) {
     if (!m_app) return false;
-    // What can be saved is saved (the scene's edits and the code tabs); anything else left unsaved keeps the window open.
-    if (m_undo.dirty() && !save(why)) return false;
-    if (!saveAllCode(why)) return false;
-    if (const std::string left = unsavedWork(); !left.empty()) {
-        if (why) *why = "save your " + left + " first, then ask again.";
-        return false;
-    }
+    if (!saveEverything(why)) return false; // what could not be saved keeps the window open
+    return reopenEditor(project, why);
+}
+
+void EditorModule::sayStatus(const std::string& text, float seconds) {
+    m_status = text;
+    m_statusUntil = float(gui::time()) + seconds;
+}
+
+bool EditorModule::reopenEditor(const std::filesystem::path& project, std::string* why) {
+    if (!m_app) return false;
     auto* live = m_app->getModule<LiveLinkModule>();
     const uint16_t port = live ? live->port() : 0;
     if (live) live->releasePort();
@@ -740,7 +731,7 @@ bool EditorModule::restartEditor(const std::filesystem::path& project, std::stri
         if (live) live->takePortBack();
         return false;
     }
-    log::get("Editor")->info("assistant: restarting the editor on {}", project.string());
+    log::get("Editor")->info("restarting the editor on {}", project.string());
     m_app->window().postQuit();
     return true;
 }
@@ -1125,7 +1116,9 @@ void EditorModule::assistantPanel() {
         gui::textWrapped("No AI model answers: %s.", s.linkWhy.c_str());
         gui::popTextWrapPos();
         if (ui::button(tb::Refresh, "Retry##setupTop", "Read the config again and ask the model's server whether it is there now.")) setUp(s, m_app);
-        if (gui::treeNodeEx("How to set it up##assistantSetup", 0)) { // a section, not a tree list
+        const bool howTo = gui::treeNodeEx("How to set it up##assistantSetup", 0); // a section, not a tree list
+        ui::tip("The steps from nothing to an assistant that answers.");
+        if (howTo) {
             gui::pushTextWrapPos(0.0f);
             gui::textWrapped("1. Start a model server. The easiest is Ollama on this PC: install it from ollama.com, then run "
                              "\"ollama pull qwen3.5:9b-q8_0\" once. A server on another computer works too.");

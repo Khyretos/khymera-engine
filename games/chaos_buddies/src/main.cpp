@@ -58,8 +58,7 @@ int main() {
         // (the bases) or breakable.standing (the meter). Jolt's rigid pieces are what this game breaks.
         // scripts/*.lua, hot-reloaded: from this game's source folder while
         // you develop, else the copy next to the executable.
-        std::error_code ec;
-        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
+        const bool fromSource = khy::sourceFolderUsable(GAME_SCRIPTS_SOURCE); // a download or an exported game runs its own copy, never the source tree's
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<chaos::ChaosDataModule>(); // cb.data("items"): data/*.json for the scripts
         app.addModule<khy::TeamsModule>();       // the teams and their colours: data/teams.json, teams.* in Lua

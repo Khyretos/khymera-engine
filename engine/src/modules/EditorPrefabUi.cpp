@@ -32,6 +32,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace khy {
@@ -227,21 +228,22 @@ void EditorModule::prefabInspector(const Item& item) {
     gui::textWrapped("%s", p->model.c_str());
 
     // One change to the prefab: kept with one undo step, the copies follow.
-    auto change = [this, scripts, prefabName](const prefab::Prefab& before, const prefab::Prefab& after, const std::string& what, bool remake) {
+    auto change = [this, scripts, prefabName](prefab::Prefab before, prefab::Prefab after, const std::string& what, bool remake) {
+        // Copies, not references: `before` is often the library's own, written over here (R40).
         scripts->prefabs().put(after);
         remake ? scripts->prefabChanged(prefabName) : scripts->prefabPlacesChanged(prefabName);
         m_prefabsDirty.insert(prefabName);
         m_undo.push({ prefabName + ": " + what,
-                      [this, before, prefabName] {
+                      [this, old = std::move(before), prefabName] {
                           if (auto* s = m_app->getModule<ScriptModule>()) {
-                              s->prefabs().put(before);
+                              s->prefabs().put(old);
                               s->prefabChanged(prefabName);
                               m_prefabsDirty.insert(prefabName);
                           }
                       },
-                      [this, after, prefabName] {
+                      [this, changed = std::move(after), prefabName] {
                           if (auto* s = m_app->getModule<ScriptModule>()) {
-                              s->prefabs().put(after);
+                              s->prefabs().put(changed);
                               s->prefabChanged(prefabName);
                               m_prefabsDirty.insert(prefabName);
                           }
@@ -573,10 +575,12 @@ bool EditorModule::savePrefab(const std::string& prefabName, std::string* messag
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const prefab::Prefab* p = scripts ? scripts->prefabs().get(prefabName) : nullptr;
     std::string error;
-    const bool ok = p && scripts->prefabs().save(*p, &error);
+    const bool gone = scripts && !p; // deleted or renamed since: nothing is left to save, and it never blocks Save (R41)
+    const bool ok = gone || (p && scripts->prefabs().save(*p, &error));
     if (ok) m_prefabsDirty.erase(prefabName);
-    const std::string msg = ok ? "Saved prefab " + prefabName + " to " + scripts->prefabs().fileOf(prefabName).string()
-                               : "Prefab " + prefabName + " not saved: " + (p ? error : std::string("no such prefab"));
+    const std::string msg = gone ? "Prefab " + prefabName + " is gone, and the changes made to it with it"
+                            : ok ? "Saved prefab " + prefabName + " to " + scripts->prefabs().fileOf(prefabName).string()
+                               : "Prefab " + prefabName + " not saved: " + (p ? error : std::string("no scripts"));
     log::get(name())->info("{}", msg);
     if (message) *message = msg;
     return ok;

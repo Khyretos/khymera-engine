@@ -1,4 +1,5 @@
 #include "khy/VehicleKinds.h"
+#include "khy/JsonRead.h"
 
 #include <algorithm>
 #include <iterator>
@@ -29,7 +30,7 @@ bool VehicleKinds::spawnOption(const std::string& name) {
     return std::find(std::begin(kOptions), std::end(kOptions), name) != std::end(kOptions);
 }
 
-bool VehicleKinds::load(const nlohmann::json& doc, std::string* why, std::vector<std::string>* warnings) {
+bool VehicleKinds::load(const nlohmann::json& doc, std::string* why, std::vector<std::string>* warnings) try {
     auto fail = [&](const std::string& reason) {
         if (why) *why = reason;
         return false;
@@ -62,6 +63,8 @@ bool VehicleKinds::load(const nlohmann::json& doc, std::string* why, std::vector
     }
     m_kinds = std::move(kinds);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(why, e);
 }
 
 const VehicleKind* VehicleKinds::find(const std::string& kind) const {

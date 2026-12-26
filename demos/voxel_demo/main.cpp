@@ -41,8 +41,7 @@ int main() {
         app.addModule<khy::UiModule>();                          // HUD and menus
         app.addModule<khy::GameShellModule>("Voxels", "Dig and build in voxel worlds: caves, cut stone, blocks, and two cell sizes side by side");
         app.addModule<khy::AudioModule>().setUiVisible(false);
-        std::error_code ec;
-        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
+        const bool fromSource = khy::sourceFolderUsable(GAME_SCRIPTS_SOURCE); // a download or an exported game runs its own copy, never the source tree's
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<starter::PlayerModule>().spawn = glm::vec3(0.0f, 8.0f, 34.0f); // voxels.lua moves him to the first place
         app.addModule<khy::DebugControlModule>().setUiVisible(false); // F1 developer tools

@@ -27,6 +27,7 @@
 #include "ModelAssetDetail.h"
 #include "CgltfAssets.h"
 #include "khy/CookedFile.h"
+#include "khy/DataFile.h"
 
 // The implementation is in engine/third_party_impl/cgltf.cpp.
 #include <cgltf.h>
@@ -97,18 +98,48 @@ void releaseFile(const cgltf_memory_options* memory, const cgltf_file_options*, 
     else std::free(data);
 }
 
+// cgltf checks a list against the bytes behind it, but a list without bytes of its own (all zero, a few values given apart:
+// how blend shapes are kept small) may name any length. A real one is as long as the mesh it belongs to, and that has at
+// least a byte per vertex in the file; a made-up one would ask for all memory there is.
+void checkListLengths(const std::string& path, const cgltf_data& data) {
+    cgltf_size bytes = 65536;
+    for (cgltf_size i = 0; i < data.buffers_count; ++i) bytes += data.buffers[i].size;
+    for (cgltf_size i = 0; i < data.accessors_count; ++i)
+        if (!data.accessors[i].buffer_view && data.accessors[i].count > bytes) fail(path, "one of its lists says it is longer than the whole file");
+}
+
 std::vector<float> unpackFloats(const cgltf_accessor* a) {
-    std::vector<float> out(a->count * cgltf_num_components(a->type));
+    const cgltf_size ncomp = cgltf_num_components(a->type);
+    // The product must not wrap round: the list would be far too short for what is written into it. Nothing that big gets
+    // here (checkListLengths), and an empty list would be read past its end by the callers.
+    if (ncomp == 0 || a->count > SIZE_MAX / ncomp) throw std::runtime_error("loadModel: a list in the glTF is longer than memory");
+    std::vector<float> out(a->count * ncomp);
     if (!out.empty()) cgltf_accessor_unpack_floats(a, out.data(), out.size());
     return out;
 }
 
-const cgltf_accessor* attribute(const cgltf_primitive& prim, cgltf_attribute_type type, int index = 0) {
-    for (cgltf_size i = 0; i < prim.attributes_count; ++i) {
-        const cgltf_attribute& a = prim.attributes[i];
-        if (a.type == type && a.index == index) return a.data;
+// How many numbers each vertex has in an attribute this loader reads. cgltf's own check looks at how many vertices a list
+// has, not at this: a file whose positions had one number each made the loader read past the list's end (code review R19).
+bool rightShape(const cgltf_attribute& a) {
+    if (!a.data) return false;
+    switch (a.type) {
+    case cgltf_attribute_type_position:
+    case cgltf_attribute_type_normal: return a.data->type == cgltf_type_vec3;
+    case cgltf_attribute_type_texcoord: return a.data->type == cgltf_type_vec2;
+    case cgltf_attribute_type_joints:
+    case cgltf_attribute_type_weights: return a.data->type == cgltf_type_vec4;
+    default: return true;
     }
+}
+
+// An attribute of the wrong shape counts as not there: without positions the mesh is left out, without the others it loads.
+const cgltf_accessor* attribute(const cgltf_attribute* list, cgltf_size count, cgltf_attribute_type type, int index = 0) {
+    for (cgltf_size i = 0; i < count; ++i)
+        if (list[i].type == type && list[i].index == index) return rightShape(list[i]) ? list[i].data : nullptr;
     return nullptr;
+}
+const cgltf_accessor* attribute(const cgltf_primitive& prim, cgltf_attribute_type type) {
+    return attribute(prim.attributes, prim.attributes_count, type);
 }
 
 std::string extensionFor(const cgltf_image* img, const std::string& uri) {
@@ -496,7 +527,7 @@ private:
     static std::vector<std::string> primitiveTargetNames(const cgltf_mesh& mesh, const cgltf_primitive& prim) {
         std::vector<std::string> primNames;
         if (mesh.target_names_count == 0 && prim.extras.data) {
-            const nlohmann::json extras = nlohmann::json::parse(prim.extras.data, nullptr, false);
+            const nlohmann::json extras = khy::datafile::parseJsonSafe(prim.extras.data);
             if (extras.is_object() && extras.contains("targetNames") && extras["targetNames"].is_array())
                 for (const auto& n : extras["targetNames"]) primNames.push_back(n.is_string() ? n.get<std::string>() : std::string());
         }
@@ -511,12 +542,8 @@ private:
         const std::vector<std::string> primNames = primitiveTargetNames(mesh, prim);
         for (cgltf_size t = 0; t < prim.targets_count; ++t) {
             const cgltf_morph_target& target = prim.targets[t];
-            const cgltf_accessor* posAcc = nullptr;
-            const cgltf_accessor* normAcc = nullptr;
-            for (cgltf_size a = 0; a < target.attributes_count; ++a) {
-                if (target.attributes[a].type == cgltf_attribute_type_position) posAcc = target.attributes[a].data;
-                if (target.attributes[a].type == cgltf_attribute_type_normal) normAcc = target.attributes[a].data;
-            }
+            const cgltf_accessor* posAcc = attribute(target.attributes, target.attributes_count, cgltf_attribute_type_position);
+            const cgltf_accessor* normAcc = attribute(target.attributes, target.attributes_count, cgltf_attribute_type_normal);
             ModelMorphTarget m;
             m.name = morphTargetName(mesh, primNames, t);
             const std::vector<float> dp = posAcc && posAcc->count == vertexCount ? unpackFloats(posAcc) : std::vector<float>{};
@@ -597,6 +624,13 @@ private:
         for (int i = 0; i < width; ++i) out[i] = a[i] + (b[i] - a[i]) * u;
     }
 
+    // Keys a clip can be sampled at: every time a number, each after the last.
+    static bool goodTimes(const std::vector<float>& times) {
+        for (size_t i = 0; i < times.size(); ++i)
+            if (!std::isfinite(times[i]) || (i > 0 && times[i] < times[i - 1])) return false;
+        return true;
+    }
+
     void readAnimations() {
         for (cgltf_size ai = 0; ai < m_data->animations_count; ++ai) {
             const cgltf_animation& src = m_data->animations[ai];
@@ -618,7 +652,7 @@ private:
                     wt.channel.times = unpackFloats(ch.sampler->input);
                     wt.channel.values = unpackFloats(ch.sampler->output);
                     const size_t stride = ch.sampler->interpolation == cgltf_interpolation_type_cubic_spline ? 3u : 1u;
-                    if (count == 0 || wt.channel.times.empty() || wt.channel.values.size() < wt.channel.times.size() * stride * count) continue;
+                    if (count == 0 || wt.channel.times.empty() || !goodTimes(wt.channel.times) || wt.channel.values.size() < wt.channel.times.size() * stride * count) continue;
                     const std::vector<std::string> primNames = primitiveTargetNames(mesh, mesh.primitives[0]);
                     for (cgltf_size t = 0; t < count; ++t) wt.names.push_back(morphTargetName(mesh, primNames, t));
                     begin = any ? std::min(begin, wt.channel.times.front()) : wt.channel.times.front();
@@ -640,7 +674,7 @@ private:
                 dst->values = unpackFloats(ch.sampler->output);
                 const size_t width = ch.target_path == cgltf_animation_path_type_rotation ? 4u : 3u;
                 const size_t stride = ch.sampler->interpolation == cgltf_interpolation_type_cubic_spline ? 3u : 1u;
-                if (dst->times.empty() || dst->values.size() < dst->times.size() * stride * width) {
+                if (dst->times.empty() || !goodTimes(dst->times) || dst->values.size() < dst->times.size() * stride * width) {
                     *dst = Channel{};
                     continue;
                 }
@@ -653,6 +687,8 @@ private:
             anim.name = src.name ? src.name : "animation" + std::to_string(ai);
             anim.sampleRate = m_options.animationSampleRate;
             anim.duration = end - begin;
+            // A damaged time asks for more frames than there is memory for.
+            if (!(anim.duration <= kLongestClip)) fail(m_path, "animation " + anim.name + " is " + std::to_string(anim.duration) + " s long (at most " + std::to_string(int(kLongestClip)) + ")");
             const int frameCount = std::max(1, static_cast<int>(std::lround(anim.duration * anim.sampleRate)) + 1);
             anim.frames.resize(static_cast<size_t>(frameCount));
             for (const WeightTrack& wt : weightTracks)
@@ -721,6 +757,7 @@ private:
     std::vector<fs::path> m_dirs;
     ModelData m_model;
     static constexpr uint32_t kNone = ~0u;
+    static constexpr float kLongestClip = 4.0f * 3600.0f; // s
     uint32_t m_defaultMaterial = kNone;
     std::vector<const cgltf_node*> m_roots;
     std::unordered_map<const cgltf_node*, int> m_boneIndex;
@@ -757,6 +794,7 @@ ModelData loadGltfModel(const std::string& path, const ModelLoadOptions& options
     if (r != cgltf_result_success) fail(path, std::string("its buffers: ") + resultText(r));
     r = cgltf_validate(data);
     if (r != cgltf_result_success) fail(path, resultText(r));
+    checkListLengths(path, *data);
     return Importer(path, options, data).run();
 }
 

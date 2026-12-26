@@ -36,6 +36,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <string>
 #include <set>
 #include <vector>
@@ -91,6 +92,9 @@ struct DepView {
     int sceneWait = 0;               // frames since the scene was read again
     WireBus* watched = nullptr;      // the bus the observer is on
     std::string project;             // the open project's folder: Save writes only inside it (R7)
+    std::string kept;                // the graph as opened or last saved: `changed` says whether it differs from this
+    std::string sceneRead;           // the graph as last read from the scene: read again only when the scene gives another one
+    std::function<void()> next;      // another graph to open, asked for while this one had unsaved changes (askFirst)
 };
 DepView& state() {
     static DepView v;
@@ -123,8 +127,16 @@ void recheck(DepView& v) {
     v.dirty = false;
 }
 
+// Opens another graph in this one's place: at once, or, with changes that aren't saved, after the question askNext() shows.
+void askFirst(DepView& v, std::function<void()> open) {
+    if (v.changed) v.next = std::move(open);
+    else open();
+}
+
 void take(DepView& v, dep::Graph g, std::string source) {
     v.graph = std::move(g);
+    v.kept = dep::toJson(v.graph).dump();
+    v.next = nullptr;
     v.source = std::move(source);
     v.loaded = true;
     v.dirty = true;
@@ -212,7 +224,14 @@ bool openScene(DepView& v, Application* app, bool refresh = false) {
         return false;
     }
     dep::Extracted x = dep::fromScene(facts);
-    if (refresh && x.graph.size() == v.graph.size() && x.graph.edges().size() == v.graph.edges().size()) return true;
+    // Compared with what the scene gave last time, not with the graph on screen: a step added by hand is no change of the scene.
+    std::string read = dep::toJson(x.graph).dump();
+    if (refresh && read == v.sceneRead) return true;
+    v.sceneRead = std::move(read);
+    if (refresh && v.changed) {
+        v.note = "The scene changed. Your changes here stay as they are; From this scene reads it again.";
+        return true;
+    }
     const bool wasTiny = v.graph.size() <= 2;
     const std::set<std::string> keepDone = v.done;
     const dep::PlayOrder keepOrder = v.order;
@@ -225,6 +244,8 @@ bool openScene(DepView& v, Application* app, bool refresh = false) {
         v.done = keepDone;
         v.order = keepOrder;
         v.fit = wasTiny;
+    } else {
+        std::snprintf(v.path, sizeof v.path, "dependencies/scene.json"); // not the file that was open before
     }
     v.note = "Read " + std::to_string(v.graph.size()) + " steps from the scene's wires and tags.";
     for (const std::string& n : x.notes) v.note += " " + n;
@@ -270,6 +291,7 @@ bool restore(DepView& v, std::vector<std::string>& from, std::vector<std::string
     from.pop_back();
     if (!read) log::get("Editor")->warn("the kept dependency graph does not read back: the graph stays as it is"); // it was written by toJson just above
     else v.graph = std::move(g);
+    v.changed = dep::toJson(v.graph).dump() != v.kept;
     v.dirty = true;
     return true;
 }
@@ -287,8 +309,35 @@ bool depSaveFile(DepView& v) {
     khy::isolation::ofstream out(p);
     out << dep::toJson(v.graph).dump(2) << "\n";
     v.note = out ? "Saved " + p.string() : "Could not write " + p.string();
-    if (out) v.changed = false;
+    if (out) {
+        v.changed = false;
+        v.kept = dep::toJson(v.graph).dump();
+    }
     return static_cast<bool>(out);
+}
+
+// The question of askFirst: save this graph, drop its changes, or keep it.
+void askNext(DepView& v) {
+    static constexpr const char* kAsk = "Open another graph?##depNext";
+    if (v.next && !gui::isPopupOpen(kAsk)) gui::openPopup(kAsk);
+    if (!gui::beginPopupModal(kAsk, nullptr, gui::WindowFlags::AlwaysAutoResize)) return;
+    gui::text("%s has changes that aren't saved.", v.source.empty() ? "This graph" : v.source.c_str());
+    const auto go = [&] {
+        const std::function<void()> open = std::move(v.next);
+        v.next = nullptr;
+        if (open) open();
+        gui::closeCurrentPopup();
+    };
+    if (ui::button(tb::DeviceFloppy, "Save and open", "Saves this graph to the path box's file, then opens the other.") && depSaveFile(v)) go();
+    gui::sameLine();
+    if (ui::button(tb::Trash, "Open without saving", "Opens the other graph. The changes to this one are lost.")) go();
+    gui::sameLine();
+    if (ui::button(tb::ArrowBack, "Cancel", "Keeps this graph open.")) {
+        v.next = nullptr;
+        gui::closeCurrentPopup();
+    }
+    if (!v.note.empty() && v.changed && v.note.rfind("Not saved", 0) == 0) gui::textWrapped("%s", v.note.c_str());
+    gui::endPopup();
 }
 
 bool applyFix(DepView& v, const dep::Fix& f) {
@@ -886,9 +935,15 @@ bool EditorModule::dependenciesAction(const char* action) {
     knowProject(v, m_app);
     const std::string a = action;
     if (a != "kids" && a != "tryLoop") showDependencies();
-    if (a == "openBroken") return openSample(v, "dungeon-broken.json");
-    if (a == "openGood") return openSample(v, "dungeon-good.json");
-    if (a == "openDungeon") return openDungeon(v);
+    // Another graph: with unsaved changes here the panel asks first, and the action counts as done.
+    const auto other = [&v](std::function<bool()> open) {
+        if (!v.changed) return open();
+        askFirst(v, [later = std::move(open)] { later(); });
+        return true;
+    };
+    if (a == "openBroken") return other([&v] { return openSample(v, "dungeon-broken.json"); });
+    if (a == "openGood") return other([&v] { return openSample(v, "dungeon-good.json"); });
+    if (a == "openDungeon") return other([&v] { return openDungeon(v); });
     if (a == "graph") { v.view = View::Graph; return true; }
     if (a == "matrix") { v.view = View::Matrix; return true; }
     if (a == "time") { v.view = View::Time; return true; }
@@ -904,11 +959,11 @@ bool EditorModule::dependenciesAction(const char* action) {
         if (v.kids) v.view = View::Graph;
         return true;
     }
-    if (a == "fromScene") {
-        if (openScene(v, m_app)) return true;
-        v.wantScene = true;
-        return false;
-    }
+    if (a == "fromScene")
+        return other([&v, app = m_app] {
+            v.wantScene = !openScene(v, app); // no scene yet: read as soon as there is one
+            return !v.wantScene;
+        });
     if (a == "fixFirst") {
         if (v.dirty) recheck(v);
         return !v.fixes.empty() && applyFix(v, v.fixes.front());
@@ -979,15 +1034,15 @@ void EditorModule::dependenciesPanel() {
         ui::tip("Open a dependency graph: the samples next to the program (bin/samples: dungeon-good, dungeon-broken) or the file in the path box.");
         if (open) {
             for (const std::string& f : samples)
-                if (gui::selectable(fs::path(f).filename().string().c_str(), false)) openFile(v, f);
+                if (gui::selectable(fs::path(f).filename().string().c_str(), false)) askFirst(v, [&v, f] { openFile(v, f); });
             gui::endCombo();
         }
         ui::sameLineIfFits(fs * 11.5f);
         if (ui::button(tb::Brackets, "Generated dungeon", "Make a dungeon with the dungeon generator (rule book zelda) and open its rooms, locked doors and keys here."))
-            openDungeon(v);
+            askFirst(v, [&v] { openDungeon(v); });
         ui::sameLineIfFits(fs * 10.0f);
         if (ui::button(tb::ChartBar, "From this scene", "Read the graph out of the open scene: its wires, its zones, its pickups, locks and goals (tags key, lock, goal, needs:name). The check runs on it, and while the game plays the steps colour in: green done, amber can be done now."))
-            openScene(v, m_app);
+            askFirst(v, [&v, app = m_app] { openScene(v, app); });
         if (v.fromScene) {
             ui::sameLineIfFits(fs * 7.5f);
             if (ui::button(tb::RotateClockwise, "Reset play", "Forget what has happened in the scene so far.")) {
@@ -1013,7 +1068,7 @@ void EditorModule::dependenciesPanel() {
             const std::string why = v.path[0] == '\0' ? std::string("Greyed: the path box is empty. Type a path (dependencies/name.json), then Save writes it and Open reads it back.")
                                                      : "Greyed: no file at " + std::string(v.path) + " yet. Save writes it there; then Open reads it back.";
             gui::beginDisabled(!exists);
-            if (ui::iconButton(tb::FolderOpen, "##depOpenFile", exists ? "Open the file in the path box." : why.c_str())) openFile(v, want);
+            if (ui::iconButton(tb::FolderOpen, "##depOpenFile", exists ? "Open the file in the path box." : why.c_str())) askFirst(v, [&v, want] { openFile(v, want); });
             gui::endDisabled();
         }
         ui::sameLineIfFits(fs * 2.0f);
@@ -1050,6 +1105,8 @@ void EditorModule::dependenciesPanel() {
         ui::sameLineIfFits(fs * 2.0f);
         if (ui::iconButton(tb::Maximize, "##depFit", "Fit the whole graph in the view.")) v.fit = true;
     }
+
+    askNext(v);
 
     // The bar above can swap the graph (a sample, the dungeon, From this scene): lay the new one out before anything
     // draws it, or the views read the old drawing's nodes and wires in the new graph (the b47 crash).
@@ -1117,6 +1174,7 @@ void EditorModule::dependenciesPanel() {
 
     // Keys while the window has focus.
     if (gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows) && !gui::wantTextInput()) {
+        claimEditKeys(EditKeys::All);
         const bool ctrl = gui::keyCtrl();
         if (ctrl && gui::isKeyPressed(khy::Key::Z)) restore(v, v.undo, v.redo);
         if (ctrl && gui::isKeyPressed(khy::Key::Y)) restore(v, v.redo, v.undo);

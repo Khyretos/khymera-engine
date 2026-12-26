@@ -259,8 +259,8 @@ void ScriptTwoD::addMap(MapLayer&& m) {
             for (const auto& l : j.value("layers", nlohmann::json::array())) {
                 if (l.value("source", "") != std::filesystem::path(m.source).filename().string() || l.value("index", -1) != index) continue;
                 if (l.value("width", 0) != m.map.width() || l.value("height", 0) != m.map.height()) continue;
-                const auto& t = l["tiles"];
-                if (int(t.size()) != m.map.width() * m.map.height()) continue;
+                const auto& t = l.at("tiles");
+                if (!t.is_array() || int(t.size()) != m.map.width() * m.map.height()) continue;
                 for (int y = 0; y < m.map.height(); ++y)
                     for (int x = 0; x < m.map.width(); ++x) m.map.set(x, y, uint16_t(t[khy::toIndex(y * m.map.width() + x)].get<int>()));
                 const std::string solid = l.value("solid", std::string());

@@ -270,7 +270,8 @@ void EditorModule::assetPanel() {
                 (forward ? next.forward : next.up) = on ? glm::vec3(0.0f) : a.dir; // again: not set
                 change(next, forward ? "forward" : "up");
             }
-            gui::popStyleColor();
+            gui::popStyleColor(); // (before the tip: its text keeps its own colour)
+            ui::tip(on ? "The axis set now: click to clear it." : forward ? "It points along this axis." : "Its top is along this axis.");
             gui::popId();
             gui::sameLine();
         }

@@ -3,6 +3,7 @@
 // see its wave, and Save it as sounds/<name>.sound.json in the game's folder. Every edit is checked by
 // khy::sound::check() first; a problem is named and nothing changes.
 #include "khy/Parse.h"
+#include "EditorJsonStep.h"
 #include "khy/Isolation.h"
 #include "khy/modules/EditorModule.h"
 
@@ -44,6 +45,7 @@ struct SoundView {
     std::string path, error, picked;
     bool open = false, dirty = false;
     std::vector<json> undo, redo;
+    json kept; // editor::replaceKeepingOld
     uint32_t voice = 0;
     std::vector<float> wave; // peaks for the picture
     float seconds = 0;
@@ -111,9 +113,8 @@ bool apply(SoundView& v, const std::function<void(json&)>& edit) {
         v.error = e;
         return false;
     }
-    v.undo.push_back(v.graph);
+    editor::replaceKeepingOld(v.graph, std::move(next), true, v.undo, v.kept);
     v.redo.clear();
-    v.graph = std::move(next);
     v.error.clear();
     v.dirty = true;
     rebuildWave(v);
@@ -372,6 +373,22 @@ void drawCanvas(SoundView& v, glm::vec2 size, float fs, const std::function<bool
 
 } // namespace
 
+bool EditorModule::soundUnsaved() const { return sv().open && sv().dirty; }
+
+bool EditorModule::soundSave(std::string* message) {
+    SoundView& v = sv();
+    std::error_code ec;
+    khy::isolation::makeFolders(fs::path(v.path).parent_path(), ec);
+    std::string why;
+    const bool ok = khy::isolation::saveWhole(v.path, v.graph.dump(2) + "\n", &why);
+    if (ok) v.dirty = false;
+    v.error = why;
+    const std::string said = ok ? "Saved the sound to " + v.path : "Sound not saved: " + v.error;
+    log::get(name())->info("{}", said);
+    if (message) *message = said;
+    return ok;
+}
+
 bool EditorModule::showSoundGraph() {
     openView(Workspace::Procedural, editor_windows::kSound);
     m_showSound = true;
@@ -454,12 +471,7 @@ void EditorModule::soundGraphTick() {
             v.voice = audio->mixer().play(d);
         }
     } else if (step == "save") {
-        std::error_code ec;
-        khy::isolation::makeFolders(fs::path(v.path).parent_path(), ec);
-        khy::isolation::ofstream out(v.path);
-        out << v.graph.dump(2) << "\n";
-        v.dirty = false;
-        log::get(name())->info("Sound graph saved: {}", v.path);
+        soundSave(nullptr);
     }
 }
 
@@ -565,13 +577,14 @@ void EditorModule::soundGraphPanel() {
     gui::setNextItemWidth(fs * 8.0f);
     gui::inputTextWithHint("##newname", "new name", v.name, sizeof v.name);
     gui::sameLine();
-    if (ui::button(tb::FilePlus, "New", "Starts a new sound (a plucked tone) with the name beside it.") && !folder.empty()) {
+    if (ui::button(tb::FilePlus, "New", "Starts a new sound (a plucked tone) with the name beside it, or that name and a number when the game has such a sound.") && !folder.empty()) {
         if (v.dirty) {
             v.error = "Save or revert before starting another.";
         } else {
             std::string stem = v.name[0] ? v.name : "sound";
             for (char& c : stem)
                 if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_' && c != '-') c = '_';
+            stem = editor::freeStem(folder, stem, ".sound.json"); // a sound saved with that name stays as it is
             openSoundDoc(v, sound::newGraph(stem), (folder / (stem + ".sound.json")).string(), true);
         }
     }
@@ -583,17 +596,7 @@ void EditorModule::soundGraphPanel() {
         return;
     }
     if (ui::button(tb::DeviceFloppy, "Save", "Writes sounds/<name>.sound.json in the game's folder.")) {
-        std::error_code ec;
-        khy::isolation::makeFolders(fs::path(v.path).parent_path(), ec);
-        khy::isolation::ofstream out(v.path);
-        out << v.graph.dump(2) << "\n";
-        if (out) {
-            v.dirty = false;
-            v.error.clear();
-            log::get(name())->info("Sound graph saved: {}", v.path);
-        } else {
-            v.error = "can't write " + v.path;
-        }
+        soundSave(nullptr);
     }
     gui::sameLine();
     // Greyed with nothing to take back or put back (U3 sweep b54: Redo looked ready with nothing to redo).
@@ -698,7 +701,7 @@ void EditorModule::soundGraphPanel() {
         }
         ui::endSection();
     }
-    const json* picked = nodeById(v.graph, v.picked);
+    const json* picked = nodeById(v.graph, v.picked); // stays valid through this frame's changes (editor::replaceKeepingOld)
     if (!picked) {
         ui::emptyState(tb::Point, "No node picked.", "Click a box on the canvas to edit its settings here.");
     } else {

@@ -7,6 +7,7 @@
 
 #include "khy/AiTools.h"
 #include "khy/Application.h"
+#include "khy/DataFile.h"
 #include "khy/DevTools.h"
 #include "khy/EditorShell.h"
 #include "khy/InputDevices.h"
@@ -14,6 +15,7 @@
 #include "khy/GameManifest.h"
 #include "khy/InputDevices.h"
 #include "khy/DevConsole.h"
+#include "khy/Isolation.h"
 #include "khy/Log.h"
 #include "khy/UiProbe.h"
 #include "khy/Window.h"
@@ -182,18 +184,21 @@ void LiveLinkModule::frameStart(const UpdateContext& ctx) {
     }
     if (m_server)
         for (live::Request& r : m_server->poll()) {
-            const std::string reply = handle(r.client, r.line);
+            std::string reply;
+            try {
+                reply = handle(r.client, r.line);
+            } catch (const std::exception& e) { // a field of the wrong kind: the program goes on
+                reply = fail(std::string("can't do that: ") + e.what());
+            }
             if (!reply.empty()) answer(r.client, reply);
         }
     stepUiInput();
     finishPending(double(ctx.dt));
 }
 
-bool LiveLinkModule::parseUiActions(const std::string& arg, std::vector<UiAction>* out, std::string* error) {
-    json list;
-    try {
-        list = json::parse(arg);
-    } catch (const json::exception&) {
+bool LiveLinkModule::parseUiActions(const std::string& arg, std::vector<UiAction>* out, std::string* error) try {
+    const json list = datafile::parseJsonSafe(arg);
+    if (list.is_discarded()) {
         *error = "arg must be a JSON list: [{\"move\":[x,y]},{\"down\":1},{\"up\":1},{\"wheel\":[dx,dy]},{\"key\":\"Escape\"},{\"keydown\":\"LCtrl\"},{\"keyup\":\"LCtrl\"},{\"tap\":\"Space\",\"frames\":3},{\"text\":\"abc\"},{\"drop\":\"/path/file.png\"},{\"pad\":\"a\"},{\"axis\":[\"leftx\",0.8]},{\"wait\":3}]";
         return false;
     }
@@ -276,6 +281,9 @@ bool LiveLinkModule::parseUiActions(const std::string& arg, std::vector<UiAction
     }
     *out = std::move(run.actions);
     return true;
+} catch (const json::exception& e) {
+    *error = std::string("an action with a field of the wrong kind: ") + e.what();
+    return false;
 }
 
 bool LiveLinkModule::startUiInput(uint64_t client, const std::string& arg, std::string* error) {
@@ -426,7 +434,7 @@ std::string LiveLinkModule::aiTool(const std::string& what, const std::string& a
     Application& app = *m_app;
     if (!editor || !editor->open()) return fail("the editor is not open (command editor.open first)");
     // Every tool takes the same words as plain text or as a JSON object in "args".
-    json a = json::parse(argsJson, nullptr, false);
+    json a = datafile::parseJsonSafe(argsJson);
     if (!a.is_object()) a = json::object();
     auto text = [&](const char* k, const char* def = "") { return a.contains(k) && a[k].is_string() ? a[k].get<std::string>() : std::string(def); };
     auto num = [&](const char* k, double def) { return a.contains(k) && a[k].is_number() ? a[k].get<double>() : def; };
@@ -536,21 +544,15 @@ std::string LiveLinkModule::aiTool(const std::string& what, const std::string& a
     if (!aitools::applySuggestion(id, current, &result, &error)) return fail(error);
     if (held) editor->setCodeText(path, result);
     else {
-        std::ofstream out(path, std::ios::binary | std::ios::trunc);
-        out << result;
-        if (!out) return fail("cannot write " + path);
+        if (!isolation::saveWhole(path, result, &error)) return fail("cannot write " + path + ": " + error);
     }
     aitools::markSuggestion(id, aitools::Suggestion::State::Accepted);
     return json{ { "ok", true }, { "id", id }, { "state", "accepted" }, { "file", path }, { "saved", !held } }.dump();
 }
 
 std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
-    json req;
-    try {
-        req = json::parse(line);
-    } catch (const json::exception&) {
-        return fail("not JSON: send {\"what\":\"ping\"}");
-    }
+    const json req = datafile::parseJsonSafe(line);
+    if (req.is_discarded()) return fail("not JSON: send {\"what\":\"ping\"}");
     if (!req.is_object() || !req.contains("what") || !req["what"].is_string())
         return fail("give \"what\": ping, lua, command, objects, select, add, component, point, controls, key, shot, problems, log, open or quit");
     const std::string what = req["what"].get<std::string>();
@@ -750,9 +752,8 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
         if (fresh) r["fresh"] = "the control list started with this question: ask again next frame for the whole page";
         editorState(r);
         if (!arg.empty()) { // a file for a long list
-            std::ofstream f(arg, std::ios::binary);
-            if (!f) return fail("cannot write " + arg);
-            f << r.dump();
+            std::string why;
+            if (!live::mayWrite(arg, ".json", &why) || !isolation::saveWhole(arg, r.dump(), &why)) return fail("cannot write " + arg + ": " + why);
             return json{ { "ok", true }, { "file", arg }, { "count", list.size() } }.dump();
         }
         return r.dump();
@@ -796,6 +797,8 @@ std::string LiveLinkModule::handle(uint64_t client, const std::string& line) {
     if (what == "shot") {
         std::error_code ec;
         const std::string path = std::filesystem::absolute(arg.empty() ? std::filesystem::path("live-shot-" + std::to_string(m_frame) + ".png") : std::filesystem::path(arg), ec).string();
+        std::string why;
+        if (!live::mayWrite(path, ".png", &why)) return fail("cannot write " + path + ": " + why);
         const bool asked = app.saveScreenshot(path, [this, client, path](bool ok, const std::string& error) {
             answer(client, ok ? json{ { "ok", true }, { "picture", path } }.dump() : fail(error));
         });

@@ -64,7 +64,8 @@ public:
     bool load(const std::string& path, std::vector<std::string>& errors);
     [[nodiscard]] bool save(const std::string& path, std::string* error = nullptr); // clears dirty
     // The same JSON as one value in a store (collection "server", key
-    // "leaderboards"). load: false with `exists` = false when it isn't there.
+    // "leaderboards"). load: false with `exists` = false when it isn't there. What didn't load whole is set aside in
+    // "server.bad" first; when it can't be read or set aside, save() refuses, so it isn't written over (review R5).
     bool load(storage::Store& store, std::vector<std::string>& errors, bool* exists = nullptr);
     [[nodiscard]] bool save(storage::Store& store, std::string* error = nullptr); // clears dirty
 
@@ -78,6 +79,7 @@ private:
     void sort(Board& b) const; // best first; on a tie, whoever got there first stays ahead
     std::map<std::string, Board> m_boards;
     bool m_dirty = false;
+    std::string m_held; // why the store's boards must not be saved over (empty: they may)
 };
 
 // ---- messages, as game events (GameEventMsg kinds; payloads below)

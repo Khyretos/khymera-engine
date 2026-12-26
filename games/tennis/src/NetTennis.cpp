@@ -208,7 +208,21 @@ Pose fromState(const kn::NetPlayerState& s) {
 }
 
 std::vector<uint8_t> encode(const Setup& s) { return write(s); }
-std::optional<Setup> decodeSetup(const std::vector<uint8_t>& bytes) { return read<Setup>(bytes); }
+std::optional<Setup> decodeSetup(const std::vector<uint8_t>& bytes) {
+    std::optional<Setup> s = read<Setup>(bytes);
+    if (!s) return s;
+    // Someone on both sides of the net, each in a place of their own: a match without a server or a receiver can't be played.
+    int count[2] = { 0, 0 };
+    bool taken[2][2] = {};
+    for (const Seat& seat : s->seats) {
+        if (taken[seat.team][seat.slot]) return std::nullopt;
+        taken[seat.team][seat.slot] = true;
+        ++count[seat.team];
+    }
+    for (const int n : count)
+        if (n < 1 || n > s->teamSize) return std::nullopt;
+    return s;
+}
 std::vector<uint8_t> encode(const Serve& s) { return write(s); }
 std::optional<Serve> decodeServe(const std::vector<uint8_t>& bytes) { return read<Serve>(bytes); }
 std::vector<uint8_t> encode(const Point& p) { return write(p); }

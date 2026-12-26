@@ -151,7 +151,8 @@ local function readonly(t, name)
     __newindex = function(_, k)
       error(name .. "." .. tostring(k) .. ": engine tables are read-only (keep your data in a local, or in shared)", 2)
     end,
-    __pairs = function() return next, t, nil end,
+    -- (a walker of its own: `next, t` handed the script the real table, which it could then change for everyone: review R10)
+    __pairs = function() return function(_, k) return next(t, k) end, nil, nil end,
     __len = function() return #t end,
     __metatable = "read-only",
   })

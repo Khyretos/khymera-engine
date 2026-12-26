@@ -132,15 +132,15 @@ struct PoseCheck {
             const Arm& a = arms[s];
             if (!valid(a, pose.size())) continue;
             const glm::vec3 sh(pose[size_t(a.upper)][3]), el(pose[size_t(a.lower)][3]), ha(pose[size_t(a.hand)][3]); // pose check helper
-            if (w.hand[s]) {
-                const float off = glm::length(ha - *w.hand[s]);
+            if (const std::optional<glm::vec3>& want = w.hand[s]) {
+                const float off = glm::length(ha - *want);
                 if (off > settings.handTolerance) {
                     char why[96];
                     std::snprintf(why, sizeof why, "its grip %.2f m from the shoulder, the arm %.2f long",
-                                  double(glm::length(*w.hand[s] - sh)), double(armLength[s]));
+                                  double(glm::length(*want - sh)), double(armLength[s]));
                     add("hand", std::string("hand") + side[s], off, w.at, why);
                 }
-                const float far = glm::length(*w.hand[s] - sh) - armLength[s];
+                const float far = glm::length(*want - sh) - armLength[s];
                 if (far > 0.01f) add("reach", std::string("arm") + side[s], far, w.at);
             }
             const glm::vec3 u = el - sh, f = ha - el;
@@ -232,7 +232,7 @@ struct PoseCheck {
             std::snprintf(line, sizeof line, "%s %s %.3f at %.2f s", f.rule.c_str(), f.part.c_str(), double(f.amount), double(f.at));
             out += line;
             if (!f.note.empty()) out += " (" + f.note + ")";
-            out += "\n";
+            out += '\n';
         }
         return out;
     }

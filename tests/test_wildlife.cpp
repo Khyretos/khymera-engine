@@ -254,7 +254,7 @@ TEST(Wildlife, ADayOnTheEdge) {
     // (khy_test::machineSlowness, at most 5x), so a slower gate (Windows read 1.12 ms) gets room and a 2x slowdown still fails.
     const double slow = khy_test::machineSlownessNow(khy_test::kReferenceLoopMs); // under the same load as the day just run
     std::printf("[ wildlife ] this machine is %.2fx the reference, limit %.3f ms\n", slow, khy_test::timingLimitMs(1.0) * slow);
-    EXPECT_LT(d.msPerFrame, khy_test::timingLimitMs(1.0) * slow); // optimised build; Debug (the cloud) gets twelve times as much
+    EXPECT_LT(d.msPerFrame, khy_test::timingLimitMs(1.0) * slow); // optimised build; Debug (the cloud) gets more
 }
 
 // Ten minutes of a hungry afternoon in real time: the grazers crop the

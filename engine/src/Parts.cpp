@@ -1,4 +1,6 @@
+#include "khy/DataFile.h"
 #include "khy/Parts.h"
+#include "khy/JsonRead.h"
 #include "khy/Log.h"
 #include "khy/Isolation.h"
 
@@ -413,13 +415,13 @@ void Store::clearThings() {
     m_next = 1;
 }
 
-bool Store::fromJson(const std::string& text, std::string* error) {
+bool Store::fromJson(const std::string& text, std::string* error) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         lastProblem = why;
         return false;
     };
-    const json j = json::parse(text, nullptr, false);
+    const json j = khy::datafile::parseOrderedJsonSafe(text);
     if (j.is_discarded() || !j.is_object()) return fail("not JSON, or not an object");
     struct Read {
         ThingId id;
@@ -470,6 +472,8 @@ bool Store::fromJson(const std::string& text, std::string* error) {
         }
     }
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool Store::load(const std::string& file, std::string* error) {
@@ -488,21 +492,7 @@ bool Store::load(const std::string& file, std::string* error) {
 bool Store::save(const std::string& file, std::string* error) const {
     std::error_code ec;
     if (const auto parent = std::filesystem::path(file).parent_path(); !parent.empty()) khy::isolation::makeFolders(parent, ec);
-    const std::string temp = file + ".tmp";
-    {
-        khy::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        out << toJson();
-        if (!out) {
-            if (error) *error = temp + ": can't write";
-            return false;
-        }
-    }
-    khy::isolation::rename(temp, file, ec);
-    if (ec) {
-        if (error) *error = file + ": " + ec.message();
-        return false;
-    }
-    return true;
+    return khy::isolation::saveWhole(file, toJson(), error);
 }
 
 namespace {

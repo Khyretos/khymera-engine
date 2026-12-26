@@ -1,4 +1,5 @@
 #include "khy/server/ServerFiles.h"
+#include "khy/Isolation.h"
 
 #include <filesystem>
 #include <fstream>
@@ -15,31 +16,7 @@ bool writeFileAtomic(const std::string& path, const std::string& text, std::stri
         if (error) *error = path + ": can't make the folder: " + ec.message();
         return false;
     }
-    std::filesystem::path tmp = target;
-    tmp += ".tmp";
-    {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (!out) {
-            if (error) *error = path + ": can't write (is the folder writable?)";
-            return false;
-        }
-        out << text;
-        out.flush();
-        if (!out) {
-            out.close();
-            std::filesystem::remove(tmp, ec);
-            if (error) *error = path + ": write failed (disk full?)";
-            return false;
-        }
-    }
-    std::filesystem::rename(tmp, target, ec);
-    if (ec) {
-        std::error_code ignored;
-        std::filesystem::remove(tmp, ignored);
-        if (error) *error = path + ": can't replace the file: " + ec.message();
-        return false;
-    }
-    return true;
+    return isolation::replaceWhole(target, text, error);
 }
 
 bool readFile(const std::string& path, std::string& text, bool* exists) {

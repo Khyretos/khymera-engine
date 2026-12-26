@@ -5,6 +5,10 @@
 
 #include <gtest/gtest.h>
 
+#include <fstream>
+#include <iterator>
+#include <vector>
+
 using namespace khy;
 
 TEST(LoadProgress, EachStepTakesItsShareOfLastTime) {
@@ -158,4 +162,15 @@ TEST(LogoIntro, TheMottoKeepsClearOfTheStepLine) {
     const khy::LogoIntro::Layout phone = khy::LogoIntro::layout(0.36f, 0.35f, 0.5f);
     EXPECT_FLOAT_EQ(phone.logoCentre, 0.46f);
     EXPECT_GE(phone.stepTop - phone.mottoFoot, 2.5f * kStepCap * 0.5f);
+}
+
+// Code review 22 Dec 2026: a damaged font file made the load screen read before the start of the file.
+TEST(LogoIntro, BytesThatAreNoFontAreNotReadAsOne) {
+    std::ifstream in(KHY_SOURCE_DIR "/assets/fonts/NotoSans-Regular.ttf", std::ios::binary);
+    const std::vector<unsigned char> font(std::istreambuf_iterator<char>(in), {});
+    ASSERT_FALSE(font.empty());
+    EXPECT_EQ(khy::LogoIntro::fontStart(font), 0);
+    EXPECT_LT(khy::LogoIntro::fontStart(std::vector<unsigned char>(64, 7)), 0);
+    EXPECT_LT(khy::LogoIntro::fontStart(std::vector<unsigned char>(font.begin(), font.begin() + 4)), 0) << "cut off after its first word";
+    EXPECT_LT(khy::LogoIntro::fontStart({}), 0);
 }

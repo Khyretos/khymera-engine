@@ -1016,6 +1016,8 @@ void EditorModule::clipTimeline() {
         }
         if (e.empty()) c.edits.clips.erase(c.clipName);
         clipEditStep(label, before);
+        edit = c.edits.clip(c.clipName); // Untrim may have taken the whole entry away, and the rest of this frame draws it (R39)
+        trimFrames(edit, last, trimA, trimB);
     };
     const float here = std::floor(c.frame + 0.5f);
     if (ui::iconButton(tb::FoldUp, "##trimin", "Trim: start here", "The clip starts at this frame in game (the frames before it are left out).", "["))
@@ -1475,6 +1477,7 @@ void EditorModule::clipSide() {
                 const bool hit = gui::invisibleButton(id, glm::vec2(toggleW, gui::textLineHeightWithSpacing()));
                 const bool hover = gui::isItemHovered();
                 if (hover) gui::setTooltip("%s", tip);
+                ui::hasTip();
                 const ui::Utf8 g = ui::utf8(icon);
                 dl.addText(glm::vec2(x + fs * 0.1f, y), ui::colour(hover ? ui::Colour::Neon : lit ? ui::Colour::Mist : ui::Colour::Muted), g.s);
                 return hit;
@@ -1538,8 +1541,10 @@ void EditorModule::clipSide() {
         gui::beginDisabled(c.bone < 0);
         char label[160];
         std::snprintf(label, sizeof label, "Fix %s here", c.bone >= 0 ? rig.bones[size_t(c.bone)].name.c_str() : "a bone");
-        if (ui::button(tb::Plus, label, "A new fix on the picked bone, around this frame (5 frames, eased 3 in and 3 out). Turn it in the inspector."))
+        if (ui::button(tb::Plus, label, "A new fix on the picked bone, around this frame (5 frames, eased 3 in and 3 out). Turn it in the inspector.")) {
             addClipFix();
+            edit = c.edits.clip(c.clipName); // the list below shows it at once (R39)
+        }
         gui::endDisabled();
         if (c.bone < 0) gui::textDisabled("Pick a bone first (Bones, or click a joint in the scene).");
         gui::separator();

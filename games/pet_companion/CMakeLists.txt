@@ -7,6 +7,7 @@ target_compile_definitions(pet_companion PRIVATE
     GAME_SCRIPTS_INSTALLED="games/pet_companion/scripts")
 engine_copy_runtime_file(pet_companion ${CMAKE_CURRENT_SOURCE_DIR}/game.json marketplace/pet_companion/game.json)
 engine_copy_runtime_file(pet_companion ${CMAKE_CURRENT_SOURCE_DIR}/scripts/pet.lua games/pet_companion/scripts/pet.lua)
+engine_copy_runtime_file(pet_companion ${CMAKE_CURRENT_SOURCE_DIR}/scripts/daynight.lua games/pet_companion/scripts/daynight.lua)
 command_kit_game(pet_companion)
 
 # project layout (docs/PROJECTS.md): code in src/ and animation/, quoted includes resolve there

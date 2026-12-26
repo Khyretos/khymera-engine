@@ -1,5 +1,6 @@
 #include "khy/Process.h"
 #include "khy/DepGraph.h"
+#include "khy/JsonRead.h"
 #include "khy/RuleBook.h"
 
 #include <algorithm>
@@ -83,7 +84,7 @@ const ProcessNode* Process::find(const std::string& id) const {
     return nullptr;
 }
 
-bool Process::fromJson(const nlohmann::json& j, Process& out, std::string* error) {
+bool Process::fromJson(const nlohmann::json& j, Process& out, std::string* error) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -130,6 +131,8 @@ bool Process::fromJson(const nlohmann::json& j, Process& out, std::string* error
         for (auto it = j["layout"].begin(); it != j["layout"].end(); ++it)
             if (it->is_object()) out.layout[it.key()] = { it->value("x", 0.0f), it->value("y", 0.0f) };
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 nlohmann::json Process::toJson() const {

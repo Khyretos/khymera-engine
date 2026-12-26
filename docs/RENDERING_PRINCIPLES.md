@@ -759,7 +759,10 @@ screen, within a budget, and `classic` rays through the full geometry
 (any vendor, lavapipe too) through a `khy::RayScene` that what is drawn
 adds itself to each frame: models (ModelModule) and meshes
 (DynamicMeshRenderer), skinned parts refitted from their skinned
-vertices every frame, so a reflection moves as the character does. A hit
+vertices every frame, so a reflection moves as the character does. An
+update may only move corners: a mesh whose triangles change (a wall that
+lost a piece) is built again in the same place, one in other buffers
+gets a new structure (`khy/RayMeshWork.h`). A hit
 is shaded with its interpolated normal and vertex colour under the sky
 and the sun. `classic`: every triangle, every smooth pixel traced
 directly, the sun's shadow traced too. `khy` (Kees's ask: keep the look,

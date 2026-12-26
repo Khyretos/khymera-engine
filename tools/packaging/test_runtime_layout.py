@@ -1,5 +1,6 @@
 """tools/packaging/runtime_layout.py: a used build's runtime/ keeps only what the engine ships."""
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
@@ -10,7 +11,7 @@ sys.path.insert(0, str(HERE))
 import runtime_layout as rt  # noqa: E402
 
 SHIPPED = ["runtime/shaders/model.frag.spv", "runtime/assets/fonts/NotoSans-Regular.ttf", "runtime/assets/sounds/sound_events.json",
-           "runtime/games/crowd_demo/data/wildlife_shipped.json", "runtime/ui/shell.rml", "runtime/manual/index.html", "runtime/isolated",
+           "runtime/games/crowd_demo/data/wildlife_shipped.json", "runtime/ui/shell.rml", "runtime/levels/gym.level.json", "runtime/sandbox_build_bar.json", "runtime/manual/index.html", "runtime/isolated",
            "runtime/project", "runtime/assets.kkpack", "games/starter_game", "install/kits/blank/kit.json", "install/config/assistant.yaml", "config/assistant.json",
            "tools/agent/assistant.example.yaml", "python/lib/python3.13/logging/__init__.py",
            "python/lib/python3.13/site-packages/x/settings.json"]
@@ -57,6 +58,21 @@ class Layout(unittest.TestCase):
         dest = pathlib.Path(self.tmp.name) / "app" / "Resources"
         rt.copy(self.folder / "runtime", dest)
         self.assertEqual(self.files(dest), sorted(s.removeprefix("runtime/") for s in SHIPPED if s.startswith("runtime/")))
+
+    def test_everything_the_build_copies_to_runtime_may_ship(self):
+        # runtime/levels/ was not on the list: Duel's hall, the goblin fort and five more levels were left out of every
+        # download without a word (23 Dec 2026).
+        root = HERE.parents[1]
+        call = re.compile(r"^\s*engine_copy_runtime_file\(\S+\s+\S+\s+([^\s)]+)\s*\)", re.MULTILINE)
+        places = [root / "CMakeLists.txt"]
+        for top in ("build-setup", "demos", "engine", "games", "plugins"):
+            places += [p for pattern in ("CMakeLists.txt", "*.cmake") for p in sorted((root / top).rglob(pattern))]
+        found = {}
+        for p in places:
+            for dest in call.findall(p.read_text(encoding="utf-8")):
+                found.setdefault(dest, p.relative_to(root).as_posix())
+        self.assertIn("levels/gym.level.json", found)
+        self.assertEqual({d: p for d, p in found.items() if not rt.allowed(d)}, {})
 
     def test_every_packer_uses_the_list(self):
         for packer in ("package.sh", "macos_app.sh", "export_game.py", "web_export.py"):

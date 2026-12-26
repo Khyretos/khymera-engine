@@ -7,6 +7,7 @@
 #include "khy/modules/EditorModule.h"
 
 #include <gtest/gtest.h>
+#include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -169,6 +170,39 @@ TEST(TwoDProject, NoFileMeansNothingToLoad) {
     std::string err;
     EXPECT_TRUE(t.loadProject(&err));
     EXPECT_TRUE(t.mapInfos().empty());
+}
+
+// Row G1117: a tilemap without "tiles" read past the file's data.
+TEST(TwoDProject, AFileWithAFieldGoneOrOfTheWrongKindIsNotACrash) {
+    Project p;
+    std::string err;
+    {
+        khy::ScriptTwoD t(nullptr);
+        p.attach(t);
+        ASSERT_TRUE(t.addProjectAtlas("dungeon", "assets/tiles.bmp", 32, &err)) << err;
+        ASSERT_GE(t.addProjectMap("level", "dungeon", 5, 4, 2.0f, &err), 0) << err;
+        ASSERT_TRUE(t.saveProject(nullptr, &err)) << err;
+    }
+    const fs::path file = p.root / "twod_project.json";
+    nlohmann::json good;
+    std::ifstream(file) >> good;
+    ASSERT_TRUE(good.at("maps").at(0).contains("tiles"));
+    const auto load = [&](const nlohmann::json& j) {
+        std::ofstream(file) << j.dump();
+        khy::ScriptTwoD t(nullptr);
+        p.attach(t);
+        EXPECT_NO_THROW((void)t.loadProject(&err)) << j.dump();
+    };
+    for (const char* list : { "maps", "atlases" })
+        for (const auto& [key, value] : good.at(list).at(0).items()) {
+            nlohmann::json j = good;
+            j[list][0].erase(key);
+            load(j);
+            for (const nlohmann::json& wrong : { nlohmann::json(), nlohmann::json("x"), nlohmann::json(-1), nlohmann::json(1e300), nlohmann::json::array({ "x" }), nlohmann::json::object() }) {
+                j[list][0][key] = wrong;
+                load(j);
+            }
+        }
 }
 
 TEST(TwoDProject, ABadFileIsRefusedWithItsName) {

@@ -3,6 +3,7 @@
 #include "khy/ai/AiWorld.h"
 
 #include "khy/DataFile.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -419,7 +420,7 @@ void get(const nlohmann::json& j, const char* key, T& out) {
     else out = it->get<T>();
 }
 
-bool curveFromJson(const nlohmann::json& j, Curve& c, std::string* error) {
+bool curveFromJson(const nlohmann::json& j, Curve& c, std::string* error) try {
     std::string kind = "linear";
     get(j, "curve", kind);
     if (!curveKindFromName(kind, c.kind)) {
@@ -442,6 +443,8 @@ bool curveFromJson(const nlohmann::json& j, Curve& c, std::string* error) {
     get(j, "value", c.b);
     get(j, "invert", c.invert);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 nlohmann::json curveToJson(const Curve& c) {

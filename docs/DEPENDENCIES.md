@@ -111,11 +111,11 @@ shown. "Key" is the name the dependency check looks for.
 | Corrosion | `Corrosion`, `corrosion` | v0.6.1 | Builds AccessKit's Rust crate from CMake (build time only) | MIT | Nothing ships |
 | nlohmann/json | `nlohmann_json` | v3.12.0 | JSON config and data files | MIT | Keep the copyright notice |
 | spdlog (with its bundled fmt 12.1) | `spdlog` | v1.17.0 | Logging | MIT (fmt: MIT) | Keep both copyright notices |
-| ufbx | `ufbx` | v0.23.1 | FBX model and animation import | MIT or public domain (Unlicense) | Nothing under the public-domain option |
-| miniz | `miniz` | 3.0.2 | Unzipping a .zip dropped on the editor into the game (File > Import, khy/AssetImport.h): one file at a time, ZIP64 too, so any size works | MIT | Keep the copyright notice |
+| ufbx | `ufbx` | v0.25.0 | FBX model and animation import | MIT or public domain (Unlicense) | Nothing under the public-domain option |
+| miniz | `miniz` | 3.1.2 | Unzipping a .zip dropped on the editor into the game (File > Import, khy/AssetImport.h): one file at a time, ZIP64 too, so any size works | MIT | Keep the copyright notice |
 | libogg | `ogg` | v1.3.5 | The Ogg container under .opus sound files (opusfile) | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
 | opusfile | `opusfile` | commit 6dfd29e (2026-03-28): v0.12, the newest release, lacks fixes for damaged files | Playing .opus sound files (Ogg Opus) in the miniaudio backend; its four decoding files only, no HTTP streaming | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
-| libwebp | `libwebp` | v1.5.0 | Reading .webp pictures on import: the editor turns them into a PNG the engine draws (khy/AssetImport.h); decoder and demuxer only | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
+| libwebp | `libwebp` | v1.6.0 | Reading .webp pictures on import: the editor turns them into a PNG the engine draws (khy/AssetImport.h); decoder and demuxer only | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
 | dav1d | `dav1d` | 1.5.1 | Playing AV1 video in .webm files (khy/Video.h, the editor's video player); its C files compiled by build-setup/cmake/video.cmake without assembly, 8- and 10-bit | BSD-2-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
 | libwebm | `libwebm` | libwebm-1.0.0.32 | Reading .webm (Matroska) video files around the AV1 and Opus (mkvparser); mkvmuxer for writing them | BSD-3-Clause | Keep the copyright notice and licence text (THIRD_PARTY_LICENSES.txt) |
 | SVT-AV1 | `svtav1` | v4.3.0 | Recording AV1 video (khy/Video.h `Recorder`: trailers and cutscenes), desktop builds only (`KHY_ENABLE_VIDEO_RECORDING`); built with its own CMake as a static library, with its assembly when NASM is there | BSD-3-Clause-Clear, with the Alliance for Open Media Patent License 1.0 | Keep the copyright notice, licence text and patent licence (THIRD_PARTY_LICENSES.txt); the patent licence ends for anyone who sues over AV1 patents |
@@ -283,8 +283,8 @@ you build with them.
 | OpenJDK 17 | `openjdk-17-jdk-headless` | GPL-2.0 with the Classpath Exception | Compiles the APK's Java (SDL's activity and `build-setup/android/java/`); nothing of it ships |
 | bundletool | `google/bundletool` (github.com releases) | Apache-2.0 | `build-setup/android/build_apk.py --aab/--store` turns the game into a Google Play App Bundle with it, and `build-setup/android/install_aab.py` installs one on a phone; in `build-setup/docker/android.Dockerfile`; nothing of it ships |
 | PyYAML | `python3-yaml` | MIT | `build-setup/android/build_apk.py --benchmark` reads the benchmark suite (tools/benchmarks/suite.yaml) with it; nothing of it ships |
-| clang 18, clang-tidy 18 | `clang-18`, `clang-tidy-18` | Apache-2.0 with LLVM exception | In the Forgejo CI image (`build-setup/docker/ci.Dockerfile`) only: the nightly `static-analysis` job builds with clang -Werror and runs clang-tidy and the strict warnings with them ([QUALITY.md](QUALITY.md)); nothing of them ships |
-| Python venv | `python3-venv` | PSF-2.0 | The nightly `static-analysis` job installs it to put clang-tidy 23 in a folder of its own (`.forgejo/workflows/ci.yml`); nothing of it ships |
+| clang 18, clang-tidy 18 | `clang-18`, `clang-tidy-18` | Apache-2.0 with LLVM exception | In the Forgejo CI image (`build-setup/docker/ci.Dockerfile`) only: the nightly `strict-warnings` and `clang-tidy` jobs build with clang -Werror and run clang-tidy and the strict warnings with them ([QUALITY.md](QUALITY.md)); nothing of them ships |
+| Python venv | `python3-venv` | PSF-2.0 | The `changed-files` and `clang-tidy` jobs install it to put clang-tidy 23 in a folder of its own (`.forgejo/workflows/ci.yml`); nothing of it ships |
 | glslang, SPIRV-Tools | `glslang-tools`, `spirv-tools` | BSD-3-Clause / Apache-2.0 | Compile shaders to SPIR-V |
 | Wine | `wine64` | LGPL-2.1 | Runs Windows tests in the Windows build container |
 | Node.js 22 | `nodejs.org` | MIT | In the Forgejo CI image (`build-setup/docker/ci.Dockerfile`) only, because Forgejo's actions (checkout, upload-artifact) run on it; nothing of it ships |
@@ -308,7 +308,7 @@ you build with them.
 | Alpine 3.24 | `alpine` | The AppImage packer (`build-setup/docker/appimage.Dockerfile`), the base the AppImage project builds its runtime on | A Linux distribution (musl libc, MIT; packages under their own licences) |
 | Debian trixie-slim | `debian` | Website build stage | Same as Ubuntu |
 | Python 3.14-slim | `python` | Docs build stage | PSF License (+ Debian base) |
-| nginx-unprivileged 1.30 | `nginxinc/nginx-unprivileged` | Serves engine.kreative-kompas.com | BSD-2-Clause (+ Alpine base) |
+| nginx-unprivileged 1.30.9 | `nginx/nginx-unprivileged` | Serves engine.kreative-kompas.com | BSD-2-Clause (+ Alpine base) |
 
 ### GitHub Actions
 

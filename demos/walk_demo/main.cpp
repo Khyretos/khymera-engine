@@ -49,8 +49,7 @@ int main() {
         app.addModule<khy::AudioModule>().setUiVisible(false);
         // scripts/*.lua, hot-reloaded: from this demo's source folder while
         // you develop, else the copy next to the executable.
-        std::error_code ec;
-        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
+        const bool fromSource = khy::sourceFolderUsable(GAME_SCRIPTS_SOURCE); // a download or an exported game runs its own copy, never the source tree's
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         // You start at the camp on the dunes, facing the ruins (-Z);
         // walk.lua puts the feet on the sand once the dunes are made.

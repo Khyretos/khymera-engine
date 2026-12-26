@@ -1,0 +1,5 @@
+{{/* The SHA-256 of a download, checked: a file offered without one stops the build, so no visitor gets a download that
+     can't be verified. Give it a dict with sha256 and what (the file's name, for the message). */}}
+{{ $sha := lower (.sha256 | default "") }}
+{{ if not (findRE `^[0-9a-f]{64}$` $sha) }}{{ errorf "%s is offered for download without its SHA-256 (64 hexadecimal digits: sha256sum FILE)" .what }}{{ end }}
+{{ return $sha }}

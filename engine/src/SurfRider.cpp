@@ -1,5 +1,6 @@
 // A surfer on a surf spot's waves (G371): see khy/SurfRider.h.
 #include "khy/SurfRider.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -41,7 +42,7 @@ std::string SurfBoard::toJson() const {
     return j.dump(1);
 }
 
-bool SurfBoard::fromJson(const std::string& text, std::string* why) {
+bool SurfBoard::fromJson(const std::string& text, std::string* why) try {
     const json j = json::parse(text, nullptr, false);
     auto fail = [&](const char* m) {
         if (why) *why = m;
@@ -67,6 +68,8 @@ bool SurfBoard::fromJson(const std::string& text, std::string* why) {
         *f = std::clamp(*f, 0.0f, 50.0f);
     *this = std::move(b);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(why, e);
 }
 
 bool SurfBoard::loadJson(const std::string& path, std::string* why) {

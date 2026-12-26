@@ -115,6 +115,13 @@ TEST(StreetPlan, LotsOnTopOfEachOtherAreCountedAndBadFilesRefused) {
     EXPECT_NE(why.find("lot 1"), std::string::npos);
     EXPECT_FALSE(parseLayout(R"({"lots":[{"building":"row"}]})", &t, &why));
     EXPECT_FALSE(parseLayout(R"({"streets":[{"points":[[1]]}],"lots":[]})", &t, &why));
+    // A value of the wrong kind is said, not thrown (review R26: it switched the editor off).
+    for (const char* bad : { R"({"lots":[{"building":"row","pos":["0",0]}]})", R"({"lots":[{"building":"row","pos":[0,0],"yaw":"north"}]})",
+                             R"({"lots":[{"building":7,"pos":[0,0]}]})", R"({"lots":[3]})", R"({"streets":[5],"lots":[]})" }) {
+        why.clear();
+        EXPECT_FALSE(parseLayout(bad, &t, &why)) << bad;
+        EXPECT_NE(why.find("wrong kind"), std::string::npos) << bad << ": " << why;
+    }
 }
 
 TEST(StreetPlan, HouseLayoutInLuaGivesTheLotsWithTheirVerdict) {

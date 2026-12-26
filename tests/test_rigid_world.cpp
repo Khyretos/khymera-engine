@@ -631,6 +631,31 @@ TEST(RigidWorld, StaticTrianglesAreTheLevelsCollision) {
     EXPECT_EQ(w.staticTriangles(v, idx, 5), 5u);
 }
 
+TEST(RigidWorld, AStaticBallAndCapsuleHaveNoHoles) {
+    // GCC 16 for Windows gave many of a ball's triangles wrong corners at -O3 (the root CMakeLists.txt has the switch
+    // against it). In a closed surface every triangle's edge is also its neighbour's, the other way round.
+    for (const khy::RigidWorld::Shape shape : { khy::RigidWorld::Shape::Sphere, khy::RigidWorld::Shape::Capsule }) {
+        khy::RigidWorld w(single());
+        khy::RigidWorld::BodyDesc d;
+        d.shape = shape;
+        d.motion = khy::RigidWorld::Motion::Static;
+        d.radius = 0.45f;
+        w.add(d);
+        std::vector<glm::vec3> v;
+        std::vector<uint32_t> idx;
+        ASSERT_GT(w.staticTriangles(v, idx), 100u);
+        auto same = [&](size_t a, size_t b) { return glm::length(v[idx[a]] - v[idx[b]]) < 1e-3f; };
+        auto next = [](size_t corner) { return corner % 3 == 2 ? corner - 2 : corner + 1; };
+        size_t open = 0;
+        for (size_t a = 0; a < idx.size(); ++a) {
+            size_t neighbours = 0;
+            for (size_t b = 0; b < idx.size(); ++b) neighbours += same(a, next(b)) && same(next(a), b);
+            open += neighbours != 1;
+        }
+        EXPECT_EQ(open, 0u) << "of " << idx.size() << " edges, " << (shape == khy::RigidWorld::Shape::Sphere ? "ball" : "capsule");
+    }
+}
+
 TEST(RigidWorld, StaticTrianglesOfACompoundBodyAreItsPartsTriangles) {
     // Chaos Buddies' walls are compound statics; asking a compound shape for triangles directly asserts in Jolt.
     khy::RigidWorld w(single());
@@ -1326,4 +1351,98 @@ TEST(RigidWorld, SettingTheSameSurfaceAgainWakesNothing) {
     w.setSurface(crate, slick);
     EXPECT_TRUE(w.isActive(crate)) << "a new surface is felt at once";
     EXPECT_FLOAT_EQ(w.surface(crate).friction, 0.05f);
+}
+
+// Code review R16: a heap with more touches than a step had room for lost some without a word, and its bodies went through
+// the floor (of 20,000 packed boxes about 1,000 in 20 steps). Here a quarter as many boxes in a world for a quarter as many.
+TEST(RigidWorld, ABigPackedHeapLosesNoTouchesAndNothingGoesThroughTheFloor) {
+    khy::RigidWorld::Settings s = single();
+    s.threads = -1;
+    s.maxBodies = 16384;
+    khy::RigidWorld w(s);
+    ground(w);
+    khy::RigidWorld::BodyDesc d;
+    d.halfExtents = glm::vec3(0.1f);
+    std::vector<khy::RigidWorld::BodyId> boxes;
+    for (int y = 0; y < 8; ++y)
+        for (int x = 0; x < 25; ++x)
+            for (int z = 0; z < 25; ++z) {
+                d.position = glm::vec3(0.2f * float(x) - 2.5f, 0.1f + 0.2f * float(y), 0.2f * float(z) - 2.5f);
+                boxes.push_back(w.add(d));
+            }
+    for (int i = 0; i < 20; ++i) w.step(1.0f / 60.0f);
+    int sunk = 0;
+    for (const auto b : boxes) sunk += w.position(b).y < 0.05f ? 1 : 0;
+    EXPECT_EQ(sunk, 0);
+}
+
+// Code review R17: the step's scratch memory was 16 MB whatever maxBodies was; the contacts' share of it grows with maxBodies
+// and the program stopped at the first step.
+TEST(RigidWorld, AWorldForVeryManyBodiesHasTheMemoryForItsStep) {
+    khy::RigidWorld::Settings s = single();
+    s.maxBodies = 200000;
+    khy::RigidWorld w(s);
+    ground(w);
+    khy::RigidWorld::BodyDesc d;
+    d.halfExtents = glm::vec3(0.5f);
+    d.position = glm::vec3(0.0f, 0.6f, 0.0f);
+    const auto box = w.add(d);
+    for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f);
+    EXPECT_NEAR(w.position(box).y, 0.5f, 0.05f);
+}
+
+// Code review R15: a body deleted in the editor leaves the world but is kept for the undo. Its joints and its car went on
+// without it, and the next step stopped the program. They wait now, and go on when it is back.
+TEST(RigidWorld, ABodyTakenOutTakesItsJointWithItAndTheJointHoldsAgainWhenItIsBack) {
+    khy::RigidWorld w(single());
+    ground(w);
+    khy::RigidWorld::BodyDesc d;
+    d.halfExtents = glm::vec3(0.2f);
+    d.motion = khy::RigidWorld::Motion::Static;
+    d.position = glm::vec3(0.0f, 5.0f, 0.0f);
+    const auto hook = w.add(d);
+    d.motion = khy::RigidWorld::Motion::Dynamic;
+    d.position = glm::vec3(0.0f, 4.0f, 0.0f);
+    const auto upper = w.add(d);
+    d.position = glm::vec3(0.0f, 3.0f, 0.0f);
+    const auto lower = w.add(d);
+    khy::RigidWorld::JointDesc j;
+    j.type = khy::RigidWorld::JointType::Ball;
+    j.a = hook;
+    j.b = upper;
+    j.anchor = glm::vec3(0.0f, 4.5f, 0.0f);
+    ASSERT_NE(w.addJoint(j), 0u);
+    j.a = upper;
+    j.b = lower;
+    j.anchor = glm::vec3(0.0f, 3.5f, 0.0f);
+    ASSERT_NE(w.addJoint(j), 0u);
+    for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f);
+    EXPECT_NEAR(w.position(lower).y, 3.0f, 0.05f) << "the two hang under the hook";
+
+    ASSERT_TRUE(w.setInWorld(lower, false));
+    // Nothing a script still asks of it wakes a body that isn't there.
+    w.setVelocity(lower, glm::vec3(1.0f));
+    w.setAngularVelocity(lower, glm::vec3(1.0f));
+    w.addVelocity(lower, glm::vec3(1.0f));
+    w.addImpulse(lower, glm::vec3(1.0f), glm::vec3(0.0f, 3.0f, 0.0f));
+    w.setTransform(lower, glm::vec3(0.0f, 9.0f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f));
+    w.moveKinematic(lower, glm::vec3(0.0f, 9.0f, 0.0f), glm::quat(1.0f, 0.0f, 0.0f, 0.0f), 1.0f / 60.0f);
+    w.addVelocity(upper, glm::vec3(0.5f, 0.0f, 0.0f)); // awake: the joint between them is worked on
+    for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f);
+    EXPECT_NEAR(w.position(upper).y, 4.0f, 0.2f) << "the other one still hangs";
+
+    ASSERT_TRUE(w.setInWorld(lower, true));
+    w.addVelocity(lower, glm::vec3(0.0f, 0.1f, 0.0f));
+    for (int i = 0; i < 240; ++i) w.step(1.0f / 60.0f);
+    EXPECT_GT(w.position(lower).y, 2.8f) << "back, its joint holds it again";
+
+    // Removed for good while it is out: its joint goes too, one by one and many at once.
+    ASSERT_TRUE(w.setInWorld(lower, false));
+    w.remove(lower);
+    ASSERT_TRUE(w.setInWorld(upper, false));
+    const std::vector<khy::RigidWorld::BodyId> gone{ upper };
+    w.remove(gone);
+    w.addVelocity(hook, glm::vec3(0.0f));
+    for (int i = 0; i < 10; ++i) w.step(1.0f / 60.0f);
+    EXPECT_EQ(w.bodyCount(), 2u);
 }

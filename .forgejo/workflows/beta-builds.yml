@@ -1,0 +1,127 @@
+name: Beta builds
+
+# The low-end build and the free (CC0) build, taken out of ci.yml on 2026-12-23 (Kees): each keeps a PC busy for up to an
+# hour or more, which other work needs now. They start by hand only, never on a push, a tag or
+# a schedule, and nothing waits for them. Run both before the beta (docs/RELEASE_CHECKLIST.md). What takes seconds
+# stayed in ci.yml: no paid pack file is tracked by git.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: beta-builds-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Dependencies come from pull mirrors on this Forgejo (khyretos/mirror-<name>,
+  # following GitHub every 8 hours): the runners' clones from GitHub kept
+  # failing ("the remote end hung up", 2026-10-17). Git's environment
+  # config, so nothing is written to any machine's git settings.
+  GIT_CONFIG_COUNT: 26
+  GIT_CONFIG_KEY_0: url.https://git.kreative-kompas.com/khyretos/mirror-genann.git.insteadOf
+  GIT_CONFIG_VALUE_0: https://github.com/codeplea/genann.git
+  GIT_CONFIG_KEY_1: url.https://git.kreative-kompas.com/khyretos/mirror-freetype.git.insteadOf
+  GIT_CONFIG_VALUE_1: https://github.com/freetype/freetype.git
+  GIT_CONFIG_KEY_2: url.https://git.kreative-kompas.com/khyretos/mirror-spdlog.git.insteadOf
+  GIT_CONFIG_VALUE_2: https://github.com/gabime/spdlog.git
+  GIT_CONFIG_KEY_3: url.https://git.kreative-kompas.com/khyretos/mirror-googletest.git.insteadOf
+  GIT_CONFIG_VALUE_3: https://github.com/google/googletest.git
+  GIT_CONFIG_KEY_4: url.https://git.kreative-kompas.com/khyretos/mirror-vulkanmemoryallocator.git.insteadOf
+  GIT_CONFIG_VALUE_4: https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator.git
+  GIT_CONFIG_KEY_5: url.https://git.kreative-kompas.com/khyretos/mirror-glm.git.insteadOf
+  GIT_CONFIG_VALUE_5: https://github.com/g-truc/glm.git
+  GIT_CONFIG_KEY_6: url.https://git.kreative-kompas.com/khyretos/mirror-yaml-cpp.git.insteadOf
+  GIT_CONFIG_VALUE_6: https://github.com/jbeder/yaml-cpp.git
+  GIT_CONFIG_KEY_7: url.https://git.kreative-kompas.com/khyretos/mirror-joltphysics.git.insteadOf
+  GIT_CONFIG_VALUE_7: https://github.com/jrouwe/JoltPhysics.git
+  GIT_CONFIG_KEY_8: url.https://git.kreative-kompas.com/khyretos/mirror-vulkan-headers.git.insteadOf
+  GIT_CONFIG_VALUE_8: https://github.com/KhronosGroup/Vulkan-Headers.git
+  GIT_CONFIG_KEY_9: url.https://git.kreative-kompas.com/khyretos/mirror-sdl.git.insteadOf
+  GIT_CONFIG_VALUE_9: https://github.com/libsdl-org/SDL.git
+  GIT_CONFIG_KEY_10: url.https://git.kreative-kompas.com/khyretos/mirror-monocypher.git.insteadOf
+  GIT_CONFIG_VALUE_10: https://github.com/LoupVaillant/Monocypher.git
+  GIT_CONFIG_KEY_11: url.https://git.kreative-kompas.com/khyretos/mirror-enet.git.insteadOf
+  GIT_CONFIG_VALUE_11: https://github.com/lsalzman/enet.git
+  GIT_CONFIG_KEY_12: url.https://git.kreative-kompas.com/khyretos/mirror-miniaudio.git.insteadOf
+  GIT_CONFIG_VALUE_12: https://github.com/mackron/miniaudio.git
+  GIT_CONFIG_KEY_13: url.https://git.kreative-kompas.com/khyretos/mirror-rmlui.git.insteadOf
+  GIT_CONFIG_VALUE_13: https://github.com/mikke89/RmlUi.git
+  GIT_CONFIG_KEY_14: url.https://git.kreative-kompas.com/khyretos/mirror-json.git.insteadOf
+  GIT_CONFIG_VALUE_14: https://github.com/nlohmann/json.git
+  GIT_CONFIG_KEY_15: url.https://git.kreative-kompas.com/khyretos/mirror-stb.git.insteadOf
+  GIT_CONFIG_VALUE_15: https://github.com/nothings/stb.git
+  GIT_CONFIG_KEY_16: url.https://git.kreative-kompas.com/khyretos/mirror-imgui.git.insteadOf
+  GIT_CONFIG_VALUE_16: https://github.com/ocornut/imgui.git
+  GIT_CONFIG_KEY_17: url.https://git.kreative-kompas.com/khyretos/mirror-recastnavigation.git.insteadOf
+  GIT_CONFIG_VALUE_17: https://github.com/recastnavigation/recastnavigation.git
+  GIT_CONFIG_KEY_18: url.https://git.kreative-kompas.com/khyretos/mirror-hiredis.git.insteadOf
+  GIT_CONFIG_VALUE_18: https://github.com/redis/hiredis.git
+  GIT_CONFIG_KEY_19: url.https://git.kreative-kompas.com/khyretos/mirror-ufbx.git.insteadOf
+  GIT_CONFIG_VALUE_19: https://github.com/ufbx/ufbx.git
+  GIT_CONFIG_KEY_20: url.https://git.kreative-kompas.com/khyretos/mirror-opus.git.insteadOf
+  GIT_CONFIG_VALUE_20: https://github.com/xiph/opus.git
+  GIT_CONFIG_KEY_21: url.https://git.kreative-kompas.com/khyretos/mirror-rnnoise.git.insteadOf
+  GIT_CONFIG_VALUE_21: https://github.com/xiph/rnnoise.git
+  GIT_CONFIG_KEY_22: url.https://git.kreative-kompas.com/khyretos/mirror-speexdsp.git.insteadOf
+  GIT_CONFIG_VALUE_22: https://github.com/xiph/speexdsp.git
+  GIT_CONFIG_KEY_23: url.https://git.kreative-kompas.com/khyretos/mirror-meshoptimizer.git.insteadOf
+  GIT_CONFIG_VALUE_23: https://github.com/zeux/meshoptimizer.git
+  GIT_CONFIG_KEY_24: url.https://git.kreative-kompas.com/khyretos/mirror-volk.git.insteadOf
+  GIT_CONFIG_VALUE_24: https://github.com/zeux/volk.git
+  GIT_CONFIG_KEY_25: url.https://git.kreative-kompas.com/khyretos/mirror-wayland.git.insteadOf
+  GIT_CONFIG_VALUE_25: https://gitlab.freedesktop.org/wayland/wayland.git
+
+jobs:
+  # The promise in docs/PLATFORMS.md ("CPUs without AVX2"): the low-end-pc preset builds, and
+  # no engine or third-party object holds an AVX, FMA, F16C, BMI or SSE4 instruction (Opus and
+  # RNNoise pick their path at run time and are skipped). Task 107b. The test plants an AVX2
+  # instruction and checks the script fails on it.
+  low-end-build:
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
+    env:
+      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+    container:
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The checker fails on a planted AVX2 instruction
+        run: python3 -W error tools/ci/test_check_no_avx.py
+
+      - name: Configure (low-end-pc)
+        run: |
+          set -o pipefail
+          cmake --preset low-end-pc -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF 2>&1 | tee configure.log
+
+      - name: Build (the engine and what it links)
+        run: |
+          set -o pipefail
+          cmake --build build-low-end-pc -j "$KHY_JOBS" --target khy_engine khy_demo 2>&1 | tee build.log
+
+      - name: No warnings anywhere
+        run: tools/ci/check_warnings.sh configure.log build.log
+
+      - name: No AVX, FMA, F16C, BMI or SSE4 instruction in any object
+        run: python3 -W error tools/ci/check_no_avx.py build-low-end-pc
+
+  # The free build (task 58, docs/BUILDING.md "Two ways to build"): configured with the cc0 preset, so no licensed or
+  # non-free pack is ever looked for, and checked: git tracks no paid pack file and the build folder holds none.
+  cc0-build:
+    runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
+    env:
+      KHY_JOBS: "5"
+    container:
+      image: git.kreative-kompas.com/khyretos/khy-ci:3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure (cc0)
+        run: cmake --preset cc0 -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF
+
+      - name: Build (cc0)
+        run: cmake --build build-cc0 -j "$KHY_JOBS" --target khy_tests khy_demo
+
+      - name: The asset search ignores licensed packs
+        run: ./build-cc0/bin/tests/khy_tests --gtest_filter='Asset*'
+
+      - name: The build folder holds no licensed pack file
+        run: python3 -W error tools/ci/check_cc0_build.py build-cc0

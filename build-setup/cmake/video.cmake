@@ -239,6 +239,12 @@ function(khy_fetch_svtav1)
     set(BUILD_TESTING OFF)
     set(LOG_QUIET ON)
     set(EXCLUDE_HASH ON) # the same library from the same source, git or not
+    # SVT-AV1 turns link-time optimisation on for itself, also in a build that has it off (KHY_ENABLE_LTO). As it is a
+    # static library, the encoder was then compiled again in the link of EVERY program: 195 s of processor time each
+    # instead of a few seconds, with well over a hundred programs in a full build. It follows the engine's own choice.
+    if(NOT CMAKE_INTERPROCEDURAL_OPTIMIZATION)
+        set(CMAKE_INTERPROCEDURAL_OPTIMIZATION OFF)
+    endif()
     find_program(KHY_NASM nasm)
     if(NOT KHY_NASM AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
         set(COMPILE_C_ONLY ON)

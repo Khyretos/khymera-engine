@@ -1299,6 +1299,8 @@ void EditorModule::watchOverlay(gui::DrawList dl, const glm::mat4& viewProj, con
     }
 }
 
+bool EditorModule::effectEditsUnsaved() const { return !editedEffects().empty(); }
+
 bool EditorModule::saveEffectEdits(const std::filesystem::path& file, std::string* message) {
     // What the file has (other effects changed before), then this session's.
     nlohmann::json all = nlohmann::json::object();
@@ -1319,10 +1321,8 @@ bool EditorModule::saveEffectEdits(const std::filesystem::path& file, std::strin
     }
     std::error_code ec;
     if (file.has_parent_path()) khy::isolation::makeFolders(file.parent_path(), ec);
-    khy::isolation::ofstream out(file);
-    out << all.dump(2) << "\n";
-    if (!out) {
-        if (message) *message = "Not saved: could not write " + file.string();
+    if (std::string why; !khy::isolation::saveWhole(file, all.dump(2) + "\n", &why)) {
+        if (message) *message = "Not saved: " + why;
         return false;
     }
     editedEffects().clear();

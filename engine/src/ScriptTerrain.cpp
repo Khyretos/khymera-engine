@@ -406,6 +406,8 @@ void ScriptTerrain::clear() {
     m_bounds.clear();
     m_owner.clear();
     m_collisionDirty = false;
+    m_unstroked = Terrain::Patch{};
+    m_strokesBegun = false;
 }
 
 void ScriptTerrain::release(const std::string& source) {
@@ -485,6 +487,67 @@ bool ScriptTerrain::saveEdits(std::string* where, std::string* error) const {
     if (!m_terrain->save(file, error)) return false;
     if (where) *where = file.string();
     return true;
+}
+
+namespace {
+Terrain::Patch wholeLand(const Terrain& t) {
+    Terrain::Rect all;
+    all.x1 = all.z1 = t.samples() - 1;
+    return t.copyPatch(all);
+}
+} // namespace
+
+void ScriptTerrain::beginStrokes() {
+    if (!m_terrain || m_strokesBegun) return;
+    m_strokesBegun = true;
+    if (m_unstroked.heights.empty()) m_unstroked = wholeLand(*m_terrain);
+}
+
+bool ScriptTerrain::remake(const std::function<bool()>& run) {
+    if (!m_waiting && (!m_terrain || m_unstroked.heights.empty())) return run();
+    Strokes s;
+    const std::string owner = strokesOwner();
+    if (m_waiting) {
+        s = std::move(*m_waiting);
+        m_waiting.reset();
+    } else {
+        s.from = std::move(m_unstroked);
+        s.size = m_terrain->size();
+        s.samples = m_terrain->samples();
+        s.corner = m_terrain->corner();
+        s.atCreate = m_editsLoaded;
+        s.begun = m_strokesBegun;
+        if (m_strokesBegun) {
+            s.to = wholeLand(*m_terrain);
+        } else { // only the saved ones, not what the game itself dug since (a crater)
+            std::string err;
+            if (const auto e = Terrain::load(editsFile(), &err); e && s.fits(*e)) s.to = wholeLand(*e);
+        }
+    }
+    m_remaking = &s;
+    bool ok = false;
+    try {
+        ok = run();
+    } catch (...) {
+        m_remaking = nullptr;
+        throw;
+    }
+    m_remaking = nullptr;
+    if (!m_terrain) {
+        m_waiting = std::move(s);
+        m_waitingOwner = owner;
+        return ok;
+    }
+    if (!s.fits(*m_terrain)) return ok;
+    m_strokesBegun = s.begun;
+    if (s.atCreate) return ok; // terrain.create laid them
+    m_unstroked = wholeLand(*m_terrain);
+    const Terrain::Rect r = m_terrain->putDifference(s.from, s.to);
+    if (!r.empty()) {
+        touched(r);
+        rebuildCollision();
+    }
+    return ok;
 }
 
 void ScriptTerrain::touched(const Terrain::Rect& r) {
@@ -1025,15 +1088,24 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     // The editor's brush work from last time (saveEdits) goes on top when it is the same land, unless the script asks for
     // its own land only (edits = false: a game's "before" run, G960: a saved cut showed as a grey patch there).
     m_editsLoaded = false;
-    if (ScriptVM::fieldBool(L, 1, "edits", true)) {
+    Terrain::Patch unstroked;
+    const bool wantsEdits = ScriptVM::fieldBool(L, 1, "edits", true);
+    if (wantsEdits && m_remaking && m_remaking->fits(*t)) {
+        // The editor makes the land again (remake()): its strokes as a difference, on these hills. Else the file would put
+        // the old hills back over the new ones.
+        if (m_remaking->atCreate) {
+            unstroked = wholeLand(*t);
+            t->putDifference(m_remaking->from, m_remaking->to);
+            m_editsLoaded = true;
+        } // else once the script is done, as they were made on top of what it does
+    } else if (wantsEdits) {
         std::error_code ec;
         const std::filesystem::path edits = editsFile();
         if (std::filesystem::is_regular_file(edits, ec)) {
             std::string err;
             if (auto e = Terrain::load(edits, &err); e && e->samples() == t->samples() && e->size() == t->size() && e->corner() == t->corner()) {
-                Terrain::Rect all;
-                all.x1 = all.z1 = t->samples() - 1;
-                t->putPatch(e->copyPatch(all));
+                if (dev::kEnabled) unstroked = wholeLand(*t); // for remake(); a shipped game has no editor
+                t->putPatch(wholeLand(*e));
                 m_editsLoaded = true; // terrain.info().edited: scripts leave the saved brush work alone
             }
         }
@@ -1060,6 +1132,7 @@ void ScriptTerrain::bind(ScriptVM& vm) {
     lua_pop(L, 1);
     clear();
     m_terrain = std::move(t);
+    m_unstroked = std::move(unstroked);
     ++m_made;
     m_owner = src;
     m_madeWith = std::move(made);

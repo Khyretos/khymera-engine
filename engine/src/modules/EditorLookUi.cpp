@@ -272,16 +272,20 @@ LookViewState& EditorModule::lookView() const {
 // ---------------------------------------------------------------- edits
 
 void EditorModule::lookStep(const std::string& label, const Mood& before, const Mood& after) {
-    Application* app = m_app;
-    bool* edited = &m_moodEdited;
-    m_undo.push({ label, [app, before, edited] {
-                     app->setMoodValues(before);
-                     *edited = true;
-                 },
-                  [app, after, edited] {
-                      app->setMoodValues(after);
-                      *edited = true;
-                  } });
+    // With "Before" on, the step's mood is shown at once and Before is off: switching it off later must not put the older one back.
+    auto put = [this](const Mood& mood) {
+        lookView().before = false;
+        m_app->setMoodValues(mood);
+        m_moodEdited = true;
+    };
+    m_undo.push({ label, [put, before] { put(before); }, [put, after] { put(after); } });
+}
+
+void EditorModule::lookBeforeOff() {
+    LookViewState& c = lookView();
+    if (!c.before) return;
+    c.before = false;
+    if (c.live.name == m_app->mood().name) m_app->setMoodValues(c.live); // else the game went to another mood meanwhile
 }
 
 // Puts this frame's edits of the mood into the game, and makes the undo
@@ -315,6 +319,7 @@ bool EditorModule::saveMood(std::string* message) {
         say("The mood has nothing new to save.");
         return true;
     }
+    lookBeforeOff(); // the running game has the saved mood while it is on: what is saved is the changed one
     if (m_app->mood().name.empty()) {
         say("No mood to save: the game set its light in code.");
         return false;
@@ -349,6 +354,7 @@ bool EditorModule::showLook(const std::string& mood, const std::string& tab) {
         if (tab == kViews[i] || (tab == "gi" && i == 3)) c.viewWant = i; // or another view
     if (!mood.empty() && mood != m_app->mood().name) {
         std::string error;
+        lookBeforeOff();
         const Mood before = m_app->mood();
         if (!m_app->pickMood(mood, &error)) {
             log::get(name())->warn("Lighting panel: {}", error);
@@ -498,8 +504,7 @@ void EditorModule::lookMoodView() {
                     m_statusUntil = float(gui::time()) + 4.0f;
                 }
             } else {
-                m_app->setMoodValues(c.live);
-                c.before = false;
+                lookBeforeOff();
             }
         }
         ui::popIconTint();
@@ -531,7 +536,7 @@ void EditorModule::lookMoodView() {
         if (ui::iconButton(tb::FileExport, "##looksaveas", "Save as a new mood",
                            "Keeps the mood as it is now under a new name in the game's moods folder, and switches to it. The one it came from stays as "
                            "it was.")) {
-            std::snprintf(c.newName, sizeof c.newName, "%s_2", mood.name.c_str());
+            std::snprintf(c.newName, sizeof c.newName, "%s", editor::freeStem(gameMoodFolder(), mood.name, ".yaml", true).c_str());
             std::snprintf(c.newTitle, sizeof c.newTitle, "%s (2)", (mood.title.empty() ? mood.name : mood.title).c_str());
             gui::openPopup("##lookas");
         }
@@ -549,8 +554,11 @@ void EditorModule::lookMoodView() {
             std::string name = c.newName;
             for (char& ch : name)
                 if (!std::isalnum(static_cast<unsigned char>(ch))) ch = '_';
-            const bool can = !name.empty() && !gameMoodFolder().empty();
+            std::error_code ec;
+            const bool taken = !name.empty() && !gameMoodFolder().empty() && std::filesystem::exists(gameMoodFolder() / (name + ".yaml"), ec);
+            const bool can = !name.empty() && !gameMoodFolder().empty() && !taken;
             if (gameMoodFolder().empty()) ui::message(ui::Colour::Warn, "This game has no moods folder (it runs no scripts).");
+            if (taken) ui::message(ui::Colour::Warn, ("The game has a mood called " + name + " already: give this one another name.").c_str());
             gui::beginDisabled(!can);
             if (ui::button(tb::DeviceFloppy, "Save and use it", "Writes it and switches the scene to it.")) {
                 Mood m = mood;

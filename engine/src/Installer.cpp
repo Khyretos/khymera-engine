@@ -9,8 +9,10 @@
 #include <windows.h>
 #endif
 
+#include <cctype>
 #include <cstdlib>
 #include <fstream>
+#include <string>
 #include <system_error>
 
 namespace khy::installer {
@@ -42,8 +44,9 @@ bool inside(const fs::path& child, const fs::path& parent) {
     return true;
 }
 
-// The files under `from` that a step copies, `skip` naming top folders (relative paths) to leave out.
-std::vector<fs::path> filesOf(const fs::path& from, const std::vector<fs::path>& skip) {
+// The files under `from` that a step copies, `skip` naming top folders (relative paths) to leave out. `programs`: `from` is a
+// programs folder, where what the programs wrote for whoever ran them stays behind too (perRunFile).
+std::vector<fs::path> filesOf(const fs::path& from, const std::vector<fs::path>& skip, bool programs = false) {
     std::vector<fs::path> out;
     std::error_code ec;
     if (!fs::exists(from, ec)) return out;
@@ -57,7 +60,8 @@ std::vector<fs::path> filesOf(const fs::path& from, const std::vector<fs::path>&
             if (d->is_directory(ec) && !d->is_symlink(ec)) d.disable_recursion_pending();
             continue;
         }
-        if ((d->is_symlink(ec) || d->is_regular_file(ec)) && !perRunFile(rel)) out.push_back(rel);
+        const bool left = programs ? perRunFile(rel) : rel.filename() == crashguard::kLockFile;
+        if ((d->is_symlink(ec) || d->is_regular_file(ec)) && !left) out.push_back(rel);
     }
     return out;
 }
@@ -72,7 +76,20 @@ std::string home() {
 } // namespace
 
 bool perRunFile(const fs::path& file) {
-    return file.filename() == crashguard::kLockFile;
+    const auto lower = [](const fs::path& part) {
+        std::string out;
+        for (const auto c : part.u8string()) out.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+        return out;
+    };
+    if (file.filename() == crashguard::kLockFile) return true;
+    if (!file.empty() && *file.begin() == "python") return false; // the carried Python's own files
+    for (const fs::path& part : file)
+        if (const std::string name = lower(part); name == "logs" || name == "save" || name == "saves") return true;
+    const std::string name = lower(file.filename());
+    if (name == "settings.json" || name == "imgui.ini") return true;
+    for (const char* end : { ".log", ".db", "_save.json", "_progress.json", "_lobby.json" })
+        if (name.ends_with(end)) return true;
+    return false;
 }
 
 fs::path defaultFolder() {
@@ -230,7 +247,7 @@ void Run::work() {
     if (!m_options.demos) skip.emplace_back("demos");
     if (!m_options.manual) skip.emplace_back(fs::path("runtime") / "manual");
     fs::remove_all(to / "bin", ec);
-    if (!copyAll(bin, to / "bin", filesOf(bin, skip), false)) return;
+    if (!copyAll(bin, to / "bin", filesOf(bin, skip, true), false)) return;
     stepDone(1);
 
     // 3. The person's parts: kept where they changed them.

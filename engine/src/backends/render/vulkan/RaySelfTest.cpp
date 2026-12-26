@@ -55,7 +55,7 @@ bool rayQuerySelfTest(VulkanDevice& device, std::string* report) {
     }
     // Two boxes (one turned 45 degrees) and a floor, each instance with its own number.
     struct Shape { std::vector<glm::vec3> p; std::vector<uint32_t> idx; };
-    std::vector<Shape> shapes(3);
+    std::vector<Shape> shapes(4);
     for (int i = 0; i < 8; ++i) shapes[0].p.push_back(glm::vec3(i & 1 ? 0.5f : -0.5f, i & 2 ? 0.5f : -0.5f, i & 4 ? 0.5f : -0.5f));
     shapes[0].idx = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
     shapes[1].p = { { -10, 0, -10 }, { 10, 0, -10 }, { -10, 0, 10 }, { 10, 0, 10 } };
@@ -63,12 +63,17 @@ bool rayQuerySelfTest(VulkanDevice& device, std::string* report) {
     // A triangle whose vertices move after it is built (a skinned part): refit, it must be met where it moved to.
     shapes[2].p = { { 5, -1, -6 }, { 7, -1, -6 }, { 6, 1, -6 } };
     shapes[2].idx = { 0, 1, 2 };
+    // A mesh whose corner numbers change after it is built (a wall that lost a piece): first its left triangle, then only its
+    // right one, the rest of its room empty. Built again, a ray must meet the right one and pass where the left one was.
+    shapes[3].p = { { -7, -1, -6 }, { -5, -1, -6 }, { -6, 1, -6 }, { -10, -1, -6 }, { -8, -1, -6 }, { -9, 1, -6 } };
+    shapes[3].idx = { 3, 4, 5, 0, 0, 0 };
     struct Inst { int shape; glm::mat4 t; uint32_t custom; };
     const std::vector<Inst> insts = {
         { 0, glm::translate(glm::mat4(1.0f), glm::vec3(0, 0, -5)), 7 },
         { 0, glm::rotate(glm::translate(glm::mat4(1.0f), glm::vec3(3, 0, -5)), glm::radians(45.0f), glm::vec3(0, 1, 0)), 9 },
         { 1, glm::translate(glm::mat4(1.0f), glm::vec3(0, -1, 0)), 3 },
         { 2, glm::mat4(1.0f), 11 },
+        { 3, glm::mat4(1.0f), 13 },
     };
     struct Ray { glm::vec3 o, d; float tMax; };
     const std::vector<Ray> rays = {
@@ -79,6 +84,8 @@ bool rayQuerySelfTest(VulkanDevice& device, std::string* report) {
         { { 0, 0, 0 }, { 0, 0, -1 }, 2.0f },                            // too short to reach anything
         { { 0, 0, -10 }, { 0, 0, 1 }, 100.0f },                         // box 7 from behind
         { { 6, 0, 0 }, { 0, 0, -1 }, 100.0f },                          // the moved triangle: at z = -6 now, not -3
+        { { -9, 0, 0 }, { 0, 0, -1 }, 100.0f },                         // the mesh with other corner numbers: what it has now
+        { { -6, 0, 0 }, { 0, 0, -1 }, 100.0f },                         // and nothing where its first triangle was
     };
     try {
         RayScene scene(device, RayScene::Mode::Hardware); // this test is of ray query, even when the game draws with software rays
@@ -97,8 +104,19 @@ bool rayQuerySelfTest(VulkanDevice& device, std::string* report) {
         moving.upload(before.data(), before.size() * sizeof(glm::vec4));
         movingIdx.upload(shapes[2].idx.data(), shapes[2].idx.size() * sizeof(uint32_t));
         geo.push_back(scene.addDynamic(moving.deviceAddress(), sizeof(glm::vec4), 3, movingIdx.deviceAddress(), 3));
+        std::vector<glm::vec4> wall;
+        wall.reserve(shapes[3].p.size());
+        for (const glm::vec3& p : shapes[3].p) wall.push_back(glm::vec4(p, 1.0f));
+        const std::vector<uint32_t> wallBefore = { 0, 1, 2, 0, 0, 0 };
+        Buffer wallCorners(device, wall.size() * sizeof(glm::vec4), input, BufferMemory::Upload);
+        Buffer wallIdx(device, wallBefore.size() * sizeof(uint32_t), input, BufferMemory::Upload);
+        wallCorners.upload(wall.data(), wall.size() * sizeof(glm::vec4));
+        wallIdx.upload(wallBefore.data(), wallBefore.size() * sizeof(uint32_t));
+        geo.push_back(scene.addDynamic(wallCorners.deviceAddress(), sizeof(glm::vec4), static_cast<uint32_t>(wall.size()), wallIdx.deviceAddress(),
+                                       static_cast<uint32_t>(wallBefore.size())));
         submitNow(device, [&](VkCommandBuffer cmd) { scene.build(cmd, 1); }); // built where it was (with the next build())
         moving.upload(after.data(), after.size() * sizeof(glm::vec4));
+        wallIdx.upload(shapes[3].idx.data(), shapes[3].idx.size() * sizeof(uint32_t));
         for (const Inst& i : insts) scene.add(geo[static_cast<size_t>(i.shape)], i.t, i.custom);
 
         std::vector<glm::vec4> rayData;
@@ -158,6 +176,7 @@ bool rayQuerySelfTest(VulkanDevice& device, std::string* report) {
 
         submitNow(device, [&](VkCommandBuffer cmd) {
             scene.refit(cmd, geo[2], moving.deviceAddress());
+            scene.refit(cmd, geo[3], wallCorners.deviceAddress(), true);
             scene.build(cmd, 0);
             const auto tlas = scene.topLevel(0);
             VkWriteDescriptorSetAccelerationStructureKHR asw{};

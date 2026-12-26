@@ -13,7 +13,7 @@ how: "package.sh copied everything in bin/ except a list of known unwanted names
 purpose: "Ship what is named, not whatever is not yet banned; and look at a folder after a program has run in it."
 kees: "A download must be clean"
 source: "b60 editor download test, 2026-11-26"
-proof: [tools/packaging/test_runtime_layout.py, tools/packaging/test_export_game.py]
+proof: [tools/packaging/test_runtime_layout.py, tools/packaging/test_check_package_files.py, tools/packaging/test_export_game.py]
 ---
 
 ## What happened
@@ -25,6 +25,10 @@ already set.
 
 `runtime_layout.py`: `FOLDERS`, `MARKERS`, `PERSONAL`. A new folder under `runtime/` has to be added to `FOLDERS`;
 until then it is left out, and `package.sh` says which files it left out.
+
+Nobody read that line on 23 Dec 2026: `levels/` was not on the list, so five games came without their level and said
+nothing. `test_runtime_layout.py` now holds every `engine_copy_runtime_file` against the list, and both release
+workflows run `check_package_files.py`, which fails when a data file of a game or demo is not where its program looks.
 
 ## How to check it
 

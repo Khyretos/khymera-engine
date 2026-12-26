@@ -50,6 +50,7 @@
 #include <chrono>
 
 #include "khy/BackendPtr.h"
+#include "khy/RayMeshWork.h"
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -1640,7 +1641,7 @@ private:
     struct RayDraw { DynamicMeshRenderer* mesh; glm::mat4 model; };
     std::vector<RayDraw> m_rayDraws; // this frame's (recordRayDraw)
     // Their geometry: KHY a box per mesh (by its upload version), classic per mesh and frame slot.
-    struct MeshRay { uint32_t geometry = 0; uint64_t version = 0; const void* vertices = nullptr; const void* indices = nullptr; };
+    struct MeshRay { uint32_t geometry = 0; RayMeshBuffers from; };
     std::optional<uint32_t> m_meshBox; // one unit box in the ray scene, scaled to each big mesh
     std::unordered_map<const DynamicMeshRenderer*, MeshRay> m_meshTriangles[2];
     // Puts this frame's recorded meshes into the ray scene (triangles for classic, boxes for khy).

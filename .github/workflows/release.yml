@@ -1,8 +1,9 @@
 # Downloadable builds (docs/RELEASES.md, issue #14).
 #
 # Pushing a tag like v0.1.0-alpha builds Linux, Windows and Android packages of the
-# engine's demos, tests them, and publishes them as a GitHub Release (a
-# pre-release when the tag has a '-' in it). Running the workflow by hand
+# engine's demos and tests them, as a check: it publishes nothing. What people download
+# goes online through publish-release.yml, with the files that were tested and searched
+# for paid art. Running the workflow by hand
 # (Actions tab -> "Release" -> Run workflow) builds and tests the same
 # packages and keeps them as run artifacts; tick "draft" to also put them
 # in a draft release that only maintainers can see, or "publish" to release
@@ -19,6 +20,10 @@ name: Release
 on:
   push:
     tags: ['v*']
+    # A change to how a download is made gets one made and tried here too, before a tag stands on it: Windows' own unzip
+    # and a clean Windows are only in this workflow, not on Forgejo.
+    branches: [main]
+    paths: ['tools/packaging/**', 'tools/docs_site/**', '.github/workflows/release.yml']
   workflow_dispatch:
     inputs:
       version:
@@ -87,13 +92,14 @@ jobs:
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Unit tests
-        run: tools/ci/show_failures.sh "Unit tests" ./build/bin/tests/khy_tests --gtest_brief=1
+        run: tools/ci/show_failures.sh "Unit tests" python3 tools/ci/run_test_parts.py build/bin/tests/khy_tests
 
       - name: Package
         # Two downloads (--split), as on the website; the symbols stay out of the release, for crash reports.
         run: |
           tools/packaging/package.sh --bin build/bin --platform linux --version "$VERSION" --out dist --deps build/_deps --strip strip --split
           tools/packaging/keep_symbols.sh dist symbols
+          python3 tools/packaging/check_package_files.py dist/*.tar.gz
 
       # Encrypted, and not part of the release (docs/RELEASES.md "Symbols").
       - uses: actions/upload-artifact@v6
@@ -189,6 +195,7 @@ jobs:
         run: |
           tools/packaging/package.sh --bin build/bin --platform windows --version "$VERSION" --out dist --deps build/_deps --strip x86_64-w64-mingw32-strip --split
           tools/packaging/keep_symbols.sh dist symbols
+          python3 tools/packaging/check_package_files.py dist/*.zip
 
       # Encrypted, and not part of the release (docs/RELEASES.md "Symbols").
       - uses: actions/upload-artifact@v6
@@ -215,6 +222,9 @@ jobs:
     needs: windows
     runs-on: windows-latest
     steps:
+      # A test compares a page of docs/ byte for byte: no Windows line endings in this checkout.
+      - name: Text files as they are in git
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v5
       # Some tests read files from the source tree (shaders, scenes, fonts)
       # at the Linux build machine's absolute path, which Windows resolves
@@ -260,7 +270,8 @@ jobs:
         shell: pwsh
         run: |
           Set-Location (Join-Path $env:PKG_DIR 'benchmark')
-          .\khy_benchmark.exe --only sea_demo --seconds 2 --no-wait --no-open --out bench
+          # A windowed program: PowerShell waits for it, and sees its exit code, only when its output goes into a pipe.
+          .\khy_benchmark.exe --only sea_demo --seconds 2 --no-wait --no-open --out bench 2>&1 | Out-Host
           Write-Output "khy_benchmark exit code $LASTEXITCODE (3 = a demo could not run, expected without a GPU)"
           if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3) { throw "khy_benchmark failed with exit code $LASTEXITCODE" }
           $results = Get-ChildItem bench\khy-benchmark-*.json
@@ -268,12 +279,16 @@ jobs:
           Get-Content ($results[0].FullName -replace '\.json$', '.txt')
           $global:LASTEXITCODE = 0
       - name: Unit tests on Windows
-        timeout-minutes: 10  # a hang must fail the run, not hold it for 6 hours
+        timeout-minutes: 30  # 12 to 16 minutes on GitHub; a hang must fail the run, not hold it for 6 hours
         shell: pwsh
         run: |
           Set-Location $env:PKG_DIR
-          .\tests\khy_tests.exe --gtest_brief=1
-          if ($LASTEXITCODE -ne 0) { throw "khy_tests failed with exit code $LASTEXITCODE" }
+          .\tests\khy_tests.exe --gtest_brief=1 2>&1 | Tee-Object -FilePath khy_tests.log
+          $code = $LASTEXITCODE
+          # The names go in the run's annotations, which anybody can read; the log needs a sign-in.
+          Select-String -Path khy_tests.log -Pattern '^\[  FAILED  \] ([\w/]+\.[\w/]+)' | ForEach-Object { $_.Matches[0].Groups[1].Value } | Select-Object -Unique -First 9 |
+            ForEach-Object { Write-Output "::error title=Test failed on Windows::$_" }
+          if ($code -ne 0) { throw "khy_tests failed with exit code $code" }
 
   # The demos APK and the benchmark APK for Android phones
   # (docs/ANDROID.md), signed with the
@@ -333,7 +348,8 @@ jobs:
 
   release:
     needs: [linux, windows-test, android]
-    if: github.event_name == 'push' || inputs.draft || inputs.publish
+    # Never on a tag: those files are not the ones that were tested by hand (publish-release.yml).
+    if: github.event_name == 'workflow_dispatch' && (inputs.draft || inputs.publish)
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -348,14 +364,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
-          IS_TAG: ${{ github.event_name == 'push' }}
           PUBLISH: ${{ inputs.publish }}
         run: |
           ls -l dist
           flags=()
-          if [ "$IS_TAG" = true ]; then
-            case "$VERSION" in *-*) flags+=(--prerelease) ;; esac
-          elif [ "$PUBLISH" = true ]; then
+          if [ "$PUBLISH" = true ]; then
             # GitHub creates the tag on this commit as it publishes.
             [[ "$VERSION" =~ ^v[0-9] ]] || { echo "::error::publish needs a version like v0.1.0-alpha, got '$VERSION'"; exit 1; }
             flags+=(--target "$SHA")

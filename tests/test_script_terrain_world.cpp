@@ -1,6 +1,7 @@
 // terrain.* from Lua with a physics world: collision bodies, saving, erosion,
 // rivers, biomes, water and streaming (ScriptTerrain.cpp; docs/TERRAIN.md).
 #include "TestEnv.h"
+#include "khy/DevTools.h"
 #include "khy/RigidWorld.h"
 #include "khy/Text.h"
 #include "khy/ScriptTerrain.h"
@@ -135,6 +136,100 @@ TEST(ScriptTerrain, InfoSaysWhenTheEditorsSavedWorkIsOnTheLand) {
         assert(terrain.create{ size = 64, resolution = 65, flat = true })
         assert(terrain.info().edited == false, "other land: the saved work is not put on it")
     )", "w.lua")) << lastError(vm);
+}
+
+// R46: changing a land setting in the editor ran the land's script again, which put back only the saved file: strokes not
+// saved yet were gone, and once saved, another seed showed nothing, since the file holds every height.
+TEST(ScriptTerrain, BrushStrokesStayOnOtherHillsSavedOrNot) {
+    InTempDir tmp("khy_script_terrain_strokes");
+    khy::ScriptVM vm;
+    khy::ScriptTerrain st(nullptr, nullptr);
+    st.bind(vm);
+    std::map<std::string, std::vector<float>> changed;
+    st.settingsOverride = &changed;
+    // The script levels a yard itself every time, unless the editor's saved work is on the land (as Kreative Destruction's does).
+    const char* make = R"(
+        if terrain.exists() then terrain.remove() end
+        assert(terrain.create{ size = 64, resolution = 65, height = 12, seed = 7, pos = Vec(0, 0, 0) })
+        if not terrain.info().edited then terrain.flatten(Vec(-12, 0, -12), 6, 30) end
+    )";
+    const auto run = [&](const char* code) { return [&vm, code] { return vm.runString(code, "land.lua"); }; };
+    ASSERT_TRUE(run(make)()) << lastError(vm);
+    const auto height = [&](int x, int z) {
+        khy::Terrain::Rect r;
+        r.x0 = r.x1 = x;
+        r.z0 = r.z1 = z;
+        return st.terrain()->copyPatch(r).heights.at(0);
+    };
+    const auto stroke = [&](float x, float z, float metres) {
+        const glm::vec3 c = st.terrain()->corner();
+        st.beginStrokes();
+        st.edited(st.terrain()->raise(glm::vec3(c.x + x, 0.0f, c.z + z), 4.0f, metres));
+    };
+    const float bare7 = height(48, 48), yard7 = height(20, 20);
+    stroke(48.0f, 48.0f, 5.0f);
+    EXPECT_NEAR(height(48, 48), bare7 + 5.0f, 0.01f);
+
+    // Not saved: another seed, and the script runs again.
+    changed["seed"] = { 8.0f };
+    ASSERT_TRUE(st.remake(run(make))) << lastError(vm);
+    const float raised8 = height(48, 48), far8 = height(5, 60);
+    {
+        khy::ScriptVM vm2;
+        khy::ScriptTerrain bare(nullptr, nullptr);
+        bare.bind(vm2);
+        bare.settingsOverride = &changed;
+        ASSERT_TRUE(vm2.runString(make, "land.lua")) << lastError(vm2);
+        khy::Terrain::Rect all;
+        all.x1 = all.z1 = 64;
+        const khy::Terrain::Patch p = bare.terrain()->copyPatch(all);
+        EXPECT_NEAR(raised8, p.heights[48 * 65 + 48] + 5.0f, 0.01f) << "the stroke is gone, or the old hills came along";
+        EXPECT_FLOAT_EQ(far8, p.heights[60 * 65 + 5]) << "away from the stroke: the new hills";
+        EXPECT_FLOAT_EQ(height(20, 20), p.heights[20 * 65 + 20]) << "the script's own yard, once";
+    }
+
+    // Saved in this session: another seed still gives other hills.
+    ASSERT_TRUE(st.saveEdits());
+    changed["seed"] = { 7.0f };
+    ASSERT_TRUE(st.remake(run(make))) << lastError(vm);
+    EXPECT_NEAR(height(48, 48), bare7 + 5.0f, 0.01f);
+    EXPECT_NEAR(height(20, 20), yard7, 0.01f);
+
+    // The rest needs the land as it was before the saved work went on it, which a shipped game doesn't keep: it has no editor.
+    if (!khy::dev::kEnabled) GTEST_SKIP() << "no editor in a shipping build";
+
+    // The next session: the saved work goes on at terrain.create, a new stroke comes on top, and the seed changes again.
+    ASSERT_TRUE(st.saveEdits());
+    khy::ScriptVM vm3;
+    khy::ScriptTerrain next(nullptr, nullptr);
+    next.bind(vm3);
+    next.settingsOverride = &changed;
+    const auto again = [&] { return vm3.runString(make, "land.lua"); };
+    ASSERT_TRUE(again()) << lastError(vm3);
+    ASSERT_TRUE(vm3.runString("assert(terrain.info().edited)", "land.lua")) << lastError(vm3);
+    const khy::Terrain::Rect dug = [&] {
+        next.beginStrokes();
+        return next.terrain()->raise(next.terrain()->corner() + glm::vec3(10.0f, 0.0f, 48.0f), 4.0f, -3.0f);
+    }();
+    next.edited(dug);
+    changed["seed"] = { 8.0f };
+    // A typo in the file first: no land, but the strokes wait for the run that works.
+    EXPECT_FALSE(next.remake([&] { return vm3.runString("terrain.remove() this is no Lua", "land.lua") || (next.clear(), false); }));
+    EXPECT_EQ(next.strokesOwner(), "land.lua");
+    ASSERT_TRUE(next.remake(again)) << lastError(vm3);
+    khy::Terrain::Rect all;
+    all.x1 = all.z1 = 64;
+    const khy::Terrain::Patch p = next.terrain()->copyPatch(all);
+    EXPECT_NEAR(p.heights[48 * 65 + 48], raised8, 0.01f) << "the saved stroke on the new hills";
+    EXPECT_FLOAT_EQ(p.heights[60 * 65 + 5], far8) << "the new hills, not the saved file's";
+    changed["seed"] = { 7.0f };
+    ASSERT_TRUE(next.remake(again)) << lastError(vm3);
+    khy::Terrain::Rect at;
+    at.x0 = at.x1 = 10;
+    at.z0 = at.z1 = 48;
+    const float dugNow = next.terrain()->copyPatch(at).heights.at(0);
+    ASSERT_TRUE(st.terrain());
+    EXPECT_NEAR(dugNow, height(10, 48) - 3.0f, 0.02f) << "the stroke not saved yet, after two changes of seed";
 }
 
 // The Terrain row (Kees 19 Dec: "adjust some parameters, the position, the size, the mountains"): what terrain.create was

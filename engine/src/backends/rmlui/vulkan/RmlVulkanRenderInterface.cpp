@@ -804,13 +804,13 @@ void RmlVulkanRenderInterface::beginFrame(rhi::CommandList& list, glm::vec2 scre
     beginFrame(rhi::VulkanCommandList::vk(list), screenSizePixels, origin, m_frames->overlayTarget());
 }
 
-void RmlVulkanRenderInterface::drawOverWindows(std::function<void(int windowId)> draw) {
+void RmlVulkanRenderInterface::drawOverWindows(const std::function<void(int windowId)>& draw) {
     if (!m_windowFrames) return;
     if (!draw) {
         m_windowFrames->setWindowOverlay({});
         return;
     }
-    m_windowFrames->setWindowOverlay([this, movedDraw = std::move(draw)](int windowId, VkCommandBuffer cmd, VkExtent2D extent) {
+    m_windowFrames->setWindowOverlay([this, movedDraw = draw](int windowId, VkCommandBuffer cmd, VkExtent2D extent) {
         if (extent.width == 0 || extent.height == 0) return;
         // where that window sits in the canvas, the main window at 0, 0 (khy/Viewports.h windowCanvas)
         const VulkanRenderer::Canvas c = m_windowFrames->canvas();

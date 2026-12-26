@@ -1,5 +1,7 @@
 #include "khy/server/ServerScripts.h"
 #include "khy/Concat.h"
+#include "khy/JsonRead.h"
+#include "khy/DataFile.h"
 #include "khy/LuaAux.h"
 
 #include "khy/net/ScriptSpawns.h"
@@ -906,8 +908,8 @@ std::string ServerScripts::saveWorld() const {
     return nlohmann::json{ { "version", 1 }, { "objects", objects }, { "counts", counts } }.dump();
 }
 
-bool ServerScripts::restoreWorld(const std::string& text, std::string* error) {
-    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+bool ServerScripts::restoreWorld(const std::string& text, std::string* error) try {
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object() || j.value("version", 0) != 1 || !j.contains("objects") || !j["objects"].is_array()) {
         if (error) *error = "not a world save this server reads";
         return false;
@@ -916,6 +918,8 @@ bool ServerScripts::restoreWorld(const std::string& text, std::string* error) {
     for (const auto& o : j["objects"])
         if (o.is_object() && o.contains("key") && o["key"].is_string()) m_restore[o["key"].get<std::string>()] = o.dump();
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 // A spawn whose key was saved: where it lay, how it moved, what broke.
@@ -923,10 +927,10 @@ void ServerScripts::applySaved(uint32_t id, bool box, const std::string& key) {
 #if KHY_ENABLE_JOLT
     auto it = m_restore.find(key);
     if (it == m_restore.end()) return;
-    const nlohmann::json o = nlohmann::json::parse(it->second, nullptr, false);
+    const nlohmann::json o = khy::datafile::parseJsonSafe(it->second);
     m_restore.erase(it);
     RigidWorld* w = m_services.world;
-    if (!w || o.is_discarded() || o.value("kind", std::string()) != (box ? "box" : "body")) return;
+    if (!w || o.is_discarded() || jsonread::text(o, "kind") != (box ? "box" : "body")) return;
     ++m_restoredCount;
     if (!box) {
         glm::vec3 p, v, spin;
@@ -967,15 +971,15 @@ void ServerScripts::rebuildRestLeft() {
     const std::map<std::string, std::string> left = std::move(m_restore);
     m_restore.clear();
     for (const auto& [key, text] : left) {
-        const nlohmann::json o = nlohmann::json::parse(text, nullptr, false);
+        const nlohmann::json o = khy::datafile::parseJsonSafe(text);
         if (o.is_discarded()) continue;
-        const std::string source = o.value("source", std::string());
+        const std::string source = jsonread::text(o, "source");
         if (std::find(m_files.begin(), m_files.end(), source) == m_files.end()) {
             if (warn) warn(khy::concat("world save: ", key, " belonged to ", source, ", which isn't loaded; not rebuilt"));
             continue;
         }
-        const auto desc = unhex(o.value("desc", std::string()));
-        const std::string kind = o.value("kind", std::string());
+        const auto desc = unhex(jsonread::text(o, "desc"));
+        const std::string kind = jsonread::text(o, "kind");
         // Later spawns of that script number on from here.
         const std::string file = key.substr(0, key.rfind('#'));
         if (const auto n = key.rfind('#'); n != std::string::npos) {
@@ -985,7 +989,7 @@ void ServerScripts::rebuildRestLeft() {
         uint32_t id = 0;
         m_restore[key] = text; // applySaved reads it
         if (kind == "body" && desc) {
-            if (const auto b = script_net::decodeBody(*desc)) id = spawnBody(*b, static_cast<uint16_t>(o.value("group", 0)), source, key);
+            if (const auto b = script_net::decodeBody(*desc)) id = spawnBody(*b, static_cast<uint16_t>(o.contains("group") && o["group"].is_number() ? o["group"].get<int>() : 0), source, key);
         } else if (kind == "box" && desc && m_breakables) {
             if (const auto b = script_net::decodeRigidBox(*desc)) {
                 m_pendingKey = key;

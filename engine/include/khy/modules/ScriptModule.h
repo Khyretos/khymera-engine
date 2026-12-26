@@ -323,6 +323,8 @@ public:
     // Runs the script that made the terrain again, so the land is made anew with the settings as they are now
     // (only that script: the rest of the level stays). False with why when there is no terrain or it failed.
     bool remakeTerrain(std::string* why = nullptr);
+    // Runs one script file again. When it made the land, the editor's brush strokes stay on it, saved or not (R46).
+    bool reloadKeepingStrokes(const std::string& path);
     // Every editor edit kept so far (models, lights, groups, names, added models).
     const EditorOverrides& placedOverrides() const { return m_placed; }
     // The scene's wires go into the scene file with the placed models (EditorOverrides::wires).
@@ -336,6 +338,10 @@ public:
     // Paint (G448, khy/Paint.h): the copy's own colours and decal, kept like its texture above (decal stored by
     // storedTexturePath). An empty paint takes it off. False with `why` when the model has no paint slots.
     bool setSurfacePaint(ModelModule::InstanceId instance, const Paint& paint, bool everyCopy, std::string* why = nullptr);
+    // What setSurfaceTexture / setSurfacePaint with the same everyCopy would replace: this copy's own, or the one every
+    // copy has, never one for the other (undo puts it back in the same place, R50).
+    std::string surfaceTextureOf(ModelModule::InstanceId instance, bool everyCopy);
+    Paint surfacePaintOf(ModelModule::InstanceId instance, bool everyCopy);
     Paint surfacePaint(ModelModule::InstanceId instance, bool* everyCopy = nullptr); // as stored (empty = none)
     Paint resolvedPaint(Paint paint);                                                 // the decal as a file on this machine
     // models.paint / vehicle.paint: sets from the table at `arg` (when one), returns the paint table (ScriptSurfaces.cpp)
@@ -406,6 +412,14 @@ public:
     // Back to the game's own world (no scene file): the scene's things go, and the things placed while no scene was open
     // (editor_placed.json's own) come back. Opening a scene keeps those aside, and editor_placed.json keeps them saved.
     bool closeScene(std::string* why = nullptr);
+    // Play with unsaved changes in the open scene (R30): from keepSceneAside(true) on, the first scene.switch keeps what
+    // stands in the open scene, saved or not, aside; bringSceneBack puts it back with the same keys, so the editor's undo
+    // steps still find their things. False when no script switched (nothing was kept). Either call ends the keeping.
+    void keepSceneAside(bool on);
+    bool bringSceneBack();
+    // The editor's say in a scene.switch: true when it asks about unsaved changes first and opens the scene itself.
+    std::function<bool(const std::string& name)> sceneSwitchAsk;
+    bool sceneKeptAside() const { return m_asideScene != nullptr; } // a script switched, and the scene from before is kept
     const std::string& openSceneName() const { return m_placed.scene; } // "" = no scene open (the older single file)
     std::filesystem::path sceneFileOf(const std::string& name) const;   // <project>/scenes/<name>.scene.json
     std::vector<std::string> projectScenes() const;                     // the project's scenes, by name, A to Z
@@ -1241,6 +1255,15 @@ private:
                                   // the things that could not be placed (an asset not installed), so a save keeps them
     std::string m_pendingScene;   // scene.switch: opened between frames
     void runSceneSwitch();        // m_pendingScene, at the start of an update
+    struct AsideScene {           // the open scene as it stood when a script switched away from it during Play
+        EditorOverrides things, noScene; // its editor-placed things; the no-scene world's kept aside with it
+        SceneFile rest;                  // m_sceneRest
+        bool noSceneKeys = false;        // m_editorKeysNoScene
+    };
+    std::unique_ptr<AsideScene> m_asideScene;
+    bool m_keepSceneAside = false; // Play began with unsaved changes: the first switch fills m_asideScene
+    size_t takeOutEditorThings();  // every editor-placed thing goes, with what the editor kept for it
+    size_t placeEditorThings(const EditorOverrides& from, const char* where); // and these come, under their own keys
     void tickLightmaps(float dt); // the open scene's kept lightmaps, drawn once their copies stand (ScriptIds.cpp)
     std::vector<LightmapRecord> m_lightmapsToLoad;     // the open scene's kept lightmaps not drawn yet
     std::vector<ModelModule::InstanceId> m_lightmapped; // the copies drawn with one of them now

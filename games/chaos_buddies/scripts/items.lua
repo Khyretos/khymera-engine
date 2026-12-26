@@ -1488,12 +1488,12 @@ local function sledgeLands(person, it, at, wall, dir, x)
   local spot = (wall and wall.pos) or (at and at.pos)
   if spot and audio then
     local body = false
-    for id, other in pairs(shared.cb.people or {}) do
-      if id ~= person.id and other.pos then
-        local f = other.pos()
-        if f and (Vec(f.x, math.max(f.y, math.min(f.y + 1.8, spot.y)), f.z) - spot):length() < 0.9 then body = true end
-      end
+    local function near(other)
+      local f = other.id ~= person.id and other.pos and other.pos()
+      if f and (Vec(f.x, math.max(f.y, math.min(f.y + 1.8, spot.y)), f.z) - spot):length() < 0.9 then body = true end
     end
+    for _, other in pairs(shared.cb.people or {}) do near(other) end
+    if shared.cb.eachFriend then shared.cb.eachFriend(near) end
     if body then
       if not (audio.event and audio.event("cb.hammer.body", { pos = spot, volume = 0.6 + 0.4 * k })) then
         audio.impact(spot, "Plastic", k); audio.impact(spot, "Wood", 0.6 * k)
@@ -1536,6 +1536,7 @@ local function sledgeLands(person, it, at, wall, dir, x)
     end
   end
   shared.cb.each(function(other) consider(other.id, other.pos(), nil) end)
+  if shared.cb.eachFriend then shared.cb.eachFriend(function(other) consider(other.id, other.pos(), nil) end) end
   local r = shared.cb.rival and shared.cb.rival()
   if r and r.pos and r.pos.y > -50 then consider("rival", r.pos, (shared.cb.rivalTeam and shared.cb.rivalTeam() or "blue")) end
   for _, a in ipairs(shared.cb.allies and shared.cb.allies() or {}) do consider(a.id, a.pos, a.team) end

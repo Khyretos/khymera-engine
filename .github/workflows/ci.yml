@@ -22,7 +22,8 @@ on:
 # GitHub keeps one run going plus the newest waiting one, so main still
 # only builds its latest commit next. Pull requests cancel as before.
 concurrency:
-  group: ci-${{ github.ref }}
+  # Each push to main has its own run: in one group, a push waited three hours for the run of the push before it.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -53,6 +54,10 @@ jobs:
         run: python3 -W error tools/crashes/test_group_crashes.py
       - name: Every dependency row names its licence and every vendored folder holds it (release blocker)
         run: python3 -W error tools/ci/check_licences.py
+      - name: No paid pack file is tracked by git (the free build itself runs by hand, beta-builds.yml)
+        run: python3 -W error tools/ci/check_cc0_build.py
+      - name: The paid-pack check finds a licensed pack file and a build that is not CC0-only
+        run: python3 -W error tools/ci/test_check_cc0_build.py
       - name: Every borrowed idea names its source, and docs/CREDITS.md is current (release blocker)
         run: python3 -W error tools/ci/check_credits.py
       - name: No private network address in a workflow or config file (task 102f)
@@ -93,6 +98,8 @@ jobs:
         run: python3 -W error tools/ops/test_row_done_check.py
       - name: Every pin the check reads is still found, and a library behind on purpose is reported (task 102h)
         run: python3 -W error tools/ci/test_check_pins.py
+      - name: Publishing a release (against a stand-in for GitHub)
+        run: python3 -W error tools/ci/test_publish_release.py
       - name: gather_assets picks the pack docs/ASSETS.md names, warns on a guess, and brings a model's textures (TD-24)
         run: python3 -W error tools/project/test_gather_assets.py
       - name: The isolation audit records a program that times out and goes on (R7)
@@ -138,47 +145,6 @@ jobs:
       - name: No fixed tick reads a one-frame input press
         run: python3 -W error tools/ci/check_fixed_input.py
 
-  # The free build (task 58, docs/BUILDING.md "Two ways to build"): configured with the cc0 preset, so no licensed or
-  # non-free pack is ever looked for, and checked: git tracks no paid pack file and the build folder holds none.
-  cc0-build:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-
-      # A public runner has 16 GB of memory and little free disk: what we don't use goes first.
-      - name: Make room on the runner
-        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL && df -h /
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq \
-            cmake ninja-build \
-            libvulkan-dev glslang-tools spirv-tools \
-            libfreetype-dev libudev-dev libdbus-1-dev \
-            libx11-dev libxext-dev libxrandr-dev libxinerama-dev \
-            libxcursor-dev libxi-dev libwayland-dev libxkbcommon-dev \
-            pkg-config libgl1-mesa-dev libegl1-mesa-dev \
-            libasound2-dev libdecor-0-dev libexpat1-dev libxml2-dev
-
-      - name: The checker finds a licensed pack file and a build that is not CC0-only
-        run: python3 -W error tools/ci/test_check_cc0_build.py
-
-      - name: Nothing licensed is tracked by git
-        run: python3 -W error tools/ci/check_cc0_build.py
-
-      - name: Configure (cc0)
-        run: cmake --preset cc0 -DCMAKE_JOB_POOLS=link=1 -DCMAKE_JOB_POOL_LINK=link -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF
-
-      - name: Build (cc0)
-        run: cmake --build build-cc0 -j 3 --target khy_tests khy_demo
-
-      - name: The asset search ignores licensed packs
-        run: ./build-cc0/bin/tests/khy_tests --gtest_filter='Asset*'
-
-      - name: The build folder holds no licensed pack file
-        run: python3 -W error tools/ci/check_cc0_build.py build-cc0
-
   # Shipping builds (-DKHY_SHIPPING=ON, docs/ANTI_CHEAT.md) compile the
   # developer tools out: this keeps that configuration building with zero
   # warnings and its tests passing (DevTools.* checks the debug switches
@@ -211,13 +177,13 @@ jobs:
         run: cmake --build build-ship -j 4 --target khy_tests starter_game sandbox khy_seal
 
       - name: Run unit tests (shipping)
-        run: tools/ci/show_failures.sh "Unit tests" ./build-ship/bin/tests/khy_tests
+        run: tools/ci/show_failures.sh "Unit tests" python3 tools/ci/run_test_parts.py build-ship/bin/tests/khy_tests
 
       # G357: the games that ship hold no developer tool (console, live link, hitch log): fails the build if one does.
       - name: No developer tools in the shipping games
         run: python3 tools/ci/check_no_dev_tools.py build-ship/bin/games/starter_game build-ship/bin/games/sandbox
 
-  build-test-and-coverage:
+  build-and-test:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -334,6 +300,31 @@ jobs:
             echo "check_game said OK for a broken script"; exit 1
           fi
 
+  # A job of its own: with the plain build and its tests in front of it, it passed the six hours a job gets and was stopped.
+  coverage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      # A public runner has 16 GB of memory and little free disk: what we don't use goes first.
+      - name: Make room on the runner
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache/CodeQL && df -h /
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            cmake ninja-build \
+            libvulkan-dev vulkan-tools mesa-vulkan-drivers vulkan-validationlayers \
+            glslang-tools spirv-tools \
+            libfreetype-dev libudev-dev libdbus-1-dev \
+            fonts-noto-core fonts-noto-color-emoji \
+            xvfb xdotool imagemagick lcov \
+            libx11-dev libxext-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxi-dev libwayland-dev libxkbcommon-dev \
+            pkg-config libgl1-mesa-dev libegl1-mesa-dev \
+            libasound2-dev libdecor-0-dev libexpat1-dev libxml2-dev
+
       # --- Coverage build: separate build directory, deliberately not
       # reusing the plain one (mixing instrumented and non-instrumented
       # objects corrupts gcov data). ---
@@ -358,7 +349,8 @@ jobs:
           rm -f build-coverage/bin/runtime/imgui.ini
           # Each run quits by itself after a few seconds of frames, so its counters are written. A run that
           # crashes is listed, but does not stop the report: the smoke tests above are what fail on a crash.
-          DISPLAY=:99 SDL_VIDEODRIVER=x11 python3 tools/coverage/run_scenes.py build-coverage --seconds 4 || true
+          # Two at a time: 62 runs of up to 200 s each took over three hours one after another.
+          DISPLAY=:99 SDL_VIDEODRIVER=x11 python3 tools/coverage/run_scenes.py build-coverage --seconds 4 --jobs 2 || true
 
       - name: Generate coverage report
         run: |
@@ -387,6 +379,19 @@ jobs:
         with:
           name: coverage-report
           path: coverage_html/
+
+  # The one answer of the two jobs above.
+  build-test-and-coverage:
+    runs-on: ubuntu-24.04
+    needs: [build-and-test, coverage]
+    if: always()
+    steps:
+      - name: Both parts passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "build-and-test, coverage: $RESULTS"
+          [ "$RESULTS" = "success success" ]
 
   # Optimized builds warn where Debug doesn't (GCC's -Warray-bounds and
   # friends only run with the optimizer), and third-party code is outside
@@ -428,7 +433,7 @@ jobs:
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Unit tests (Release)
-        run: tools/ci/show_failures.sh "Unit tests" ./build/bin/tests/khy_tests --gtest_brief=1
+        run: tools/ci/show_failures.sh "Unit tests" python3 tools/ci/run_test_parts.py build/bin/tests/khy_tests
 
   # Every game built for Android (arm64, clang from the NDK: stricter than
   # GCC in places) and packed into the demos APK, with zero warnings. The

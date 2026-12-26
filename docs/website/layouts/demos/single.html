@@ -19,7 +19,7 @@
       <div class="player-start">
         {{ with $m }}<img class="player-poster" src="{{ .banner | relURL }}" alt="">{{ end }}
         <button type="button" class="btn btn-primary" data-start><i class="ti ti-player-play"></i> Play in your browser</button>
-        <p class="muted">Nothing downloads until you press Play: {{ $w.size }}. Needs a current browser with WebGL2; best with a keyboard and mouse or a controller; on a phone it has touch controls. A web build: some desktop graphics features are not in it, recorded sounds are not in it yet, and paid art packs are left out (plain shapes stand in).{{ with $w.note }} {{ . }}{{ end }}</p>
+        <p class="muted">Nothing downloads until you press Play: {{ $w.size }}. Needs a current browser with WebGL2; best with a keyboard and mouse or a controller; on a phone it has touch controls. A web build: some desktop graphics features are not in it, it has free recorded sounds only (no gunshots, explosions or music), and paid art packs are left out (plain shapes stand in).{{ with $w.note }} {{ . }}{{ end }}</p>
       </div>
       <div class="player-controls" data-help hidden>
         <h2>Controls</h2>
@@ -40,6 +40,7 @@
       {{ with .caption }}<figcaption>{{ . }}</figcaption>{{ end }}
       {{ else }}<div class="no-shot" aria-hidden="true"><i class="ti ti-device-gamepad-2"></i></div>{{ end }}
     </figure>
+    {{ with $w }}{{ with .back }}<p class="section-lead"><strong>This browser demo is offline for now. It comes back in a new version {{ . }}.</strong></p>{{ end }}{{ end }}
     {{ end }}
     {{ with $m }}{{ if .synty }}{{ partial "synty-credit.html" . }}{{ end }}{{ end }}
   </div>
@@ -58,13 +59,14 @@
     <aside class="feature-aside reveal">
       <h2><i class="ti ti-player-play"></i> Play it</h2>
       {{ if and $w $w.url }}<p class="muted">Press Play above, or on your PC: <code>{{ $d.program }}</code></p>
-      {{ else }}<p><span class="btn btn-disabled" aria-disabled="true"><i class="ti ti-clock"></i> {{ if eq $d.kind "game" }}PC download: soon{{ else }}Desktop only: download soon{{ end }}</span></p>
+      {{ else }}<p><span class="btn btn-disabled" aria-disabled="true"><i class="ti ti-clock"></i> {{ if eq $d.kind "game" }}PC download: soon{{ else if and $w $w.back }}Browser demo: back {{ $w.back }}{{ else }}Desktop only: download soon{{ end }}</span></p>
       {{ with $w }}{{ with .blocked }}<p class="muted">Not in the browser: {{ . }}</p>{{ end }}{{ end }}
       <p class="muted">Built with the engine's source: <code>{{ $d.program }}</code></p>{{ end }}
       {{ with cond site.Params.freeArtOnly false (index (hugo.Data.android | default dict) $d.id) }}
       <h2><i class="ti ti-brand-android"></i> Android</h2>
       {{ if .url }}<p><a class="btn btn-primary" href="{{ .url | relURL }}" download><i class="ti ti-download"></i> Download for Android (.apk)</a></p>
       <p class="muted">{{ with .size }}{{ . }}. {{ end }}Android 9 or newer with Vulkan. Your phone asks you to allow installing it.</p>
+      <p class="muted sha">SHA-256 (<a href="{{ "download/#check" | relURL }}">how to check it</a>): <code>{{ partial "checked-sha256.html" (dict "sha256" .sha256 "what" .url) }}</code></p>
       {{ else }}<p><span class="btn btn-disabled" aria-disabled="true"><i class="ti ti-clock"></i> .apk: soon</span></p>{{ end }}
       {{ end }}
       <h2><i class="ti ti-book"></i> In the manual</h2>

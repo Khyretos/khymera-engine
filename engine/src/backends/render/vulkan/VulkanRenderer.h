@@ -336,6 +336,7 @@ private:
 
     // Frames recorded so far (successful beginFrame() calls).
     bool m_recreatePending = false;
+    bool m_frameGivenUp = false; // beginFrame() came back empty-handed: the next one waits for every slot
     uint32_t m_currentImageIndex = 0;
 
     // Screenshots (requestCapture): one readback buffer per frame slot.

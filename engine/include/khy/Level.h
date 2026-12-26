@@ -77,7 +77,13 @@ struct Level {
     const LevelBrush* findBrush(const std::string& id) const; // the brush with this UUID, or null
     // Writes a .level.json file; false (and `error`) when it fails.
     [[nodiscard]] bool save(const std::string& file, std::string* error = nullptr) const;
+    // True when this is not what `file` holds: a save would change it. A file that is not there holds an empty level.
+    bool differsFrom(const std::string& file) const;
 };
+
+// A level name no file in `folder` (<game>/levels) has yet: `base`, else base_2, base_3 ... So a new level can never be
+// saved over another one (code review R29).
+std::string freeLevelName(const std::string& folder, const std::string& base);
 
 // Level instances (Hammer's func_instance, Godot's scene instancing): an entity of class "func_instance" places another
 // level file (prop "file": a level name or a path, as blockout.read takes) at its position, turned by its yaw. Props whose

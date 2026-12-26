@@ -64,8 +64,7 @@ int main() {
         app.addModule<khy::NetModule>(net);
         // scripts/*.lua, hot-reloaded: from this demo's source folder while
         // you develop, else the copy next to the executable.
-        std::error_code ec;
-        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
+        const bool fromSource = khy::sourceFolderUsable(GAME_SCRIPTS_SOURCE); // a download or an exported game runs its own copy, never the source tree's
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         // You start at the foot of the cellar stairs, facing in (-Z);
         // dungeon.lua moves him to the map's start once it is built.

@@ -101,28 +101,7 @@ bool write(const fs::path& asset, const Uuid& id, std::string* error) {
     j["version"] = 1;
     j["uuid"] = id.str();
     const fs::path side = sidecarOf(asset);
-    fs::path tmp = side;
-    tmp += ".tmp";
-    {
-        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (!out) {
-            if (error) *error = "cannot write " + side.string();
-            return false;
-        }
-        out << j.dump(2) << "\n";
-        if (!out) {
-            if (error) *error = "cannot write " + side.string();
-            return false;
-        }
-    }
-    std::error_code ec;
-    khy::isolation::rename(tmp, side, ec);
-    if (ec) {
-        fs::remove(tmp, ec);
-        if (error) *error = "cannot write " + side.string();
-        return false;
-    }
-    return true;
+    return khy::isolation::saveWhole(side, j.dump(2) + "\n", error);
 }
 
 } // namespace assetids

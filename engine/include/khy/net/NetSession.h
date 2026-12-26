@@ -76,6 +76,9 @@ struct NetConfig {
     double interpolationDelay = 0.1; // seconds behind the newest data
     double maxExtrapolation = 0.25; // past the newest data, then hold
     double helloTimeout = 5.0;      // connected but silent: dropped
+    // Server (G1009): connections that haven't said hello yet wait in a room of their own, this many places on top of the
+    // players', so silent ones never take a player's place. 0 = maxPlayers + 32. Full: the one waiting longest goes.
+    size_t waitingRoom = 0;
     double connectTimeout = 10.0;   // client: no Welcome by then: give up
     size_t maxBadPackets = 20;      // malformed packets before a kick
     size_t maxEventsPerSecond = 60; // per client; more are dropped
@@ -124,6 +127,31 @@ struct RemotePlayer {
     std::string name, character;
     NetPlayerState state;           // interpolated for "now"
     bool hasState = false;          // false too while the server keeps it hidden (fog of war)
+};
+
+// A sender's 32-bit millisecond clock as seconds that keep counting: the 32 bits start again at 0 after 49.7 days, and a
+// server that ran that long froze everyone for the players connected then (G1047). Each packet's time is taken as the one
+// nearest the last (a packet up to 24 days late or early still lands right).
+class MsClock {
+public:
+    // The seconds of a packet's time `ms`.
+    double seconds(uint32_t ms) {
+        if (!m_any) {
+            m_any = true;
+            m_total = ms;
+        } else {
+            m_total += static_cast<int32_t>(ms - m_last);
+        }
+        m_last = ms;
+        return static_cast<double>(m_total) / 1000.0;
+    }
+    // Forgets the count (a new connection).
+    void reset() { m_any = false; }
+
+private:
+    int64_t m_total = 0;
+    uint32_t m_last = 0;
+    bool m_any = false;
 };
 
 // Maps a sender's clock onto ours: offset = arrival - sent, following the
@@ -411,6 +439,7 @@ private:
         std::string name, character;
         double connectedAt = 0.0;
         ClockOffset clock;
+        MsClock stateTime;            // its states' times past the 32 bits
         Timeline<NetPlayerState> states;
         NetPlayerState accepted;      // the last move that passed the checks
         uint32_t acceptedTimeMs = 0;
@@ -463,6 +492,8 @@ private:
     void bad(Client& c, const char* what);
     // Tells the client why, closes its connection (its guests go too), and marks it for removal.
     void drop(Client& c, const std::string& reason);
+    // Before one more connection comes in: a full waiting room drops the one that has been silent longest (G1009).
+    void makeWaitingRoom();
     // Sends a client the players and bodies it may see, most important first.
     void sendSnapshot(Client& c);
     // Sends to every connection once (guests share their owner's), except `exceptPlayer`'s.
@@ -474,7 +505,7 @@ private:
     // Sends body `id`'s break borders in as many Break messages as they need, to one peer or (kNoPeer) to all.
     void sendBreaks(PeerId peer, uint16_t id, uint32_t seed, const std::vector<std::pair<uint16_t, uint16_t>>& borders, int exceptPlayer);
     // Milliseconds since the server started (the snapshots' clock).
-    uint32_t timeMs() const { return static_cast<uint32_t>((m_now - m_start) * 1000.0); }
+    uint32_t timeMs() const { return static_cast<uint32_t>(static_cast<uint64_t>((m_now - m_start) * 1000.0)); }
 
     ITransport& m_transport;
     NetConfig m_config;
@@ -644,7 +675,7 @@ private:
     // The server time other players are shown at: now on the server's clock, minus the interpolation delay.
     double renderTime(double now) const;
     // Milliseconds since the client started (the states' clock).
-    uint32_t timeMs() const { return static_cast<uint32_t>((m_now - m_start) * 1000.0); }
+    uint32_t timeMs() const { return static_cast<uint32_t>(static_cast<uint64_t>((m_now - m_start) * 1000.0)); }
 
     ITransport& m_transport;
     NetConfig m_config;
@@ -657,6 +688,7 @@ private:
     double m_now = 0.0, m_start = 0.0, m_connectStarted = 0.0, m_nextSend = 0.0;
     bool m_started = false;
     ClockOffset m_clock;
+    MsClock m_serverMs; // the server's times past the 32 bits
     uint32_t m_lastSnapshotMs = 0;
     bool m_haveSnapshot = false;
     NetPlayerState m_local;

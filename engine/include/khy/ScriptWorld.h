@@ -57,6 +57,9 @@ public:
     const std::vector<HlodSwap>& hlods() const { return m_hlods; }
     // The streamer.
     WorldStreamer& streamer() { return m_streamer; }
+    // Goes up each time a script makes the world (world.stream), a saved Lua file included: the streamer is a new one then,
+    // and the editor puts its pins, layers and forced cells on it again (R51).
+    uint64_t made() const { return m_made; }
     // True when scripts are using it.
     bool active() const { return m_active; }
 
@@ -70,6 +73,7 @@ private:
     std::map<std::string, std::vector<CellItem>> m_contents;
     std::unique_ptr<Backend> m_backend;
     std::string m_owner;
+    uint64_t m_made = 0;
     bool m_active = false, m_followCamera = false;
     ScriptVM* m_vm = nullptr;
 };

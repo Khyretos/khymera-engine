@@ -20,8 +20,9 @@ name: VM tests
 on:
   # Sundays at 05:00 Amsterdam time (03:00 UTC in summer), after the nightly
   # CI and benchmark runs have had the runner.
-  schedule:
-    - cron: "0 3 * * 0"
+  # Paused since 2026-12-26: the PCs are for other projects now. Take the two # away to start it again.
+  # schedule:
+  #    - cron: "0 3 * * 0"
   workflow_dispatch:
     inputs:
       platforms:

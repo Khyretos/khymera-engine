@@ -7,10 +7,13 @@
 FROM debian:trixie-slim AS site
 # renovate: datasource=github-releases depName=gohugoio/hugo extractVersion=^v(?<version>.+)$
 ARG HUGO_VERSION=0.169.0
+# The archive's SHA-256, from hugo_<version>_checksums.txt of the same release. Change it together with the version.
+ARG HUGO_SHA256=c41672a0725d307758a132bc94a962e59760eb33f9ba08c991b81f9881d6fa7d
 RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl >/dev/null \
- && curl -fsSL "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.tar.gz" \
-    | tar -xz -C /usr/local/bin hugo \
- && rm -rf /var/lib/apt/lists/*
+ && curl -fsSL "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.tar.gz" -o /tmp/hugo.tar.gz \
+ && echo "${HUGO_SHA256}  /tmp/hugo.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/hugo.tar.gz -C /usr/local/bin hugo \
+ && rm -rf /tmp/hugo.tar.gz /var/lib/apt/lists/*
 WORKDIR /src
 COPY docs/website/ ./
 ARG SITE_URL=https://engine.kreative-kompas.com/
@@ -27,7 +30,9 @@ ARG SITE_URL=https://engine.kreative-kompas.com/
 RUN python3 tools/docs_site/book.py /out/docs --strict --public --site-url "${SITE_URL}docs"
 
 # --- Serve (unprivileged nginx on port 8080) ---
-FROM nginxinc/nginx-unprivileged:1.30-alpine
+# nginx/, not nginxinc/: the old address was archived in October 2026 and stays at 1.30.6 for ever, without the security
+# fixes of 1.30.7 to 1.30.9. The digest says exactly which image; Renovate changes tag and digest together.
+FROM nginx/nginx-unprivileged:1.30.9-alpine@sha256:b21a4fb0c5ab736b3f6f6f268d1b99880a1e5b3d45bab58791280ec317aaa25d
 COPY docs/website/nginx.conf /etc/nginx/conf.d/default.conf
 COPY docs/website/nginx/ /etc/nginx/kk/
 COPY --from=site /out /usr/share/nginx/html

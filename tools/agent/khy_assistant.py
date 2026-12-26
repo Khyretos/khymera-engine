@@ -693,6 +693,7 @@ def engine_code(p, project=None):
 
 class Guard:
     """What keeps the assistant in bounds (docs/ASSISTANT.md "What keeps it safe"):
+    - a picture or another file a run makes goes in the open project or the build's agent folder, nowhere else;
     - it changes files inside the open project's folder, and C++ or shaders of the engine and the game's program
       (engine_code) with a yes for each file;
       never another project's folder outside the engine, the assistant's own files (tools/agent, the project's
@@ -749,6 +750,9 @@ class Guard:
         inner = p.relative_to(self.project).parts
         if inner and (inner[0] == ".khy" or inner[0] in ("assistant.yaml", "assistant.json")):
             raise Fail(f"{name}: {rel} belongs to the assistant itself and is not changed by it")
+        if any(part.lower().rstrip(". ") == ".git" for part in inner):
+            # Settings and hooks in there start programs the next time anyone uses Git (review R66).
+            raise Fail(f"{name}: {rel} is Git's own; use Source Control or the git program for it")
         return p
 
     def ask(self, question):
@@ -771,19 +775,70 @@ class Guard:
             if args.get("what") in ("quit", "open"):
                 raise Fail(f"live {args.get('what')}: the assistant does not close the editor or switch projects")
             if args.get("what") == "shot" and args.get("arg"):
-                self.target("live shot", {"path": args["arg"]})
+                args["arg"] = self.picture("live shot", args["arg"])
+            return
+        if name in ("run", "shot"):
+            self.run_files(name, args)
             return
         if name == "build":
             if self.confirm != "never":
                 self.ask("Build the engine and games now? It takes a few minutes; the open editor keeps running until a restart.")
             return
         if name == "export":
+            if args.get("out"):
+                self.output_place(name, args["out"], (ROOT / "dist",))
             if self.confirm != "never":
                 self.ask(f"Make the release of {args.get('name')} for {args.get('platform') or 'linux'}? It packs every asset and takes some minutes.")
             return
         if name not in WRITERS and name != "delete_file":
             return
-        p = self.target(name, args)
+        self.change(name, self.target(name, args), args)
+
+    def output_place(self, name, rel, places):
+        """`rel` in full when it lies in the open project or one of `places`; Fail otherwise. A path is read as the tools
+        read it: from the engine folder."""
+        p = (ROOT / os.path.expanduser(str(rel))).resolve()
+        for place in (self.project, *places):
+            if place and (p == place.resolve() or place.resolve() in p.parents):
+                return p
+        raise Fail(f"{name}: a picture or another output file goes in the open project's folder or the build's agent folder; "
+                   f"leave the path out for the usual place (asked: {rel})")
+
+    def picture(self, name, rel):
+        """Where a tool may write the picture `rel`, in full. The agent's own work folder is free; in the project it is a change
+        like `write`: a yes before it replaces a file, and Undo."""
+        if pathlib.Path(str(rel)).suffix.lower() != ".png":
+            raise Fail(f"{name}: a picture's path ends in .png (asked: {rel})")
+        full = (ROOT / os.path.expanduser(str(rel))).resolve()
+        if (khy_agent.build_dir() / "agent").resolve() in full.parents:
+            return str(full)
+        if self.project and not full.exists() and not (self.project in full.parents) and not os.path.isabs(str(rel)):
+            full = (self.project / str(rel)).resolve()  # "shots/a.png", as the model sees the project
+        self.output_place(name, full, ())
+        self.change("write", self.target(name, {"path": str(full)}), {})
+        return str(full)
+
+    def run_files(self, name, args):
+        """The files `run` and `shot` name: the pictures (picture), and any path in an engine switch, because many of
+        those are files the engine writes (KHY_SHOTS, KHY_INPUT_RECORD, KHY_VERIFY_DUMP...)."""
+        env = args.get("env") or []
+        for item in [env] if isinstance(env, str) else env:
+            for piece in re.split(r"[,;]", str(item).partition("=")[2]):
+                piece = re.sub(r"^@|^\d+:", "", piece.strip())
+                file = re.sub(r":\d+$", "", piece)  # KHY_EDITOR_DUMP=file:frame
+                if re.search(r"[/\\~]|\.[A-Za-z]\w*$", file) or (file and (ROOT / file).exists()):
+                    self.output_place(f"{name} env {item}", file, (khy_agent.build_dir() / "agent",))
+        if name == "shot" and args.get("out"):
+            args["out"] = self.picture(name, args["out"])
+        if name == "run" and args.get("shots"):
+            shots = []
+            for spec in filter(None, str(args["shots"]).split(",")):
+                frame, sep, path = spec.partition(":")
+                shots.append(f"{frame}:{self.picture(name, path)}" if sep and path else frame)
+            args["shots"] = ",".join(shots)
+
+    def change(self, name, p, args):
+        """Before `p` is changed: the yes it needs, and its copy for Undo."""
         engine = not (p == self.project or self.project in p.parents)
         existed = p.is_file()
         big = (name == "write" and existed) or (name == "set" and args.get("delete")) or name == "delete_file"

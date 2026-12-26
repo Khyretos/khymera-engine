@@ -11,6 +11,7 @@ a file that stops at an error is not checked, so it can't count as clean.
     tools/quality/strict_warnings.py build            # a clang build dir with compile_commands.json
     tools/quality/strict_warnings.py build -j 8 --only engine/src/
     tools/quality/strict_warnings.py build --list     # every warning, file:line
+    tools/quality/strict_warnings.py build --changed  # only what changed since the last release
 
 Needs clang (the build's compiler).
 """
@@ -23,6 +24,9 @@ import re
 import shlex
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from changed_sources import changed_sources  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 STRICT = [
@@ -70,12 +74,16 @@ def main():
     ap.add_argument("--only", default="", help="only files whose path contains this")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--extra", default="", help="more warning flags, comma-separated (to measure one before adding it)")
+    ap.add_argument("--changed", action="store_true", help="only what changed since the last release (changed_sources.py)")
     a = ap.parse_args()
     with open(os.path.join(a.build, "compile_commands.json"), encoding="utf-8") as f:
         db = json.load(f)
     ours = ("/engine/", "/games/", "/tools/", "/tests/", "/benchmarks/")
     entries = [e for e in db if e["file"].startswith(ROOT) and any(o in e["file"][len(ROOT):] for o in ours)
                and "/external/" not in e["file"] and "_deps" not in e["file"] and a.only in e["file"]]
+    if a.changed:
+        wanted = set(changed_sources())
+        entries = [e for e in entries if e["file"] in wanted]
     compilers = {os.path.basename(command(e, [])[0]) for e in entries}
     if entries and not all("clang" in c for c in compilers):
         print(f"{a.build} is built with {', '.join(sorted(compilers))}; these warnings are clang's. "

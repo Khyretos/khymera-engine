@@ -41,6 +41,12 @@ class Book(unittest.TestCase):
                      "manual/howto/code-validation.html", "demos/first_lua_game.html", "parts/getting-started.html"):
             self.assertTrue((self.out / name).is_file(), name)
 
+    def test_no_two_pages_are_one_file_on_windows(self):
+        # khy/Index.h's page was Index.html beside the folder's index.html: Windows' own unzip stopped there.
+        names = [p.relative_to(self.out).as_posix() for p in self.out.rglob("*")]
+        self.assertEqual(len({n.lower() for n in names}), len(names))
+        self.assertTrue((self.out / "reference/cpp/Index_h.html").is_file())
+
     def test_nothing_is_lost(self):
         # Every Markdown page under docs/ (but the website's own sources) has its HTML page and its Markdown beside it.
         for src in DOCS.rglob("*.md"):

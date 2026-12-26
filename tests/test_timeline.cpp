@@ -608,6 +608,9 @@ TEST(Timeline, JsonErrorsPointAtTheMistake) {
     for (int i = 0; i < 12; ++i) deep = { { "subs", json::array({ { { "start", 0 }, { "timeline", deep } } }) } };
     bad(deep.dump().c_str(), "nested too deep");
     // a good one still loads after all that
+    // A number too big for a float would play for ever.
+    EXPECT_FALSE(Timeline::fromJson(json::parse(R"({ "duration": 1e300 })"), t, &error));
+    EXPECT_FALSE(Timeline::fromJson(json::parse(R"({ "tracks": [ { "target": "a", "property": "b", "kind": "vec3", "keys": [ { "t": 0, "v": [0, 1e300, 0] } ] } ] })"), t, &error));
     EXPECT_TRUE(Timeline::fromJson(json::parse(R"({ "events": [ { "t": 1, "name": "x" } ] })"), t, &error));
     EXPECT_EQ(t.events().size(), 1u);
     EXPECT_TRUE(error.empty());

@@ -246,6 +246,7 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .notice > i { font-size: 2rem; color: var(--accent-brand); margin-top: 4px; }
 .notice h3 { margin: 0 0 6px; }
 .notice p { margin: 0; color: var(--muted); }
+.notice + .notice { margin-top: 18px; }
 
 /* Devlog */
 .post-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; margin-top: 30px; }
@@ -266,6 +267,7 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .page-hero.small { padding: 64px 0 30px; }
 .page-hero h1 { font-size: clamp(2.6rem, 6vw, 4rem); margin: 0 0 10px; font-weight: 800; }
 .page-hero .section-lead p { margin: 0; }
+.page-hero .section-lead p + p { margin-top: 12px; }
 .jump { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .jump a { --accent: var(--accent-brand); border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 7px 14px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; transition: border-color 0.2s, transform 0.2s; }
 .jump a i { color: var(--accent); }
@@ -323,7 +325,17 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .download-card dd { margin: 2px 0 0; color: var(--muted); overflow-wrap: anywhere; }
 .download-card dd ul { margin: 0; padding-left: 18px; }
 .download-card .btn { justify-content: center; }
+.download-card ul.points, .notice .points { margin: 4px 0 0; }
+.notice .points { color: var(--muted); }
+.notice .points strong { color: var(--text); }
+.download-card h3 { margin: 6px 0 0; font-size: 1.15rem; display: flex; gap: 8px; align-items: center; }
+.download-file .btn { width: 100%; }
+.download-file p { margin: 8px 0 0; }
+.download-file + .download-file { border-top: 1px solid var(--border); padding-top: 14px; }
+.download-card ol.points { list-style: decimal; padding-left: 22px; margin: 6px 0; }
+.download-card ol.points li { overflow-wrap: anywhere; }
 .download-card code { font-variant-ligatures: none; }
+.download-card li code, .sha code { overflow-wrap: anywhere; }
 .btn-disabled { border: 2px dashed var(--border); color: var(--muted); cursor: default; }
 .btn-disabled:hover { transform: none; }
 
@@ -364,7 +376,8 @@ html.dark .theme-toggle .ti-moon, html:not(.dark) .theme-toggle .ti-sun { displa
 .player-bar { position: absolute; right: 10px; top: 10px; z-index: 4; display: flex; gap: 8px; }
 .player-bar .chip { background: rgba(10, 10, 10, 0.8); color: #fff; }
 .player:fullscreen { aspect-ratio: auto; border: 0; border-radius: 0; }
-@media (max-width: 700px) { .player { aspect-ratio: 3 / 4; } .player-controls { padding: 56px 14px 14px; font-size: 0.85rem; } }
+/* On a phone the text before Play can be longer than the box: the box grows with it until the game starts. */
+@media (max-width: 700px) { .player { aspect-ratio: 3 / 4; } .player:has(> .player-start) { aspect-ratio: auto; } .player-start { position: relative; min-height: 120vw; } .player-controls { padding: 56px 14px 14px; font-size: 0.85rem; } }
 
 /* Footer */
 .site-footer { border-top: 1px solid var(--border); padding: 40px 0; background: var(--bg-alt); }

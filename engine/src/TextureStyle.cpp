@@ -1,4 +1,5 @@
 #include "khy/TextureStyle.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -119,7 +120,7 @@ nlohmann::json TextureStyle::toJson() const {
              { "tint", { tint.x, tint.y, tint.z } }, { "tint_amount", tintAmount } };
 }
 
-bool TextureStyle::fromJson(const nlohmann::json& in, TextureStyle& out, std::string* error) {
+bool TextureStyle::fromJson(const nlohmann::json& in, TextureStyle& out, std::string* error) try {
     auto fail = [error](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -147,6 +148,8 @@ bool TextureStyle::fromJson(const nlohmann::json& in, TextureStyle& out, std::st
     }
     out = s;
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 TextureStyles& TextureStyles::shared() {
@@ -215,7 +218,7 @@ nlohmann::json TextureStyles::toJson() const {
     return j;
 }
 
-bool TextureStyles::fromJson(const nlohmann::json& in, std::string* error) {
+bool TextureStyles::fromJson(const nlohmann::json& in, std::string* error) try {
     if (!in.is_object()) {
         if (error) *error = "texture styles must be a map of path pattern -> style";
         return false;
@@ -233,6 +236,8 @@ bool TextureStyles::fromJson(const nlohmann::json& in, std::string* error) {
     m_rules = std::move(rules);
     ++m_revision;
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 void TextureStyles::clear() {

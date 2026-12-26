@@ -670,7 +670,7 @@ local function updateThrow(dt, pos)
     throwing.last = at
     -- Manual play: the body turns to where you aim while the arm draws back (the stick, when it is
     -- pushed, still has the walk: player.steer only acts while it is idle).
-    if throwing.turn then player.steer(throwing.released and nil or throwing.dir * 0.12) end
+    if throwing.turn then player.steer(throwing.released and nil or throwing.dir * 0.12, { upTo = 0 }) end -- (a turn on the spot: nothing ahead to be free)
     if not throwing.released then
       drawRock(throwing.inst, at + throwing.dir * 0.05, throwing.yaw)
     else
@@ -1203,20 +1203,22 @@ hook.Add("Think", "walk.frame", function(dt)
         khy.log(string.format("walk: jump pressed (held %.2f s) at %.2f s", s.leap, now - tour.started))
       end
       local to = s.to and Vec(s.to.x - pos.x, 0, s.to.z - pos.z)
-      if to and to:length() > 0.35 then player.steer(to:normalized(), { slow = s.slow, fast = s.fast }) else player.steer(nil) end
+      if to and to:length() > 0.35 then player.steer(to:normalized(), { slow = s.slow, fast = s.fast, upTo = to:length() }) else player.steer(nil) end
       if tour.t >= s.wait then s.pressed = nil; tour.i, tour.t = tour.i + 1, 0 end
     elseif s.walk then
       local to = Vec(s.walk.x - pos.x, 0, s.walk.z - pos.z)
       if to:length() < 0.35 or tour.t > 25 then
         tour.i, tour.t = tour.i + 1, 0
       else
-        player.steer(to:normalized(), { slow = s.slow, fast = s.fast })
+        -- Only the way to the next point must be free: the tour turns towards the ruin's wall to walk along it, a hand on
+        -- it, and a test run's guard, which looks 8 m ahead without upTo, called that walking into it.
+        player.steer(to:normalized(), { slow = s.slow, fast = s.fast, upTo = to:length() })
       end
     elseif s.wait then
       player.steer(nil)
       if tour.t >= s.wait then tour.i, tour.t = tour.i + 1, 0 end
     elseif s.face and not s.act then -- (a step with both is an act aimed there: the stone at the vases)
-      player.steer(Vec(s.face.x - pos.x, 0, s.face.z - pos.z):normalized() * 0.12)
+      player.steer(Vec(s.face.x - pos.x, 0, s.face.z - pos.z):normalized() * 0.12, { upTo = 0 }) -- (a turn on the spot)
       if tour.t >= 0.5 then
         player.steer(nil)
         tour.i, tour.t = tour.i + 1, 0
@@ -1276,7 +1278,7 @@ hook.Add("Think", "walk.frame", function(dt)
     if not there and lantern.approach < 3 then
       player.steer(away:normalized() * math.max(0.2, math.min(1, away:length() * 2)), { slow = true })
     elseif lantern.approach < 3.6 and Vec(facing.x, 0, facing.z):dot(lantern.dir) < 0.97 then
-      player.steer(lantern.dir * 0.12) -- turn on the spot
+      player.steer(lantern.dir * 0.12, { upTo = 0 }) -- turn on the spot
     else
       player.steer(nil)
       lantern.approach, lantern.spot = nil, nil

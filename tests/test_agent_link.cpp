@@ -653,6 +653,20 @@ TEST(LiveLink, BadRequestsGetAReasonNotACrash) {
     EXPECT_EQ(link.port(), 0);
 }
 
+// Row G1117: {"down":"left"} threw out of the frame and closed the editor with everything unsaved in it.
+TEST(LiveLink, AnActionOfTheWrongKindIsRefusedNotACrash) {
+    for (const char* list : { R"([{"down":"left"}])", R"([{"up":[1]}])", R"([{"move":["a",2]}])", R"([{"wheel":[null,1]}])", R"([{"key":5}])", R"([{"keydown":{}}])",
+                              R"([{"tap":3}])", R"([{"tap":"Space","frames":"three"}])", R"([{"text":7}])", R"([{"wait":"long"}])", R"([{"drop":false}])", R"([{"pad":1}])",
+                              R"([{"axis":[1,0.5]}])", R"([{"axis":["leftx","far"]}])", R"([5])", R"(["down"])", R"([null])", R"({"down":1})", "[", "" }) {
+        std::vector<LiveLinkModule::UiAction> a;
+        std::string error;
+        bool ok = true;
+        EXPECT_NO_THROW(ok = LiveLinkModule::parseUiActions(list, &a, &error)) << list;
+        EXPECT_FALSE(ok) << list;
+        EXPECT_FALSE(error.empty()) << list;
+    }
+}
+
 TEST(LiveLink, UiInputTapsAKeyForExactlyTheFramesAsked) {
     using A = LiveLinkModule::UiAction;
     auto parse = [](const std::string& list, std::vector<A>* out, std::string* error) { return LiveLinkModule::parseUiActions(list, out, error); };
@@ -791,4 +805,21 @@ TEST(AgentLink, AnAiToolsFileIsFoundFromTheProjectOrTheEngineFolderAboveIt) {
     EXPECT_EQ(khy::LiveLinkModule::resolveFile("scripts/nothing.lua", bases), "scripts/nothing.lua");
     std::error_code ec;
     fs::remove_all(engine, ec);
+}
+
+// Code review 22 Dec 2026, R62: "shot" and "ui_items" write a file where the asker says.
+TEST(LiveLink, ARequestWritesOnlyItsOwnKindOfFile) {
+    const std::filesystem::path dir = khy_test::tempRoot() / "khy_live_write_test";
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+    std::filesystem::create_directories(dir / "folder.png");
+    EXPECT_TRUE(live::mayWrite(dir / "a.png", ".png"));
+    EXPECT_TRUE(live::mayWrite(dir / "A.PNG", ".png"));
+    EXPECT_TRUE(live::mayWrite(dir / "items.json", ".json"));
+    std::string why;
+    EXPECT_FALSE(live::mayWrite(dir / "main.lua", ".png", &why));
+    EXPECT_NE(why.find(".png"), std::string::npos);
+    for (const char* name : { ".bashrc", "autostart.desktop", "a.png.sh", "noending", "" }) EXPECT_FALSE(live::mayWrite(dir / name, ".png")) << name;
+    EXPECT_FALSE(live::mayWrite(dir / "folder.png", ".png")) << "a folder";
+    std::filesystem::remove_all(dir, ec);
 }

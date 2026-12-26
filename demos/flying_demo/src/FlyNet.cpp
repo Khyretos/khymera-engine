@@ -195,6 +195,7 @@ std::optional<Setup> decodeSetup(const std::vector<uint8_t>& bytes) {
     Setup m;
     serialize(r, m);
     if (!r.ok() || r.bitsLeft() >= 8) return std::nullopt;
+    if (m.seats.empty()) return std::nullopt; // a flight without pilots can't be set up
     return m;
 }
 

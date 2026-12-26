@@ -81,6 +81,20 @@ private:
     size_t m_limit;
 };
 
+// One kind of work the editor can hold unsaved (the level, the 2D maps, a sound ...). EditorModule::unsavedKinds() lists
+// them all, and Save, the question before closing, Switch project and Restart all go by that one list, so none of them
+// can say "Saved" while another still holds changes (code review R31).
+struct UnsavedKind {
+    std::string name;                                // what the question calls it: "level"
+    std::function<bool()> changed;                   // it holds changes now
+    std::function<bool(std::string* message)> save;  // writes them; false when it could not. `message` says what happened
+};
+// The names of the kinds that hold changes, "level, 2D maps" ("" none).
+std::string unsavedNames(const std::vector<UnsavedKind>& kinds);
+// Saves every kind that holds changes, each whatever happened to the one before (R41: one that failed kept all after it
+// unsaved). True when none failed; `message` gets what each said, joined with "; ".
+bool saveUnsaved(const std::vector<UnsavedKind>& kinds, std::string* message);
+
 // Where a placed thing stands, as the editor last left it.
 struct PlacedOverride {
     glm::vec3 position{0.0f};

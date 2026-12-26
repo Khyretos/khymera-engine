@@ -81,7 +81,7 @@ void EditorModule::cityCommit(const char* label) {
     m_cityDirty = false;
     if (!m_citySnap) return;
     auto before = std::make_shared<City>(*m_citySnap), after = std::make_shared<City>(m_city);
-    m_undo.push({ std::string("City: ") + label, [this, before] { m_city = *before; }, [this, after] { m_city = *after; } });
+    pushUnsaved({ std::string("City: ") + label, [this, before] { m_city = *before; }, [this, after] { m_city = *after; } }, &m_cityUnsaved);
     m_citySnap = std::make_unique<City>(m_city);
 }
 
@@ -190,6 +190,7 @@ bool EditorModule::citySave(std::string* message) {
         if (message) *message = "City not saved: " + err;
         return false;
     }
+    m_cityUnsaved = false;
     if (message) *message = "Saved the city to " + file.string();
     return true;
 }
@@ -204,6 +205,7 @@ bool EditorModule::cityLoad(std::string* message) {
         return false;
     }
     m_city = std::move(loaded);
+    m_cityUnsaved = false;
     m_citySel = -1;
     m_cityFitted = false;
     if (message) *message = "Loaded " + file.string();
@@ -303,7 +305,7 @@ void EditorModule::cityPanel() {
     }
     // Rule 2 (docs/editor-ui-guidelines.md): the map fills the left, the settings sit in sections on the right.
     auto settingsColumn = [&] {
-        bool lotsChanged = false;
+        bool lotsChanged = false, roadsChanged = false;
         auto slider = [](const char* name, const char* tip, float* v, float lo, float hi, const char* fmt) {
             ui::prop(name, tip);
             const bool moved = gui::sliderFloat((std::string("##") + name).c_str(), v, lo, hi, fmt);
@@ -312,11 +314,14 @@ void EditorModule::cityPanel() {
         };
         if (ui::section(tb::GitMerge, "Roads", true, "How roads grow from the centres.")) {
             if (ui::beginProps("##cityRoads")) {
-                slider("Spacing", "Metres between side streets when roads grow.", &p.spacing, 24.0f, 160.0f, "%.0f m");
-                slider("Min population", "Roads stop growing where the population is below this.", &p.minPopulation, 0.02f, 0.9f, "%.2f");
+                roadsChanged |= slider("Spacing", "Metres between side streets when roads grow.", &p.spacing, 24.0f, 160.0f, "%.0f m");
+                roadsChanged |= slider("Min population", "Roads stop growing where the population is below this.", &p.minPopulation, 0.02f, 0.9f, "%.2f");
                 ui::prop("Seed", "The same seed and maps grow the same roads.");
                 int seed = int(p.seed);
-                if (gui::inputInt("##seed", &seed, 0)) p.seed = uint32_t(std::max(0, seed)); // no +/- buttons: a seed is a name, not an amount
+                if (gui::inputInt("##seed", &seed, 0)) {
+                    p.seed = uint32_t(std::max(0, seed));
+                    roadsChanged = true;
+                } // no +/- buttons: a seed is a name, not an amount
                 ui::tip("The same seed and maps grow the same roads. Type another number for other roads.");
                 ui::endProps();
             }
@@ -332,9 +337,13 @@ void EditorModule::cityPanel() {
             }
             ui::endSection();
         }
+        if (roadsChanged) {
+            m_cityDirty = true; // one undo step once the slider is let go
+            m_cityLabel = "road settings";
+        }
         if (lotsChanged) {
             m_city.rebuildBlocks();
-            changed = true;
+            m_cityDirty = true;
             m_cityLabel = "lot settings";
         }
         if (ui::section(tb::Bucket, "Brush", true, "The population and direction brushes.")) {

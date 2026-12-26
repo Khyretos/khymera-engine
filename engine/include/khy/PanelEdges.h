@@ -75,7 +75,7 @@ inline std::vector<TreeRow> treeRows(const std::vector<int>& depth) {
         r.last = !later[size_t(k)];
         if (k > 1) {
             r.through.resize(size_t(k - 1));
-            for (int d = 0; d + 1 < k; ++d) r.through[size_t(d)] = later[size_t(d + 1)];
+            for (size_t d = 0; d < r.through.size(); ++d) r.through[d] = later[d + 1];
         }
         later[size_t(k)] = true;
         for (size_t d = size_t(k) + 1; d < later.size(); ++d) later[d] = false; // this row ends the runs of deeper ones

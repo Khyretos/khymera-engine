@@ -1572,12 +1572,13 @@ void Application::addMeshesToRayScene(bool classic, rhi::CommandList& list, uint
             continue;
         }
         // Their triangles: this frame slot's buffers, all of them (the empty triangles past the mesh's end
-        // included), refitted when the vertices or their number change, rebuilt only when a buffer is remade:
-        // a rebuild waits for the GPU, a refit is recorded into the frame.
+        // included). What changed says what they need (khy/RayMeshWork.h); a new geometry only for new buffers.
         if (!v.vertices) continue;
         MeshRay& r = m_meshTriangles[frame % 2][d.mesh];
-        if (r.vertices != v.vertexBuffer || r.indices != v.indexBuffer) {
-            if (r.vertices) scene.remove(r.geometry);
+        const RayMeshBuffers now{ v.vertices, v.indices, v.vertexCapacity, v.indexCapacity, v.version, v.indexVersion };
+        const RayMeshWork work = rayMeshWork(r.from, now);
+        if (work == RayMeshWork::Remake) {
+            if (r.from.vertices) scene.remove(r.geometry);
             if (scene.software() && v.cpuVertices && v.cpuIndices) {
                 // The same buffers' contents on the CPU (the unused rest zero): software rays build from them, nothing waits.
                 std::vector<glm::vec3> positions(v.vertexCapacity, glm::vec3(0.0f));
@@ -1589,14 +1590,11 @@ void Application::addMeshesToRayScene(bool classic, rhi::CommandList& list, uint
                 r.geometry = scene.addDynamic(v.vertices, sizeof(Vertex), v.vertexCapacity, v.indices, v.indexCapacity);
             }
             scene.setBounds(r.geometry, v.lo, v.hi);
-            r.vertices = v.vertexBuffer;
-            r.indices = v.indexBuffer;
-            r.version = v.version;
-        } else if (r.version != v.version) {
-            scene.refit(cmd, r.geometry, v.vertices);
+        } else if (work != RayMeshWork::None) {
+            scene.refit(cmd, r.geometry, v.vertices, work == RayMeshWork::Build);
             scene.setBounds(r.geometry, v.lo, v.hi);
-            r.version = v.version;
         }
+        r.from = now;
         RayMaterial m;
         m.color = glm::vec4(1.0f); // the vertex colours carry it
         m.vertices = v.vertices;

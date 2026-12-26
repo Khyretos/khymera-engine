@@ -21,7 +21,7 @@
           <h3>{{ .title }}</h3>
           <p>{{ .summary | markdownify | plainify | htmlUnescape | truncate 130 }}</p>
           {{ $w := index (hugo.Data.demo_web | default dict) .id }}
-          <p class="where">{{ if and $w $w.url }}<span class="tag play"><i class="ti ti-world"></i> Plays in your browser</span>{{ else }}<span class="tag"><i class="ti ti-device-desktop"></i> Desktop</span>{{ end }}</p>
+          <p class="where">{{ if and $w $w.url }}<span class="tag play"><i class="ti ti-world"></i> Plays in your browser</span>{{ else if and $w $w.back }}<span class="tag"><i class="ti ti-clock"></i> Browser demo back {{ $w.back }}</span>{{ else }}<span class="tag"><i class="ti ti-device-desktop"></i> Desktop</span>{{ end }}</p>
         </div>
       </a>
       {{ end }}

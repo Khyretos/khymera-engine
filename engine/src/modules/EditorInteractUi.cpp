@@ -594,8 +594,8 @@ void EditorModule::physicsInspector(const Item& item) {
     }
     std::string key;
     const interact::Entry* found = scripts->interactionsOf(item.id, &key);
-    const interact::Entry empty;
-    const interact::Entry& cur = found ? *found : empty;
+    // A copy: a change made below writes over the table's own entry, or drops it (the last collider taken away; review R40).
+    const interact::Entry cur = found ? *found : interact::Entry();
     std::vector<size_t> bodies;
     for (size_t i = 0; i < cur.shapes.size(); ++i)
         if (cur.shapes[i].kind == interact::ShapeKind::Body) bodies.push_back(i);
@@ -623,25 +623,7 @@ void EditorModule::physicsInspector(const Item& item) {
         return;
     }
     const float fs = gui::fontSize();
-    auto change = [this, key](const interact::Entry& before, const interact::Entry& after, const std::string& what) {
-        auto* s = m_app->getModule<ScriptModule>();
-        if (!s) return;
-        s->interactions().put(key, after);
-        m_interactDirty = true;
-        m_undo.push({ key + ": " + what,
-                      [this, before, key] {
-                          if (auto* sm = m_app->getModule<ScriptModule>()) {
-                              sm->interactions().put(key, before);
-                              m_interactDirty = true;
-                          }
-                      },
-                      [this, after, key] {
-                          if (auto* sm = m_app->getModule<ScriptModule>()) {
-                              sm->interactions().put(key, after);
-                              m_interactDirty = true;
-                          }
-                      } });
-    };
+    auto change = [this, key](const interact::Entry& before, const interact::Entry& after, const std::string& what) { studioPut(key, before, after, what); };
     glm::vec3 lo(-0.5f, 0.0f, -0.5f), hi(0.5f, 1.0f, 0.5f);
     localBounds(*models, item.id, lo, hi);
     const bool character = !models->boneWorld(item.id).empty();
@@ -833,28 +815,11 @@ void EditorModule::interactInspector(const Item& item) {
     gui::textWrapped("%s", key.c_str());
     if (!table.problem().empty())
         ui::message(ui::Colour::Warn, ("interactions.json: " + table.problem()).c_str());
-    const interact::Entry empty;
-    const interact::Entry& cur = found ? *found : empty;
+    const interact::Entry cur = found ? *found : interact::Entry(); // a copy, as in physicsInspector
     // A prefab copy without its own entry shows its model's (found under the model's key): edits go there too.
 
     // One change: kept with one undo step.
-    auto change = [this, scripts, key](const interact::Entry& before, const interact::Entry& after) {
-        scripts->interactions().put(key, after);
-        m_interactDirty = true;
-        m_undo.push({ key + ": interactions",
-                      [this, before, key] {
-                          if (auto* s = m_app->getModule<ScriptModule>()) {
-                              s->interactions().put(key, before);
-                              m_interactDirty = true;
-                          }
-                      },
-                      [this, after, key] {
-                          if (auto* s = m_app->getModule<ScriptModule>()) {
-                              s->interactions().put(key, after);
-                              m_interactDirty = true;
-                          }
-                      } });
-    };
+    auto change = [this, key](const interact::Entry& before, const interact::Entry& after) { studioPut(key, before, after, "interactions"); };
 
     // Held in a hand: the three things a weapon or tool needs to sit right in a hand, all in one place. The same data
     // as the Assets view's "Which way it points" and "Where a hand holds it", and the shapes below.

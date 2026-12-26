@@ -236,6 +236,55 @@ class Assistant(unittest.TestCase):
         with self.assertRaises(khy_assistant.Fail):  # never its own guard
             khy_assistant.run_engine_tool("edit", {"path": "tools/agent/khy_assistant.py", "old": "x", "new": "y"}, str(self.project), 0, guard)
 
+    def test_a_picture_never_lands_on_a_file_outside_the_project(self):
+        agent = khy_assistant.khy_agent
+        runs = []
+        real = agent._check_game
+        agent._check_game = lambda name, frames, shots, env, *rest, **more: runs.append((shots, env)) or {"ok": True, "errors": []}
+        self.addCleanup(setattr, agent, "_check_game", real)
+        self.addCleanup(setattr, agent, "find_project", agent.find_project)
+        agent.find_project = lambda name: {"name": name, "dir": str(self.project), "scripts": None, "target": name}
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        letter = pathlib.Path(home.name) / "letter.png"
+        letter.write_text("mine")
+        asked = []
+        guard = khy_assistant.Guard(self.project, "ask", lambda q: asked.append(q) or False, stamp="p1")
+        game = self.project.name
+
+        def tool(name, **args):
+            return khy_assistant.run_engine_tool(name, {"name": game, **args}, str(self.project), 0, guard)
+        for bad in ({"out": str(letter)}, {"out": "../../letter.png"}, {"out": "AGENTS.md"},
+                    {"env": [f"KHY_SHOTS=5:{letter}"]}, {"env": ["KHY_INPUT_RECORD=AGENTS.md"]}, {"env": [f"KHY_EDITOR_DUMP={letter}:9"]}):
+            with self.subTest(shot=bad), self.assertRaises(khy_assistant.Fail):
+                tool("shot", **bad)
+        for bad in ({"shots": f"60:{letter}"}, {"shots": f"60,90:{home.name}/.bashrc"}, {"env": [f"KHY_VERIFY_DUMP={home.name}/x"]}):
+            with self.subTest(run=bad), self.assertRaises(khy_assistant.Fail):
+                tool("run", **bad)
+        with self.assertRaises(khy_assistant.Fail):
+            guard.before("live", {"what": "shot", "arg": str(letter)})
+        with self.assertRaises(khy_assistant.Fail):
+            guard.before("export", {"name": game, "out": home.name})
+        self.assertEqual((runs, asked), ([], []))  # refused before anything ran
+        # What it is for still works: no path, a picture in the work folder, a new one in the project, plain switches.
+        work = agent.work_dir(game) / "a.png"
+        tool("shot", env=["KHY_WINDOW=1280x720", "KHY_OPTION_SPEED=1.5"])
+        tool("shot", out=str(work))
+        self.assertEqual(runs[-1][0][0][1], str(work.resolve()))
+        tool("run", shots="60,90:shots/new.png")
+        self.assertEqual(runs[-1][0][1], (90, str((self.project / "shots" / "new.png").resolve())))
+        # A picture that is there already is asked about, as `write` does, and Undo brings it back.
+        icon = self.project / "icon.png"
+        icon.write_text("the icon")
+        with self.assertRaises(khy_assistant.Fail):
+            tool("shot", out=str(icon))
+        self.assertIn("Replace the whole of icon.png", asked[-1])
+        yes = khy_assistant.Guard(self.project, "ask", lambda q: True, stamp="p2")
+        yes.before("shot", {"name": game, "out": str(icon)})
+        icon.write_text("a picture")
+        khy_assistant.undo_last(self.project)
+        self.assertEqual(icon.read_text(), "the icon")
+
     def test_export_asks_first_and_packs_every_asset(self):
         asked = []
         guard = khy_assistant.Guard(self.project, "ask", lambda q: asked.append(q) or False)
@@ -296,7 +345,8 @@ class Assistant(unittest.TestCase):
             (game / "main.lua").write_text("print('old')\n")
             asked = []
             guard = khy_assistant.Guard(game, "ask", lambda q: asked.append(q) or True, stamp="t1")
-            for bad in ("games/template/game.json", "engine/CMakeLists.txt", f"{rel}/.khy/assistant/chat.json", f"{rel}/assistant.yaml"):
+            for bad in ("games/template/game.json", "engine/CMakeLists.txt", f"{rel}/.khy/assistant/chat.json", f"{rel}/assistant.yaml",
+                        f"{rel}/.git/config", f"{rel}/.git/hooks/pre-commit", f"{rel}/.GIT/config", f"{rel}/old/.git/config"):
                 with self.assertRaises(khy_assistant.Fail, msg=bad):
                     guard.before("write", {"path": bad, "text": "x"})
             with self.assertRaises(khy_assistant.Fail):  # the engine's C++: only with a yes

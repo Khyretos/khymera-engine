@@ -18,6 +18,7 @@
 #include "khy/Parse.h"
 
 #include "EditorWindows.h"
+#include "EditorWorldFlags.h"
 #include "khy/Application.h"
 #include "khy/DevTools.h"
 #include "khy/EditorIcons.h"
@@ -104,10 +105,7 @@ ScriptWorld* EditorModule::scriptWorld() const {
 void EditorModule::worldEdit(const char* label, const std::function<void()>& change) {
     ScriptWorld* w = scriptWorld();
     if (!w) return;
-    if (!m_worldApplied) { // a step in a fresh run sees what was saved, as the panel does
-        m_worldApplied = true;
-        worldLoad(nullptr);
-    }
+    worldApply(); // a step in a fresh run sees what was saved, as the panel does
     auto before = std::make_shared<WorldSnap>(snapOf(w->streamer()));
     change();
     auto after = std::make_shared<WorldSnap>(snapOf(w->streamer()));
@@ -118,12 +116,17 @@ void EditorModule::worldEdit(const char* label, const std::function<void()>& cha
         return true;
     };
     if (same(*before, *after)) return;
+    worldKeep();
     auto put = [this](const std::shared_ptr<WorldSnap>& snap) {
         return [this, snap] {
-            if (ScriptWorld* sw = scriptWorld()) restore(sw->streamer(), *snap);
+            ScriptWorld* sw = scriptWorld();
+            if (!sw) return;
+            restore(sw->streamer(), *snap);
+            m_worldApplied = sw->made();
+            worldKeep();
         };
     };
-    m_undo.push({ std::string("World: ") + label, put(before), put(after) });
+    pushUnsaved({ std::string("World: ") + label, put(before), put(after) }, &m_worldUnsaved);
 }
 
 namespace {
@@ -219,6 +222,28 @@ void EditorModule::worldShowHlod(const std::string& name, bool show) {
     }
 }
 
+void EditorModule::worldKeep() {
+    ScriptWorld* w = scriptWorld();
+    if (!w) return;
+    nlohmann::json flags = editor::worldFlags(w->streamer());
+    if (flags["stream"].dump() == m_worldMadeStream) flags.erase("stream");
+    m_worldKept = flags.dump();
+}
+
+void EditorModule::worldApply() {
+    ScriptWorld* w = scriptWorld();
+    if (!w || w->made() == m_worldApplied) return;
+    m_worldApplied = w->made();
+    m_worldMadeStream = editor::worldFlags(w->streamer())["stream"].dump();
+    if (m_worldKept.empty()) {
+        worldLoad(nullptr);
+        return;
+    }
+    // The regions and stand-ins are the panel's own: they stay. Only the new streamer needs its marks.
+    const nlohmann::json kept = nlohmann::json::parse(m_worldKept, nullptr, false);
+    if (kept.is_object()) editor::putWorldFlags(w->streamer(), kept);
+}
+
 bool EditorModule::worldSave(std::string* message) {
     ScriptWorld* w = scriptWorld();
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
@@ -226,19 +251,9 @@ bool EditorModule::worldSave(std::string* message) {
         if (message) *message = "World not saved: there is no streamed world";
         return false;
     }
-    nlohmann::json j;
+    worldApply(); // a world made again since: its pins and layers first, or the file would lose them
+    nlohmann::json j = editor::worldFlags(w->streamer());
     j["format"] = "khy-world-editor-1";
-    nlohmann::json cells = nlohmann::json::object();
-    for (const StreamCell* c : w->streamer().cells()) {
-        const bool pinned = w->streamer().pinned(c->name), forced = w->streamer().forced(c->name);
-        if (c->layer.empty() && !pinned && !forced) continue;
-        cells[c->name] = { { "layer", c->layer }, { "pinned", pinned }, { "forced", forced } };
-    }
-    j["cells"] = cells;
-    nlohmann::json off = nlohmann::json::array();
-    for (const std::string& l : w->streamer().layers())
-        if (!w->streamer().layerEnabled(l)) off.push_back(l);
-    j["layersOff"] = off;
     nlohmann::json regions = nlohmann::json::array();
     for (const auto& [name, names] : m_worldRegions) regions.push_back({ { "name", name }, { "cells", names } });
     j["regions"] = regions;
@@ -246,17 +261,12 @@ bool EditorModule::worldSave(std::string* message) {
     for (const WorldHlod& h : m_worldHlods) hlods.push_back({ { "name", h.name }, { "file", h.file }, { "cells", h.cells }, { "ratio", h.ratio }, { "items", h.items }, { "before", h.before }, { "after", h.after },
                                    { "lo", { h.lo.x, h.lo.y, h.lo.z } }, { "hi", { h.hi.x, h.hi.y, h.hi.z } } });
     j["hlod"] = hlods;
-    {
-        const StreamConfig& c = w->streamer().config();
-        j["stream"] = { { "loadRadius", c.loadRadius }, { "unloadRadius", c.unloadRadius }, { "requiredRadius", c.requiredRadius }, { "maxLoaded", c.maxLoaded }, { "maxLoading", c.maxLoading }, { "maxStartsPerUpdate", c.maxStartsPerUpdate } };
-    }
     const std::filesystem::path file = editsPath(scripts);
-    khy::isolation::ofstream out(file);
-    if (!out) {
-        if (message) *message = "World not saved: cannot write " + file.string();
+    if (std::string why; !khy::isolation::saveWhole(file, j.dump(1), &why)) {
+        if (message) *message = "World not saved: " + why;
         return false;
     }
-    out << j.dump(1);
+    m_worldUnsaved = false;
     if (message) *message = "Saved the world's layers and regions to " + file.string();
     return true;
 }
@@ -273,26 +283,7 @@ bool EditorModule::worldLoad(std::string* message) {
     try {
         std::ifstream in(file);
         const nlohmann::json j = nlohmann::json::parse(in);
-        WorldStreamer& s = w->streamer();
-        const nlohmann::json saved = j.value("cells", nlohmann::json::object()); // kept in a variable: items() of a temporary would dangle
-        for (const auto& [name, c] : saved.items()) {
-            if (!s.hasCell(name)) continue;
-            s.setCellLayer(name, c.value("layer", ""));
-            s.pin(name, c.value("pinned", false));
-            s.force(name, c.value("forced", false));
-        }
-        for (const std::string& l : s.layers()) s.setLayerEnabled(l, true);
-        for (const auto& l : j.value("layersOff", nlohmann::json::array())) s.setLayerEnabled(l.get<std::string>(), false);
-        if (j.contains("stream")) {
-            StreamConfig& c = s.config();
-            const nlohmann::json& g = j["stream"];
-            c.loadRadius = g.value("loadRadius", c.loadRadius);
-            c.unloadRadius = std::max(g.value("unloadRadius", c.unloadRadius), c.loadRadius);
-            c.requiredRadius = g.value("requiredRadius", c.requiredRadius);
-            c.maxLoaded = g.value("maxLoaded", c.maxLoaded);
-            c.maxLoading = g.value("maxLoading", c.maxLoading);
-            c.maxStartsPerUpdate = g.value("maxStartsPerUpdate", c.maxStartsPerUpdate);
-        }
+        editor::putWorldFlags(w->streamer(), j);
         m_worldRegions.clear();
         for (const auto& r : j.value("regions", nlohmann::json::array())) m_worldRegions.emplace_back(r.value("name", ""), r.value("cells", std::vector<std::string>{}));
         m_worldHlods.clear();
@@ -319,6 +310,9 @@ bool EditorModule::worldLoad(std::string* message) {
         if (message) *message = std::string("World edits not loaded: ") + e.what();
         return false;
     }
+    m_worldApplied = w->made();
+    worldKeep();
+    m_worldUnsaved = false;
     if (message) *message = "Loaded " + file.string();
     return true;
 }
@@ -367,6 +361,7 @@ void EditorModule::worldStep(const std::string& step) {
     } else if (cmd == "region" && f.size() > 1) {
         m_worldRegions.erase(std::remove_if(m_worldRegions.begin(), m_worldRegions.end(), [&](const auto& r) { return r.first == f[1]; }), m_worldRegions.end());
         m_worldRegions.emplace_back(f[1], std::vector<std::string>(m_worldSel.begin(), m_worldSel.end()));
+        m_worldUnsaved = true;
     } else if ((cmd == "regionload" || cmd == "regionrelease") && f.size() > 1) {
         for (const auto& r : m_worldRegions)
             if (r.first == f[1]) worldEdit(cmd == "regionload" ? "load region" : "release region", [&] { for (const std::string& n : r.second) s.force(n, cmd == "regionload"); });
@@ -375,9 +370,13 @@ void EditorModule::worldStep(const std::string& step) {
         worldBake(f[1], f.size() > 2 ? num(2) : m_worldHlodRatio);
     } else if (cmd == "budget" && f.size() > 1) {
         s.config().maxLoaded = std::max(0, int(num(1)));
+        m_worldUnsaved = true;
+        worldKeep();
     } else if (cmd == "loadradius" && f.size() > 1) {
         s.config().loadRadius = std::max(1.0f, num(1));
         s.config().unloadRadius = std::max(s.config().unloadRadius, s.config().loadRadius);
+        m_worldUnsaved = true;
+        worldKeep();
     } else if (cmd == "streamopen") {
         m_worldBudgetOpen = true;
     } else if (cmd == "hlodsolo" && f.size() > 1) {
@@ -472,10 +471,7 @@ void EditorModule::worldPanel() {
         return;
     }
     WorldStreamer& s = w->streamer();
-    if (!m_worldApplied) { // the first time: what was saved last time
-        m_worldApplied = true;
-        worldLoad(nullptr);
-    }
+    worldApply(); // the first time: what was saved last time
     const std::vector<const StreamCell*> cells = s.cells();
     if (m_worldControls) {
         const std::string sel = std::to_string(m_worldSel.size()) + " picked";
@@ -589,16 +585,20 @@ void EditorModule::worldPanel() {
             StreamConfig& cfg = s.config();
             if (ui::beginProps("##worldbudgetProps")) {
                 ui::prop("Load radius", "A cell loads when a focus is this close to its edge.");
-                gui::sliderFloat("##loadRadius", &cfg.loadRadius, 10.0f, 1000.0f, "%.0f m", gui::SliderFlags::Logarithmic);
+                bool moved = gui::sliderFloat("##loadRadius", &cfg.loadRadius, 10.0f, 1000.0f, "%.0f m", gui::SliderFlags::Logarithmic);
                 ui::prop("Unload radius", "A loaded cell goes when every focus is farther than this (at least the load radius).");
-                gui::sliderFloat("##unloadRadius", &cfg.unloadRadius, 10.0f, 1200.0f, "%.0f m", gui::SliderFlags::Logarithmic);
+                moved |= gui::sliderFloat("##unloadRadius", &cfg.unloadRadius, 10.0f, 1200.0f, "%.0f m", gui::SliderFlags::Logarithmic);
                 cfg.unloadRadius = std::max(cfg.unloadRadius, cfg.loadRadius);
                 ui::prop("Budget", "The most cells loaded or loading at once. The nearest ones load first; the others wait (orange frame on the map) until one goes. Forced and persistent cells ignore it.");
-                gui::sliderInt("##budget", &cfg.maxLoaded, 0, 64, cfg.maxLoaded == 0 ? "no limit" : "%d cells");
+                moved |= gui::sliderInt("##budget", &cfg.maxLoaded, 0, 64, cfg.maxLoaded == 0 ? "no limit" : "%d cells");
                 ui::prop("Loads at once", "How many cells may be loading at the same moment.");
-                gui::sliderInt("##loadsAtOnce", &cfg.maxLoading, 1, 16);
+                moved |= gui::sliderInt("##loadsAtOnce", &cfg.maxLoading, 1, 16);
                 ui::prop("Starts per update", "How many loads may start in one update.");
-                gui::sliderInt("##startsPerUpdate", &cfg.maxStartsPerUpdate, 1, 16);
+                moved |= gui::sliderInt("##startsPerUpdate", &cfg.maxStartsPerUpdate, 1, 16);
+                if (moved) {
+                    m_worldUnsaved = true;
+                    worldKeep();
+                }
                 ui::endProps();
             }
             size_t models = 0;

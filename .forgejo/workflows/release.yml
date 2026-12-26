@@ -105,9 +105,9 @@ env:
 
 jobs:
   linux:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
     env:
-      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+      KHY_JOBS: "5"
     container:
       image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
@@ -120,7 +120,7 @@ jobs:
       - name: Configure
         run: |
           set -o pipefail
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_JOB_POOLS=link=2 -DCMAKE_JOB_POOL_LINK=link \
             -DKHY_ENABLE_FEMFX=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF -DKHY_ENABLE_ACCESSKIT=OFF "-DKHY_VERSION_NAME=$VERSION" \
             "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc" 2>&1 | tee configure.log
 
@@ -133,13 +133,14 @@ jobs:
         run: tools/ci/check_warnings.sh configure.log build.log
 
       - name: Unit tests
-        run: ./build/bin/tests/khy_tests --gtest_brief=1
+        run: python3 tools/ci/run_test_parts.py build/bin/tests/khy_tests --jobs "$KHY_JOBS"
 
       - name: Package
         # Two downloads (--split), as on the website; the symbols stay out of the release, for crash reports.
         run: |
           tools/packaging/package.sh --bin build/bin --platform linux --version "$VERSION" --out dist --deps build/_deps --strip strip --split
           tools/packaging/keep_symbols.sh dist symbols
+          python3 tools/packaging/check_package_files.py dist/*.tar.gz
 
       # Encrypted, and not part of the release (docs/RELEASES.md "Symbols").
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
@@ -194,9 +195,9 @@ jobs:
           if-no-files-found: error
 
   windows:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was linux-big (docs/RELEASE_CHECKLIST.md "Which PC builds")
     env:
-      KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
+      KHY_JOBS: "5"
     container:
       image: git.kreative-kompas.com/khyretos/khy-ci:3
     steps:
@@ -206,7 +207,7 @@ jobs:
       - name: Configure (MinGW-w64 cross)
         run: |
           set -o pipefail
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_JOB_POOLS=link=2 -DCMAKE_JOB_POOL_LINK=link \
             -DKHY_ENABLE_FEMFX=ON -DKHY_WARNINGS_AS_ERRORS=ON -DKHY_ENABLE_VALIDATION=OFF -DKHY_ENABLE_ACCESSKIT=OFF "-DKHY_VERSION_NAME=$VERSION" \
             -DCMAKE_TOOLCHAIN_FILE=build-setup/cmake/toolchains/mingw-w64-x86_64.cmake 2>&1 | tee configure.log
 
@@ -223,6 +224,7 @@ jobs:
         run: |
           tools/packaging/package.sh --bin build/bin --platform windows --version "$VERSION" --out dist --deps build/_deps --strip x86_64-w64-mingw32-strip --split
           tools/packaging/keep_symbols.sh dist symbols
+          python3 tools/packaging/check_package_files.py dist/*.zip
 
       # Encrypted, and not part of the release (docs/RELEASES.md "Symbols").
       - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
@@ -253,7 +255,7 @@ jobs:
   # (docs/ANDROID.md), signed with the
   # project key when the repository has it (ANDROID_KEYSTORE_* secrets).
   android:
-    runs-on: ubuntu-latest
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM); 8 parallel compiles ran one out of memory
     container:

@@ -63,6 +63,10 @@ public:
     virtual bool backup(const std::string& path);
     virtual bool canBackup() const { return false; } // whether backup() works for this backend
 
+    // Sets aside a value that could not be used (damaged, or from another version) before something new is saved under its
+    // key: the same key in "<collection>.bad". False when that failed: then the value must stay where it is.
+    bool setAside(const std::string& collection, const std::string& key, const std::string& value) { return put(collection + ".bad", key, value); }
+
     // The last failure's reason ("" after a success), for this store.
     std::string lastError() const;
     // Messages from the database that aren't failures (a PostgreSQL

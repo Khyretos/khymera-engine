@@ -12,6 +12,7 @@
 #include "khy/Application.h"
 #include "khy/Csv.h"
 #include "khy/EditorIcons.h"
+#include "khy/EditorShell.h"
 #include "khy/EditorUi.h"
 #include "khy/Log.h"
 #include "khy/Video.h"
@@ -26,6 +27,8 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <string>
+#include <utility>
 
 namespace khy {
 
@@ -46,8 +49,9 @@ struct MediaState {
     char separator = ',';
     bool tableOpen = false, tableDirty = false;
     std::string tableNote;
-    int editRow = -1, editCol = -1;
-    std::string editText;
+    bool tableFocused = false; // it has the keyboard: Ctrl+S is for it
+    bool tableAsk = false;     // the "unsaved cells" question is up; tableNext is what to open after it ("" = just close)
+    std::string tableNext;
     // video
     std::string videoPath, videoError;
     std::unique_ptr<video::Player> player;
@@ -199,6 +203,14 @@ bool EditorModule::previewVideo(const std::string& path, std::string* error) {
 }
 
 bool EditorModule::openTable(const std::string& path, std::string* error) {
+    MediaState& m = media();
+    if (m.tableOpen && m.tableDirty) { // its cells aren't saved: the same file just comes forward, another one asks first
+        if (m.tablePath != path) {
+            m.tableAsk = true;
+            m.tableNext = path;
+        }
+        return true;
+    }
     std::ifstream in(path, std::ios::binary);
     if (!in) {
         if (error) *error = "can't read " + path;
@@ -206,35 +218,57 @@ bool EditorModule::openTable(const std::string& path, std::string* error) {
     }
     std::stringstream ss;
     ss << in.rdbuf();
-    MediaState& m = media();
     m.tablePath = path;
     m.separator = fs::path(path).extension() == ".tsv" ? '\t' : csv::detectSeparator(ss.str());
     m.table = csv::parse(ss.str(), m.separator);
     m.tableOpen = true;
     m.tableDirty = false;
     m.tableNote.clear();
-    m.editRow = m.editCol = -1;
     return true;
+}
+
+bool EditorModule::tableDirty() const { return m_media && m_media->tableOpen && m_media->tableDirty; }
+
+bool EditorModule::saveTable(std::string* message) {
+    MediaState& m = media();
+    std::string why;
+    const bool ok = khy::isolation::saveWhole(m.tablePath, csv::write(m.table, m.separator), &why);
+    m.tableDirty = !ok;
+    m.tableNote = ok ? "Saved " + m.tablePath : "Not saved: " + why;
+    log::get(name())->info("{}", m.tableNote);
+    if (message) *message = m.tableNote;
+    return !m.tableDirty;
+}
+
+void EditorModule::tableMoved(const fs::path& from, const fs::path& to) {
+    if (m_media && !m_media->tablePath.empty()) m_media->tablePath = editor::movedPath(m_media->tablePath, from, to);
+}
+
+bool EditorModule::saveFront() {
+    if (m_media && m_media->tableOpen && m_media->tableFocused) return saveTable();
+    if (m_tab == Tab::Graph) return saveGraph();
+    if (m_tab == Tab::Ui) return saveUi();
+    if (m_tab == Tab::Code) return saveCode();
+    return save();
 }
 
 void EditorModule::mediaWindows() {
     MediaState& m = media();
-    const float fs = gui::fontSize();
+    const float unit = gui::fontSize();
     if (m.videoOpen) videoWindow();
-    if (!m.tableOpen) return;
+    if (!m.tableOpen) {
+        m.tableFocused = false;
+        return;
+    }
     static const std::string title = ui::title(tb::Table, "Table");
-    gui::setNextWindowSize(glm::vec2(fs * 40.0f, fs * 24.0f), gui::Cond::Appearing);
+    gui::setNextWindowSize(glm::vec2(unit * 40.0f, unit * 24.0f), gui::Cond::Appearing);
     if (gui::begin((title + "###table").c_str(), &m.tableOpen, gui::WindowFlags::NoDocking | gui::WindowFlags::NoCollapse)) {
         gui::textUnformatted(fs::path(m.tablePath).filename().string().c_str());
         gui::sameLine();
         gui::textDisabled("%zu rows, %zu columns%s", m.table.size(), csv::columns(m.table), m.tableDirty ? ", not saved" : "");
         const size_t cols = std::max<size_t>(csv::columns(m.table), 1);
         if (ui::button(tb::DeviceFloppy, "Save##table", "Write the table back to the file.")) {
-            khy::isolation::ofstream out(m.tablePath, std::ios::binary | std::ios::trunc);
-            out << csv::write(m.table, m.separator);
-            m.tableDirty = !out.good();
-            m.tableNote = out.good() ? "Saved " + m.tablePath : "Not saved: can't write " + m.tablePath;
-            log::get(name())->info("{}", m.tableNote);
+            saveTable();
         }
         gui::sameLine();
         if (ui::button(tb::Plus, "Row##table", "Add an empty row at the end.")) {
@@ -256,14 +290,12 @@ void EditorModule::mediaWindows() {
                     gui::tableNextRow();
                     for (size_t c = 0; c < cols; ++c) {
                         gui::tableSetColumnIndex(int(c));
-                        std::string& cell = m.table[size_t(r)].size() > c ? m.table[size_t(r)][c] : m.table[size_t(r)].emplace_back();
-                        char buf[512];
-                        std::snprintf(buf, sizeof buf, "%s", cell.c_str());
+                        std::string text = csv::cell(m.table, size_t(r), c);
                         gui::pushId(r * 4096 + int(c));
                         gui::setNextItemWidth(-FLT_MIN);
                         if (r == 0) gui::pushStyleColor(gui::StyleColor::Text, ui::colour(ui::Colour::Orange));
-                        if (gui::inputText("##c", buf, sizeof buf)) {
-                            cell = buf;
+                        if (gui::inputText("##c", text)) {
+                            csv::setCell(m.table, size_t(r), c, std::move(text));
                             m.tableDirty = true;
                         }
                         if (r == 0) gui::popStyleColor();
@@ -272,6 +304,33 @@ void EditorModule::mediaWindows() {
                 }
             gui::endTable();
         }
+    }
+    m.tableFocused = gui::isWindowFocused(gui::FocusedFlags::ChildWindows);
+    if (!m.tableOpen && m.tableDirty) { // the window's X: ask first
+        m.tableOpen = true;
+        m.tableAsk = true;
+        m.tableNext.clear();
+    }
+    static const char* const kAsk = "Unsaved cells##table";
+    if (std::exchange(m.tableAsk, false)) gui::openPopup(kAsk);
+    if (gui::beginPopupModal(kAsk, nullptr, gui::WindowFlags::AlwaysAutoResize)) {
+        gui::textUnformatted((fs::path(m.tablePath).filename().string() + " has cells that are not saved.").c_str());
+        bool go = false;
+        if (ui::button(tb::DeviceFloppy, "Save", "Write the table to its file, then go on.")) {
+            go = saveTable();
+            if (!go) gui::closeCurrentPopup(); // the window says why
+        }
+        gui::sameLine();
+        if (ui::button(tb::Trash, "Don't Save", "Throw the changed cells away.")) go = true;
+        gui::sameLine();
+        if (ui::button(tb::X, "Keep Editing", "Leave the table open.")) gui::closeCurrentPopup();
+        if (go) {
+            gui::closeCurrentPopup();
+            m.tableDirty = m.tableOpen = false;
+            if (const std::string next = std::exchange(m.tableNext, {}); !next.empty())
+                if (std::string why; !openTable(next, &why)) log::get(name())->warn("table: {}", why);
+        }
+        gui::endPopup();
     }
     gui::end();
 }

@@ -640,37 +640,41 @@ int Inventory::load(const ItemCatalog& catalog, const nlohmann::json& data) {
     int dropped = 0;
     if (!data.is_object() || !data.contains("items") || !data["items"].is_array()) return 0;
     for (const nlohmann::json& j : data["items"]) {
-        const std::string id = j.is_object() ? j.value("id", "") : "";
-        const ItemDef* def = catalog.find(id);
-        if (!def) {
-            ++dropped;
-            continue;
-        }
-        InventoryItem it;
-        it.uid = m_nextUid++;
-        it.id = id;
-        it.count = std::clamp(j.value("count", 1), 1, def->maxStack);
-        if (j.contains("slot") && j["slot"].is_string()) {
-            const int slot = slotFromKey(j["slot"].get<std::string>());
-            if (slot < 0 || !(def->equipSlots & (1u << static_cast<uint32_t>(slot))) || equipped(static_cast<EquipSlot>(slot))) {
+        try {
+            const std::string id = j.is_object() ? j.value("id", "") : "";
+            const ItemDef* def = catalog.find(id);
+            if (!def) {
                 ++dropped;
                 continue;
             }
-            it.slot = slot;
-            it.x = it.y = -1;
+            InventoryItem it;
+            it.uid = m_nextUid++;
+            it.id = id;
+            it.count = std::clamp(j.value("count", 1), 1, def->maxStack);
+            if (j.contains("slot") && j["slot"].is_string()) {
+                const int slot = slotFromKey(j["slot"].get<std::string>());
+                if (slot < 0 || !(def->equipSlots & (1u << static_cast<uint32_t>(slot))) || equipped(static_cast<EquipSlot>(slot))) {
+                    ++dropped;
+                    continue;
+                }
+                it.slot = slot;
+                it.x = it.y = -1;
+                m_items.push_back(std::move(it));
+                continue;
+            }
+            it.rotated = j.value("rotated", false);
+            it.x = j.value("x", 0);
+            it.y = j.value("y", 0);
+            if (!fits(*def, it.x, it.y, it.rotated)) {
+                ++dropped;
+                continue;
+            }
+            it.w = it.rotated ? def->height : def->width;
+            it.h = it.rotated ? def->width : def->height;
             m_items.push_back(std::move(it));
-            continue;
-        }
-        it.rotated = j.value("rotated", false);
-        it.x = j.value("x", 0);
-        it.y = j.value("y", 0);
-        if (!fits(*def, it.x, it.y, it.rotated)) {
+        } catch (const nlohmann::json::exception&) { // a field of the wrong kind: this item only
             ++dropped;
-            continue;
         }
-        it.w = it.rotated ? def->height : def->width;
-        it.h = it.rotated ? def->width : def->height;
-        m_items.push_back(std::move(it));
     }
     return dropped;
 }

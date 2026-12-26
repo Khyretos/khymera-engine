@@ -100,6 +100,7 @@ private:
     std::string m_host, m_game;
     uint16_t m_port = 0;
     std::vector<DirectoryEntry> m_servers;
+    uint32_t m_asked = 0; // where the page asked for last starts
     bool m_done = false;
 };
 

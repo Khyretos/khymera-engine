@@ -518,7 +518,7 @@ bool readPart(PartReader& r, PartKey& key, RigidFracture& f) {
     if (!r.pod(bonds) || bonds > (1u << 20)) return false;
     f.bonds.resize(bonds);
     for (RigidFracture::Bond& b : f.bonds)
-        if (!r.pod(b.a) || !r.pod(b.b) || !r.pod(b.area) || !r.pod(b.centre) || !r.pod(b.health) || !r.pod(b.normal)) return false;
+        if (!r.pod(b.a) || !r.pod(b.b) || !r.pod(b.area) || !r.pod(b.centre) || !r.pod(b.health) || !r.pod(b.normal) || b.a >= chunks || b.b >= chunks) return false;
     return true;
 }
 

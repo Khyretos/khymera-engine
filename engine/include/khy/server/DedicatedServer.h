@@ -89,6 +89,7 @@ public:
     };
     // The record of a player by name, if one exists.
     [[nodiscard]] std::optional<PlayerRecord> playerRecord(const std::string& name);
+    std::optional<PlayerRecord> playerToChange(const std::string& name); // the record or a new one; nullopt: it can't be read, so don't write it
 
     std::function<void(const std::string& line)> log;  // info
     std::function<void(const std::string& line)> warn; // something to look at
@@ -178,6 +179,7 @@ private:
     Leaderboard m_leaderboards;
     std::unique_ptr<DirectoryService> m_directory;
     std::unique_ptr<storage::Store> m_store;
+    bool m_worldHeld = false;  // the saved world could not be read or set aside: it is not saved over this run (review R5)
     std::unique_ptr<DirectoryPublisher> m_publisher;
     std::unique_ptr<RigidWorld> m_world;
     std::unique_ptr<net::WorldMoveCheck> m_moveCheck;
@@ -235,6 +237,9 @@ private:
     std::vector<ServiceSubmit> m_linkQueue;     // scores while the link is down
     // ... and as the leaderboard server, the game servers linked to it.
     std::set<uint8_t> m_services;
+    std::map<uint8_t, double> m_serviceWait; // connections named "service:" that haven't shown their key, and until when
+    // This server takes linked game servers: it has the leaderboard role and a key.
+    bool takesServices() const { return m_config.hasRole("leaderboard") && !m_config.serviceKey.empty(); }
     bool m_worldReset = false; // console "world reset": nothing more is saved this run
 };
 

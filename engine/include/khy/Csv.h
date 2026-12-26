@@ -16,5 +16,9 @@ Table parse(const std::string& text, char separator);
 std::string write(const Table& table, char separator);
 // Every row padded with empty cells to the longest one's length.
 size_t columns(const Table& table);
+// The cell's text, "" where a row is shorter than that (R52: looking at a table must not change it).
+const std::string& cell(const Table& table, size_t row, size_t column);
+// Writes a cell, the row made longer only as far as it needs.
+void setCell(Table& table, size_t row, size_t column, std::string text);
 
 } // namespace khy::csv

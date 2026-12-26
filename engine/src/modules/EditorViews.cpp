@@ -286,7 +286,7 @@ void EditorModule::viewPanels() {
             // Code, Graph) view it covered the tool and the stage. There it stays for the scene views; showDocs() moves it
             // down when it is asked for in another view.
             if (w.id == editor_windows::kDocs && !sceneLike(m_view) && docsInTheMiddle()) continue;
-            (this->*w.draw)();
+            drawPart(w.name, [&] { (this->*w.draw)(); }, &(this->*w.shown));
         }
     clipLeftView();
     if (sceneLike(m_view)) gamePanels(); // the project's own panels (G497, EditorGamePanelsUi.cpp)
@@ -384,7 +384,8 @@ void EditorModule::toolPage(const glm::vec4& area) {
     gui::popStyleVar(3);
     this->*tool->shown = true;
     gui::setNextWindowDockId(middleDock(), gui::Cond::Always);
-    (this->*tool->draw)();
+    // A tool that fails leaves the middle to the scene: it is drawn every frame whatever its open flag says.
+    if (!drawPart(tool->name, [&] { (this->*tool->draw)(); }, &(this->*tool->shown))) openView(Workspace::Scene);
 }
 
 bool EditorModule::stageView() const {

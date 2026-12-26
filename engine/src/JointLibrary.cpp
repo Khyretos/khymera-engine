@@ -1,5 +1,7 @@
 // The joint library (khy/JointLibrary.h).
+#include "khy/DataFile.h"
 #include "khy/JointLibrary.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -68,8 +70,8 @@ bool JointLibrary::remove(const std::string& name) {
     return true;
 }
 
-bool JointLibrary::parseJson(const std::string& text, std::string* error) {
-    nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+bool JointLibrary::parseJson(const std::string& text, std::string* error) try {
+    nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object() || !j.contains("joints") || !j["joints"].is_array()) {
         if (error) *error = "not a joints file: expected {\"joints\": [...]}";
         return false;
@@ -98,6 +100,8 @@ bool JointLibrary::parseJson(const std::string& text, std::string* error) {
         if (!set(t, error)) return false;
     }
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool JointLibrary::loadJson(const std::string& path, std::string* error) {

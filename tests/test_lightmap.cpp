@@ -297,9 +297,11 @@ TEST(Lightmap, TheBakeIsWrittenAsARadianceHdrFile) {
     khy::dilateLightmap(image, 2);
     const std::filesystem::path file = khy_test::ownTemp("lightmap") / "park.hdr";
     ASSERT_TRUE(khy::writeLightmapHdr(image, file));
-    std::ifstream in(file, std::ios::binary);
     std::string head(10, '\0');
-    in.read(head.data(), 10);
+    {
+        std::ifstream in(file, std::ios::binary); // closed before the folder goes: Windows removes no open file
+        in.read(head.data(), 10);
+    }
     EXPECT_EQ(head, "#?RADIANCE");
     std::filesystem::remove_all(file.parent_path());
 }

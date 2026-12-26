@@ -663,13 +663,7 @@ std::string previewObj(const std::string& name) {
 }
 
 bool writeText(const std::filesystem::path& file, const std::string& text, std::string* error) {
-    khy::isolation::ofstream f(file, std::ios::binary);
-    f << text;
-    if (!f) {
-        if (error) *error = "can't write " + file.generic_string();
-        return false;
-    }
-    return true;
+    return khy::isolation::saveWhole(file, text, error);
 }
 
 } // namespace

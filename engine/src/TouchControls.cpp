@@ -630,12 +630,15 @@ nlohmann::json TouchControls::save() const {
     return j;
 }
 
-bool TouchControls::load(const nlohmann::json& j, const InputMap& map) {
+bool TouchControls::load(const nlohmann::json& j, const InputMap& map) try {
     if (!j.is_object()) return false;
-    opacity = std::clamp(j.value("opacity", 0.6f), 0.15f, 1.0f);
-    lookSpeed = std::clamp(j.value("lookSpeed", 1.0f), 0.1f, 5.0f);
+    const float readOpacity = std::clamp(j.value("opacity", 0.6f), 0.15f, 1.0f), readLook = std::clamp(j.value("lookSpeed", 1.0f), 0.1f, 5.0f);
     const auto list = j.find("controls");
-    if (list == j.end() || !list->is_array()) return true; // the game's own layout
+    if (list == j.end() || !list->is_array()) { // the game's own layout
+        opacity = readOpacity;
+        lookSpeed = readLook;
+        return true;
+    }
     std::vector<TouchControl> controls;
     for (const nlohmann::json& o : *list) {
         if (!o.is_object()) continue;
@@ -656,8 +659,12 @@ bool TouchControls::load(const nlohmann::json& j, const InputMap& map) {
         if ((c.kind == TouchControl::Kind::Button || c.kind == TouchControl::Kind::Look) && !map.action(c.action)) continue;
         controls.push_back(std::move(c));
     }
+    opacity = readOpacity;
+    lookSpeed = readLook;
     setLayout(std::move(controls));
     return true;
+} catch (const nlohmann::json::exception&) {
+    return false; // a field of the wrong kind: everything stays as it was
 }
 
 } // namespace khy

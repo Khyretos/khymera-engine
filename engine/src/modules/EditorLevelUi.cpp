@@ -39,6 +39,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace khy {
@@ -50,6 +51,7 @@ struct LevelViewState {
     Level level;
     std::string name = "blockout";
     std::string openRequest; // EditorModule::openLevel: the level to open on the panel's next frame
+    std::string leaveFor;    // the level to open once the question about this one's changes is answered ("" a new one)
     int tool = 0;            // 0 box, 1 wedge, 2 cylinder, 3 stairs, 4 player start, 5 light
     bool cut = false;        // the next shape placed is a cut (subtract)
     bool solid = true;       // the 3D view shows the baked solid, not only edges
@@ -720,29 +722,55 @@ void EditorModule::levelPanel() {
         v.dirty = v.problemsStale = true;
         m_undo.push({ label, [this, before] { levelView().level = before; levelView().dirty = levelView().problemsStale = true; }, [this, after] { levelView().level = after; levelView().dirty = levelView().problemsStale = true; } });
     };
+    // Another level in place of this one. The name goes with the level, in undo and redo too: with the name left behind,
+    // Undo and then Save wrote the one level into the other's file (code review R29).
+    auto swapLevel = [&](const std::string& label, const std::string& toName, Level to) {
+        auto put = [this](const std::string& levelName, const Level& data) {
+            LevelViewState& now = levelView();
+            now.name = levelName;
+            now.level = data;
+            now.dirty = data.differsFrom(levelFile(gameFolderOf(*this, m_app), levelName));
+            now.problemsStale = now.fit = true;
+            now.sel = now.selEntity = -1;
+        };
+        const std::string fromName = v.name;
+        const Level from = level;
+        put(toName, to);
+        m_undo.pushOpened({ label, [put, fromName, from] { put(fromName, from); }, [put, toName, opened = std::move(to)] { put(toName, opened); } }); // opening is no unsaved change (G602)
+    };
     // Opens the game's levels/<n>.level.json; undo brings the level open before back.
     auto openNamed = [&](const std::string& n) {
         std::string why;
         Level read;
         if (read.load(levelFile(gameFolderOf(*this, m_app), n), &why)) {
-            v.name = n;
-            const Level before = level; // as edit(), but opening is no unsaved change (G602)
-            level = std::move(read);
-            const Level after = level;
-            m_undo.pushOpened({ "Open level " + n, [this, before] { levelView().level = before; levelView().dirty = levelView().problemsStale = true; },
-                                [this, after] { levelView().level = after; levelView().dirty = levelView().problemsStale = true; } });
-            v.problemsStale = true;
-            v.dirty = false;
-            v.sel = v.selEntity = -1;
+            swapLevel("Open level " + n, n, std::move(read));
             v.note = "Opened " + n;
-            v.fit = true;
         } else {
             v.note = "Not opened: " + why;
         }
     };
+    auto startNew = [&] {
+        const std::string n = freeLevelName((std::filesystem::path(gameFolderOf(*this, m_app)) / "levels").string(), "new_level");
+        swapLevel("New level " + n, n, Level());
+        v.note = "New level " + n + ": Save makes levels/" + n + ".level.json";
+    };
+    // Opening or starting another level with changes in this one asks first; Save would only write the other from then on.
+    static constexpr const char* kAskLevel = "Save this level?##levelAsk";
+    bool ask = false;
+    auto leaveFor = [&](const std::string& n) { // "" a new one
+        if (v.dirty) {
+            v.leaveFor = n;
+            ask = true;
+        } else if (n.empty()) {
+            startNew();
+        } else {
+            openNamed(n);
+        }
+    };
     if (!v.openRequest.empty()) { // a level picked in the Project panel or the scene tree's Open (G549)
-        openNamed(v.openRequest);
+        const std::string n = std::move(v.openRequest);
         v.openRequest.clear();
+        leaveFor(n);
     }
 
     // --- toolbar
@@ -783,9 +811,8 @@ void EditorModule::levelPanel() {
     if (gui::inputText("##levelName", nm, sizeof nm)) v.name = nm;
     ui::tip("The level's name: Save writes <game>/levels/<name>.level.json (type a new name to save a copy).");
     ui::sameLineIfFits(fs * 6.0f);
-    if (ui::button(tb::FilePlus, "New##level", "Starts an empty level (undo brings the old one back).")) {
-        edit("New level", [&] { level = Level(); });
-        v.sel = v.selEntity = -1;
+    if (ui::button(tb::FilePlus, "New##level", "Starts an empty level under a name of its own (undo brings the old one back). Asks first when this one has unsaved changes.")) {
+        leaveFor("");
     }
     ui::sameLineIfFits(fs * 7.0f);
     // Open: a list of the game's levels to click (Chaos Buddies gap 3: you had to know the name and type it).
@@ -803,7 +830,23 @@ void EditorModule::levelPanel() {
         if (names.empty()) gui::textDisabled("No levels yet: draw one and press Save.");
         for (const std::string& n : names)
             if (ui::menuItem(tb::LayoutDashboard, n.c_str(), nullptr, n == v.name, ("Open " + n + ".level.json (undo brings the level open now back).").c_str()))
-                openNamed(n);
+                leaveFor(n);
+        gui::endPopup();
+    }
+    if (ask) gui::openPopup(kAskLevel);
+    if (gui::beginPopupModal(kAskLevel, nullptr, gui::WindowFlags::AlwaysAutoResize)) {
+        gui::text("Save the changes to level %s first?", v.name.c_str());
+        gui::separator();
+        const bool keep = ui::button(tb::DeviceFloppy, "Save##levelAsk", "Writes this level, then goes on.");
+        gui::sameLine();
+        const bool drop = ui::button(tb::X, "Don't Save##levelAsk", "Goes on without writing it. Undo brings this level back with its changes.");
+        gui::sameLine();
+        if (ui::button(tb::ArrowBack, "Cancel##levelAsk", "Stays in this level.") || gui::isKeyPressed(khy::Key::Escape, false)) gui::closeCurrentPopup();
+        if ((keep && saveLevel()) || drop) {
+            gui::closeCurrentPopup();
+            if (v.leaveFor.empty()) startNew();
+            else openNamed(v.leaveFor);
+        }
         gui::endPopup();
     }
     ui::sameLineIfFits(fs * 6.0f);
@@ -997,6 +1040,7 @@ void EditorModule::levelPanel() {
                     v.selEntity = int(level.entities.size()) - 1;
                     v.sel = -1;
                 });
+                lookShapes(); // this view draws the new entity below (R33: with the first one it read past an empty list)
                 v.note = "Placed " + asset + " as a prop entity (its model value; scripts read it with blockout.read)";
             }
             gui::endDragDropTarget();

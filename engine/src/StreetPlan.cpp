@@ -1,4 +1,6 @@
+#include "khy/DataFile.h"
 #include "khy/StreetPlan.h"
+#include "khy/JsonRead.h"
 
 #include <algorithm>
 #include <chrono>
@@ -178,9 +180,10 @@ Town layout(const Params& params) {
 
 Town sampleTown(uint32_t seed) { return layout(sampleParams(seed)); }
 
-bool parseLayout(const std::string& text, Town* town, std::string* why) {
+namespace {
+bool readLayout(const std::string& text, Town* town, std::string* why) try {
     auto fail = [&](const std::string& m) { if (why) *why = m; return false; };
-    nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object()) return fail("the layout is not a JSON object");
     Town t;
     if (j.contains("streets")) {
@@ -240,6 +243,18 @@ bool parseLayout(const std::string& text, Town* town, std::string* why) {
     }
     *town = std::move(t);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(why, e);
+}
+} // namespace
+
+bool parseLayout(const std::string& text, Town* town, std::string* why) {
+    try {
+        return readLayout(text, town, why);
+    } catch (const nlohmann::json::exception& e) { // "yaw": "north", a street that is a number...
+        if (why) *why = std::string("a value of the wrong kind: ") + e.what();
+        return false;
+    }
 }
 
 std::string toLayoutJson(const Town& town) {

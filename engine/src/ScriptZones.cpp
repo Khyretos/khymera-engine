@@ -105,6 +105,53 @@ bool ScriptZones::changeZone(int id, const ZoneDesc& desc) {
     return true;
 }
 
+namespace {
+bool sameZone(const ZoneDesc& a, const ZoneDesc& b) {
+    const auto near = [](float x, float y) { return !(x < y) && !(y < x); };
+    return a.shape == b.shape && a.name == b.name && a.position == b.position && a.size == b.size && near(a.radius, b.radius) &&
+           near(a.height, b.height) && near(a.yaw, b.yaw) && a.who == b.who && a.enabled == b.enabled;
+}
+} // namespace
+
+ScriptZones::State ScriptZones::state() const {
+    State s;
+    s.edits = m_edits;
+    for (const auto& [id, e] : m_entries)
+        if (const ZoneDesc* d = e.source.empty() ? nullptr : m_set.get(id)) s.scripts[id] = *d;
+    return s;
+}
+
+void ScriptZones::put(const State& to, const State& from) {
+    // The editor's own zones, in the order of their ids: those that stay the same keep their id; from the first one that
+    // was added or taken away on, they are made again.
+    std::vector<int> ids;
+    for (const auto& [id, e] : m_entries)
+        if (e.source.empty()) ids.push_back(id);
+    const std::vector<ZoneDesc> now = m_edits.added;
+    const std::vector<ZoneDesc>& want = to.edits.added;
+    size_t same = 0;
+    while (same < now.size() && same < want.size() && sameZone(now[same], want[same])) ++same;
+    if (now.size() == want.size() && ids.size() == now.size()) {
+        for (size_t i = same; i < want.size(); ++i)
+            if (!sameZone(now[i], want[i])) m_set.set(ids[i], want[i]);
+        m_edits.added = want;
+    } else {
+        for (size_t i = ids.size(); i-- > same;) removeZone(ids[i]);
+        m_edits.added.resize(std::min(m_edits.added.size(), same));
+        for (size_t i = same; i < want.size(); ++i) addEditorZone(want[i]);
+    }
+    m_edits.changed = to.edits.changed;
+    for (const auto& [id, d] : to.scripts) {
+        const auto was = from.scripts.find(id);
+        if (was == from.scripts.end() || sameZone(was->second, d)) continue;
+        const auto e = m_entries.find(id);
+        const ZoneDesc* live = e == m_entries.end() || e->second.source.empty() ? nullptr : m_set.get(id);
+        if (live && live->name == was->second.name) m_set.set(id, d);
+        else if (const int other = was->second.name.empty() ? 0 : m_set.find(was->second.name); other && !sourceOf(other).empty())
+            m_set.set(other, d); // the script made its zone again since
+    }
+}
+
 bool ScriptZones::removeZone(int id) {
     const auto e = m_entries.find(id);
     if (e == m_entries.end()) return false;

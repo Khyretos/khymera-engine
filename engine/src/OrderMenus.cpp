@@ -1,5 +1,6 @@
 #include "khy/OrderMenus.h"
 
+#include "khy/JsonRead.h"
 #include "khy/Orders.h"
 
 #include <nlohmann/json.hpp>
@@ -40,7 +41,7 @@ void OrderMenus::clear() {
     m_menus.clear();
 }
 
-bool OrderMenus::load(const nlohmann::json& doc, std::string* why) {
+bool OrderMenus::load(const nlohmann::json& doc, std::string* why) try {
     auto fail = [&](const std::string& reason) {
         if (why) *why = reason;
         return false;
@@ -85,6 +86,8 @@ bool OrderMenus::load(const nlohmann::json& doc, std::string* why) {
     m_orders = std::move(orders);
     m_menus = std::move(menus);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(why, e);
 }
 
 const OrderInfo* OrderMenus::info(const std::string& order) const {

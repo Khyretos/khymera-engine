@@ -91,4 +91,26 @@ int restorePoint(const std::filesystem::path& projectDir, const std::string& poi
 
 } // namespace snapshots
 
+// Code edits that were not saved when the editor closed (G151): each text in .khy/unsaved/<file>, the list in unsaved.json there.
+namespace unsaved {
+
+// One of them.
+struct Kept {
+    std::string path; // the code file it belongs to, in full; always inside the project
+    std::string file; // the kept text's name in .khy/unsaved, never a path
+    std::string when; // "2026-11-28 15:40"
+};
+
+// The folder they are in.
+std::filesystem::path folder(const std::filesystem::path& projectDir);
+// The list. The file comes with the project, so with anyone's project: an entry whose kept text is not in the folder itself, or whose
+// code file is not in the project, is left out (and said in the log), so that Open and Discard touch nothing else.
+std::vector<Kept> read(const std::filesystem::path& projectDir);
+// Writes the list (empty: takes it away). False when it could not be written.
+bool write(const std::filesystem::path& projectDir, const std::vector<Kept>& kept);
+// Lets one go: takes its text away and writes the list without it, which it returns.
+std::vector<Kept> drop(const std::filesystem::path& projectDir, std::vector<Kept> kept, size_t which);
+
+} // namespace unsaved
+
 } // namespace khy::project

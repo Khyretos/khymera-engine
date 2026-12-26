@@ -531,6 +531,50 @@ TEST(VehicleModel, AHitchedTrailerFollowsTheCarRoundATurn) {
     EXPECT_LT(worst, 0.1f) << "the hitch held";
 }
 
+// Code review R15: a car deleted in the editor is out of the world but kept for the undo. Its engine and wheels went on
+// without a body and the program stopped at the next step. Back, it drives as before.
+TEST(VehicleModel, ACarTakenOutOfTheWorldWaitsAndDrivesAgainWhenItIsBack) {
+    khy::RigidWorld::Settings settings;
+    settings.threads = 0;
+    khy::RigidWorld w(settings);
+    if (!w.supports(khy::RigidWorld::Feature::Vehicles)) GTEST_SKIP() << "no vehicles in this physics engine";
+    khy::RigidWorld::BodyDesc ground;
+    ground.motion = khy::RigidWorld::Motion::Static;
+    ground.halfExtents = glm::vec3(300.0f, 0.5f, 300.0f);
+    ground.position = glm::vec3(0.0f, -0.5f, 0.0f);
+    w.add(ground);
+    khy::VehicleModelParts parts;
+    parts.wheels.resize(4);
+    parts.centres = { { 0.8f, 0.35f, 1.4f }, { -0.8f, 0.35f, 1.4f }, { 0.8f, 0.35f, -1.4f }, { -0.8f, 0.35f, -1.4f } };
+    parts.radius = { 0.35f, 0.35f, 0.35f, 0.35f };
+    parts.width = { 0.25f, 0.25f, 0.25f, 0.25f };
+    parts.boundsMin = { -0.9f, 0.2f, -2.2f };
+    parts.boundsMax = { 0.9f, 1.5f, 2.2f };
+    khy::VehicleDesc d = khy::describeVehicle(parts);
+    d.position = glm::vec3(0.0f, 0.3f, 0.0f);
+    const auto id = w.addVehicle(d);
+    const auto body = w.vehicleBody(id);
+    for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f);
+    const glm::vec3 stood = w.position(body);
+    ASSERT_TRUE(w.setInWorld(body, false));
+    khy::VehicleInput in;
+    in.throttle = 1.0f;
+    w.setVehicleInput(id, in); // a script that goes on driving it
+    w.setVehicleParked(id, true);
+    w.setVehicleParked(id, false);
+    EXPECT_FALSE(w.uprightVehicle(id, 0.5f));
+    for (int i = 0; i < 60; ++i) w.step(1.0f / 60.0f);
+    EXPECT_LT(glm::length(w.position(body) - stood), 1e-3f) << "out, it stays as it was";
+    ASSERT_TRUE(w.setInWorld(body, true));
+    w.setVehicleInput(id, in);
+    for (int i = 0; i < 120; ++i) w.step(1.0f / 60.0f);
+    EXPECT_GT(w.position(body).z, stood.z + 2.0f) << "back, it drives";
+    ASSERT_TRUE(w.setInWorld(body, false));
+    w.removeVehicle(id); // deleted for good while it is out
+    for (int i = 0; i < 10; ++i) w.step(1.0f / 60.0f);
+    EXPECT_EQ(w.vehicleCount(), 0u);
+}
+
 TEST(Motorcycle, StandsAtRestDrivesAndStaysUpWhileTurning) {
     khy::RigidWorld::Settings settings;
     settings.threads = 0;

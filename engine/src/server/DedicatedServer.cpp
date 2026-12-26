@@ -41,7 +41,10 @@ namespace {
 
 constexpr double kAutosaveSeconds = 60.0;
 constexpr double kScriptTick = 1.0 / 60.0; // the scripts role steps its world like a game (Tick hook, physics)
+constexpr double kServiceKeyWait = 5.0;    // a "service:" connection sends its key within this, or goes
 constexpr int kMaxTicksPerUpdate = 8;      // behind by more (a paused VM): skip ahead rather than race
+
+bool isServiceName(const std::string& name) { return name.rfind("service:", 0) == 0; }
 
 uint64_t unixTime() {
     return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count());
@@ -72,8 +75,8 @@ std::string toJson(const DedicatedServer::PlayerRecord& r) {
     return j.dump();
 }
 
-std::optional<DedicatedServer::PlayerRecord> playerFromJson(const std::string& text) {
-    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+std::optional<DedicatedServer::PlayerRecord> playerFromJson(const std::string& text) try {
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object()) return std::nullopt;
     DedicatedServer::PlayerRecord r;
     r.name = j.value("name", std::string());
@@ -87,6 +90,8 @@ std::optional<DedicatedServer::PlayerRecord> playerFromJson(const std::string& t
         r.hasPosition = true;
     }
     return r;
+} catch (const nlohmann::json::exception&) {
+    return std::nullopt; // a damaged save, as one that isn't JSON
 }
 
 std::vector<uint8_t> text(const std::string& s) {
@@ -231,7 +236,12 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
             m_net.reset();
             return false;
         }
-        m_net->admit = [this](const std::string& name, const std::string& address) { return m_access.admit(name, address); };
+        m_net->admit = [this](const std::string& name, const std::string& address) {
+            // "service:" names are for game servers linking to a leaderboard server (below). Elsewhere it would be a
+            // player the scripts never hear of (G1046).
+            if (isServiceName(name) && !takesServices()) return std::string("names that start with \"service:\" are for linked game servers, and this server takes none");
+            return m_access.admit(name, address);
+        };
         if (!m_config.leaderboardServer.empty())
             // Every score that goes in here goes on to the shared leaderboard (queued while the link is down).
             m_leaderboards.onSubmit = [this](const std::string& board, const std::string& player, int32_t score, uint64_t time) {
@@ -247,12 +257,15 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
             std::string who;
             for (const net::RemotePlayer& p : m_net->players(m_now))
                 if (p.id == id) who = p.name;
+            // Leaving goes by what the id was, not by its name: a player may have taken a new name since.
             if (!joined && m_services.erase(id)) {
                 info("leaderboard: game server " + std::to_string(id) + " unlinked");
                 return;
             }
-            if (who.rfind("service:", 0) == 0) {
-                if (joined) info("leaderboard: " + who + " connected (waiting for its key)");
+            if (!joined && m_serviceWait.erase(id)) return;
+            if (joined && isServiceName(who)) {
+                m_serviceWait[id] = m_now + kServiceKeyWait;
+                info("leaderboard: " + who + " connected (waiting for its key)");
                 return;
             }
 #if KHY_ENABLE_LUA
@@ -286,7 +299,11 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
             m_net->checkMove = [this](uint8_t id, const net::NetPlayerState& from, const net::NetPlayerState& to, double dt) {
                 return m_moveCheck->check(id, from, to, dt) == net::WorldMoveCheck::Verdict::Ok;
             };
-        if (m_visibility) m_net->sendPlayer = [this](uint8_t viewer, uint8_t subject) { return m_visibility->visible(viewer, subject); };
+        if (m_visibility || takesServices())
+            m_net->sendPlayer = [this](uint8_t viewer, uint8_t subject) {
+                if (m_serviceWait.count(subject)) return false; // it hasn't shown its key: nobody sees it
+                return !m_visibility || m_visibility->visible(viewer, subject);
+            };
 #endif
     }
 #if KHY_ENABLE_LUA
@@ -301,11 +318,18 @@ bool DedicatedServer::start(std::vector<std::string>& errors) {
         m_scripts = std::make_unique<ServerScripts>(m_config.scripts, *m_net, std::move(sv));
         m_scripts->log = [this](const std::string& s) { info(s); };
         m_scripts->warn = [this](const std::string& s) { warning(s); };
-        if (m_config.worldSave && m_store)
-            if (const std::optional<std::string> saved = m_store->get("world", "scripts")) {
-                std::string why;
-                if (!m_scripts->restoreWorld(*saved, &why)) warning("world save not used: " + why);
+        if (m_config.worldSave && m_store) {
+            const std::optional<std::string> saved = m_store->get("world", "scripts");
+            std::string why;
+            if (!saved && !m_store->lastError().empty()) {
+                m_worldHeld = true;
+                warning("world save not read: " + m_store->lastError() + ". The world is not saved this run, so the save stays as it is");
+            } else if (saved && !m_scripts->restoreWorld(*saved, &why)) {
+                m_worldHeld = !m_store->setAside("world", "scripts", *saved);
+                warning("world save not used: " + why + (m_worldHeld ? ". The world is not saved this run, so the save stays as it is"
+                                                                     : ". It is kept in the store as world.bad / scripts"));
             }
+        }
         std::string error;
         if (!m_scripts->load(&error)) {
             errors.push_back(error);
@@ -447,6 +471,10 @@ void DedicatedServer::update(double now) {
         m_visibility->update(now, players);
     }
     if (m_net) m_net->update(now);
+    std::vector<uint8_t> late; // (a kick takes the id out of the list)
+    for (const auto& [id, until] : m_serviceWait)
+        if (now > until) late.push_back(id);
+    for (uint8_t id : late) m_net->kick(id, "no service key came");
     if (!m_config.leaderboardServer.empty()) updateLink(now);
     if (m_relayHost) m_relayHost->update(now);
     if (m_relayService) m_relayService->update(now);
@@ -491,13 +519,32 @@ std::optional<DedicatedServer::PlayerRecord> DedicatedServer::playerRecord(const
     return v ? playerFromJson(*v) : std::nullopt;
 }
 
+std::optional<DedicatedServer::PlayerRecord> DedicatedServer::playerToChange(const std::string& name) {
+    const std::string key = foldName(name);
+    const std::optional<std::string> v = m_store->get("players", key);
+    if (!v) {
+        if (m_store->lastError().empty()) return PlayerRecord{};
+        warning("players: " + name + ": " + m_store->lastError());
+        return std::nullopt;
+    }
+    if (std::optional<PlayerRecord> r = playerFromJson(*v)) return r;
+    if (m_store->setAside("players", key, *v)) {
+        warning("players: the damaged record of " + name + " is kept in the store as players.bad / " + key);
+        return PlayerRecord{};
+    }
+    warning("players: the record of " + name + " is damaged and could not be set aside: " + m_store->lastError());
+    return std::nullopt;
+}
+
 void DedicatedServer::seePlayer(uint8_t id) {
     std::string name;
     for (const net::RemotePlayer& p : m_net->players(m_now))
         if (p.id == id) name = p.name;
     m_present[id] = Present{ name, m_now };
     if (!m_store || !storage::Store::validKey(foldName(name))) return;
-    PlayerRecord r = playerRecord(name).value_or(PlayerRecord{});
+    const std::optional<PlayerRecord> known = playerToChange(name);
+    if (!known) return;
+    PlayerRecord r = *known;
     const uint64_t t = unixTime();
     if (r.visits == 0) r.firstSeen = t;
     r.name = name;
@@ -627,6 +674,7 @@ bool DedicatedServer::onServiceEvent(const net::GameEventMsg& e) {
         w.ok = w.error.empty();
         m_net->sendEventTo(e.fromPlayer, kEventServiceWelcome, encode(w));
         if (w.ok) {
+            m_serviceWait.erase(e.fromPlayer);
             m_services.insert(e.fromPlayer);
             info("leaderboard: game server " + playerName(e.fromPlayer) + " linked (" + std::to_string(m_services.size()) + " now)");
         } else {
@@ -676,8 +724,10 @@ void DedicatedServer::savePlayer(uint8_t id, bool leaving) {
     auto it = m_present.find(id);
     if (it == m_present.end()) return;
     Present& p = it->second;
-    if (m_store && storage::Store::validKey(foldName(p.name))) {
-        PlayerRecord r = playerRecord(p.name).value_or(PlayerRecord{});
+    std::optional<PlayerRecord> known;
+    if (m_store && storage::Store::validKey(foldName(p.name))) known = playerToChange(p.name);
+    if (known) {
+        PlayerRecord& r = *known;
         r.name = p.name;
         r.lastSeen = unixTime();
         if (r.firstSeen == 0) r.firstSeen = r.lastSeen;
@@ -719,6 +769,7 @@ void DedicatedServer::pruneBackups() {
 
 void DedicatedServer::onEvent(const net::GameEventMsg& e) {
     if (onServiceEvent(e)) return;
+    if (m_serviceWait.count(e.fromPlayer)) return; // it says it is a game server and hasn't shown its key: no one's player
     if (e.kind == kEventCrashUpload || e.kind == kEventCrashResult) {
         // For this server only, never passed on: a crash report can hold a player's file paths.
         if (e.kind == kEventCrashUpload && m_crashes) onCrashUpload(e);
@@ -987,7 +1038,7 @@ bool DedicatedServer::save(std::string* error) {
 // What the scripts spawned, in the store (worldSave). True when there was nothing to save.
 bool DedicatedServer::saveWorld() {
 #if KHY_ENABLE_LUA
-    if (!m_config.worldSave || !m_scripts || !m_store || m_worldReset) return true;
+    if (!m_config.worldSave || !m_scripts || !m_store || m_worldReset || m_worldHeld) return true;
     if (!m_store->put("world", "scripts", m_scripts->saveWorld())) {
         warning("world save: " + m_store->lastError());
         return false;

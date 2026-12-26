@@ -687,6 +687,15 @@ void Application::safeInvoke(Module* m, const char* stage, const std::function<v
         m_brokenModuleInfos.push_back({ m->name(), stage, message, message, ErrorSource::Unknown, "", 0 });
         log::get(m->name())->error("disabled for the rest of this session after throwing a non-standard exception during {}()", stage);
     }
+    if (m_faultedModules.count(m)) {
+        try {
+            m->switchedOff();
+        } catch (const std::exception& e) {
+            log::get(m->name())->error("and it could not keep its work: {}", e.what());
+        } catch (...) {
+            log::get(m->name())->error("and it could not keep its work");
+        }
+    }
     if constexpr (Profiler::kTracy) profiler.tracyEnd(tracyZone);
     if (gpuZone >= 0) renderer().endGpuZone(gpuZone);
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();

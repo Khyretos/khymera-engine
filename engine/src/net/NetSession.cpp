@@ -139,9 +139,10 @@ NetServer::~NetServer() { stop(); }
 
 bool NetServer::start(uint16_t port, const std::string& hostName, const std::string& hostCharacter, std::string* error) {
     stop();
-    // Room for a few extra connections, so a full server can still say
-    // "full" to the next one instead of leaving it to time out.
-    if (!m_transport.host(port, m_config.maxPlayers + 3, error)) return false;
+    // A connection counts as a player once its hello is accepted; until then it holds a place in the waiting room (G1009),
+    // which also leaves room to tell the next one "full" instead of leaving it to time out.
+    if (m_config.waitingRoom == 0) m_config.waitingRoom = m_config.maxPlayers + 32;
+    if (!m_transport.host(port, m_config.maxPlayers + m_config.waitingRoom, error)) return false;
     m_hostName = hostName.substr(0, kMaxNameLength);
     m_hostCharacter = hostCharacter.substr(0, kMaxCharacterLength);
     m_running = true;
@@ -208,6 +209,18 @@ void NetServer::bad(Client& c, const char* what) {
 
 // Tells the client why, closes its connection, and marks it for removal
 // (erased at the end of update(), so pointers stay valid meanwhile).
+void NetServer::makeWaitingRoom() {
+    size_t waiting = 0;
+    Client* longest = nullptr; // (m_clients is in order of connecting)
+    for (Client& c : m_clients) {
+        if (c.id != 0 || c.slot != 0 || c.peer == kNoPeer) continue;
+        ++waiting;
+        if (!longest) longest = &c;
+    }
+    // One place stays free: a full transport would refuse the next connection before we see it.
+    if (longest && waiting + 2 > m_config.waitingRoom) drop(*longest, "no hello, and others are waiting");
+}
+
 void NetServer::drop(Client& c, const std::string& reason) {
     if (c.peer == kNoPeer) return;
     log::get("Network")->info("Dropped peer {} (player {}): {}", c.peer, c.id, reason);
@@ -532,8 +545,9 @@ void NetServer::handleState(Client& owner, const PlayerStateMsg& m) {
         else budget -= spent;
     }
     c.budget = std::min(budget, limits.budgetSeconds);
-    c.clock.observe(m.timeMs / 1000.0, m_now);
-    c.states.push(m.timeMs / 1000.0, s);
+    const double sentAt = c.stateTime.seconds(m.timeMs);
+    c.clock.observe(sentAt, m_now);
+    c.states.push(sentAt, s);
     c.accepted = s;
     c.acceptedTimeMs = m.timeMs;
     c.acceptedAt = m_now;
@@ -688,6 +702,7 @@ void NetServer::update(double now) {
     for (NetEvent& e : events) {
         switch (e.type) {
         case NetEvent::Type::Connected: {
+            makeWaitingRoom();
             Client c;
             c.peer = e.peer;
             c.connectedAt = now;
@@ -1069,6 +1084,7 @@ void NetClient::disconnect() {
     m_players.clear();
     m_bodies.clear();
     m_clock.reset();
+    m_serverMs.reset();
     m_haveSnapshot = false;
     // A new connection's deltas start again from tick 1: what the last one held must not count as their baselines.
     m_playerReader.reset();
@@ -1172,7 +1188,7 @@ void NetClient::receive(const NetEvent& e) {
             m_playerId = m->playerId;
             m_status = Status::Connected;
             m_statusText = "connected as player " + std::to_string(m->playerId);
-            m_clock.observe(m->serverTimeMs / 1000.0, m_now);
+            m_clock.observe(m_serverMs.seconds(m->serverTimeMs), m_now);
             m_inputReplay = m->inputReplay;
             m_tickHz = m->tickHz;
             m_hostShapes = m->shapes;
@@ -1264,7 +1280,7 @@ void NetClient::receive(const NetEvent& e) {
             // Ack every packet read, so the server's baseline moves on (an older one acks the newest held: the same tick again).
             sendMsg(m_transport, m_server, Channel::Unreliable, MessageType::BodyAck, BodyAckMsg{ tick });
             if (tick == before) break; // a late one: the bodies it carried are already past
-            const double t = m->serverTimeMs / 1000.0;
+            const double t = m_serverMs.seconds(m->serverTimeMs);
             m_clock.observe(t, m_now);
             for (NetBodyState b : m_bodyReader.bodies()) {
                 Timeline<NetBodyState>& line = m_bodies[b.id];
@@ -1296,7 +1312,7 @@ void NetClient::receive(const NetEvent& e) {
             }
             // Unreliable packets can arrive late: an older snapshot still
             // fills in its time slot (Timeline keeps order).
-            const double t = m->serverTimeMs / 1000.0;
+            const double t = m_serverMs.seconds(m->serverTimeMs);
             m_clock.observe(t, m_now);
             if (!playersRead) {
                 // A copy, or its baseline is gone: its bodies still count, its players come with the next one.

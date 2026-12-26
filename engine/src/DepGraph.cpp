@@ -2,6 +2,7 @@
 #include "khy/DepGraph.h"
 
 #include "khy/DataFile.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -236,7 +237,7 @@ int integer(const nlohmann::json& o, const char* key, int fallback) {
 
 } // namespace
 
-bool fromJson(const nlohmann::json& data, Graph& out, std::string* error) {
+bool fromJson(const nlohmann::json& data, Graph& out, std::string* error) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -309,6 +310,8 @@ bool fromJson(const nlohmann::json& data, Graph& out, std::string* error) {
     if (!g.goalId.empty() && g.find(g.goalId) < 0) return fail("\"goal\" names '" + g.goalId + "', which is not a node");
     out = std::move(g);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool loadFile(const std::filesystem::path& file, Graph& out, std::string* error) {

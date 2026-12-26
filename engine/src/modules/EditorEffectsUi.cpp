@@ -4,6 +4,7 @@
 // by the engine's own loader first (a wrong value is refused and named), the effect changes live everywhere it plays,
 // Play shows it in the scene, Undo goes back, Save writes editor_effects.json next to the game's scripts.
 #include "khy/Parse.h"
+#include "EditorJsonStep.h"
 #include "khy/Isolation.h"
 #include "khy/modules/EditorModule.h"
 
@@ -41,6 +42,7 @@ struct EffectsView {
     std::string name;   // the effect being edited
     json effect;        // its working copy (toJson's form)
     std::vector<json> undo, redo;
+    json kept;          // what the last change of a drag replaced (editor::replaceKeepingOld)
     int layer = 0;
     bool dirty = false; // changed since the last Save
     float curveH = 0.0f; // the curves' height in pixels, dragged with the bar under them (0: five lines)
@@ -113,10 +115,10 @@ bool change(EffectsView& v, const std::function<std::string(json&)>& edit, const
         v.error = error;
         return false;
     }
-    if (merge.empty() || v.mergeKey != merge || v.undo.empty()) v.undo.push_back(v.effect); // a drag is one step
+    const bool step = merge.empty() || v.mergeKey != merge || v.undo.empty(); // a drag is one step
     v.mergeKey = merge;
     v.redo.clear();
-    v.effect = std::move(next);
+    editor::replaceKeepingOld(v.effect, std::move(next), step, v.undo, v.kept);
     v.error.clear();
     v.dirty = true;
     return true;
@@ -236,6 +238,30 @@ bool EditorModule::showEffects() {
     return true;
 }
 
+bool EditorModule::effectsUnsaved() const { return ev().dirty; }
+
+bool EditorModule::effectsSave(std::string* message) {
+    EffectsView& v = ev();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    std::string said;
+    bool ok = false;
+    if (!scripts || scripts->scriptsDir().empty()) {
+        said = v.error = "Effects not saved: this game has no scripts folder to keep them in";
+    } else {
+        const fs::path file = ParticleLibrary::editsFileIn(scripts->scriptsDir());
+        std::error_code ec;
+        khy::isolation::makeFolders(file.parent_path(), ec);
+        std::string why;
+        ok = khy::isolation::saveWhole(file, (ParticleLibrary::edits() ? ParticleLibrary::edits()->dump(2) : std::string("{}")) + "\n", &why);
+        if (ok) v.dirty = false;
+        said = ok ? "Saved the effects to " + file.string() : "Effects not saved: " + why;
+        (ok ? v.note : v.error) = said;
+    }
+    log::get(name())->info("{}", said);
+    if (message) *message = said;
+    return ok;
+}
+
 // KHY_EDITOR_EFFECTS=<effect name> and KHY_EDITOR_EFFECTS_STEP=layer:4;set:key=json;add:spark;copy:name;play;save (or with commas when no value has one) opens the tool on
 // that effect and does those edits, one every 10 frames, for the pictures of task 158-37.
 void EditorModule::effectsTick() {
@@ -288,16 +314,7 @@ void EditorModule::effectsTick() {
     } else if (step == "play") {
         if (ParticleLibrary* lib = anyLibrary()) lib->play(v.name, { glm::vec3(0.0f, 1.0f, 0.0f) });
     } else if (step == "save") {
-        auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-        if (scripts) {
-            const fs::path file = ParticleLibrary::editsFileIn(scripts->scriptsDir());
-            std::error_code ec;
-            khy::isolation::makeFolders(file.parent_path(), ec);
-            khy::isolation::ofstream out(file);
-            out << (ParticleLibrary::edits() ? ParticleLibrary::edits()->dump(2) : std::string("{}")) << "\n";
-            v.dirty = false;
-            log::get(name())->info("Effects saved: {}", file.string());
-        }
+        effectsSave(nullptr);
     }
 }
 
@@ -364,18 +381,7 @@ void EditorModule::effectsPanel() {
     }
     const bool canSave = scripts && !scripts->scriptsDir().empty();
     if (ui::button(tb::DeviceFloppy, "Save", "Writes the effects you changed to editor_effects.json next to the game's scripts; the game loads them every run.") && canSave) {
-        const fs::path file = ParticleLibrary::editsFileIn(scripts->scriptsDir());
-        std::error_code ec;
-        khy::isolation::makeFolders(file.parent_path(), ec);
-        khy::isolation::ofstream out(file);
-        out << (ParticleLibrary::edits() ? ParticleLibrary::edits()->dump(2) : std::string("{}")) << "\n";
-        if (out) {
-            v.dirty = false;
-            v.note = "Saved " + file.string();
-            log::get(name())->info("Effects saved: {}", file.string());
-        } else {
-            v.error = "can't write " + file.string();
-        }
+        effectsSave(nullptr);
     }
     gui::sameLine();
     gui::beginDisabled(v.undo.empty()); // greyed with nothing to take back (U3 sweep b54)
@@ -423,8 +429,9 @@ void EditorModule::effectsPanel() {
     else if (!v.note.empty()) ui::message(ui::Colour::Good, v.note.c_str());
 
     // ---- layers (left) and the picked layer's settings (right) ----
-    json& layers = v.effect["layers"];
-    v.layer = std::clamp(v.layer, 0, std::max(0, int(layers.size()) - 1));
+    const json& layers = v.effect["layers"]; // the list as this frame began; a button below changes v.effect
+    const auto clampLayer = [&v] { v.layer = std::clamp(v.layer, 0, std::max(0, int(v.effect["layers"].size()) - 1)); };
+    clampLayer();
     // docs/editor-ui-guidelines.md rules 1-3: the whole width, the layers beside their settings when there is room,
     // each group of settings a section with label and value columns.
     ui::beginSplit("##effectsSplit", 16.0f, 0.3f);
@@ -476,10 +483,11 @@ void EditorModule::effectsPanel() {
         ui::endSection();
     }
     ui::splitNext();
-    if (layers.empty()) {
+    clampLayer(); // Remove may have taken the last one
+    if (v.effect["layers"].empty()) {
         ui::emptyState(tb::Stack2, "No layers added.", "Add a layer on the left: a burst or a stream of sparks, smoke, glow, flakes or rings.");
     } else {
-        const json layer = layers[size_t(v.layer)];
+        const json layer = v.effect["layers"][size_t(v.layer)];
         auto set = [&](const std::string& key, const json& value) {
             change(v, [&](json& e) { return editor::setLayerField(e["layers"][size_t(v.layer)], key, value); });
         };

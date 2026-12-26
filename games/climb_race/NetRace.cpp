@@ -229,7 +229,11 @@ glm::vec3 tintOfCharacter(const std::string& character, const glm::vec3& fallbac
 }
 
 std::vector<uint8_t> encode(const Setup& s) { return write(s); }
-std::optional<Setup> decodeSetup(const std::vector<uint8_t>& bytes) { return read<Setup>(bytes); }
+std::optional<Setup> decodeSetup(const std::vector<uint8_t>& bytes) {
+    std::optional<Setup> s = read<Setup>(bytes);
+    if (s && s->seats.empty()) return std::nullopt; // a race without climbers can't be set up
+    return s;
+}
 std::vector<uint8_t> encode(const Finish& f) { return write(f); }
 std::optional<Finish> decodeFinish(const std::vector<uint8_t>& bytes) { return read<Finish>(bytes); }
 std::vector<uint8_t> encode(const Loose& l) { return write(l); }

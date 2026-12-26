@@ -44,8 +44,7 @@ int main() {
         app.addModule<khy::UiModule>();                           // the panel and menus
         app.addModule<khy::GameShellModule>("World Algorithms", "Every way Khymera builds worlds, one scene per algorithm: terrain, voxels, marching cubes, dual contouring, far land, WFC, kits, dungeons, cities, deformable zones");
         app.addModule<khy::AudioModule>().setUiVisible(false);
-        std::error_code ec;
-        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
+        const bool fromSource = khy::sourceFolderUsable(GAME_SCRIPTS_SOURCE); // a download or an exported game runs its own copy, never the source tree's
         app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         app.addModule<worlds::WorldsCityModule>();                // city.kit: the town's buildings in the Synty kit (TownDresser)
         app.addModule<starter::PlayerModule>().spawn = glm::vec3(0.0f, 4.0f, 10.0f); // each demo moves the player to its own start

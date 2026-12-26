@@ -372,10 +372,14 @@ struct WebSocketTransport::Impl {
         // players"), the player is whoever the proxy says: bans and logs
         // need their address, not the proxy's.
         if (c.address == "127.0.0.1" || c.address == "::1") {
+            // The last entry: a proxy that adds to the list (nginx) writes the address it saw at the end, and what
+            // stands before it is the player's own text (a banned player could give any address there, G1043).
             const std::string forwarded = ws::headerValue(head, "X-Forwarded-For");
-            std::string first = forwarded.substr(0, forwarded.find(','));
-            first.erase(first.find_last_not_of(" \t") + 1);
-            if (!first.empty()) c.address = first;
+            std::string last = forwarded.substr(forwarded.find_last_of(',') + 1); // (no comma: npos + 1 = 0, all of it)
+            last.erase(0, last.find_first_not_of(" \t"));
+            last.erase(last.find_last_not_of(" \t") + 1);
+            in6_addr address{}; // room for either kind
+            if (::inet_pton(AF_INET, last.c_str(), &address) == 1 || ::inet_pton(AF_INET6, last.c_str(), &address) == 1) c.address = last;
         }
         std::string reply = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " +
                             ws::acceptKey(key) + "\r\n";
@@ -592,6 +596,16 @@ void WebSocketTransport::poll(std::vector<NetEvent>& out) {
             continue;
         }
         tuneSocket(s);
+        // Full: a connection that hasn't finished its handshake makes place, the one that has waited longest (G1009;
+        // ids go up, so it is the first one).
+        if (im.conns.size() >= im.maxPeers) {
+            const auto waiting = std::find_if(im.conns.begin(), im.conns.end(),
+                                              [](const auto& kv) { return kv.second.serverSide && kv.second.state == Impl::State::Handshake; });
+            if (waiting != im.conns.end()) {
+                closeSocket(waiting->second.socket);
+                im.conns.erase(waiting);
+            }
+        }
         if (im.conns.size() >= im.maxPeers) {
             im.reject(s, "503 Service Unavailable");
             continue;

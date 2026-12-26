@@ -7,6 +7,7 @@
 #include "khy/Animator.h"
 #include "khy/Concat.h"
 #include "khy/Index.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -597,7 +598,7 @@ bool parseTransition(Definition& def, const PendingTransition& p, std::string& e
 
 } // namespace
 
-std::shared_ptr<Definition> Definition::fromJson(const json& spec, std::string& error) {
+std::shared_ptr<Definition> Definition::fromJson(const json& spec, std::string& error) try {
     if (!spec.is_object()) {
         error = "a machine is an object with \"states\"";
         return nullptr;
@@ -674,6 +675,9 @@ std::shared_ptr<Definition> Definition::fromJson(const json& spec, std::string& 
         if (!parseTransition(*def, p, error)) return nullptr;
     if (!def->finalize(error)) return nullptr;
     return def;
+} catch (const std::exception& e) {
+    jsonread::refused(&error, e);
+    return nullptr;
 }
 
 json Definition::toJson() const {
@@ -1267,7 +1271,7 @@ json StateMachine::save() const {
     return j;
 }
 
-bool StateMachine::load(const json& j, std::string& error) {
+bool StateMachine::load(const json& j, std::string& error) try {
     if (!j.is_object() || !j.contains("current") || !j["current"].is_object()) {
         error = "not a saved state machine";
         return false;
@@ -1329,6 +1333,8 @@ bool StateMachine::load(const json& j, std::string& error) {
     m_board = std::move(board);
     m_total = j.value("total", 0.0);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(&error, e);
 }
 
 // ============================================================== MachineSet

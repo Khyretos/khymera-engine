@@ -27,7 +27,7 @@ void setBindAddress(const std::string& ip);
 uint32_t bindHost();
 // G862: the i-th port a joining side tries in the discovery range first..last, starting at `start` (taken modulo the
 // range) and going round: each port of the range exactly once. A random start means a game started again on the same PC
-// rarely gets the port of the run before it, which the host may still be sending to (that session stays open 3-10 s
+// rarely gets the port of the run before it, which the host may still be sending to (that session stays open 10-15 s
 // after a kill, and its packets would mix into the new join's).
 uint16_t clientDiscoveryPort(uint16_t first, uint16_t last, uint32_t start, uint32_t i);
 
@@ -68,6 +68,7 @@ public:
     PeerId connect(const std::string& address, uint16_t port, std::string* error = nullptr) override;
     // Sends on the reliable or unreliable channel to one peer.
     void send(PeerId peer, Channel channel, const uint8_t* data, size_t size) override;
+    // (A peer with more than kMaxWaiting of reliable messages it never confirmed is hung up on; poll() then says Disconnected.)
     // Disconnects a peer after what is queued for it.
     void disconnect(PeerId peer) override;
     // Sends LAN announcements and queued datagrams, then collects every event without blocking.
@@ -96,6 +97,14 @@ public:
     std::string boundAddress() const;
     // The vector send() from ITransport.
     using ITransport::send;
+
+    // Biggest message sent or taken, as over WebSocket: ENet makes room for a whole message at its first piece, and takes
+    // 32 MB from anyone when nothing is said.
+    static constexpr size_t kMaxMessage = size_t{1} << 20;
+    // Messages of one peer that wait for a missing earlier one, above which no new ones are taken until it comes.
+    static constexpr size_t kMaxReceiveWaiting = size_t{2} << 20;
+    // Reliable bytes one peer may leave unconfirmed: they can't be dropped, so above this it is hung up on.
+    static constexpr size_t kMaxWaiting = size_t{8} << 20;
 
     // --- relay datagrams (RawSocket)
     // A client's socket before connect(), so a join code's lookup and
@@ -139,6 +148,7 @@ public:
     static constexpr uint16_t kSweepPorts = 4;
     static constexpr double kAnnounceEvery = 4.0; // s, while hosting
     static constexpr double kForgetAfter = 10.0;  // s without an answer
+    static constexpr size_t kMaxLanGames = 256;   // the list grows no further (anyone on the network can send answers)
     // The networks searches and announcements go to (tests point it at
     // a pretend tunnel on loopback).
     std::function<std::vector<LocalNetwork>()> listNetworks = localNetworks;
@@ -151,6 +161,10 @@ private:
     // Opens a client socket when there is none yet (in the discovery range when there is one); false with the reason when it can't.
     bool ensureClientHost(std::string* error);
     struct Datagram { uint32_t host = 0; uint16_t port = 0; bool announce = false; }; // host byte order
+    // Hosting: when few places are left, frees those held by connections that never answered or that we hung up on (G1009).
+    void freeHeldPlaces(double t);
+    static constexpr double kHeldAtLeast = 0.5; // s: such a place is never taken back sooner
+    double m_heldAt = 0.0;                      // the last freeHeldPlaces()
     // Queues a query (or an announcement) to every address of each local network on those ports.
     void queueSweep(uint16_t firstPort, uint16_t lastPort, bool announce);
     // Sends the next slice of queued datagrams.
@@ -161,6 +175,8 @@ private:
     uint16_t m_avoidClientPort = 0; // avoidClientPort
     std::vector<Datagram> m_outbox; // a sweep, sent a slice each poll()
     double m_announceAt = 0.0;
+    double m_searchedAt = -1e9; // the last discover()
+    bool m_hosting = false;     // host() opened the socket, not a client
     double m_lastPollAt = 0.0, m_waitSumMs = 0.0, m_waitMaxMs = 0.0; // takePacketWait
     uint64_t m_waitPackets = 0;
     // ENet's host and peers, kept out of this header: ENet's own struct

@@ -1,4 +1,5 @@
 #include "khy/FaceCapture.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -481,7 +482,7 @@ std::string writeFaceRetarget(const FaceRetarget& table) {
     return j.dump(2) + "\n";
 }
 
-bool readFaceRetarget(const std::string& text, FaceRetarget& out, std::string* error) {
+bool readFaceRetarget(const std::string& text, FaceRetarget& out, std::string* error) try {
     const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     if (j.is_discarded() || !j.is_object() || !j.contains("rows") || !j["rows"].is_array()) {
         if (error) *error = "not a face retarget table: wants an object with a \"rows\" array";
@@ -502,6 +503,8 @@ bool readFaceRetarget(const std::string& text, FaceRetarget& out, std::string* e
     }
     out = std::move(t);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 namespace {

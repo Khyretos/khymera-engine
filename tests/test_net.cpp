@@ -7,6 +7,7 @@
 #if KHY_ENABLE_NET
 #include "khy/net/EnetTransport.h"
 #include "khy/net/LocalNetworks.h"
+#include <enet/enet.h>
 #endif
 
 #include <gtest/gtest.h>
@@ -616,6 +617,46 @@ TEST(NetSession, ClientsJoinSeeEachOtherAndTheHost) {
     const auto onHost = m.server.players(m.now);
     ASSERT_EQ(onHost.size(), 2u);
     EXPECT_TRUE(onHost[0].hasState);
+}
+
+// G1047: the packets' times are 32 bits of milliseconds, back at 0 after 49.7 days. A server that ran that long froze
+// everyone for the players connected then; now nobody notices, on either side.
+TEST(NetSession, PlayersKeepMovingWhenTheServersClockStartsAgainAfter49Days) {
+    Match m(0);
+    m.step();
+    m.now += 4294967.296 - 3.0; // 3 s before it wraps
+    m.addClient();
+    float worstJump = 0.0f, worstError = 0.0f;
+    glm::vec3 last(0.0f);
+    int seenFrames = 0;
+    const double from = m.now;
+    auto place = [&] { NetPlayerState s = walking(m.now - from, 0.0f); return s; }; // (near the origin: floats)
+    for (int i = 0; i < 60 * 8; ++i) {
+        m.server.setLocalState(place());
+        m.clients[0]->setLocalState(place());
+        m.step();
+        const auto seen = m.clients[0]->players(m.now);
+        if (seen.empty() || !seen[0].hasState) continue;
+        const glm::vec3 p = seen[0].state.position;
+        if (seenFrames++) worstJump = std::max(worstJump, glm::length(p - last));
+        last = p;
+        if (seenFrames > 30) worstError = std::max(worstError, std::fabs(p.z - static_cast<float>(-3.0 * (m.now - from))));
+    }
+    EXPECT_GT(seenFrames, 60 * 7);
+    EXPECT_LT(worstJump, 0.12f) << "3 m/s at 60 fps is 5 cm a frame";
+    EXPECT_LT(worstError, 0.6f) << "the interpolation delay behind, never frozen";
+}
+
+// The count both sides use (a client's states on the host too).
+TEST(NetSession, MsClockCountsOnPastThe32Bits) {
+    MsClock clock;
+    EXPECT_DOUBLE_EQ(clock.seconds(4294965296u), 4294965.296);
+    EXPECT_DOUBLE_EQ(clock.seconds(0xFFFFFFFFu), 4294967.295);
+    EXPECT_DOUBLE_EQ(clock.seconds(20u), 4294967.316);
+    EXPECT_DOUBLE_EQ(clock.seconds(0xFFFFFFF0u), 4294967.280) << "a late packet from before the wrap";
+    EXPECT_DOUBLE_EQ(clock.seconds(40u), 4294967.336);
+    clock.reset();
+    EXPECT_DOUBLE_EQ(clock.seconds(40u), 0.040);
 }
 
 TEST(NetSession, SmoothUnderLossLatencyAndJitter) {
@@ -1275,6 +1316,158 @@ TEST(NetEnet, TwoHostsOnOnePcDiscoveredAndJoined) {
     EXPECT_GT(cs.packetsReceived, 0u);
     EXPECT_GT(cs.packetsSent, 0u);
     EXPECT_GE(cs.bytesReceived, cs.packetsReceived);
+}
+
+// G1044: anyone can send "I host a game" answers. A host that never searched keeps none, and a searching game keeps at
+// most kMaxLanGames.
+TEST(NetEnet, AFloodOfHostAnswersGrowsNoList) {
+    EnetTransport host, searcher;
+    host.setDiscoveryInfo("Alpha");
+    std::string err;
+    uint16_t hp = 0;
+    for (uint16_t p = 38480; p < 38500 && !hp; ++p)
+        if (host.host(p, 4, &err)) hp = p;
+    if (!hp) GTEST_SKIP() << "no free UDP ports here: " << err;
+    ASSERT_TRUE(searcher.discover(38501, 38501));
+    std::vector<NetEvent> none;
+    const size_t many = EnetTransport::kMaxLanGames + 60;
+    for (size_t i = 0; i < many; ++i) {
+        // The list tells games apart by address and port: each answer comes from a port of its own.
+        EnetTransport one;
+        ASSERT_TRUE(one.open(&err)) << err;
+        std::vector<uint8_t> answer = { 'K', 'H', 'Y', '!', 'l', 'a', 'n', '1' }; // EnetTransport.cpp kAnswer
+        const std::string info = "fake" + std::to_string(i);
+        answer.insert(answer.end(), info.begin(), info.end());
+        ASSERT_TRUE(one.sendRaw("127.0.0.1", hp, answer));
+        ASSERT_TRUE(one.sendRaw("127.0.0.1", searcher.port(), answer));
+        host.poll(none);
+        searcher.poll(none);
+    }
+    for (int i = 0; i < 20; ++i) {
+        host.poll(none);
+        searcher.poll(none);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    EXPECT_EQ(host.lanGames().size(), 0u) << "a host that never asked";
+    EXPECT_EQ(searcher.lanGames().size(), EnetTransport::kMaxLanGames);
+}
+
+// G1009: a connection from a faked address never answers the host's greeting, and ENet keeps its place for up to 30 s.
+TEST(NetEnet, ConnectionsThatNeverAnswerMakePlaceForAPlayer) {
+    EnetTransport host;
+    std::string err;
+    uint16_t port = 0;
+    for (uint16_t p = 38510; p < 38530 && !port; ++p)
+        if (host.host(p, 16, &err)) port = p;
+    if (!port) GTEST_SKIP() << "no free UDP ports here: " << err;
+    std::vector<NetEvent> none, heard;
+    std::vector<std::unique_ptr<EnetTransport>> silent;
+    for (int i = 0; i < 40; ++i) {
+        silent.push_back(std::make_unique<EnetTransport>());
+        ASSERT_NE(silent.back()->connect("127.0.0.1", port, &err), kNoPeer) << err;
+        silent.back()->poll(none); // the request goes out; the host's greeting is never read
+        host.poll(heard);
+    }
+    EXPECT_TRUE(heard.empty()) << "none of them connected";
+    EnetTransport player;
+    const PeerId id = player.connect("127.0.0.1", port, &err);
+    ASSERT_NE(id, kNoPeer) << err;
+    std::vector<NetEvent> got;
+    for (int i = 0; i < 600 && got.empty(); ++i) { // 3 s at most: ENet asks again by itself
+        host.poll(heard);
+        player.poll(got);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    ASSERT_FALSE(got.empty()) << "the player never got in";
+    EXPECT_EQ(got.front().type, NetEvent::Type::Connected);
+}
+
+// Code review 22 Dec 2026, R63 and R64: what a stranger or a silent player can make the other side keep in memory has an end.
+TEST(NetEnet, APlayerWhoConfirmsNothingIsHungUpOn) {
+    EnetTransport host, player;
+    std::string err;
+    uint16_t port = 0;
+    for (uint16_t p = 38540; p < 38560 && !port; ++p)
+        if (host.host(p, 2, &err)) port = p;
+    if (!port) GTEST_SKIP() << "no free UDP ports here: " << err;
+    ASSERT_NE(player.connect("127.0.0.1", port, &err), kNoPeer) << err;
+    std::vector<NetEvent> atHost, atPlayer;
+    for (int i = 0; i < 600 && (atHost.empty() || atPlayer.empty()); ++i) {
+        player.poll(atPlayer);
+        host.poll(atHost);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    ASSERT_FALSE(atHost.empty());
+    const PeerId id = atHost.front().peer;
+    atHost.clear();
+    // The player reads all it gets: far more than the limit goes over in turns, and it stays.
+    const std::vector<uint8_t> big(256 * 1024, 7);
+    size_t got = 0;
+    const size_t turns = 2 * EnetTransport::kMaxWaiting / big.size();
+    for (size_t sent = 0, i = 0; got < turns * big.size() && i < 20000; ++i) {
+        if (sent < turns && sent * big.size() < got + EnetTransport::kMaxWaiting / 4) {
+            host.send(id, Channel::Reliable, big);
+            ++sent;
+        }
+        host.poll(atHost);
+        atPlayer.clear();
+        player.poll(atPlayer);
+        for (const NetEvent& e : atPlayer) got += e.data.size();
+        if (atPlayer.empty()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    EXPECT_EQ(got, turns * big.size());
+    EXPECT_TRUE(atHost.empty()) << "a player who keeps up is not hung up on";
+    // Now it reads nothing.
+    for (size_t i = 0; i < EnetTransport::kMaxWaiting / big.size() + 8; ++i) host.send(id, Channel::Reliable, big);
+    host.poll(atHost);
+    ASSERT_EQ(atHost.size(), 1u);
+    EXPECT_EQ(atHost[0].type, NetEvent::Type::Disconnected);
+    EXPECT_EQ(atHost[0].peer, id);
+    host.poll(atHost);
+    EXPECT_EQ(atHost.size(), 1u) << "said once";
+}
+
+TEST(NetEnet, AMessageOverTheLimitIsNotTaken) {
+    EnetTransport host;
+    std::string err;
+    uint16_t port = 0;
+    for (uint16_t p = 38560; p < 38580 && !port; ++p)
+        if (host.host(p, 2, &err)) port = p;
+    if (!port) GTEST_SKIP() << "no free UDP ports here: " << err;
+    // A stranger with an ENet of its own, which has no such limit.
+    ASSERT_TRUE(enetRetain());
+    ENetHost* stranger = enet_host_create(nullptr, 1, 2, 0, 0);
+    ASSERT_NE(stranger, nullptr);
+    ENetAddress to{};
+    ASSERT_EQ(enet_address_set_host_ip(&to, "127.0.0.1"), 0);
+    to.port = port;
+    ENetPeer* peer = enet_host_connect(stranger, &to, 2, 0);
+    ASSERT_NE(peer, nullptr);
+    std::vector<NetEvent> heard;
+    ENetEvent e;
+    bool up = false;
+    for (int i = 0; i < 600 && !up; ++i) {
+        host.poll(heard);
+        up = enet_host_service(stranger, &e, 5) > 0 && e.type == ENET_EVENT_TYPE_CONNECT;
+    }
+    ASSERT_TRUE(up);
+    heard.clear();
+    const std::vector<uint8_t> fits(EnetTransport::kMaxMessage, 1), over(EnetTransport::kMaxMessage + 1, 2);
+    const auto deliver = [&](const std::vector<uint8_t>& data, enet_uint8 channel) {
+        enet_peer_send(peer, channel, enet_packet_create(data.data(), data.size(), ENET_PACKET_FLAG_RELIABLE));
+        size_t bytes = 0;
+        for (int i = 0; i < 1500 && !bytes; ++i) {
+            enet_host_service(stranger, &e, 1);
+            heard.clear();
+            host.poll(heard);
+            for (const NetEvent& h : heard) bytes += h.data.size();
+        }
+        return bytes;
+    };
+    EXPECT_EQ(deliver(fits, 0), fits.size());
+    EXPECT_EQ(deliver(over, 1), 0u);
+    enet_host_destroy(stranger);
+    enetRelease();
 }
 
 // VPN tunnels (docs/NETWORKING.md "Finding games"): a host announces

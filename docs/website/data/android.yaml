@@ -1,10 +1,13 @@
 # Android builds offered on a game's page (layouts/demos/single.html). url: where the .apk is served from, such as
 # downloads/android/NAME.apk for a file in the folder mounted at /downloads/ (docs/DEPLOY_WEB.md "Downloads"); empty:
-# the page says it comes soon. The .apk itself is never copied into the repository or the site's image.
+# the page says it comes soon. sha256: the file's own (sha256sum FILE); the build stops when it is missing. The .apk
+# itself is never copied into the repository or the site's image.
 # 2026-11-30: the public builds (no Mixamo, art cooked into the app) may be offered here.
 chaos-buddies:
   url: "downloads/android/chaos_buddies-khymera-2026-11-30-android-arm64.apk"
   size: "702 MB"
+  sha256: "707d842d27b976cbfd3e10ab2e9febe00dc58e0ec13cbd2ee346a62f52d84b9b"
 kreative-destruction:
   url: "downloads/android/kreative_destruction-khymera-2026-11-30-android-arm64.apk"
   size: "1.1 GB"
+  sha256: "93b92abd22ecff7e4ed8ef9775ddcea3c06d8b6b6104c24d60268dcf195aa15b"

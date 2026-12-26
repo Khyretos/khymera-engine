@@ -1,6 +1,7 @@
 #include "khy/PackSeal.h"
 
 #include "khy/DataFile.h"
+#include "khy/JsonRead.h"
 #include "khy/Platform.h"
 
 #include <monocypher.h>
@@ -167,7 +168,7 @@ std::string toJson(const Manifest& m) {
     return j.dump(2) + "\n";
 }
 
-bool fromJson(const std::string& text, Manifest& out, std::string* error) {
+bool fromJson(const std::string& text, Manifest& out, std::string* error) try {
     out = Manifest{};
     nlohmann::json j;
     const bool parsed = datafile::parseAny(text, j); // JSON or YAML: the signature covers the fields, not the text
@@ -200,6 +201,8 @@ bool fromJson(const std::string& text, Manifest& out, std::string* error) {
         out.signature = sig;
     }
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool save(const Manifest& m, const std::filesystem::path& file, std::string* error) {

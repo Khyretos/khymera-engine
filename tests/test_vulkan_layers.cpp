@@ -124,8 +124,8 @@ bool layerPathIgnored() {
 bool brokenLayerAnswer(VkResult r) { return r == VK_ERROR_LAYER_NOT_PRESENT || r == VK_ERROR_OUT_OF_HOST_MEMORY; }
 
 // A machine with the loader but no Vulkan driver at all (GitHub's release-build and shipping-build runners): the loader answers
-// VK_ERROR_INCOMPATIBLE_DRIVER before it looks at any layer, so what it says of a broken layer can't be seen there. Asked with no
-// layer named, so a machine that has a driver never skips. build-test-and-coverage has a software driver and runs these tests.
+// VK_ERROR_INCOMPATIBLE_DRIVER before it looks at any layer, so what it says of a broken layer can't be seen there. Wine without
+// a driver answers VK_ERROR_INITIALIZATION_FAILED (the Windows package's tests). Asked with no layer named, so a machine that has a driver never skips. build-test-and-coverage has a software driver and runs these tests.
 bool noVulkanDriver() {
     VkApplicationInfo app{};
     app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
@@ -137,7 +137,7 @@ bool noVulkanDriver() {
         volkLoadInstanceOnly(instance);
         vkDestroyInstance(instance, nullptr);
     }
-    return r == VK_ERROR_INCOMPATIBLE_DRIVER;
+    return r == VK_ERROR_INCOMPATIBLE_DRIVER || r == VK_ERROR_INITIALIZATION_FAILED;
 }
 
 } // namespace
@@ -251,6 +251,42 @@ TEST(VulkanBuffers, AReplacedBufferWaitsOnTheDeferredListUntilTheFramesAreDone) 
     EXPECT_EQ(device->deferredCount(), before + 1) << "still waiting while a frame in flight may use it";
     device->sweepDeferred();
     EXPECT_EQ(device->deferredCount(), before) << "gone once the frames in flight are done";
+}
+
+// R55: a second dent in a car, a change of clothes and a new hair colour drop buffers and bind groups in the middle of a frame,
+// while the frame before may still draw with them. Whoever owns them need not know: the device keeps both until those are done.
+TEST(VulkanBuffers, ADroppedBufferAndBindGroupWaitUntilTheFramesAreDone) {
+    std::unique_ptr<khy::Window> window;
+    std::unique_ptr<khy::VulkanDevice> device;
+    try {
+        window = std::make_unique<khy::Window>("khy buffer drop test", 64, 64);
+        device = std::make_unique<khy::VulkanDevice>(*window, false);
+    } catch (const std::exception& e) {
+        GTEST_SKIP() << "no Vulkan device: " << e.what();
+    }
+    auto gpu = std::make_unique<khy::rhi::VulkanGpuDevice>(*device);
+    const size_t before = device->deferredCount();
+    auto buffer = gpu->createBuffer({ 256, khy::rhi::kUniformBuffer, khy::rhi::Memory::Upload });
+    const khy::rhi::BindingLayout binding{ .binding = 0, .type = khy::rhi::BindingType::UniformBuffer, .stages = khy::rhi::kFragment };
+    const auto layout = gpu->createBindGroupLayout({ &binding, 1 });
+    const khy::rhi::BindGroup group = gpu->createBindGroup(*layout);
+    ASSERT_TRUE(group.handle);
+    buffer.reset();
+    gpu->releaseBindGroup(group);
+    gpu->releaseBindGroup(group); // given back already: nothing more waits
+    EXPECT_EQ(device->deferredCount(), before + 2) << "both kept, not destroyed on the spot";
+    for (uint64_t i = 0; i + 1 < khy::VulkanDevice::deferFrames(); ++i) device->sweepDeferred();
+    EXPECT_EQ(device->deferredCount(), before + 2) << "still waiting while a frame in flight may use them";
+    device->sweepDeferred();
+    EXPECT_EQ(device->deferredCount(), before) << "gone once the frames in flight are done";
+
+    // At the end of a program: a group given back just before its pools go, and something retired that holds a buffer itself.
+    const khy::rhi::BindGroup last = gpu->createBindGroup(*layout);
+    gpu->releaseBindGroup(last);
+    device->retire(std::make_unique<std::unique_ptr<khy::rhi::Buffer>>(gpu->createBuffer({ 256, khy::rhi::kUniformBuffer, khy::rhi::Memory::Upload })));
+    gpu.reset();
+    device->flushDeferred();
+    EXPECT_EQ(device->deferredCount(), 0u) << "what a flushed object held went too";
 }
 
 // G749: the Gamescope WSI layer forces VK_EXT_swapchain_maintenance1 on every

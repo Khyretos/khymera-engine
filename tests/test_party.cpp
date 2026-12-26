@@ -251,6 +251,7 @@ TEST(PartyNet, EventsAndPosesRoundTrip) {
 
     // Garbage never decodes into something.
     EXPECT_FALSE(netparty::decodeRound({ 1, 2, 3 }).has_value());
+    EXPECT_FALSE(netparty::decodeRound(netparty::encode(netparty::Round{})).has_value()) << "a round without players";
 }
 
 // 218-5: what the other machine draws. The shove / rope-haul pose and the host's play clock ride in the pose; a client's clock is pulled

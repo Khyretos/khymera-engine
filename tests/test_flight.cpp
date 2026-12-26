@@ -290,6 +290,8 @@ TEST(FlyNet, PlanesAndSetupRoundTrip) {
     EXPECT_EQ(t->seats[1].skill, 3);
     EXPECT_EQ(t->seats[0].livery, 2);
     EXPECT_FALSE(net::decodeSetup({ 1, 2 }).has_value());
+    s.seats.clear();
+    EXPECT_FALSE(net::decodeSetup(net::encode(s)).has_value()) << "a flight without pilots";
     EXPECT_EQ(net::tintFromText(net::tintText(glm::vec3(1.0f, 0.5f, 0.0f)), glm::vec3(0.0f)).g, 128.0f / 255.0f);
 }
 

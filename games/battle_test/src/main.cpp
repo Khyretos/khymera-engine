@@ -50,8 +50,7 @@ int main() {
         // breakable.* becomes FEMFX's, which has no breakable.structure (task 224, batch 25).
         // scripts/*.lua, hot-reloaded: from this game's source folder while
         // you develop, else the copy next to the executable.
-        std::error_code ec;
-        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
+        const bool fromSource = khy::sourceFolderUsable(GAME_SCRIPTS_SOURCE); // a download or an exported game runs its own copy, never the source tree's
         auto& scripts = app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         // The on-screen keyboard and the in-game code editor (docs/VIRTUAL_INPUT.md, docs/IN_GAME_CODE.md).
         // Both start closed; Lua opens them (vkeyboard.show(), codeedit.show()). Developer switches

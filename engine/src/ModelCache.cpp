@@ -32,7 +32,7 @@ namespace fs = std::filesystem;
 
 // Bump when loadModel's output for the same file and options changes, or the
 // layout below does: every older cached model is then a miss.
-constexpr uint32_t kVersion = 7; // 2: ModelMesh::foliage, 3: clip lists (<file>.khy-clips.json), 4: rigid parts on bones, clip files of plain nodes, 5: skins bound in another pose, 6: blend shape weights in clips, 7: texture paths as the file writes them (6 kept them joined to the folder first loaded from)
+constexpr uint32_t kVersion = 8; // 2: ModelMesh::foliage, 3: clip lists (<file>.khy-clips.json), 4: rigid parts on bones, clip files of plain nodes, 5: skins bound in another pose, 6: blend shape weights in clips, 7: texture paths as the file writes them (6 kept them joined to the folder first loaded from), 8: ufbx 0.25 (smoothing groups above the first eight)
 constexpr char kMagic[8] = { 'K', 'H', 'Y', 'M', 'O', 'D', 'E', 'L' };
 
 static_assert(std::is_trivially_copyable_v<ModelVertex> && sizeof(ModelVertex) == 64, "bump kVersion when ModelVertex changes");
@@ -318,6 +318,22 @@ bool deserialize(const std::vector<uint8_t>& bytes, Baked& out) {
         if (!b.materials.empty() ? mesh.material >= b.materials.size() : mesh.material != 0) return false;
         for (uint32_t i : mesh.indices)
             if (i >= mesh.vertices.size()) return false;
+        // And so would a joint past the skeleton (each vertex's bone matrix), or a morph past the mesh.
+        if (mesh.skinned)
+            for (const ModelVertex& v : mesh.vertices)
+                for (int k = 0; k < 4; ++k)
+                    if (v.joints[k] >= std::max<size_t>(m.bones.size(), 1)) return false;
+        for (const ModelMorphTarget& t : mesh.morphs) {
+            if (t.positions.size() != t.vertices.size() || (!t.normals.empty() && t.normals.size() != t.vertices.size())) return false;
+            for (uint32_t i : t.vertices)
+                if (i >= mesh.vertices.size()) return false;
+        }
+    }
+    for (const ModelAnimation& a : m.animations) {
+        for (const auto& f : a.frames)
+            if (f.size() != m.bones.size()) return false;
+        for (const auto& f : a.morphFrames)
+            if (f.size() != a.morphNames.size()) return false;
     }
     for (size_t i = 0; i < m.bones.size(); ++i)
         if (m.bones[i].parent >= static_cast<int>(i)) return false;

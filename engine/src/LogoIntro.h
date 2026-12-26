@@ -74,6 +74,9 @@ public:
     // Draws the whole screen (backdrop, logo, lines) inside the overlay pass (Renderer::beginOverlayPass first).
     void render(rhi::CommandList& list); // through the RHI (docs/plans/rhi.md R1i)
 
+    // Where the first font starts in a font file's bytes; -1 when they are no font (its tables would be read from before the file).
+    static int fontStart(const std::vector<unsigned char>& font);
+
 private:
     // One picture on the screen: a logo or a line of text, with its binding.
     struct Art {

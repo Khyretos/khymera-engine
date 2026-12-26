@@ -88,6 +88,11 @@ renamed from a pack matches no pack name.
 - Sound packs marked `check` in the sound library ([AUDIO.md](AUDIO.md) "Licences and credits"): say which store each came
   from, or swap it out.
 - Downloads and exports carry `THIRD_PARTY_LICENSES.txt`.
+- **Before each alpha, beta or release:** start CI on Forgejo by hand with `release` ticked, on the commit that gets the tag.
+  Then the shipping, Release and Android builds, the demos, coverage and the checkers over every file run too; an
+  ordinary run leaves them to GitHub.
+- **Before the beta:** start the workflow "Beta builds" by hand on Forgejo and on GitHub, and let it end green. It holds the
+  low-end build and the free (CC0) build, which don't run at every push since 2026-12-23.
 
 ## 5. What goes out gives nothing away
 
@@ -95,3 +100,10 @@ renamed from a pack matches no pack name.
 - A game with licensed art, exported sealed (the default, [EXPORT.md](EXPORT.md) "One sealed file"), gives ordinary
   tools no picture, model or sound: `python3 tools/packaging/extract_probe.py <export folder>` exits 0.
 - Never publish an export made with **Include assets**.
+
+## Which PC builds
+
+Since 2026-12-23 (Kees) every Forgejo job of the engine runs on soucouyant, so that the other PCs are free for the other
+projects. Only the tests on real Windows need the Windows PC, and macOS needs a Mac. It is for now: to let every PC take jobs again,
+revert the commit "CI: every engine job runs on soucouyant for now", or put back the name each `runs-on` line
+in `.forgejo/workflows/` says it was.

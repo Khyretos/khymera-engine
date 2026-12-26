@@ -1,0 +1,37 @@
+# Puts a finished release online with exactly the files that were tested (docs/RELEASES.md "Making a release").
+#
+# The packages are built from the tag, tested and searched for paid art first, and put in the website's downloads folder
+# (https://engine.kreative-kompas.com/downloads/releases/<tag>/) for as long as this needs them. Then two small files go
+# into .github/releases/ on main:
+#   <tag>.sha256   the lines of the packages' own .sha256 files (sha256sum's format)
+#   <tag>.md       the release text
+# This fetches the files named there, stops when one differs from its SHA-256, and makes the GitHub Release with them.
+# A release that already holds these files is left alone, so running it again changes nothing. One with other files gets the
+# new ones, hidden from visitors meanwhile. <tag>.hidden hides a release for as long as that file is there.
+# The work is in tools/ci/publish_release.sh.
+name: Publish release
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/releases/**', 'tools/ci/publish_release.sh']
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Fetch, check and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          FROM: https://engine.kreative-kompas.com/downloads/releases
+        run: tools/ci/publish_release.sh .github/releases

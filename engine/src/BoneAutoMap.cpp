@@ -1,4 +1,5 @@
 #include "khy/BoneAutoMap.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -93,7 +94,7 @@ void readList(const nlohmann::json& j, const char* key, std::vector<std::string>
 }
 } // namespace
 
-bool rigProfileFromJson(const std::string& text, RigProfile& out, std::string* error) {
+bool rigProfileFromJson(const std::string& text, RigProfile& out, std::string* error) try {
     const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     if (j.is_discarded() || !j.is_object()) {
         if (error) *error = "not a JSON object (a rig profile: name, pelvis, spine, neck, head, leg, arm, sides, core, aliases)";
@@ -118,6 +119,8 @@ bool rigProfileFromJson(const std::string& text, RigProfile& out, std::string* e
             if (it.value().is_string()) p.aliases[it.key()] = it.value().get<std::string>();
     out = std::move(p);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 std::string rigProfileToJson(const RigProfile& p) {

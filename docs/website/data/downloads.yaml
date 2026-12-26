@@ -1,64 +1,52 @@
-# The Download page (/download/). A platform shows "Coming soon" until it has a url: put the release file's address,
-# its version, date and SHA-256 here once a build is approved for release (docs/RELEASES.md). A platform with `play`
-# links to something usable today instead.
-version: ""
-date: ""
-changelog: /devlog/
-# The release being prepared (G997): shown on the Download page until `version` is set with the files.
-upcoming:
-  version: "0.1.0 alpha"
-  text: "The first public alpha of Khymera Engine: the engine, its editor and the demos for Windows and Linux."
+# The Download page (/download/): everything on it that is known before the release. The files themselves (version, date,
+# addresses, sizes, SHA-256) come from data/release.json, which tools/website/release_files.py makes from the released
+# files; preview.sh puts it in with RELEASE=<file>. Without that file the page says the downloads are on their way.
+version: "0.1.0 alpha"   # the text before release.json names the exact version
+about: "The first public alpha of Khymera Engine: the engine, its editor, example games and one demo per feature, for Windows and Linux. It is free, and the games you make with it are yours."
+alpha: "Alpha means early. Few people have tested it, some parts are rough, and things will change between versions. Try it, make something small, and tell us what breaks."
+changelog: /devlog/the-first-alpha/
+areas: areas/
+# What the two downloads hold; the names are the kinds in release.json.
+parts:
+  main: The engine and its editor, the example games, the helper tools and the installer. Start with this one.
+  extras: The feature demos and the benchmark. Unpack it into the same folder, over the main download. It doesn't run on its own.
+start:
+  - title: Windows
+    icon: ti ti-brand-windows
+    steps:
+      - Unpack the whole zip into a folder of your own.
+      - 'Double-click <code>Install Khymera Engine.cmd</code>. The installer asks where to put it, and needs no administrator rights. At the end, press <strong>Open the editor</strong>.'
+      - 'Only want to look? Double-click <code>editor\khy_editor.exe</code> or <code>games\khy_demo.exe</code> (the showcase you can walk through). Nothing gets installed.'
+      - 'Windows may say it protected your PC, because the programs aren''t signed yet. Check the SHA-256 first, then choose <strong>More info</strong> and <strong>Run anyway</strong>.'
+  - title: Linux
+    icon: ti ti-brand-debian
+    steps:
+      - Unpack the archive anywhere, and open a terminal in that folder.
+      - '<code>./khy editor</code> starts the editor, <code>./khy game khy_demo</code> the showcase you can walk through.'
+      - '<code>./khy list</code> shows every game and demo.'
+      - '<code>./khy install-icon</code> puts the engine in your menu.'
+missing:
+  title: What isn't in it
   points:
-    - "Only free art comes with it: the demos use the engine's own models, free (CC0) packs, and stand-in shapes where a paid pack would go."
-    - "A demo that can use a pack you own says which one, and where to put it."
-    - "It is an alpha: expect rough edges, and tell us what breaks."
-  areas: areas/
-# An earlier public build, mentioned until the first Khymera release (remove it then).
-older:
-  version: v0.1.0-alpha
-  date: September 2026
-  note: "an early alpha under the engine's old name, Kreative Kompas Engine, far behind today's engine"
+    - "<strong>Paid art.</strong> The demos use the engine's own models and free (CC0) packs. Where a demo was made with a paid pack, you see plain blocks and simple stand-in figures, and the farm and the sandbox look empty. A demo that can use a pack you own says which one and where to put it."
+    - "<strong>Some moves.</strong> A few games use simpler animations until you add a free pack yourself. The README in the download says which one."
+    - "<strong>Our own two games.</strong> Kreative Destruction and Chaos Buddies are still being made. What is in the download is unfinished, and shown without their art."
+    - "<strong>A Mac, iPhone or console version.</strong> The roadmap says where those stand."
 platforms:
   - id: windows
     name: Windows
     icon: ti ti-brand-windows
-    file: "khymera-engine-<version>-windows-x86_64.zip"
-    url: ""
-    sha256: ""
     requirements:
       - Windows 10 or 11, 64-bit
       - A processor with AVX2 (most PCs from 2013 to 2015 on)
       - A graphics driver with Vulkan 1.3
-    note: "Unpack it and double-click Install Khymera Engine.cmd: it installs the engine and opens the editor with the example games and demos. There is no setup .exe. It comes as a main download, an extras download and a symbols zip for crash reports; their sizes come with the files."
   - id: linux
     name: Linux
     icon: ti ti-brand-debian
-    file: "khymera-engine-<version>-linux-x86_64.tar.gz"
-    url: ""
-    sha256: ""
     requirements:
       - 64-bit, glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40 or newer)
       - A processor with AVX2
       - A graphics driver with Vulkan 1.3
-    note: Unpack anywhere and run ./khy editor.
-  - id: android
-    name: Android
-    icon: ti ti-brand-android
-    file: "your game as an .apk"
-    url: ""
-    sha256: ""
-    requirements:
-      - Android 9 or newer with Vulkan
-    note: Your games export to Android; the editor runs on a PC. A demo app will be offered here.
-  - id: web
-    name: Web
-    icon: ti ti-world
-    file: "browser export"
-    url: ""
-    sha256: ""
-    play: demos/
-    playLabel: Play the browser demos
-    playNote: Browser demos to play now
-    requirements:
-      - A current browser
-    note: Games can be exported to the browser; some graphics features are still missing there.
+elsewhere:
+  - { icon: ti ti-world, title: No download at all, text: "Play a few demos in your browser.", link: demos/, label: Browser demos }
+  - { icon: ti ti-brand-android, title: Your game on Android, text: "The editor runs on a PC. Your game goes to an Android phone as an app.", link: docs/ANDROID.html, label: How it works }

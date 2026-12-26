@@ -1,5 +1,6 @@
 // Credit: see khy/ProcessEdit.h.
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 #include "khy/ProcessEdit.h"
 
 #include <algorithm>
@@ -180,7 +181,7 @@ void ProcessEdit::reset(const std::string& name) {
     touched();
 }
 
-bool ProcessEdit::load(const json& j, std::string* error) {
+bool ProcessEdit::load(const json& j, std::string* error) try {
     Process p;
     if (!Process::fromJson(j, p, error)) return false;
     m_process = std::move(p);
@@ -189,6 +190,8 @@ bool ProcessEdit::load(const json& j, std::string* error) {
     m_changed = false;
     touched();
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool ProcessEdit::sample(const std::string& name) {
@@ -236,12 +239,7 @@ bool ProcessEdit::open(const std::string& file, std::string* error) {
 }
 
 bool ProcessEdit::save(const std::string& file, std::string* error) {
-    khy::isolation::ofstream out(file, std::ios::binary);
-    if (!out) {
-        if (error) *error = file + ": can't write";
-        return false;
-    }
-    out << m_process.toJson().dump(2) << '\n';
+    if (!khy::isolation::saveWhole(file, m_process.toJson().dump(2) + '\n', error)) return false;
     m_changed = false;
     return true;
 }

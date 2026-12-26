@@ -334,36 +334,30 @@ void EditorModule::deleteFileToTrash(const std::string& path) {
 // The file's .meta note goes along so its asset id stays; one undo step puts the old name back.
 void EditorModule::renameFile(const std::string& path, const std::string& newName) {
     const fs::path from = path, to = from.parent_path() / newName;
-    std::error_code ec;
-    const auto moveBoth = [](const fs::path& a, const fs::path& b, std::error_code& e) {
-        if (!khy::isolation::rename(a, b, e)) return false;
-        std::error_code m;
-        if (fs::exists(assetids::sidecarOf(a), m)) khy::isolation::rename(assetids::sidecarOf(a), assetids::sidecarOf(b), m);
-        return true;
-    };
     if (newName.empty() || newName.find_first_of("/\\") != std::string::npos || newName == "." || newName == "..") {
         m_status = "Not renamed: a name without / or \\.";
-    } else if (fs::exists(to, ec)) {
-        m_status = "Not renamed: " + newName + " is already there.";
-    } else if (!moveBoth(from, to, ec)) {
-        m_status = "Not renamed: " + ec.message();
-    } else {
-        ++m_projectFilesSerial;
-        if (m_fileSelected == path) m_fileSelected = to.string();
-        if (m_inspectFile == path) m_inspectFile = to.string();
+    } else if (moveProjectFile(from, to)) {
         m_status = "Renamed " + from.filename().string() + " to " + newName + ". Ctrl+Z puts the old name back.";
         log::get(name())->info("renamed {} to {}", path, to.string());
-        m_undo.push({ "Rename " + from.filename().string(),
-                      [this, from, to, moveBoth] {
-                          std::error_code e;
-                          if (moveBoth(to, from, e)) { ++m_projectFilesSerial; m_fileSelected = from.string(); }
-                      },
-                      [this, from, to, moveBoth] {
-                          std::error_code e;
-                          if (moveBoth(from, to, e)) { ++m_projectFilesSerial; m_fileSelected = to.string(); }
-                      } });
+        m_undo.push({ "Rename " + from.filename().string(), [this, from, to] { moveProjectFile(to, from); }, [this, from, to] { moveProjectFile(from, to); } });
     }
     m_statusUntil = float(gui::time()) + 6.0f;
+}
+
+bool EditorModule::moveProjectFile(const fs::path& from, const fs::path& to) {
+    std::string why;
+    if (!editor::moveWithNote(from, to, &why)) {
+        m_status = "Not renamed: " + why + ".";
+        m_statusUntil = float(gui::time()) + 8.0f;
+        log::get(name())->warn("{} not renamed to {}: {}", from.string(), to.string(), why);
+        return false;
+    }
+    ++m_projectFilesSerial;
+    if (m_code) codeFilesMoved(*m_code, from, to);
+    tableMoved(from, to);
+    m_fileSelected = to.string();
+    if (!m_inspectFile.empty()) m_inspectFile = editor::movedPath(m_inspectFile, from, to);
+    return true;
 }
 
 // A folder's right-click menu (b55 sweep: folders and the empty space had none). Every entry has its icon.

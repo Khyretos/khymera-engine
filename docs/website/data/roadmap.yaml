@@ -11,7 +11,7 @@ steps:
       - { name: Networking, status: shipped, text: "Host, join, join codes, LAN discovery, server-authoritative physics, voice, rollback for fighting games; 1,000 players measured on one machine (four servers of 250).", link: "areas/networking/" }
       - { name: Phones and small machines, status: shipped, text: "Android export with touch controls, handheld profiles, and drawing without a graphics card.", link: "areas/phone/" }
       - { name: Tools, status: shipped, text: "Hot-reloading Lua, a cookbook, lessons, profiling, export and a command line.", link: "areas/tools/" }
-      - { name: Linux and Windows downloads, status: building, text: "The engine, its editor and the demos, with only free art.", link: "download/" }
+      - { name: Linux and Windows downloads, status: shipped, text: "The engine, its editor and the demos, with only free art.", link: "download/" }
   - title: "Next: our first games"
     text: "Two games are being made with the engine to find what it still lacks. Neither is released yet."
     items:

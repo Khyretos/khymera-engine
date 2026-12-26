@@ -2,6 +2,7 @@
 
 #include "khy/City.h"
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 #include "khy/Steps.h"
 #include "khy/Random.h"
 
@@ -598,7 +599,7 @@ json City::toJson() const {
     return j;
 }
 
-bool City::fromJson(const json& j, City& out, std::string* error) {
+bool City::fromJson(const json& j, City& out, std::string* error) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -655,22 +656,14 @@ bool City::fromJson(const json& j, City& out, std::string* error) {
     c.rebuildBlocks();
     out = std::move(c);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool City::save(const std::filesystem::path& file, std::string* error) const {
     std::error_code ec;
     if (file.has_parent_path()) khy::isolation::makeFolders(file.parent_path(), ec);
-    khy::isolation::ofstream out(file, std::ios::binary);
-    if (!out) {
-        if (error) *error = file.string() + ": can't write";
-        return false;
-    }
-    out << toJson().dump(1) << "\n";
-    if (!out) {
-        if (error) *error = file.string() + ": write failed";
-        return false;
-    }
-    return true;
+    return khy::isolation::saveWhole(file, toJson().dump(1) + "\n", error);
 }
 
 bool City::load(const std::filesystem::path& file, City& out, std::string* error) {

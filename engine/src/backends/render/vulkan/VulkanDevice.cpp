@@ -325,12 +325,18 @@ void VulkanDevice::sweepDeferred() {
 }
 
 void VulkanDevice::flushDeferred() {
-    std::vector<Deferred> rest;
-    {
-        std::lock_guard<std::mutex> lock(m_deferMutex);
-        rest.swap(m_deferred);
+    for (;;) { // what goes may hold buffers of its own, which join the list as it is destroyed
+        std::vector<Deferred> rest;
+        {
+            std::lock_guard<std::mutex> lock(m_deferMutex);
+            rest.swap(m_deferred);
+        }
+        if (rest.empty()) return;
+        for (Deferred& d : rest) {
+            d.destroy();
+            d.destroy = nullptr; // and what it kept alive with it
+        }
     }
-    for (Deferred& d : rest) d.destroy();
 }
 
 VulkanDevice::~VulkanDevice() {
@@ -339,11 +345,7 @@ VulkanDevice::~VulkanDevice() {
         log::get("VulkanDevice")->info("validation summary: {} error(s), GPU-assisted {}", validationErrors(),
                                        m_gpuAssistedValidation ? "on" : "off");
     if (m_device) vkDeviceWaitIdle(m_device);
-    {
-        std::vector<Deferred> rest;
-        { std::lock_guard<std::mutex> lock(m_deferMutex); rest.swap(m_deferred); }
-        for (Deferred& d : rest) d.destroy(); // the allocator is still there
-    }
+    flushDeferred(); // the allocator is still there
     m_uploads.reset(); // waits for its last uploads, frees their staging buffers while the allocator is still there
     if (m_device) pipelinecache::close(m_device);
     if (m_commandPool) vkDestroyCommandPool(m_device, m_commandPool, nullptr);

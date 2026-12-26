@@ -6,6 +6,7 @@
 #include "khy/GlFrame.h"
 #include "khy/Log.h"
 #include "ShaderFile.h"
+#include "SortByKey.h"
 
 #include <algorithm>
 #include <array>
@@ -704,10 +705,11 @@ void ParticleEffects::build(std::vector<GpuInstance>& out, Kind kind, const glm:
         if (particles[i].kind == kind && !(particles[i].look && m_sim.lookDrawn(particles[i].look))) m_order.push_back(i);
     if (kind == Kind::Smoke || kind == Kind::Flake) {
         // Back to front: nearer ones over further ones.
-        std::sort(m_order.begin(), m_order.end(), [&](uint32_t a, uint32_t b) {
-            const glm::vec3 da = particles[a].position - eye, db = particles[b].position - eye;
-            return glm::dot(da, da) > glm::dot(db, db);
-        });
+        const auto howFar = [&](uint32_t i) {
+            const glm::vec3 d = particles[i].position - eye;
+            return glm::dot(d, d);
+        };
+        sortByKey(m_order, m_byDistance, howFar, std::greater<>{});
     }
     out.reserve(m_order.size());
     for (uint32_t i : m_order) {

@@ -155,7 +155,7 @@ cmake --preset low-end-pc            # baseline x86-64: SSE2 only
 cmake --build --preset low-end-pc
 ```
 
-CI keeps this promise (job `low-end-build`, task 107b): it builds the preset and
+The job `low-end-build` keeps this promise (task 107b; it runs by hand, workflow "Beta builds"): it builds the preset and
 `tools/ci/check_no_avx.py` disassembles every object, failing on any AVX, FMA, F16C, BMI or SSE4
 instruction outside the libraries that ask the CPU first (Opus, RNNoise, miniaudio, Box2D's
 wide solver, SDL's blitters, meshoptimizer).

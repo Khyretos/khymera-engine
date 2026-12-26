@@ -76,6 +76,13 @@ void regrow(TownViewState& v) {
     if (v.picked >= int(v.town.lots.size())) v.picked = -1;
 }
 
+glm::vec2 lotPos(const nlohmann::ordered_json& lot) {
+    if (!lot.contains("pos") || !lot["pos"].is_array() || lot["pos"].size() < 2) return glm::vec2(0.0f);
+    return { lot["pos"][0].get<float>(), lot["pos"][1].get<float>() };
+}
+
+float lotYaw(const nlohmann::ordered_json& lot) { return lot.value("yaw", 0.0f); }
+
 bool readFile(TownViewState& v, const std::filesystem::path& game, const std::string& rel) {
     std::ifstream in(game / rel, std::ios::binary);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -84,24 +91,32 @@ bool readFile(TownViewState& v, const std::filesystem::path& game, const std::st
         v.note = rel + " is not a layout file (an object with a \"lots\" list)";
         return false;
     }
+    glm::vec3 origin(0.0f);
+    // The panel reads these values every frame: a file with one of the wrong kind (a hand edit, a merge) is not opened.
+    try {
+        if (j.contains("origin") && j["origin"].is_array() && j["origin"].size() >= 3)
+            origin = glm::vec3(j["origin"][0].get<float>(), j["origin"][1].get<float>(), j["origin"][2].get<float>());
+        for (const nlohmann::ordered_json& lot : j["lots"]) {
+            (void)lotPos(lot);
+            (void)lotYaw(lot);
+            (void)lot.value("building", std::string());
+            (void)lot.value("units", 1);
+            (void)lot.value("seed", 0u);
+            if (lot.contains("street")) (void)lot["street"].get<std::string>();
+        }
+    } catch (const nlohmann::json::exception& e) {
+        v.note = rel + " has a value of the wrong kind, so it is not opened: " + e.what();
+        return false;
+    }
     v.file = rel;
     v.doc = std::move(j);
-    v.origin = glm::vec3(0.0f);
-    if (v.doc.contains("origin") && v.doc["origin"].is_array() && v.doc["origin"].size() >= 3)
-        v.origin = glm::vec3(v.doc["origin"][0].get<float>(), v.doc["origin"][1].get<float>(), v.doc["origin"][2].get<float>());
+    v.origin = origin;
     v.savedLots = lotsText(v);
     v.picked = -1;
     v.note.clear();
     regrow(v);
     return true;
 }
-
-glm::vec2 lotPos(const nlohmann::ordered_json& lot) {
-    if (!lot.contains("pos") || !lot["pos"].is_array() || lot["pos"].size() < 2) return glm::vec2(0.0f);
-    return { lot["pos"][0].get<float>(), lot["pos"][1].get<float>() };
-}
-
-float lotYaw(const nlohmann::ordered_json& lot) { return lot.value("yaw", 0.0f); }
 
 uint32_t freshSeed() {
     const auto t = uint64_t(std::chrono::steady_clock::now().time_since_epoch().count()); // determinism: ok (the editor's New seed button; the town keeps the seed it got)
@@ -110,6 +125,29 @@ uint32_t freshSeed() {
 }
 
 } // namespace
+
+bool EditorModule::townUnsaved() const { return m_townView && !m_townView->file.empty() && lotsText(*m_townView) != m_townView->savedLots; }
+
+bool EditorModule::townSave(std::string* message) {
+    TownViewState& v = townView();
+    auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
+    const std::filesystem::path game = scripts ? std::filesystem::path(scripts->projectFolder()) : std::filesystem::path();
+    bool ok = false;
+    if (game.empty() || v.file.empty() || !v.doc.is_object()) {
+        v.note = "No town layout is open to save";
+    } else {
+        const std::filesystem::path path = game / v.file;
+        std::error_code ec;
+        if (std::filesystem::exists(path, ec)) project::snapshots::keep(game, v.file, "before save");
+        std::string why;
+        ok = khy::isolation::saveWhole(path, v.doc.dump(2) + "\n", &why);
+        if (ok) v.savedLots = lotsText(v);
+        v.note = ok ? "Saved " + v.file : "Town layout not saved: " + why;
+        log::get(name())->info("town layout: {}", v.note);
+    }
+    if (message) *message = v.note;
+    return ok;
+}
 
 // One undo step for a change to the lots: the list before and after, as text.
 void EditorModule::townStep(const std::string& label, const std::string& before) {
@@ -161,7 +199,10 @@ void EditorModule::townPanel() {
     gui::setNextItemWidth(-1.0f);
     if (gui::beginCombo("##townfile", v.file.empty() ? "(pick one)" : v.file.c_str())) {
         for (const std::string& f : v.files)
-            if (gui::selectable(f.c_str(), f == v.file) && f != v.file) readFile(v, game, f);
+            if (gui::selectable(f.c_str(), f == v.file) && f != v.file) {
+                if (townUnsaved()) v.note = "Save or revert " + v.file + " before opening another.";
+                else readFile(v, game, f);
+            }
         gui::endCombo();
     }
     if (!v.doc.is_object()) {
@@ -170,21 +211,12 @@ void EditorModule::townPanel() {
         return;
     }
     nlohmann::ordered_json& lots = v.doc["lots"];
-    const bool dirty = lotsText(v) != v.savedLots;
+    const bool dirty = townUnsaved();
     // Save, Save and rebuild, Revert
     auto save = [&](bool rebuild) {
-        const std::filesystem::path path = game / v.file;
-        std::error_code ec;
-        if (std::filesystem::exists(path, ec)) project::snapshots::keep(game, v.file, "before save");
-        khy::isolation::ofstream out(path, std::ios::binary | std::ios::trunc); // the guard keeps the editor writing only into the open game
-        out << v.doc.dump(2) << "\n";
-        if (!out) {
-            v.note = "Could not write " + path.string();
-            return;
-        }
-        v.savedLots = lotsText(v);
-        v.note = "Saved " + v.file + (rebuild ? ": the game's scripts run again and build the town from it." : ". Save and rebuild builds the houses again.");
-        log::get(name())->info("town layout: saved {} ({} lots)", v.file, lots.size());
+        std::string said;
+        if (!townSave(&said)) return;
+        v.note += rebuild ? ": the game's scripts run again and build the town from it." : ". Save and rebuild builds the houses again.";
         if (rebuild && scripts) scripts->reloadAll();
     };
     gui::beginDisabled(!dirty);

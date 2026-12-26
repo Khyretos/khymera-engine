@@ -10,6 +10,13 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # 166 format warnings without it: %zu unknown to msvcrt).
 if(MINGW)
     add_compile_definitions(__USE_MINGW_ANSI_STDIO=1)
+    # GCC 16 for Windows (16.1 and 16.2 tried; 13, 14 and 15 are fine) builds this wrong at -O3: a function that takes a
+    # vector by value and calls itself in its last line writes the next call's values over its caller's. Jolt makes its
+    # balls that way, so they had holes that rays went through (RigidWorld.AStaticBallAndCapsuleHaveNoHoles). Any struct of
+    # more than 8 bytes can be hit, a glm::vec3 too, so the switch is for everything built here, the libraries included.
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 16)
+        add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:-fno-optimize-sibling-calls>)
+    endif()
 endif()
 
 if(NOT CMAKE_BUILD_TYPE)
@@ -274,7 +281,7 @@ endif()
 
 if(KHY_ENABLE_COVERAGE)
     if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
-        message(WARNING "KHY_ENABLE_COVERAGE is most meaningful with -DCMAKE_BUILD_TYPE=Debug (no optimization skewing line counts).")
+        message(WARNING "KHY_ENABLE_COVERAGE is most meaningful with -DCMAKE_BUILD_TYPE=Debug (its checks on, little optimization).")
     endif()
     if(KHY_COVERAGE_TOOL STREQUAL "llvm")
         if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
@@ -285,7 +292,11 @@ if(KHY_ENABLE_COVERAGE)
         # profile runtime.
         add_link_options(-fprofile-instr-generate)
     elseif(KHY_COVERAGE_TOOL STREQUAL "gcov")
-        add_compile_options(--coverage -O0 -g)
+        # Counted below, where this project's own code starts (the report is
+        # of engine/src only). Third-party libraries are optimized instead:
+        # counting in the physics library made the tests take hours. (C at
+        # -Og: gcc 13 sees a warning in opus at -O2 that is none.)
+        add_compile_options($<IF:$<COMPILE_LANGUAGE:CXX>,-O2,-Og>)
         add_link_options(--coverage)
     else()
         message(FATAL_ERROR "KHY_COVERAGE_TOOL must be gcov or llvm, not '${KHY_COVERAGE_TOOL}'.")
@@ -682,7 +693,7 @@ FetchContent_MakeAvailable(spdlog)
 FetchContent_Declare(
     ufbx
     GIT_REPOSITORY https://github.com/ufbx/ufbx.git
-    GIT_TAG        v0.23.1
+    GIT_TAG        v0.25.0
     GIT_SHALLOW    TRUE
 )
 FetchContent_MakeAvailable(ufbx)
@@ -720,10 +731,10 @@ set(INSTALL_PROJECT OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
     miniz
     GIT_REPOSITORY https://github.com/richgel999/miniz.git
-    GIT_TAG        3.0.2
+    GIT_TAG        3.1.2
     GIT_SHALLOW    TRUE
 )
-khy_quiet_old_cmake(miniz) # miniz 3.0.2 still asks for CMake 3.4
+khy_quiet_old_cmake(miniz) # miniz 3.1.2 asks for CMake 3.5
 set_target_properties(miniz PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(ANDROID)
     # Android's C library has the 64-bit file calls (fopen64, ftello64, stat64; API 24 on, we need 28) but doesn't set glibc's
@@ -744,7 +755,7 @@ endforeach()
 FetchContent_Declare(
     libwebp
     GIT_REPOSITORY https://github.com/webmproject/libwebp.git
-    GIT_TAG        v1.5.0
+    GIT_TAG        v1.6.0
     GIT_SHALLOW    TRUE
 )
 FetchContent_MakeAvailable(libwebp)
@@ -2160,6 +2171,13 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 if(KHY_ENABLE_COVERAGE AND KHY_COVERAGE_TOOL STREQUAL "llvm")
     add_compile_options(-fprofile-instr-generate -fcoverage-mapping -O0 -g)
+elseif(KHY_ENABLE_COVERAGE)
+    # -fprofile-update=single: with -pthread gcc locks the memory bus for every
+    # single count, which made the cloth and physics tests on several threads
+    # 10 to 20 times slower. Without the lock two threads can lose a count now
+    # and then; the report asks whether a line ran, not how often. -O1 keeps a
+    # line a line and the tests faster than an unoptimized build without counts.
+    add_compile_options(--coverage -fprofile-update=single -O1)
 endif()
 
 include(build-setup/cmake/skies.cmake)
@@ -2490,8 +2508,9 @@ if(KHY_BIN_BY_KIND)
             FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
         # The same launcher under the engine's name (docs/BRANDING.md): it finds its folder through the link.
         file(CREATE_LINK khy ${KHY_BIN_DIR}/khymera SYMBOLIC)
-        # G485 r2: the source folder this bin/ was built from, for the launcher's bake/build/run in a play folder copied out of
-        # the tree (where the games still read scripts and models from that source). package.sh leaves it out of downloads.
-        file(WRITE ${KHY_BIN_DIR}/.source-dir "${CMAKE_SOURCE_DIR}\n")
     endif()
+    # G485 r2: the source folder this bin/ was built from, for the launcher's bake/build/run in a play folder copied out of
+    # the tree, and for the games: only with it do they read scripts and models from that source (khy::sourceFolderUsable).
+    # package.sh leaves it out of downloads.
+    file(WRITE ${KHY_BIN_DIR}/.source-dir "${CMAKE_SOURCE_DIR}\n")
 endif()

@@ -74,9 +74,11 @@ public:
     // An update of a dynamic geometry to the vertices now at `vertices`
     // (same count), done in the next build() with every other build and
     // update of the frame (one batch, after compute shaders' writes, GPU
-    // skinning, are finished). `cmd` is not used.
-    void refit(VkCommandBuffer cmd, Geometry geometry, VkDeviceAddress vertices);
-    void refit(rhi::CommandList& list, Geometry geometry, uint64_t vertices);
+    // skinning, are finished). `cmd` is not used. With `otherIndices` the index buffer holds
+    // other corner numbers than at the last build: built again in place, as an update may only
+    // move corners.
+    void refit(VkCommandBuffer cmd, Geometry geometry, VkDeviceAddress vertices, bool otherIndices = false);
+    void refit(rhi::CommandList& list, Geometry geometry, uint64_t vertices, bool otherIndices = false);
     // Frees a geometry (when what it stood for is gone); its id is not reused.
     // Frames still in flight may trace it: it goes once they are done.
     void remove(Geometry geometry);

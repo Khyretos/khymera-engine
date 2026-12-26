@@ -76,8 +76,7 @@ int main() {
         // (the hut). Jolt's rigid pieces are what this game breaks.
         // scripts/*.lua, hot-reloaded: from this game's source folder while
         // you develop, else the copy next to the executable.
-        std::error_code ec;
-        const bool fromSource = !khy::isExportedGame() && std::filesystem::is_directory(GAME_SCRIPTS_SOURCE, ec); // an exported game runs its own copy of the scripts, never the source tree's
+        const bool fromSource = khy::sourceFolderUsable(GAME_SCRIPTS_SOURCE); // a download or an exported game runs its own copy, never the source tree's
         auto& scripts = app.addModule<khy::ScriptModule>(fromSource ? GAME_SCRIPTS_SOURCE : GAME_SCRIPTS_INSTALLED);
         // The on-screen keyboard (docs/VIRTUAL_INPUT.md): a pad player types the name on the contract (intro.lua, G231)
         // with it; it opens when a text field takes the keys after a pad press.
@@ -85,7 +84,7 @@ int main() {
         keyboard.useGameSettings(scripts.gameFolder()); // game.json "virtualInput"
         auto& player = app.addModule<starter::PlayerModule>();
         // The game's own clips first (assets/animations here, kept outside git): the shared body looks there for UAL2.fbx.
-        player.ownAnimations = (std::filesystem::path(GAME_SCRIPTS_SOURCE).parent_path() / "assets" / "animations").string();
+        if (fromSource) player.ownAnimations = (std::filesystem::path(GAME_SCRIPTS_SOURCE).parent_path() / "assets" / "animations").string();
         // The player's first-person eyes (Kees B3, the gimbal of 13 Dec, the run's lead of 15 Dec), its whole shadow in
         // first person and the walk that glides over plank and slab edges (G540) are no longer set here: they are in
         // data/player_tuning.json (G876; the editor's Game data, player.tune in Lua; no rebuild), and scripts/00_player.lua

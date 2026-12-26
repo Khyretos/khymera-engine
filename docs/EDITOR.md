@@ -754,8 +754,8 @@ level from above and the sides.
 | Scene cameras (E9) | A camera made with **+ Add > Camera** (or any model) can be the one the game looks from: pick it and tick **The game looks from here** under **Scene camera** in the Inspector (Godot's Camera3D *Current*, Unity's main camera). Place and turn it with the handles like any node; **Pitch** tips it up or down and **Field of view** sets how wide it sees (0: as the game's own camera). **Look through it** puts the scene view's free camera where it looks; **Move it to the view** puts it where the scene view looks from now (one undo step). The game's own camera (the **Camera** row: its code sets it each frame, so its values there are live only) has **Make a scene camera here**: a camera placed exactly where the game looks from now, as wide, and used from then on, so a fixed camera like Zoë's Café's can be moved and edited. A cutscene (`camera.path`, `camera.hold`) still wins while it plays. Kept by Save (`"cameras"` and `"view_camera"` in `editor_placed.json`). Scripts: `camera.use(inst or name or nil)`, `camera.using()`. |
 | Icons | Every kind shows the same icon in the Scene tree, the Inspector and search; a model made with + Add shows what it is (a camera, a light, a cube...). Right-click a model > **Icon**, or right-click (or click) the icon at the top of the Inspector, for an icon and colour of its own: the same picker as a group's. A picked colour shows also with monochrome icons. Kept by Save (`"icons"` in `editor_placed.json`). The ID and its copy button sit at the far right of the Inspector's top line. |
 | Hide, lock | The **eye** on a model's row hides it, the **padlock** keeps it from being clicked in the view or moved. Both one undo step, kept by Save. |
-| Duplicate | **Ctrl+D** (Edit > Duplicate, or right-click in the tree): a copy one width to the side, in the same group. The copy is picked; Ctrl+Z removes it and picks the original again. |
-| Copy, cut, paste | **Ctrl+C**, **Ctrl+X**, **Ctrl+V** (Edit menu, or right-click in the tree or the scene view). Copy puts the picked model on the system clipboard as text (`"khy_models": 1`: its asset, place, turn, size, tint, group and name), so it pastes into another scene, another project or a running editor. Paste makes new copies with new IDs; in the same game it lands one width to the side and keeps its group. Cut is copy then delete. Each is one undo step, and undo picks what was picked before. |
+| Duplicate | **Ctrl+D** (Edit > Duplicate, or right-click in the tree): a copy one width to the side, in the same group. The copy is picked; Ctrl+Z removes it and picks the original again. With several things picked all of them are copied, moved over by the width of the whole lot, as one step. |
+| Copy, cut, paste | **Ctrl+C**, **Ctrl+X**, **Ctrl+V** (Edit menu, or right-click in the tree or the scene view). Copy puts every picked model on the system clipboard as text (`"khy_models": 1`: its asset, place, turn, size, tint, group and name), so it pastes into another scene, another project or a running editor. Paste makes new copies with new IDs; in the same game it lands one width to the side and keeps its group. Cut is copy then delete. Each is one undo step, and undo picks what was picked before. |
 | Delete | **Del**: a model the editor placed goes; a model a script spawns (models.spawn) goes too: its script still makes it each run, but it stays away (not drawn, no collider, out of the tree; Save keeps it deleted, as Move into Scene keeps its originals). A static body goes with its look: the script models lying flat on its top when they cover at least half of it (a road's Synty tiles on its grey road box), and deleting one such tile deletes the whole road. A C++ model is hidden for now. Every other row deletes too (19 Dec): a script's lamp (light.point) stays off for good (Save keeps it); the sun, a mood's or the game's C++ light, a moving body, a module's mesh, an effect, a sound, a particle pool, a portal and the probes go for this run (the game's code makes them again next run). A picked group (click its folder row) deletes everything in it, models and lamps, as one undo step (right-click > **Delete Group** too). The land itself only opens the Terrain panel (see "The Terrain row"). Ctrl+Z brings it back and picks it. Paused, the change shows at once (the script bodies and the breakables are drawn again after an edit). |
 | Groups move, hide and lock as one (19 Dec) | A group holds models and lamps: right-click a script's lamp > **Put in group** (or `light.point{..., group = "Car/Headlamp"}`). The group's eye and padlock act on everything in it (one undo step), its picked folder moves everything with the move handles or the arrow keys (lamps that are not locked come along), and Del deletes it all. A module's mesh hidden with its eye is really not drawn (its shadow neither). Live link: `command group.put=Car/Headlamp` files the picked model or lamp, `command group=Car/Headlamp` picks the group, then `command scene.hide`, `scene.show`, `scene.lock`, `scene.unlock` or `edit.delete`. |
 | Move a body | Dragging a static body's handles (or `editor.move(nil, {x, y, z} [, turn])` with it picked, as for a breakable or a light) brings its look along: each tile keeps its place on it, saved as that model's own placement. |
@@ -1985,8 +1985,10 @@ opens it, and the number on the icon is how many files changed. **New project** 
 
 **Git waits until you open the panel.** A project's `.git` folder can hold settings that make Git start programs, so opening a
 project never runs Git on it: the branch and the counts show once you open Source Control on that project. File watchers, hooks
-and outside diff programs named by the project stay off after that too; a commit made here runs no hooks. The project's Git
-filters (Git LFS) do run, so open Source Control only on a project from someone you trust.
+and outside diff programs named by the project stay off after that too; a commit made here runs no hooks. A project whose own
+Git settings start another program (a filter, a merge driver, a signing program; Git LFS as `git lfs install` writes it is
+fine), or point Git at a folder outside the project, is refused: the panel names the setting. If it is yours, put it in your
+own settings with `git config --global`.
 
 It then reads the project again every 15 seconds and after each action. Ideas from VS Code, GitHub Desktop and Theo's
 T3 Code (not their code).
@@ -2811,6 +2813,8 @@ start, a start inside a wall, an empty or duplicate brush, a brush off the grid,
 An entity with a `model` value draws that model's outline in every view; drag a model from the **Assets** view onto a flat
 view to place one, or press **Use <name>** in the side panel to give the picked entity the model picked in Assets. Entities
 drag like shapes, and a value such as a fence line's `to` ("x y z") gets its own square to drag (docs/LEVEL.md).
+**New** starts an empty level under a name no file has yet; **New** and **Open** ask first when this level has unsaved changes,
+and undo brings back the level that was open, under its own name.
 **Import .map** brings in a TrenchBroom map (brushes become the boxes that hold them). **Save** (Ctrl+S too) writes
 `levels/<name>.level.json`; `blockout.read` loads it in a script. `KHY_EDITOR_LEVEL=1` and
 `KHY_EDITOR_LEVEL_STEP=room,leak,post,door,window,open,problems,fix,save,bake,scene,extrude,edges,big,entity:<n>,import:<file>,level:<name>,pick:<words>,move:<dx dy dz>`
@@ -2956,7 +2960,15 @@ the panel's own Undo and Redo take back only the land's steps (greyed, with
 the step's name in the tip, when the next one is something else).
 **Ctrl+S** (or the disk, or File > Save) saves everything: the open scene's
 file (or `editor_placed.json` with no scene open), `interactions.json`, the
-mood and the terrain; an orange dot means there is something unsaved.
+mood, the terrain, and what every other panel holds changed: the level, town
+layout, 2D maps, city, streamed world, materials, sounds, effects, state
+machine, game process, timelines, prefabs and so on (the one list is
+`EditorModule::unsavedKinds`). When one of them can't be written the others
+still are, and the message says which one failed. An orange dot means there is
+something unsaved. Closing the window, Switch project and Restart now ask
+about the same list, also during Play: the editor comes back to ask. A script
+that calls `scene.switch` during Play doesn't cost you unsaved changes: the
+scene you were editing comes back, with its undo steps, when the editor does.
 Esc closes an open dropdown or menu, a whole chain of submenus at once (File > Open Scene > a level). The Assets
 grid shows each model's pack under its name (Town, City...), so the same name from two packs reads apart. Put in group on one of several picked
 models files them all; the Scene tree's filter also finds a group by name.

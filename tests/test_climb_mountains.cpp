@@ -119,6 +119,8 @@ TEST(ClimbMountains, TheRaceSetupCarriesTheMountainExactly) {
     EXPECT_EQ(back->mode, 2);
     ASSERT_EQ(back->seats.size(), 1u);
     EXPECT_EQ(back->seats[0].name, "Pip");
+    s.seats.clear();
+    EXPECT_FALSE(climb_race::netrace::decodeSetup(climb_race::netrace::encode(s)).has_value()) << "a race without climbers";
 }
 
 TEST(ClimbMountains, MedalsGoByTime) {

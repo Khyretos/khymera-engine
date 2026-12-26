@@ -10,8 +10,12 @@ name: Benchmarks
 # it knows the event, and a job-level `if` is checked on the runner, so a
 # soucouyant job in the same run would still wait for soucouyant just to
 # skip. Same workflow and job name as before, so the check keeps its name.
+#
+# Since 2026-12-23 (Kees) it only measures when started by hand, on the branch in question: it is a build of its own, and
+# a pull request gets one build. On a pull request the job is skipped, which main's branch protection takes as passed.
 on:
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: benchmarks-pr-${{ github.ref }}
@@ -79,7 +83,8 @@ env:
 
 jobs:
   benchmarks:
-    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: soucouyant # for now, was ubuntu-latest (docs/RELEASE_CHECKLIST.md "Which PC builds")
     env:
       KHY_JOBS: "3" # a worker may have only 3 CPUs and 6 GB (a WSL VM), as in ci.yml's shipping-build
     container:

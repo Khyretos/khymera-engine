@@ -4,6 +4,7 @@
 #include "khy/Concat.h"
 #include "khy/DataFile.h"
 #include "khy/Hash.h"
+#include "khy/JsonRead.h"
 #include "khy/Log.h"
 #include "khy/Uuid.h"
 
@@ -88,13 +89,15 @@ std::string SceneObject::lookJson() const {
     return j.empty() ? std::string() : j.dump();
 }
 
-bool SceneObject::lookFromJson(const std::string& text, std::string* why) {
-    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+bool SceneObject::lookFromJson(const std::string& text, std::string* why) try {
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (!j.is_object()) {
         if (why) *why = "its look is not a JSON object";
         return false;
     }
     return readLook(j, *this, why);
+} catch (const std::exception& e) {
+    return jsonread::refused(why, e);
 }
 
 SceneFile SceneFile::parse(const std::string& text, const std::string& sourceName) {
@@ -307,21 +310,7 @@ void SceneFile::save(const std::string& path) const {
     // A.scene.yml someone wrote by hand stays YAML (khy/DataFile.h).
     const std::filesystem::path target = datafile::saveTarget(path);
     const std::string text = datafile::forFile(toJson(), target);
-    std::filesystem::path tmp = target;
-    tmp += ".tmp";
-    {
-        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (!out) throw std::runtime_error(path + ": can't write (is the folder there and writable?)");
-        out << text;
-        out.flush();
-        if (!out) throw std::runtime_error(path + ": write failed (disk full?)");
-    }
-    std::error_code ec;
-    khy::isolation::rename(tmp, target, ec);
-    if (ec) {
-        std::filesystem::remove(tmp, ec);
-        throw std::runtime_error(path + ": can't replace the file: " + ec.message());
-    }
+    if (std::string why; !khy::isolation::saveWhole(target, text, &why)) throw std::runtime_error(why);
 }
 
 SceneFile SceneFile::load(const std::string& path, LoadInfo* info) {

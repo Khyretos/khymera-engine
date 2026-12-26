@@ -69,6 +69,10 @@ constexpr char kQuery[8] = { 'K', 'H', 'Y', '?', 'l', 'a', 'n', '1' };
 constexpr char kAnswer[8] = { 'K', 'H', 'Y', '!', 'l', 'a', 'n', '1' };
 constexpr size_t kMaxInfo = 200;
 
+// A peer that answers nothing for this long is gone. Not less: a game that loads holds its loop, and with it its network,
+// for as long as that one frame takes (6 s and more on a slow PC; at 3 s such a player was thrown out while loading).
+constexpr uint32_t kSilentMinMs = 10000, kSilentMaxMs = 15000;
+
 PeerId peerId(const ENetPeer* p) { return static_cast<PeerId>(reinterpret_cast<uintptr_t>(p->data)); }
 
 double steadySeconds() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
@@ -77,8 +81,13 @@ double steadySeconds() { return std::chrono::duration<double>(std::chrono::stead
 // out over a few frames, never filling the socket's send buffer.
 constexpr size_t kSweepSlice = 256;
 
+// A reliable packet left ENet's hands (confirmed, or its peer is gone): it no longer counts as waiting.
+void ENET_CALLBACK reliableDone(ENetPacket* packet) { *static_cast<size_t*>(packet->userData) -= packet->dataLength; }
+
 // What every socket of ours needs.
 void setUp(ENetHost* host) {
+    host->maximumPacketSize = EnetTransport::kMaxMessage;
+    host->maximumWaitingData = EnetTransport::kMaxReceiveWaiting;
     enet_socket_set_option(host->socket, ENET_SOCKOPT_BROADCAST, 1);
 #if defined(_WIN32)
     // A sweep asks addresses with no game: Windows would turn each "port
@@ -114,6 +123,16 @@ struct EnetTransport::Enet {
     // incomingDataTotal are its bandwidth throttle's counts, zeroed every throttle interval (host.c), so a meter reading
     // them saw them go down and showed ~0 kbit/s ("all up" / "all down" in the [lanes] lines, G807 run on 64bfb2a0a).
     std::map<PeerId, PeerTotals> totals;
+    // Hosting (G1009): the places held by nobody the game knows (freeHeldPlaces), and since when.
+    struct Held {
+        uint32_t connectId = 0;
+        double since = 0.0;
+    };
+    std::map<ENetPeer*, Held> held;
+    // Reliable bytes not yet confirmed, per place of the host (index in host->peers): a place's packets are all freed
+    // before it is given out again, so it starts at 0 for the next peer.
+    std::vector<size_t> unconfirmed;
+    std::vector<PeerId> hungUp; // hung up on in send(): the next poll() says so
 };
 
 EnetTransport::EnetTransport() : m_enet(std::make_unique<Enet>()) {
@@ -152,8 +171,10 @@ bool EnetTransport::host(uint16_t port, size_t maxPeers, std::string* error) {
     }
     m_port = m_enet->host->address.port;
     setUp(m_enet->host);
+    m_enet->unconfirmed.assign(m_enet->host->peerCount, 0);
     registerHost(m_enet->host, this);
     m_announceAt = 0.0; // tell the tunnels right away
+    m_hosting = true;
     return true;
 }
 
@@ -202,6 +223,7 @@ bool EnetTransport::ensureClientHost(std::string* error) {
         return false;
     }
     setUp(m_enet->host);
+    m_enet->unconfirmed.assign(m_enet->host->peerCount, 0);
     registerHost(m_enet->host, this);
     ENetAddress bound{};
     if (enet_socket_get_address(m_enet->host->socket, &bound) == 0) m_port = bound.port;
@@ -223,7 +245,7 @@ PeerId EnetTransport::connect(const std::string& address, uint16_t port, std::st
     }
     const PeerId id = m_nextPeer++;
     peer->data = std::bit_cast<void*>(static_cast<uintptr_t>(id)); // the id in the pointer's bits
-    enet_peer_timeout(peer, 32, 3000, 10000); // give up on a silent peer after 3-10 s
+    enet_peer_timeout(peer, 32, kSilentMinMs, kSilentMaxMs);
     m_enet->peers[id] = peer;
     return id;
 }
@@ -235,8 +257,21 @@ void EnetTransport::send(PeerId peer, Channel channel, const uint8_t* data, size
     const enet_uint32 flags = channel == Channel::Reliable ? ENET_PACKET_FLAG_RELIABLE : 0;
     ENetPacket* packet = enet_packet_create(data, size, flags);
     if (!packet) return;
+    size_t* waiting = nullptr;
+    if (channel == Channel::Reliable) {
+        waiting = &m_enet->unconfirmed[static_cast<size_t>(it->second - m_enet->host->peers)];
+        *waiting += size;
+        packet->userData = waiting;
+        packet->freeCallback = reliableDone;
+    }
     if (enet_peer_send(it->second, static_cast<enet_uint8>(channel), packet) != 0) enet_packet_destroy(packet);
-    else {
+    else if (waiting && *waiting > kMaxWaiting) { // it confirms nothing: not kept waiting in this program's memory
+        enet_peer_disconnect(it->second, 0);      // empties its queue
+        it->second->data = nullptr;
+        m_enet->peers.erase(it);
+        m_enet->totals.erase(peer);
+        m_enet->hungUp.push_back(peer);
+    } else {
         Enet::PeerTotals& t = m_enet->totals[peer];
         t.bytesSent += size;
         ++t.packetsSent;
@@ -244,12 +279,47 @@ void EnetTransport::send(PeerId peer, Channel channel, const uint8_t* data, size
 }
 
 void EnetTransport::disconnect(PeerId peer) {
+    std::erase(m_enet->hungUp, peer);
     auto it = m_enet->peers.find(peer);
     if (it == m_enet->peers.end()) return;
     enet_peer_disconnect_later(it->second, 0); // after what's queued for it
     it->second->data = nullptr;
     m_enet->peers.erase(it);
     m_enet->totals.erase(peer);
+}
+
+void EnetTransport::freeHeldPlaces(double t) {
+    // A place is held by nobody the game knows when its connection never answered our greeting (a faked sender address
+    // can't), or when we hung up on it and it doesn't confirm. ENet keeps both for up to 30 s. While an eighth of the
+    // places is free that is fine; below it the longest held go first, so new players still get in.
+    ENetHost* h = m_enet->host;
+    size_t free = 0;
+    std::vector<std::pair<double, ENetPeer*>> held;
+    std::map<ENetPeer*, Enet::Held> now;
+    for (size_t i = 0; i < h->peerCount; ++i) {
+        ENetPeer* p = &h->peers[i];
+        if (p->state == ENET_PEER_STATE_DISCONNECTED) {
+            ++free;
+            continue;
+        }
+        const bool silent = p->state == ENET_PEER_STATE_ACKNOWLEDGING_CONNECT;
+        const bool hungUp = p->state == ENET_PEER_STATE_DISCONNECT_LATER || p->state == ENET_PEER_STATE_DISCONNECTING;
+        if (!silent && !hungUp) continue;
+        const auto was = m_enet->held.find(p);
+        const double since = was != m_enet->held.end() && was->second.connectId == p->connectID ? was->second.since : t;
+        now[p] = { p->connectID, since };
+        held.push_back({ since, p });
+    }
+    const size_t want = std::max<size_t>(1, h->peerCount / 8);
+    if (free < want) {
+        std::sort(held.begin(), held.end());
+        for (size_t i = 0; i < held.size() && free < want; ++i, ++free) {
+            if (t - held[i].first < kHeldAtLeast) break; // a real player on a slow line is still answering
+            enet_peer_reset(held[i].second);
+            now.erase(held[i].second);
+        }
+    }
+    m_enet->held = std::move(now);
 }
 
 void EnetTransport::poll(std::vector<NetEvent>& out) {
@@ -259,10 +329,15 @@ void EnetTransport::poll(std::vector<NetEvent>& out) {
         if (t >= m_announceAt) announceNow(t);
     }
     sendQueued();
+    for (PeerId id : std::exchange(m_enet->hungUp, {})) out.push_back({ NetEvent::Type::Disconnected, id, Channel::Reliable, {} });
     // G823: a packet that comes in now has been waiting since, at most, the last poll.
     const double pollAt = steadySeconds();
     const double sincePollMs = m_lastPollAt > 0.0 ? (pollAt - m_lastPollAt) * 1000.0 : 0.0;
     m_lastPollAt = pollAt;
+    if (m_hosting && pollAt - m_heldAt > 0.1) {
+        m_heldAt = pollAt;
+        freeHeldPlaces(pollAt);
+    }
     ENetEvent e;
     // Service until nothing is left (0 ms: never blocks the frame).
     while (enet_host_service(m_enet->host, &e, 0) > 0) {
@@ -272,7 +347,7 @@ void EnetTransport::poll(std::vector<NetEvent>& out) {
             if (id == kNoPeer) { // someone connected to us
                 id = m_nextPeer++;
                 e.peer->data = std::bit_cast<void*>(static_cast<uintptr_t>(id)); // the id in the pointer's bits
-                enet_peer_timeout(e.peer, 32, 3000, 10000);
+                enet_peer_timeout(e.peer, 32, kSilentMinMs, kSilentMaxMs);
                 m_enet->peers[id] = e.peer;
             }
             out.push_back({ NetEvent::Type::Connected, id, Channel::Reliable, {} });
@@ -386,12 +461,15 @@ void EnetTransport::close() {
         if (peer->state != ENET_PEER_STATE_DISCONNECTED) enet_peer_disconnect_now(peer, 0); // no answer: tell it right away
     }
     m_enet->peers.clear();
+    m_enet->held.clear();
+    m_enet->hungUp.clear();
     m_outbox.clear();
     enet_host_flush(m_enet->host);
     unregisterHost(m_enet->host);
     enet_host_destroy(m_enet->host);
     m_enet->host = nullptr;
     m_port = 0;
+    m_hosting = false;
 }
 
 void EnetTransport::setDiscoveryPorts(uint16_t first, uint16_t last) {
@@ -402,6 +480,7 @@ void EnetTransport::setDiscoveryPorts(uint16_t first, uint16_t last) {
 bool EnetTransport::discover(uint16_t firstPort, uint16_t lastPort) {
     if (!ensureClientHost(nullptr)) return false;
     const double t = steadySeconds();
+    m_searchedAt = t;
     std::erase_if(m_lanGames, [t](const LanGame& g) { return t - g.seenAt > kForgetAfter; });
     const std::vector<LocalNetwork> networks = listNetworks ? listNetworks() : std::vector<LocalNetwork>{};
     ENetBuffer buf;
@@ -486,12 +565,16 @@ int EnetTransport::intercept() {
         return 1;
     }
     if (std::memcmp(d, kAnswer, 8) == 0) {
+        // A host that isn't searching has no use for answers, and anyone can send them (G1044): only a client's socket
+        // (it waits for announcements) or a search of the last kForgetAfter seconds keeps them.
+        const double t = steadySeconds();
+        if (m_hosting && t - m_searchedAt > kForgetAfter) return 1;
         LanGame g;
         char ip[64] = {};
         if (enet_address_get_host_ip(&host->receivedAddress, ip, sizeof(ip)) == 0) g.address = ip;
         g.port = host->receivedAddress.port;
         g.info.assign(reinterpret_cast<const char*>(d + 8), std::min(n - 8, kMaxInfo));
-        g.seenAt = steadySeconds();
+        g.seenAt = t;
         // The same host can answer twice (broadcast and localhost) and
         // keeps announcing itself: refresh what we have.
         for (LanGame& o : m_lanGames)
@@ -500,7 +583,8 @@ int EnetTransport::intercept() {
                 o.seenAt = g.seenAt;
                 return 1;
             }
-        m_lanGames.push_back(std::move(g));
+        if (m_lanGames.size() >= kMaxLanGames) std::erase_if(m_lanGames, [t](const LanGame& o) { return t - o.seenAt > kForgetAfter; });
+        if (m_lanGames.size() < kMaxLanGames) m_lanGames.push_back(std::move(g));
         return 1;
     }
     return 0;

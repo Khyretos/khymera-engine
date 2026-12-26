@@ -87,6 +87,7 @@ void EditorModule::terrainBegin(ScriptTerrain& st, float flattenHeight) {
     Terrain& t = *st.terrain();
     Terrain::Rect all;
     all.x1 = all.z1 = t.samples() - 1;
+    st.beginStrokes(); // so a changed setting can make other hills under them (ScriptTerrain::remake)
     m_terrainBefore = t.copyPatch(all);
     m_terrainRect = Terrain::Rect{};
     m_terrainStroking = true;
@@ -107,12 +108,15 @@ void EditorModule::terrainEnd(ScriptTerrain& st, const std::string& label) {
     const Terrain::Patch before = cropPatch(m_terrainBefore, m_terrainRect), after = t.copyPatch(m_terrainRect);
     m_terrainBefore = Terrain::Patch{};
     ScriptModule* scripts = m_app->getModule<ScriptModule>();
-    auto put = [scripts](const Terrain::Patch& p) {
+    // As a difference: a stroke taken back after the land was made again takes only itself back, not the old hills.
+    auto put = [scripts](const Terrain::Patch& from, const Terrain::Patch& to) {
         ScriptTerrain* now = scripts ? scripts->terrain() : nullptr;
         if (!now || !now->terrain()) return;
-        now->edited(now->terrain()->putPatch(p));
+        now->beginStrokes();
+        now->edited(now->terrain()->putDifference(from, to));
     };
-    m_undo.push({ label.empty() ? std::string("Terrain: ") + terrainBrushName(m_brush.mode) : label, [put, before] { put(before); }, [put, after] { put(after); } });
+    m_undo.push({ label.empty() ? std::string("Terrain: ") + terrainBrushName(m_brush.mode) : label, [put, before, after] { put(after, before); },
+                  [put, before, after] { put(before, after); } });
     m_terrainEdited = true;
     m_terrainRect = Terrain::Rect{};
 }

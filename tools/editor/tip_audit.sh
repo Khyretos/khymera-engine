@@ -4,7 +4,8 @@
 # item hooks list each control drawn (KHY_EDITOR_TIP_AUDIT, khy/TooltipAudit.h),
 # and lists the controls that had no tooltip. Each program runs once per pick
 # (nothing picked, then each KHY_EDITOR_SELECT in PICKS) so the inspector's
-# sections are seen too.
+# sections are seen too. The program closes itself when its report is written;
+# the frame limit only ends a run that never gets there.
 #
 #   tools/editor/tip_audit.sh [BIN_DIR] [OUT_DIR] [PROGRAM...]
 #
@@ -55,7 +56,7 @@ for name in "${programs[@]}"; do
 		rm -f "$report"
 		(
 			cd "$(dirname "$exe")" || exit 1
-			run env KHY_EDITOR=1 KHY_EDITOR_TIP_AUDIT="$report" ${pick:+"KHY_EDITOR_SELECT=$pick"} KHY_QUIT_AT_FRAME=500 KHY_FIXED_DT=60 \
+			run env KHY_EDITOR=1 KHY_EDITOR_TIP_AUDIT="$report" ${pick:+"KHY_EDITOR_SELECT=$pick"} KHY_QUIT_AT_FRAME=3000 KHY_FIXED_DT=60 \
 				KHY_MAIN_MENU=0 KHY_SKIP_INTRO=1 KHY_WINDOW="$window" timeout -k 10 900 "$exe"
 		) >"$out/$name-$n.log" 2>&1
 		if [ -f "$report" ]; then

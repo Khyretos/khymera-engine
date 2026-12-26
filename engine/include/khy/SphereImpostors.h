@@ -148,18 +148,17 @@ public:
     // addresses; khy::Vertex, 44 bytes), or for KHY and a mesh of more than
     // 20000 triangles a box round the vertices, in their average colour.
     struct RayView {
-        uint64_t vertices = 0, indices = 0;
-        const void* vertexBuffer = nullptr; // these change when a buffer is remade (a new geometry then)
-        const void* indexBuffer = nullptr;
+        uint64_t vertices = 0, indices = 0; // the buffers' addresses
         uint32_t vertexCount = 0, indexCount = 0;
         // What the buffers hold: the indices past indexCount are 0 (empty triangles), the vertices past
-        // vertexCount zero. A ray geometry over all of it is refitted, never rebuilt, while the mesh
-        // grows and shrinks within them (rebuilding waits for the GPU).
+        // vertexCount zero. A ray geometry over all of it stays while the mesh grows and shrinks within
+        // them (making a new one waits for the GPU).
         uint32_t vertexCapacity = 0, indexCapacity = 0;
         // The CPU copy of the first vertexCount vertices and indexCount indices (software rays build from it).
         const std::vector<Vertex>* cpuVertices = nullptr;
         const std::vector<uint32_t>* cpuIndices = nullptr;
         uint64_t version = 0;     // changes with every upload()
+        uint64_t indexVersion = 0; // changes when an upload() brings other indices
         glm::vec3 lo{0.0f}, hi{0.0f}; // the vertices' bounds (model space)
         glm::vec3 color{1.0f};    // their average colour, linear
     };
@@ -188,7 +187,7 @@ private:
     void noteDraw(const char* how, const glm::mat4& model); // tells the editor how and where it drew this frame (developer builds)
     Seen m_seen;
     // One frame in flight's copy of the mesh on the GPU.
-    struct FrameBuffers { std::unique_ptr<rhi::Buffer> vertices, indices; size_t vCap = 0, iCap = 0, iUsed = 0; uint64_t version = 0; };
+    struct FrameBuffers { std::unique_ptr<rhi::Buffer> vertices, indices; size_t vCap = 0, iCap = 0, iUsed = 0; uint64_t version = 0, indexVersion = 0; };
     void ensureUploaded(uint32_t frame); // that frame's buffers hold the newest mesh (grown when needed)
     Application& m_app;
     // Shared by every DynamicMeshRenderer of the application (made once).
@@ -217,6 +216,7 @@ private:
     bool m_hidden = false;      // setHidden
     std::vector<uint32_t> m_indices;
     uint64_t m_version = 0;
+    uint64_t m_indexVersion = 0; // m_version when the indices last changed
     glm::vec3 m_lo{0.0f}, m_hi{0.0f}, m_color{1.0f}; // upload(): for rayView()
 };
 

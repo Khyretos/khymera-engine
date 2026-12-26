@@ -329,3 +329,21 @@ TEST(CodeCheck, SqlSyntaxBySqlite) {
     EXPECT_TRUE(hasCode(check(Lang::Plain, "SELECT (1;\n", "q.sql"), "SQL001"));
     EXPECT_TRUE(check(Lang::Plain, "SELEC nothing", "notes.txt").empty()); // only .sql files
 }
+
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
+// R48: one byte that isn't UTF-8 (an old file with a Latin-1 e-acute in a comment) threw out of open(), and the engine
+// switched the whole editor off with everything unsaved in it. /bin/cat stands in for the server: it only has to run.
+TEST(CodeCheck, AFileWithAByteThatIsNotUtf8GoesToTheServer) {
+    if (!std::filesystem::exists("/bin/cat")) GTEST_SKIP() << "no /bin/cat";
+    lsp::Client c;
+    ASSERT_TRUE(c.start("cat", "/bin/cat", {}, std::string())) << c.status();
+    const std::string old = "-- caf\xE9\nreturn 1\n";
+    EXPECT_NO_THROW(c.open("/tmp/old.lua", "lua", old));
+    EXPECT_NO_THROW(c.change("/tmp/old.lua", old + "-- \xA9\n"));
+    for (int i = 0; i < 20; ++i) { // what comes back is no protocol answer either
+        EXPECT_NO_THROW(c.poll());
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    EXPECT_TRUE(c.running());
+}
+#endif

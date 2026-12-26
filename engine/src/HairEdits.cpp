@@ -1,5 +1,8 @@
+#include "khy/EditsFile.h"
+#include "khy/DataFile.h"
 #include "khy/Isolation.h"
 #include "khy/HairEdits.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -122,8 +125,8 @@ std::string HairEdits::toJson() const {
     return j.dump(2) + "\n";
 }
 
-bool HairEdits::fromJson(const std::string& text, std::string* error) {
-    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+bool HairEdits::fromJson(const std::string& text, std::string* error) try {
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object()) {
         if (error) *error = "not JSON, or not an object";
         return false;
@@ -134,6 +137,8 @@ bool HairEdits::fromJson(const std::string& text, std::string* error) {
             if (tune.is_object() && !name.empty()) read[name] = fromJ(tune);
     hairs = std::move(read);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool HairEdits::load(const std::filesystem::path& file, std::string* error) {
@@ -158,26 +163,7 @@ bool HairEdits::load(const std::filesystem::path& file, std::string* error) {
 }
 
 bool HairEdits::save(const std::filesystem::path& file, std::string* error) const {
-    const std::filesystem::path tmp = file.string() + ".tmp";
-    {
-        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (!out) {
-            if (error) *error = "can't write " + tmp.string();
-            return false;
-        }
-        out << toJson();
-        if (!out) {
-            if (error) *error = "writing " + tmp.string() + " failed";
-            return false;
-        }
-    }
-    std::error_code ec;
-    khy::isolation::rename(tmp, file, ec); // whole or not at all
-    if (ec) {
-        if (error) *error = "can't replace " + file.string() + ": " + ec.message();
-        return false;
-    }
-    return true;
+    return saveEditsFile(*this, file, error);
 }
 
 bool HairEdits::apply(HairDesc& desc) const {

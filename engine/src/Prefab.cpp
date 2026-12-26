@@ -1,5 +1,7 @@
+#include "khy/DataFile.h"
 #include "khy/Prefab.h"
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 #include <nlohmann/json.hpp>
@@ -120,12 +122,12 @@ bool colliderFromName(const std::string& n, ColliderShape& out) { return byName(
 const char* roleName(Role r) { return r < Role::Count ? kRoleNames[size_t(r)] : "?"; }
 bool roleFromName(const std::string& n, Role& out) { return byName(kRoleNames, n, out); }
 
-bool fromJson(const std::string& text, Prefab& out, std::string* error) {
+bool fromJson(const std::string& text, Prefab& out, std::string* error) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
     };
-    const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object()) return fail("not a JSON object");
     Prefab p;
     p.name = out.name;
@@ -274,6 +276,8 @@ bool fromJson(const std::string& text, Prefab& out, std::string* error) {
     }
     out = std::move(p);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 std::string toJson(const Prefab& prefab) {
@@ -466,14 +470,7 @@ bool Library::save(const Prefab& prefab, std::string* error) {
     std::error_code ec;
     khy::isolation::makeFolders(m_folder, ec);
     const std::filesystem::path file = fileOf(prefab.name);
-    {
-        khy::isolation::ofstream out(file, std::ios::binary | std::ios::trunc);
-        out << toJson(prefab);
-        if (!out) {
-            if (error) *error = "could not write " + file.string();
-            return false;
-        }
-    }
+    if (!khy::isolation::saveWhole(file, toJson(prefab), error)) return false;
     m_prefabs[prefab.name] = prefab;
     m_times[prefab.name] = std::filesystem::last_write_time(file, ec);
     return true;

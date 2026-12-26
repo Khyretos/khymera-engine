@@ -1,4 +1,5 @@
 #include "khy/ScriptStateMachine.h"
+#include "khy/DataFile.h"
 #include "khy/LuaAux.h"
 
 #include "khy/ScriptVM.h"
@@ -222,7 +223,7 @@ std::shared_ptr<ScriptStateMachine::LuaDef> ScriptStateMachine::build(lua_State*
     json spec;
     auto fail = []() -> std::shared_ptr<LuaDef> { return nullptr; }; // def's refs go with it
     if (lua_type(L, index) == LUA_TSTRING) {
-        spec = json::parse(lua_tostring(L, index), nullptr, false);
+        spec = datafile::parseJsonSafe(lua_tostring(L, index));
         if (spec.is_discarded()) {
             error = "the text is not valid JSON";
             return fail();
@@ -775,7 +776,7 @@ void ScriptStateMachine::bind(ScriptVM& vm) {
     vm.registerFunction("fsm", "load", [machineArg](lua_State* L) {
         Machine& m = machineArg(L, 1, "fsm.load");
         if (m.busy) khy::luaError(L, "fsm.load: not from inside the machine's own functions");
-        const json j = json::parse(luaL_checkstring(L, 2), nullptr, false);
+        const json j = datafile::parseJsonSafe(luaL_checkstring(L, 2));
         std::string error = "not valid JSON";
         if (!j.is_discarded() && m.sm->load(j, error)) {
             lua_pushboolean(L, 1);

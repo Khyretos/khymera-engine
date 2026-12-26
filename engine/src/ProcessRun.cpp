@@ -1,5 +1,6 @@
 // Credit: see khy/ProcessRun.h.
 #include "khy/ProcessRun.h"
+#include "khy/JsonRead.h"
 
 #include <algorithm>
 #include <utility>
@@ -366,7 +367,7 @@ nlohmann::json ProcessRun::saveState() const {
     return j;
 }
 
-bool ProcessRun::loadState(const nlohmann::json& j, std::string* error) {
+bool ProcessRun::loadState(const nlohmann::json& j, std::string* error) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -412,6 +413,8 @@ bool ProcessRun::loadState(const nlohmann::json& j, std::string* error) {
         for (auto it = j["facts"].begin(); it != j["facts"].end(); ++it) m_facts[it.key()] = it->get<double>();
     m_path = j.value("path", std::vector<std::string>{});
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 } // namespace khy

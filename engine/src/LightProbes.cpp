@@ -461,7 +461,11 @@ bool LightProbeGrid::load(const std::string& path) {
     float box[6] = {};
     if (!f.read(magic, sizeof(magic)) || std::memcmp(magic, kMagic, sizeof(kMagic)) != 0) return false;
     if (!f.read(reinterpret_cast<char*>(dims), sizeof(dims)) || !f.read(reinterpret_cast<char*>(box), sizeof(box))) return false;
-    if (dims[0] < 1 || dims[1] < 1 || dims[2] < 1 || static_cast<long long>(dims[0]) * dims[1] * dims[2] > ProbeBakeSettings::kMaxProbes) return false;
+    // (each side first: three big ones multiply past what a number holds, and came out small)
+    for (int32_t d : dims)
+        if (d < 1 || d > ProbeBakeSettings::kMaxProbes) return false;
+    if (static_cast<long long>(dims[0]) * dims[1] > ProbeBakeSettings::kMaxProbes || static_cast<long long>(dims[0]) * dims[1] * dims[2] > ProbeBakeSettings::kMaxProbes)
+        return false;
     for (float v : box)
         if (!std::isfinite(v)) return false;
     std::vector<Coeffs> probes(static_cast<size_t>(dims[0]) * static_cast<size_t>(dims[1]) * static_cast<size_t>(dims[2]));

@@ -364,6 +364,45 @@ TEST(SceneIds, ObjectsKeepTheirIdsThroughTextAndBakedFiles) {
 
 // ---- time travel beside git (task 233): files, restore points, and single things inside a JSON file.
 
+// Review R25: the list comes with the project, and Discard in Source Control deletes the file it names.
+TEST(ProjectHistory, UnsavedCodeListReachesNothingOutsideTheProject) {
+    namespace unsaved = project::unsaved;
+    TempProject t("unsaved");
+    const fs::path mine = t.dir.parent_path() / "khy_ids_mine.txt"; // someone's own file, beside the project
+    std::ofstream(mine) << "mine";
+    fs::create_directories(unsaved::folder(t.dir));
+    fs::create_directories(t.dir / "scripts");
+    std::ofstream(t.dir / "scripts/main.lua") << "saved";
+    std::ofstream(unsaved::folder(t.dir) / "1-main.lua") << "not saved";
+    const std::string script = (t.dir / "scripts/main.lua").generic_string();
+    nlohmann::json list = nlohmann::json::array();
+    list.push_back({ { "path", script }, { "file", "../../../khy_ids_mine.txt" }, { "when", "" } });
+    list.push_back({ { "path", script }, { "file", mine.generic_string() }, { "when", "" } });
+    list.push_back({ { "path", script }, { "file", ".." }, { "when", "" } });
+    list.push_back({ { "path", mine.generic_string() }, { "file", "1-main.lua" }, { "when", "" } });
+    list.push_back({ { "path", script }, { "file", "1-main.lua" }, { "when", 5 } }); // a wrong type is no reason to throw
+    list.push_back({ { "path", 3 }, { "file", "x" } });
+    list.push_back("text");
+    std::ofstream(unsaved::folder(t.dir) / "unsaved.json") << list.dump();
+
+    const std::vector<unsaved::Kept> kept = unsaved::read(t.dir);
+    ASSERT_EQ(kept.size(), 1u);
+    EXPECT_EQ(kept[0].path, script);
+    EXPECT_EQ(kept[0].file, "1-main.lua");
+    EXPECT_TRUE(unsaved::drop(t.dir, kept, 0).empty());
+    EXPECT_FALSE(fs::exists(unsaved::folder(t.dir) / "1-main.lua"));
+    EXPECT_FALSE(fs::exists(unsaved::folder(t.dir) / "unsaved.json"));
+    unsaved::drop(t.dir, { { script, "../../../khy_ids_mine.txt", "" } }, 0); // and drop itself takes no path either
+    EXPECT_TRUE(fs::exists(mine));
+
+    // What the editor writes reads back the same.
+    ASSERT_TRUE(unsaved::write(t.dir, { { script, "2-main.lua", "2026-12-22 03:00" } }));
+    const std::vector<unsaved::Kept> again = unsaved::read(t.dir);
+    ASSERT_EQ(again.size(), 1u);
+    EXPECT_EQ(again[0].when, "2026-12-22 03:00");
+    fs::remove(mine);
+}
+
 TEST(ProjectHistory, AFileComesBackAsItWas) {
     TempProject t("hist_file");
     put(t.dir / "scripts/main.lua", "print('one')\n");

@@ -14,6 +14,11 @@ target_include_directories(khy_bench PRIVATE ${CMAKE_SOURCE_DIR}/tests) # Kontac
 khy_add_game(khy_benchmark khy_benchmark/main.cpp)
 target_link_libraries(khy_benchmark PRIVATE khy_engine khy_render_vulkan)
 target_include_directories(khy_benchmark PRIVATE ${CMAKE_SOURCE_DIR}/engine/src) # TestHarness.h is engine-internal
+if(WIN32)
+    # A console program, unlike the games (KHY_WINDOWS_GUI): a double-click opens the window that asks to leave the mouse
+    # alone and says which demo is running. The demos it starts open no console of their own.
+    set_target_properties(khy_benchmark PROPERTIES WIN32_EXECUTABLE FALSE)
+endif()
 if(NOT ANDROID)
     set_target_properties(khy_benchmark PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${KHY_BIN_DIR}/benchmark)
     add_custom_command(TARGET khy_benchmark POST_BUILD

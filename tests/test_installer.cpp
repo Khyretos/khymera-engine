@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -113,13 +114,48 @@ TEST_F(Installer, ALockFileOfTheRunningProgramIsNeverCopied) {
     put(bin / "editor" / "session.lock", "1\n");
     EXPECT_TRUE(installer::perRunFile("runtime/session.lock"));
     EXPECT_TRUE(installer::perRunFile("session.lock"));
-    EXPECT_FALSE(installer::perRunFile("runtime/settings.json"));
     EXPECT_FALSE(installer::perRunFile("runtime/session.lock.txt"));
     ASSERT_EQ(install({}), "");
     EXPECT_FALSE(fs::exists(m_to / "bin" / "runtime" / "session.lock"));
     EXPECT_FALSE(fs::exists(m_to / "bin" / "editor" / "session.lock"));
     EXPECT_TRUE(fs::exists(m_to / "bin" / "runtime" / "shaders" / "a.spv"));
     EXPECT_TRUE(fs::exists(m_to / "bin" / "editor" / "khy_editor"));
+}
+
+// Windows, v0.1.0-alpha.1: a double-clicked installer writes editor/logs/khy_editor-<time>.log and holds it open for itself, so
+// the install stopped at "couldn't copy ...log: Permission denied". What a program wrote for whoever ran it is never copied.
+TEST_F(Installer, TheRunningInstallersOwnLogDoesNotStopTheInstall) {
+    const fs::path bin = m_root / "download" / "bin", log = bin / "editor" / "logs" / "khy_editor-20261223-190611.log";
+    put(log, "started\n");
+    put(bin / "runtime" / "settings.json", "{}");
+    put(bin / "python" / "Lib" / "logs" / "a.py", "pass");
+    put(bin / "install" / "games" / "template" / "settings.json", "{}"); // a game's own file: it goes along
+#ifdef _WIN32
+    std::FILE* held = nullptr; // as captureConsoleOutput() opens it: no other reader
+    ASSERT_EQ(fopen_s(&held, "NUL", "w"), 0);
+    std::FILE* own = nullptr;
+    ASSERT_EQ(freopen_s(&own, log.string().c_str(), "ab", held), 0);
+#endif
+    const std::string error = install({});
+#ifdef _WIN32
+    std::fclose(own);
+#endif
+    EXPECT_EQ(error, "");
+    EXPECT_FALSE(fs::exists(m_to / "bin" / "editor" / "logs"));
+    EXPECT_FALSE(fs::exists(m_to / "bin" / "runtime" / "settings.json"));
+    EXPECT_TRUE(fs::exists(m_to / "bin" / "editor" / "khy_editor"));
+    EXPECT_TRUE(fs::exists(m_to / "bin" / "python" / "Lib" / "logs" / "a.py"));
+    EXPECT_TRUE(fs::exists(m_to / "games" / "template" / "settings.json"));
+}
+
+TEST_F(Installer, WhatAProgramWritesForWhoeverRanItIsNamed) { // PERSONAL in tools/packaging/runtime_layout.py
+    for (const char* file : { "editor/logs/a.txt", "games/Logs/khy_demo.LOG", "runtime/save/slot1.bin", "runtime/saves/a",
+                              "runtime/settings.json", "runtime/imgui.ini", "runtime/scripts.db", "runtime/tennis_save.json",
+                              "runtime/course_progress.json", "runtime/party_lobby.json" })
+        EXPECT_TRUE(installer::perRunFile(file)) << file;
+    for (const char* file : { "editor/khy_editor.exe", "runtime/data/settings.json.txt", "runtime/manual/logs.html", "python/Lib/save/a.py",
+                              "runtime/games/tennis/game.json" })
+        EXPECT_FALSE(installer::perRunFile(file)) << file;
 }
 
 TEST_F(Installer, WithoutTheManualAndTheDemos) {

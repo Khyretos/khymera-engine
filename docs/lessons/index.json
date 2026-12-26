@@ -56,7 +56,7 @@
   },
   "performance": {
    "about": "frame budget, profiling, making things cheaper",
-   "count": 44
+   "count": 45
   },
   "physics": {
    "about": "rigid bodies, fluids, sleeping, determinism",
@@ -89,7 +89,7 @@
   "technique",
   "method"
  ],
- "count": 784,
+ "count": 785,
  "by_task": {
   "5": [
    "libraries/a-float-in-printf-is-a-double"
@@ -1848,6 +1848,7 @@
    "libraries/a-game-module-built-twice-gets-names-of-its-own",
    "libraries/hot-modules-hand-back-their-lua-functions",
    "network/a-body-put-somewhere-jumps-there",
+   "performance/the-device-keeps-what-a-frame-still-draws",
    "performance/vrs-keeps-edges-at-full-rate",
    "physics/a-loose-piece-carries-the-player-at-a-walk-at-most",
    "physics/signal-an-event-under-its-lock",
@@ -18492,7 +18493,7 @@
     "rejoin"
    ],
    "what": "A joining socket always took the first free port of the discovery range, so a killed game started again got the same port.",
-   "why": "The host keeps the killed run's session for 3-10 s and keeps sending to that port. ENet tells sessions apart by 2 bits, so those packets got into the new join (2 of 3 re-joins failed or froze).",
+   "why": "The host keeps the killed run's session for 10-15 s and keeps sending to that port. ENet tells sessions apart by 2 bits, so those packets got into the new join (2 of 3 re-joins failed or froze).",
    "how": "The client port starts at a random one of the first few ports and goes round; a drop in the first 5 s or 8 s with no snapshot is left and tried again from another port.",
    "purpose": "Joining again right after a crash or a kill works, and a frozen join says why instead of standing connected.",
    "proof": [],
@@ -19934,6 +19935,33 @@
    "source": "thread lesson file perf/pf2d/lesson.md",
    "path": "performance/the-cheapest-work-is-unneeded-work.md",
    "words": 435
+  },
+  {
+   "id": "performance/the-device-keeps-what-a-frame-still-draws",
+   "title": "A dropped buffer waits until no frame draws with it, whoever dropped it",
+   "area": "performance",
+   "kind": "fix",
+   "status": "queued",
+   "date": "2026-12-22",
+   "tasks": [
+    "rule"
+   ],
+   "tags": [
+    "vulkan",
+    "buffers",
+    "crash",
+    "renderer"
+   ],
+   "what": "A second dent in a car, a change of clothes and a new hair colour threw buffers and bind groups away while the frame before could still be drawing with them: a frame of garbage or a driver error.",
+   "why": "Textures and pipelines waited for the frames in flight, buffers and bind groups were freed on the spot. Every owner had to remember to retire them first, and twenty places did it their own way or not at all.",
+   "how": "Dropping an rhi::Buffer or giving back a bind group now puts it on the device's deferred list, like textures. Emptying that list repeats until nothing is left, as what goes may hold buffers itself. After a frame that was given up the next one waits for every slot.",
+   "purpose": "Swapping what is drawn is safe at any moment, in every game.",
+   "source": "engine/src/backends/render/vulkan/VulkanGpuDevice.cpp",
+   "proof": [
+    "tests/test_vulkan_layers.cpp"
+   ],
+   "path": "performance/the-device-keeps-what-a-frame-still-draws.md",
+   "words": 83
   },
   {
    "id": "performance/threads-may-look-one-thread-decides",
@@ -22567,10 +22595,11 @@
    "source": "b60 editor download test, 2026-11-26",
    "proof": [
     "tools/packaging/test_runtime_layout.py",
+    "tools/packaging/test_check_package_files.py",
     "tools/packaging/test_export_game.py"
    ],
    "path": "process/downloads-ship-an-allow-list.md",
-   "words": 75
+   "words": 130
   },
   {
    "id": "process/edit-a-diagram-through-one-class",

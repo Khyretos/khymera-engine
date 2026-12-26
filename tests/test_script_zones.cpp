@@ -145,3 +145,59 @@ TEST(ScriptZones, TheEditorsZonesLiveWithoutAScript) {
     f.frame({ 0, 1, 0 });
     EXPECT_EQ(globalNumber(f.vm, "entered"), 0) << "the door is at x = 30 now";
 }
+
+// R53: the Zones panel made no undo step, so Ctrl+Z after deleting a zone undid something else.
+TEST(ScriptZones, AnEditorsChangeIsTakenBackAndDoneAgain) {
+    ScriptVM vm;
+    ScriptZones z;
+    z.bind(vm);
+    ASSERT_TRUE(vm.runString("gate = zone.add{ name = 'gate', pos = Vec(0, 0, 0), size = Vec(2, 2, 2) }", "game.lua")) << lastError(vm);
+    const int gate = z.set().find("gate");
+    ASSERT_NE(gate, 0);
+    const auto zone = [](const char* name, float x) {
+        ZoneDesc d;
+        d.name = name;
+        d.position.x = x;
+        return d;
+    };
+    const auto names = [&] {
+        std::string s;
+        for (const ZoneDesc& d : z.edits().added) s += d.name;
+        return s;
+    };
+    const int a = z.addEditorZone(zone("a", 1.0f));
+    z.addEditorZone(zone("b", 2.0f));
+    z.addEditorZone(zone("c", 3.0f));
+
+    // Delete the middle one, and back.
+    const ScriptZones::State before = z.state();
+    ASSERT_TRUE(z.removeZone(z.set().find("b")));
+    const ScriptZones::State after = z.state();
+    EXPECT_EQ(names(), "ac");
+    z.put(before, after);
+    EXPECT_EQ(names(), "abc");
+    EXPECT_EQ(z.set().find("a"), a) << "a zone nobody touched keeps its id";
+    ASSERT_NE(z.set().find("b"), 0);
+    ZoneDesc moved = *z.set().get(z.set().find("c"));
+    moved.position.x = 30.0f;
+    ASSERT_TRUE(z.changeZone(z.set().find("c"), moved));
+    EXPECT_FLOAT_EQ(z.edits().added[2].position.x, 30.0f) << "the saved list and the live zones still match";
+    moved.position.x = 3.0f;
+    ASSERT_TRUE(z.changeZone(z.set().find("c"), moved));
+    z.put(after, before);
+    EXPECT_EQ(names(), "ac");
+    EXPECT_EQ(z.set().find("b"), 0);
+
+    // A script's zone: its place comes back, and zones.json forgets the change.
+    const ScriptZones::State s1 = z.state();
+    ZoneDesc g = *z.set().get(gate);
+    g.position.y = 5.0f;
+    ASSERT_TRUE(z.changeZone(gate, g));
+    const ScriptZones::State s2 = z.state();
+    z.put(s1, s2);
+    EXPECT_FLOAT_EQ(z.set().get(gate)->position.y, 0.0f);
+    EXPECT_TRUE(z.edits().changed.empty());
+    z.put(s2, s1);
+    EXPECT_FLOAT_EQ(z.set().get(gate)->position.y, 5.0f);
+    EXPECT_EQ(z.edits().changed.count("gate"), 1u);
+}

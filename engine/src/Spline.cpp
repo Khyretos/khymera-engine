@@ -1,6 +1,7 @@
 // Paths and roads as curves (khy/Spline.h, G781, docs/PATHS.md).
 #include "khy/Spline.h"
 
+#include "khy/JsonRead.h"
 #include "khy/ModelAsset.h"
 
 #include <nlohmann/json.hpp>
@@ -392,13 +393,15 @@ bool splineRead(const nlohmann::json& j, Spline& out, std::string* why) {
 
 std::string Spline::toJson() const { return splineToOrderedJson(*this).dump(); }
 
-bool Spline::fromJson(const std::string& text, std::string* why) {
+bool Spline::fromJson(const std::string& text, std::string* why) try {
     const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     if (j.is_discarded()) {
         if (why) *why = "not JSON";
         return false;
     }
     return splineRead(j, *this, why);
+} catch (const std::exception& e) {
+    return jsonread::refused(why, e);
 }
 
 std::string splinesToJson(const std::vector<NamedSpline>& paths) {
@@ -410,7 +413,7 @@ std::string splinesToJson(const std::vector<NamedSpline>& paths) {
     return j.dump(2) + "\n";
 }
 
-bool splinesFromJson(const std::string& text, std::vector<NamedSpline>& out, std::string* why) {
+bool splinesFromJson(const std::string& text, std::vector<NamedSpline>& out, std::string* why) try {
     const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     if (j.is_discarded() || !j.is_object()) {
         if (why) *why = "not a paths file (a JSON object)";
@@ -440,6 +443,8 @@ bool splinesFromJson(const std::string& text, std::vector<NamedSpline>& out, std
     }
     out = std::move(read);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(why, e);
 }
 
 std::filesystem::path scenePathsFile(const std::filesystem::path& game, const std::string& scene) {

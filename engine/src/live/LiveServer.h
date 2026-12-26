@@ -17,9 +17,11 @@
 // page talking through the browser, which always sends an HTTP line first.
 
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace khy::live {
@@ -37,6 +39,10 @@ void setStage(const char* literal); // a string literal or a name() that lives a
 const char* stage();
 void noteFrame(uint64_t frame);      // the main loop, once a frame
 uint64_t frameNow();
+
+// May a request write its answer to `path`? Only a file with this ending (".png", ".json"): the link's port is open to every program
+// and every user of this computer, and none of them may aim a picture at a script, a program or a settings file (code review R62).
+bool mayWrite(const std::filesystem::path& path, std::string_view ending, std::string* why = nullptr);
 
 class LiveServer {
 public:

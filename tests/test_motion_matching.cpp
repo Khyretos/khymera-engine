@@ -1,4 +1,5 @@
 // Motion matching (task 46d): the database's features, the search, the predicted path and the matcher picking clips.
+#include "TimingBudget.h"
 #include "khy/AnimPlayer.h"
 #include "khy/AnimRig.h"
 #include "khy/FootFloor.h"
@@ -12,6 +13,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -412,11 +414,14 @@ TEST(FootFloor, OnTheMannequinABlendStaysOutOfTheFloorAndCostsLittle) {
         for (size_t k = 0; k < 4; ++k) EXPECT_GE(world[size_t(bones[k])][3].y, floor.floors()[k] - 1e-3f) << k << " at " << t;
     }
     // The cost alone: lift() on one pose, a thousand times.
-    const auto t0 = std::chrono::steady_clock::now();
     float sum = 0.0f;
-    for (int i = 0; i < 1000; ++i) sum += floor.lift(model, locals);
-    const double perThousand = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
-    EXPECT_LT(perThousand, 20.0) << "a thousand characters' floor checks"; // 7 ms in the cloud's Debug build; Release is several times faster
+    const double perThousand = khy_test::fastestRun(5, [&] {
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int i = 0; i < 1000; ++i) sum += floor.lift(model, locals);
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    });
+    std::printf("[ floor ] a thousand floor checks: %.2f ms\n", perThousand); // 7 ms in the cloud's Debug build; Release is several times faster
+    EXPECT_LT(perThousand, khy_test::timingLimitMs(2.0) * khy_test::machineSlownessNow(khy_test::kReferenceLoopMs)) << "a thousand characters' floor checks";
     EXPECT_GE(sum, 0.0f);
     EXPECT_GE(lifted, 0.0f);
     EXPECT_GT(calls, 100);

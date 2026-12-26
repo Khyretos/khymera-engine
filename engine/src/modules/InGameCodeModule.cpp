@@ -1,3 +1,4 @@
+#include "khy/Isolation.h"
 #include "khy/modules/InGameCodeModule.h"
 
 #include "khy/Application.h"
@@ -264,21 +265,8 @@ bool InGameCodeModule::save() {
         m_statusChanged = true;
         return false;
     }
-    // Written next to it and moved over it, so a crash mid-save leaves the old script whole.
-    const std::string temp = m_open + ".tmp";
-    {
-        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        out << m_buffer.text();
-        if (!out) {
-            m_status = "Could not write " + fs::path(m_open).filename().string();
-            m_statusChanged = true;
-            return false;
-        }
-    }
-    std::error_code ec;
-    fs::rename(temp, m_open, ec);
-    if (ec) {
-        m_status = "Could not save: " + ec.message();
+    if (std::string why; !khy::isolation::replaceWhole(m_open, m_buffer.text(), &why)) {
+        m_status = "Could not save: " + why;
         m_statusChanged = true;
         return false;
     }
@@ -674,21 +662,8 @@ bool InGameCodeModule::saveGraph() {
         return false;
     }
     const std::string name = fs::path(m_graphFile).filename().string();
-    // Next to it and moved over it, as a script: a crash mid-save leaves the old graph whole.
-    const std::string temp = m_graphFile + ".tmp";
-    {
-        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        out << m_graph.toJson();
-        if (!out) {
-            m_status = "Could not write " + name;
-            m_statusChanged = true;
-            return false;
-        }
-    }
-    std::error_code ec;
-    fs::rename(temp, m_graphFile, ec);
-    if (ec) {
-        m_status = "Could not save: " + ec.message();
+    if (std::string why; !khy::isolation::replaceWhole(m_graphFile, m_graph.toJson(), &why)) {
+        m_status = "Could not save: " + why;
         m_statusChanged = true;
         return false;
     }

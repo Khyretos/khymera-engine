@@ -1,4 +1,5 @@
 #include "TestEnv.h"
+#include "khy/RuntimeFolder.h"
 #include "khy/UpscalerPlugins.h"
 
 #include <gtest/gtest.h>
@@ -25,7 +26,10 @@ fs::path freshDir(const char* name) {
 }
 
 void install(const char* fixture, const fs::path& dir) {
-    fs::copy_file(fs::path(KHY_UPSCALER_FIXTURE_DIR) / fixture, dir / fixture, fs::copy_options::overwrite_existing);
+    // Next to khy_tests itself: the Windows runners get the tests' folder, not the build tree.
+    const fs::path beside = khy::findProgram("khy_tests").parent_path() / fixture;
+    const fs::path from = fs::exists(beside) ? beside : fs::path(KHY_UPSCALER_FIXTURE_DIR) / fixture;
+    fs::copy_file(from, dir / fixture, fs::copy_options::overwrite_existing);
 }
 
 } // namespace

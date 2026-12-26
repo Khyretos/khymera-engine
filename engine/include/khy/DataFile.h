@@ -85,6 +85,21 @@ std::string text(const nlohmann::json& object, const char* key, const std::strin
 // text starts like JSON ('{' or '['), the YAML one otherwise.
 [[nodiscard]] bool parseAny(const std::string& text, nlohmann::json& out, std::string* error = nullptr);
 
+// nlohmann::json::parse() for JSON that came from another machine or another
+// person (a network datagram, a world save, a verdict). The parser itself is
+// iterative, but a later dump(), copy or comparison of the value recurses once
+// per level, so a document nested thousands deep would overflow the stack;
+// parse()/parseAny()/loadFile() already drop anything deeper, and these are
+// for the server and other code that calls the parser directly. The result is
+// discarded (is_discarded() true) on a parse error OR when nesting is too
+// deep, so an existing is_discarded() check keeps rejecting it. `comments`
+// allows // and /* */ like loadFile() does; it is off by default.
+[[nodiscard]] nlohmann::json parseJsonSafe(const char* first, const char* last, bool comments = false);
+// The same for text already read.
+[[nodiscard]] nlohmann::json parseJsonSafe(const std::string& text, bool comments = false);
+// The same for a file whose keys stay in the order they were written (nlohmann::json sorts them).
+[[nodiscard]] nlohmann::ordered_json parseOrderedJsonSafe(const std::string& text);
+
 // What is wrong with YAML text, where (1-based line and column, 0 when unknown) and why; false when it parses.
 // For the built-in file checker (khy/CodeCheck.h): yaml-cpp stays in this one file.
 bool yamlProblem(const std::string& text, int* line, int* col, std::string* message);

@@ -1,4 +1,5 @@
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 #include "khy/MachineDoc.h"
 
 #include <algorithm>
@@ -80,7 +81,7 @@ MachineDoc MachineDoc::blank(const std::string& name) {
     return d;
 }
 
-bool MachineDoc::parse(const std::string& text, MachineDoc& out, std::string& error) {
+bool MachineDoc::parse(const std::string& text, MachineDoc& out, std::string& error) try {
     json spec = json::parse(text, nullptr, false);
     if (spec.is_discarded()) {
         error = "not valid JSON";
@@ -93,6 +94,8 @@ bool MachineDoc::parse(const std::string& text, MachineDoc& out, std::string& er
     d.m_name = d.m_spec.value("name", std::string());
     out = std::move(d);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(&error, e);
 }
 
 bool MachineDoc::load(const std::string& path, MachineDoc& out, std::string& error) {
@@ -112,16 +115,7 @@ bool MachineDoc::save(const std::string& path, std::string& error) {
         error = e;
         return false;
     }
-    khy::isolation::ofstream out(path, std::ios::binary | std::ios::trunc);
-    if (!out) {
-        error = "cannot write " + path;
-        return false;
-    }
-    out << readable(m_spec).dump(2) << "\n";
-    if (!out) {
-        error = "writing " + path + " failed";
-        return false;
-    }
+    if (!khy::isolation::saveWhole(path, readable(m_spec).dump(2) + "\n", &error)) return false;
     m_dirty = false;
     return true;
 }

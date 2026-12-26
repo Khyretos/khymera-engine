@@ -47,8 +47,14 @@ struct Run {
     std::string out;
 };
 
-// Runs `git -C folder args...` and waits. The repository's own file watcher, hooks and signature program are off; its filters
-// (.gitattributes with filter.* in .git/config, as Git LFS uses) still run, so look at a project only after the person asked.
+// Would this setting of a repository's own .git/config make git start a program that the repository chose (a filter, a merge
+// driver, a signing program...)? `key` as `git config --list` prints it. Pure. What Git LFS writes is fine.
+bool startsProgram(const std::string& key, const std::string& value);
+// Why git may not be used on this folder's repository, in plain words; "" when it may. A project from someone else can come with
+// its own .git, and settings in there make git start programs or write in another folder (code review R61). Reads settings only.
+std::string refusal(const std::filesystem::path& folder);
+// Runs `git -C folder args...` and waits, unless refusal() says no (code -1, the reason in `out`). The repository's own file
+// watcher, hooks and signature check are off, submodules are left alone, and git talks to no server.
 Run run(const std::filesystem::path& folder, const std::vector<std::string>& args);
 // Is the git program there?
 bool available();
@@ -73,6 +79,8 @@ std::string diff(const std::filesystem::path& folder, const std::string& path);
 // Merges `branch` into the current branch. False on a conflict too: the files both sides changed are then marked U, and
 // Commit all finishes the merge once they are fixed (or abortMerge goes back).
 bool merge(const std::filesystem::path& folder, const std::string& branch, std::string* why = nullptr);
+// A merge is under way (State::merging, asked by itself).
+bool merging(const std::filesystem::path& folder);
 // Stops a merge that stopped on a conflict: everything as it was before it.
 bool abortMerge(const std::filesystem::path& folder, std::string* why = nullptr);
 // Makes a branch here and switches to it.

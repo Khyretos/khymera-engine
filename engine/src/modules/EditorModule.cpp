@@ -112,6 +112,30 @@ void EditorModule::shutdown() {
     m_app->setCameraOverride(std::nullopt);
 }
 
+void EditorModule::switchedOff() {
+    if (!m_app) return;
+    m_app->window().setCloseGuard({}); // it asked in a window that is not drawn any more, so the program could not be closed
+    if (m_eventClaim) m_app->removeEventClaim(m_eventClaim);
+    m_eventClaim = 0;
+    m_app->setCameraOverride(std::nullopt);
+    if (!m_claimedGame.empty()) editorlock::release(m_claimedGame);
+    m_claimedGame.clear();
+    if (m_menuHooked) sourceControlOnClose();
+}
+
+bool EditorModule::drawPart(const std::string& part, const std::function<void()>& draw, bool* shown) {
+    const std::string why = gui::guarded(draw);
+    if (why.empty()) return true;
+    if (shown) *shown = false;
+    m_status = part + (shown ? " closed: " : " stopped: ") + why;
+    m_statusUntil = float(gui::time()) + 15.0f;
+    if (std::string error = part + ": " + why; error != m_partError) {
+        log::get(name())->error("{}{}. The rest of the editor goes on", error, shown ? " (the panel is closed)" : "");
+        m_partError = std::move(error);
+    }
+    return false;
+}
+
 EditorModule::Note EditorModule::lastStatus() const {
     return { m_status, m_statusSerial, !m_status.empty() && float(gui::time()) < m_statusUntil };
 }
@@ -985,6 +1009,21 @@ bool EditorModule::groupGizmo(GizmoTarget& out) {
     return true;
 }
 
+std::optional<PlacedOverride> EditorModule::placementNow(const std::string& key) {
+    const auto* models = m_app->getModule<ModelModule>();
+    const auto* scripts = m_app->getModule<ScriptModule>();
+    if (!models || !scripts) return std::nullopt;
+    if (const ModelModule::InstanceId inst = scripts->placedInstance(key)) {
+        PlacedOverride p = decomposePlacement(models->transform(inst));
+        p.tint = models->instanceTint(inst);
+        p.visible = models->instanceVisible(inst);
+        return p;
+    }
+    const auto& kept = scripts->placedOverrides().models; // not in the world now (its script does not run): as it is saved
+    const auto it = kept.find(key);
+    return it == kept.end() ? std::nullopt : std::optional<PlacedOverride>(it->second);
+}
+
 void EditorModule::applyPlacement(const std::string& key, const PlacedOverride& p) {
     auto* models = m_app->getModule<ModelModule>();
     auto* scripts = m_app->getModule<ScriptModule>();
@@ -1442,6 +1481,7 @@ void EditorModule::setOpen(bool open) {
         m_viewHidden.clear();
     }
     m_open = open;
+    if (open != wasOpen) keepUnsavedScene(!open);
     if (open && m_claimedGame.empty()) { // row 33: another editor asks before opening this game too
         const std::filesystem::path game = currentProjectFolder();
         if (!game.empty() && editorlock::claim(game)) m_claimedGame = game;
@@ -2015,107 +2055,28 @@ void EditorModule::applyLight(const std::string& key, const LightOverride& o) {
 bool EditorModule::save(std::string* message) {
     if (askOwnCopyFirst(message)) return false;
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
-    std::string where, error, msg;
-    bool ok = false;
-    if (!scripts && (clothEditsDirty() || hairEditsDirty())) {
-        // A game with no scripts (the cloth demo): only the Cloth and Hair panels' tunes, next to the game.
-        ok = true;
-        if (clothEditsDirty()) ok = saveClothEdits(&msg) && ok;
-        if (hairEditsDirty()) {
-            std::string hairMsg;
-            ok = saveHairEdits(&hairMsg) && ok;
-            msg += (msg.empty() ? "" : "; ") + hairMsg;
-        }
-        if (ok) m_undo.markSaved();
-    } else if (!scripts) {
-        msg = "Nothing to save: this game runs no scripts.";
-    } else if (scripts->savePlacedOverrides(&where, &error)) {
-        ok = true;
-        const EditorOverrides& o = scripts->placedOverrides();
-        const size_t placed = o.models.size() + o.lights.size();
-        msg = placed == 0 ? std::string("Saved") : "Saved " + std::to_string(placed) + " placed model(s) and light(s) to " + where;
-        if (!o.groups.empty()) msg += ", " + std::to_string(o.groups.size()) + " in groups";
-        if (m_moodEdited) {
-            std::string moodMsg;
-            ok = saveMood(&moodMsg) && ok;
-            msg += "; " + moodMsg;
-        }
-        if (m_terrainEdited) { // the terrain brush (EditorTerrainUi.cpp)
-            std::string terrainMsg;
-            ok = terrainSave(&terrainMsg) && ok;
-            msg += "; " + terrainMsg;
-        }
-        if (!m_tlEditedIds.empty()) { // the timeline panel (EditorTimelineUi.cpp)
-            std::string tlMsg;
-            ok = timelineSave(&tlMsg) && ok;
-            msg += "; " + tlMsg;
-        }
-        // Prefabs changed in the inspector (EditorPrefabUi.cpp).
-        for (const std::string& p : std::vector<std::string>(m_prefabsDirty.begin(), m_prefabsDirty.end())) {
-            std::string prefabMsg;
-            ok = savePrefab(p, &prefabMsg) && ok;
-            msg += "; " + prefabMsg;
-        }
-        if (std::string itemsMsg; studioSaveItems(&itemsMsg)) { // Animation Studio > Holding > Items being tried
-            if (!itemsMsg.empty()) msg += "; " + itemsMsg;
+    keepUnsavedScene(false); // the scene Save means is the one that was open before the game moved on
+    std::string where, error, msg, rest;
+    bool ok = true;
+    if (scripts) {
+        if (scripts->savePlacedOverrides(&where, &error)) {
+            const EditorOverrides& o = scripts->placedOverrides();
+            const size_t placed = o.models.size() + o.lights.size();
+            msg = placed == 0 ? std::string("Saved") : "Saved " + std::to_string(placed) + " placed model(s) and light(s) to " + where;
+            if (!o.groups.empty()) msg += ", " + std::to_string(o.groups.size()) + " in groups";
         } else {
             ok = false;
-            msg += "; " + itemsMsg;
+            msg = "Not saved: " + error;
         }
-        if (weaponStyleDirty()) { // the Weapon Styles view (EditorWeaponStyleUi.cpp; Kees 2026-12-03: "can I not press Control S?")
-            std::string styleMsg;
-            ok = weaponStyleSave(&styleMsg) && ok;
-            msg += "; " + styleMsg;
-        }
-        if (m_interactDirty) { // the Interactions section (EditorInteractUi.cpp)
-            std::string interactMsg;
-            ok = saveInteractions(&interactMsg) && ok;
-            msg += "; " + interactMsg;
-        }
-        if (ok && clipEditsDirty()) {
-            std::string clipMsg;
-            ok = saveClipEdits(&clipMsg);
-            msg += "; " + clipMsg;
-        }
-        if (ok && clothEditsDirty()) {
-            std::string clothMsg;
-            ok = saveClothEdits(&clothMsg);
-            msg += "; " + clothMsg;
-        }
-        if (ok && hairEditsDirty()) {
-            std::string hairMsg;
-            ok = saveHairEdits(&hairMsg);
-            msg += "; " + hairMsg;
-        }
-        if (ok && thingsDirty()) {
-            std::string thingsMsg;
-            ok = saveThings(&thingsMsg);
-            msg += "; " + thingsMsg;
-        }
-        if (ok && levelDirty()) {
-            std::string levelMsg;
-            ok = saveLevel(&levelMsg);
-            msg += "; " + levelMsg;
-        }
-        if (ok && wiresDirty()) {
-            std::string wiresMsg;
-            ok = saveWires(&wiresMsg);
-            msg += "; " + wiresMsg;
-        }
-        if (ok && pathsDirty()) { // the Paths panel (EditorPathsUi.cpp, G781): beside the scene file
-            std::string pathsMsg;
-            ok = savePaths(&pathsMsg);
-            msg += "; " + pathsMsg;
-        }
-        if (ok && zonesDirty()) {
-            std::string zonesMsg;
-            ok = saveZones(&zonesMsg);
-            msg += "; " + zonesMsg;
-        }
-        if (ok) m_undo.markSaved();
-    } else {
-        msg = "Not saved: " + error;
     }
+    // Everything else that holds changes, each whatever happened to the one before (EditorUnsaved.cpp).
+    ok = saveUnsaved(unsavedKinds(), &rest) && ok;
+    if (!rest.empty()) msg += (msg.empty() ? "" : "; ") + rest;
+    if (msg.empty()) { // no scripts, and no panel with changes (the cloth demo saves its cloth and hair tunes)
+        ok = false;
+        msg = "Nothing to save: this game runs no scripts.";
+    }
+    if (ok) m_undo.markSaved();
     log::get(name())->info("{}", msg);
     m_status = msg;
     m_statusUntil = float(gui::time()) + 4.0f;
@@ -2154,7 +2115,10 @@ void EditorModule::renderUi() {
     playHint();
     if (installerScreen()) return; // a download's first start: only the installer (EditorInstallerUi.cpp)
     if (assistantWindow()) return; // the assistant popped out into its own window: only the chat (EditorAssistantUi.cpp)
-    if (startScreen()) return;     // started on its own: the projects to pick from (EditorStartUi.cpp)
+    if (startScreen()) {           // started on its own: the projects to pick from (EditorStartUi.cpp)
+        tipAuditStart();
+        return;
+    }
     if (!m_open) return;
     if (ui::colourNotation() != m_prefs.colourNotation) { // the chip beside a colour field switched them all: kept for the next run
         m_prefs.colourNotation = ui::colourNotation();
@@ -2289,12 +2253,7 @@ void EditorModule::renderUi() {
         // scene.blueprint TOGGLES a saved pref, so a run on a machine whose pref is already on switched it OFF (158-9's
         // pictures): this sets it either way, for this run only (not saved).
         if (const char* b = dev::env("KHY_EDITOR_BLUEPRINT"); b && (*b == '1' || *b == '0')) m_prefs.blueprint = (*b == '1');
-        if (const char* audit = dev::env("KHY_EDITOR_TIP_AUDIT"); audit && *audit) {
-            m_tipAuditPath = audit;
-            isolation::allowWritesIn(std::filesystem::absolute(audit).parent_path()); // asked for by name on the command line
-            m_tipAuditStep = 0;
-            tipaudit::start();
-        }
+        if (tipAuditBegin()) m_tipAuditStep = 0;
         if (const char* run = dev::env("KHY_EDITOR_RUN"); run && *run) {
             std::string list = run;
             size_t at = 0;
@@ -2488,30 +2447,29 @@ void EditorModule::renderUi() {
     {
         KHY_PROFILE_SCOPE("Editor.sideBar");
         sideBar(items);
-        projectPanel();
+        drawPart("Project", [this] { projectPanel(); });
     }
     if (m_view == Workspace::Scene || m_view == Workspace::Animation || m_view == Workspace::Assets || m_view == Workspace::Ui ||
         (m_view == Workspace::Graph && m_tab == Tab::Graph)) { // the Node Graph page: a picked node, the variables, a block's pins
         KHY_PROFILE_SCOPE("Editor.inspector");
-        inspectorPanel();
+        drawPart("Inspector", [this] { inspectorPanel(); });
     }
     m_f2Rename = false; // a rename F2 that neither the tree nor the Inspector took (no model picked) is not kept for later
     problemsPanel();
-    mediaWindows(); // the sound preview and the table view (EditorMediaUi.cpp)
-    importWindow(); // files picked with Import or dropped on the window (EditorImportUi.cpp)
-    exportWindow(); // File > Export Game (EditorExportUi.cpp)
+    drawPart("A media window", [this] { mediaWindows(); }); // the sound preview and the table view (EditorMediaUi.cpp)
+    drawPart("Import", [this] { importWindow(); }); // files picked with Import or dropped on the window (EditorImportUi.cpp)
+    drawPart("Export", [this] { exportWindow(); }); // File > Export Game (EditorExportUi.cpp)
     rewindWindow(); // View > Motion Recorder (EditorRewindUi.cpp)
-    sourceControlTick();  // Source Control (EditorSourceControlUi.cpp, G151)
-    sourceControlPanel();
+    drawPart("Source Control", [this] { sourceControlTick(); sourceControlPanel(); }, &m_showSourceControl); // EditorSourceControlUi.cpp, G151
     ownCopyWindow(); // a game that came with the engine: "Make my own copy" (EditorOwnCopyUi.cpp)
     closeAskWindow(); // closing with unsaved changes asks first
     objectAnimWindow(); // a thing's own Animations screen (EditorObjectUi.cpp)
-    assistantPanel(); // the AI assistant at the lower right (EditorAssistantUi.cpp)
+    drawPart("The assistant", [this] { assistantPanel(); }); // the AI assistant at the lower right (EditorAssistantUi.cpp)
     aiTick();         // the AI's pulses on controls (EditorAiUi.cpp)
     {
         KHY_PROFILE_SCOPE("Editor.panels");
         { KHY_PROFILE_SCOPE("Editor.p.output"); outputPanel(); }
-        { KHY_PROFILE_SCOPE("Editor.p.hooks"); timelineTick(); behaviourTick(); cityTick(); twodTick(); worldTick(); cityPlansTick(); } // hooks and test steps of the tools the views draw
+        { KHY_PROFILE_SCOPE("Editor.p.hooks"); drawPart("A tool", [this] { timelineTick(); behaviourTick(); cityTick(); twodTick(); worldTick(); cityPlansTick(); }); } // hooks and test steps of the tools the views draw
         { KHY_PROFILE_SCOPE("Editor.p.view"); viewPanels(); } // the view's own bottom windows (EditorViews.cpp)
     }
     if (m_tallFrames > 0) {
@@ -2586,7 +2544,25 @@ const std::vector<EditorModule::Item>& EditorModule::frameItems() const {
 
 // KHY_EDITOR_TIP_AUDIT=file (task 158-11): show every view in turn for a few
 // frames while the tooltip audit listens, then write which controls drawn had
-// no tooltip (khy/TooltipAudit.h; tools/editor/tip_audit.sh runs it per demo).
+// no tooltip (khy/TooltipAudit.h; tools/editor/tip_audit.sh runs it per demo) and close the program.
+bool EditorModule::tipAuditBegin() {
+    const char* audit = dev::env("KHY_EDITOR_TIP_AUDIT");
+    if (!audit || !*audit) return false;
+    m_tipAuditPath = audit;
+    isolation::allowWritesIn(std::filesystem::absolute(audit).parent_path()); // asked for by name on the command line
+    tipaudit::start();
+    return true;
+}
+
+// khy_editor on its own shows the project picker and none of the editor's views: that screen alone is looked at.
+void EditorModule::tipAuditStart() {
+    if (m_tipAuditFrames < 0) return; // done, the window is closing
+    if (m_tipAuditPath.empty() && !tipAuditBegin()) return;
+    if (++m_tipAuditFrames < 60) return;
+    m_tipAuditFrames = -1;
+    tipAuditReport();
+}
+
 void EditorModule::tipAuditStep() {
     static constexpr const char* kViews[] = { "view.scene", "view.files", "view.search", "view.systems", "view.problems", "view.output",
                                               "view.console", "view.animation", "view.machine", "view.clips", "view.lighting", "view.voxels", "view.terrain", "view.timeline", "view.behaviour", "view.city",
@@ -2617,10 +2593,15 @@ void EditorModule::tipAuditStep() {
     }
     m_tipAuditWindows.clear();
     m_tipAuditStep = -1;
+    tipAuditReport();
+}
+
+void EditorModule::tipAuditReport() {
     tipaudit::stop();
     std::string summary;
     if (tipaudit::writeReport(m_tipAuditPath, &summary)) log::get(name())->info("Tooltip audit written to {}: {}", m_tipAuditPath, summary);
     else log::get(name())->error("KHY_EDITOR_TIP_AUDIT: could not write {}", m_tipAuditPath);
+    m_app->window().requestClose(); // the run was for the report: however many panels there are, it ends when all were seen
 }
 
 } // namespace khy

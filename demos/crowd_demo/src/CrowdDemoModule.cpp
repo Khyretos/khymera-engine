@@ -180,8 +180,7 @@ void CrowdDemoModule::findAssets() {
     {
         const char* source = std::getenv("KHY_WILD_SOURCE");
         const bool shipped = khy::isExportedGame() || m_unityDir.empty() || (source && std::string_view(source) == "shipped");
-        std::error_code ec;
-        const std::string data = (!khy::isExportedGame() && fs::is_directory(CROWD_DATA_SOURCE, ec)) ? CROWD_DATA_SOURCE : CROWD_DATA_INSTALLED;
+        const std::string data = khy::sourceFolderUsable(CROWD_DATA_SOURCE) ? CROWD_DATA_SOURCE : CROWD_DATA_INSTALLED;
         std::string error;
         if (!loadWildManifest(data + (shipped ? "/wildlife_shipped.json" : "/wildlife.json"), m_wildManifest, &error))
             khy::log::get(name())->warn("wildlife: {}", error);
@@ -555,8 +554,7 @@ std::string CrowdDemoModule::townEditsFolder() const {
 }
 
 std::string CrowdDemoModule::townShippedFolder() const {
-    std::error_code ec;
-    return ((!khy::isExportedGame() && fs::is_directory(CROWD_DATA_SOURCE, ec)) ? std::string(CROWD_DATA_SOURCE) : std::string(CROWD_DATA_INSTALLED)) + "/blueprints";
+    return (khy::sourceFolderUsable(CROWD_DATA_SOURCE) ? std::string(CROWD_DATA_SOURCE) : std::string(CROWD_DATA_INSTALLED)) + "/blueprints";
 }
 
 std::string CrowdDemoModule::townEditsReadFile(int unit) const {

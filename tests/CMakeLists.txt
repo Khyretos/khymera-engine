@@ -5,6 +5,7 @@
 add_executable(khy_tests
     test_upscaler_plugins.cpp # drop-in vendor upscalers (task 129)
     test_rml_text_safety.cpp
+    test_ray_mesh_work.cpp
     test_installer.cpp # the installer (task 158-40j, engine/src/Installer.h)
     test_code_syntax.cpp
     test_engine_helpers.cpp
@@ -18,6 +19,7 @@ add_executable(khy_tests
     test_sim_frames.cpp
     test_code_buffer.cpp
     test_code_check.cpp
+    test_editor_json_step.cpp
     test_game_manifest.cpp
     test_tet_mesh_asset.cpp
     test_marketplace_index.cpp
@@ -29,6 +31,7 @@ add_executable(khy_tests
     test_window_pin.cpp
     test_demo_panel_layout.cpp
     test_fps_counter.cpp
+    test_sort_by_key.cpp # sorting by a worked-out number (engine/src/SortByKey.h)
     test_dynamic_resolution.cpp
     test_gl_device.cpp
     test_big_crowd_gl.cpp # the GL tier's crowd (engine/src/BigCrowdGl.h)
@@ -103,6 +106,7 @@ add_executable(khy_tests
     test_level_collision.cpp
     test_voronoi_fracture.cpp
     test_break_graph.cpp
+    test_broken_files.cpp
     test_anim_events.cpp
     test_anim_player.cpp
     test_mantle.cpp
@@ -656,6 +660,9 @@ target_include_directories(khy_tests PRIVATE ${CMAKE_SOURCE_DIR}/engine/src)
 
 # Task 129: stand-in vendor shims for test_upscaler_plugins.cpp (a good one, one built for another ABI, one without Vulkan).
 set(KHY_UPSCALER_FIXTURES ${CMAKE_CURRENT_BINARY_DIR}/upscaler_fixture)
+if(KHY_BIN_BY_KIND)
+    set(KHY_UPSCALER_FIXTURES ${KHY_BIN_DIR}/tests) # travels with khy_tests to the Windows runners
+endif()
 foreach(variant good:KHY_UPSCALER_ABI_VERSION:KHY_UPSCALER_API_VULKAN abi2:2:KHY_UPSCALER_API_VULKAN d3d12:KHY_UPSCALER_ABI_VERSION:KHY_UPSCALER_API_D3D12)
     string(REPLACE ":" ";" parts ${variant})
     list(GET parts 0 vname)

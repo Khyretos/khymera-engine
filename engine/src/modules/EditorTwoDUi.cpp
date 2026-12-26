@@ -99,7 +99,7 @@ void EditorModule::twodCommit(const char* label) {
             for (size_t i = 0; i < movedTiles.size(); ++i) mm->set(int(i % size_t(w)), int(i / size_t(w)), movedTiles[i]);
         };
     };
-    m_undo.push({ std::string("2D: ") + label, put(m_twodSnap), put(std::move(after)) });
+    pushUnsaved({ std::string("2D: ") + label, put(m_twodSnap), put(std::move(after)) }, &m_twodUnsaved);
 }
 
 bool EditorModule::twodPaint(int x, int y, uint16_t tile) {
@@ -151,6 +151,7 @@ bool EditorModule::twodSave(std::string* message) {
         if (message) *message = "2D not saved: " + err;
         return false;
     }
+    m_twodUnsaved = false;
     if (message) *message = "Saved the tiles to " + where + (projectWhere.empty() ? std::string() : " and the project's tilemaps to " + projectWhere);
     return true;
 }
@@ -174,12 +175,10 @@ bool EditorModule::twodRulesApply() {
 bool EditorModule::twodRulesSave(std::string* message) {
     auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr;
     const std::filesystem::path file = std::filesystem::path(scripts ? scripts->scriptsDir() : ".") / "autotile_rules.json";
-    khy::isolation::ofstream out(file);
-    if (!out) {
-        if (message) *message = "Rules not saved: cannot write " + file.string();
+    if (std::string why; !khy::isolation::saveWhole(file, autotile::rulesToJson(m_twodRules), &why)) {
+        if (message) *message = "Rules not saved: " + why;
         return false;
     }
-    out << autotile::rulesToJson(m_twodRules);
     if (message) *message = "Saved " + std::to_string(m_twodRules.size()) + " rules to " + file.string();
     return true;
 }
@@ -213,7 +212,7 @@ void EditorModule::twodObjectMoved(size_t index, const glm::vec2& from, const gl
             if (ScriptTwoD* t = scriptTwoD()) t->moveObject(index, p);
         };
     };
-    m_undo.push({ "2D: move object", at(from), at(to) });
+    pushUnsaved({ "2D: move object", at(from), at(to) }, &m_twodUnsaved);
     m_twodMsg = "Moved an object; Save writes it, the game gets it on its next run";
 }
 
@@ -223,7 +222,7 @@ void EditorModule::twodMarkMoved(const std::string& kind, int id, const glm::vec
             if (ScriptTwoD* t = scriptTwoD()) t->moveMark(kind, id, p);
         };
     };
-    m_undo.push({ "2D: move " + kind, at(from), at(to) });
+    pushUnsaved({ "2D: move " + kind, at(from), at(to) }, &m_twodUnsaved);
     m_twodMsg = "Moved a " + kind + "; Save writes it, the script's next run puts it there";
 }
 
@@ -252,7 +251,7 @@ bool EditorModule::twodShapeAdd(const std::string& type, const glm::vec2& positi
             if (ScriptTwoD* tw = scriptTwoD()) tw->deleteShape(size_t(index), gone);
         };
     };
-    m_undo.push({ "2D: draw " + type, set(true), set(false) });
+    pushUnsaved({ "2D: draw " + type, set(true), set(false) }, &m_twodUnsaved);
     m_twodMsg = "Added a static " + type + "; Save writes it, every run of the game has it";
     return true;
 }
@@ -265,7 +264,7 @@ void EditorModule::twodShapeDelete(size_t index) {
             if (ScriptTwoD* tw = scriptTwoD()) tw->deleteShape(index, gone);
         };
     };
-    m_undo.push({ "2D: delete shape", set(false), set(true) });
+    pushUnsaved({ "2D: delete shape", set(false), set(true) }, &m_twodUnsaved);
     if (m_twodShape == int(index)) m_twodShape = -1;
     m_twodMsg = "Deleted a shape; Save writes it";
 }
@@ -276,7 +275,7 @@ void EditorModule::twodShapeMoved(size_t index, const glm::vec2& from, const glm
             if (ScriptTwoD* t = scriptTwoD()) t->moveShape(index, p);
         };
     };
-    m_undo.push({ "2D: move shape", at(from), at(to) });
+    pushUnsaved({ "2D: move shape", at(from), at(to) }, &m_twodUnsaved);
 }
 
 void EditorModule::twodObjectDelete(size_t index) {
@@ -287,7 +286,7 @@ void EditorModule::twodObjectDelete(size_t index) {
             if (ScriptTwoD* tw = scriptTwoD()) tw->deleteObject(index, gone);
         };
     };
-    m_undo.push({ "2D: delete object", set(false), set(true) });
+    pushUnsaved({ "2D: delete object", set(false), set(true) }, &m_twodUnsaved);
     if (m_twodObject == int(index)) m_twodObject = -1;
     m_twodMsg = "Deleted an object; Save writes it";
 }
@@ -307,7 +306,7 @@ void EditorModule::twodObjectAdd(const std::string& name, const glm::vec2& world
             if (ScriptTwoD* tw = scriptTwoD()) tw->deleteObject(size_t(index), gone);
         };
     };
-    m_undo.push({ "2D: add object", set(true), set(false) });
+    pushUnsaved({ "2D: add object", set(true), set(false) }, &m_twodUnsaved);
     m_twodMsg = "Added '" + name + "'; Save writes it";
 }
 
@@ -358,7 +357,7 @@ void EditorModule::twodStep(const std::string& step) {
                             if (Tilemap* mm = tw->editableMap(id)) mm->setSolid(uint16_t(tile), v);
                     };
                 };
-                m_undo.push({ "2D: solid tile", flag(was), flag(now) });
+                pushUnsaved({ "2D: solid tile", flag(was), flag(now) }, &m_twodUnsaved);
             }
         }
     } else if ((cmd == "shapebox" || cmd == "shapecircle" || cmd == "shapepoly" || cmd == "shapedel") && t) {

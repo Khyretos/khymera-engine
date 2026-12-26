@@ -6,6 +6,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <utility>
 
 namespace fs = std::filesystem;
 using namespace khy;
@@ -119,7 +120,7 @@ TEST(GitRepo, AProjectsOwnGitSettingsStartNoPrograms) {
     }
     std::ofstream(dir / ".git" / "config", std::ios::app)
         << "[core]\n\tfsmonitor = " << program("fsmonitor") << "\n[diff]\n\texternal = " << program("external") << "\n[diff \"mine\"]\n\ttextconv = "
-        << program("textconv") << "\n[log]\n\tshowSignature = true\n[gpg]\n\tprogram = " << program("gpg") << "\n";
+        << program("textconv") << "\n[log]\n\tshowSignature = true\n";
     std::ofstream(dir / ".gitattributes") << "*.lua diff=mine\n";
     std::ofstream(dir / "main.lua", std::ios::app) << "two\n";
     const git::State s = git::read(dir);
@@ -132,7 +133,91 @@ TEST(GitRepo, AProjectsOwnGitSettingsStartNoPrograms) {
     khy_test::removeTree(dir);
     khy_test::removeTree(out);
 }
+
+// Code review 22 Dec 2026, R61: filters, merge drivers and signing programs have no switch, so git is not used on such a repository.
+TEST(GitRepo, ARepositoryThatNamesProgramsIsRefused) {
+    if (!git::available()) GTEST_SKIP() << "no git program here";
+    const fs::path dir = khy_test::tempRoot() / "khy_git_refused_test", ran = khy_test::tempRoot() / "khy_git_refused_ran";
+    const auto fresh = [&] {
+        khy_test::removeTree(dir);
+        fs::create_directories(dir);
+        std::ofstream(dir / "main.lua") << "one\n";
+        std::ofstream(dir / ".gitattributes") << "*.lua filter=mine merge=mine\n";
+        std::string why;
+        ASSERT_TRUE(git::init(dir, &why)) << why;
+        std::ofstream(dir / "main.lua", std::ios::app) << "two\n";
+        khy_test::removeTree(ran);
+    };
+    const std::string program = "touch '" + ran.string() + "'; cat";
+    const std::string sections[] = {
+        "[filter \"mine\"]\n\tclean = \"" + program + "\"\n",
+        "[filter \"mine\"]\n\tsmudge = \"" + program + "\"\n",
+        "[filter \"mine\"]\n\tprocess = \"" + program + "\"\n",
+        "[merge \"mine\"]\n\tdriver = \"" + program + "\"\n",
+        "[gpg]\n\tprogram = \"" + program + "\"\n[commit]\n\tgpgSign = true\n",
+    };
+    for (const std::string& section : sections) {
+        SCOPED_TRACE(section);
+        fresh();
+        std::ofstream(dir / ".git" / "config", std::ios::app) << section;
+        const git::State s = git::read(dir);
+        EXPECT_FALSE(s.repo);
+        EXPECT_NE(s.why.find("start a program"), std::string::npos) << s.why;
+        std::string why;
+        EXPECT_FALSE(git::commitAll(dir, "Two", &why));
+        EXPECT_FALSE(why.empty());
+        EXPECT_FALSE(git::newBranch(dir, "b"));
+        EXPECT_FALSE(git::switchBranch(dir, "main"));
+        EXPECT_FALSE(git::merge(dir, "main"));
+        EXPECT_EQ(git::diff(dir, "main.lua").find("+two"), std::string::npos);
+        EXPECT_EQ(git::run(dir, { "status" }).code, -1);
+        EXPECT_FALSE(fs::exists(ran)) << "git started the project's program";
+    }
+    // The same through a file the config reads in.
+    fresh();
+    std::ofstream(dir / "extra.cfg") << sections[0];
+    std::ofstream(dir / ".git" / "config", std::ios::app) << "[include]\n\tpath = ../extra.cfg\n";
+    EXPECT_FALSE(git::refusal(dir).empty());
+    khy_test::removeTree(dir);
+    khy_test::removeTree(ran);
+}
+
+// core.worktree makes git work on another folder: a switch of branch would write its files there.
+TEST(GitRepo, ARepositoryThatWorksOnAnotherFolderIsRefused) {
+    if (!git::available()) GTEST_SKIP() << "no git program here";
+    const fs::path home = khy_test::tempRoot() / "khy_git_elsewhere_test", dir = home / "project";
+    khy_test::removeTree(home);
+    fs::create_directories(dir);
+    std::ofstream(dir / "settings.txt") << "theirs\n";
+    std::string why;
+    ASSERT_TRUE(git::init(dir, &why)) << why;
+    ASSERT_TRUE(git::newBranch(dir, "other", &why)) << why;
+    std::ofstream(home / "settings.txt") << "mine\n";
+    std::ofstream(dir / ".git" / "config", std::ios::app) << "[core]\n\tworktree = " << home.generic_string() << "\n";
+    EXPECT_FALSE(git::refusal(dir).empty());
+    EXPECT_FALSE(git::read(dir).repo);
+    EXPECT_FALSE(git::commitAll(dir, "x"));
+    EXPECT_FALSE(git::switchBranch(dir, "other"));
+    std::string text;
+    std::getline(std::ifstream(home / "settings.txt") >> std::ws, text);
+    EXPECT_EQ(text, "mine");
+    khy_test::removeTree(home);
+}
 #endif
+
+TEST(GitRepo, WhichSettingsStartPrograms) {
+    for (const auto& [key, value] : std::vector<std::pair<std::string, std::string>>{
+             { "filter.x.clean", "sh evil" }, { "filter.lfs.process", "git-lfs filter-process; sh evil" }, { "merge.x.driver", "sh evil" },
+             { "gpg.program", "evil" }, { "gpg.ssh.program", "evil" }, { "gpg.ssh.defaultkeycommand", "evil" }, { "credential.helper", "!evil" },
+             { "credential.https://a.b.helper", "/tmp/evil" }, { "lfs.customtransfer.a.path", "evil" }, { "lfs.extension.a.clean", "evil" },
+             { "gc.recentobjectshook", "evil" }, { "includeif.onbranch:other.path", "x" } })
+        EXPECT_TRUE(git::startsProgram(key, value)) << key;
+    for (const auto& [key, value] : std::vector<std::pair<std::string, std::string>>{
+             { "filter.lfs.clean", "git-lfs clean -- %f" }, { "filter.lfs.smudge", "git-lfs smudge -- %f" }, { "filter.lfs.process", "git-lfs filter-process" },
+             { "filter.lfs.required", "true" }, { "credential.helper", "store" }, { "user.name", "Someone" }, { "core.hookspath", ".husky" },
+             { "remote.origin.url", "https://example.com/a.git" }, { "branch.main.merge", "refs/heads/main" }, { "merge.conflictstyle", "zdiff3" }, { "lfs.url", "x" } })
+        EXPECT_FALSE(git::startsProgram(key, value)) << key;
+}
 
 TEST(GitRepo, ARepositoryIsSeenOnTheDiskWithoutRunningGit) {
     const fs::path dir = khy_test::tempRoot() / "khy_git_has_repo_test";

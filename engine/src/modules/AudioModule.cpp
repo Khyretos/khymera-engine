@@ -20,6 +20,7 @@
 #include "khy/SteamAudioSpatializer.h"
 #endif
 #include "khy/WavFile.h"
+#include "SortByKey.h"
 #include "khy/modules/InputModule.h"
 #include "khy/modules/SoundVisualizerModule.h"
 #if KHY_ENABLE_JOLT
@@ -576,7 +577,7 @@ bool AudioModule::findOpening(const glm::vec3& listener, const glm::vec3& source
     // points each (just past the gap, and further out): at most 12
     // occlusion queries per occluded sound per recheck.
     std::vector<RoomOpening> ways = m_room.openings;
-    std::sort(ways.begin(), ways.end(), [&](const RoomOpening& a, const RoomOpening& b) { return glm::dot(a.dir, toSource) > glm::dot(b.dir, toSource); });
+    sortByKey(ways, [&](const RoomOpening& o) { return glm::dot(o.dir, toSource); }, std::greater<>{});
     bool found = false;
     float best = 0.0f;
     size_t tried = 0;

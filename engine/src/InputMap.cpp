@@ -521,27 +521,31 @@ int InputMap::load(const nlohmann::json& j) {
     const Binding d{};
     for (const nlohmann::json& e : j["bindings"]) {
         if (!e.is_object()) { ++dropped; continue; }
-        Binding b;
-        b.action = e.value("action", "");
-        b.source = sourceFromJson(e.value("source", nlohmann::json()));
-        if (!action(b.action) || !b.source.valid()) { ++dropped; continue; }
-        if (e.contains("sourceY")) b.sourceY = sourceFromJson(e["sourceY"]);
-        if (e.contains("modifiers") && e["modifiers"].is_array())
-            for (const nlohmann::json& m : e["modifiers"]) {
-                InputSource s = sourceFromJson(m);
-                if (s.valid()) b.modifiers.push_back(s);
-            }
-        b.trigger = triggerFromString(e.value("trigger", "press"));
-        b.component = e.value("component", d.component);
-        b.scale = e.value("scale", d.scale);
-        b.deadzone = std::clamp(e.value("deadzone", d.deadzone), 0.0f, 0.95f);
-        b.curve = std::clamp(e.value("curve", d.curve), 0.1f, 10.0f);
-        b.invert = e.value("invert", false);
-        b.threshold = std::clamp(e.value("threshold", d.threshold), 0.01f, 1.0f);
-        b.holdTime = std::max(0.0f, e.value("holdTime", d.holdTime));
-        b.tapTime = std::max(0.01f, e.value("tapTime", d.tapTime));
-        b.doubleTapWindow = std::max(0.01f, e.value("doubleTapWindow", d.doubleTapWindow));
-        addBinding(b);
+        try {
+            Binding b;
+            b.action = e.value("action", "");
+            b.source = sourceFromJson(e.value("source", nlohmann::json()));
+            if (!action(b.action) || !b.source.valid()) { ++dropped; continue; }
+            if (e.contains("sourceY")) b.sourceY = sourceFromJson(e["sourceY"]);
+            if (e.contains("modifiers") && e["modifiers"].is_array())
+                for (const nlohmann::json& m : e["modifiers"]) {
+                    InputSource s = sourceFromJson(m);
+                    if (s.valid()) b.modifiers.push_back(s);
+                }
+            b.trigger = triggerFromString(e.value("trigger", "press"));
+            b.component = e.value("component", d.component);
+            b.scale = e.value("scale", d.scale);
+            b.deadzone = std::clamp(e.value("deadzone", d.deadzone), 0.0f, 0.95f);
+            b.curve = std::clamp(e.value("curve", d.curve), 0.1f, 10.0f);
+            b.invert = e.value("invert", false);
+            b.threshold = std::clamp(e.value("threshold", d.threshold), 0.01f, 1.0f);
+            b.holdTime = std::max(0.0f, e.value("holdTime", d.holdTime));
+            b.tapTime = std::max(0.01f, e.value("tapTime", d.tapTime));
+            b.doubleTapWindow = std::max(0.01f, e.value("doubleTapWindow", d.doubleTapWindow));
+            addBinding(b);
+        } catch (const nlohmann::json::exception&) { // a field of the wrong kind: this binding only
+            ++dropped;
+        }
     }
     return dropped;
 }

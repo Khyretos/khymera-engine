@@ -7,6 +7,7 @@
 // the rules are written anew here from the packs' file lists (no tool's rules copied).
 #include "khy/Kit.h"
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 #include "khy/Parse.h"
 
 #include "khy/ModelShape.h"
@@ -843,7 +844,7 @@ std::string toJson(const Kit& kit) {
     return out;
 }
 
-bool fromJson(const std::string& text, Kit& out, std::string* error) {
+bool fromJson(const std::string& text, Kit& out, std::string* error) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -916,6 +917,8 @@ bool fromJson(const std::string& text, Kit& out, std::string* error) {
     for (Piece& p : k.pieces) measure(p, p.bounds, k.module);
     out = std::move(k);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool load(const std::filesystem::path& file, Kit& out, std::string* error) {
@@ -937,13 +940,7 @@ bool load(const std::filesystem::path& file, Kit& out, std::string* error) {
 bool save(const Kit& kit, const std::filesystem::path& file, std::string* error) {
     std::error_code ec;
     if (file.has_parent_path()) khy::isolation::makeFolders(file.parent_path(), ec);
-    khy::isolation::ofstream out(file, std::ios::binary | std::ios::trunc);
-    if (!out) {
-        if (error) *error = "can't write " + file.string();
-        return false;
-    }
-    out << toJson(kit);
-    return static_cast<bool>(out);
+    return khy::isolation::saveWhole(file, toJson(kit), error);
 }
 
 // ---------------------------------------------------------------- asking

@@ -1,5 +1,6 @@
 #include "khy/Level.h"
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 #include "khy/ModelAsset.h"
 #include "khy/Text.h"
 #include "khy/Uuid.h"
@@ -291,7 +292,7 @@ std::string Level::toJson() const {
     return j.dump(2) + "\n";
 }
 
-bool Level::fromJson(const std::string& text, std::string* error) {
+bool Level::fromJson(const std::string& text, std::string* error) try {
     const json j = json::parse(text, nullptr, false);
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
@@ -342,6 +343,8 @@ bool Level::fromJson(const std::string& text, std::string* error) {
     }
     *this = std::move(read);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool Level::load(const std::string& file, std::string* error) {
@@ -355,24 +358,24 @@ bool Level::load(const std::string& file, std::string* error) {
     return fromJson(ss.str(), error);
 }
 
+bool Level::differsFrom(const std::string& file) const {
+    std::error_code ec;
+    if (!std::filesystem::exists(file, ec)) return !brushes.empty() || !entities.empty();
+    Level there;
+    return !there.load(file) || there.toJson() != toJson();
+}
+
+std::string freeLevelName(const std::string& folder, const std::string& base) {
+    std::error_code ec;
+    std::string name = base;
+    for (int n = 2; std::filesystem::exists(std::filesystem::path(folder) / (name + ".level.json"), ec); ++n) name = base + "_" + std::to_string(n);
+    return name;
+}
+
 bool Level::save(const std::string& file, std::string* error) const {
     std::error_code ec;
     if (const auto parent = std::filesystem::path(file).parent_path(); !parent.empty()) khy::isolation::makeFolders(parent, ec);
-    const std::string temp = file + ".tmp";
-    {
-        khy::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        out << toJson();
-        if (!out) {
-            if (error) *error = temp + ": can't write";
-            return false;
-        }
-    }
-    khy::isolation::rename(temp, file, ec);
-    if (ec) {
-        if (error) *error = file + ": " + ec.message();
-        return false;
-    }
-    return true;
+    return khy::isolation::saveWhole(file, toJson(), error);
 }
 
 bool brushContains(const LevelBrush& b, const glm::vec3& point) {

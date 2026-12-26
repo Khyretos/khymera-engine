@@ -2,10 +2,13 @@
 // Events learned from (ideas only, no code copied): Unity's Animation Events
 // (https://docs.unity3d.com/Manual/script-AnimationWindowEvent.html) and Godot's method tracks on an Animation
 // (https://docs.godotengine.org/en/stable/tutorials/animation/animation_track_types.html).
+#include "khy/EditsFile.h"
+#include "khy/DataFile.h"
 #include "khy/Isolation.h"
 #include "khy/AnimEdits.h"
 
 #include "khy/AnimRig.h"
+#include "khy/JsonRead.h"
 #include "khy/ModelAsset.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -202,8 +205,8 @@ std::string AnimEdits::toJson() const {
     return doc.dump(2) + "\n";
 }
 
-bool AnimEdits::fromJson(const std::string& text, std::string* error) {
-    const nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
+bool AnimEdits::fromJson(const std::string& text, std::string* error) try {
+    const nlohmann::json doc = khy::datafile::parseJsonSafe(text);
     if (!doc.is_object()) {
         if (error) *error = "not a JSON object";
         return false;
@@ -283,6 +286,8 @@ bool AnimEdits::fromJson(const std::string& text, std::string* error) {
         }
     *this = std::move(out);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool AnimEdits::load(const std::filesystem::path& file, std::string* error) {
@@ -307,28 +312,7 @@ bool AnimEdits::load(const std::filesystem::path& file, std::string* error) {
 }
 
 bool AnimEdits::save(const std::filesystem::path& file, std::string* error) const {
-    // Written next to it first, then moved over it: a crash halfway leaves the old one.
-    const std::filesystem::path tmp = file.string() + ".tmp";
-    {
-        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (!out) {
-            if (error) *error = tmp.string() + ": can't be written";
-            return false;
-        }
-        out << toJson();
-        if (!out) {
-            if (error) *error = tmp.string() + ": writing failed";
-            return false;
-        }
-    }
-    std::error_code ec;
-    khy::isolation::rename(tmp, file, ec);
-    if (ec) {
-        if (error) *error = file.string() + ": " + ec.message();
-        std::filesystem::remove(tmp, ec);
-        return false;
-    }
-    return true;
+    return saveEditsFile(*this, file, error);
 }
 
 JointLimit defaultJointLimit(const std::string& boneName) {

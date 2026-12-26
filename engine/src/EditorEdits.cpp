@@ -1,9 +1,11 @@
 #include <algorithm>
 #include <array>
+#include "khy/DataFile.h"
 #include "khy/Isolation.h"
 #include "khy/EditorEdits.h"
 #include "khy/Application.h"
 
+#include "khy/JsonRead.h"
 #include "khy/Uuid.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -72,6 +74,29 @@ void UndoStack::clear() {
     m_savedAt = 0;
 }
 
+std::string unsavedNames(const std::vector<UnsavedKind>& kinds) {
+    std::string out;
+    for (const UnsavedKind& k : kinds)
+        if (k.changed()) out += (out.empty() ? "" : ", ") + k.name;
+    return out;
+}
+
+bool saveUnsaved(const std::vector<UnsavedKind>& kinds, std::string* message) {
+    bool ok = true;
+    std::string all;
+    for (const UnsavedKind& k : kinds) {
+        if (!k.changed()) continue;
+        std::string said;
+        if (!k.save(&said)) {
+            ok = false;
+            if (said.empty()) said = k.name + " not saved";
+        }
+        if (!said.empty()) all += (all.empty() ? "" : "; ") + said;
+    }
+    if (message) *message = all;
+    return ok;
+}
+
 namespace {
 
 // Rounded to 0.1 mm (and 0.0001 of a colour): the file stays readable and diffs stay small.
@@ -122,7 +147,7 @@ void LightOverride::applyTo(Light& light) const {
     }
 }
 
-bool EditorOverrides::load(const std::filesystem::path& file, std::string* error) {
+bool EditorOverrides::load(const std::filesystem::path& file, std::string* error) try {
     models.clear();
     lights.clear();
     hasWires = false;
@@ -137,7 +162,8 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
     std::error_code ec;
     if (!std::filesystem::exists(file, ec)) return true;
     std::ifstream in(file, std::ios::binary);
-    const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const nlohmann::json j = khy::datafile::parseJsonSafe(text);
     auto fail = [&](const std::string& why) {
         if (error) *error = file.string() + ": " + why;
         models.clear();
@@ -391,6 +417,8 @@ bool EditorOverrides::load(const std::filesystem::path& file, std::string* error
         models[key] = p;
     }
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool EditorOverrides::save(const std::filesystem::path& file, std::string* error) const {
@@ -479,22 +507,7 @@ bool EditorOverrides::save(const std::filesystem::path& file, std::string* error
     }
     std::error_code ec;
     khy::isolation::makeFolders(file.parent_path(), ec);
-    // Written next to it and moved over it: a crash mid-write leaves the old file whole.
-    const std::filesystem::path temp = file.string() + ".tmp";
-    {
-        khy::isolation::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        out << j.dump(2) << '\n';
-        if (!out) {
-            if (error) *error = temp.string() + ": can't write";
-            return false;
-        }
-    }
-    khy::isolation::rename(temp, file, ec);
-    if (ec) {
-        if (error) *error = file.string() + ": " + ec.message();
-        return false;
-    }
-    return true;
+    return khy::isolation::saveWhole(file, j.dump(2) + '\n', error);
 }
 
 bool matchesEveryWord(const std::string& text, const std::string& words) {

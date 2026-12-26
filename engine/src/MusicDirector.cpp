@@ -1,6 +1,7 @@
 #include "khy/MusicDirector.h"
 
 #include "khy/Concat.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -218,7 +219,7 @@ bool MusicDirector::defineStinger(const MusicStingerDef& s, std::string* error) 
     return true;
 }
 
-bool MusicDirector::fromJson(const json& j, std::string* error) {
+bool MusicDirector::fromJson(const json& j, std::string* error) try {
     if (!j.is_object()) return fail(error, "music is an object {segments, transitions, stingers}");
     auto number = [&](const json& o, const char* key, float& out, const std::string& path) {
         const auto it = o.find(key);
@@ -322,6 +323,8 @@ bool MusicDirector::fromJson(const json& j, std::string* error) {
         }
     }
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 const MusicSegmentDef* MusicDirector::segment(const std::string& name) const {

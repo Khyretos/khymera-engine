@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <filesystem>
 #include <vector>
 #include <utility>
 
@@ -29,6 +30,8 @@ bool codeFileText(const CodeState& c, const std::string& path, std::string* text
 std::vector<std::pair<std::string, std::string>> codeUnsaved(const CodeState& c);
 // Replaces the text of an open Code file (left unsaved, so the person can undo or save); false when it is not open.
 bool codeSetFileText(CodeState& c, const std::string& path, const std::string& text);
+// A file or folder was renamed: the open tabs of it follow, with their unsaved edits, so Save writes the new name (R49).
+void codeFilesMoved(CodeState& c, const std::filesystem::path& from, const std::filesystem::path& to);
 // The name under the typing cursor, dots included ("play.spawn"): what F1 looks up. "" when on nothing.
 std::string codeWordAtCursor(const CodeState& c);
 // One line for the status: which language servers run ("clangd running, lua-language-server not installed").

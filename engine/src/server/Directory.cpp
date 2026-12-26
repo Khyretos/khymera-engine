@@ -1,3 +1,4 @@
+#include "khy/DataFile.h"
 #include "khy/Parse.h"
 #include "khy/server/Directory.h"
 
@@ -174,7 +175,8 @@ DirectoryDecoded decodeDirectory(const uint8_t* data, size_t size) {
     DirectoryDecoded out;
     const size_t magic = std::strlen(kDirectoryMagic);
     if (!data || size <= magic || size > kMaxDatagram || std::memcmp(data, kDirectoryMagic, magic) != 0) return out;
-    const nlohmann::json j = nlohmann::json::parse(data + magic, data + size, nullptr, false);
+    const nlohmann::json j = khy::datafile::parseJsonSafe(reinterpret_cast<const char*>(data + magic),
+                                                          reinterpret_cast<const char*>(data + size));
     std::string t;
     if (j.is_discarded() || !j.is_object() || !getString(j, "t", t, 8)) return out;
     if (t == "hb" || t == "bye") {

@@ -3,11 +3,25 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cstring>
 #include <mutex>
+#include <system_error>
 #include <thread>
 #include <utility>
+
+namespace khy::live {
+bool mayWrite(const std::filesystem::path& path, std::string_view ending, std::string* why) {
+    std::string has = path.extension().string();
+    std::transform(has.begin(), has.end(), has.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    std::error_code ec;
+    const std::filesystem::file_status there = std::filesystem::status(path, ec);
+    if (has == ending && (!std::filesystem::exists(there) || std::filesystem::is_regular_file(there))) return true;
+    if (why) *why = "give the name of a " + std::string(ending) + " file";
+    return false;
+}
+} // namespace khy::live
 
 #if defined(__EMSCRIPTEN__)
 // A browser can't listen: the live link is a desktop developer tool.
@@ -211,7 +225,7 @@ void LiveServer::Impl::pump() {
     }
     for (Client& c : mHere->clients) {
         char buf[4096];
-        for (;;) {
+        while (c.in.size() <= kMaxLine) { // the rest next time: one that never stops sending can't fill the memory
             const auto n = ::recv(c.socket, buf, sizeof buf, 0);
             if (n > 0) {
                 c.in.append(buf, static_cast<size_t>(n));

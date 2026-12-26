@@ -835,6 +835,12 @@ if p1 and not shared.cb.bases[p1.team] then
   p1.team, shared.cb.testTeam = "red", nil
 end
 local myBase = shared.cb.bases[p1 and p1.team or "red"] or shared.cb.bases.red
+-- Who joined a friend's game plays blue (online.lua): straight to that base. By way of the red one the host could take the
+-- first jump and refuse the second (one every 2 s), and draw them back out of their base.
+if cbnet and net then
+  local role, on = cbnet.state()
+  if on and role == "client" then myBase = shared.cb.bases.blue or myBase end
+end
 if player and player.teleport and myBase then player.teleport(myBase.spawn, myBase.gate.out) end -- facing the gate
 if p1 and p1.team ~= "red" then print("arena: player 1 plays the " .. p1.team .. " team (cb_team, a test)") end
 

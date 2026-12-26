@@ -31,6 +31,31 @@ struct GraphSource {
     bool ownThing = false;  // one placed thing's own graph (`me` is it)
 };
 
+// Which graph an undo step belongs to, and where that graph is saved now. A step used to keep the file it was made with: undone
+// after the first save it forgot the file, and the next save wrote a second one; and a script graph's step shown over a material
+// graph was saved as a material (R38).
+class GraphHomes {
+public:
+    // A graph that is opened or made: its id, for as long as the editor runs.
+    int add(const GraphSource& source, bool material);
+    // It was saved to `file`, its own from now on.
+    void saved(int id, const std::string& file);
+    // Whether two ids are the same graph: the same one, or the same graph of the same file opened again.
+    bool same(int a, int b) const;
+    // Where it is now (its name, file and kind of block; the graph itself is left empty).
+    const GraphSource& source(int id) const { return m_homes.at(size_t(id)).source; }
+    // A material graph (saved baked) or a script's.
+    bool material(int id) const { return m_homes.at(size_t(id)).material; }
+
+private:
+    // Where a graph comes from: its file and kind of block, and whether it is a material.
+    struct Home {
+        GraphSource source;
+        bool material = false;
+    };
+    std::vector<Home> m_homes;
+};
+
 // The node library the view offers: everything the running game's Lua
 // documents, plus the play-to-make, AI, rules and orders bindings (so a
 // sandbox recipe opened in another game still knows its nodes).

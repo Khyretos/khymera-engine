@@ -633,16 +633,14 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         }
         if (!key.empty()) {
             // Placed by a script: position, turn, scale, tint and shown are kept by Save.
-            auto now = [models, id] {
-                PlacedOverride p = decomposePlacement(models->transform(id));
-                p.tint = models->instanceTint(id);
-                p.visible = models->instanceVisible(id);
-                return p;
-            };
-            auto edit = [self, now, key](auto change) {
-                PlacedOverride p = now();
-                change(p);
-                self->applyPlacement(key, p);
+            // Found by its key, never by this copy's number: an undo step outlives the copy (Delete and Ctrl+Z make a new
+            // one), and a number that is gone answered "at 0,0,0, size 1, not shown", which Save then wrote (review R32).
+            auto now = [self, key] { return self->placementNow(key).value_or(PlacedOverride()); };
+            auto edit = [self, key](auto change) {
+                std::optional<PlacedOverride> p = self->placementNow(key);
+                if (!p) return; // it is gone: nothing to change
+                change(*p);
+                self->applyPlacement(key, *p);
             };
             // Made from the placed model's description (task 99, khy/EngineKinds.h), as the light's are.
             // Rotation is x, y, z = pitch, yaw, roll (row 22: a prop tilts too, not only turns about up).
@@ -778,13 +776,14 @@ std::vector<Prop> EditorModule::props(const Item& item) const {
         // Task 54: more of what a model is, and its group to type.
         out.push_back(prop("Model", "Group", "The folder the scene tree files it under (\"\" for none), as Put in group does.", PropKind::Text,
                            [models, id] { return PropValue(models->group(id)); },
-                           [app, id](const PropValue& v) {
+                           [app, id, key](const PropValue& v) {
                                const std::string* g = std::get_if<std::string>(&v);
                                auto* m = app->getModule<ModelModule>();
                                auto* s = app->getModule<ScriptModule>();
-                               const std::string k = s ? s->placedKey(id) : std::string();
-                               if (m && g) m->setGroup(id, *g);
-                               if (s && g && !k.empty()) s->setPlacedGroup(k, *g);
+                               const uint32_t at = s && !key.empty() ? s->placedInstance(key) : id; // the copy it is now (R32)
+                               if (!at) return;
+                               if (m && g) m->setGroup(at, *g);
+                               if (s && g && !key.empty()) s->setPlacedGroup(key, *g);
                            },
                            key.empty() ? kLiveKept : kPlacedKept));
         if (const char* by = models->spawnedBy(id); by && *by)

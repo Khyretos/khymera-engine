@@ -240,12 +240,9 @@ constexpr char kTerrainMagic[8] = { 'K', 'K', 'T', 'E', 'R', 'R', 'N', '2' };
 } // namespace
 
 bool Terrain::save(const std::filesystem::path& file, std::string* error) const {
-    khy::isolation::ofstream f(file, std::ios::binary);
-    if (!f) {
-        if (error) *error = "can't write " + file.string();
-        return false;
-    }
-    const auto put = [&](const void* p, size_t n) { f.write(static_cast<const char*>(p), static_cast<std::streamsize>(n)); };
+    std::string bytes;
+    bytes.reserve(m_heights.size() * sizeof(float) + m_weights.size() * sizeof(m_weights[0]) + m_holes.size() + 4096);
+    const auto put = [&](const void* p, size_t n) { bytes.append(static_cast<const char*>(p), n); };
     put(kTerrainMagic, sizeof(kTerrainMagic));
     const int32_t n = m_n;
     put(&n, sizeof(n));
@@ -271,8 +268,7 @@ bool Terrain::save(const std::filesystem::path& file, std::string* error) const 
         put(&l.roughness, sizeof(l.roughness));
     }
     put(m_holes.data(), m_holes.size());
-    if (!f && error) *error = "can't write " + file.string();
-    return static_cast<bool>(f);
+    return isolation::saveWhole(file, bytes, error);
 }
 
 std::unique_ptr<Terrain> Terrain::load(const std::filesystem::path& file, std::string* error) {
@@ -942,6 +938,35 @@ Terrain::Rect Terrain::putPatch(const Patch& patch) {
     ++m_version;
     ++m_paintVersion;
     return r;
+}
+
+Terrain::Rect Terrain::putDifference(const Patch& from, const Patch& to) {
+    const Rect& r = to.rect;
+    if (r.empty() || r.x0 < 0 || r.z0 < 0 || r.x1 >= m_n || r.z1 >= m_n) return {};
+    const size_t count = size_t(r.x1 - r.x0 + 1) * size_t(r.z1 - r.z0 + 1);
+    if (from.rect.x0 != r.x0 || from.rect.z0 != r.z0 || from.rect.x1 != r.x1 || from.rect.z1 != r.z1) return {};
+    if (from.heights.size() != count || to.heights.size() != count) return {};
+    Rect done;
+    size_t k = 0;
+    for (int z = r.z0; z <= r.z1; ++z)
+        for (int x = r.x0; x <= r.x1; ++x, ++k) {
+            const float a = from.heights[k], b = to.heights[k];
+            const bool height = a < b || b < a, paint = from.weights[k] != to.weights[k], hole = from.holes[k] != to.holes[k];
+            if (!height && !paint && !hole) continue;
+            const size_t i = size_t(z) * size_t(m_n) + size_t(x);
+            float& h = m_heights[i];
+            if (height) h = h < a || a < h ? h + (b - a) : b;
+            if (paint) m_weights[i] = to.weights[k];
+            if (hole) setHole(x, z, to.holes[k] != 0);
+            Rect here;
+            here.x0 = here.x1 = x;
+            here.z0 = here.z1 = z;
+            done.add(here);
+        }
+    if (done.empty()) return done;
+    ++m_version;
+    ++m_paintVersion;
+    return done;
 }
 
 std::array<uint8_t, Terrain::kLayers> Terrain::weights(int x, int z) const {

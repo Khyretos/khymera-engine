@@ -1,5 +1,6 @@
 // Importing a file into a game's assets/ folder (khy/AssetImport.h).
 #include "khy/AssetImport.h"
+#include "khy/DataFile.h"
 #include "khy/Video.h"
 
 #include <miniz.h>
@@ -206,7 +207,7 @@ std::vector<fs::path> companions(const fs::path& model) {
             }
         }
     } else if (ext == ".gltf") {
-        const nlohmann::json j = nlohmann::json::parse(readAll(model), nullptr, false);
+        const nlohmann::json j = khy::datafile::parseJsonSafe(readAll(model));
         if (j.is_object())
             for (const char* list : { "buffers", "images" })
                 if (j.contains(list) && j[list].is_array())

@@ -126,6 +126,19 @@ local function crateThere(from, dir, reach)
   end
 end
 
+-- A friend on another PC in front within reach: their body has no hurt boxes here, and their PC decides by this same cone.
+local function friendThere(from, dir, reach)
+  local at = nil
+  if shared.cb.eachFriend then
+    shared.cb.eachFriend(function(other)
+      local off = other.pos() + Vec(0, 1.1, 0) - from
+      local flat = Vec(off.x, 0, off.z)
+      if flat:length() < reach + 0.5 and flat:length() > 0.01 and flat:normalized():dot(dir) > 0.3 then at = from + off end
+    end)
+  end
+  return at
+end
+
 -- contact: what the hand touched ({who, zone, at}, hurtboxes.lua), or nil for a miss.
 -- Without hurt boxes (hurtboxes.lua missing) the old cone decides, as before.
 -- cs: the charge's release (charge.update's state)
@@ -161,7 +174,7 @@ local function slap(person, cs, aimed, contact, wall, stretch)
   end
   local hitSomeone
   if shared.cb.touch then
-    hitSomeone = contact and contact.at or crateThere(from, dir, reach)
+    hitSomeone = contact and contact.at or friendThere(from, dir, reach) or crateThere(from, dir, reach)
   else
     hitSomeone = anyoneThere(person, from, dir, reach)
   end
@@ -1258,6 +1271,10 @@ end
 -- too (Kees 2026-11-25 15:32: "explosions and collateral damage are for
 -- everyone, not just enemies"; D48).
 local function teamOf(who)
+  -- from another PC (online.lua): "net<id>" and the name there; their own players are the host's red or a friend's blue
+  local net, there = (type(who) == "string" and who or ""):match("^net(%d+)(.*)$")
+  if net and there:match("^p?%d*$") then return net == "0" and "red" or "blue" end
+  if net then who = there end
   if who == "rival" then return (shared.cb.rivalTeam and shared.cb.rivalTeam() or "blue") end
   -- an ally (ally_<team>) or an extra CPU enemy (cpu_<team>_<n>, ally.lua)
   local t = type(who) == "string" and (who:match("^ally_(%a+)$") or who:match("^cpu_(%a+)_%d+$"))

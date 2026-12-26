@@ -1,7 +1,7 @@
 # Releases and downloadable builds
 
-Every tag that starts with `v` (for example `v0.1.0-alpha`) produces a GitHub
-Release with ready-to-run builds of the engine's demos:
+Every release has a tag that starts with `v` (for example `v0.1.0-alpha`) and a
+GitHub Release with ready-to-run builds of the engine's demos:
 
 | File | Platform |
 |---|---|
@@ -28,7 +28,7 @@ git tag v0.1.0-alpha
 git push origin v0.1.0-alpha
 ```
 
-`.github/workflows/release.yml` then:
+The tag publishes nothing by itself. `release.yml` on both hosts then:
 
 1. builds Linux (Release, FEMFX on, warnings as errors, libstdc++ static) and
    runs the unit tests;
@@ -38,10 +38,29 @@ git push origin v0.1.0-alpha
 3. cross-compiles Windows with MinGW-w64 (C++ runtime linked statically, so
    no MinGW DLLs ship), packages
    it, and runs the unit tests on a real Windows runner;
-4. publishes both archives as a Release. A tag with a `-` in it
-   (`-alpha`, `-rc1`) becomes a pre-release.
+4. keeps the archives as run artifacts.
 
-Without pushing a tag, the same release can be made from the Actions tab:
+A push to `main` that changes `tools/packaging/`, `tools/docs_site/` or GitHub's `release.yml` starts the same run on
+GitHub, with `main` as the version. Wait until it is green before you set a tag: only GitHub unpacks the Windows
+archives with Windows' own unzip.
+
+What people download is exactly what was tested:
+
+1. Take the four archives and their `.sha256` files from the tag's run on
+   Forgejo, try them on Windows and Linux, and search them for paid art.
+2. Put them in the website's downloads folder, as `releases/<tag>/`, for as long as
+   the next step needs them.
+3. Push `.github/releases/<tag>.sha256` (the lines of the `.sha256` files) and
+   `.github/releases/<tag>.md` (the release text) to main.
+   `.github/workflows/publish-release.yml` fetches the four files, stops when one
+   differs from its SHA-256, and makes the GitHub Release with them. A tag with
+   a `-` in it (`-alpha`, `-rc1`) becomes a pre-release.
+
+If a published download turns out to be faulty, push an empty `.github/releases/<tag>.hidden`: the release becomes a
+draft that visitors don't see. When the repaired files are in the downloads folder, push the new `<tag>.sha256` and remove
+`<tag>.hidden` in one commit: the release gets the new files and is shown again.
+
+Without this check of the files by hand, a release can be made from the Actions tab:
 run **Release** with the version (e.g. `v0.1.0-alpha`) and tick **publish**;
 GitHub creates the tag on that commit as it publishes.
 

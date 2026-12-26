@@ -1,6 +1,7 @@
 #include "khy/HouseKit.h"
 
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 #include "khy/Random.h"
 
 #include <nlohmann/json.hpp>
@@ -633,7 +634,7 @@ std::string paramsToJson(const Params& p) {
     return j.dump(2) + "\n";
 }
 
-bool paramsFromJson(const std::string& text, Params* out, std::string* why) {
+bool paramsFromJson(const std::string& text, Params* out, std::string* why) try {
     const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     if (j.is_discarded() || !j.is_object()) {
         if (why) *why = "not JSON";
@@ -705,6 +706,8 @@ bool paramsFromJson(const std::string& text, Params* out, std::string* why) {
     }
     *out = std::move(p);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(why, e);
 }
 
 bool saveParams(const Params& params, const std::string& path, std::string* why) {

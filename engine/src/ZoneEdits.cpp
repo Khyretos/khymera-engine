@@ -1,5 +1,8 @@
+#include "khy/DataFile.h"
 #include "khy/Zones.h"
+#include "khy/EditsFile.h"
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 
 #include <nlohmann/json.hpp>
 
@@ -58,8 +61,8 @@ std::string ZoneEdits::toJson() const {
     return j.dump(2) + "\n";
 }
 
-bool ZoneEdits::fromJson(const std::string& text, std::string* error) {
-    const json j = json::parse(text, nullptr, false);
+bool ZoneEdits::fromJson(const std::string& text, std::string* error) try {
+    const json j = khy::datafile::parseJsonSafe(text);
     if (j.is_discarded() || !j.is_object()) {
         if (error) *error = "not JSON, or not an object";
         return false;
@@ -79,6 +82,8 @@ bool ZoneEdits::fromJson(const std::string& text, std::string* error) {
     added = std::move(a);
     changed = std::move(c);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool ZoneEdits::load(const std::string& file, std::string* error) {
@@ -104,26 +109,7 @@ bool ZoneEdits::load(const std::string& file, std::string* error) {
 }
 
 bool ZoneEdits::save(const std::string& file, std::string* error) const {
-    const std::string tmp = file + ".tmp";
-    {
-        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (!out) {
-            if (error) *error = "can't write " + tmp;
-            return false;
-        }
-        out << toJson();
-        if (!out) {
-            if (error) *error = "writing " + tmp + " failed";
-            return false;
-        }
-    }
-    std::error_code ec;
-    khy::isolation::rename(tmp, file, ec);
-    if (ec) {
-        if (error) *error = "can't replace " + file + ": " + ec.message();
-        return false;
-    }
-    return true;
+    return saveEditsFile(*this, file, error);
 }
 
 bool ZoneEdits::apply(ZoneDesc& desc) const {

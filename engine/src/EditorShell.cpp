@@ -1,6 +1,8 @@
 // Credit: see khy/EditorShell.h.
 #include "khy/Isolation.h"
+#include "khy/AssetIds.h"
 #include "khy/EditorShell.h"
+#include "khy/JsonRead.h"
 #include "khy/UserData.h"
 
 #include "khy/Log.h"
@@ -141,7 +143,7 @@ ui::IconOverrides iconOverridesFrom(const Prefs& prefs, std::vector<std::string>
     return out;
 }
 
-bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
+bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) try {
     const nlohmann::json j = nlohmann::json::parse(text, nullptr, false);
     if (j.is_discarded() || !j.is_object()) {
         if (error) *error = "not a JSON object";
@@ -239,6 +241,8 @@ bool Prefs::fromJson(const std::string& text, Prefs& out, std::string* error) {
     p.activity = std::clamp(p.activity, 0, 15);
     out = std::move(p);
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 bool tooSmallToLayOut(float width, float height, float fontSize) {
@@ -601,6 +605,17 @@ bool FolderList::look() {
     return any;
 }
 
+std::string freeStem(const std::filesystem::path& folder, const std::string& stem, const std::string& ending, bool another) {
+    std::error_code ec;
+    const auto taken = [&](const std::string& s) { return std::filesystem::exists(folder / (s + ending), ec); };
+    if (!another && !taken(stem)) return stem;
+    std::string base = stem;
+    const size_t digits = stem.find_last_not_of("0123456789");
+    if (digits != std::string::npos && digits > 0 && digits + 1 < stem.size() && stem[digits] == '_') base = stem.substr(0, digits);
+    for (int n = 2;; ++n)
+        if (const std::string s = base + "_" + std::to_string(n); s != stem && !taken(s)) return s;
+}
+
 std::filesystem::path moveToTrash(const std::filesystem::path& project, const std::filesystem::path& file, const std::string& stamp, std::string* why) {
     namespace fs = std::filesystem;
     auto fail = [&](const std::string& w) {
@@ -636,6 +651,31 @@ bool restoreFromTrash(const std::filesystem::path& trashed, const std::filesyste
         return false;
     }
     return true;
+}
+
+bool moveWithNote(const std::filesystem::path& from, const std::filesystem::path& to, std::string* why) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    if (fs::exists(to, ec)) {
+        if (why) *why = to.filename().string() + " is already there";
+        return false;
+    }
+    if (!khy::isolation::rename(from, to, ec)) {
+        if (why) *why = ec.message();
+        return false;
+    }
+    const fs::path note = assetids::sidecarOf(from), newNote = assetids::sidecarOf(to);
+    if (fs::exists(note, ec) && !fs::exists(newNote, ec)) khy::isolation::rename(note, newNote, ec);
+    return true;
+}
+
+std::string movedPath(const std::string& path, const std::filesystem::path& from, const std::filesystem::path& to) {
+    namespace fs = std::filesystem;
+    const fs::path p = fs::path(path).lexically_normal(), a = from.lexically_normal();
+    if (p == a) return to.string();
+    const fs::path rel = p.lexically_relative(a);
+    if (rel.empty() || *rel.begin() == ".." || *rel.begin() == ".") return path;
+    return (to / rel).string();
 }
 
 } // namespace khy::editor

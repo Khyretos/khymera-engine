@@ -28,15 +28,16 @@
 #include "EditorCode.h"
 #include "EditorWindows.h"
 
-#include <nlohmann/json.hpp>
-
 #include <algorithm>
 #include <chrono>
 #include <ctime>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <future>
+#include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace khy {
@@ -47,12 +48,7 @@ namespace fs = std::filesystem;
 namespace {
 
 // What the panel shows, read off the UI thread.
-// A code file whose unsaved edits the editor kept when it closed (G151): the text is in .khy/unsaved/<file>.
-struct KeptFile {
-    std::string path;   // the file it belongs to
-    std::string file;   // the kept copy's name in .khy/unsaved
-    std::string when;   // "2026-11-28 15:40"
-};
+using KeptFile = project::unsaved::Kept; // a code file whose unsaved edits the editor kept when it closed (G151)
 
 struct ScRead {
     std::string folder;
@@ -80,6 +76,11 @@ struct ScState {
     std::string diffText;
     std::future<std::string> action;         // a commit, branch switch or Git turned on: "" or what went wrong
     std::string actionWhat;
+    bool actionChangesFiles = false;         // a branch switch or a merge: the editor reads the game again after it (R54)
+    bool ask = false;                        // the "unsaved changes" question before one of those is to open
+    std::string askLabel, askWhy;            // "Switch to main", and why saving failed
+    std::function<void()> askGo;             // starts it
+    std::set<std::string> opened;            // kept code put back in the Code view and not saved yet: its copy stays till then
     std::string note;                        // the last action's outcome, in words
     bool noteBad = false;
 };
@@ -95,38 +96,10 @@ std::string projectFolder(Application* app) {
     return scripts ? scripts->projectFolder() : std::string();
 }
 
-fs::path keptFolder(const std::string& project) { return fs::path(project) / ".khy" / "unsaved"; }
-
-std::vector<KeptFile> readKept(const std::string& project) {
-    std::vector<KeptFile> out;
-    std::ifstream in(keptFolder(project) / "unsaved.json");
-    if (!in) return out;
-    const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
-    if (!j.is_array()) return out;
-    for (const auto& e : j)
-        if (e.is_object() && e.value("path", "") != "" && e.value("file", "") != "") out.push_back({ e.value("path", ""), e.value("file", ""), e.value("when", "") });
-    return out;
-}
-
-bool writeKept(const std::string& project, const std::vector<KeptFile>& kept) {
-    std::error_code ec;
-    const fs::path folder = keptFolder(project);
-    if (kept.empty()) {
-        fs::remove(folder / "unsaved.json", ec);
-        return true;
-    }
-    if (!isolation::makeFolders(folder, ec)) return false;
-    nlohmann::json j = nlohmann::json::array();
-    for (const KeptFile& k : kept) j.push_back({ { "path", k.path }, { "file", k.file }, { "when", k.when } });
-    isolation::ofstream out(folder / "unsaved.json", std::ios::binary);
-    out << j.dump(2) << "\n";
-    return bool(out);
-}
-
 ScRead readNow(const std::string& folder, bool mayAskGit) {
     ScRead r;
     r.folder = folder;
-    r.kept = readKept(folder);
+    r.kept = project::unsaved::read(folder);
     // Code review 22 Dec 2026, R22: a project's .git/config can name programs that git starts, so opening a project never runs git.
     if (!mayAskGit && git::hasRepo(folder)) {
         r.gitWaits = true;
@@ -196,6 +169,35 @@ void EditorModule::sourceControlTick() {
         s.noteBad = !why.empty();
         s.nextRead = 0.0; // show what it did at once
         log::get("Editor")->info("source control: {}", s.note);
+        // The open scene, the zones, the tabs: all of it is the other branch's now, or a Save would write this one's over it.
+        if (std::exchange(s.actionChangesFiles, false) && (why.empty() || git::merging(s.folder))) {
+            std::string fail;
+            if (!reopenEditor(s.folder, &fail)) {
+                s.note += " Close the editor and open the game again before you save anything: it still shows the files from before (" + fail + ").";
+                s.noteBad = true;
+            }
+        }
+    }
+    // Kept code that was opened again: its copy goes once the tab is saved, not before, so a crash in between loses nothing.
+    if (s.haveLast && !s.opened.empty() && m_code) {
+        const auto unsaved = codeUnsaved(*m_code);
+        std::vector<KeptFile> rest = s.last.kept;
+        for (auto it = s.opened.begin(); it != s.opened.end();) {
+            std::string text;
+            const std::string path = *it;
+            if (!codeFileText(*m_code, path, &text)) { // closed without saving: it is on the list again
+                it = s.opened.erase(it);
+                continue;
+            }
+            if (std::any_of(unsaved.begin(), unsaved.end(), [&](const auto& u) { return u.first == path; })) {
+                ++it;
+                continue;
+            }
+            for (size_t k = rest.size(); k-- > 0;)
+                if (rest[k].path == path) rest = project::unsaved::drop(s.folder, std::move(rest), k); // takes its text away and writes the list
+            it = s.opened.erase(it);
+        }
+        s.last.kept = std::move(rest);
     }
     // Every 15 seconds while the editor is open (T3 Code's pace), at once after an action or a save.
     const double now = gui::time();
@@ -226,6 +228,52 @@ EditorModule::SourceSummary EditorModule::sourceControlSummary() const {
         out.files = int(d.changed.size() + d.missing.size() + d.added.size());
     }
     return out;
+}
+
+// R54: a switch went ahead at once, and the next Save wrote the old branch's scene over the new one's.
+void EditorModule::sourceControlSwitch() {
+    ScState& s = sc();
+    static constexpr const char* kAsk = "Unsaved changes##branch";
+    if (std::exchange(s.ask, false)) {
+        s.askWhy.clear();
+        if (!m_undo.dirty() && !codeDirty() && unsavedWork().empty()) {
+            if (s.askGo) std::exchange(s.askGo, nullptr)();
+            return;
+        }
+        gui::openPopup(kAsk);
+    }
+    const float unit = gui::fontSize();
+    gui::setNextWindowSize(glm::vec2(unit * 34.0f, 0.0f));
+    if (!gui::beginPopupModal(kAsk, nullptr, gui::WindowFlags::AlwaysAutoResize)) return;
+    std::string what = m_undo.dirty() ? "scene" : "";
+    if (codeDirty()) what += what.empty() ? "code" : ", code";
+    if (const std::string more = unsavedWork(); !more.empty()) what += (what.empty() ? "" : ", ") + more;
+    gui::pushTextWrapPos(unit * 33.0f);
+    gui::textWrapped("%s: the editor opens the game again after it. You have unsaved changes (%s).", s.askLabel.c_str(), what.empty() ? "none left" : what.c_str());
+    if (!s.askWhy.empty()) gui::textWrapped("Not saved: %s", s.askWhy.c_str());
+    gui::popTextWrapPos();
+    gui::separator();
+    bool go = false;
+    if (ui::button(tb::DeviceFloppy, "Save first", "Saves every change on this branch, then goes on. Git still refuses when a saved file differs on the other "
+                                                   "branch: commit it then.")) {
+        std::string why;
+        const bool saved = ((!m_undo.dirty() && unsavedWork().empty()) || save(&why)) && saveAllCode(&why);
+        const std::string left = unsavedWork();
+        go = saved && left.empty();
+        if (!go) s.askWhy = !saved ? why : "save your " + left + " in its own panel first.";
+    }
+    gui::sameLine();
+    if (ui::button(tb::X, "Go on without saving", "The changes since the last save are lost.")) go = true;
+    gui::sameLine();
+    if (ui::button(tb::ArrowBack, "Cancel", "Stays on this branch.") || gui::isKeyPressed(khy::Key::Escape, false)) {
+        s.askGo = nullptr;
+        gui::closeCurrentPopup();
+    }
+    if (go) {
+        gui::closeCurrentPopup();
+        if (s.askGo) std::exchange(s.askGo, nullptr)();
+    }
+    gui::endPopup();
 }
 
 void EditorModule::sourceControlPanel() {
@@ -272,6 +320,11 @@ void EditorModule::sourceControlPanel() {
                 gui::sameLine();
                 gui::textDisabled("%s", k.when.c_str());
             }
+            if (s.opened.count(k.path)) {
+                ui::hint("Open in the Code view, not saved yet. This copy goes once you save it.");
+                gui::popId();
+                continue;
+            }
             if (ui::button(tb::Code, "Open", "Open the file in the Code view with the kept edits in it, not yet saved.")) handled = int(i);
             gui::sameLine();
             if (ui::button(tb::Trash, "Discard", "Let these edits go: the file stays as you last saved it.")) { handled = int(i); discard = true; }
@@ -279,8 +332,7 @@ void EditorModule::sourceControlPanel() {
         }
         if (handled >= 0) {
             const KeptFile k = r.kept[size_t(handled)];
-            std::error_code ec;
-            const fs::path copy = keptFolder(s.folder) / k.file;
+            const fs::path copy = project::unsaved::folder(s.folder) / k.file;
             bool ok = true;
             if (!discard) {
                 std::ifstream in(copy, std::ios::binary);
@@ -291,17 +343,13 @@ void EditorModule::sourceControlPanel() {
                 s.note = ok ? "Opened " + fs::path(k.path).filename().string() + " with the kept edits: Save to keep them."
                             : "Could not open " + k.path + (why.empty() ? std::string() : ": " + why);
                 s.noteBad = !ok;
+                if (ok) s.opened.insert(k.path); // the copy stays until the tab is saved (sourceControlTick)
             }
-            if (ok) {
-                std::vector<KeptFile> rest = r.kept;
-                rest.erase(rest.begin() + handled);
-                writeKept(s.folder, rest);
-                fs::remove(copy, ec);
-                s.last.kept = rest;
-            }
+            if (ok && discard) s.last.kept = project::unsaved::drop(s.folder, r.kept, size_t(handled));
         }
         ui::endSection();
     }
+    sourceControlSwitch();
     gui::beginDisabled(busy);
     if (r.git.repo && !r.git.prefix.empty()) {
         // A game or demo inside a bigger repository (the engine's): everything below is this folder's part of it.
@@ -318,6 +366,7 @@ void EditorModule::sourceControlPanel() {
         ui::message(ui::Colour::Warn, "A merge stopped on a conflict: fix the files marked U (both sides changed them), then Commit all finishes it.");
         if (ui::button(tb::ArrowBackUp, "Stop the merge", "Go back to how everything was before the merge started (git merge --abort).")) {
             s.actionWhat = "Stopped the merge: everything is as it was before it.";
+            s.actionChangesFiles = true;
             s.action = std::async(std::launch::async, [folder = s.folder] {
                 std::string why;
                 return git::abortMerge(folder, &why) ? std::string() : why;
@@ -331,15 +380,20 @@ void EditorModule::sourceControlPanel() {
         if (gui::beginCombo("##branch", r.git.branch.empty() ? "(no branch)" : r.git.branch.c_str())) {
             for (const std::string& b : r.git.branches)
                 if (gui::selectable(b.c_str(), b == r.git.branch) && b != r.git.branch) {
-                    s.actionWhat = "Now on " + b + ".";
-                    s.action = std::async(std::launch::async, [folder = s.folder, b] {
-                        std::string why;
-                        return git::switchBranch(folder, b, &why) ? std::string() : why;
-                    });
+                    s.ask = true;
+                    s.askLabel = "Switch to " + b;
+                    s.askGo = [&s, b] {
+                        s.actionWhat = "Now on " + b + ".";
+                        s.actionChangesFiles = true;
+                        s.action = std::async(std::launch::async, [folder = s.folder, b] {
+                            std::string why;
+                            return git::switchBranch(folder, b, &why) ? std::string() : why;
+                        });
+                    };
                 }
             gui::endCombo();
         }
-        ui::explain("Branch", "Your line of work. Switching shows the project as that branch has it (Git refuses while changes would be lost: commit first).");
+        ui::explain("Branch", "Your line of work. Switching shows the project as that branch has it: the editor asks about unsaved changes first and then opens the game again (Git refuses while changes would be lost: commit first).");
         gui::setNextItemWidth(-(gui::calcTextSize("New branch").x + fs * 3.2f)); // the button beside it fits whole
         gui::inputTextWithHint("##newbranch", "new branch name", s.branchName);
         gui::sameLine();
@@ -367,11 +421,16 @@ void EditorModule::sourceControlPanel() {
             gui::beginDisabled(s.mergeFrom.empty() || r.git.merging);
             if (ui::button(tb::GitMerge, "Merge in", "Take the picked branch's commits into this branch. When both changed the same lines, the files "
                                                       "are marked U: fix them and Commit all, or Stop the merge.")) {
-                s.actionWhat = "Merged " + s.mergeFrom + " into " + r.git.branch + ".";
-                s.action = std::async(std::launch::async, [folder = s.folder, b = s.mergeFrom] {
-                    std::string why;
-                    return git::merge(folder, b, &why) ? std::string() : why;
-                });
+                s.ask = true;
+                s.askLabel = "Merge in " + s.mergeFrom;
+                s.askGo = [&s, from = s.mergeFrom, into = r.git.branch] {
+                    s.actionWhat = "Merged " + from + " into " + into + ".";
+                    s.actionChangesFiles = true;
+                    s.action = std::async(std::launch::async, [folder = s.folder, from] {
+                        std::string why;
+                        return git::merge(folder, from, &why) ? std::string() : why;
+                    });
+                };
             }
             gui::endDisabled();
         }
@@ -512,9 +571,9 @@ void EditorModule::sourceControlOnClose() {
     // Code edits not saved: kept beside the project (never written into the files), shown on the next open.
     if (m_code) {
         const auto unsaved = codeUnsaved(*m_code);
-        std::vector<KeptFile> kept = readKept(s.folder);
+        std::vector<KeptFile> kept = project::unsaved::read(s.folder);
         std::error_code ec;
-        const fs::path folder = keptFolder(s.folder);
+        const fs::path folder = project::unsaved::folder(s.folder);
         char when[32] = {};
         const std::time_t t = std::time(nullptr); // determinism: ok (the date shown with a kept file)
         if (const std::tm* tm = std::localtime(&t)) std::strftime(when, sizeof when, "%Y-%m-%d %H:%M", tm);
@@ -523,13 +582,14 @@ void EditorModule::sourceControlOnClose() {
             if (fs::relative(path, s.folder, ec).generic_string().rfind("..", 0) == 0 || ec) continue; // outside the project
             if (!isolation::makeFolders(folder, ec)) break;
             kept.erase(std::remove_if(kept.begin(), kept.end(), [&](const KeptFile& k) { return k.path == path; }), kept.end());
-            const std::string file = std::to_string(std::time(nullptr)) + "-" + std::to_string(n++) + "-" + fs::path(path).filename().string(); // determinism: ok (a kept file's name)
+            std::string file = std::to_string(std::time(nullptr)) + "-" + std::to_string(n++) + "-" + fs::path(path).filename().string(); // determinism: ok (a kept file's name)
+            std::replace_if(file.begin(), file.end(), [](char c) { return c == ':' || c == '\\'; }, '_'); // a name every system reads as one
             isolation::ofstream out(folder / file, std::ios::binary);
             out << text;
             if (out) kept.push_back({ path, file, when });
         }
         if (!unsaved.empty()) {
-            writeKept(s.folder, kept);
+            project::unsaved::write(s.folder, kept);
             log::get("Editor")->info("source control: kept unsaved edits of {} file(s) for the next open", unsaved.size());
         }
     }

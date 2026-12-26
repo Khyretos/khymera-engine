@@ -508,6 +508,17 @@ bool EditorModule::showProcess() {
     return true;
 }
 
+bool EditorModule::processUnsaved() const { return state().edit.changed(); }
+
+bool EditorModule::processSave(std::string* message) {
+    PView& v = state();
+    if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) v.project = scripts->projectFolder();
+    saveDiagram(v);
+    const bool ok = !v.edit.changed();
+    if (message) *message = ok ? "Saved the game process to " + std::string(v.path) : "Game process not saved: " + v.note;
+    return ok;
+}
+
 bool EditorModule::processAction(const char* action) {
     PView& v = state();
     if (auto* scripts = m_app ? m_app->getModule<ScriptModule>() : nullptr) v.project = scripts->projectFolder();
@@ -719,6 +730,7 @@ void EditorModule::processPanel() {
 
     // Keys while the window has focus.
     if (gui::isWindowFocused(gui::FocusedFlags::RootAndChildWindows) && !gui::wantTextInput()) {
+        claimEditKeys(EditKeys::All);
         const bool ctrl = gui::keyCtrl();
         if (ctrl && gui::isKeyPressed(khy::Key::Z)) v.edit.undo();
         if (ctrl && gui::isKeyPressed(khy::Key::Y)) v.edit.redo();

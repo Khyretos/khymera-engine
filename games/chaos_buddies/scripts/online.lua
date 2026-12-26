@@ -39,7 +39,7 @@
 --              order its team's ("cb.dask"; drone.lua shared.cb.netDrones).
 --   the match  the host's map, seed, teams, rules and colours ("cb.setup"); a joiner whose match differs loads the host's.
 --   knock-outs a knocked-out or staggered player's push, put on their body's ragdoll on every other PC ("cb.ko").
-if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (_setup_lobby.lua)
+if shared.cb and shared.cb.inMenu and shared.cb.inMenu() then return end -- the main menu scene: no match yet (lobby_online.lua is on there)
 
 if not cbnet or not net then return end
 
@@ -90,6 +90,14 @@ local function forward(name)
     local args = { n = select("#", ...), ... }
     local who = args[WHO[name]]
     if type(who) == "string" and who:match(NETWHO) then return end
+    -- A slap names whom the hand touched, and only they are hurt. The hand can touch only people of this PC, so a slap at a
+    -- friend says "nobody": without that word their PC looks for itself whom it reaches.
+    local how = name == "CbSlap" and args[7]
+    if type(how) == "table" and how.hits and not next(how.hits) then
+      local plain = {}
+      for k, v in pairs(how) do if k ~= "hits" then plain[k] = v end end
+      args[7] = plain
+    end
     -- the rival is the host's own; a joiner has none
     local slot = who == "p2" and 1 or 0
     net.send("cb.hook", { h = name, a = args, by = myId(slot), who = who })
@@ -248,26 +256,8 @@ end)
 -- The match itself (map, seed, teams, rules) and the teams' colours: the host's, once a second ("cb.setup"). A joiner
 -- whose match differs takes the host's and loads it again at once (setup.lua hostSetup; cblobby.setNetTeams for the
 -- colours), so both PCs play the same field in the same paint. The key is kept across that load: it loads once.
-local TEAM_IDS = { "red", "blue", "green", "yellow", "orange", "purple", "pink", "teal" }
-local function plainSetup()
-  local out = {}
-  for k, v in pairs(shared.cb.setup or {}) do
-    local t = type(v)
-    if (t == "string" or t == "number" or t == "boolean") and k ~= "colours" then out[k] = v end -- (colours: p, below)
-  end
-  return out
-end
-local function paintsNow()
-  local t = cblobby and cblobby.teams and cblobby.teams()
-  if not t then return nil end
-  local out = {}
-  for _, id in ipairs(TEAM_IDS) do
-    local c = t[id] or {}
-    out[#out + 1] = tonumber(c.index) or 0
-    out[#out + 1] = tonumber(c.trimIndex) or 0
-  end
-  return out
-end
+-- (lobby_online.lua: the same rows and colours go along when the host presses Start in the lobby)
+local plainSetup, paintsNow, paintList = shared.cb.netMatch.setup, shared.cb.netMatch.paints, shared.cb.netMatch.paintList
 local function setupKey(setup, paints)
   local keys = {}
   for k in pairs(setup) do if k ~= "players" and k ~= "colours" then keys[#keys + 1] = k end end
@@ -316,12 +306,7 @@ shared.cb.netKeyDiff = keyDiff
 local MATCH_TRIES, MATCH_GAP = 3, 4
 local function hostMatch(setup, paints)
   if type(setup) ~= "table" or type(setup.map) ~= "string" then return end
-  if type(paints) == "string" then
-    local list = {}
-    for n in paints:gmatch("[^.]+") do list[#list + 1] = tonumber(n) or -1 end
-    paints = list
-  end
-  if type(paints) == "table" and #paints ~= #TEAM_IDS * 2 then paints = nil end
+  paints = paintList(paints)
   local key = setupKey(setup, paints)
   local mine = setupKey(plainSetup(), paintsNow())
   local same = shared.cb.netSetupKey == key
@@ -389,7 +374,7 @@ shared.cb.netPerson = function(who)
       if r and r.pos then last, lastFacing = r.pos, r.facing or lastFacing end
       return r ~= nil
     end
-    p = { id = who, team = "blue", net = true,
+    p = { id = who, team = id == 0 and "red" or "blue", net = true, -- (0: the host)
       pos = function() now(); return last end,
       facing = function() now(); return lastFacing end,
       playing = function() return now() end,
@@ -404,6 +389,15 @@ local function vec(v)
   local x, y, z = tonumber(v.x or v[1]), tonumber(v.y or v[2]), tonumber(v.z or v[3])
   if x and y and z then return Vec(x, y, z) end
   return v
+end
+-- Everyone of the other PCs whose body stands here: shared.cb.each knows only this PC's own people, so whatever looks for
+-- someone near (a hammer's blow, a buddy's next foe) asks here too (G1356).
+shared.cb.eachFriend = function(fn)
+  if not online() then return end
+  for _, r in ipairs(cbnet.remotes()) do
+    local p = r.pos and shared.cb.netPerson("net" .. tostring(r.id))
+    if p then fn(p) end
+  end
 end
 -- Knocked out or staggered (knockout.lua): the same push goes to the other PCs ("cb.ko"), which put it on this player's
 -- body there in its own powered ragdoll, so everyone sees the fall and the getting up [theory: the pose is simulated on
@@ -591,6 +585,14 @@ hook.Add("NetMessage", "cb.online", function(name, data, from)
   if name == "cb.hook" and WHO[data.h] and type(data.a) == "table" then
     local args = data.a
     args[WHO[data.h]] = "net" .. tostring(by) .. tostring(data.who or "")
+    -- who a slap touched, by their names here: the sender's p1 is not ours
+    local how = data.h == "CbSlap" and args[7]
+    if type(how) == "table" and type(how.hits) == "table" then
+      local hits = {}
+      for id in pairs(how.hits) do hits[id:match("^p%d$") and "net" .. tostring(by) or localName(id) or id] = true end
+      how.hits = hits
+    end
+    if data.h == "CbBlast" and args[6] == data.who then args[6] = args[5] end -- a hammer blow spares who swings it, not our own p1
     replaying = true
     local ok, err = pcall(hook.Run, data.h, unpackN(args))
     replaying = false

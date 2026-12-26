@@ -44,6 +44,7 @@ struct ThingsViewState {
     char newName[64] = "";
     char openName[48] = "";
     float openValue = 0.0f;
+    std::string storeBefore; // every thing as it was when a name or an open field's edit began
     Value editStart;         // a field's value when a drag began (one undo step per drag)
     std::vector<std::string> steps; // KHY_EDITOR_THINGS_STEP: demo, next, save
     size_t stepNext = 0;
@@ -240,13 +241,17 @@ void EditorModule::thingsPanel() {
     parts::Store& store = scripts->things().store();
     if (v.picked && !store.get(v.picked)) v.picked = 0;
     // A structural edit (a thing or a part added or removed) is one undo step: the whole store before and after.
-    auto structural = [&](const char* label, auto&& change) {
-        const std::string before = store.toJson();
-        change();
+    auto step = [&](const std::string& label, const std::string& before) {
         const std::string after = store.toJson();
+        if (after == before) return;
         v.dirty = true;
         m_undo.push({ label, [this, before] { auto* sc = m_app->getModule<ScriptModule>(); if (sc) { if (!sc->things().store().fromJson(before)) m_status = "Undo could not put the things back."; thingsView().dirty = true; } },
                       [this, after] { auto* sc = m_app->getModule<ScriptModule>(); if (sc) { if (!sc->things().store().fromJson(after)) m_status = "Redo could not put the things back."; thingsView().dirty = true; } } });
+    };
+    auto structural = [&](const char* label, auto&& change) {
+        const std::string before = store.toJson();
+        change();
+        step(label, before);
     };
 
     ui::beginSplit("##thingsSplit", 22.0f, 0.4f);
@@ -309,6 +314,8 @@ void EditorModule::thingsPanel() {
             if (gui::inputText("##thingname", nm, sizeof nm)) {
                 if (store.rename(id, nm)) v.dirty = true; // false: the thing is gone
             }
+            if (gui::isItemActivated()) v.storeBefore = store.toJson();
+            if (gui::isItemDeactivatedAfterEdit()) step("Rename thing", v.storeBefore);
             ui::endProps();
         }
         const std::vector<parts::Part> partsNow = cur->parts; // the edits below may change the thing
@@ -344,10 +351,13 @@ void EditorModule::thingsPanel() {
                         d.type = std::holds_alternative<bool>(fv) ? FieldType::Bool : std::holds_alternative<std::string>(fv) ? FieldType::String : std::holds_alternative<glm::vec3>(fv) ? FieldType::Vec3 : FieldType::Float;
                         Value value = fv;
                         if (std::holds_alternative<int64_t>(value)) value = double(std::get<int64_t>(value));
-                        if (drawDescribedField(d, value, part.kind + "." + fname)) {
+                        const bool changed = drawDescribedField(d, value, part.kind + "." + fname);
+                        if (gui::isItemActivated()) v.storeBefore = store.toJson(); // before this frame's change
+                        if (changed) {
                             store.setField(id, part.kind, fname, value);
                             v.dirty = true;
                         }
+                        if (gui::isItemDeactivatedAfterEdit()) step("Edit " + part.kind + "." + fname, v.storeBefore);
                         gui::popId();
                     }
                     gui::setNextItemWidth(fs * 8.0f);
@@ -357,9 +367,8 @@ void EditorModule::thingsPanel() {
                     gui::dragFloat("##openvalue", &v.openValue, 0.1f);
                     gui::sameLine();
                     if (ui::button(tb::Plus, "Add##open", "Adds a number field to this state.") && v.openName[0]) {
-                        store.setField(id, part.kind, v.openName, double(v.openValue));
+                        structural("Add field", [&] { store.setField(id, part.kind, v.openName, double(v.openValue)); });
                         v.openName[0] = 0;
-                        v.dirty = true;
                     }
                 }
                 if (ui::button(tb::Trash, ("Remove " + part.kind + "##removepart").c_str(), "Take this part off the thing (undo puts it back).")) removeKind = part.kind;

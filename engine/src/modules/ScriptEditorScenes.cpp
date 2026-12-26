@@ -33,6 +33,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <unordered_set>
@@ -142,29 +143,59 @@ void ScriptModule::loadPathWater() {
     if (const size_t made = setPathWater(paths)) log::get("Scripts")->info("{} stream(s) of the scene's paths filled with water", made);
 }
 
-bool ScriptModule::closeScene(std::string* why) {
-    (void)why;
-    if (m_placed.scene.empty()) return true;
-    // The scene's things go (as when another opens)...
+size_t ScriptModule::takeOutEditorThings() {
     std::vector<std::string> keys;
     for (const auto& [key, asset] : m_placed.added)
         if (isEditorKey(key)) keys.push_back(key);
     for (const std::string& key : keys) removeEditorModel(key);
     EditorOverrides gone;
     takeEditorKeyed(m_placed, gone, true);
-    const std::string was = m_placed.scene;
-    m_placed.scene.clear();
-    m_sceneRest = SceneFile{};
-    // ... and the ones placed with no scene open come back, where they stood.
-    EditorOverrides back = m_noScene;
+    return keys.size();
+}
+
+size_t ScriptModule::placeEditorThings(const EditorOverrides& from, const char* where) {
+    EditorOverrides back = from; // a copy: addEditorModel writes to m_placed
     takeEditorKeyed(back, m_placed, false);
     size_t placed = 0;
     for (const auto& [key, asset] : back.added) {
         const auto at = back.models.find(key);
         std::string addWhy;
         if (addEditorModel(key, asset, at != back.models.end() ? at->second : PlacedOverride{}, &addWhy)) ++placed;
-        else log::get("Scripts")->warn("the game's own world: {} ({}) not placed: {}", key, asset, addWhy);
+        else log::get("Scripts")->warn("{}: {} ({}) not placed: {}", where, key, asset, addWhy);
     }
+    return placed;
+}
+
+void ScriptModule::keepSceneAside(bool on) {
+    m_keepSceneAside = on;
+    m_asideScene.reset();
+}
+
+bool ScriptModule::bringSceneBack() {
+    m_keepSceneAside = false;
+    if (!m_asideScene) return false;
+    const std::unique_ptr<AsideScene> kept = std::move(m_asideScene);
+    takeOutEditorThings();
+    m_placed.scene = kept->things.scene;
+    m_sceneRest = kept->rest;
+    m_noScene = kept->noScene;
+    m_editorKeysNoScene = kept->noSceneKeys;
+    const size_t placed = placeEditorThings(kept->things, "the scene from before Play");
+    loadPathWater();
+    log::get("Scripts")->info("scene {} is back as it stood at the switch: {} thing(s)", m_placed.scene.empty() ? "(none open)" : m_placed.scene, placed);
+    if (!m_placed.scene.empty()) sceneOpened(kept->rest);
+    return true;
+}
+
+bool ScriptModule::closeScene(std::string* why) {
+    (void)why;
+    if (m_placed.scene.empty()) return true;
+    takeOutEditorThings(); // the scene's things go (as when another opens)...
+    const std::string was = m_placed.scene;
+    m_placed.scene.clear();
+    m_sceneRest = SceneFile{};
+    // ... and the ones placed with no scene open come back, where they stood.
+    const size_t placed = placeEditorThings(m_noScene, "the game's own world");
     m_editorKeysNoScene = true;
     loadPathWater();
     log::get("Scripts")->info("scene {} closed: back in the game's own world, {} thing(s) placed with no scene open", was, placed);
@@ -483,7 +514,7 @@ bool ScriptModule::remakeTerrain(std::string* why) {
         return false;
     }
     // Unloading the owner releases its land (onUnload); running it again makes it with the editor's settings.
-    const bool ok = m_vm && m_vm->reloadFile(owner);
+    const bool ok = m_vm && reloadKeepingStrokes(owner);
     for (ScriptFile& f : m_files)
         if (f.path == owner) f.ok = ok;
     if (!ok && why) *why = "could not run " + owner + " again (see the error above)";
@@ -601,6 +632,16 @@ void ScriptModule::runSceneSwitch() {
     if (m_pendingScene.empty()) return;
     const std::string name = std::move(m_pendingScene);
     m_pendingScene.clear();
+    if (m_keepSceneAside && !m_asideScene) {
+        m_asideScene = std::make_unique<AsideScene>();
+        takeEditorKeyed(m_placed, m_asideScene->things, false);
+        m_asideScene->things.scene = m_placed.scene;
+        m_asideScene->noScene = m_noScene;
+        m_asideScene->rest = m_sceneRest;
+        m_asideScene->noSceneKeys = m_editorKeysNoScene;
+    } else if (!m_asideScene && sceneSwitchAsk && sceneSwitchAsk(name)) {
+        return;
+    }
     std::string why;
     if (!openScene(name, &why)) log::get("Scripts")->error("scene.switch(\"{}\"): {}", name, why);
 }

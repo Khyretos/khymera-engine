@@ -1,16 +1,20 @@
 #include "khy/Isolation.h"
+#include "khy/JsonRead.h"
 #include "khy/ProjectHistory.h"
 
 #include "khy/AssetIds.h"
 #include "khy/Hash.h"
+#include "khy/Log.h"
 #include "khy/ProjectRegistry.h"
 
 #include <nlohmann/json.hpp>
 
 #include <cctype>
 #include <algorithm>
+#include <cstddef>
 #include <cstdio>
 #include <fstream>
+#include <mutex>
 #include <set>
 #include <sstream>
 #include <system_error>
@@ -36,19 +40,7 @@ bool readAll(const fs::path& p, std::string& out) {
 bool writeAtomic(const fs::path& p, const std::string& text) {
     std::error_code ec;
     khy::isolation::makeFolders(p.parent_path(), ec);
-    fs::path tmp = p;
-    tmp += ".tmp";
-    {
-        khy::isolation::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        out << text;
-        if (!out) return false;
-    }
-    khy::isolation::rename(tmp, p, ec);
-    if (ec) {
-        fs::remove(tmp, ec);
-        return false;
-    }
-    return true;
+    return khy::isolation::saveWhole(p, text);
 }
 
 std::string hashOf(const std::string& text) {
@@ -133,12 +125,12 @@ std::vector<Version> readIndex(const fs::path& dir) {
     while (std::getline(in, line)) {
         const json j = json::parse(line, nullptr, false);
         if (!j.is_object()) continue;
-        Version v;
-        v.time = j.value("t", std::string());
-        v.path = j.value("path", std::string());
-        v.hash = j.value("hash", std::string());
-        v.size = j.value("size", uintmax_t(0));
-        v.why = j.value("why", std::string());
+        Version v; // a damaged line has no path or hash: skipped
+        v.time = jsonread::text(j, "t");
+        v.path = jsonread::text(j, "path");
+        v.hash = jsonread::text(j, "hash");
+        if (const auto size = j.find("size"); size != j.end() && size->is_number_unsigned()) v.size = size->get<uintmax_t>();
+        v.why = jsonread::text(j, "why");
         if (!v.path.empty() && v.hash.size() == 32) out.push_back(std::move(v));
     }
     return out;
@@ -268,7 +260,7 @@ std::vector<LostPart> changedParts(const fs::path& dir, const std::string& relat
     return out;
 }
 
-bool restorePart(const fs::path& dir, const std::string& relative, const std::string& pointer, std::string* error, const std::string& fromTime) {
+bool restorePart(const fs::path& dir, const std::string& relative, const std::string& pointer, std::string* error, const std::string& fromTime) try {
     auto fail = [&](const std::string& why) {
         if (error) *error = why;
         return false;
@@ -303,6 +295,8 @@ bool restorePart(const fs::path& dir, const std::string& relative, const std::st
         return true;
     }
     return fail("no kept version of " + relative + " has " + pointer);
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 std::string takePoint(const fs::path& dir, const std::string& label) {
@@ -342,9 +336,9 @@ std::vector<Point> points(const fs::path& dir) {
         const json j = json::parse(in, nullptr, false);
         if (!j.is_object() || !j.contains("files") || !j["files"].is_object()) continue;
         Point p;
-        p.id = j.value("id", std::string());
-        p.time = j.value("time", std::string());
-        p.label = j.value("label", std::string());
+        p.id = jsonread::text(j, "id");
+        p.time = jsonread::text(j, "time");
+        p.label = jsonread::text(j, "label");
         p.files = j["files"].size();
         if (!p.id.empty()) out.push_back(std::move(p));
     }
@@ -364,11 +358,16 @@ bool loadPoint(const fs::path& dir, const std::string& id, json& out, std::strin
         if (error) *error = "no point " + id + " (khy history points lists them)";
         return false;
     }
+    for (const auto& [rel, hash] : out["files"].items())
+        if (!hash.is_string()) {
+            if (error) *error = "point " + id + " is damaged at " + rel;
+            return false;
+        }
     return true;
 }
 } // namespace
 
-bool diffPoint(const fs::path& dir, const std::string& pointId, PointDiff& out, std::string* error) {
+bool diffPoint(const fs::path& dir, const std::string& pointId, PointDiff& out, std::string* error) try {
     json p;
     if (!loadPoint(dir, pointId, p, error)) return false;
     out = {};
@@ -391,6 +390,8 @@ bool diffPoint(const fs::path& dir, const std::string& pointId, PointDiff& out, 
     }
     std::sort(out.added.begin(), out.added.end());
     return true;
+} catch (const std::exception& e) {
+    return jsonread::refused(error, e);
 }
 
 int restorePoint(const fs::path& dir, const std::string& pointId, std::string* error) {
@@ -404,7 +405,7 @@ int restorePoint(const fs::path& dir, const std::string& pointId, std::string* e
             Version v;
             v.path = rel;
             v.hash = p["files"][rel].get<std::string>();
-            v.time = p.value("time", std::string());
+            v.time = jsonread::text(p, "time");
             std::string why;
             if (restore(dir, v, &why)) ++back;
             else if (error && error->empty()) *error = why;
@@ -415,5 +416,76 @@ int restorePoint(const fs::path& dir, const std::string& pointId, std::string* e
 }
 
 } // namespace snapshots
+
+namespace unsaved {
+
+namespace {
+
+// A plain file name on every system: no folder, no drive, not "." or "..".
+bool plainName(const std::string& file) {
+    return !file.empty() && file != "." && file != ".." && file.find_first_of("/\\:") == std::string::npos;
+}
+
+bool inside(const fs::path& projectDir, const fs::path& file) {
+    std::error_code ec;
+    const fs::path rel = fs::relative(file, projectDir, ec);
+    return !ec && !rel.empty() && rel != "." && *rel.begin() != "..";
+}
+
+std::string textOf(const json& j, const char* key) {
+    const auto it = j.find(key);
+    return it != j.end() && it->is_string() ? it->get<std::string>() : std::string();
+}
+
+} // namespace
+
+fs::path folder(const fs::path& projectDir) { return projectDir / ".khy" / "unsaved"; }
+
+std::vector<Kept> read(const fs::path& projectDir) {
+    std::vector<Kept> out;
+    std::string text;
+    if (!readAll(folder(projectDir) / "unsaved.json", text)) return out;
+    const json j = json::parse(text, nullptr, false);
+    if (!j.is_array()) return out;
+    for (const json& e : j) {
+        if (!e.is_object()) continue;
+        Kept k{ textOf(e, "path"), textOf(e, "file"), textOf(e, "when") };
+        if (k.path.empty() || k.file.empty()) continue;
+        if (!plainName(k.file) || !inside(projectDir, k.path)) {
+            static std::mutex mutex;
+            static std::set<std::string> said; // the panel reads the list every few seconds: each one said once
+            const std::lock_guard lock(mutex);
+            if (said.insert(k.path + "\n" + k.file).second)
+                log::get("Project")->warn("unsaved.json: an entry for '{}' is left out: it points outside the project ({}, in .khy/unsaved)", k.path, k.file);
+            continue;
+        }
+        out.push_back(std::move(k));
+    }
+    return out;
+}
+
+bool write(const fs::path& projectDir, const std::vector<Kept>& kept) {
+    const fs::path list = folder(projectDir) / "unsaved.json";
+    if (kept.empty()) {
+        std::error_code ec;
+        fs::remove(list, ec);
+        return !ec;
+    }
+    json j = json::array();
+    for (const Kept& k : kept) j.push_back({ { "path", k.path }, { "file", k.file }, { "when", k.when } });
+    return writeAtomic(list, j.dump(2, ' ', false, json::error_handler_t::replace) + "\n");
+}
+
+std::vector<Kept> drop(const fs::path& projectDir, std::vector<Kept> kept, size_t which) {
+    if (which >= kept.size()) return kept;
+    const std::string file = kept[which].file;
+    kept.erase(kept.begin() + std::ptrdiff_t(which));
+    write(projectDir, kept);
+    std::error_code ec;
+    if (plainName(file)) fs::remove(folder(projectDir) / file, ec);
+    return kept;
+}
+
+} // namespace unsaved
 
 } // namespace khy::project
