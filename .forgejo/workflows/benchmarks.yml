@@ -17,8 +17,9 @@ name: Benchmarks
 # a benchmark crashes, doesn't report, or the build has a warning.
 on:
   # Nightly at 04:00 Amsterdam time, after ci.yml's run has had the runner.
-  schedule:
-    - cron: "0 2 * * *"
+  # Paused since 2026-12-26: the PCs are for other projects now. Take the two # away to start it again.
+  # schedule:
+  #    - cron: "0 2 * * *"
   workflow_dispatch:
   # Pull requests run the quick set on any free worker instead:
   # benchmarks-pr.yml.

@@ -10,8 +10,9 @@ name: lint-fix
 enable-email-notifications: true
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "30 2 * * *"   # nightly 02:30
+  # Paused since 2026-12-26: the PCs are for other projects now. Take the two # away to start it again.
+  # schedule:
+  #    - cron: "30 2 * * *"   # nightly 02:30
 
 jobs:
   fix:

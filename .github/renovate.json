@@ -2,7 +2,8 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": [
     "Renovate only opens pull requests here; it never merges. Kees merges by hand.",
-    "docs/RENOVATE.md explains each rule and what a pull request can and cannot update by itself."
+    "docs/RENOVATE.md explains each rule and what a pull request can and cannot update by itself.",
+    "Since 2026-12-26 an update gets its pull request only after a tick on the dashboard: each one starts builds on our own PCs."
   ],
   "extends": [
     "config:recommended"
@@ -10,6 +11,7 @@
   "automerge": false,
   "platformAutomerge": false,
   "dependencyDashboard": true,
+  "dependencyDashboardApproval": true,
   "prConcurrentLimit": 5,
   "prHourlyLimit": 2,
   "labels": [

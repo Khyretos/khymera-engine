@@ -36,8 +36,9 @@ on:
   # Nightly at 03:00 Amsterdam time (01:00 UTC in summer, 02:00 in winter):
   # a full run takes about an hour here and main is pushed far more often,
   # so building every push only produced cancelled runs.
-  schedule:
-    - cron: "0 1 * * *"
+  # Paused since 2026-12-26: the PCs are for other projects now. Take the two # away to start it again.
+  # schedule:
+  #    - cron: "0 1 * * *"
   # By hand, and at night: the quick checks, one full build with all its tests, and the code checkers over what changed
   # since the last release. With `release` ticked everything runs: the shipping, Release and Android builds, the demos,
   # coverage, and the checkers over every file. Do that before each alpha, beta or release (docs/RELEASE_CHECKLIST.md).

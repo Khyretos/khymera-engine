@@ -9,8 +9,9 @@
 name: Windows (native)
 
 on:
-  schedule:
-    - cron: "0 4 * * *"
+  # Paused since 2026-12-26: the PCs are for other projects now. Take the two # away to start it again.
+  # schedule:
+  #    - cron: "0 4 * * *"
   # PRs build and test on the Windows PC (required check); publish stays main-only.
   pull_request:
   workflow_dispatch:
